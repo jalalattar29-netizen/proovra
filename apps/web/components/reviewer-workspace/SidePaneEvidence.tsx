@@ -1,4 +1,4 @@
-"use client";
+"use client"; import { useOwnedPresentationCopy } from "../../lib/owned-presentation-copy";
 
 /**
  * PROOVRA Phase 1 — Reviewer Workspace EVIDENCE side-pane.
@@ -68,7 +68,7 @@ export function SidePaneEvidence({
    * disabled with a bounded tooltip.
    */
   canRequestRedaction?: boolean;
-}) {
+}) { const ownedCopy = useOwnedPresentationCopy();
   if (state.phase === "LOADING") {
     return (
       <PaneFrame mode="EVIDENCE">
@@ -76,7 +76,7 @@ export function SidePaneEvidence({
           data-side-pane-evidence-loading
           style={{ margin: 0, color: "#475569" }}
         >
-          Loading…
+          {ownedCopy.text("Loading…")}
         </p>
       </PaneFrame>
     );
@@ -88,7 +88,7 @@ export function SidePaneEvidence({
           data-side-pane-evidence-retry
           style={{ margin: 0, color: "#475569" }}
         >
-          Refreshing…
+          {ownedCopy.text("Refreshing…")}
         </p>
       </PaneFrame>
     );
@@ -97,10 +97,10 @@ export function SidePaneEvidence({
   if (!result.ok) {
     const message =
       result.reason === "FORBIDDEN"
-        ? "Evidence preview not available — you do not have access to this record."
+        ? ownedCopy.text("Evidence preview not available — you do not have access to this record.")
         : result.reason === "NOT_FOUND"
-          ? "Evidence preview not available — record could not be found."
-          : "Could not load evidence preview — please retry.";
+          ? ownedCopy.text("Evidence preview not available — record could not be found.")
+          : ownedCopy.text("Could not load evidence preview — please retry.");
     return (
       <PaneFrame mode="EVIDENCE">
         <p
@@ -116,7 +116,7 @@ export function SidePaneEvidence({
             onClick={onRetry}
             style={retryBtnStyle}
           >
-            Retry
+            {ownedCopy.text("Retry")}
           </button>
         ) : null}
       </PaneFrame>
@@ -132,7 +132,7 @@ export function SidePaneEvidence({
           data-side-pane-evidence-detail-link
           style={inlineLinkStyle}
         >
-          Open full evidence ↗
+          {ownedCopy.text("Open full evidence ↗")}
         </Link>
         {d.caseId ? (
           <Link
@@ -140,7 +140,7 @@ export function SidePaneEvidence({
             data-side-pane-evidence-case-link
             style={inlineLinkStyle}
           >
-            Open matter ↗
+            {ownedCopy.text("Open matter ↗")}
           </Link>
         ) : null}
       </div>
@@ -182,7 +182,7 @@ function RequestRedactionAction({
   mimeType: string | null;
   displayTitle: string | null;
   canRequest: boolean;
-}) {
+}) { const ownedCopy = useOwnedPresentationCopy();
   const [phase, setPhase] = useState<RequestRedactionPhase>({ kind: "IDLE" });
   const artifactKind = inferRedactionArtifactKind(mimeType);
 
@@ -237,14 +237,14 @@ function RequestRedactionAction({
     phase.kind === "OPENING";
 
   const tooltip = !canRequest
-    ? "Redaction author capability is required. Ask a workspace administrator if you need access."
+    ? ownedCopy.text("Redaction author capability is required. Ask a workspace administrator if you need access.")
     : artifactKind === null
-      ? "Redaction is not supported for this evidence type."
+      ? ownedCopy.text("Redaction is not supported for this evidence type.")
       : phase.kind === "PROBING"
-        ? "Checking for an existing redaction project…"
+        ? ownedCopy.text("Checking for an existing redaction project…")
         : phase.kind === "OPENING"
-          ? "Opening redaction project…"
-          : "Open or create a redaction project for this evidence.";
+          ? ownedCopy.text("Opening redaction project…")
+          : ownedCopy.text("Open or create a redaction project for this evidence.");
 
   return (
     <div
@@ -271,10 +271,10 @@ function RequestRedactionAction({
         style={requestBtnStyle(disabled)}
       >
         {phase.kind === "PROBING"
-          ? "Checking…"
+          ? ownedCopy.text("Checking…")
           : phase.kind === "OPENING"
-            ? "Opening…"
-            : "Request redaction"}
+            ? ownedCopy.text("Opening…")
+            : ownedCopy.text("Request redaction")}
       </button>
       {phase.kind === "OPENED" ? (
         <div
@@ -284,15 +284,15 @@ function RequestRedactionAction({
         >
           <span style={{ color: "#475569", fontSize: 11 }}>
             {phase.opened
-              ? "Redaction project opened."
-              : "A redaction project already exists for this evidence."}
+              ? ownedCopy.text("Redaction project opened.")
+              : ownedCopy.text("A redaction project already exists for this evidence.")}
           </span>
           <Link
             href={`/redaction/${phase.projectId}`}
             data-request-redaction-link
             style={inlineLinkStyle}
           >
-            Open redaction project ↗
+            {ownedCopy.text("Open redaction project ↗")}
           </Link>
         </div>
       ) : null}
@@ -301,26 +301,26 @@ function RequestRedactionAction({
           data-request-redaction-denied={phase.reason}
           style={{ color: "#b45309", fontSize: 11 }}
         >
-          {denialCopy(phase.reason)}
+          {denialCopy(ownedCopy, phase.reason)}
         </span>
       ) : null}
     </div>
   );
 }
 
-function denialCopy(
+function denialCopy(copy: ReturnType<typeof useOwnedPresentationCopy>,
   reason: "FORBIDDEN" | "ENTITLEMENT_REQUIRED" | "UNSUPPORTED_MIME" | "ERROR",
 ): string {
   switch (reason) {
     case "FORBIDDEN":
-      return "Redaction request refused — your role does not include the redaction author capability.";
+      return copy.text("Redaction request refused — your role does not include the redaction author capability.");
     case "ENTITLEMENT_REQUIRED":
-      return "Redaction is not enabled for this workspace. Ask a workspace administrator.";
+      return copy.text("Redaction is not enabled for this workspace. Ask a workspace administrator.");
     case "UNSUPPORTED_MIME":
-      return "Redaction is not supported for this evidence type.";
+      return copy.text("Redaction is not supported for this evidence type.");
     case "ERROR":
     default:
-      return "Could not open a redaction project — please retry.";
+      return copy.text("Could not open a redaction project — please retry.");
   }
 }
 
@@ -345,7 +345,7 @@ function requestBtnStyle(disabled: boolean): React.CSSProperties {
   };
 }
 
-function EvidenceCard({ detail }: { detail: EvidenceSidePaneDetail }) {
+function EvidenceCard({ detail }: { detail: EvidenceSidePaneDetail }) { const ownedCopy = useOwnedPresentationCopy();
   return (
     <dl
       data-side-pane-evidence-card
@@ -358,27 +358,27 @@ function EvidenceCard({ detail }: { detail: EvidenceSidePaneDetail }) {
         fontSize: 12,
       }}
     >
-      <Row label="Title" value={trunc(detail.displayTitle)} />
-      <Row label="Subtitle" value={trunc(detail.displaySubtitle)} />
+      <Row label={ownedCopy.text("Title")} value={trunc(detail.displayTitle)} />
+      <Row label={ownedCopy.text("Subtitle")} value={trunc(detail.displaySubtitle)} />
       <Row
-        label="Type"
+        label={ownedCopy.text("Type")}
         value={trunc(detail.primaryContentLabel ?? detail.mimeType)}
       />
       <Row
         label="SHA-256"
         value={detail.fileSha256Prefix ? `${detail.fileSha256Prefix}…` : "—"}
       />
-      <Row label="Status" value={detail.status ?? "—"} />
-      <Row label="Verification" value={detail.verificationStatus ?? "—"} />
+      <Row label={ownedCopy.text("Status")} value={detail.status ?? "—"} />
+      <Row label={ownedCopy.text("Verification")} value={detail.verificationStatus ?? "—"} />
       {detail.templateSlug ? (
         <Row
-          label="Template"
+          label={ownedCopy.text("Template")}
           value={`${detail.templateSlug}${
             detail.templateVersion ? ` · v${detail.templateVersion}` : ""
           }`}
         />
       ) : null}
-      <Row label="Evidence id" value={detail.id} />
+      <Row label={ownedCopy.text("Evidence id")} value={detail.id} />
     </dl>
   );
 }
@@ -406,7 +406,7 @@ function PaneFrame({
 }: {
   mode: "EVIDENCE" | "OCR" | "TRANSCRIPT" | "REPORT";
   children: React.ReactNode;
-}) {
+}) { const ownedCopy = useOwnedPresentationCopy();
   return (
     <section
       data-side-pane={mode}
@@ -423,7 +423,7 @@ function PaneFrame({
         gap: 8,
       }}
     >
-      <strong style={{ fontSize: 12, color: "#0f172a" }}>{mode}</strong>
+      <strong style={{ fontSize: 12, color: "#0f172a" }}>{ownedCopy.locale === "de" ? (mode === "EVIDENCE" ? "BEWEISMITTEL" : mode === "TRANSCRIPT" ? "TRANSKRIPT" : mode === "REPORT" ? "BERICHT" : mode) : mode}</strong>
       {children}
     </section>
   );

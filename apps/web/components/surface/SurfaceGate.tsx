@@ -1,4 +1,5 @@
 "use client";
+import {useClosureCopy} from "../../lib/closure-copy/use-closure-copy";
 
 /**
  * Phase IA-surface-tier — client-side page-level surface gate.
@@ -90,6 +91,7 @@ export function SurfaceGate({
   pathnameOverride,
   forbiddenFallback,
 }: SurfaceGateProps) {
+  const closureCopy = useClosureCopy();
   const pathname = usePathname();
   const router = useRouter();
   const userCtx = useSurfaceUserContext();
@@ -207,7 +209,7 @@ export function SurfaceGate({
 
   if (decision.kind === "resolving") {
     return (
-      <div
+      <div data-closure-ui={closureCopy.locale}
         data-surface-gate-state="resolving"
         role="status"
         aria-live="polite"
@@ -223,9 +225,7 @@ export function SurfaceGate({
             clip: "rect(0 0 0 0)",
             whiteSpace: "nowrap",
           }}
-        >
-          Checking whether this area is available in your workspace…
-        </span>
+        >{closureCopy.text("Checking whether this area is available in your workspace…")}</span>
       </div>
     );
   }
@@ -268,18 +268,18 @@ export function SurfaceGate({
           presentation="full-page"
           minHeight="60vh"
           testId="surface-gate-switch-personal"
-          title="Available in your Personal Space"
-          message={`Your own plan includes this, in your Personal Space.${here} Switch to your Personal Space to use it.`}
+          title={closureCopy.text("Available in your Personal Space")}
+          message={closureCopy.text(`Your own plan includes this, in your Personal Space.${here} Switch to your Personal Space to use it.`)}
           actions={[
             {
-              label: "Switch to your Personal Space",
+              label: closureCopy.text("Switch to your Personal Space"),
               variant: "primary",
               testId: "surface-gate-switch-personal-action",
               onClick: () => {
                 void switchWorkspace(null);
               },
             },
-            { label: "Back to dashboard", href: "/home", variant: "secondary" },
+            { label: closureCopy.text("Back to dashboard"), href: "/home", variant: "secondary" },
           ]}
         />
       );
@@ -307,18 +307,18 @@ export function SurfaceGate({
           presentation="full-page"
           minHeight="60vh"
           testId="surface-gate-switch-team"
-          title={`Open ${target.name}`}
-          message={`You're in your Personal Space, whose plan doesn't include this. You're a member of ${target.name}, where your team works. Switch to it to continue.`}
+          title={closureCopy.text(`Open ${target.name}`)}
+          message={closureCopy.text(`You're in your Personal Space, whose plan doesn't include this. You're a member of ${target.name}, where your team works. Switch to it to continue.`)}
           actions={[
             {
-              label: `Switch to ${target.name}`,
+              label: closureCopy.text(`Switch to ${target.name}`),
               variant: "primary",
               testId: "surface-gate-switch-team-action",
               onClick: () => {
                 void switchWorkspace(target.workspaceId);
               },
             },
-            { label: "Back to dashboard", href: "/home", variant: "secondary" },
+            { label: closureCopy.text("Back to dashboard"), href: "/home", variant: "secondary" },
           ]}
         />
       );
@@ -340,14 +340,14 @@ export function SurfaceGate({
           }`
         }
         actions={[
-          { label: "Back to dashboard", href: "/home", variant: "primary" },
+          { label: closureCopy.text("Back to dashboard"), href: "/home", variant: "primary" },
           ...(billingAuthority.canManage === true
-            ? [{ label: "View plans", href: "/billing", variant: "secondary" as const }]
+            ? [{ label: closureCopy.text("View plans"), href: "/billing", variant: "secondary" as const }]
             : []),
           // /support is a public page; this forbidden state renders inside
           // the authenticated App Shell, so open it in a new tab (external
           // cue) rather than replacing the app in the current tab.
-          { label: "Contact support", href: "/support", variant: "text", external: true },
+          { label: closureCopy.text("Contact support"), href: "/support", variant: "text", external: true },
         ]}
       />
     );

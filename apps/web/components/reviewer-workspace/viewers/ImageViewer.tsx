@@ -1,4 +1,5 @@
 "use client";
+import {useClosureCopy} from "../../../lib/closure-copy/use-closure-copy";
 
 /**
  * PROOVRA Phase 2A Closure — Image viewer.
@@ -25,6 +26,7 @@ export function ImageViewer({
   annotations,
   metadata,
 }: ImageViewerProps) {
+  const closureCopy = useClosureCopy();
   const [scale, setScale] = useState(1);
   const [rotation, setRotation] = useState(0);
   const [offset, setOffset] = useState({ x: 0, y: 0 });
@@ -63,7 +65,7 @@ export function ImageViewer({
   }, []);
 
   return (
-    <div
+    <div data-closure-ui={closureCopy.locale}
       data-image-viewer
       data-evidence-id={evidenceId}
       style={{
@@ -132,7 +134,7 @@ export function ImageViewer({
           */}
           <img
             src={src}
-            alt="Evidence"
+            alt={closureCopy.text("Evidence")}
             data-image-viewer-img
             draggable={false}
             style={{ maxWidth: "70vw", maxHeight: "60vh" }}
@@ -171,8 +173,9 @@ function Toolbar(props: {
   onRotate: () => void;
   onReset: () => void;
 }) {
+  const closureCopy = useClosureCopy();
   return (
-    <div
+    <div data-closure-ui={closureCopy.locale}
       data-image-toolbar
       style={{
         display: "flex",
@@ -184,14 +187,13 @@ function Toolbar(props: {
         color: "#cbd5e1",
       }}
     >
-      <ToolBtn onClick={props.onZoomOut}>−</ToolBtn>
+      <ToolBtn onClick={props.onZoomOut}>{closureCopy.text("−")}</ToolBtn>
       <span data-image-scale style={{ minWidth: 48, textAlign: "center" }}>
-        {Math.round(props.scale * 100)}%
-      </span>
-      <ToolBtn onClick={props.onZoomIn}>+</ToolBtn>
+        {Math.round(props.scale * 100)}{closureCopy.text("%")}</span>
+      <ToolBtn onClick={props.onZoomIn}>{closureCopy.text("+")}</ToolBtn>
       <span style={{ width: 8 }} />
-      <ToolBtn onClick={props.onRotate}>⟳ {props.rotation}°</ToolBtn>
-      <ToolBtn onClick={props.onReset}>Reset</ToolBtn>
+      <ToolBtn onClick={props.onRotate}>{closureCopy.text("⟳ ")}{props.rotation}{closureCopy.text("°")}</ToolBtn>
+      <ToolBtn onClick={props.onReset}>{closureCopy.text("Reset")}</ToolBtn>
     </div>
   );
 }
@@ -224,10 +226,11 @@ function ToolBtn({
 }
 
 function MetadataPanel({ metadata }: { metadata: Record<string, unknown> }) {
+  const closureCopy = useClosureCopy();
   const entries = Object.entries(metadata).slice(0, 12);
   if (entries.length === 0) return null;
   return (
-    <div
+    <div data-closure-ui={closureCopy.locale}
       data-image-metadata-panel
       style={{
         padding: "8px 12px",
@@ -242,7 +245,7 @@ function MetadataPanel({ metadata }: { metadata: Record<string, unknown> }) {
     >
       {entries.map(([k, v]) => (
         <div key={k}>
-          <strong style={{ color: "#fafafa" }}>{k}:</strong> {String(v)}
+          <strong style={{ color: "#fafafa" }}>{k}{closureCopy.text(":")}</strong> {String(v)}
         </div>
       ))}
     </div>

@@ -1,3 +1,4 @@
+import { resolveNewReportLanguage, type ReportLanguage } from "./report-language.js";
 /**
  * PHASE 12 — POINT 5: the ONE writer of `ReportGenerationRequest` rows.
  *
@@ -130,6 +131,8 @@ export type ReportGenerationPurpose =
   (typeof REPORT_GENERATION_PURPOSES)[number];
 
 export type CreateReportGenerationRequestInput = {
+  /** Frozen presentation preference; absent on system callers. */
+  reportLocale?: ReportLanguage;
   evidenceId: string;
   purpose: ReportGenerationPurpose;
   artifactType?: ReportArtifactType;
@@ -651,6 +654,7 @@ export async function createReportGenerationRequest(
         artifactType,
         purpose: input.purpose,
         forceRegenerate,
+        renderLocale: await resolveNewReportLanguage(prisma, { artifactType, reportLocale: input.reportLocale, forceRegenerate, evidenceId, ownerUserId: evidence.ownerUserId }),
         regenerateReason:
           (operator ? `operator: ${operator.reason.trim()}` : input.regenerateReason?.trim())?.slice(0, 120) || null,
         requestedByUserId: input.requestedByUserId ?? null,

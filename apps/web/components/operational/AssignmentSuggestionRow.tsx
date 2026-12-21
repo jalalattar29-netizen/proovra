@@ -1,4 +1,5 @@
 "use client";
+import { useBusinessCopy as useExpansionCopy } from "../../lib/business-copy/use-business-copy";
 
 /**
  * Phase 25.6 — Reviewer assignment suggestion row.
@@ -67,6 +68,7 @@ export function AssignmentSuggestionRow({
   onSelect,
   dense = false,
 }: AssignmentSuggestionRowProps) {
+  const expansionCopy = useExpansionCopy();
   const palette = BAND_PALETTE[suggestion.recommendationBand];
   const bandLabel = BAND_LABEL[suggestion.recommendationBand];
   const reviewerLabel = displayName?.trim() || fallbackName(suggestion.reviewerId);
@@ -130,7 +132,7 @@ export function AssignmentSuggestionRow({
         >
           {reviewerLabel}
         </div>
-        {suggestion.reasons.length > 0 ? (
+        {expansionCopy.text(suggestion.reasons.length > 0 ? (
           <div
             data-suggestion-top-reason
             style={{
@@ -141,20 +143,19 @@ export function AssignmentSuggestionRow({
               whiteSpace: "nowrap",
             }}
           >
-            {suggestion.reasons[0]!.label}
-            {suggestion.reasons.length > 1 ? (
-              <span
+            {expansionCopy.text(suggestion.reasons[0]!.label)}
+            {expansionCopy.text(suggestion.reasons.length > 1 ? (
+              <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                 style={{
                   color: OPS_INK.subtle,
                   marginLeft: 4,
                   fontWeight: 600,
                 }}
-              >
-                +{suggestion.reasons.length - 1}
+              >{expansionCopy.text("+")}{expansionCopy.text(suggestion.reasons.length - 1)}
               </span>
-            ) : null}
+            ) : null)}
           </div>
-        ) : null}
+        ) : null)}
       </div>
       <div
         style={{
@@ -164,10 +165,10 @@ export function AssignmentSuggestionRow({
           flexWrap: "wrap",
         }}
       >
-        {suggestion.riskFlags.map((flag) => {
+        {expansionCopy.text(suggestion.riskFlags.map((flag) => {
           const flagPalette = RISK_PALETTE[flag.severity];
           return (
-            <span
+            <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
               key={flag.code}
               data-risk-flag
               data-risk-severity={flag.severity}
@@ -185,7 +186,7 @@ export function AssignmentSuggestionRow({
                 letterSpacing: 0.3,
               }}
             >
-              {flag.code === "reviewer_overloaded"
+              {expansionCopy.text(flag.code === "reviewer_overloaded"
                 ? "OVERLOAD"
                 : flag.code === "reviewer_overdue_pressure"
                   ? "OVERDUE"
@@ -197,10 +198,10 @@ export function AssignmentSuggestionRow({
                         ? "INACTIVE"
                         : flag.code === "workload_imbalance"
                           ? "IMBAL"
-                          : "RISK"}
+                          : "RISK")}
             </span>
           );
-        })}
+        }))}
       </div>
       <span
         data-suggestion-score
@@ -235,7 +236,7 @@ export function AssignmentSuggestionRow({
   }
 
   return (
-    <div
+    <div data-business-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       data-suggestion-row
       data-suggestion-band={suggestion.recommendationBand}
       title={tooltip}

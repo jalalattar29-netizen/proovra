@@ -1,4 +1,6 @@
 "use client";
+import {useClosureCopy} from "../../../../lib/closure-copy/use-closure-copy";
+import { useEvidenceCopy as useExpansionCopy } from "../../../../lib/evidence-copy/use-evidence-copy";
 
 import { AppListbox } from "../../../../components/app-primitives/AppListbox";
 import { useCallback, useEffect, useState } from "react";
@@ -106,12 +108,13 @@ function applyDenial(err: unknown, setDenial: (v: PermissionDenialState) => void
 }
 
 export default function LegalHoldsPage() {
+  const expansionCopy = useExpansionCopy();
   // LifecycleSectionBoundary contains any render crash inside <Shell />
   // to a small inline alert — the segment-level error.tsx becomes the
   // last-resort safety net rather than the first line of defence.
   return (
     <PageRouteGate routeId="workspace.evidence_lifecycle">
-      <LifecycleSectionBoundary label="Legal Holds">
+      <LifecycleSectionBoundary label={expansionCopy.text("Legal Holds")}>
         <Shell />
       </LifecycleSectionBoundary>
     </PageRouteGate>
@@ -125,6 +128,8 @@ function safeDate(input: string | null | undefined): string {
 }
 
 function Shell() {
+  const closureCopy = useClosureCopy();
+  const expansionCopy = useExpansionCopy();
   const { addToast } = useToast();
   // Active workspace id — the step-up challenge is minted against this
   // tenant. Placing a legal hold is a sensitive governance action, so
@@ -287,10 +292,10 @@ function Shell() {
       setDenial(null);
       setReleaseError(null);
       const note = await askReason({
-        title: `Release "${hold.name}"?`,
-        description: "This note is recorded in the record's custody history.",
+        title: closureCopy.text(`Release "${hold.name}"?`),
+        description: closureCopy.text("This note is recorded in the record's custody history."),
         reasonLabel: "Why are you releasing this hold?",
-        confirmLabel: "Release hold",
+        confirmLabel: closureCopy.text("Release hold"),
         testId: "legal-hold-release",
       });
       if (note === null) return;
@@ -327,7 +332,7 @@ function Shell() {
         setReleasingId(null);
       }
     },
-    [refresh, stepUp, addToast, askReason],
+    [refresh, stepUp, addToast, askReason, closureCopy],
   );
 
   // GOV-011 — a hold under release approval takes two people. Asking changes
@@ -336,10 +341,10 @@ function Shell() {
     async (hold: LegalHold) => {
       setReleaseError(null);
       const note = await askReason({
-        title: `Ask to release "${hold.name}"?`,
-        description: "A second person will see this and must approve it.",
+        title: closureCopy.text(`Ask to release "${hold.name}"?`),
+        description: closureCopy.text("A second person will see this and must approve it."),
         reasonLabel: "Why should this hold be released?",
-        confirmLabel: "Request release",
+        confirmLabel: closureCopy.text("Request release"),
         testId: "legal-hold-release-request",
       });
       if (note === null) return;
@@ -358,7 +363,7 @@ function Shell() {
         setReleasingId(null);
       }
     },
-    [refresh, addToast, askReason],
+    [refresh, addToast, askReason, closureCopy],
   );
 
   const approveRelease = useCallback(
@@ -400,23 +405,23 @@ function Shell() {
   const columns: DataTableColumn<LegalHold>[] = [
     {
       key: "name",
-      header: "Name",
+      header: closureCopy.text("Name"),
       render: (h) => <span data-legal-hold-row={h.id}>{h.name}</span>,
     },
     {
       key: "kind",
-      header: "Scope",
+      header: closureCopy.text("Scope"),
       render: (h) => (
-        <span data-legal-hold-scope={h.scope ?? h.kind}>
-          {SCOPE_LABEL[h.scope ?? h.kind] ?? identifierLabel(h.kind)}
+        <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} data-legal-hold-scope={h.scope ?? h.kind}>
+          {expansionCopy.text(SCOPE_LABEL[h.scope ?? h.kind] ?? identifierLabel(h.kind))}
         </span>
       ),
     },
-    { key: "reason", header: "Reason", render: (h) => h.reason },
-    { key: "state", header: "State", render: (h) => <StatusBadge status={h.state} /> },
-    { key: "scopeTarget", header: "Scope Target", render: (h) => h.scopeTargetId ?? "—" },
-    { key: "expires", header: "Expires", render: (h) => safeDate(h.expiresAtUtc) },
-    { key: "created", header: "Created", render: (h) => safeDate(h.createdAtUtc) },
+    { key: "reason", header: closureCopy.text("Reason"), render: (h) => h.reason },
+    { key: "state", header: closureCopy.text("State"), render: (h) => <StatusBadge status={h.state} /> },
+    { key: "scopeTarget", header: closureCopy.text("Scope Target"), render: (h) => h.scopeTargetId ?? "—" },
+    { key: "expires", header: closureCopy.text("Expires"), render: (h) => safeDate(h.expiresAtUtc) },
+    { key: "created", header: closureCopy.text("Created"), render: (h) => safeDate(h.createdAtUtc) },
   ];
 
   return (
@@ -424,29 +429,27 @@ function Shell() {
       data-legal-holds-page
       header={
         <PageHeader
-          eyebrow="Evidence Lifecycle"
-          title="Legal Holds"
-          subtitle="Place and release legal holds that prevent evidence from being deleted or destroyed."
+          eyebrow={expansionCopy.text("Evidence Lifecycle")}
+          title={expansionCopy.text("Legal Holds")}
+          subtitle={closureCopy.text("Place and release legal holds that prevent evidence from being deleted or destroyed.")}
           primaryAction={
-            <Button
+            <Button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
               type="button"
               variant="primary"
               loading={busy}
               disabled={busy}
               onClick={() => void refresh()}
             >
-              {busy ? "Loading…" : "Refresh"}
+              {expansionCopy.text(busy ? "Loading…" : "Refresh")}
             </Button>
           }
           contextStrip={
-            <a href="/evidence-lifecycle" style={{ fontSize: 12 }}>
-              ← Back to Evidence Lifecycle
-            </a>
+            <a data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} href="/evidence-lifecycle" style={{ fontSize: 12 }}>{expansionCopy.text("← Back to Evidence Lifecycle")}</a>
           }
         />
       }
     >
-      {denial ? (
+      {expansionCopy.text(denial ? (
         <div
           data-permission-denied={denial.denial}
           style={{
@@ -459,80 +462,72 @@ function Shell() {
             marginBottom: 10,
           }}
         >
-          <strong>{permissionDenialCopy(denial.denial, denial.permission).title}</strong>{" "}
-          {permissionDenialCopy(denial.denial, denial.permission).detail}
+          <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text(permissionDenialCopy(denial.denial, denial.permission).title)}</strong>{expansionCopy.text(" ")}
+          {expansionCopy.text(permissionDenialCopy(denial.denial, denial.permission).detail)}
         </div>
-      ) : null}
+      ) : null)}
 
       {/* PHASE 7 §10.5 — legal hold is custody-critical; show the owning
           workspace/org before placing it. */}
       <WorkspaceContextBanner action="This legal hold will apply in" />
 
       {/* Create form */}
-      <Card variant="admin" title="Create Legal Hold">
+      <Card variant="admin" title={expansionCopy.text("Create Legal Hold")}>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "flex-end" }}>
-          <label style={labelStyle}>
-            Kind
-            <AppListbox
+          <label data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={labelStyle}>{expansionCopy.text("Kind")}<AppListbox
               value={kind}
               options={[...HOLD_KINDS.map((k) => ({ value: k, label: identifierLabel(k) }))]}
               onChange={(next) => setKind(next)}
             />
           </label>
-          <label style={labelStyle}>
-            Name
-            <input
+          <label data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={labelStyle}>{expansionCopy.text("Name")}<input
               style={inputStyle}
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="Hold name"
+              placeholder={expansionCopy.text("Hold name")}
             />
           </label>
-          <label style={labelStyle}>
-            Reason
-            <input
+          <label data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={labelStyle}>{expansionCopy.text("Reason")}<input
               style={inputStyle}
               value={reason}
               onChange={(e) => setReason(e.target.value)}
-              placeholder="Legal basis"
+              placeholder={expansionCopy.text("Legal basis")}
             />
           </label>
-          <label style={labelStyle}>
-            Expires At (UTC)
-            <input
+          <label data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={labelStyle}>{expansionCopy.text("Expires At (UTC)")}<input
               type="datetime-local"
               style={inputStyle}
               value={expiresAtUtc}
               onChange={(e) => setExpiresAtUtc(e.target.value)}
             />
           </label>
-          {kind === "EVIDENCE" || kind === "CASE" ? (
+          {expansionCopy.text(kind === "EVIDENCE" || kind === "CASE" ? (
             <RecordPicker
               key={kind}
               kind={kind === "EVIDENCE" ? "evidence" : "case"}
               evidenceScope="all"
-              label={kind === "EVIDENCE" ? "Record to hold" : "Case to hold"}
+              label={expansionCopy.text(kind === "EVIDENCE" ? "Record to hold" : "Case to hold")}
               value={scopeTargetId}
               onChange={setScopeTargetId}
             />
-          ) : null}
-          <Button
+          ) : null)}
+          <Button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
             type="button"
             variant="primary"
             loading={creating}
             disabled={creating || !name || !reason || creationEntitled === false}
             disabledReason={
               creationEntitled === false
-                ? "This workspace's plan does not include creating legal holds."
+                ? closureCopy.text("This workspace's plan does not include creating legal holds.")
                 : !name
-                  ? "Enter a name for the hold."
+                  ? closureCopy.text("Enter a name for the hold.")
                   : !reason
-                    ? "Enter the reason for the hold."
+                    ? closureCopy.text("Enter the reason for the hold.")
                     : undefined
             }
             onClick={() => void create()}
           >
-            {creating ? "Creating…" : "Create"}
+            {expansionCopy.text(creating ? "Creating…" : "Create")}
           </Button>
         </div>
 
@@ -549,23 +544,18 @@ function Shell() {
           term of the agreement, and the honest sentence is that this workspace's
           contract does not currently include it.
         */}
-        {creationEntitled === false ? (
-          <p
+        {expansionCopy.text(creationEntitled === false ? (
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
             className="app-alert"
             role="status"
             data-legal-hold-creation-unavailable
             style={{ marginTop: 12 }}
           >
-            <strong>New legal holds are not enabled for this workspace.</strong>{" "}
-            Legal Hold is an Enterprise governance capability activated through
-            your Enterprise agreement. Existing holds below remain in force and
-            continue to prevent deletion — losing the capability never releases
-            a hold. Contact your account manager to add it.
-          </p>
-        ) : null}
+            <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("New legal holds are not enabled for this workspace.")}</strong>{expansionCopy.text(" ")}{expansionCopy.text("Legal Hold is an Enterprise governance capability activated through your Enterprise agreement. Existing holds below remain in force and continue to prevent deletion — losing the capability never releases a hold. Contact your account manager to add it.")}</p>
+        ) : null)}
       </Card>
 
-      {createError ? (
+      {expansionCopy.text(createError ? (
         <div
           data-legal-hold-create-error
           role="alert"
@@ -581,13 +571,13 @@ function Shell() {
         >
           {createError}
         </div>
-      ) : null}
+      ) : null)}
 
       {/* Reuses the existing step-up flow — the modal opens only when the
           backend answers STEP_UP_REQUIRED for the create request. */}
       <StepUpModal control={stepUp} />
 
-      {releaseError ? (
+      {expansionCopy.text(releaseError ? (
         <div
           data-legal-hold-release-error
           role="alert"
@@ -603,51 +593,45 @@ function Shell() {
         >
           {releaseError}
         </div>
-      ) : null}
+      ) : null)}
 
-      <PageSection title="Legal holds in this workspace">
+      <PageSection title={expansionCopy.text("Legal holds in this workspace")}>
         <DataTable<LegalHold>
-          ariaLabel="Legal holds"
-          columns={columns}
+          ariaLabel={expansionCopy.text("Legal holds")}
+          columns={closureCopy.columns(columns)}
           rows={holds}
           getRowId={(h) => h.id}
           rowActions={(h) =>
             h.state === "ACTIVE" ? (
               h.releaseApprovalRequired && h.releaseApprovalState !== "APPROVED" ? (
                 h.releaseRequestedByUserId ? (
-                  <Button
+                  <Button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                     type="button"
                     variant="secondary"
                     size="sm"
                     loading={releasingId === h.id}
                     disabled={releasingId !== null}
                     onClick={() => void approveRelease(h)}
-                  >
-                    Approve release
-                  </Button>
+                  >{expansionCopy.text("Approve release")}</Button>
                 ) : (
-                  <Button
+                  <Button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                     type="button"
                     variant="secondary"
                     size="sm"
                     loading={releasingId === h.id}
                     disabled={releasingId !== null}
                     onClick={() => void requestRelease(h)}
-                  >
-                    Request release
-                  </Button>
+                  >{expansionCopy.text("Request release")}</Button>
                 )
               ) : (
-                <Button
+                <Button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                   type="button"
                   variant="secondary"
                   size="sm"
                   loading={releasingId === h.id}
                   disabled={releasingId !== null}
                   onClick={() => void release(h)}
-                >
-                  Release
-                </Button>
+                >{expansionCopy.text("Release")}</Button>
               )
             ) : (
               "—"
@@ -656,12 +640,12 @@ function Shell() {
           emptyState={
             busy ? (
               <EmptyState
-                title="Loading legal holds…"
+                title={expansionCopy.text("Loading legal holds…")}
                 purpose="Reading the preservation controls that apply in this workspace."
               />
             ) : (
               <EmptyState
-                title="No legal holds in this workspace"
+                title={expansionCopy.text("No legal holds in this workspace")}
                 purpose="Place a legal hold above to prevent records from being deleted or destroyed while an investigation or litigation is ongoing. A hold can cover one record, a whole case, or the whole workspace."
               />
             )

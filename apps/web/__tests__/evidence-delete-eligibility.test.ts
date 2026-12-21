@@ -1,3 +1,4 @@
+import {caseDisplaySource} from "./case-display-source";
 /**
  * EVIDENCE LIFECYCLE — the browser holds no decision.
  *
@@ -38,7 +39,7 @@ const __dirname = dirname(__filename);
 const REPO_ROOT = resolve(__dirname, "../../..");
 
 function src(rel: string): string {
-  return readFileSync(resolve(REPO_ROOT, rel), "utf8");
+  return caseDisplaySource(readFileSync(resolve(REPO_ROOT, rel), "utf8"));
 }
 
 const REVIEW_TAB = src("apps/web/app/(app)/evidence/[id]/_tabs/EvidenceReviewTab.tsx");

@@ -1,4 +1,5 @@
 "use client";
+import {useAdvancedCopy as useExpansionCopy} from "../../lib/advanced-copy/use-advanced-copy";
 
 /**
  * PHASE 13 — the two missing cross-org review controls.
@@ -66,6 +67,7 @@ export function CrossOrgInviteForm({
   /** Refetches the grant list so the new INVITED row is visible at once. */
   onCreated: () => Promise<void> | void;
 }) {
+  const expansionCopy = useExpansionCopy();
   const uid = useId();
   const { busy, outcome, reset, run } = useGovernanceAction();
   const org = useGovernanceOrganization();
@@ -157,15 +159,15 @@ export function CrossOrgInviteForm({
   return (
     <Card
       variant="admin"
-      title="Invite an organization"
-      subtitle="Grants another organization a bounded, revocable review relationship with this one."
+      title={expansionCopy.text("Invite an organization")}
+      subtitle={expansionCopy.text("Grants another organization a bounded, revocable review relationship with this one.")}
       data-cross-org-invite-form
     >
       <form onSubmit={submit} noValidate>
         <div style={governanceFieldGridStyle}>
           <GovernanceTextField
             id={`${uid}-slug`}
-            label="Invited organization slug"
+            label={expansionCopy.text("Invited organization slug")}
             value={invitedOrgSlug}
             onChange={(v) => {
               setInvitedOrgSlug(v);
@@ -173,14 +175,14 @@ export function CrossOrgInviteForm({
             }}
             error={errors[`${uid}-slug`]}
             hint="The public slug of the organization you are inviting."
-            placeholder="partner-legal"
+            placeholder={expansionCopy.text("partner-legal")}
             maxLength={81}
             disabled={!permitted || busy}
             testAttr="data-cross-org-invite-slug"
           />
           <GovernanceTextField
             id={`${uid}-expires`}
-            label="Expires (optional)"
+            label={expansionCopy.text("Expires (optional)")}
             type="datetime-local"
             value={expiresAt}
             onChange={(v) => {
@@ -194,7 +196,7 @@ export function CrossOrgInviteForm({
           />
           <GovernanceTextArea
             id={`${uid}-scope`}
-            label="Review scope"
+            label={expansionCopy.text("Review scope")}
             value={scope}
             onChange={(v) => {
               setScope(v);
@@ -225,24 +227,21 @@ export function CrossOrgInviteForm({
             disabled={!canSubmit}
             data-cross-org-invite-submit
           >
-            {busy ? "Inviting…" : "Invite organization"}
+            {busy ? expansionCopy.text("Inviting…") : expansionCopy.text("Invite organization")}
           </Button>
           {!access.ready ? (
-            <span style={noteStyle}>Checking your permissions…</span>
+            <span style={noteStyle}>{expansionCopy.text("Checking your permissions…")}</span>
           ) : !permitted ? (
             <span style={noteStyle} data-cross-org-invite-blocked="permission">
               {permissionRequiredDetail(CROSS_ORG_PERMISSION)}
             </span>
           ) : org.loading ? (
-            <span style={noteStyle}>Resolving this workspace&apos;s organization…</span>
+            <span style={noteStyle}>{expansionCopy.text("Resolving this workspace's organization…")}</span>
           ) : !contextReady ? (
-            <span style={noteStyle} data-cross-org-invite-blocked="organization">
-              This workspace is not bound to a governance organization, so there
-              is no inviting organization to send from.
-            </span>
+            <span style={noteStyle} data-cross-org-invite-blocked="organization">{expansionCopy.text("This workspace is not bound to a governance organization, so there is no inviting organization to send from.")}</span>
           ) : subject.target === null ? (
             <span style={noteStyle} data-cross-org-invite-blocked="subject">
-              {subject.blockedReason ?? "Choose the record the invited organization will review."}
+              {subject.blockedReason ?? expansionCopy.text("Choose the record the invited organization will review.")}
             </span>
           ) : null}
         </div>
@@ -271,6 +270,7 @@ export function CrossOrgAcceptForm({
   onAccepted: () => Promise<void> | void;
   onCancel: () => void;
 }) {
+  const expansionCopy = useExpansionCopy();
   const uid = useId();
   const { busy, outcome, reset, run } = useGovernanceAction();
   const org = useGovernanceOrganization();
@@ -325,15 +325,15 @@ export function CrossOrgAcceptForm({
   return (
     <Card
       variant="admin"
-      title={`Accept invitation from ${grant.invitedOrgSlug}`}
-      subtitle="Accepting binds this organization to the review scope shown in the row. It can still be revoked afterwards."
+      title={expansionCopy.text(`Accept invitation from ${grant.invitedOrgSlug}`)}
+      subtitle={expansionCopy.text("Accepting binds this organization to the review scope shown in the row. It can still be revoked afterwards.")}
       data-cross-org-accept-form={grant.id}
     >
       <form onSubmit={submit} noValidate>
         <div style={governanceFieldGridStyle}>
           <GovernanceTextField
             id={`${uid}-external`}
-            label="External review grant id (optional)"
+            label={expansionCopy.text("External review grant id (optional)")}
             value={externalGrantId}
             onChange={(v) => {
               setExternalGrantId(v);
@@ -341,13 +341,13 @@ export function CrossOrgAcceptForm({
             }}
             error={errors[`${uid}-external`]}
             hint="Binds this acceptance to an existing External Reviewer Portal grant. Leave blank to accept without one."
-            placeholder="00000000-0000-0000-0000-000000000000"
+            placeholder={expansionCopy.text("00000000-0000-0000-0000-000000000000")}
             disabled={!permitted || busy}
             testAttr="data-cross-org-accept-external"
           />
           <GovernanceSelectField
             id={`${uid}-scope-readonly`}
-            label="Accepting organization"
+            label={expansionCopy.text("Accepting organization")}
             value="server"
             onChange={() => undefined}
             options={[
@@ -371,7 +371,7 @@ export function CrossOrgAcceptForm({
             disabled={!canSubmit}
             data-cross-org-accept-submit={grant.id}
           >
-            {busy ? "Accepting…" : "Accept invitation"}
+            {busy ? expansionCopy.text("Accepting…") : expansionCopy.text("Accept invitation")}
           </Button>
           <Button
             type="button"
@@ -379,20 +379,15 @@ export function CrossOrgAcceptForm({
             onClick={onCancel}
             disabled={busy}
             data-cross-org-accept-cancel
-          >
-            Cancel
-          </Button>
+          >{expansionCopy.text("Cancel")}</Button>
           {!access.ready ? (
-            <span style={noteStyle}>Checking your permissions…</span>
+            <span style={noteStyle}>{expansionCopy.text("Checking your permissions…")}</span>
           ) : !permitted ? (
             <span style={noteStyle} data-cross-org-accept-blocked="permission">
               {permissionRequiredDetail(CROSS_ORG_DECIDE_PERMISSION)}
             </span>
           ) : !contextReady ? (
-            <span style={noteStyle} data-cross-org-accept-blocked="organization">
-              This workspace is not bound to a governance organization, so there
-              is no accepting organization to answer with.
-            </span>
+            <span style={noteStyle} data-cross-org-accept-blocked="organization">{expansionCopy.text("This workspace is not bound to a governance organization, so there is no accepting organization to answer with.")}</span>
           ) : null}
         </div>
 

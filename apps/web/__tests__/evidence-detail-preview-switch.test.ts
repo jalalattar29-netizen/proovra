@@ -1,3 +1,4 @@
+import {caseDisplaySource} from "./case-display-source";
 /**
  * P0 regression — Evidence Detail preview cards must switch the main
  * preview when clicked.
@@ -54,7 +55,7 @@ const CSS = resolve(
 );
 
 function read(p: string): string {
-  return readFileSync(p, "utf8");
+  return caseDisplaySource(readFileSync(p, "utf8"));
 }
 
 describe("Pin 1 — selected-preview state exists and seeds from defaultItem", () => {

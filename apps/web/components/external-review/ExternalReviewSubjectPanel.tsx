@@ -1,4 +1,5 @@
 "use client";
+import {useClosureCopy} from "../../lib/closure-copy/use-closure-copy";
 
 /**
  * PRO-R1-01 / DEC-01 — External Review where a grant has its subject: on the
@@ -112,6 +113,7 @@ export function ExternalReviewSubjectPanel({
   teamId: string | null;
   subject: ExternalReviewSubject;
 }) {
+  const closureCopy = useClosureCopy();
   const included = usePlanFeature("externalReviewIncluded");
   const stepUp = useStepUpAction({ teamId });
   const { confirm } = useConfirmAction();
@@ -214,9 +216,9 @@ export function ExternalReviewSubjectPanel({
   const onRevoke = useCallback(
     async (g: GrantRow) => {
       const ok = await confirm({
-        title: "Revoke this invitation?",
-        description: `${g.reviewerEmail}'s access ends immediately. A revoked invitation cannot be restored; you would issue a new one.`,
-        confirmLabel: "Revoke access",
+        title: closureCopy.text("Revoke this invitation?"),
+        description: closureCopy.text(`${g.reviewerEmail}'s access ends immediately. A revoked invitation cannot be restored; you would issue a new one.`),
+        confirmLabel: closureCopy.text("Revoke access"),
         tone: "danger",
       });
       if (!ok) return;
@@ -229,7 +231,7 @@ export function ExternalReviewSubjectPanel({
       }
       await load();
     },
-    [confirm, load],
+    [confirm, load, closureCopy],
   );
 
   // EP-0450 — the explicit, audited renewal, as owner share links renew: one
@@ -238,9 +240,9 @@ export function ExternalReviewSubjectPanel({
     async (g: GrantRow) => {
       if (!teamId) return;
       const ok = await confirm({
-        title: `Renew access for ${EXTERNAL_REVIEW_RENEW_DAYS} days?`,
-        description: `${g.reviewerEmail} keeps access, which now ends ${EXTERNAL_REVIEW_RENEW_DAYS} days from today. The renewal is recorded in the workspace audit log.`,
-        confirmLabel: `Renew for ${EXTERNAL_REVIEW_RENEW_DAYS} days`,
+        title: closureCopy.text(`Renew access for ${EXTERNAL_REVIEW_RENEW_DAYS} days?`),
+        description: closureCopy.text(`${g.reviewerEmail} keeps access, which now ends ${EXTERNAL_REVIEW_RENEW_DAYS} days from today. The renewal is recorded in the workspace audit log.`),
+        confirmLabel: closureCopy.text(`Renew for ${EXTERNAL_REVIEW_RENEW_DAYS} days`),
       });
       if (!ok) return;
       setNotice(null);
@@ -253,7 +255,7 @@ export function ExternalReviewSubjectPanel({
       }
       await load();
     },
-    [confirm, load, stepUp, teamId],
+    [confirm, load, stepUp, teamId, closureCopy],
   );
 
   const onInspect = useCallback(
@@ -307,9 +309,9 @@ export function ExternalReviewSubjectPanel({
   // TEAM-UI-SPEC §1 — an `app-panel` card; muted copy is `app-field-help`.
   const muted = { margin: 0 } as const;
   return (
-    <section
+    <section data-closure-ui={closureCopy.locale}
       data-external-review-panel={subject.kind}
-      aria-label="External review"
+      aria-label={closureCopy.text("External review")}
       className="app-panel"
       style={{
         padding: 12,
@@ -318,16 +320,13 @@ export function ExternalReviewSubjectPanel({
         minWidth: 0,
       }}
     >
-      <h3 className="app-panel__title">External review</h3>
-      <p className="app-field-help" style={muted}>
-        Invite someone outside the workspace to review this {subject.kind === "EVIDENCE" ? "record" : "case"}. They
-        receive an emailed link to a reviewer portal and the disclosure package, never the original files.
-      </p>
+      <h3 className="app-panel__title">{closureCopy.text("External review")}</h3>
+      <p className="app-field-help" style={muted}>{closureCopy.text("Invite someone outside the workspace to review this ")}{subject.kind === "EVIDENCE" ? closureCopy.text("record") : closureCopy.text("case")}{closureCopy.text(". They receive an emailed link to a reviewer portal and the disclosure package, never the original files.")}</p>
 
       {included === true && otherWorkspace ? (
         <p data-external-review-other-workspace className="app-field-help" style={muted}>
           {listState === "no_workspace"
-            ? "This isn't in a workspace you're working in, so external review can't be managed here."
+            ? closureCopy.text("This isn't in a workspace you're working in, so external review can't be managed here.")
             : EXTERNAL_REVIEW_OTHER_WORKSPACE}
         </p>
       ) : included === true && canIssue === false ? (
@@ -343,9 +342,7 @@ export function ExternalReviewSubjectPanel({
           }}
           style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "end" }}
         >
-          <label className="app-field-label" style={{ display: "grid", gap: 4, flex: "1 1 220px", minWidth: 0 }}>
-            Reviewer email
-            <input
+          <label className="app-field-label" style={{ display: "grid", gap: 4, flex: "1 1 220px", minWidth: 0 }}>{closureCopy.text("Reviewer email")}<input
               type="email"
               required
               value={email}
@@ -354,13 +351,11 @@ export function ExternalReviewSubjectPanel({
               className="app-input"
             />
           </label>
-          <label className="app-field-label" style={{ display: "grid", gap: 4, minWidth: 0 }}>
-            Access ends after
-            <AppListbox
+          <label className="app-field-label" style={{ display: "grid", gap: 4, minWidth: 0 }}>{closureCopy.text("Access ends after")}<AppListbox
               value={String(days)}
               options={EXPIRY_DAYS.map((d) => ({ value: String(d), label: `${d} days` }))}
               onChange={(next) => setDays(Number(next))}
-              ariaLabel="Access ends after"
+              ariaLabel={closureCopy.text("Access ends after")}
               triggerProps={{ "data-external-review-days": "" }}
             />
           </label>
@@ -372,16 +367,13 @@ export function ExternalReviewSubjectPanel({
             data-external-review-send
             busy={busy}
             disabled={email.trim().length === 0}
-            disabledReason="Enter the reviewer's email address."
+            disabledReason={closureCopy.text("Enter the reviewer's email address.")}
           >
-            {busy ? "Sending…" : "Send invitation"}
+            {busy ? closureCopy.text("Sending…") : closureCopy.text("Send invitation")}
           </CanonicalActionButton>
         </form>
       ) : included === false ? (
-        <p data-external-review-not-included className="app-field-help" style={muted}>
-          External Review is not included on this workspace&apos;s plan, so no new invitation can be sent.
-          Invitations already issued stay listed below and an owner or admin can still revoke them.
-        </p>
+        <p data-external-review-not-included className="app-field-help" style={muted}>{closureCopy.text("External Review is not included on this workspace's plan, so no new invitation can be sent. Invitations already issued stay listed below and an owner or admin can still revoke them.")}</p>
       ) : null}
 
       {notice ? (
@@ -396,24 +388,20 @@ export function ExternalReviewSubjectPanel({
       ) : null}
 
       {listState === "loading" ? (
-        <p role="status" className="app-field-help" style={muted}>Loading invitations…</p>
+        <p role="status" className="app-field-help" style={muted}>{closureCopy.text("Loading invitations…")}</p>
       ) : listState === "failed" ? (
         <div role="alert" style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
-          <p className="app-field-error" style={muted}>The invitations could not be loaded.</p>
-          <button type="button" className="app-secondary-action" onClick={() => void load()}>
-            Try again
-          </button>
+          <p className="app-field-error" style={muted}>{closureCopy.text("The invitations could not be loaded.")}</p>
+          <button type="button" className="app-secondary-action" onClick={() => void load()}>{closureCopy.text("Try again")}</button>
         </div>
       ) : listState === "no_workspace" ? null : listState === "refused" ? (
         <p data-external-review-list-refused className="app-field-help" style={muted}>
           {otherWorkspace
-            ? "Open this record's workspace to see its external review invitations."
-            : "Your role doesn't include viewing this workspace's external review invitations — an owner or admin manages them."}
+            ? closureCopy.text("Open this record's workspace to see its external review invitations.")
+            : closureCopy.text("Your role doesn't include viewing this workspace's external review invitations — an owner or admin manages them.")}
         </p>
       ) : (grants ?? []).length === 0 ? (
-        <p data-external-review-empty className="app-field-help" style={muted}>
-          No one outside the workspace has been invited to review this yet.
-        </p>
+        <p data-external-review-empty className="app-field-help" style={muted}>{closureCopy.text("No one outside the workspace has been invited to review this yet.")}</p>
       ) : (
         <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gap: 6 }}>
           {(grants ?? []).map((g) => (
@@ -427,21 +415,19 @@ export function ExternalReviewSubjectPanel({
                 <span className="app-table__primary" style={{ overflowWrap: "anywhere", minWidth: 0 }}>
                   {g.reviewerDisplayName || g.reviewerEmail}
                 </span>
-                <span className={LIVE_STATES.has(g.state) ? "app-chip app-chip--ok" : "app-chip"}>{identifierLabel(g.state)}</span>
+                <span className={LIVE_STATES.has(g.state) ? "app-chip app-chip--ok" : "app-chip"}>{closureCopy.text(identifierLabel(g.state))}</span>
                 <span className="app-table__muted">
-                  {LIVE_STATES.has(g.state) ? "Access ends" : "Access ended"} {formatUserDateTime(g.expiresAtUtc)}
+                  {LIVE_STATES.has(g.state) ? closureCopy.text("Access ends") : closureCopy.text("Access ended")} {formatUserDateTime(g.expiresAtUtc)}
                 </span>
                 <span style={{ flex: 1 }} />
                 {/* TEAM-UI-SPEC §1 — feedback is navigation (ghost), Renew is
                     ordinary (secondary), Revoke is irreversible: a `--danger`
                     entry that opens the danger confirm. */}
                 <button type="button" className="app-ghost-action" onClick={() => void onInspect(g)} aria-expanded={openId === g.id}>
-                  {openId === g.id ? "Hide feedback" : "Reviewer feedback"}
+                  {openId === g.id ? closureCopy.text("Hide feedback") : closureCopy.text("Reviewer feedback")}
                 </button>
                 {g.viewerCanRenew === true ? (
-                  <button type="button" className="app-secondary-action" onClick={() => void onRenew(g)} data-external-review-renew={g.id}>
-                    Renew
-                  </button>
+                  <button type="button" className="app-secondary-action" onClick={() => void onRenew(g)} data-external-review-renew={g.id}>{closureCopy.text("Renew")}</button>
                 ) : null}
                 {canRevoke(g) ? (
                   <button
@@ -449,24 +435,22 @@ export function ExternalReviewSubjectPanel({
                     className="app-secondary-action app-secondary-action--danger"
                     onClick={() => void onRevoke(g)}
                     data-external-review-revoke={g.id}
-                  >
-                    Revoke
-                  </button>
+                  >{closureCopy.text("Revoke")}</button>
                 ) : null}
               </div>
               {openId === g.id ? (
                 <div data-external-review-feedback style={{ marginTop: 6, display: "grid", gap: 4, overflowWrap: "anywhere" }}>
                   {feedback === null ? (
-                    <span role="status" className="app-field-help">Loading…</span>
+                    <span role="status" className="app-field-help">{closureCopy.text("Loading…")}</span>
                   ) : feedback === "unavailable" ? (
-                    <span className="app-field-error">Reviewer feedback could not be loaded.</span>
+                    <span className="app-field-error">{closureCopy.text("Reviewer feedback could not be loaded.")}</span>
                   ) : feedback.decisions.length === 0 && feedback.comments.length === 0 ? (
-                    <span className="app-field-help">The reviewer has not commented or decided yet.</span>
+                    <span className="app-field-help">{closureCopy.text("The reviewer has not commented or decided yet.")}</span>
                   ) : (
                     <>
                       {feedback.decisions.map((d) => (
                         <div key={d.id}>
-                          <strong>Decision: {identifierLabel(d.verdict)}</strong>{" "}
+                          <strong>{closureCopy.text("Decision: ")}{closureCopy.text(identifierLabel(d.verdict))}</strong>{" "}
                           <span className="app-table__muted">{formatUserDateTime(d.submittedAtUtc)}</span>
                           {d.rationale ? <p style={{ margin: "2px 0 0", whiteSpace: "pre-wrap" }}>{d.rationale}</p> : null}
                         </div>
@@ -474,7 +458,7 @@ export function ExternalReviewSubjectPanel({
                       {feedback.comments.map((c) => (
                         <div key={c.id}>
                           <span className="app-table__muted">
-                            {c.authorDisplay ?? "Reviewer"} · {formatUserDateTime(c.createdAt)}
+                            {c.authorDisplay ?? closureCopy.text("Reviewer")}{closureCopy.text(" · ")}{formatUserDateTime(c.createdAt)}
                           </span>
                           <p style={{ margin: "2px 0 0", whiteSpace: "pre-wrap" }}>{c.body}</p>
                         </div>

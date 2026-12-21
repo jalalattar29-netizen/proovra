@@ -1,4 +1,5 @@
 "use client";
+import {useAdvancedCopy as useExpansionCopy} from "../../../../../../lib/advanced-copy/use-advanced-copy";
 
 /**
  * Phase 32.15 — Case Graph Explorer.
@@ -104,6 +105,7 @@ type EdgeTypeFilter = (typeof ALL_EDGE_TYPES)[number];
 // =============================================================================
 
 function CaseGraphExplorerPageBody() {
+  const expansionCopy = useExpansionCopy();
   const teamId = useTeamId();
   const params = useParams<{ caseId: string }>();
   const caseId = typeof params?.caseId === "string" ? params.caseId : "";
@@ -193,33 +195,26 @@ function CaseGraphExplorerPageBody() {
     <div style={pageStyle}>
       <header style={headerStyle}>
         <div>
-          <div style={kickerStyle}>Case</div>
-          <h1 style={titleStyle}>Case Graph Explorer</h1>
-          <p style={subtitleStyle}>
-            Connected evidence, reports, verification packages, exports, and
-            media observations for this case. Relationships are advisory;
-            the canonical custody record remains the authoritative
-            integrity artifact for each evidence record.
-          </p>
+          <div style={kickerStyle}>{expansionCopy.text("Case")}</div>
+          <h1 style={titleStyle}>{expansionCopy.text("Case Graph Explorer")}</h1>
+          <p style={subtitleStyle}>{expansionCopy.text("Connected evidence, reports, verification packages, exports, and media observations for this case. Relationships are advisory; the canonical custody record remains the authoritative integrity artifact for each evidence record.")}</p>
         </div>
         <div style={headerRightStyle}>
           <span style={freshnessPillStyle(error, ageSeconds, teamId)}>
             {error
-              ? "data unavailable"
+              ? expansionCopy.text("data unavailable")
               : !teamId
-                ? "loading workspace…"
+                ? expansionCopy.text("loading workspace…")
                 : ageSeconds == null
-                  ? "loading…"
-                  : `updated ${ageSeconds}s ago`}
+                  ? expansionCopy.text("loading…")
+                  : expansionCopy.text(`updated ${ageSeconds}s ago`)}
           </span>
-          <Link href="/investigation" style={pivotLinkStyle}>
-            ← Investigation overview
-          </Link>
+          <Link href="/investigation" style={pivotLinkStyle}>{expansionCopy.text("← Investigation overview")}</Link>
         </div>
       </header>
 
       <section style={controlsRowStyle}>
-        <span id="case-graph-node-kind-label" style={controlsLabelStyle}>Node kind</span>
+        <span id="case-graph-node-kind-label" style={controlsLabelStyle}>{expansionCopy.text("Node kind")}</span>
         <AppListbox
           ariaLabelledby="case-graph-node-kind-label"
           value={nodeKindFilter}
@@ -228,7 +223,7 @@ function CaseGraphExplorerPageBody() {
           ]}
           onChange={(next) => setNodeKindFilter(next as NodeKindFilter)}
         />
-        <span id="case-graph-edge-type-label" style={controlsLabelStyle}>Edge type</span>
+        <span id="case-graph-edge-type-label" style={controlsLabelStyle}>{expansionCopy.text("Edge type")}</span>
         <AppListbox
           ariaLabelledby="case-graph-edge-type-label"
           value={edgeTypeFilter}
@@ -238,29 +233,19 @@ function CaseGraphExplorerPageBody() {
           onChange={(next) => setEdgeTypeFilter(next as EdgeTypeFilter)}
         />
         {data?.truncated ? (
-          <span style={truncatedNoticeStyle}>
-            Showing a bounded subgraph. Narrow your filters to see deeper
-            relationships.
-          </span>
+          <span style={truncatedNoticeStyle}>{expansionCopy.text("Showing a bounded subgraph. Narrow your filters to see deeper relationships.")}</span>
         ) : null}
       </section>
 
       <section style={sectionStyle}>
-        <h2 style={sectionTitleStyle}>Nodes</h2>
+        <h2 style={sectionTitleStyle}>{expansionCopy.text("Nodes")}</h2>
         {data == null && error ? (
           // PRO-K1C-07 — a failed load is said, not shown as "Loading…" forever.
-          <p style={emptyStyle} role="alert" data-case-graph-load-failed>
-            The case graph could not be loaded. It is retried automatically every minute.
-          </p>
+          <p style={emptyStyle} role="alert" data-case-graph-load-failed>{expansionCopy.text("The case graph could not be loaded. It is retried automatically every minute.")}</p>
         ) : data == null ? (
-          <p style={emptyStyle}>Loading…</p>
+          <p style={emptyStyle}>{expansionCopy.text("Loading…")}</p>
         ) : filteredNodesByKind.size === 0 ? (
-          <p style={emptyStyle}>
-            No nodes recorded for this case under the current filter. Run
-            the graph reconciler from operations to populate the workspace
-            graph, or check that the case has at least one evidence record
-            assigned.
-          </p>
+          <p style={emptyStyle}>{expansionCopy.text("No nodes recorded for this case under the current filter. Run the graph reconciler from operations to populate the workspace graph, or check that the case has at least one evidence record assigned.")}</p>
         ) : (
           <ul style={nodeListStyle}>
             {Array.from(filteredNodesByKind.entries())
@@ -268,10 +253,10 @@ function CaseGraphExplorerPageBody() {
               .map(([kind, nodes]) => (
                 <li key={kind} style={nodeGroupStyle}>
                   <div style={nodeGroupHeaderStyle}>
-                    <span style={nodeKindBadgeStyle(kind)}>{identifierLabel(kind)}</span>
+                    <span style={nodeKindBadgeStyle(kind)}>{expansionCopy.text(identifierLabel(kind))}</span>
                     <span style={nodeGroupCountStyle}>
                       {nodes.length}{" "}
-                      {nodes.length === 1 ? "node" : "nodes"}
+                      {nodes.length === 1 ? expansionCopy.text("node") : expansionCopy.text("nodes")}
                     </span>
                   </div>
                   <ul style={nodeItemsStyle}>
@@ -280,7 +265,7 @@ function CaseGraphExplorerPageBody() {
                         <div style={nodeLabelStyle}>{identifierTextLabel(n.safeLabel)}</div>
                         <div style={nodeMetaRowStyle}>
                           <span style={nodeMetaItemStyle}>
-                            {identifierLabel(n.visibilityScope)}
+                            {expansionCopy.text(identifierLabel(n.visibilityScope))}
                           </span>
                         </div>
                       </li>
@@ -293,20 +278,14 @@ function CaseGraphExplorerPageBody() {
       </section>
 
       <section style={sectionStyle}>
-        <h2 style={sectionTitleStyle}>Relationships</h2>
+        <h2 style={sectionTitleStyle}>{expansionCopy.text("Relationships")}</h2>
         {data == null && error ? (
           // PRO-K1C-07 — a failed load is said, not shown as "Loading…" forever.
-          <p style={emptyStyle} role="alert" data-case-graph-load-failed>
-            The case graph could not be loaded. It is retried automatically every minute.
-          </p>
+          <p style={emptyStyle} role="alert" data-case-graph-load-failed>{expansionCopy.text("The case graph could not be loaded. It is retried automatically every minute.")}</p>
         ) : data == null ? (
-          <p style={emptyStyle}>Loading…</p>
+          <p style={emptyStyle}>{expansionCopy.text("Loading…")}</p>
         ) : filteredEdges.length === 0 ? (
-          <p style={emptyStyle}>
-            No relationships recorded under the current filter. Links
-            appear on their own once evidence is assigned to this case or
-            reports and packages are produced.
-          </p>
+          <p style={emptyStyle}>{expansionCopy.text("No relationships recorded under the current filter. Links appear on their own once evidence is assigned to this case or reports and packages are produced.")}</p>
         ) : (
           <ul style={edgeListStyle}>
             {filteredEdges.map((e) => {
@@ -316,17 +295,17 @@ function CaseGraphExplorerPageBody() {
                 <li key={e.id} style={edgeRowStyle}>
                   <div style={edgeKindStyle}>
                     <span style={edgeTypeBadgeStyle(e.edgeType)}>
-                      {identifierLabel(e.edgeType)}
+                      {expansionCopy.text(identifierLabel(e.edgeType))}
                     </span>
                     <span style={edgeConfidenceStyle(e.confidence)}>
-                      {confidenceLabel(e.confidence)}
+                      {expansionCopy.text(confidenceLabel(e.confidence))}
                     </span>
                   </div>
                   <div style={edgeArrowRowStyle}>
                     <span style={edgeEndpointStyle}>
                       {src?.safeLabel ? identifierTextLabel(src.safeLabel) : "—"}
                     </span>
-                    <span style={edgeArrowStyle}>→</span>
+                    <span style={edgeArrowStyle}>{expansionCopy.text("→")}</span>
                     <span style={edgeEndpointStyle}>
                       {tgt?.safeLabel ? identifierTextLabel(tgt.safeLabel) : "—"}
                     </span>
@@ -335,7 +314,7 @@ function CaseGraphExplorerPageBody() {
                     <div style={edgeSummaryStyle}>{identifierTextLabel(e.safeSummary)}</div>
                   ) : null}
                   <div style={edgeMetaRowStyle}>
-                    <span style={edgeMetaItemStyle}>{identifierLabel(e.sourceKind)}</span>
+                    <span style={edgeMetaItemStyle}>{expansionCopy.text(identifierLabel(e.sourceKind))}</span>
                   </div>
                 </li>
               );

@@ -1,4 +1,6 @@
 "use client";
+import {useClosureCopy} from "../../../../lib/closure-copy/use-closure-copy";
+import { useEvidenceCopy as useExpansionCopy } from "../../../../lib/evidence-copy/use-evidence-copy";
 
 /**
  * PROOVRA Phase 2A — Coding Schemas admin surface.
@@ -68,11 +70,12 @@ type CapabilityState =
  * this section only where `workspace.coding_schemas` opens for the actor.
  */
 export function CodingSchemasSection() {
+  const expansionCopy = useExpansionCopy();
   const teamId = useActiveSpaceId();
   // Keyed by workspace so nothing from the previous workspace survives a switch.
   if (!teamId) {
     return (
-      <p role="status" className="app-field-help" data-workspace-loading>Loading workspace…</p>
+      <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} role="status" className="app-field-help" data-workspace-loading>{expansionCopy.text("Loading workspace…")}</p>
     );
   }
   return <SchemasWorkspace key={teamId} teamId={teamId} />;
@@ -123,6 +126,8 @@ function statusText(status: string): string {
 }
 
 function SchemasWorkspace({ teamId }: { teamId: string }) {
+  const closureCopy = useClosureCopy();
+  const expansionCopy = useExpansionCopy();
   const { confirm } = useConfirmAction();
   // Closure 2026-11-29 (UX-04) — "Set up coding schemas" on a review sends the
   // user here with returnTo; only a review page is accepted as the way back.
@@ -338,13 +343,13 @@ function SchemasWorkspace({ teamId }: { teamId: string }) {
         const ok = await confirm({
           title:
             schema.status === "DRAFT"
-              ? `Archive draft version ${schema.version} of "${schema.label}"?`
-              : `Archive the template "${schema.label}"?`,
+              ? closureCopy.text(`Archive draft version ${schema.version} of "${schema.label}"?`)
+              : closureCopy.text(`Archive the template "${schema.label}"?`),
           description:
             schema.status === "DRAFT"
-              ? "The draft is kept as an archived version and can no longer be edited or published."
-              : "It can no longer be chosen for a review. Reviews already using it, and every value entered, are kept.",
-          confirmLabel: "Archive template",
+              ? closureCopy.text("The draft is kept as an archived version and can no longer be edited or published.")
+              : closureCopy.text("It can no longer be chosen for a review. Reviews already using it, and every value entered, are kept."),
+          confirmLabel: closureCopy.text("Archive template"),
           tone: "danger",
         });
         if (!ok || !alive.current) return;
@@ -399,7 +404,7 @@ function SchemasWorkspace({ teamId }: { teamId: string }) {
         if (alive.current) setArchivingId(null);
       }
     },
-    [archivingId, canAuthor, confirm, refresh, teamId],
+    [archivingId, canAuthor, confirm, refresh, teamId, closureCopy],
   );
 
   const rows = list.kind === "ready" ? list.rows : [];
@@ -477,18 +482,13 @@ function SchemasWorkspace({ teamId }: { teamId: string }) {
   );
 
   return (
-    <div className="review-monitoring-section" data-coding-schemas-page>
-      {returnTo ? (
-        <p className="app-field-help" data-coding-schemas-return style={{ margin: 0 }}>
-          Install the default templates below, then go{" "}
-          <Link href={returnTo} className="app-ghost-action" data-coding-schemas-return-link>
-            back to the review
-          </Link>{" "}
-          and choose one there.
-        </p>
-      ) : null}
+    <div data-closure-ui={closureCopy.locale} data-evidence-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} className="review-monitoring-section" data-coding-schemas-page>
+      {expansionCopy.text(returnTo ? (
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-field-help" data-coding-schemas-return style={{ margin: 0 }}>{expansionCopy.text("Install the default templates below, then go")}{expansionCopy.text(" ")}
+          <Link data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} href={returnTo} className="app-ghost-action" data-coding-schemas-return-link>{expansionCopy.text("back to the review")}</Link>{expansionCopy.text(" ")}{expansionCopy.text("and choose one there.")}</p>
+      ) : null)}
       <div className="review-toolbar review-monitoring-section__head">
-        <p className="app-field-help" style={{ margin: 0 }}>Structured review templates. Reviewers code against published schemas; legacy free-form notes remain available under the generic schema.</p>
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-field-help" style={{ margin: 0 }}>{expansionCopy.text("Structured review templates. Reviewers code against published schemas; legacy free-form notes remain available under the generic schema.")}</p>
         <span className="review-toolbar__spacer" />
         <CanonicalActionButton
           variant="secondary"
@@ -497,11 +497,9 @@ function SchemasWorkspace({ teamId }: { teamId: string }) {
             setEditor({ kind: "new" });
           }}
           disabled={Boolean(authorReason) || editor !== null}
-          disabledReason={authorReason ?? (editor !== null ? "Close the open editor first." : undefined)}
+          disabledReason={authorReason ?? (editor !== null ? closureCopy.text("Close the open editor first.") : undefined)}
           data-coding-template-new
-        >
-          New template
-        </CanonicalActionButton>
+        >{expansionCopy.text("New template")}</CanonicalActionButton>
         <CanonicalActionButton
           variant="primary"
           onClick={onSeed}
@@ -511,27 +509,27 @@ function SchemasWorkspace({ teamId }: { teamId: string }) {
           disabledReasonId={seedReasonVisible ? SEED_REASON_ID : undefined}
           data-coding-seed-defaults
         >
-          {seeding ? "Installing…" : "Install default templates"}
+          {expansionCopy.text(seeding ? "Installing…" : "Install default templates")}
         </CanonicalActionButton>
       </div>
-      {caps.kind === "ready" && !canAuthor ? (
-        <p className="app-field-help" data-coding-schemas-author-note style={{ margin: 0 }}>
-          {`${NOT_AUTHOR_REASON} You can see them here, and published ones can be chosen on a review.`}
+      {expansionCopy.text(caps.kind === "ready" && !canAuthor ? (
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-field-help" data-coding-schemas-author-note style={{ margin: 0 }}>
+          {expansionCopy.text(`${NOT_AUTHOR_REASON} You can see them here, and published ones can be chosen on a review.`)}
         </p>
-      ) : null}
-      {seedReasonVisible ? (
+      ) : null)}
+      {expansionCopy.text(seedReasonVisible ? (
         // Layout fix 9 (2026-12-01): why Install is unavailable is visible
         // text under the toolbar, not only a hover title.
         <p id={SEED_REASON_ID} className="app-field-help" data-coding-seed-reason style={{ margin: 0 }}>
           {seedReason}
         </p>
-      ) : null}
-      {seedPlan ? (
+      ) : null)}
+      {expansionCopy.text(seedPlan ? (
         <p className="app-field-help" data-coding-seed-plan style={{ margin: 0 }}>
           {seedPlan}
         </p>
-      ) : null}
-      {banner ? (
+      ) : null)}
+      {expansionCopy.text(banner ? (
         <section className="app-panel" data-coding-seed-banner data-banner-tone={banner.tone}>
           <div className="app-panel__body">
             <p
@@ -543,9 +541,9 @@ function SchemasWorkspace({ teamId }: { teamId: string }) {
             </p>
           </div>
         </section>
-      ) : null}
+      ) : null)}
 
-      {editor ? (
+      {expansionCopy.text(editor ? (
         <CodingTemplateEditor
           key={editor.kind === "new" ? "new" : editor.schemaId}
           teamId={teamId}
@@ -553,53 +551,48 @@ function SchemasWorkspace({ teamId }: { teamId: string }) {
           onClose={() => setEditor(null)}
           onChanged={onEditorChanged}
         />
-      ) : null}
+      ) : null)}
 
       <section className="app-panel">
         <div className="app-panel__head">
-          <h2 className="app-panel__title">Templates in this workspace</h2>
+          <h2 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-panel__title">{expansionCopy.text("Templates in this workspace")}</h2>
         </div>
         <div className="app-panel__body app-field-help" style={{ display: "grid", gap: 4, margin: 0 }}>
-          <span>
-            {list.kind === "ready"
+          <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>
+            {expansionCopy.text(list.kind === "ready"
               ? `${rows.length} visible in this workspace.`
               : list.kind === "loading"
                 ? "Loading templates…"
-                : "Template count unavailable."}
+                : "Template count unavailable.")}
           </span>
-          <span>
-            Choose a template on a review&apos;s page to show its assessment fields there.
-            An assessment records the reviewer&apos;s view; it does not decide the review.
-          </span>
+          <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Choose a template on a review's page to show its assessment fields there. An assessment records the reviewer's view; it does not decide the review.")}</span>
         </div>
       </section>
 
-      {list.kind === "failed" ? (
+      {expansionCopy.text(list.kind === "failed" ? (
         <section className="app-panel" data-coding-schemas-error>
           <div className="app-panel__body" style={{ display: "flex", flexWrap: "wrap", gap: 10, alignItems: "center" }}>
-            <p role="alert" className="app-field-error" style={{ margin: 0, flex: "1 1 220px", minWidth: 0 }}>{list.message}</p>
-            {list.refused ? null : (
-              <CanonicalActionButton variant="secondary" onClick={() => void refresh()} data-coding-schemas-retry>
-                Retry
-              </CanonicalActionButton>
-            )}
+            <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} role="alert" className="app-field-error" style={{ margin: 0, flex: "1 1 220px", minWidth: 0 }}>{expansionCopy.text(list.message)}</p>
+            {expansionCopy.text(list.refused ? null : (
+              <CanonicalActionButton variant="secondary" onClick={() => void refresh()} data-coding-schemas-retry>{expansionCopy.text("Retry")}</CanonicalActionButton>
+            ))}
           </div>
         </section>
       ) : list.kind === "loading" ? (
-        <p role="status" className="app-field-help" data-coding-schemas-loading>Loading schemas…</p>
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} role="status" className="app-field-help" data-coding-schemas-loading>{expansionCopy.text("Loading schemas…")}</p>
       ) : rows.length === 0 ? (
               <div data-coding-schemas-empty>
                 <OperationalEmptyState
                   kicker="Review templates"
-                  title="No review templates are available in this workspace yet."
+                  title={expansionCopy.text("No review templates are available in this workspace yet.")}
                   reason={
                     canAuthor
                       ? "A review shows assessment fields once it uses a published template. Install the default templates or create one."
                       : "A review shows assessment fields once it uses a published template. A workspace owner can install the default templates or create one."
                   }
                   actions={[
-                    { label: "Open Reviewer Workspace", href: "/review/workspace" },
-                    { label: "Open evidence workflows", href: "/evidence" },
+                    { label: closureCopy.text("Open Reviewer Workspace"), href: "/review/workspace" },
+                    { label: closureCopy.text("Open evidence workflows"), href: "/evidence" },
                   ]}
                   emptyStateCode="coding_schemas_empty"
                 />
@@ -608,19 +601,19 @@ function SchemasWorkspace({ teamId }: { teamId: string }) {
         // TEAM-UI-SPEC §4 — the shared responsive cutover (`.app-table[data-responsive]`):
         // each schema collapses to a labelled card at ≤ 720 px, nothing clips at 320 px.
         <div data-coding-schemas-table-wrap className="app-table-surface app-table-surface--scroll">
-          <table className="app-table" data-responsive="" aria-label="Review templates">
+          <table className="app-table" data-responsive="" aria-label={expansionCopy.text("Review templates")}>
             <thead>
               <tr>
-                <th scope="col">Label</th>
-                <th scope="col">Category</th>
-                <th scope="col">Version</th>
-                <th scope="col">Status</th>
-                <th scope="col" style={{ textAlign: "right" }}>Fields</th>
-                <th scope="col">Actions</th>
+                <th scope="col">{expansionCopy.text("Label")}</th>
+                <th scope="col">{expansionCopy.text("Category")}</th>
+                <th scope="col">{expansionCopy.text("Version")}</th>
+                <th scope="col">{expansionCopy.text("Status")}</th>
+                <th scope="col" style={{ textAlign: "right" }}>{expansionCopy.text("Fields")}</th>
+                <th scope="col">{expansionCopy.text("Actions")}</th>
               </tr>
             </thead>
             <tbody>
-              {rows.map((s) => {
+              {expansionCopy.text(rows.map((s) => {
                 const reason =
                   authorReason ??
                   (archivingId && archivingId !== s.id ? "Another template is being archived." : undefined);
@@ -634,88 +627,78 @@ function SchemasWorkspace({ teamId }: { teamId: string }) {
                   authorReason ??
                   (draft ? `Version ${draft.version} is already a draft. Edit that draft.` : editor ? "Close the open editor first." : undefined);
                 return (
-                  <tr key={s.id}>
+                  <tr data-closure-ui={closureCopy.locale} key={s.id}>
                     <td data-label="Label">
                       <div data-coding-schema-row={s.id} className="app-table__identity">
-                        <span className="app-table__primary">{s.label}</span>
+                        <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-table__primary">{expansionCopy.text(s.label)}</span>
                         <span className="app-table__muted">
                           <code data-identifier>{s.slug}</code>
                         </span>
                       </div>
                     </td>
-                    <td data-label="Category">{identifierLabel(s.category)}</td>
-                    <td data-label="Version" style={{ whiteSpace: "nowrap" }}>{`v${s.version}`}</td>
+                    <td data-label="Category">{expansionCopy.text(identifierLabel(s.category))}</td>
+                    <td data-label="Version" style={{ whiteSpace: "nowrap" }}>{expansionCopy.text(`v${s.version}`)}</td>
                     <td data-label="Status">
                       <AppStatusText tone={s.status === "ARCHIVED" ? "slate" : s.status === "PUBLISHED" ? "green" : "amber"}>
-                        {statusText(s.status)}
+                        {expansionCopy.text(statusText(s.status))}
                       </AppStatusText>
                     </td>
                     <td data-label="Fields" style={{ textAlign: "right" }}>
-                      {(s as unknown as { _count?: { fields: number } })._count?.fields ?? "—"}
+                      {expansionCopy.text((s as unknown as { _count?: { fields: number } })._count?.fields ?? "—")}
                     </td>
                     <td data-label="">
                       <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
-                        {s.status === "DRAFT" ? (
+                        {expansionCopy.text(s.status === "DRAFT" ? (
                           <CanonicalActionButton
                             variant="secondary"
                             disabled={Boolean(authorReason) || editor !== null}
-                            disabledReason={authorReason ?? (editor !== null ? "Close the open editor first." : undefined)}
-                            aria-label={`Edit draft of ${s.label}`}
+                            disabledReason={authorReason ?? (editor !== null ? closureCopy.text("Close the open editor first.") : undefined)}
+                            aria-label={expansionCopy.text(`Edit draft of ${s.label}`)}
                             onClick={() => {
                               setBanner(null);
                               setEditor({ kind: "draft", schemaId: s.id });
                             }}
                             data-coding-schema-edit={s.id}
-                          >
-                            Edit draft
-                          </CanonicalActionButton>
-                        ) : null}
-                        {unfinishedDefault ? (
+                          >{expansionCopy.text("Edit draft")}</CanonicalActionButton>
+                        ) : null)}
+                        {expansionCopy.text(unfinishedDefault ? (
                           <CanonicalActionButton
                             variant="secondary"
                             busy={installingSlug === s.slug}
                             disabled={Boolean(authorReason) || seeding || (installingSlug !== null && installingSlug !== s.slug)}
                             disabledReason={authorReason}
-                            aria-label={`Complete the install of ${s.label}`}
+                            aria-label={expansionCopy.text(`Complete the install of ${s.label}`)}
                             onClick={() => void onInstallAgain(s, "complete")}
                             data-coding-schema-complete={s.slug}
-                          >
-                            Complete install
-                          </CanonicalActionButton>
-                        ) : null}
-                        {offerNewVersion ? (
+                          >{expansionCopy.text("Complete install")}</CanonicalActionButton>
+                        ) : null)}
+                        {expansionCopy.text(offerNewVersion ? (
                           <CanonicalActionButton
                             variant="secondary"
                             busy={copyingId === s.id}
                             disabled={Boolean(newVersionReason) || copyingId !== null}
                             disabledReason={newVersionReason}
-                            aria-label={`New version of ${s.label}`}
+                            aria-label={expansionCopy.text(`New version of ${s.label}`)}
                             onClick={() => void onNewVersion(s)}
                             data-coding-schema-new-version={s.id}
-                          >
-                            New version
-                          </CanonicalActionButton>
-                        ) : null}
+                          >{expansionCopy.text("New version")}</CanonicalActionButton>
+                        ) : null)}
                         {/* TEAM-UI-SPEC §1 — Archive is irreversible: a
                             `--danger` entry point that opens the danger confirm. */}
                         {/* T-134 — an archived schema offers no Archive. */}
-                        {s.status === "ARCHIVED" ? (
+                        {expansionCopy.text(s.status === "ARCHIVED" ? (
                           isDefaultSlug(s.slug) && !publishedOf(s.slug) && newestVersion ? (
                             <CanonicalActionButton
                               variant="secondary"
                               busy={installingSlug === s.slug}
                               disabled={!canAuthor || seeding || (installingSlug !== null && installingSlug !== s.slug)}
                               disabledReason={authorReason}
-                              aria-label={`Install ${s.label} again`}
+                              aria-label={expansionCopy.text(`Install ${s.label} again`)}
                               onClick={() => void onInstallAgain(s, "again")}
                               data-coding-schema-install-again={s.slug}
-                            >
-                              Install again
-                            </CanonicalActionButton>
+                            >{expansionCopy.text("Install again")}</CanonicalActionButton>
                           ) : (
-                            <span className="app-table__muted" data-coding-schema-archived={s.id}>
-                              Archived
-                            </span>
+                            <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-table__muted" data-coding-schema-archived={s.id}>{expansionCopy.text("Archived")}</span>
                           )
                         ) : (
                           <CanonicalActionButton
@@ -723,22 +706,20 @@ function SchemasWorkspace({ teamId }: { teamId: string }) {
                             busy={archivingId === s.id}
                             disabled={Boolean(reason)}
                             disabledReason={reason}
-                            aria-label={`Archive ${s.label}`}
+                            aria-label={expansionCopy.text(`Archive ${s.label}`)}
                             onClick={() => void onArchive(s)}
                             data-coding-schema-archive={s.id}
-                          >
-                            Archive
-                          </CanonicalActionButton>
-                        )}
+                          >{expansionCopy.text("Archive")}</CanonicalActionButton>
+                        ))}
                       </div>
                     </td>
                   </tr>
                 );
-              })}
+              }))}
             </tbody>
           </table>
         </div>
-      )}
+      ))}
     </div>
   );
 }

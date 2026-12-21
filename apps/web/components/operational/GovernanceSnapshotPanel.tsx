@@ -1,4 +1,5 @@
 "use client";
+import { useBusinessCopy as useExpansionCopy } from "../../lib/business-copy/use-business-copy";
 
 /**
  * Phase 28-G — Governance Snapshot Panel.
@@ -135,6 +136,7 @@ export function GovernanceSnapshotPanel({
   evidenceId,
   teamId,
 }: GovernanceSnapshotPanelProps) {
+  const expansionCopy = useExpansionCopy();
   const [snapshot, setSnapshot] = useState<GovernanceSnapshot | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [requestId, setRequestId] = useState<string | undefined>(undefined);
@@ -188,9 +190,7 @@ export function GovernanceSnapshotPanel({
           color: OPS_INK.muted,
           fontSize: 13,
         }}
-      >
-        Loading governance state…
-      </div>
+      >{expansionCopy.text("Loading governance state…")}</div>
     );
   }
 
@@ -198,7 +198,7 @@ export function GovernanceSnapshotPanel({
   const packageBadge = eligibilityBadge(snapshot.package.eligible);
 
   return (
-    <div
+    <div data-business-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       data-governance-snapshot
       data-evidence-id={snapshot.evidenceId}
       style={{
@@ -220,17 +220,17 @@ export function GovernanceSnapshotPanel({
         }}
       >
         <SnapshotField
-          label="Lifecycle"
+          label={expansionCopy.text("Lifecycle")}
           value={snapshot.lifecycle.label}
           tone={snapshot.lifecycle.isTerminal ? "danger" : "neutral"}
         />
         <SnapshotField
-          label="Review state"
+          label={expansionCopy.text("Review state")}
           value={snapshot.review.status ?? "No review workflow"}
           tone={snapshot.review.slaStatus === "BREACHED" ? "danger" : "neutral"}
         />
         <SnapshotField
-          label="Legal hold"
+          label={expansionCopy.text("Legal hold")}
           value={
             snapshot.legalHold.hasActiveDirectHold ||
             snapshot.legalHold.hasActiveCaseHold
@@ -245,7 +245,7 @@ export function GovernanceSnapshotPanel({
           }
         />
         <SnapshotField
-          label="Retention"
+          label={expansionCopy.text("Retention")}
           value={
             snapshot.retention.bound
               ? snapshot.retention.immutable
@@ -258,7 +258,7 @@ export function GovernanceSnapshotPanel({
           tone={snapshot.retention.expired ? "warning" : "neutral"}
         />
         <SnapshotField
-          label="Storage governance"
+          label={expansionCopy.text("Storage governance")}
           value={
             snapshot.immutableStorage.driftDetected
               ? snapshot.immutableStorage.driftLabel ??
@@ -298,16 +298,16 @@ export function GovernanceSnapshotPanel({
       </section>
 
       {/* Governance warnings */}
-      {snapshot.warnings.length > 0 ? (
+      {expansionCopy.text(snapshot.warnings.length > 0 ? (
         <section
-          aria-label="Governance warnings"
+          aria-label={expansionCopy.text("Governance warnings")}
           style={{
             display: "flex",
             flexDirection: "column",
             gap: 6,
           }}
         >
-          {snapshot.warnings.map((w) => {
+          {expansionCopy.text(snapshot.warnings.map((w) => {
             const tone = SEVERITY_TONE[w.severity];
             return (
               <div
@@ -325,8 +325,8 @@ export function GovernanceSnapshotPanel({
                   gap: 12,
                 }}
               >
-                <span>{w.label}</span>
-                <span
+                <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text(w.label)}</span>
+                <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                   style={{
                     fontSize: 10,
                     letterSpacing: 0.6,
@@ -334,18 +334,18 @@ export function GovernanceSnapshotPanel({
                     opacity: 0.7,
                   }}
                 >
-                  {identifierLabel(w.severity)}
+                  {expansionCopy.text(identifierLabel(w.severity))}
                 </span>
               </div>
             );
-          })}
+          }))}
         </section>
-      ) : null}
+      ) : null)}
 
       {/* Active incidents */}
-      {snapshot.incidents.length > 0 ? (
+      {expansionCopy.text(snapshot.incidents.length > 0 ? (
         <section
-          aria-label="Open incidents"
+          aria-label={expansionCopy.text("Open incidents")}
           style={{
             border: `1px solid ${OPS_SURFACE.border}`,
             background: OPS_SURFACE.card,
@@ -362,11 +362,9 @@ export function GovernanceSnapshotPanel({
               fontWeight: 700,
               marginBottom: 8,
             }}
-          >
-            Open incidents ({snapshot.incidents.length})
-          </div>
+          >{expansionCopy.text("Open incidents (")}{snapshot.incidents.length}{expansionCopy.text(")")}</div>
           <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-            {snapshot.incidents.map((i) => (
+            {expansionCopy.text(snapshot.incidents.map((i) => (
               <div
                 key={i.id}
                 style={{
@@ -378,7 +376,7 @@ export function GovernanceSnapshotPanel({
                 }}
               >
                 <span>{i.title}</span>
-                <span
+                <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                   style={{
                     fontSize: 10,
                     letterSpacing: 0.5,
@@ -391,13 +389,13 @@ export function GovernanceSnapshotPanel({
                           : OPS_INK.subtle,
                   }}
                 >
-                  {identifierLabel(i.severity)}
+                  {expansionCopy.text(identifierLabel(i.severity))}
                 </span>
               </div>
-            ))}
+            )))}
           </div>
         </section>
-      ) : null}
+      ) : null)}
     </div>
   );
 }
@@ -417,6 +415,7 @@ function SnapshotField({
   value: string;
   tone: FieldTone;
 }) {
+  const expansionCopy = useExpansionCopy();
   const color =
     tone === "danger"
       ? OPS_TONES.high.inkMuted
@@ -424,7 +423,7 @@ function SnapshotField({
         ? OPS_TONES.warning.inkMuted
         : OPS_INK.default;
   return (
-    <div>
+    <div data-business-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}>
       <div
         style={{
           fontSize: 10,
@@ -435,7 +434,7 @@ function SnapshotField({
           marginBottom: 4,
         }}
       >
-        {label}
+        {expansionCopy.text(label)}
       </div>
       <div style={{ fontSize: 14, color, fontWeight: 600 }}>{value}</div>
     </div>
@@ -455,8 +454,9 @@ function EligibilityCard({
   reason: string | null;
   badge: { label: string; color: string };
 }) {
+  const expansionCopy = useExpansionCopy();
   return (
-    <div
+    <div data-business-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       data-eligibility-kicker={kicker}
       data-eligibility-eligible={String(eligible)}
       style={{
@@ -483,7 +483,7 @@ function EligibilityCard({
           color: badge.color,
         }}
       >
-        {badge.label}
+        {expansionCopy.text(badge.label)}
       </div>
       <div
         style={{
@@ -492,18 +492,17 @@ function EligibilityCard({
           lineHeight: 1.45,
         }}
       >
-        {label}
+        {expansionCopy.text(label)}
       </div>
-      {reason ? (
+      {expansionCopy.text(reason ? (
         <div
           style={{
             fontSize: 11,
             color: OPS_INK.subtle,
           }}
-        >
-          Reason: {reason}
+        >{expansionCopy.text("Reason: ")}{reason}
         </div>
-      ) : null}
+      ) : null)}
     </div>
   );
 }

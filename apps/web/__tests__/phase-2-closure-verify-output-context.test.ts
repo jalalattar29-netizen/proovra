@@ -1,3 +1,4 @@
+import {caseDisplaySource} from "./case-display-source";
 /**
  * PROOVRA Phase 2 closure — verify page renders the canonical
  * OutputContext under the verdict card.
@@ -56,7 +57,7 @@ test("the page states ONE legal boundary — the matrix limitation — and the b
   const src = readFileSync(PAGE, "utf8");
   assert.doesNotMatch(src, /data-testid="output-context-legal-boundary"/);
   assert.doesNotMatch(src, /{outputContext.legalBoundary}/);
-  const panels = readFileSync(PAGE.replace(/page.tsx$/, "VerifyMatrixPanels.tsx"), "utf8");
+  const panels = caseDisplaySource(readFileSync(PAGE.replace(/page.tsx$/, "VerifyMatrixPanels.tsx"), "utf8"));
   assert.match(panels, /data-verify-legal-boundary/);
   assert.match(panels, /{matrix.limitation}/);
 });
@@ -68,7 +69,7 @@ test("no overall verdict label is authored on the page — the headline is the m
   assert.doesNotMatch(src, /getTrustDecisionLabel|getTrustDecisionConfidenceLabel|getTrustNarrative/);
   assert.doesNotMatch(src, /"Recorded integrity verified; Bitcoin anchoring pending"/);
   assert.match(src, /<VerificationSummaryCard matrix=\{verificationMatrix\} decision=\{trustDecision\} \/>/);
-  const panels = readFileSync(PAGE.replace(/page\.tsx$/, "VerifyMatrixPanels.tsx"), "utf8");
+  const panels = caseDisplaySource(readFileSync(PAGE.replace(/page\.tsx$/, "VerifyMatrixPanels.tsx"), "utf8"));
   assert.match(panels, /\{matrixSummarySentence\(matrix\)\}/);
   assert.doesNotMatch(panels, /getTrustDecisionLabel|getTrustDecisionConfidenceLabel|getTrustNarrative/);
 });

@@ -1,4 +1,5 @@
 "use client";
+import { useIntakeVerifyCopy as useExpansionCopy } from "../../../lib/intake-verify-copy/use-intake-verify-copy";
 
 /**
  * BASIC PUBLIC VERIFICATION (Decision B, 2026-09-29).
@@ -34,14 +35,14 @@ function packageCheck(p: {
   sealed: boolean;
   packageSha256?: string | null;
   sealKeyFingerprint?: string | null;
-}): string {
+}, copy: ReturnType<typeof useExpansionCopy>): string {
   const digest = p.packageSha256
-    ? ` The package file PROOVRA issued has SHA-256 ${p.packageSha256}.`
+    ? ` ${copy.text(`The package file PROOVRA issued has SHA-256 ${p.packageSha256}.`)}`
     : "";
   if (!p.sealed) return digest;
   return p.sealKeyFingerprint
-    ? `${digest} It is sealed: every file, including the report, is bound by one signature, made by the key whose fingerprint is ${p.sealKeyFingerprint} — compare it with signingKeyFingerprint in the package's package-seal.sig.`
-    : `${digest} It is sealed by a key carried inside the package; PROOVRA did not record that key for this package, so the seal alone does not show the package came from PROOVRA.`;
+    ? copy.text(`${digest} It is sealed: every file, including the report, is bound by one signature, made by the key whose fingerprint is ${p.sealKeyFingerprint} — compare it with signingKeyFingerprint in the package's package-seal.sig.`)
+    : copy.text(`${digest} It is sealed by a key carried inside the package; PROOVRA did not record that key for this package, so the seal alone does not show the package came from PROOVRA.`);
 }
 
 /** The row tone for a matrix status; the badge always states the status word. */
@@ -59,18 +60,19 @@ const MATRIX_ROW_STATE: Record<VerificationStatus, ComponentVerificationState> =
  * when the API sent a matrix (an API deployed before it did not).
  */
 export function VerificationMatrixSection({ matrix }: { matrix: VerificationMatrix }) {
+  const expansionCopy = useExpansionCopy();
   const limitation = matrix.limitation.trim();
   const summary = matrix.summary.trim();
   const sentence = limitation && summary.endsWith(limitation) ? summary.slice(0, summary.length - limitation.length).trim() : summary;
   return (
-    <section
+    <section data-intake-verify-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       aria-labelledby="verify-matrix"
       data-testid="verify-matrix"
       style={{ marginBottom: 16, background: "#fff", borderRadius: 16, padding: "8px 20px 16px", border: "1px solid rgba(15,23,42,0.08)" }}
     >
-      <h2 id="verify-matrix" style={{ fontSize: 17, margin: "14px 0 4px" }}>Verification matrix</h2>
-      <p data-testid="verify-matrix-summary" style={{ margin: "6px 0 10px", fontWeight: 600, color: "#0f172a" }}>
-        {sentence}
+      <h2 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} id="verify-matrix" style={{ fontSize: 17, margin: "14px 0 4px" }}>{expansionCopy.text("Verification matrix")}</h2>
+      <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} data-testid="verify-matrix-summary" style={{ margin: "6px 0 10px", fontWeight: 600, color: "#0f172a" }}>
+        {expansionCopy.text(sentence)}
       </p>
       {matrix.rows.map((row) => {
         const ots = otsMatrixRowPresentation(row);
@@ -78,16 +80,16 @@ export function VerificationMatrixSection({ matrix }: { matrix: VerificationMatr
           <Row
             key={row.key}
             testId={`verify-matrix-row-${row.key}`}
-            label={row.label}
+            label={expansionCopy.text(row.label)}
             state={MATRIX_ROW_STATE[row.status]}
             badge={ots ? ots.badge : (row.statusLabel ?? VERIFICATION_STATUS_LABELS[row.status])}
             tone={ots?.tone}
-            detail={row.statement}
+            detail={expansionCopy.text(row.statement)}
           />
         );
       })}
-      <p data-testid="verify-matrix-limitation" style={{ fontSize: 13, color: "#64748b", margin: "12px 0 0" }}>
-        {matrix.limitation}
+      <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} data-testid="verify-matrix-limitation" style={{ fontSize: 13, color: "#64748b", margin: "12px 0 0" }}>
+        {expansionCopy.text(matrix.limitation)}
       </p>
     </section>
   );
@@ -97,7 +99,7 @@ export function VerificationMatrixSection({ matrix }: { matrix: VerificationMatr
  * ET-SM-07 — the stored-file recheck as a standalone notice (the rich view
  * shows it above its verdicts). Same row, same words, as the basic view.
  */
-export function StoredBytesNotice({ integrity }: { integrity: NonNullable<BasicVerification["storedBytes"]> }) {
+export function StoredBytesNotice({ integrity }: { integrity: NonNullable<BasicVerification["storedBytes"]> }) { const expansionCopy = useExpansionCopy();
   return (
     <div
       data-verify-stored-bytes={integrity.state}
@@ -109,7 +111,7 @@ export function StoredBytesNotice({ integrity }: { integrity: NonNullable<BasicV
         border: "1px solid rgba(15,23,42,0.08)",
       }}
     >
-      <Row {...storedBytesVerificationRow(integrity)} />
+      <Row {...storedBytesDisplayProps(storedBytesVerificationRow(integrity), expansionCopy)} />
     </div>
   );
 }
@@ -202,57 +204,55 @@ export function canonicalVerificationStateFromCode(code: unknown): Exclude<Canon
 }
 
 export function CanonicalVerificationStateView({ state }: { state: CanonicalVerificationState }) {
+  const expansionCopy = useExpansionCopy();
   const copy = CANONICAL_STATE_COPY[state];
   return (
-    <main
+    <main data-intake-verify-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       className="page verify-enterprise-font"
       style={{ maxWidth: 760, margin: "0 auto", padding: "32px 16px 64px" }}
       data-verify-canonical-state={state}
     >
-      <h1 style={{ fontSize: 26, lineHeight: 1.25, margin: "0 0 8px" }}>{copy.title}</h1>
-      <p style={{ color: "#475569", margin: "0 0 20px" }}>{copy.body}</p>
+      <h1 style={{ fontSize: 26, lineHeight: 1.25, margin: "0 0 8px", overflowWrap: "anywhere" }}>{expansionCopy.text(copy.title)}</h1>
+      <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ color: "#475569", margin: "0 0 20px" }}>{expansionCopy.text(copy.body)}</p>
     </main>
   );
 }
 
 function CanonicalFactsSection({ canonical }: { canonical: CanonicalVerificationFacts }) {
+  const expansionCopy = useExpansionCopy();
   return (
-    <section
+    <section data-intake-verify-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       aria-labelledby="verify-canonical"
       data-verify-canonical
       style={{ marginTop: 16, background: "#fff", borderRadius: 16, padding: "8px 20px 16px", border: "1px solid rgba(15,23,42,0.08)" }}
     >
-      <h2 id="verify-canonical" style={{ fontSize: 17, margin: "14px 0 4px" }}>Verification reference</h2>
+      <h2 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} id="verify-canonical" style={{ fontSize: 17, margin: "14px 0 4px" }}>{expansionCopy.text("Verification reference")}</h2>
       <div style={{ fontSize: 14, color: "#334155", overflowWrap: "anywhere" }}>
-        {canonical.reference ? (
-          <div>
-            Reference: <code data-verify-canonical-reference>{canonical.reference}</code>
+        {expansionCopy.text(canonical.reference ? (
+          <div>{expansionCopy.text("Reference: ")}<code data-verify-canonical-reference>{canonical.reference}</code>
           </div>
-        ) : null}
-        {canonical.issuedAtUtc ? <div>Issued: {fmt(canonical.issuedAtUtc)}</div> : null}
-        {canonical.lastUpdatedAtUtc ? <div>Latest report issued: {fmt(canonical.lastUpdatedAtUtc)}</div> : null}
-        {canonical.signature.keyId ? (
-          <div>
-            Record signing key: <code>{canonical.signature.keyId}</code>
-            {canonical.signature.keyVersion != null ? " (version " + canonical.signature.keyVersion + ")" : ""}
+        ) : null)}
+        {expansionCopy.text(canonical.issuedAtUtc ? <div>{expansionCopy.text("Issued: ")}{fmt(canonical.issuedAtUtc)}</div> : null)}
+        {expansionCopy.text(canonical.lastUpdatedAtUtc ? <div>{expansionCopy.text("Latest report issued: ")}{fmt(canonical.lastUpdatedAtUtc)}</div> : null)}
+        {expansionCopy.text(canonical.signature.keyId ? (
+          <div>{expansionCopy.text("Record signing key: ")}<code>{canonical.signature.keyId}</code>
+            {expansionCopy.text(canonical.signature.keyVersion != null ? " (version " + canonical.signature.keyVersion + ")" : "")}
           </div>
-        ) : null}
-        {canonical.signature.keyFingerprintSha256 ? (
-          <div>
-            Signing key fingerprint (SHA-256): <code>{canonical.signature.keyFingerprintSha256}</code>
+        ) : null)}
+        {expansionCopy.text(canonical.signature.keyFingerprintSha256 ? (
+          <div>{expansionCopy.text("Signing key fingerprint (SHA-256): ")}<code>{canonical.signature.keyFingerprintSha256}</code>
           </div>
-        ) : null}
-        <div data-verify-canonical-preservation>
-          Storage protection:{" "}
-          {canonical.preservation.objectLockMode
+        ) : null)}
+        <div data-verify-canonical-preservation>{expansionCopy.text("Storage protection:")}{expansionCopy.text(" ")}
+          {expansionCopy.text(canonical.preservation.objectLockMode
             ? `${objectLockModeLabel(canonical.preservation.objectLockMode) ?? "Object Lock retention"}${canonical.preservation.retainUntilUtc ? ` until ${fmt(canonical.preservation.retainUntilUtc)}` : ""}`
-            : "Not recorded for this record"}
+            : "Not recorded for this record")}
         </div>
       </div>
       <ul style={{ margin: "12px 0 0", paddingLeft: 18, fontSize: 13, color: "#475569" }} data-verify-canonical-limitations>
-        {canonical.limitations.map((l) => (
-          <li key={l}>{l}</li>
-        ))}
+        {expansionCopy.text(canonical.limitations.map((l) => (
+          <li key={l}>{expansionCopy.text(l)}</li>
+        )))}
       </ul>
     </section>
   );
@@ -264,10 +264,11 @@ function CanonicalFactsSection({ canonical }: { canonical: CanonicalVerification
  * that expires says when, too. Nothing is shown for a link with no end date.
  */
 export function VerifyLinkNotice({ link }: { link: VerifyLinkInfo | null | undefined }) {
+  const expansionCopy = useExpansionCopy();
   if (!link || !link.expiresAtUtc) return null;
   const until = fmt(link.expiresAtUtc);
   return (
-    <p
+    <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} data-intake-verify-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       data-verify-link-kind={link.kind}
       style={{
         margin: "0 0 16px",
@@ -279,9 +280,9 @@ export function VerifyLinkNotice({ link }: { link: VerifyLinkInfo | null | undef
         border: "1px solid rgba(168, 102, 18, 0.24)",
       }}
     >
-      {link.kind === "LEGACY_RECORD_ID"
+      {expansionCopy.text(link.kind === "LEGACY_RECORD_ID"
         ? `This is an older link that uses the record's ID. It stops working on ${until}. Use the record's verification reference on this page, or ask its owner for a new link, before then.`
-        : `This verification link stops working on ${until}.`}
+        : `This verification link stops working on ${until}.`)}
     </p>
   );
 }
@@ -299,6 +300,7 @@ export default function BasicVerificationView({
   /** The canonical page's extra verification-safe facts, when opened by reference. */
   canonical?: CanonicalVerificationFacts | null;
 }) {
+  const expansionCopy = useExpansionCopy();
   const packageSealCheck = matrix?.rows.find((r) => r.key === "package_signature")?.status ?? null;
   const o = data.original;
   const originalDetail =
@@ -315,7 +317,7 @@ export default function BasicVerificationView({
   // (2026-09-29) Each "not checked" names the check that was not performed.
   const tsaDetail =
     data.timestamp.state === "verified"
-      ? `A trusted timestamp was issued (${fmt(data.timestamp.tokenTimeUtc)}). PROOVRA validated the authority's signature and certificate chain when it was issued, and the token certifies the recorded digest. ${TSA_VALIDATED_QUALIFICATION_STATEMENT}`
+      ? `A trusted timestamp was issued (${fmt(data.timestamp.tokenTimeUtc)}). PROOVRA validated the authority's signature and certificate chain when it was issued, and the token certifies the recorded digest. ${expansionCopy.text(TSA_VALIDATED_QUALIFICATION_STATEMENT)}`
       : data.timestamp.state === "not_checked" && data.timestamp.basis === "TOKEN_OBTAINED_NOT_VALIDATED"
         ? "A timestamp token was obtained, but it could not be validated because no timestamp trust anchor was available. It is not presented as a trusted timestamp."
       : data.timestamp.state === "not_checked" && data.timestamp.basis === "TOKEN_RECORDED_NOT_VALIDATED"
@@ -338,87 +340,84 @@ export default function BasicVerificationView({
     state: data.anchoring.otsState,
     verification: data.anchoring.otsVerification,
   });
-  const otsFacts = OTS_ANCHORING_COPY.en.facts;
+  const otsFacts = (expansionCopy.locale === "de" ? OTS_ANCHORING_COPY.de : OTS_ANCHORING_COPY.en).facts;
   const otsDetail = (
     <>
-      {ots.secondaryStatus ? (
-        <span data-verify-ots-secondary style={{ display: "block", fontWeight: 600 }}>
-          {ots.secondaryStatus}
+      {expansionCopy.text(ots.secondaryStatus ? (
+        <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} data-verify-ots-secondary style={{ display: "block", fontWeight: 600 }}>
+          {expansionCopy.text(ots.secondaryStatus)}
         </span>
-      ) : null}
-      {ots.sentence}
-      {ots.failureLabel ? <> {ots.failureLabel}</> : null}
-      {ots.state === "ANCHORED" && ots.bitcoinBlockHeight != null ? (
-        <span data-verify-ots-fact="block-height" style={{ display: "block" }}>
-          {otsFacts.blockHeight}: {ots.bitcoinBlockHeight}
+      ) : null)}
+      {expansionCopy.text(ots.sentence)}
+      {expansionCopy.text(ots.failureLabel ? <> {expansionCopy.text(ots.failureLabel)}</> : null)}
+      {expansionCopy.text(ots.state === "ANCHORED" && ots.bitcoinBlockHeight != null ? (
+        <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} data-verify-ots-fact="block-height" style={{ display: "block" }}>
+          {otsFacts.blockHeight}{expansionCopy.text(": ")}{ots.bitcoinBlockHeight}
         </span>
-      ) : null}
-      {ots.bitcoinTxid ? (
-        <span data-verify-ots-fact="txid" style={{ display: "block" }}>
-          {otsFacts.txid}: <code>{ots.bitcoinTxid}</code>
+      ) : null)}
+      {expansionCopy.text(ots.bitcoinTxid ? (
+        <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} data-verify-ots-fact="txid" style={{ display: "block" }}>
+          {otsFacts.txid}{expansionCopy.text(": ")}<code>{ots.bitcoinTxid}</code>
         </span>
-      ) : null}
-      {ots.anchoredAtUtc ? (
-        <span data-verify-ots-fact="anchored-at" style={{ display: "block" }}>
-          {otsFacts.anchoredAt}: {fmt(ots.anchoredAtUtc)}
+      ) : null)}
+      {expansionCopy.text(ots.anchoredAtUtc ? (
+        <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} data-verify-ots-fact="anchored-at" style={{ display: "block" }}>
+          {otsFacts.anchoredAt}{expansionCopy.text(": ")}{fmt(ots.anchoredAtUtc)}
         </span>
-      ) : null}
+      ) : null)}
       {ots.chain?.blockHash ? (
-        <span data-verify-ots-fact="block-hash" style={{ display: "block" }}>
-          {otsFacts.blockHash}: <code>{ots.chain.blockHash}</code>
+        <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} data-verify-ots-fact="block-hash" style={{ display: "block" }}>
+          {otsFacts.blockHash}{expansionCopy.text(": ")}<code>{ots.chain.blockHash}</code>
         </span>
       ) : null}
-      {ots.chain?.confirmations != null ? (
-        <span data-verify-ots-fact="confirmations" style={{ display: "block" }}>
-          {otsFacts.confirmations}: {ots.chain.confirmations}
-          {ots.chain.minConfirmations != null ? ` (minimum ${ots.chain.minConfirmations})` : ""}
+      {expansionCopy.text(ots.chain?.confirmations != null ? (
+        <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} data-verify-ots-fact="confirmations" style={{ display: "block" }}>
+          {otsFacts.confirmations}{expansionCopy.text(": ")}{ots.chain.confirmations}
+          {expansionCopy.text(ots.chain.minConfirmations != null ? ` (minimum ${ots.chain.minConfirmations})` : "")}
         </span>
-      ) : null}
-      {ots.chain?.checkedAtUtc ? (
-        <span data-verify-ots-fact="checked-at" style={{ display: "block" }}>
-          {otsFacts.checkedAt}: {fmt(ots.chain.checkedAtUtc)}
+      ) : null)}
+      {expansionCopy.text(ots.chain?.checkedAtUtc ? (
+        <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} data-verify-ots-fact="checked-at" style={{ display: "block" }}>
+          {otsFacts.checkedAt}{expansionCopy.text(": ")}{fmt(ots.chain.checkedAtUtc)}
         </span>
-      ) : null}
+      ) : null)}
     </>
   );
 
   return (
-    <main
+    <main data-intake-verify-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       className="page verify-enterprise-font"
       style={{ maxWidth: 760, margin: "0 auto", padding: "32px 16px 64px" }}
       data-verify-tier="basic"
     >
-      <h1 style={{ fontSize: 26, lineHeight: 1.25, margin: "0 0 8px" }}>Evidence verification</h1>
-      <p style={{ color: "#475569", margin: "0 0 20px" }}>
-        This page shows what the verification checks establish about the original evidence. It does
-        not show the evidence itself or any document about it.
-      </p>
+      <h1 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ fontSize: 26, lineHeight: 1.25, margin: "0 0 8px", overflowWrap: "anywhere" }}>{expansionCopy.text("Evidence verification")}</h1>
+      <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ color: "#475569", margin: "0 0 20px" }}>{expansionCopy.text("This page shows what the verification checks establish about the original evidence. It does not show the evidence itself or any document about it.")}</p>
 
       <VerifyLinkNotice link={link} />
 
-      {matrix ? <VerificationMatrixSection matrix={matrix} /> : null}
+      {expansionCopy.text(matrix ? <VerificationMatrixSection matrix={matrix} /> : null)}
 
-      {canonical ? <CanonicalFactsSection canonical={canonical} /> : null}
+      {expansionCopy.text(canonical ? <CanonicalFactsSection canonical={canonical} /> : null)}
 
       <section aria-labelledby="verify-original" style={{ background: "#fff", borderRadius: 16, padding: "8px 20px 16px", border: "1px solid rgba(15,23,42,0.08)" }}>
-        <h2 id="verify-original" style={{ fontSize: 17, margin: "14px 0 4px" }}>Original evidence</h2>
+        <h2 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} id="verify-original" style={{ fontSize: 17, margin: "14px 0 4px" }}>{expansionCopy.text("Original evidence")}</h2>
         {/* UC-TRUST-005 — the headline incorporates the stored bytes. */}
-        {data.verdict ? (
-          <p data-verify-verdict={data.verdict.state} style={{ margin: "6px 0 10px", fontWeight: 600, color: data.verdict.state === "failed" ? "#b91c1c" : "#0f172a" }}>
-            {data.verdict.label}
+        {expansionCopy.text(data.verdict ? (
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} data-verify-verdict={data.verdict.state} style={{ margin: "6px 0 10px", fontWeight: 600, color: data.verdict.state === "failed" ? "#b91c1c" : "#0f172a" }}>
+            {expansionCopy.text(data.verdict.label)}
           </p>
-        ) : null}
-        <Row label="Integrity" state={o.state} detail={originalDetail} />
+        ) : null)}
+        <Row label={expansionCopy.text("Integrity")} state={o.state} detail={expansionCopy.text(originalDetail)} />
         {/* ET-SM-07 — the stored file is a separate statement, with its own date. */}
-        {data.storedBytes ? (
+        {expansionCopy.text(data.storedBytes ? (
           <div data-verify-stored-bytes={data.storedBytes.state}>
-            <Row {...storedBytesVerificationRow(data.storedBytes)} />
+            <Row {...storedBytesDisplayProps(storedBytesVerificationRow(data.storedBytes), expansionCopy)} />
           </div>
-        ) : null}
-        <Row label="Trusted timestamp (RFC 3161)" state={data.timestamp.state} detail={tsaDetail} />
+        ) : null)}
+        <Row label={expansionCopy.text("Trusted timestamp (RFC 3161)")} state={data.timestamp.state} detail={expansionCopy.text(tsaDetail)} />
         <div data-verify-ots-state={ots.state} data-verify-ots-verification={ots.verification} data-verify-ots-tone={ots.tone}>
           <Row
-            label={ots.title}
+            label={expansionCopy.text(ots.title)}
             state={data.anchoring.state}
             detail={otsDetail}
             badge={ots.tone === "success" ? `✓ ${ots.status}` : ots.status}
@@ -427,55 +426,54 @@ export default function BasicVerificationView({
         </div>
         <div style={{ paddingTop: 14, borderTop: "1px solid rgba(15,23,42,0.08)", fontSize: 14, color: "#334155" }}>
           {/* UC-PROV-001 — the server clock at record creation is never a device-declared capture time. */}
-          <div data-verify-time="server-received">Server received at (PROOVRA server clock): {fmt(o.serverReceivedAtUtc ?? o.capturedAtUtcDeclared)}</div>
+          <div data-verify-time="server-received">{expansionCopy.text("Server received at (PROOVRA server clock): ")}{fmt(o.serverReceivedAtUtc ?? o.capturedAtUtcDeclared)}</div>
           <div data-verify-time="capture">
-            {o.deviceDeclaredCaptureAtUtc
-              ? <>Device-declared capture time (reported by the capture client, not proven): {fmt(o.deviceDeclaredCaptureAtUtc)}</>
-              : <>Capture time not available</>}
+            {expansionCopy.text(o.deviceDeclaredCaptureAtUtc
+              ? <>{expansionCopy.text("Device-declared capture time (reported by the capture client, not proven): ")}{fmt(o.deviceDeclaredCaptureAtUtc)}</>
+              : <>{expansionCopy.text("Capture time not available")}</>)}
           </div>
-          <div>Finalized and signed (server): {fmt(o.finalizedAtUtc)}</div>
-          <div style={{ marginTop: 8, overflowWrap: "anywhere" }}>
-            SHA-256 of the original: <code>{o.fileSha256 ?? "—"}</code>
+          <div>{expansionCopy.text("Finalized and signed (server): ")}{fmt(o.finalizedAtUtc)}</div>
+          <div style={{ marginTop: 8, overflowWrap: "anywhere" }}>{expansionCopy.text("SHA-256 of the original: ")}<code>{expansionCopy.text(o.fileSha256 ?? "—")}</code>
           </div>
-          <div style={{ overflowWrap: "anywhere" }}>
-            Signed fingerprint hash: <code>{o.fingerprintHash ?? "—"}</code>
+          <div style={{ overflowWrap: "anywhere" }}>{expansionCopy.text("Signed fingerprint hash: ")}<code>{expansionCopy.text(o.fingerprintHash ?? "—")}</code>
           </div>
         </div>
       </section>
 
       <section aria-labelledby="verify-issued" style={{ marginTop: 16, background: "#fff", borderRadius: 16, padding: "8px 20px 16px", border: "1px solid rgba(15,23,42,0.08)" }}>
-        <h2 id="verify-issued" style={{ fontSize: 17, margin: "14px 0 4px" }}>Issued materials</h2>
+        <h2 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} id="verify-issued" style={{ fontSize: 17, margin: "14px 0 4px" }}>{expansionCopy.text("Issued materials")}</h2>
         <Row
-          label="Report"
+          label={expansionCopy.text("Report")}
           state={data.report.issued ? "verified" : "not_issued"}
           badge={data.report.issued ? "Issued" : undefined}
           detail={
-            data.report.issued
-              ? `Version ${data.report.latestVersion} issued ${fmt(data.report.issuedAtUtc)}${data.report.sha256 ? `; its SHA-256 is ${data.report.sha256}, so a copy can be checked.` : "."}`
-              : "No report has been issued for this record."
+            expansionCopy.text(data.report.issued
+              ? `Version ${data.report.latestVersion} issued ${fmt(data.report.issuedAtUtc)}${data.report.sha256 ? expansionCopy.text(`; its SHA-256 is ${data.report.sha256}, so a copy can be checked.`) : "."}`
+              : "No report has been issued for this record.")
           }
         />
         <Row
-          label="Verification package"
+          label={expansionCopy.text("Verification package")}
           // ONE SEAL AUTHORITY: the matrix's package_signature row. An issued
           // package whose seal PROOVRA did not check is never shown as verified.
           state={data.package.issued ? (packageSealCheck === "NOT_CHECKED" ? "not_checked" : "verified") : "not_issued"}
           badge={data.package.issued ? "Issued" : undefined}
           detail={
-            data.package.issued
-              ? `Certifies report version ${data.package.certifiesReportVersion}; assembled ${fmt(data.package.assembledAtUtc)}.${packageCheck(data.package)}${packageSealCheck === "NOT_CHECKED" ? " PROOVRA did not check this seal against a registered PROOVRA key; check it with the package's README." : ""}`
+            expansionCopy.text(data.package.issued
+              ? `Certifies report version ${data.package.certifiesReportVersion}; assembled ${fmt(data.package.assembledAtUtc)}.${packageCheck(data.package, expansionCopy)}${packageSealCheck === "NOT_CHECKED" ? ` ${expansionCopy.text("PROOVRA did not check this seal against a registered PROOVRA key; check it with the package's README.")}` : ""}`
               : data.package.latestReportLacksPackage
                 ? "The latest report has no verification package yet."
-                : "No verification package has been issued for this record."
+                : "No verification package has been issued for this record.")
           }
         />
-        <p style={{ fontSize: 13, color: "#64748b", margin: "12px 0 0" }}>
-          “Issued” means the document exists and its digest is recorded. This page does not check or
-          show its contents; those are available only to people the evidence owner authorizes.
-        </p>
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ fontSize: 13, color: "#64748b", margin: "12px 0 0" }}>{expansionCopy.text("“Issued” means the document exists and its digest is recorded. This page does not check or show its contents; those are available only to people the evidence owner authorizes.")}</p>
       </section>
 
-      <p style={{ fontSize: 12, color: "#94a3b8", marginTop: 16 }}>Checked {fmt(data.checkedAtUtc)}</p>
+      <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ fontSize: 12, color: "#94a3b8", marginTop: 16 }}>{expansionCopy.text("Checked ")}{fmt(data.checkedAtUtc)}</p>
     </main>
   );
+}
+
+function storedBytesDisplayProps(row: ReturnType<typeof storedBytesVerificationRow>, copy: ReturnType<typeof useExpansionCopy>): ReturnType<typeof storedBytesVerificationRow> {
+  return { ...row, label: copy.text(row.label), detail: copy.text(row.detail) };
 }

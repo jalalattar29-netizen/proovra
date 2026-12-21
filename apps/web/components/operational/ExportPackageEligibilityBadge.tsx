@@ -1,4 +1,5 @@
 "use client";
+import { useBusinessCopy as useExpansionCopy } from "../../lib/business-copy/use-business-copy";
 
 /**
  * Phase 28-G — Export / Package eligibility badge.
@@ -70,6 +71,7 @@ export function ExportPackageEligibilityBadge({
   kind,
   onEligibilityChange,
 }: ExportPackageEligibilityBadgeProps) {
+  const expansionCopy = useExpansionCopy();
   const [state, setState] = useState<{
     loading: boolean;
     unknown: boolean;
@@ -177,7 +179,7 @@ export function ExportPackageEligibilityBadge({
       };
 
   return (
-    <div
+    <div data-business-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       role="alert"
       data-eligibility-badge={kind}
       data-eligibility-state={state.unknown ? "unknown" : "blocked"}
@@ -191,10 +193,10 @@ export function ExportPackageEligibilityBadge({
         maxWidth: 360,
       }}
     >
-      <strong style={{ fontSize: 13, display: "block" }}>
-        {restriction.title}
+      <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ fontSize: 13, display: "block" }}>
+        {expansionCopy.text(restriction.title)}
       </strong>
-      <span
+      <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
         style={{
           display: "block",
           marginTop: 2,
@@ -203,9 +205,9 @@ export function ExportPackageEligibilityBadge({
           lineHeight: 1.4,
         }}
       >
-        {restriction.detail}
+        {expansionCopy.text(restriction.detail)}
       </span>
-      {restriction.nextStep ? (
+      {expansionCopy.text(restriction.nextStep ? (
         <span
           data-eligibility-next-step
           style={{
@@ -217,7 +219,7 @@ export function ExportPackageEligibilityBadge({
         >
           {restriction.nextStep}
         </span>
-      ) : null}
+      ) : null)}
     </div>
   );
 }

@@ -1,4 +1,5 @@
 "use client";
+import { useBusinessCopy as useExpansionCopy } from "../../../../../lib/business-copy/use-business-copy";
 
 /**
  * PRO-T1-06 / DEC-18 — ownership offers addressed to the signed-in person.
@@ -24,6 +25,7 @@ import {
 type Offer = { id: string; teamId: string; teamName: string | null; expiresAtUtc: string | null };
 
 export function OwnershipOffers({ onAccepted }: { onAccepted?: () => void | Promise<void> }) {
+  const expansionCopy = useExpansionCopy();
   const [offers, setOffers] = useState<Offer[]>([]);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
@@ -96,57 +98,50 @@ export function OwnershipOffers({ onAccepted }: { onAccepted?: () => void | Prom
 
   if (offers.length === 0 && !message) return null;
   return (
-    <div className="app-panel" data-ownership-offers>
+    <div data-business-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} className="app-panel" data-ownership-offers>
       <div className="app-panel__head">
-        <h3 className="app-panel__title">Ownership offers</h3>
+        <h3 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-panel__title">{expansionCopy.text("Ownership offers")}</h3>
       </div>
       <div className="app-panel__body">
-        {offers.map((offer) => (
+        {expansionCopy.text(offers.map((offer) => (
           <div key={offer.id} data-ownership-offer={offer.id} style={{ marginBottom: 12 }}>
-            <p className="app-table__muted" style={{ margin: "0 0 6px" }}>
-              You have been offered ownership of <strong>{offer.teamName ?? "a workspace"}</strong>
-              {offer.expiresAtUtc ? ` (open until ${formatUserDate(offer.expiresAtUtc)})` : ""}. Accepting
-              makes you its owner and billing owner, including any obligations it carries.
-            </p>
+            <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-table__muted" style={{ margin: "0 0 6px" }}>{expansionCopy.text("You have been offered ownership of ")}<strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text(offer.teamName ?? "a workspace")}</strong>
+              {expansionCopy.text(offer.expiresAtUtc ? ` (open until ${formatUserDate(offer.expiresAtUtc)})` : "")}{expansionCopy.text(". Accepting makes you its owner and billing owner, including any obligations it carries.")}</p>
             <div style={{ display: "flex", gap: 8 }}>
-              <Button
+              <Button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                 size="sm"
                 variant="secondary"
                 onClick={() => void accept(offer)}
                 loading={busyId === offer.id}
                 disabled={busyId !== null}
                 data-action="accept-ownership-offer"
-              >
-                Accept ownership
-              </Button>
-              <Button
+              >{expansionCopy.text("Accept ownership")}</Button>
+              <Button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                 size="sm"
                 variant="ghost"
                 onClick={() => void decline(offer)}
                 disabled={busyId !== null}
                 data-action="decline-ownership-offer"
-              >
-                Decline
-              </Button>
+              >{expansionCopy.text("Decline")}</Button>
             </div>
           </div>
-        ))}
-        {message ? (
-          <p role="status" aria-live="polite" className="app-table__muted" data-ownership-offer-status>
-            {message}
+        )))}
+        {expansionCopy.text(message ? (
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} role="status" aria-live="polite" className="app-table__muted" data-ownership-offer-status>
+            {expansionCopy.text(message)}
           </p>
-        ) : null}
+        ) : null)}
       </div>
-      {stepUp ? (
+      {expansionCopy.text(stepUp ? (
         <StepUpVerify
-          title="Confirm accepting ownership of this workspace."
+          title={expansionCopy.text("Confirm accepting ownership of this workspace.")}
           methods={stepUp.methods}
           initialError={stepUp.message}
           busy={busyId !== null}
           onSubmit={(proof) => void accept(stepUp.offer, proof)}
           onCancel={() => setStepUp(null)}
         />
-      ) : null}
+      ) : null)}
     </div>
   );
 }

@@ -1,4 +1,5 @@
 "use client";
+import { useIntakeVerifyCopy as useExpansionCopy } from "../../../../lib/intake-verify-copy/use-intake-verify-copy";
 
 /**
  * Intake links — delivery history for one link.
@@ -36,6 +37,7 @@ export function DeliveryHistoryDrawer({
   teamId: string;
   onClose: () => void;
 }) {
+  const expansionCopy = useExpansionCopy();
   const [rows, setRows] = React.useState<CommunicationMessageRow[] | null>(null);
   const [error, setError] = React.useState<string | null>(null);
   const [retryBusy, setRetryBusy] = React.useState<string | null>(null);
@@ -85,31 +87,26 @@ export function DeliveryHistoryDrawer({
 
   return (
     <Drawer
-      title="Delivery history"
+      title={expansionCopy.text("Delivery history")}
       onClose={onClose}
       testId="intake-link-delivery-drawer"
     >
-      {error ? (
-        <p className="app-alert app-alert--danger" role="alert">
-          {error}
+      {expansionCopy.text(error ? (
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-alert app-alert--danger" role="alert">
+          {expansionCopy.text(error)}
         </p>
-      ) : null}
+      ) : null)}
 
-      {rows === null ? (
-        <p className="ilk-note" aria-busy="true">
-          Loading delivery history…
-        </p>
+      {expansionCopy.text(rows === null ? (
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="ilk-note" aria-busy="true">{expansionCopy.text("Loading delivery history…")}</p>
       ) : rows.length === 0 ? (
         <div className="app-empty">
-          <strong>Nothing sent yet</strong>
-          <p>
-            Email, SMS and WhatsApp attempts for this link will appear here as
-            soon as one is made.
-          </p>
+          <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Nothing sent yet")}</strong>
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Email, SMS and WhatsApp attempts for this link will appear here as soon as one is made.")}</p>
         </div>
       ) : (
         <ul className="ilk-history" data-intake-link-delivery-list>
-          {rows.map((r) => {
+          {expansionCopy.text(rows.map((r) => {
             const state = getDeliveryState({
               latestStatus: r.status,
               latestFailedAtUtc: r.failedAtUtc,
@@ -133,25 +130,23 @@ export function DeliveryHistoryDrawer({
                 data-delivery-channel={r.channel}
               >
                 <div className="ilk-history__head">
-                  <span className="app-chip">{channelLabel(r.channel)}</span>
+                  <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-chip">{expansionCopy.text(channelLabel(r.channel))}</span>
                   <AppStatusBadge tone={vocab.tone} fill="solid" title={vocab.explanation}>
-                    {vocab.label}
+                    {expansionCopy.text(vocab.label)}
                   </AppStatusBadge>
-                  <span className="app-table__muted ilk-relative">
-                    {describeRelativeTime(r.createdAt)}
+                  <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-table__muted ilk-relative">
+                    {expansionCopy.text(describeRelativeTime(r.createdAt))}
                   </span>
                 </div>
-                <p className="ilk-note">
-                  To <span className="ilk-ltr">{r.recipientPreview ?? "—"}</span>{" "}
-                  · attempt {r.attemptCount}
+                <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="ilk-note">{expansionCopy.text("To ")}<span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="ilk-ltr">{expansionCopy.text(r.recipientPreview ?? "—")}</span>{expansionCopy.text(" ")}{expansionCopy.text("· attempt ")}{r.attemptCount}
                 </p>
-                {r.errorCode ? (
-                  <p className="app-alert app-alert--danger">
-                    {providerErrorCodeLabel(r.errorCode)}
+                {expansionCopy.text(r.errorCode ? (
+                  <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-alert app-alert--danger">
+                    {expansionCopy.text(providerErrorCodeLabel(r.errorCode))}
                   </p>
-                ) : null}
-                <p className="ilk-note">
-                  {[
+                ) : null)}
+                <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="ilk-note">
+                  {expansionCopy.text([
                     r.sentAtUtc ? `Sent ${describeRelativeTime(r.sentAtUtc)}` : "",
                     r.deliveredAtUtc
                       ? `Delivered ${describeRelativeTime(r.deliveredAtUtc)}`
@@ -164,18 +159,14 @@ export function DeliveryHistoryDrawer({
                       : "",
                   ]
                     .filter(Boolean)
-                    .join(" · ") || "No provider timestamps recorded."}
+                    .join(" · ") || "No provider timestamps recorded.")}
                 </p>
-                {reissueRequired ? (
-                  <p className="ilk-note" data-delivery-reissue={r.id}>
-                    This message carried the secure link, which cannot be sent
-                    again. To send a working link, disable this link and create a
-                    new one.
-                  </p>
-                ) : null}
-                {canRetry ? (
+                {expansionCopy.text(reissueRequired ? (
+                  <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="ilk-note" data-delivery-reissue={r.id}>{expansionCopy.text("This message carried the secure link, which cannot be sent again. To send a working link, disable this link and create a new one.")}</p>
+                ) : null)}
+                {expansionCopy.text(canRetry ? (
                   <div>
-                    <button
+                    <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                       type="button"
                       className="app-secondary-action"
                       onClick={() => void retry(r.id)}
@@ -183,22 +174,22 @@ export function DeliveryHistoryDrawer({
                       aria-busy={retryBusy === r.id || undefined}
                       data-delivery-retry={r.id}
                     >
-                      {retryBusy === r.id ? (
+                      {expansionCopy.text(retryBusy === r.id ? (
                         <>
                           <IconSpinner size={14} />
-                          <span>Retrying…</span>
+                          <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Retrying…")}</span>
                         </>
                       ) : (
-                        <span>Retry now</span>
-                      )}
+                        <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Retry now")}</span>
+                      ))}
                     </button>
                   </div>
-                ) : null}
+                ) : null)}
               </li>
             );
-          })}
+          }))}
         </ul>
-      )}
+      ))}
     </Drawer>
   );
 }

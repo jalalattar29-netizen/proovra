@@ -1,4 +1,5 @@
 "use client";
+import {useAdvancedCopy as useExpansionCopy} from "../../../lib/advanced-copy/use-advanced-copy";
 
 /**
  * PROOVRA Phase 3B — Executive Dashboard.
@@ -39,6 +40,7 @@ export default function ExecutiveDashboardPage() {
 }
 
 function ExecutiveDashboardShell() {
+  const expansionCopy = useExpansionCopy();
   const [trends, setTrends] = useState<ExecutiveTrendsProjection | null>(null);
   // PHASE 12 — VERTICAL B. The point-in-time snapshot (`/v1/executive/
   // metrics`) alongside the trend view. Trends answer "which way is it
@@ -107,11 +109,8 @@ function ExecutiveDashboardShell() {
       }}
     >
       <header style={{ marginBottom: 14 }}>
-        <h1 style={{ fontSize: 22, marginTop: 0 }}>Executive Dashboard</h1>
-        <p style={{ color: "#475569", fontSize: 13, marginTop: 0 }}>
-          Cross-domain enterprise metrics with historical trend.
-          Aggregates only, never personal data.
-        </p>
+        <h1 style={{ fontSize: 22, marginTop: 0 }}>{expansionCopy.text("Executive Dashboard")}</h1>
+        <p style={{ color: "#475569", fontSize: 13, marginTop: 0 }}>{expansionCopy.text("Cross-domain enterprise metrics with historical trend. Aggregates only, never personal data.")}</p>
       </header>
 
       <div
@@ -127,7 +126,7 @@ function ExecutiveDashboardShell() {
           borderRadius: 8,
         }}
       >
-        <span style={{ fontSize: 11, color: "#475569" }}>Range</span>
+        <span style={{ fontSize: 11, color: "#475569" }}>{expansionCopy.text("Range")}</span>
         {EXECUTIVE_METRICS_RANGES.map((r) => (
           <button
             type="button"
@@ -160,7 +159,7 @@ function ExecutiveDashboardShell() {
           onClick={() => void refresh()}
           style={primaryButton}
         >
-          {busy ? "Loading…" : "Refresh"}
+          {busy ? expansionCopy.text("Loading…") : expansionCopy.text("Refresh")}
         </button>
       </div>
 
@@ -169,48 +168,45 @@ function ExecutiveDashboardShell() {
           never as a zero or a placeholder percentage. */}
       {snapshot ? (
         <section data-executive-snapshot style={snapshotSection}>
-          <h2 style={{ fontSize: 14, margin: "0 0 2px" }}>Current snapshot</h2>
-          <p style={{ color: "#475569", fontSize: 11, margin: "0 0 10px" }}>
-            Generated {formatUserDateTime(snapshot.generatedAtUtc)} · aggregate
-            only, never PII.
-          </p>
+          <h2 style={{ fontSize: 14, margin: "0 0 2px" }}>{expansionCopy.text("Current snapshot")}</h2>
+          <p style={{ color: "#475569", fontSize: 11, margin: "0 0 10px" }}>{expansionCopy.text("Generated ")}{formatUserDateTime(snapshot.generatedAtUtc)}{expansionCopy.text(" · aggregate only, never PII.")}</p>
           <div style={snapshotGrid}>
             <SnapshotTile
-              label="Total evidence"
+              label={expansionCopy.text("Total evidence")}
               value={snapshot.evidence.totalEvidence}
             />
             <SnapshotTile
-              label="Storage (bytes)"
+              label={expansionCopy.text("Storage (bytes)")}
               value={snapshot.evidence.storageBytes}
             />
             <SnapshotTile
-              label="Verifications · 7d"
+              label={expansionCopy.text("Verifications · 7d")}
               value={snapshot.verification.verificationsLast7d}
             />
             <SnapshotTile
-              label="Public verify views · 7d"
+              label={expansionCopy.text("Public verify views · 7d")}
               value={snapshot.verification.publicVerifyViewsLast7d}
             />
             <SnapshotTile
-              label="Verification success %"
+              label={expansionCopy.text("Verification success %")}
               value={snapshot.verification.successRatePct}
               suffix="%"
             />
             <SnapshotTile
-              label="Provider calls · 7d"
+              label={expansionCopy.text("Provider calls · 7d")}
               value={snapshot.ai.providerCallsLast7d}
             />
             <SnapshotTile
-              label="Corrections · 7d"
+              label={expansionCopy.text("Corrections · 7d")}
               value={snapshot.ai.correctionsLast7d}
             />
             <SnapshotTile
-              label="Job failure rate %"
+              label={expansionCopy.text("Job failure rate %")}
               value={snapshot.sla.jobFailureRatePct}
               suffix="%"
             />
             <SnapshotTile
-              label="Provider availability %"
+              label={expansionCopy.text("Provider availability %")}
               value={snapshot.sla.providerAvailabilityPct}
               suffix="%"
             />
@@ -218,7 +214,7 @@ function ExecutiveDashboardShell() {
           {snapshot.limitations.length > 0 ? (
             <ul style={limitationList} data-executive-snapshot-limitations>
               {snapshot.limitations.map((l) => (
-                <li key={l}>{identifierLabel(l)}</li>
+                <li key={l}>{expansionCopy.text(identifierLabel(l))}</li>
               ))}
             </ul>
           ) : null}
@@ -226,10 +222,7 @@ function ExecutiveDashboardShell() {
       ) : null}
 
       {snapshotFailed && trendsState !== "failed" ? (
-        <p role="status" data-executive-snapshot-failed style={{ color: "#475569", fontSize: 12 }}>
-          The current snapshot could not be loaded. The trends below are unaffected; press
-          Refresh to try the snapshot again.
-        </p>
+        <p role="status" data-executive-snapshot-failed style={{ color: "#475569", fontSize: 12 }}>{expansionCopy.text("The current snapshot could not be loaded. The trends below are unaffected; press Refresh to try the snapshot again.")}</p>
       ) : null}
 
       {trendsState === "failed" ? (
@@ -244,13 +237,8 @@ function ExecutiveDashboardShell() {
             borderRadius: 10,
           }}
         >
-          <strong style={{ display: "block", fontSize: 14 }}>
-            Executive trends could not be loaded
-          </strong>
-          <p style={{ color: "#475569", fontSize: 13, margin: "6px 0 10px" }}>
-            The request failed. Nothing is shown because nothing was read — this is not an
-            empty dashboard. Check your connection and try again.
-          </p>
+          <strong style={{ display: "block", fontSize: 14 }}>{expansionCopy.text("Executive trends could not be loaded")}</strong>
+          <p style={{ color: "#475569", fontSize: 13, margin: "6px 0 10px" }}>{expansionCopy.text("The request failed. Nothing is shown because nothing was read — this is not an empty dashboard. Check your connection and try again.")}</p>
           <button
             type="button"
             data-executive-trends-retry
@@ -258,14 +246,12 @@ function ExecutiveDashboardShell() {
             onClick={() => void refresh()}
             style={primaryButton}
           >
-            {busy ? "Trying again…" : "Try again"}
+            {busy ? expansionCopy.text("Trying again…") : expansionCopy.text("Try again")}
           </button>
         </div>
       ) : trendsState === "empty" ? (
         <div role="status" data-executive-trends-state="empty" style={{ color: "#475569" }}>
-          <p style={{ margin: "0 0 8px" }}>
-            The server answered without trend data for this range.
-          </p>
+          <p style={{ margin: "0 0 8px" }}>{expansionCopy.text("The server answered without trend data for this range.")}</p>
           <button
             type="button"
             data-executive-trends-retry
@@ -273,27 +259,23 @@ function ExecutiveDashboardShell() {
             onClick={() => void refresh()}
             style={primaryButton}
           >
-            {busy ? "Trying again…" : "Try again"}
+            {busy ? expansionCopy.text("Trying again…") : expansionCopy.text("Try again")}
           </button>
         </div>
       ) : !trends ? (
-        <p role="status" data-executive-trends-state="loading" style={{ color: "#475569" }}>
-          Loading executive trends…
-        </p>
+        <p role="status" data-executive-trends-state="loading" style={{ color: "#475569" }}>{expansionCopy.text("Loading executive trends…")}</p>
       ) : (
         <>
-          <p style={{ color: "#475569", fontSize: 11, margin: "0 0 10px" }}>
-            Current window {formatUserDateTime(trends.windowStartUtc)} →{" "}
-            {formatUserDateTime(trends.windowEndUtc)} · Comparison
-            window {formatUserDateTime(trends.previousWindowStartUtc)} →{" "}
+          <p style={{ color: "#475569", fontSize: 11, margin: "0 0 10px" }}>{expansionCopy.text("Current window ")}{formatUserDateTime(trends.windowStartUtc)}{expansionCopy.text(" →")}{" "}
+            {formatUserDateTime(trends.windowEndUtc)}{expansionCopy.text(" · Comparison window ")}{formatUserDateTime(trends.previousWindowStartUtc)}{expansionCopy.text(" →")}{" "}
             {formatUserDateTime(trends.previousWindowEndUtc)}
           </p>
 
           <div style={{ display: "grid", gap: 12 }}>
-            <Family title="Capture" data-attr="data-executive-capture">
-              <TrendTile label="Captures" metric={trends.capture.captures} />
+            <Family title={expansionCopy.text("Capture")} data-attr="data-executive-capture">
+              <TrendTile label={expansionCopy.text("Captures")} metric={trends.capture.captures} />
               <TrendTile
-                label="Capture success rate %"
+                label={expansionCopy.text("Capture success rate %")}
                 metric={trends.capture.captureSuccessRatePct}
                 suffix="%"
               />
@@ -301,133 +283,133 @@ function ExecutiveDashboardShell() {
                   These tiles report how many captures arrived via the mobile
                   app and reached a sealed fingerprint — never "trust". */}
               <TrendTile
-                label="Mobile-app sealed %"
+                label={expansionCopy.text("Mobile-app sealed %")}
                 metric={trends.capture.mobileSignedRatio}
                 suffix="%"
               />
               <TrendTile
-                label="Mobile-app captures"
+                label={expansionCopy.text("Mobile-app captures")}
                 metric={trends.capture.mobileAppSealedCount}
               />
             </Family>
 
-            <Family title="Review" data-attr="data-executive-review">
-              <TrendTile label="Reviewed" metric={trends.review.reviewed} />
+            <Family title={expansionCopy.text("Review")} data-attr="data-executive-review">
+              <TrendTile label={expansionCopy.text("Reviewed")} metric={trends.review.reviewed} />
               <TrendTile
-                label="Approval rate %"
+                label={expansionCopy.text("Approval rate %")}
                 metric={trends.review.approvalRatePct}
                 suffix="%"
               />
               <TrendTile
-                label="QC accuracy %"
+                label={expansionCopy.text("QC accuracy %")}
                 metric={trends.review.qcAccuracyPct}
                 suffix="%"
               />
               <TrendTile
-                label="Avg review duration ms"
+                label={expansionCopy.text("Avg review duration ms")}
                 metric={trends.review.averageReviewDurationMs}
               />
             </Family>
 
-            <Family title="Evidence" data-attr="data-executive-evidence">
+            <Family title={expansionCopy.text("Evidence")} data-attr="data-executive-evidence">
               <TrendTile
-                label="Total evidence"
+                label={expansionCopy.text("Total evidence")}
                 metric={trends.evidence.totalEvidence}
               />
               <TrendTile
-                label="Storage bytes"
+                label={expansionCopy.text("Storage bytes")}
                 metric={trends.evidence.storageBytes}
               />
             </Family>
 
             <Family
-              title="Verification"
+              title={expansionCopy.text("Verification")}
               data-attr="data-executive-verification"
             >
               <TrendTile
-                label="Verifications"
+                label={expansionCopy.text("Verifications")}
                 metric={trends.verification.verifications}
               />
               <TrendTile
-                label="Public verify views"
+                label={expansionCopy.text("Public verify views")}
                 metric={trends.verification.publicVerifyViews}
               />
               <TrendTile
-                label="Success rate %"
+                label={expansionCopy.text("Success rate %")}
                 metric={trends.verification.successRatePct}
                 suffix="%"
               />
             </Family>
 
-            <Family title="AI Intelligence" data-attr="data-executive-ai">
+            <Family title={expansionCopy.text("AI Intelligence")} data-attr="data-executive-ai">
               <TrendTile
-                label="Provider calls"
+                label={expansionCopy.text("Provider calls")}
                 metric={trends.ai.providerCalls}
               />
               <TrendTile
-                label="Estimated cost USD"
+                label={expansionCopy.text("Estimated cost USD")}
                 metric={trends.ai.estimatedCostUsd}
                 prefix="$"
                 budgetBreached={(trends.cost.budgetBreaches?.current ?? 0) > 0}
               />
               <TrendTile
-                label="Corrections"
+                label={expansionCopy.text("Corrections")}
                 metric={trends.ai.corrections}
               />
               <TrendTile
-                label="Avg provider confidence"
+                label={expansionCopy.text("Avg provider confidence")}
                 metric={trends.ai.averageProviderConfidence}
               />
             </Family>
 
-            <Family title="SLA / Reliability" data-attr="data-executive-sla">
+            <Family title={expansionCopy.text("SLA / Reliability")} data-attr="data-executive-sla">
               <TrendTile
-                label="Job failure rate %"
+                label={expansionCopy.text("Job failure rate %")}
                 metric={trends.sla.jobFailureRatePct}
                 suffix="%"
               />
               <TrendTile
-                label="Provider availability %"
+                label={expansionCopy.text("Provider availability %")}
                 metric={trends.sla.providerAvailabilityPct}
                 suffix="%"
               />
             </Family>
 
-            <Family title="Cost Governance" data-attr="data-executive-cost">
+            <Family title={expansionCopy.text("Cost Governance")} data-attr="data-executive-cost">
               <TrendTile
-                label="Total cost USD"
+                label={expansionCopy.text("Total cost USD")}
                 metric={trends.cost.totalCostUsd}
                 prefix="$"
                 budgetBreached={(trends.cost.budgetBreaches?.current ?? 0) > 0}
               />
               <TrendTile
-                label="Blocked calls"
+                label={expansionCopy.text("Blocked calls")}
                 metric={trends.cost.blockedCalls}
               />
               <TrendTile
-                label="Budget breaches"
+                label={expansionCopy.text("Budget breaches")}
                 metric={trends.cost.budgetBreaches}
               />
             </Family>
 
             <Family
-              title="Correction Lifecycle"
+              title={expansionCopy.text("Correction Lifecycle")}
               data-attr="data-executive-corrections"
             >
               <TrendTile
-                label="Created"
+                label={expansionCopy.text("Created")}
                 metric={trends.corrections.created}
               />
               <TrendTile
-                label="Accepted"
+                label={expansionCopy.text("Accepted")}
                 metric={trends.corrections.accepted}
               />
               <TrendTile
-                label="Reverted"
+                label={expansionCopy.text("Reverted")}
                 metric={trends.corrections.reverted}
               />
               <TrendTile
-                label="Superseded"
+                label={expansionCopy.text("Superseded")}
                 metric={trends.corrections.superseded}
               />
             </Family>
@@ -445,11 +427,11 @@ function ExecutiveDashboardShell() {
               color: "#475569",
             }}
           >
-            <strong style={{ color: "#0f172a" }}>Standing limitations</strong>
+            <strong style={{ color: "#0f172a" }}>{expansionCopy.text("Standing limitations")}</strong>
             <ul style={{ margin: "4px 0 0", paddingLeft: 18 }}>
               {trends.limitations.map((l) => (
                 <li key={l}>
-                  {identifierLabel(l)}
+                  {expansionCopy.text(identifierLabel(l))}
                 </li>
               ))}
             </ul>
@@ -509,6 +491,7 @@ function TrendTile({
   /** OA-28 — budget context for a cost tile: breaches in the current window. */
   budgetBreached?: boolean;
 }) {
+  const expansionCopy = useExpansionCopy();
   // Honest null rendering: a metric with no real data source (or no
   // denominator) arrives as null. Show "Not measured" / "—", never a
   // fabricated 0 / 100.
@@ -534,12 +517,8 @@ function TrendTile({
             marginTop: 4,
             color: "#94a3b8",
           }}
-        >
-          —
-        </strong>
-        <div style={{ marginTop: 4, fontSize: 11, color: "#94a3b8" }}>
-          Not measured
-        </div>
+        >{expansionCopy.text("—")}</strong>
+        <div style={{ marginTop: 4, fontSize: 11, color: "#94a3b8" }}>{expansionCopy.text("Not measured")}</div>
       </div>
     );
   }
@@ -583,13 +562,10 @@ function TrendTile({
           {formatValue(metric.delta)}
           {suffix ?? ""}
         </span>{" "}
-        <span data-executive-trend-pct={label}>
-          ({metric.deltaPct >= 0 ? "+" : ""}
-          {metric.deltaPct.toFixed(1)}%)
-        </span>
+        <span data-executive-trend-pct={label}>{expansionCopy.text("(")}{metric.deltaPct >= 0 ? "+" : ""}
+          {metric.deltaPct.toFixed(1)}{expansionCopy.text("%)")}</span>
       </div>
-      <div style={{ marginTop: 2, fontSize: 10, color: "#94a3b8" }}>
-        prev: {prefix ?? ""}
+      <div style={{ marginTop: 2, fontSize: 10, color: "#94a3b8" }}>{expansionCopy.text("prev: ")}{prefix ?? ""}
         {formatValue(metric.previous)}
         {suffix ?? ""}
       </div>
@@ -639,6 +615,7 @@ function SnapshotTile({
   value: number | null;
   suffix?: string;
 }) {
+  const expansionCopy = useExpansionCopy();
   const measured = value !== null && value !== undefined;
   return (
     <div
@@ -647,7 +624,7 @@ function SnapshotTile({
       data-executive-snapshot-measured={measured ? "true" : "false"}
     >
       <div style={{ fontSize: 18, fontWeight: 700 }}>
-        {measured ? `${value.toLocaleString()}${suffix ?? ""}` : "Not measured"}
+        {measured ? `${value.toLocaleString()}${suffix ?? ""}` : expansionCopy.text("Not measured")}
       </div>
       <div style={{ fontSize: 11, color: "#475569" }}>{label}</div>
     </div>

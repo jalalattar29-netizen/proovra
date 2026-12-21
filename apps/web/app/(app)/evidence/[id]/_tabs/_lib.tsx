@@ -13,6 +13,7 @@
  */
 
 "use client";
+import { useEvidenceCopy as useExpansionCopy } from "../../../../../lib/evidence-copy/use-evidence-copy";
 
 import { useEffect, useMemo, useState } from "react";
 import type { NewVersionSubmitResult } from "../../../../../components/evidence-outputs/artifact-status-types";
@@ -225,13 +226,14 @@ export function SectionHeading({
   title: string;
   icon: LucideIcon;
 }) {
+ const expansionCopy = useExpansionCopy();
   return (
     <div className="evidence-detail-heading">
       <span className="evidence-detail-heading-icon" aria-hidden="true">
         <Icon size={16} strokeWidth={2} />
       </span>
       <div className="evidence-detail-heading-copy">
-        <p className="evidence-detail-kicker">{kicker}</p>
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-detail-kicker">{expansionCopy.text(kicker)}</p>
         <h2>{title}</h2>
       </div>
     </div>
@@ -717,6 +719,7 @@ export function PreviewWorkspace({
   /** May this viewer start preparing a historical recording's combined video? */
   canPrepareRecording?: boolean;
 }) {
+  const expansionCopy = useExpansionCopy();
   const privateItemNotesById = useMemo(
     () =>
       new Map(
@@ -797,8 +800,8 @@ export function PreviewWorkspace({
     if (!selectedItem || !selectedItem.viewUrl) {
       return (
         <div className="evidence-detail-preview-placeholder">
-          <strong>Open the original evidence record to review preserved content.</strong>
-          <p>Reviewer-facing preview is not available for this selection in the current response.</p>
+          <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Open the original evidence record to review preserved content.")}</strong>
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Reviewer-facing preview is not available for this selection in the current response.")}</p>
         </div>
       );
     }
@@ -817,9 +820,7 @@ export function PreviewWorkspace({
           preload="metadata"
           className="evidence-detail-preview-media"
           src={selectedItem.viewUrl}
-        >
-          Your browser could not load this video preview.
-        </video>
+        >{expansionCopy.text("Your browser could not load this video preview.")}</video>
       );
     }
 
@@ -831,9 +832,7 @@ export function PreviewWorkspace({
             controls
             preload="metadata"
             src={selectedItem.viewUrl}
-          >
-            Your browser could not load this audio preview.
-          </audio>
+          >{expansionCopy.text("Your browser could not load this audio preview.")}</audio>
         </div>
       );
     }
@@ -854,40 +853,38 @@ export function PreviewWorkspace({
         className="evidence-detail-preview-placeholder"
         data-evidence-preview-unsupported
       >
-        <strong>Preview is not available for this file type.</strong>
-        <p>
+        <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Preview is not available for this file type.")}</strong>
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>
           <span className="evidence-detail-preview-filename">
             {selectedItem.originalFileName || selectedItem.label}
           </span>
-          {" — "}
-          {identifierLabel(selectedItem.kind)}
-          {selectedItem.sizeBytes
+          {expansionCopy.text(" — ")}
+          {expansionCopy.text(identifierLabel(selectedItem.kind))}
+          {expansionCopy.text(selectedItem.sizeBytes
             ? ` · ${selectedItem.displaySizeLabel || formatBytes(selectedItem.sizeBytes)}`
-            : ""}
+            : "")}
         </p>
-        <p>Use the original access actions to review the preserved material directly.</p>
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Use the original access actions to review the preserved material directly.")}</p>
       </div>
     );
   };
 
   return (
-    <section className="evidence-detail-section">
+    <section data-evidence-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} className="evidence-detail-section">
       {/* Canonical section head: plain heading + canonical secondary
           actions. The former kicker/icon SectionHeading presentation is
           retired here, so the tab has one heading treatment throughout. */}
       <div className="evidence-detail-section-head">
-        <h2 className="evidence-detail-section-title">Evidence Preview</h2>
+        <h2 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-detail-section-title">{expansionCopy.text("Evidence Preview")}</h2>
         <div className="evidence-detail-section-head__actions">
-          {canDownloadOriginal ? (
+          {expansionCopy.text(canDownloadOriginal ? (
           <>
-          <button
+          <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
             type="button"
             className="app-secondary-action"
             onClick={onOpenOriginal}
-          >
-            Open original
-          </button>
-          <button
+          >{expansionCopy.text("Open original")}</button>
+          <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
             type="button"
             className="app-secondary-action"
             onClick={onDownloadOriginal}
@@ -895,19 +892,19 @@ export function PreviewWorkspace({
           >
             {/* Wire contract D — a record stored as several files has no
                 single original; the action downloads every original file. */}
-            {originalIsMultipart ? downloadOriginalFilesLabel(storedPartCount) : "Download"}
+            {expansionCopy.text(originalIsMultipart ? downloadOriginalFilesLabel(storedPartCount) : "Download")}
           </button>
           </>
-          ) : null}
+          ) : null)}
         </div>
       </div>
 
-      <div className="evidence-detail-preview-shell">{renderPreview()}</div>
+      <div className="evidence-detail-preview-shell">{expansionCopy.text(renderPreview())}</div>
 
       <div
         className="evidence-detail-item-grid"
         role="listbox"
-        aria-label="Evidence files"
+        aria-label={expansionCopy.text("Evidence files")}
       >
         {grouped.cards.map(({ item, recording }) => {
           const privateItemNote = privateItemNotesById.get(item.id);
@@ -934,7 +931,7 @@ export function PreviewWorkspace({
           // assistive technology it was a toggle button and an option
           // at once. Selection is the option's own state.
           return (
-            <button
+            <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
               key={item.id}
               type="button"
               role="option"
@@ -950,12 +947,12 @@ export function PreviewWorkspace({
             >
               <div className="evidence-detail-item-row">
                 <strong>{recording ? recording.label : item.label}</strong>
-                <span
+                <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                   className="app-status-text"
                   data-size="sm"
                   data-tone={mediaKindTone(item.kind)}
                 >
-                  {recording ? "recording" : identifierLabel(item.kind)}
+                  {expansionCopy.text(recording ? "recording" : identifierLabel(item.kind))}
                 </span>
               </div>
               <p data-content-item-recording={recording ? recording.layout : undefined}>
@@ -965,49 +962,49 @@ export function PreviewWorkspace({
                     : `Stored as ${technicalPartCountLabel(recording.partCount)}`
                   : item.originalFileName || "Original filename not recorded"}
               </p>
-              {recording?.layout === "SEGMENTED" ? null : (
+              {expansionCopy.text(recording?.layout === "SEGMENTED" ? null : (
                 <div className="evidence-detail-definition-inline">
-                  <span>Size</span>
-                  <strong>{item.displaySizeLabel || formatBytes(item.sizeBytes)}</strong>
+                  <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Size")}</span>
+                  <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text(item.displaySizeLabel || formatBytes(item.sizeBytes))}</strong>
                 </div>
-              )}
+              ))}
               <div className="evidence-detail-definition-inline">
-                <span>Role</span>
-                <strong>{recording ? "Primary evidence" : describeContentItemRole(item)}</strong>
+                <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Role")}</span>
+                <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text(recording ? "Primary evidence" : describeContentItemRole(item))}</strong>
               </div>
-              {itemWithMeta.privateRole ? (
+              {expansionCopy.text(itemWithMeta.privateRole ? (
                 <div
                   className="evidence-detail-definition-inline"
                   data-content-item-private-role
                 >
-                  <span>Capture role (private)</span>
+                  <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Capture role (private)")}</span>
                   <strong>{itemWithMeta.privateRole}</strong>
                 </div>
-              ) : null}
+              ) : null)}
               {itemWithMeta.sourceLabel ? (
                 <div
                   className="evidence-detail-definition-inline"
                   data-content-item-source-label
                 >
-                  <span>Source</span>
+                  <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Source")}</span>
                   <strong>{itemWithMeta.sourceLabel}</strong>
                 </div>
               ) : null}
-              {audioStatement ? (
+              {expansionCopy.text(audioStatement ? (
                 <div
                   className="evidence-detail-definition-inline"
                   data-content-item-audio-statement
                 >
-                  <span>Audio</span>
-                  <strong>{audioStatement}</strong>
+                  <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Audio")}</span>
+                  <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text(audioStatement)}</strong>
                 </div>
-              ) : null}
+              ) : null)}
               {privateItemNote ? (
                 <div
                   className="evidence-detail-definition-inline"
                   data-content-item-private-note
                 >
-                  <span>Private item note</span>
+                  <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Private item note")}</span>
                   <strong>{privateItemNote}</strong>
                 </div>
               ) : null}
@@ -1025,20 +1022,19 @@ export function PreviewWorkspace({
           className="evidence-detail-technical-parts"
           data-evidence-technical-parts={grouped.technical.length}
         >
-          <summary>Technical parts ({grouped.technical.length})</summary>
+          <summary>{expansionCopy.text("Technical parts (")}{grouped.technical.length}{expansionCopy.text(")")}</summary>
           <ul className="evidence-detail-technical-parts__list">
             {grouped.technical.map(({ item, label }) => (
               <li key={item.id} data-technical-part={item.index}>
-                <strong>
-                  {label} — stored part {item.index + 1}
+                <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>
+                  {label}{expansionCopy.text(" — stored part ")}{expansionCopy.text(item.index + 1)}
                 </strong>
-                <span>
-                  {" "}
-                  {item.mimeType ?? "format not recorded"}
-                  {item.sizeBytes ? ` · ${item.displaySizeLabel || formatBytes(item.sizeBytes)}` : ""}
+                <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>
+                  {expansionCopy.text(" ")}
+                  {expansionCopy.text(item.mimeType ?? "format not recorded")}
+                  {expansionCopy.text(item.sizeBytes ? ` · ${item.displaySizeLabel || formatBytes(item.sizeBytes)}` : "")}
                 </span>
-                <code className="evidence-detail-technical-parts__sha">
-                  SHA-256 {item.sha256 ?? "not recorded"}
+                <code className="evidence-detail-technical-parts__sha">{expansionCopy.text("SHA-256 ")}{item.sha256 ?? expansionCopy.text("not recorded")}
                 </code>
               </li>
             ))}
@@ -1059,21 +1055,22 @@ export function SummaryCardRow({
 }: {
   items: Array<{ label: string; value: string; ok?: boolean }>;
 }) {
+  const expansionCopy = useExpansionCopy();
   return (
-    <div className="evidence-detail-summary-row" data-evidence-summary-row>
+    <div data-evidence-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} className="evidence-detail-summary-row" data-evidence-summary-row>
       {items.map((item) => (
         <div key={item.label} className="evidence-detail-summary-card">
-          <span className="evidence-detail-summary-card__label">{item.label}</span>
-          <span className="evidence-detail-summary-card__value">
+          <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-detail-summary-card__label">{expansionCopy.text(item.label)}</span>
+          <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-detail-summary-card__value">
             <span className="evidence-detail-summary-card__value-text">{item.value}</span>
-            {item.ok ? (
+            {expansionCopy.text(item.ok ? (
               <CircleCheck
                 size={16}
                 strokeWidth={2}
                 aria-hidden="true"
                 className="evidence-detail-summary-card__ok"
               />
-            ) : null}
+            ) : null)}
           </span>
         </div>
       ))}
@@ -1091,11 +1088,12 @@ export function RecordSummaryGrid({
 }: {
   items: Array<{ label: string; value: string }>;
 }) {
+ const expansionCopy = useExpansionCopy();
   return (
     <div className="evidence-detail-record-grid" data-evidence-record-grid>
       {items.map((item) => (
         <div key={item.label} className="evidence-detail-record-card">
-          <span className="evidence-detail-record-card__label">{item.label}</span>
+          <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-detail-record-card__label">{expansionCopy.text(item.label)}</span>
           <span className="evidence-detail-record-card__value">{item.value}</span>
         </div>
       ))}
@@ -1104,11 +1102,12 @@ export function RecordSummaryGrid({
 }
 
 export function KeyValueGrid({ items }: { items: Array<{ label: string; value: string }> }) {
+ const expansionCopy = useExpansionCopy();
   return (
     <div className="evidence-detail-data-grid">
       {items.map((item) => (
         <div key={item.label} className="evidence-detail-data-cell">
-          <span>{item.label}</span>
+          <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text(item.label)}</span>
           <strong>{item.value}</strong>
         </div>
       ))}
@@ -1123,6 +1122,7 @@ export function CaptureTemplateCard({
   intakePlanJson: unknown;
   contentItems: Array<{ checklistStepId?: string | null }>;
 }) {
+  const expansionCopy = useExpansionCopy();
   const locale = useOptionalLocale();
   if (!intakePlanJson || typeof intakePlanJson !== "object") return null;
   const plan = intakePlanJson as Record<string, unknown>;
@@ -1159,7 +1159,7 @@ export function CaptureTemplateCard({
   );
 
   return (
-    <section
+    <section data-evidence-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       className="evidence-detail-section"
       data-evidence-section="capture-template"
     >
@@ -1199,16 +1199,16 @@ export function CaptureTemplateCard({
           },
         ]}
       />
-      {requiredMissing.length > 0 ? (
+      {expansionCopy.text(requiredMissing.length > 0 ? (
         <div
           data-capture-template-missing
           className="app-alert app-alert--warn evidence-detail-template-missing"
           role="status"
         >
-          <strong>Unmapped required step{requiredMissing.length === 1 ? "" : "s"}:</strong>{" "}
-          {requiredMissing.map((s) => s.title || s.id || "Untitled").join(" · ")}
+          <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Unmapped required step")}{expansionCopy.text(requiredMissing.length === 1 ? "" : "s")}{expansionCopy.text(":")}</strong>{expansionCopy.text(" ")}
+          {expansionCopy.text(requiredMissing.map((s) => s.title || s.id || "Untitled").join(" · "))}
         </div>
-      ) : null}
+      ) : null)}
     </section>
   );
 }
@@ -1224,14 +1224,15 @@ export function EventTimeline({
   events: TimelineEvent[];
   icon: LucideIcon;
 }) {
+  const expansionCopy = useExpansionCopy();
   return (
-    <section className="evidence-detail-section">
+    <section data-evidence-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} className="evidence-detail-section">
       <div className="evidence-detail-section-header">
         <SectionHeading kicker={title} title={subtitle} icon={icon} />
       </div>
 
       {events.length === 0 ? (
-        <p className="evidence-detail-muted">No events recorded in the current API response.</p>
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-detail-muted">{expansionCopy.text("No events recorded in the current API response.")}</p>
       ) : (
         <div className="evidence-detail-timeline">
           {events.map((event) => (
@@ -1239,10 +1240,10 @@ export function EventTimeline({
               <div className="evidence-detail-timeline-dot" aria-hidden="true" />
               <div>
                 <div className="evidence-detail-item-row">
-                  <strong>{custodyEventLabel(event.eventType)}</strong>
+                  <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text(custodyEventLabel(event.eventType))}</strong>
                   <span>{formatUserDateTime(event.atUtc)}</span>
                 </div>
-                <p>{event.payloadSummary || "No event summary recorded."}</p>
+                <p>{event.payloadSummary || expansionCopy.text("No event summary recorded.")}</p>
               </div>
             </article>
           ))}
@@ -1319,6 +1320,7 @@ export function EvidenceHeroIconActions({
     actorCapabilities?: ServerActorCapabilities | null;
   } | null;
 }) {
+  const expansionCopy = useExpansionCopy();
   const actor = useRecordActorCapabilities(record);
   const lifecycle = getEvidenceLifecycle(record ?? null);
   const productState = lifecycle?.productState ?? null;
@@ -1330,40 +1332,40 @@ export function EvidenceHeroIconActions({
   const archiveBlocked = lifecycle ? !lifecycle.canArchive : false;
   const restoreBlocked = lifecycle ? !lifecycle.canUnarchive : false;
   return (
-      <div className="evidence-detail-hero-icon-actions">
+      <div data-evidence-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} className="evidence-detail-hero-icon-actions">
         {/* THE record's canonical verification page (`pvr_`), opened — the same
             link the report's QR code, its printed URL and the verification
             package carry. Anyone holding it can open it without logging in;
             no publication or recipient link is involved. The accessible name
             keeps the visible label as a contiguous substring (WCAG 2.5.3). */}
-        {shareUrl && !isIntegrityFailed ? (
+        {expansionCopy.text(shareUrl && !isIntegrityFailed ? (
           <a
             href={shareUrl}
             target="_blank"
             rel="noopener noreferrer"
             className="app-secondary-action app-secondary-action--filled evidence-detail-hero-action"
-            aria-label="Verification link — open the verification page"
+            aria-label={expansionCopy.text("Verification link — open the verification page")}
             title={titles.share}
             data-evidence-action="open-verification-link"
           >
             <Link2 size={15} strokeWidth={1.9} aria-hidden="true" />
-            <span>Verification link</span>
+            <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Verification link")}</span>
           </a>
         ) : (
           <button
             type="button"
             className="app-secondary-action app-secondary-action--filled evidence-detail-hero-action"
             disabled
-            aria-label="Verification link — open the verification page"
+            aria-label={expansionCopy.text("Verification link — open the verification page")}
             title={titles.share}
             data-evidence-action="open-verification-link"
           >
             <Link2 size={15} strokeWidth={1.9} aria-hidden="true" />
-            <span>Verification link</span>
+            <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Verification link")}</span>
           </button>
-        )}
+        ))}
 
-        {lockedAt ? (
+        {expansionCopy.text(lockedAt ? (
           actor.canArchive ? (
           <button
             type="button"
@@ -1374,7 +1376,7 @@ export function EvidenceHeroIconActions({
             data-evidence-action="unlock-record"
           >
             <LockOpen size={15} strokeWidth={1.9} aria-hidden="true" />
-            <span>Unlock</span>
+            <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Unlock")}</span>
           </button>
           ) : null
         ) : actor.canEditMetadata ? (
@@ -1387,11 +1389,11 @@ export function EvidenceHeroIconActions({
             data-evidence-action="lock-record"
           >
             <Lock size={15} strokeWidth={1.9} aria-hidden="true" />
-            <span>Lock</span>
+            <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Lock")}</span>
           </button>
-        ) : null}
+        ) : null)}
 
-        {!actor.canArchive ? null : showRestore ? (
+        {expansionCopy.text(!actor.canArchive ? null : showRestore ? (
           <button
             type="button"
             className="app-secondary-action evidence-detail-hero-action"
@@ -1401,7 +1403,7 @@ export function EvidenceHeroIconActions({
             data-evidence-action="restore-archived"
           >
             <RotateCcw size={15} strokeWidth={1.9} aria-hidden="true" />
-            <span>Restore</span>
+            <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Restore")}</span>
           </button>
         ) : (
           <button
@@ -1409,20 +1411,20 @@ export function EvidenceHeroIconActions({
             className="app-secondary-action evidence-detail-hero-action"
             onClick={onArchive}
             disabled={deleted || archiveBlocked}
-            title={archiveBlocked ? lifecycleBlockTitle(lifecycle?.archiveBlockReason) : titles.archive}
+            title={expansionCopy.text(archiveBlocked ? lifecycleBlockTitle(lifecycle?.archiveBlockReason) : titles.archive)}
             data-evidence-action="archive-evidence"
           >
             <Archive size={15} strokeWidth={1.9} aria-hidden="true" />
-            <span>Archive</span>
+            <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Archive")}</span>
           </button>
-        )}
+        ))}
 
         {/* MOVE TO TRASH — recoverable, and gated by the SAME projection the
             Review tab's control reads. Disabled with the server's reason
             rather than hidden: a control that vanishes teaches nothing, and
             one that opens a modal only to 409 is worse. Absent for a caller
             who may not trash (A2-14: VIEWER, MEMBER). */}
-        {actor.canTrash ? (
+        {expansionCopy.text(actor.canTrash ? (
         <button
           type="button"
           className="app-secondary-action evidence-detail-hero-action evidence-detail-danger-action"
@@ -1432,27 +1434,27 @@ export function EvidenceHeroIconActions({
           }}
           disabled={trashDisabled}
           aria-disabled={trashDisabled}
-          title={trashDisabled ? (trashReason ?? undefined) : "Move to trash"}
+          title={expansionCopy.text(trashDisabled ? (trashReason ?? undefined) : "Move to trash")}
           data-evidence-action="header-trash"
           data-evidence-trash-disabled={trashDisabled ? "true" : "false"}
         >
           <Trash2 size={15} strokeWidth={1.9} aria-hidden="true" />
-          <span>Move to trash</span>
+          <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Move to trash")}</span>
         </button>
-        ) : null}
+        ) : null)}
 
-        {actor.canEditMetadata ? (
+        {expansionCopy.text(actor.canEditMetadata ? (
         <button
           type="button"
           className="app-secondary-action evidence-detail-hero-action"
           onClick={onEditLabel}
-          title="Edit the evidence name"
+          title={expansionCopy.text("Edit the evidence name")}
           data-evidence-action="edit-label"
         >
           <Pencil size={15} strokeWidth={1.9} aria-hidden="true" />
-          <span>Edit name</span>
+          <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Edit name")}</span>
         </button>
-        ) : null}
+        ) : null)}
       </div>
   );
 }
@@ -1493,13 +1495,14 @@ export function EvidenceTrashBanner({
   busy: boolean;
   onRestore: () => void;
 }) {
+  const expansionCopy = useExpansionCopy();
   const actor = useRecordActorCapabilities(record);
   const lifecycle = getEvidenceLifecycle(record);
   const inTrash = lifecycle ? lifecycle.productState === "TRASHED" : record.deletedAt != null;
   if (!inTrash) return null;
   const canRestore = actor.canRestoreFromTrash && (lifecycle ? lifecycle.canRestoreFromTrash : true);
   return (
-    <aside
+    <aside data-evidence-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       className="evidence-detail-record-banner evidence-detail-record-banner--split"
       data-banner-tone="warn"
       role="status"
@@ -1507,24 +1510,21 @@ export function EvidenceTrashBanner({
       data-evidence-trash-banner="true"
     >
       <div className="evidence-detail-record-banner__copy">
-        <strong className="evidence-detail-record-banner__title">This record is in trash</strong>
-        <span className="evidence-detail-record-banner__body">
-          Mutating actions (download, lock, archive, assign to case, generate report/package) are
-          disabled while the record is in trash.
-          {canRestore ? " Restore it to bring it back to the active library." : null}
+        <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-detail-record-banner__title">{expansionCopy.text("This record is in trash")}</strong>
+        <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-detail-record-banner__body">{expansionCopy.text("Mutating actions (download, lock, archive, assign to case, generate report/package) are disabled while the record is in trash.")}{expansionCopy.text(canRestore ? " Restore it to bring it back to the active library." : null)}
         </span>
       </div>
-      {canRestore ? (
-        <button
+      {expansionCopy.text(canRestore ? (
+        <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
           type="button"
           className="app-secondary-action app-secondary-action--filled"
           onClick={onRestore}
           disabled={busy}
           data-evidence-trash-restore="true"
         >
-          {busy ? "Restoring…" : "Restore from trash"}
+          {expansionCopy.text(busy ? "Restoring…" : "Restore from trash")}
         </button>
-      ) : null}
+      ) : null)}
     </aside>
   );
 }
@@ -1577,17 +1577,18 @@ export function getPriorityTone(priority: string | null | undefined): AppTone {
  * and the file name in an empty box. Open original and Download stay above it.
  */
 export function PreviewImage({ src, label }: { src: string; label: string }) {
+  const expansionCopy = useExpansionCopy();
   const [failed, setFailed] = useState(false);
   if (failed) {
     return (
       <div className="evidence-detail-preview-placeholder" data-evidence-preview-state="error" role="status">
-        <strong>The preview could not be loaded.</strong>
-        <p>{label} did not load here. Open the original or download it to review the preserved content.</p>
+        <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("The preview could not be loaded.")}</strong>
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{label}{expansionCopy.text(" did not load here. Open the original or download it to review the preserved content.")}</p>
       </div>
     );
   }
   return (
-    <img
+    <img data-evidence-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       src={src}
       alt={label}
       className="evidence-detail-preview-media"

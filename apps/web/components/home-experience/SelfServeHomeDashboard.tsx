@@ -1,4 +1,5 @@
 "use client";
+import { useExpansionCopy } from "../../lib/expansion-copy/use-expansion-copy";
 
 /**
  * PROOVRA Home — Evidence Operations landing page.
@@ -69,6 +70,7 @@ import {
 // never from the raw plan name.
 
 export function SelfServeHomeDashboard() {
+  const expansionCopy = useExpansionCopy();
   const state = useHomeData();
   const [tab, setTab] = useState<HomeTabId>("overview");
   const tr = useT();
@@ -121,17 +123,17 @@ export function SelfServeHomeDashboard() {
 
       {/* F-21 — a transient read failure is said, with a retry, instead of
           rendering as an empty workspace. */}
-      {state.status === "error" ? (
+      {expansionCopy.text(state.status === "error" ? (
         <div data-home-load-error>
           <ProovraAlert
             severity="warning"
-            title={tr("homeLoadErrorTitle")}
+            title={expansionCopy.text(tr("homeLoadErrorTitle"))}
             actions={[{ label: tr("homeTryAgain"), onClick: () => state.reload() }]}
           >
             {state.message}
           </ProovraAlert>
         </div>
-      ) : null}
+      ) : null)}
 
       {/* Enterprise information architecture — the single long page is now
           four focused workspace views (segmented control). Operations,
@@ -142,15 +144,15 @@ export function SelfServeHomeDashboard() {
       <div
         className="home-tabs"
         role="tablist"
-        aria-label={tr("homeTabsLabel")}
+        aria-label={expansionCopy.text(tr("homeTabsLabel"))}
         data-home-tabs
         // B2A-F-18 — the WAI-ARIA tabs contract: arrows/Home/End move and
         // select, only the selected tab is in the Tab order, and each tab
         // names the panel it controls.
         onKeyDown={(e) => handleTablistKeyDown(e, "home", HOME_TAB_IDS, tab, setTab)}
       >
-        {HOME_TABS.map((t) => (
-          <button
+        {expansionCopy.text(HOME_TABS.map((t) => (
+          <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
             key={t.id}
             type="button"
             role="tab"
@@ -162,12 +164,12 @@ export function SelfServeHomeDashboard() {
             data-home-tab={t.id}
             onClick={() => setTab(t.id)}
           >
-            {tr(t.labelKey)}
+            {expansionCopy.text(tr(t.labelKey))}
           </button>
-        ))}
+        )))}
       </div>
 
-      {tab === "overview" ? (
+      {expansionCopy.text(tab === "overview" ? (
         <div
           className="home-tabpanel"
           role="tabpanel"
@@ -202,12 +204,12 @@ export function SelfServeHomeDashboard() {
           */}
           <div className="home-overview-heads">
             <div>
-              <h2 className="home-section-title">{tr("homeNeedsYouNowTitle")}</h2>
-              <p className="home-section-sub">{tr("homeNeedsYouNowSub")}</p>
+              <h2 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="home-section-title">{expansionCopy.text(tr("homeNeedsYouNowTitle"))}</h2>
+              <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="home-section-sub">{expansionCopy.text(tr("homeNeedsYouNowSub"))}</p>
             </div>
             <div>
-              <h2 className="home-section-title">{tr("homeRecentWorkTitle")}</h2>
-              <p className="home-section-sub">{tr("homeRecentWorkSub")}</p>
+              <h2 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="home-section-title">{expansionCopy.text(tr("homeRecentWorkTitle"))}</h2>
+              <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="home-section-sub">{expansionCopy.text(tr("homeRecentWorkSub"))}</p>
             </div>
           </div>
 
@@ -216,7 +218,7 @@ export function SelfServeHomeDashboard() {
               metrics={vm.workspaceHealth}
               overall={vm.workspaceHealthOverall}
             />
-            {vm.showGettingStarted ? (
+            {expansionCopy.text(vm.showGettingStarted ? (
               <GettingStartedChecklist
                 steps={vm.checklist}
                 complete={vm.checklistComplete}
@@ -226,17 +228,17 @@ export function SelfServeHomeDashboard() {
                 priorities={vm.workspacePriorities}
                 operations={vm.operations}
               />
-            )}
+            ))}
             <div className="home-overview-col">
               <RecentEvidenceCard rows={vm.richRecentEvidence} />
               {/* B2A-F-04 — no matters card where the plan has no cases. */}
-              {vm.features.casesIncluded ? (
+              {expansionCopy.text(vm.features.casesIncluded ? (
                 <ActiveMatters rows={vm.activeMatters} summary={vm.caseHealthSummary} />
-              ) : null}
+              ) : null)}
             </div>
           </div>
         </div>
-      ) : null}
+      ) : null)}
 
       {tab === "operations" ? (
         <div
@@ -249,8 +251,8 @@ export function SelfServeHomeDashboard() {
           {/* Operational production modules — trust posture, verification
               health, report production, and the intake pipeline. */}
           <PageSection
-            title={tr("homeProductionSectionTitle")}
-            description={tr("homeProductionSectionDesc")}
+            title={expansionCopy.text(tr("homeProductionSectionTitle"))}
+            description={expansionCopy.text(tr("homeProductionSectionDesc"))}
             style={sectionStyle}
           >
             {/* Row 1 — Verification Summary + Public Verification Links,
@@ -279,7 +281,7 @@ export function SelfServeHomeDashboard() {
         </div>
       ) : null}
 
-      {tab === "analytics" ? (
+      {expansionCopy.text(tab === "analytics" ? (
         <div
           className="home-tabpanel"
           role="tabpanel"
@@ -291,8 +293,8 @@ export function SelfServeHomeDashboard() {
               Workspace Health moved to Overview). Row 2 — the full-width
               Recent Activity module. Storage lives in the sidebar. */}
           <PageSection
-            title={tr("homeAnalyticsSectionTitle")}
-            description={tr("homeAnalyticsSectionDesc")}
+            title={expansionCopy.text(tr("homeAnalyticsSectionTitle"))}
+            description={expansionCopy.text(tr("homeAnalyticsSectionDesc"))}
             style={sectionStyle}
           >
             <div className="home-ops-row">
@@ -308,9 +310,9 @@ export function SelfServeHomeDashboard() {
           </PageSection>
 
           {/* Team Work — a collaboration plan with other members (T-109). */}
-          {vm.teamWork ? <TeamWorkCard team={vm.teamWork} /> : null}
+          {expansionCopy.text(vm.teamWork ? <TeamWorkCard team={vm.teamWork} /> : null)}
         </div>
-      ) : null}
+      ) : null)}
     </PageShell>
   );
 }

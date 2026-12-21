@@ -15,6 +15,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { CSSProperties } from "react";
+import { useSharedUiCopy } from "../../lib/use-shared-ui-copy";
 
 import {
   FEEDBACK_SURFACE,
@@ -49,6 +50,7 @@ export function ProovraToast({
   toast: ProovraToastData;
   onClose: () => void;
 }) {
+  const sharedCopy = useSharedUiCopy();
   const [paused, setPaused] = useState(false);
   const closeRef = useRef(onClose);
   closeRef.current = onClose;
@@ -124,7 +126,7 @@ export function ProovraToast({
       <button
         type="button"
         onClick={onClose}
-        aria-label="Dismiss notification"
+        aria-label={sharedCopy.dismissNotification}
         style={closeStyle}
       >
         <svg width={14} height={14} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" aria-hidden>

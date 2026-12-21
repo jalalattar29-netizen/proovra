@@ -1,4 +1,5 @@
 "use client";
+import { useBusinessCopy as useExpansionCopy } from "../../lib/business-copy/use-business-copy";
 
 /**
  * Phase 28-J — Compact operational sparkline.
@@ -108,6 +109,7 @@ export function Sparkline({
   delta = null,
   deltaWindow,
 }: SparklineProps) {
+  const expansionCopy = useExpansionCopy();
   const safeValues = values.filter((v) => Number.isFinite(v));
   const enough = safeValues.length >= 2;
   const { line, area } = enough
@@ -135,7 +137,7 @@ export function Sparkline({
         : OPS_INK.subtle;
 
   return (
-    <div
+    <div data-business-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       data-sparkline
       data-severity={severity}
       data-sample-count={safeValues.length}
@@ -160,8 +162,8 @@ export function Sparkline({
         >
           {caption}
         </span>
-        {typeof delta === "number" ? (
-          <span
+        {expansionCopy.text(typeof delta === "number" ? (
+          <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
             data-sparkline-delta
             style={{
               fontSize: 11,
@@ -170,11 +172,11 @@ export function Sparkline({
               fontVariantNumeric: "tabular-nums",
             }}
           >
-            {delta > 0 ? "+" : ""}
+            {expansionCopy.text(delta > 0 ? "+" : "")}
             {delta}
-            {deltaWindow ? ` ${deltaWindow}` : ""}
+            {expansionCopy.text(deltaWindow ? ` ${deltaWindow}` : "")}
           </span>
-        ) : null}
+        ) : null)}
       </div>
       <div
         style={{
@@ -183,7 +185,7 @@ export function Sparkline({
           gap: 6,
         }}
       >
-        {enough ? (
+        {expansionCopy.text(enough ? (
           <svg
             role="img"
             /**
@@ -197,9 +199,9 @@ export function Sparkline({
              * samples, which is the same three facts a sighted reader takes
              * from the line.
              */
-            aria-label={`${caption}: ${safeValues[0]?.toLocaleString() ?? "—"} to ${
+            aria-label={expansionCopy.text(`${caption}: ${safeValues[0]?.toLocaleString() ?? "—"} to ${
               lastValue?.toLocaleString() ?? "—"
-            } over the last ${safeValues.length} samples`}
+            } over the last ${safeValues.length} samples`)}
             width={width}
             height={height}
             viewBox={`0 0 ${width} ${height}`}
@@ -209,7 +211,7 @@ export function Sparkline({
             <path d={line} fill="none" stroke={stroke} strokeWidth={1.5} />
           </svg>
         ) : (
-          <span
+          <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
             data-sparkline-empty
             style={{
               fontSize: 11,
@@ -217,12 +219,10 @@ export function Sparkline({
               width,
               display: "inline-block",
             }}
-          >
-            collecting samples…
-          </span>
-        )}
-        {typeof lastValue === "number" ? (
-          <span
+          >{expansionCopy.text("collecting samples…")}</span>
+        ))}
+        {expansionCopy.text(typeof lastValue === "number" ? (
+          <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
             style={{
               fontSize: 14,
               fontWeight: 700,
@@ -231,9 +231,9 @@ export function Sparkline({
               lineHeight: 1,
             }}
           >
-            {lastValue.toLocaleString()}
+            {expansionCopy.text(lastValue.toLocaleString())}
           </span>
-        ) : null}
+        ) : null)}
       </div>
     </div>
   );

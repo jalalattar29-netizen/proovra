@@ -1,4 +1,5 @@
 "use client";
+import { useIntakeVerifyCopy as useExpansionCopy } from "../../../../lib/intake-verify-copy/use-intake-verify-copy";
 
 /**
  * Intake links — the row actions menu.
@@ -40,6 +41,7 @@ export function RowActionsMenu({
   label: string;
   testId?: string;
 }) {
+  const expansionCopy = useExpansionCopy();
   const [open, setOpen] = React.useState(false);
   const triggerRef = React.useRef<HTMLButtonElement | null>(null);
   const itemRefs = React.useRef<Array<HTMLButtonElement | null>>([]);
@@ -119,7 +121,7 @@ export function RowActionsMenu({
   };
 
   return (
-    <div className="app-table__actions">
+    <div data-intake-verify-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} className="app-table__actions">
       <button
         ref={triggerRef}
         type="button"
@@ -127,7 +129,7 @@ export function RowActionsMenu({
         aria-haspopup="menu"
         aria-expanded={open}
         aria-controls={open ? menuId : undefined}
-        aria-label={label}
+        aria-label={expansionCopy.text(label)}
         onClick={() => setOpen((v) => !v)}
         onKeyDown={onTriggerKeyDown}
         data-intake-links-row-menu-trigger
@@ -137,7 +139,7 @@ export function RowActionsMenu({
         {/* The word stands down at medium and narrow widths; `aria-label`
             above keeps the accessible name ("Actions for <request>") intact at
             every width, so the compact form is never an unlabelled icon. */}
-        <span className="ilk-when-wide">Actions</span>
+        <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="ilk-when-wide">{expansionCopy.text("Actions")}</span>
       </button>
 
       <AppAnchoredOverlay
@@ -149,18 +151,18 @@ export function RowActionsMenu({
         <ul
           id={menuId}
           role="menu"
-          aria-label={label}
+          aria-label={expansionCopy.text(label)}
           className="ilk-menu"
           onKeyDown={onMenuKeyDown}
           data-intake-links-row-menu-panel
         >
-          {actions.map((action, i) => (
+          {expansionCopy.text(actions.map((action, i) => (
             <React.Fragment key={action.key}>
-              {action.separated ? (
+              {expansionCopy.text(action.separated ? (
                 <li className="ilk-menu__sep" role="separator" />
-              ) : null}
+              ) : null)}
               <li role="none">
-                <button
+                <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                   ref={(el) => {
                     itemRefs.current[i] = el;
                   }}
@@ -180,12 +182,12 @@ export function RowActionsMenu({
                   }}
                   data-intake-links-row-action={action.key}
                 >
-                  {action.pending ? <IconSpinner size={14} /> : null}
-                  <span>{action.pending ? "Working…" : action.label}</span>
+                  {expansionCopy.text(action.pending ? <IconSpinner size={14} /> : null)}
+                  <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text(action.pending ? "Working…" : action.label)}</span>
                 </button>
               </li>
             </React.Fragment>
-          ))}
+          )))}
         </ul>
       </AppAnchoredOverlay>
     </div>

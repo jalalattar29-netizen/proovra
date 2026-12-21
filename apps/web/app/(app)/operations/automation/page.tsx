@@ -1,4 +1,6 @@
 "use client";
+import {useClosureCopy} from "../../../../lib/closure-copy/use-closure-copy";
+import { useBusinessCopy as useExpansionCopy } from "../../../../lib/business-copy/use-business-copy";
 
 /**
  * Phase E3 — Operational Automation page.
@@ -125,19 +127,20 @@ function CatalogItem({
   value: string;
   entries: readonly CatalogEntry[] | undefined;
 }): JSX.Element {
+  const expansionCopy = useExpansionCopy();
   const entry = entries?.find((e) => e.value === value);
   return (
-    <li data-automation-catalog-value={value}>
-      <strong style={{ display: "block" }}>{entry?.label ?? value}</strong>
+    <li data-business-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} data-automation-catalog-value={value}>
+      <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ display: "block" }}>{expansionCopy.text(entry?.label ?? value)}</strong>
       {entry ? (
-        <span style={{ display: "block", color: "var(--ink-secondary)" }}>
-          {entry.description}
-          {entry.internalOnly ? " Only to destinations this workspace registered." : ""}
+        <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ display: "block", color: "var(--ink-secondary)" }}>
+          {expansionCopy.text(entry.description)}
+          {expansionCopy.text(entry.internalOnly ? " Only to destinations this workspace registered." : "")}
         </span>
       ) : null}
-      {entry ? (
+      {expansionCopy.text(entry ? (
         <code style={{ fontSize: 11, color: "var(--ink-muted)" }}>{value}</code>
-      ) : null}
+      ) : null)}
     </li>
   );
 }
@@ -153,11 +156,12 @@ function CatalogValue({
   value: string;
   labels: Readonly<Record<string, string>>;
 }): JSX.Element {
+  const expansionCopy = useExpansionCopy();
   const label = labels[value];
   if (!label) return <code style={{ fontSize: 12 }}>{value}</code>;
   return (
-    <span style={{ display: "grid", gap: 1 }}>
-      <span>{label}</span>
+    <span data-business-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} style={{ display: "grid", gap: 1 }}>
+      <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text(label)}</span>
       <code style={{ fontSize: 11, color: "var(--ink-muted)" }}>{value}</code>
     </span>
   );
@@ -211,6 +215,8 @@ type LoadState =
 // ---------------------------------------------------------------------------
 
 function AutomationPageInner(): JSX.Element {
+  const closureCopy = useClosureCopy();
+  const expansionCopy = useExpansionCopy();
   /**
    * A filter the endpoint has always accepted.
    *
@@ -320,8 +326,8 @@ function AutomationPageInner(): JSX.Element {
       width="full" data-automation-loading
       header={
         <PageHeader
-          eyebrow={"Operations Center · Automation"}
-          title={"Automation rules"}
+          eyebrow={expansionCopy.text("Operations Center · Automation")}
+          title={expansionCopy.text("Automation rules")}
         />
       }
       >
@@ -338,10 +344,10 @@ function AutomationPageInner(): JSX.Element {
       width="full" data-automation-auth-error={state.code}
       header={
         <PageHeader
-          eyebrow={"Operations Center · Automation"}
-          title={state.code === "auth_required"
+          eyebrow={expansionCopy.text("Operations Center · Automation")}
+          title={expansionCopy.text(state.code === "auth_required"
                 ? "Sign in required"
-                : "Permission required"}
+                : "Permission required")}
           /*
            * ADM-P3-012 — same defect, same page family. The audit named only
            * the analytics console; this is the identical sentence one route
@@ -350,8 +356,8 @@ function AutomationPageInner(): JSX.Element {
            */
           subtitle={
             state.code === "auth_required"
-              ? "Your session has ended. Sign in again to view automation rules."
-              : "Your account cannot view automation rules. A workspace administrator can grant access."
+              ? closureCopy.text("Your session has ended. Sign in again to view automation rules.")
+              : closureCopy.text("Your account cannot view automation rules. A workspace administrator can grant access.")
           }
         />
       }
@@ -366,8 +372,8 @@ function AutomationPageInner(): JSX.Element {
       width="full" data-automation-unavailable
       header={
         <PageHeader
-          eyebrow={"Operations Center · Automation"}
-          title={"Automation temporarily unavailable"}
+          eyebrow={expansionCopy.text("Operations Center · Automation")}
+          title={expansionCopy.text("Automation temporarily unavailable")}
           subtitle={state.message}
         />
       }
@@ -406,9 +412,9 @@ function AutomationPageInner(): JSX.Element {
       width="full" data-automation-ready
       header={
         <PageHeader
-          eyebrow={"Operations Center · Automation"}
-          title={"Automation rules"}
-          subtitle={"Bounded operational automation. Each rule has a strictly-typed trigger and a strictly-typed action — no scripts, no visual builder, no marketplace. Rules are team-scoped and audited."}
+          eyebrow={expansionCopy.text("Operations Center · Automation")}
+          title={expansionCopy.text("Automation rules")}
+          subtitle={closureCopy.text("Bounded operational automation. Each rule has a strictly-typed trigger and a strictly-typed action — no scripts, no visual builder, no marketplace. Rules are team-scoped and audited.")}
           secondaryActions={
             <>
               {/*
@@ -436,7 +442,7 @@ function AutomationPageInner(): JSX.Element {
                 style={{ marginTop: 0 }}
               />
               <div className="apf-muted">
-              <span data-automation-counts>{enabledCount} enabled</span>
+              <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} data-automation-counts>{enabledCount}{expansionCopy.text(" enabled")}</span>
               </div>
             </>
           }
@@ -457,20 +463,15 @@ function AutomationPageInner(): JSX.Element {
           background: "var(--success-subtle-bg)",
         }}
       >
-        <p style={{ margin: 0, fontSize: 13, color: "var(--success-strong)" }}>
-          <strong>Automation is running.</strong> Enabled
-          rules execute when matching trigger events fire from internal
-          services. Rules are always created disabled by default; flip
-          the enable switch only after reviewing the action config. The
-          webhook action sends only to destinations registered below.
-        </p>
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ margin: 0, fontSize: 13, color: "var(--success-strong)" }}>
+          <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Automation is running.")}</strong>{expansionCopy.text(" Enabled rules execute when matching trigger events fire from internal services. Rules are always created disabled by default; flip the enable switch only after reviewing the action config. The webhook action sends only to destinations registered below.")}</p>
       </section>
 
       {/* Rules list */}
       <section className="apf-section" data-automation-rules-list>
         <header className="apf-section-head">
-          <h2 className="apf-section-title">Rules</h2>
-          <span
+          <h2 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="apf-section-title">{expansionCopy.text("Rules")}</h2>
+          <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
             className="apf-section-note"
             data-automation-manage-hint
           >
@@ -483,11 +484,11 @@ function AutomationPageInner(): JSX.Element {
               platform admin that they were one capability away from acting,
               when in fact they cannot open this page at all.
             */}
-            {canManage
+            {expansionCopy.text(canManage
               ? "Owner/admin: create, edit, enable and disable rules here."
-              : "View-only access — changing a rule needs the AUTOMATION_MANAGE capability, held by a workspace owner or admin,. Both are required."}
+              : "View-only access — changing a rule needs the AUTOMATION_MANAGE capability, held by a workspace owner or admin,. Both are required.")}
           </span>
-          <Button variant="secondary" size="sm"
+          <Button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} variant="secondary" size="sm"
             data-automation-new-rule
             onClick={() => {
               setLastAction(null);
@@ -495,13 +496,11 @@ function AutomationPageInner(): JSX.Element {
             }}
             disabled={!canManage || formMode.kind === "create" || !teamId}
             title={
-              canManage
+              expansionCopy.text(canManage
                 ? undefined
-                : "Requires the AUTOMATION_MANAGE capability (a workspace owner or admin)."
+                : "Requires the AUTOMATION_MANAGE capability (a workspace owner or admin).")
             }
-          >
-            New rule
-          </Button>
+          >{expansionCopy.text("New rule")}</Button>
         </header>
 
         {/* Page-level screen-reader status for a control that closes on
@@ -512,10 +511,10 @@ function AutomationPageInner(): JSX.Element {
           data-automation-page-status
           style={{ minHeight: 16, fontSize: 12, color: "var(--success-strong)" }}
         >
-          {lastAction ?? ""}
+          {expansionCopy.text(lastAction ?? "")}
         </div>
 
-        {formMode.kind === "create" && teamId ? (
+        {expansionCopy.text(formMode.kind === "create" && teamId ? (
           <AutomationRuleForm
             mode="create"
             teamId={teamId}
@@ -532,9 +531,9 @@ function AutomationPageInner(): JSX.Element {
             }
             onCancel={closeForm}
           />
-        ) : null}
+        ) : null)}
 
-        {formMode.kind === "edit" && editingRule && teamId ? (
+        {expansionCopy.text(formMode.kind === "edit" && editingRule && teamId ? (
           <AutomationRuleForm
             key={editingRule.id}
             mode="edit"
@@ -549,16 +548,13 @@ function AutomationPageInner(): JSX.Element {
             onSaved={() => afterSave("Rule updated.")}
             onCancel={closeForm}
           />
-        ) : null}
+        ) : null)}
 
         {envelope.rules.length === 0 ? (
           <div className="apf-empty" data-automation-empty>
-            <p>No automation rules configured yet.</p>
-            <p style={{ fontSize: 12, color: "var(--ink-muted)" }}>
-              Allowed triggers: {envelope.allowlist.triggerTypes.length}.
-              Allowed actions: {envelope.allowlist.actionTypes.length}.
-            </p>
-            <Button variant="secondary" size="sm"
+            <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("No automation rules configured yet.")}</p>
+            <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ fontSize: 12, color: "var(--ink-muted)" }}>{expansionCopy.text("Allowed triggers: ")}{envelope.allowlist.triggerTypes.length}{expansionCopy.text(". Allowed actions: ")}{envelope.allowlist.actionTypes.length}{expansionCopy.text(".")}</p>
+            <Button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} variant="secondary" size="sm"
               data-automation-empty-create
               onClick={() => {
                 setLastAction(null);
@@ -566,13 +562,11 @@ function AutomationPageInner(): JSX.Element {
               }}
               disabled={!canManage || formMode.kind === "create" || !teamId}
               title={
-                canManage
+                expansionCopy.text(canManage
                   ? undefined
-                  : "Requires the AUTOMATION_MANAGE capability (a workspace owner or admin)."
+                  : "Requires the AUTOMATION_MANAGE capability (a workspace owner or admin).")
               }
-            >
-              Create the first rule
-            </Button>
+            >{expansionCopy.text("Create the first rule")}</Button>
           </div>
         ) : (
           <div className="apf-table-wrap">
@@ -583,12 +577,12 @@ function AutomationPageInner(): JSX.Element {
             >
               <thead>
                 <tr>
-                  <th>Name</th>
-                  <th>Trigger</th>
-                  <th>Action</th>
-                  <th>Enabled</th>
-                  <th>Updated</th>
-                  <th>Actions</th>
+                  <th>{expansionCopy.text("Name")}</th>
+                  <th>{expansionCopy.text("Trigger")}</th>
+                  <th>{expansionCopy.text("Action")}</th>
+                  <th>{expansionCopy.text("Enabled")}</th>
+                  <th>{expansionCopy.text("Updated")}</th>
+                  <th>{expansionCopy.text("Actions")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -626,7 +620,7 @@ function AutomationPageInner(): JSX.Element {
                       <CatalogValue value={r.actionType} labels={actionLabels} />
                     </td>
                     <td data-automation-rule-enabled={String(r.enabled)}>
-                      {r.enabled ? "Yes" : "No"}
+                      {expansionCopy.text(r.enabled ? "Yes" : "No")}
                     </td>
                     <td style={{ color: "var(--ink-muted)", fontSize: 12 }}>
                       {formatUserDateTime(r.updatedAt)}
@@ -647,22 +641,20 @@ function AutomationPageInner(): JSX.Element {
                             reload();
                           }}
                         />
-                        <Button variant="secondary" size="sm"
+                        <Button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} variant="secondary" size="sm"
                           data-automation-rule-edit={r.id}
                           onClick={() => {
                             setLastAction(null);
                             setFormMode({ kind: "edit", ruleId: r.id });
                           }}
                           disabled={!canManage || !teamId}
-                          aria-label={`Edit automation rule ${r.name}`}
+                          aria-label={expansionCopy.text(`Edit automation rule ${r.name}`)}
                           title={
-                            canManage
+                            expansionCopy.text(canManage
                               ? undefined
-                              : "Requires the AUTOMATION_MANAGE capability (a workspace owner or admin)."
+                              : "Requires the AUTOMATION_MANAGE capability (a workspace owner or admin).")
                           }
-                        >
-                          Edit
-                        </Button>
+                        >{expansionCopy.text("Edit")}</Button>
                       </div>
                     </td>
                   </tr>
@@ -675,18 +667,18 @@ function AutomationPageInner(): JSX.Element {
 
       {/* BATCH J — webhook destinations: the targets of the internal
           webhook delivery action (register, edit, enable, disable, rotate). */}
-      {teamId ? (
+      {expansionCopy.text(teamId ? (
         <AutomationWebhookDestinationsPanel
           teamId={teamId}
           canManage={canManage}
           onDestinationsChange={onDestinationsChange}
         />
-      ) : null}
+      ) : null)}
 
       {/* Run history */}
       <section className="apf-section" data-automation-runs-list>
         <header className="apf-section-head">
-          <h2 className="apf-section-title">Recent runs</h2>
+          <h2 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="apf-section-title">{expansionCopy.text("Recent runs")}</h2>
           {/* "Latest 50 runs" was almost honest — it said "latest" — but it
               could not say latest of HOW MANY, so an operator could not tell a
               quiet day from a truncated window. The server now returns a count
@@ -707,21 +699,20 @@ function AutomationPageInner(): JSX.Element {
             section used to be unable to say which it had — because a failure
             here took the whole page down with it. The rules above are real
             and complete either way. */}
-        {runsError ? (
+        {expansionCopy.text(runsError ? (
           <div
             className="apf-note"
             data-tone="warning"
             data-automation-runs-error
           >
-            {runsError} The rules above are unaffected.
-          </div>
-        ) : null}
+            {runsError}{expansionCopy.text(" The rules above are unaffected.")}</div>
+        ) : null)}
         {/* Server-side: status goes into the request, so the 50-row cap
             applies to the narrowed set rather than to a mixed window that is
             then filtered in the browser. */}
         <FilterBar style={{ marginBottom: 12 }}>
           <FilterBar.Select
-            label="Run status"
+            label={expansionCopy.text("Run status")}
             value={statusFilter}
             onChange={setStatusFilter}
             options={[
@@ -736,14 +727,12 @@ function AutomationPageInner(): JSX.Element {
             ]}
           />
         </FilterBar>
-        {runs.length === 0 ? (
+        {expansionCopy.text(runs.length === 0 ? (
           <div className="apf-empty">
             {/* Two different statements. "No runs recorded" while a status
                 filter is applied tells the reader their history is gone. */}
-            <p>No automation runs recorded yet.</p>
-            <p style={{ fontSize: 12, color: "var(--ink-muted)" }}>
-              Runs appear here after an enabled rule fires.
-            </p>
+            <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("No automation runs recorded yet.")}</p>
+            <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ fontSize: 12, color: "var(--ink-muted)" }}>{expansionCopy.text("Runs appear here after an enabled rule fires.")}</p>
           </div>
         ) : (
           <div className="apf-table-wrap">
@@ -754,15 +743,15 @@ function AutomationPageInner(): JSX.Element {
             >
               <thead>
                 <tr>
-                  <th>When</th>
-                  <th>Trigger</th>
-                  <th>Target</th>
-                  <th>Status</th>
-                  <th>Reason</th>
+                  <th>{expansionCopy.text("When")}</th>
+                  <th>{expansionCopy.text("Trigger")}</th>
+                  <th>{expansionCopy.text("Target")}</th>
+                  <th>{expansionCopy.text("Status")}</th>
+                  <th>{expansionCopy.text("Reason")}</th>
                 </tr>
               </thead>
               <tbody>
-                {runs.map((r) => (
+                {expansionCopy.text(runs.map((r) => (
                   <tr key={r.id} data-automation-run-id={r.id}>
                     <td style={{ color: "var(--ink-muted)", fontSize: 12 }}>
                       {formatUserDateTime(r.createdAt)}
@@ -771,16 +760,15 @@ function AutomationPageInner(): JSX.Element {
                       <CatalogValue value={r.triggerType} labels={triggerLabels} />
                     </td>
                     <td>
-                      <span style={{ fontSize: 12 }}>
-                        {identifierLabel(r.targetType)}:{r.targetId.slice(0, 8)}…
-                      </span>
+                      <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ fontSize: 12 }}>
+                        {expansionCopy.text(identifierLabel(r.targetType))}{expansionCopy.text(":")}{expansionCopy.text(r.targetId.slice(0, 8))}{expansionCopy.text("…")}</span>
                     </td>
-                    <td data-automation-run-status={r.status}>{runStatusLabel(r.status)}</td>
+                    <td data-automation-run-status={r.status}>{expansionCopy.text(runStatusLabel(r.status))}</td>
                     <td style={{ color: "var(--ink-muted)", fontSize: 12 }}>
-                      {r.reason ?? ""}
+                      {expansionCopy.text(r.reason ?? "")}
                     </td>
                   </tr>
-                ))}
+                )))}
               </tbody>
             </table>
             {/* Automation runs are capped at 50; a bare count would read as the total number of runs ever. */}
@@ -791,7 +779,7 @@ function AutomationPageInner(): JSX.Element {
               data-testid="admin-automation-runs-count"
             />
           </div>
-        )}
+        ))}
       </section>
 
       {/*
@@ -804,11 +792,8 @@ function AutomationPageInner(): JSX.Element {
       */}
       <section className="apf-section" data-automation-allowlists>
         <header className="apf-section-head">
-          <h2 className="apf-section-title">What rules can respond to and do</h2>
-          <span className="apf-section-note">
-            The platform defines these. New triggers and actions arrive with
-            product releases.
-          </span>
+          <h2 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="apf-section-title">{expansionCopy.text("What rules can respond to and do")}</h2>
+          <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="apf-section-note">{expansionCopy.text("The platform defines these. New triggers and actions arrive with product releases.")}</span>
         </header>
         <div
           style={{
@@ -818,19 +803,19 @@ function AutomationPageInner(): JSX.Element {
           }}
         >
           <div>
-            <h3 style={{ fontSize: 13 }}>Triggers</h3>
+            <h3 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ fontSize: 13 }}>{expansionCopy.text("Triggers")}</h3>
             <ul style={catalogListStyle} data-automation-catalog="triggers">
-              {envelope.allowlist.triggerTypes.map((t) => (
+              {expansionCopy.text(envelope.allowlist.triggerTypes.map((t) => (
                 <CatalogItem key={t} value={t} entries={envelope.catalog?.triggers} />
-              ))}
+              )))}
             </ul>
           </div>
           <div>
-            <h3 style={{ fontSize: 13 }}>Actions</h3>
+            <h3 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ fontSize: 13 }}>{expansionCopy.text("Actions")}</h3>
             <ul style={catalogListStyle} data-automation-catalog="actions">
-              {envelope.allowlist.actionTypes.map((a) => (
+              {expansionCopy.text(envelope.allowlist.actionTypes.map((a) => (
                 <CatalogItem key={a} value={a} entries={envelope.catalog?.actions} />
-              ))}
+              )))}
             </ul>
           </div>
         </div>

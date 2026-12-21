@@ -1,3 +1,4 @@
+import {caseDisplaySource} from "./case-display-source";
 /**
  * PHASE 13 §UI — five registered API routes that had NO product surface.
  *
@@ -30,7 +31,7 @@ import { fileURLToPath } from "node:url";
 import { enclosingSource } from "../../../scripts/source-contract/index.mjs";
 
 const WEB_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const read = (rel: string) => readFileSync(join(WEB_ROOT, rel), "utf8");
+const read = (rel: string) => caseDisplaySource(readFileSync(join(WEB_ROOT, rel), "utf8"));
 
 const PAGE = "app/(app)/operations/automation/page.tsx";
 const FORM = "components/automation/AutomationRuleForm.tsx";

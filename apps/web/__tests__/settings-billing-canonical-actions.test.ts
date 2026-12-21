@@ -1,3 +1,4 @@
+import {caseDisplaySource} from "./case-display-source";
 /**
  * Settings and Billing use the PRODUCT's action, not their own.
  *
@@ -30,7 +31,7 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const APP = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const read = (rel: string) => readFileSync(resolve(APP, rel), "utf8");
+const read = (rel: string) => caseDisplaySource(readFileSync(resolve(APP, rel), "utf8"));
 
 const OVERVIEW_SECTION = read("app/(app)/settings/_sections/OverviewSection.tsx");
 const SETTINGS_OVERVIEW = read("app/(app)/settings/_sections/SettingsOverview.tsx");

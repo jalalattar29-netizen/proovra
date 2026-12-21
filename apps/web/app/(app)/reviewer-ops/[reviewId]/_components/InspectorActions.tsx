@@ -1,4 +1,5 @@
 "use client";
+import {usePublicCompletionCopy as useExpansionCopy} from "../../../../../lib/public-completion-copy/use-public-completion-copy";
 
 /**
  * TEAM-UI-SPEC §2 — the "Next step" panel of the review inspector.
@@ -100,6 +101,7 @@ export function InspectorActions({
    */
   canArchive: boolean;
 }) {
+  const expansionCopy = useExpansionCopy();
   const blocked = mainBlockedReason(actions, statusContext);
   // Pause and Resume are one slot: show the one that applies, only if allowed.
   const pauseSlot: "pause" | "resume" | null = actions.resume.allowed
@@ -137,18 +139,14 @@ export function InspectorActions({
       data-reviewer-next-step-layout="strip"
     >
       <div className="review-next-step__lead">
-        <h2 id="review-next-step-title" className="app-panel__title review-next-step__title">
-          Next step
-        </h2>
+        <h2 id="review-next-step-title" className="app-panel__title review-next-step__title">{expansionCopy.text("Next step")}</h2>
         {primary === null && blocked ? (
           <p className="app-field-help review-next-step__note" data-reviewer-main-blocked-reason>
             {blocked}
           </p>
         ) : null}
         {!anything ? (
-          <p data-reviewer-allowed-actions-empty className="app-field-help review-next-step__note">
-            There is nothing for you to do on this review right now.
-          </p>
+          <p data-reviewer-allowed-actions-empty className="app-field-help review-next-step__note">{expansionCopy.text("There is nothing for you to do on this review right now.")}</p>
         ) : null}
       </div>
 
@@ -166,7 +164,7 @@ export function InspectorActions({
                 }}
                 style={{ textDecoration: "none", maxWidth: "100%", whiteSpace: "normal", height: "auto", minHeight: 36 }}
               >
-                {PRIMARY_LABEL[primary]}
+                {expansionCopy.text(PRIMARY_LABEL[primary])}
               </a>
             ) : (
               <button
@@ -180,7 +178,7 @@ export function InspectorActions({
                 {...(primary === "assign_second_reviewer" ? { "data-reviewer-handoff-assign": "" } : {})}
                 style={{ maxWidth: "100%", whiteSpace: "normal", height: "auto", minHeight: 36 }}
               >
-                {busy === (primary as string) ? "Working…" : PRIMARY_LABEL[primary]}
+                {busy === (primary as string) ? expansionCopy.text("Working…") : expansionCopy.text(PRIMARY_LABEL[primary])}
               </button>
             )}
           </div>
@@ -199,7 +197,7 @@ export function InspectorActions({
                 data-reviewer-action-allowed="true"
                 {...(pauseSlot === "pause" ? { "data-reviewer-action-pause": "" } : { "data-reviewer-action-resume": "" })}
               >
-                {busy === pauseSlot ? "Working…" : ACTION_LABELS[pauseSlot]}
+                {busy === pauseSlot ? expansionCopy.text("Working…") : expansionCopy.text(ACTION_LABELS[pauseSlot])}
               </button>
             ) : null}
             {showReassign ? (
@@ -210,9 +208,7 @@ export function InspectorActions({
                 onClick={handlers.reassign}
                 data-reviewer-action="reassign"
                 data-reviewer-action-allowed="true"
-              >
-                Reassign
-              </button>
+              >{expansionCopy.text("Reassign")}</button>
             ) : null}
             {showReopen ? (
               <button
@@ -224,7 +220,7 @@ export function InspectorActions({
                 data-reviewer-action="reopen"
                 data-reviewer-action-allowed="true"
               >
-                {busy === "reopen" ? "Working…" : ACTION_LABELS.reopen}
+                {busy === "reopen" ? expansionCopy.text("Working…") : ACTION_LABELS.reopen}
               </button>
             ) : null}
             {showEscalate ? (
@@ -235,9 +231,7 @@ export function InspectorActions({
                 onClick={handlers.escalate}
                 data-reviewer-action="escalate"
                 data-reviewer-action-allowed="true"
-              >
-                Escalate
-              </button>
+              >{expansionCopy.text("Escalate")}</button>
             ) : null}
             {showRequestIndependent ? (
               <button
@@ -258,14 +252,14 @@ export function InspectorActions({
         {showArchive ? (
           <div data-reviewer-next-step-overflow className="review-next-step__group">
             <AppRowMenu
-              label="More actions for this review"
+              label={expansionCopy.text("More actions for this review")}
               dataPrefix="reviewer-overflow"
               triggerLabel="More"
               icon={<MoreHorizontal size={16} aria-hidden="true" />}
               actions={[
                 {
                   key: "archive",
-                  label: "Archive review…",
+                  label: expansionCopy.text("Archive review…"),
                   danger: true,
                   disabled: disabled,
                   onSelect: handlers.archive,

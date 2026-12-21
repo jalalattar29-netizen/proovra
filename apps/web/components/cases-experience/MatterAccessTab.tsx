@@ -1,4 +1,5 @@
 "use client";
+import { useCasesCopy as useExpansionCopy } from "../../lib/cases-copy/use-cases-copy";
 
 /**
  * Matter workspace — Access tab. Who can open this case, and the one place a
@@ -129,6 +130,7 @@ export function MatterAccessTab({
   caseOwnerUserId: string | null;
   viewer: MatterAccessViewer;
 }) {
+  const expansionCopy = useExpansionCopy();
   const { confirm } = useConfirmAction();
   const canManage = viewer.canManageAccess === true && teamId !== null;
   const manageReason =
@@ -260,13 +262,13 @@ export function MatterAccessTab({
           ? ""
           : " You are not on that list, so you will no longer be able to open this case unless you give yourself access too.";
       const ok = await confirm({
-        title: "Restrict this case to named people?",
+        title: expansionCopy.text("Restrict this case to named people?"),
         description:
-          `Right now every active member of this workspace can open this case. After ${selected.label} is given access, only the case owner and the people listed here can open it.` +
+          expansionCopy.text(`Right now every active member of this workspace can open this case. After ${selected.label} is given access, only the case owner and the people listed here can open it.` +
           RESTRICT_CONSEQUENCES +
           RESTRICT_OWNER_VISIBILITY +
-          selfNote,
-        confirmLabel: "Give access and restrict",
+          selfNote),
+        confirmLabel: expansionCopy.text("Give access and restrict"),
         tone: "warning",
       });
       if (!ok) return;
@@ -302,7 +304,7 @@ export function MatterAccessTab({
       setBusy(null);
       feedbackRef.current?.focus();
     }
-  }, [busy, caseId, confirm, readGrants, restricted, selected, viewer.userId, viewerIsOwner]);
+  }, [busy, caseId, confirm, readGrants, restricted, selected, viewer.userId, viewerIsOwner, expansionCopy]);
 
   const revoke = useCallback(
     async (row: Grant) => {
@@ -314,13 +316,13 @@ export function MatterAccessTab({
       // keeps it restricted (the server's releaseRestrictionIfEmptyTx).
       const last = grantList.length === 1 && teamGrants.length === 0;
       const ok = await confirm({
-        title: `Remove ${who}'s access?`,
+        title: expansionCopy.text(`Remove ${who}'s access?`),
         description:
-          `${who} will no longer have individual access to this case.` +
+          expansionCopy.text(`${who} will no longer have individual access to this case.` +
           (last
             ? " This is the last individual grant, so every active member of the workspace will be able to open the case again."
-            : ""),
-        confirmLabel: "Remove access",
+            : "")),
+        confirmLabel: expansionCopy.text("Remove access"),
         tone: "danger",
       });
       if (!ok) return;
@@ -354,7 +356,7 @@ export function MatterAccessTab({
         feedbackRef.current?.focus();
       }
     },
-    [busy, caseId, confirm, grantList.length, readGrants, teamGrants.length],
+    [busy, caseId, confirm, grantList.length, readGrants, teamGrants.length, expansionCopy],
   );
 
   const grantTeam = useCallback(async () => {
@@ -365,12 +367,12 @@ export function MatterAccessTab({
     setFailure("");
     if (!restricted) {
       const ok = await confirm({
-        title: "Restrict this case to a Collaboration Team?",
+        title: expansionCopy.text("Restrict this case to a Collaboration Team?"),
         description:
-          `Right now every active member of this workspace can open this case. After ${team.name} is given access, only the case owner, the people listed here and that team's members can open it.` +
+          expansionCopy.text(`Right now every active member of this workspace can open this case. After ${team.name} is given access, only the case owner, the people listed here and that team's members can open it.` +
           RESTRICT_CONSEQUENCES +
-          RESTRICT_OWNER_VISIBILITY,
-        confirmLabel: "Give access and restrict",
+          RESTRICT_OWNER_VISIBILITY),
+        confirmLabel: expansionCopy.text("Give access and restrict"),
         tone: "warning",
       });
       if (!ok) return;
@@ -392,7 +394,7 @@ export function MatterAccessTab({
       setBusy(null);
       feedbackRef.current?.focus();
     }
-  }, [busy, caseId, confirm, loadTeamCandidates, readGrants, restricted, selectedTeamId, teamCandidates]);
+  }, [busy, caseId, confirm, loadTeamCandidates, readGrants, restricted, selectedTeamId, teamCandidates, expansionCopy]);
 
   const revokeTeam = useCallback(
     async (row: TeamGrant) => {
@@ -402,11 +404,11 @@ export function MatterAccessTab({
       const name = row.collaborationTeam.name;
       const last = teamGrants.length === 1 && grantList.length === 0;
       const ok = await confirm({
-        title: `Remove ${name}'s access?`,
+        title: expansionCopy.text(`Remove ${name}'s access?`),
         description:
-          `Members of ${name} will no longer be able to open this case through the team.` +
-          (last ? " This is the last grant, so every active member of the workspace will be able to open the case again." : ""),
-        confirmLabel: "Remove access",
+          expansionCopy.text(`Members of ${name} will no longer be able to open this case through the team.` +
+          (last ? " This is the last grant, so every active member of the workspace will be able to open the case again." : "")),
+        confirmLabel: expansionCopy.text("Remove access"),
         tone: "danger",
       });
       if (!ok) return;
@@ -426,13 +428,13 @@ export function MatterAccessTab({
         feedbackRef.current?.focus();
       }
     },
-    [busy, caseId, confirm, grantList.length, loadTeamCandidates, readGrants, teamGrants.length],
+    [busy, caseId, confirm, grantList.length, loadTeamCandidates, readGrants, teamGrants.length, expansionCopy],
   );
 
   return (
-    <div className="app-panel app-panel__body case-detail-stack" data-matter-access-tab>
+    <div data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} className="app-panel app-panel__body case-detail-stack" data-matter-access-tab>
       <div className="app-panel__head-row">
-        <h3>Who can open this case</h3>
+        <h3>{expansionCopy.text("Who can open this case")}</h3>
       </div>
 
       <div
@@ -441,42 +443,33 @@ export function MatterAccessTab({
         className="case-detail-stack"
         data-matter-access-feedback
       >
-        {notice ? (
+        {expansionCopy.text(notice ? (
           <p className="app-alert app-alert--ok" role="status">
             {notice}
           </p>
-        ) : null}
-        {failure ? (
+        ) : null)}
+        {expansionCopy.text(failure ? (
           <p className="app-alert app-alert--danger" role="alert">
             {failure}
           </p>
-        ) : null}
+        ) : null)}
       </div>
 
       {grants.status === "loading" ? (
-        <p className="app-hint" role="status" data-matter-access-loading>
-          Loading who has access…
-        </p>
+        <p className="app-hint" role="status" data-matter-access-loading>{expansionCopy.text("Loading who has access…")}</p>
       ) : grants.status === "failed" ? (
         <div className="app-empty" data-tone="danger" role="alert" data-matter-access-error>
-          <strong>Access list unavailable</strong>
+          <strong>{expansionCopy.text("Access list unavailable")}</strong>
           <p>{grants.message}</p>
-          <button type="button" className="app-secondary-action" onClick={loadGrants}>
-            Try again
-          </button>
+          <button type="button" className="app-secondary-action" onClick={loadGrants}>{expansionCopy.text("Try again")}</button>
         </div>
       ) : restricted ? (
         <>
-          {restrictedToOwnerOnly ? (
-            <p className="app-hint" data-matter-access-mode="restricted" data-matter-access-owner-only>
-              This case is restricted and no one is on its access list right now, so only the case owner can
-              open it. Give someone access to let them open it too.
-            </p>
+          {expansionCopy.text(restrictedToOwnerOnly ? (
+            <p className="app-hint" data-matter-access-mode="restricted" data-matter-access-owner-only>{expansionCopy.text("This case is restricted and no one is on its access list right now, so only the case owner can open it. Give someone access to let them open it too.")}</p>
           ) : (
-            <p className="app-hint" data-matter-access-mode="restricted">
-              Only the case owner, the people below and the members of the Collaboration Teams below can open this case.
-            </p>
-          )}
+            <p className="app-hint" data-matter-access-mode="restricted">{expansionCopy.text("Only the case owner, the people below and the members of the Collaboration Teams below can open this case.")}</p>
+          ))}
           <ul className="case-detail-rows" data-matter-access-grants>
             {grantList.map((g) => {
               const who = personLabel(g.user ?? {});
@@ -487,9 +480,9 @@ export function MatterAccessTab({
                   data-matter-access-grant={g.id}
                 >
                   <strong>{who}</strong>
-                  {g.user?.displayName && g.user?.email ? <span> · {g.user.email}</span> : null}
-                  <small> · added {formatUserDate(g.createdAt)}</small>
-                  {canManage ? (
+                  {g.user?.displayName && g.user?.email ? <span>{expansionCopy.text(" · ")}{g.user.email}</span> : null}
+                  <small>{expansionCopy.text(" · added ")}{expansionCopy.text(formatUserDate(g.createdAt))}</small>
+                  {expansionCopy.text(canManage ? (
                     <ReasonedActionButton
                       className="app-secondary-action app-secondary-action--danger"
                       data-matter-access-revoke={g.id}
@@ -502,24 +495,24 @@ export function MatterAccessTab({
                       }
                       onClick={() => void revoke(g)}
                     >
-                      {busy === g.id ? "Removing…" : "Remove access"}
+                      {expansionCopy.text(busy === g.id ? "Removing…" : "Remove access")}
                     </ReasonedActionButton>
-                  ) : null}
+                  ) : null)}
                 </li>
               );
             })}
           </ul>
-          {teamGrants.length > 0 ? (
+          {expansionCopy.text(teamGrants.length > 0 ? (
             <ul className="case-detail-rows" data-matter-access-team-grants>
-              {teamGrants.map((g) => (
+              {expansionCopy.text(teamGrants.map((g) => (
                 <li key={g.id} className="app-inner-surface case-detail-row" data-matter-access-team-grant={g.id}>
                   <strong>{g.collaborationTeam.name}</strong>
-                  <span> · Collaboration Team</span>
-                  {g.collaborationTeam.status !== "ACTIVE" ? (
-                    <span> · archived — grants no access while archived</span>
-                  ) : null}
-                  <small> · added {formatUserDate(g.createdAt)}</small>
-                  {canManage ? (
+                  <span>{expansionCopy.text(" · Collaboration Team")}</span>
+                  {expansionCopy.text(g.collaborationTeam.status !== "ACTIVE" ? (
+                    <span>{expansionCopy.text(" · archived — grants no access while archived")}</span>
+                  ) : null)}
+                  <small>{expansionCopy.text(" · added ")}{expansionCopy.text(formatUserDate(g.createdAt))}</small>
+                  {expansionCopy.text(canManage ? (
                     <ReasonedActionButton
                       className="app-secondary-action app-secondary-action--danger"
                       data-matter-access-team-revoke={g.collaborationTeam.id}
@@ -528,62 +521,57 @@ export function MatterAccessTab({
                       disabledReason={null}
                       onClick={() => void revokeTeam(g)}
                     >
-                      {busy === g.id ? "Removing…" : "Remove access"}
+                      {expansionCopy.text(busy === g.id ? "Removing…" : "Remove access")}
                     </ReasonedActionButton>
-                  ) : null}
+                  ) : null)}
                 </li>
-              ))}
+              )))}
             </ul>
-          ) : null}
+          ) : null)}
         </>
       ) : (
         <div className="app-empty" role="status" data-matter-access-mode="workspace">
-          <strong>Open to the whole workspace</strong>
-          <p>
-            No one has been given individual access, so every active member of this
-            workspace can open this case.
-          </p>
+          <strong>{expansionCopy.text("Open to the whole workspace")}</strong>
+          <p>{expansionCopy.text("No one has been given individual access, so every active member of this workspace can open this case.")}</p>
         </div>
       )}
 
-      {canManage && grants.status === "ready" && !restricted ? (
+      {expansionCopy.text(canManage && grants.status === "ready" && !restricted ? (
         <section className="case-detail-stack" data-matter-access-members>
-          <h4>Active workspace members</h4>
-          {members === null || members.status === "loading" ? (
-            <p className="app-hint" role="status">
-              Loading workspace members…
-            </p>
+          <h4>{expansionCopy.text("Active workspace members")}</h4>
+          {expansionCopy.text(members === null || members.status === "loading" ? (
+            <p className="app-hint" role="status">{expansionCopy.text("Loading workspace members…")}</p>
           ) : members.status === "failed" ? (
             <p className="app-field-error" role="alert">
               {members.message}
             </p>
           ) : members.data.length === 0 ? (
-            <p className="app-hint">This workspace has no active members.</p>
+            <p className="app-hint">{expansionCopy.text("This workspace has no active members.")}</p>
           ) : (
             <ul className="case-detail-rows">
-              {members.data.map((m) => (
+              {expansionCopy.text(members.data.map((m) => (
                 <li key={m.userId} className="case-detail-row">
-                  <span>{personLabel(m)}</span>
-                  {m.role ? <small> · {identifierLabel(m.role)}</small> : null}
+                  <span>{expansionCopy.text(personLabel(m))}</span>
+                  {expansionCopy.text(m.role ? <small>{expansionCopy.text(" · ")}{expansionCopy.text(identifierLabel(m.role))}</small> : null)}
                 </li>
-              ))}
+              )))}
             </ul>
-          )}
+          ))}
         </section>
-      ) : null}
+      ) : null)}
 
       <section className="case-detail-stack" data-matter-access-grant-form>
-        <h4>Give a workspace member access</h4>
-        {canManage ? (
+        <h4>{expansionCopy.text("Give a workspace member access")}</h4>
+        {expansionCopy.text(canManage ? (
           <WorkspaceMemberSelect
             id={`matter-access-member-${caseId}`}
             teamId={teamId}
             value={selected?.userId ?? null}
             onChange={setSelected}
-            label="Member to give access"
+            label={expansionCopy.text("Member to give access")}
             disabled={busy !== null}
           />
-        ) : null}
+        ) : null)}
         <div>
           <ReasonedActionButton
             className="app-primary-action"
@@ -593,27 +581,25 @@ export function MatterAccessTab({
             disabledReason={grantDisabledReason}
             onClick={() => void grant()}
           >
-            {busy === "grant" ? "Giving access…" : "Give access"}
+            {expansionCopy.text(busy === "grant" ? "Giving access…" : "Give access")}
           </ReasonedActionButton>
         </div>
       </section>
 
-      {canManage ? (
+      {expansionCopy.text(canManage ? (
         <section className="case-detail-stack" data-matter-access-team-form>
-          <h4>Give a Collaboration Team access</h4>
-          {teamCandidates === null || teamCandidates.status === "loading" ? (
-            <p className="app-hint" role="status">
-              Loading Collaboration Teams…
-            </p>
+          <h4>{expansionCopy.text("Give a Collaboration Team access")}</h4>
+          {expansionCopy.text(teamCandidates === null || teamCandidates.status === "loading" ? (
+            <p className="app-hint" role="status">{expansionCopy.text("Loading Collaboration Teams…")}</p>
           ) : teamCandidates.status === "failed" ? (
             <p className="app-field-error" role="alert">
               {teamCandidates.message}
             </p>
           ) : teamCandidates.data.length === 0 ? (
-            <p className="app-hint">No other active Collaboration Team in this workspace can be given access.</p>
+            <p className="app-hint">{expansionCopy.text("No other active Collaboration Team in this workspace can be given access.")}</p>
           ) : (
             <>
-              <label htmlFor={`matter-access-team-${caseId}`}>Collaboration Team</label>
+              <label htmlFor={`matter-access-team-${caseId}`}>{expansionCopy.text("Collaboration Team")}</label>
               <AppListbox
                 value={selectedTeamId}
                 options={[
@@ -633,13 +619,13 @@ export function MatterAccessTab({
                   disabledReason={grantRefusal ?? (selectedTeamId === "" ? "Choose a Collaboration Team first." : null)}
                   onClick={() => void grantTeam()}
                 >
-                  {busy === "team-grant" ? "Giving access…" : "Give team access"}
+                  {expansionCopy.text(busy === "team-grant" ? "Giving access…" : "Give team access")}
                 </ReasonedActionButton>
               </div>
             </>
-          )}
+          ))}
         </section>
-      ) : null}
+      ) : null)}
     </div>
   );
 }

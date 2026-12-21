@@ -1,4 +1,6 @@
 "use client";
+import {PublicCompletionSurface} from "../../lib/public-completion-copy/PublicCompletionSurface";
+import {usePublicCompletionCopy as useExpansionCopy} from "../../lib/public-completion-copy/use-public-completion-copy";
 
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -175,6 +177,7 @@ function SectionBody({ children }: { children: ReactNode }) {
    ─────────────────────────────────────────────────────────────────────── */
 
 function HeroSection() {
+  const expansionCopy = useExpansionCopy();
   const supportPoints = [
     "Rollout planning and team structure",
     "Security, SSO, and governance review",
@@ -206,28 +209,19 @@ function HeroSection() {
       <div className="relative mx-auto grid max-w-7xl gap-10 px-6 pb-12 pt-24 md:px-8 md:pb-16 md:pt-18 lg:grid-cols-[1fr_1.05fr] lg:items-start lg:pt-20">
         <div className="lg:pt-3">
           <div className="inline-flex items-center gap-2 rounded-full border border-[#E0E7FF] bg-white/95 px-4 py-1.5 text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#2563EB] shadow-[0_2px_8px_rgba(37,99,235,0.06)]">
-            <span className="h-1.5 w-1.5 rounded-full bg-[#7C3AED]" />
-            Contact Sales
-          </div>
+            <span className="h-1.5 w-1.5 rounded-full bg-[#7C3AED]" />{expansionCopy.text("Contact Sales")}</div>
 
-          <h1 className="mt-5 max-w-[640px] text-[2rem] font-bold leading-[1.06] tracking-[-0.03em] text-[#07132B] md:text-[2.35rem] lg:text-[2.65rem]">
-            Let&apos;s discuss deployment, governance, and{" "}
+          <h1 className="mt-5 max-w-[640px] text-[2rem] font-bold leading-[1.06] tracking-[-0.03em] text-[#07132B] md:text-[2.35rem] lg:text-[2.65rem]">{expansionCopy.text("Let's discuss deployment, governance, and")}{" "}
             <span
               className="bg-clip-text text-transparent"
               style={{
                 backgroundImage:
                   "linear-gradient(90deg,#06B6D4 0%,#4F46E5 50%,#DB2777 100%)",
               }}
-            >
-              enterprise adoption.
-            </span>
+            >{expansionCopy.text("enterprise adoption.")}</span>
           </h1>
 
-          <p className="mt-5 max-w-[600px] text-[0.96rem] leading-[1.7] text-[#475569] md:text-[1rem]">
-            Talk with PROOVRA about rollout planning, procurement, security
-            review, governance requirements, integrations, reviewer workflows,
-            and operational fit.
-          </p>
+          <p className="mt-5 max-w-[600px] text-[0.96rem] leading-[1.7] text-[#475569] md:text-[1rem]">{expansionCopy.text("Talk with PROOVRA about rollout planning, procurement, security review, governance requirements, integrations, reviewer workflows, and operational fit.")}</p>
 
           {/* Subtle inline check rows — no cards */}
           <ul className="mt-6 grid gap-2.5 pl-0 sm:grid-cols-2">
@@ -242,7 +236,7 @@ function HeroSection() {
                   className="mt-[2px] shrink-0 text-[#15803D]"
                   strokeWidth={2.4}
                 />
-                {p}
+                {expansionCopy.text(p)}
               </li>
             ))}
           </ul>
@@ -257,26 +251,20 @@ function HeroSection() {
 }
 
 function ContactSalesFormCard() {
+  const expansionCopy = useExpansionCopy();
   return (
     <div
       id="contact-sales-form"
       className="contact-sales-card overflow-hidden rounded-[22px] border border-white/60 bg-white/[0.88] p-5 shadow-[0_20px_60px_rgba(15,23,42,0.08)] backdrop-blur-lg md:p-6"
     >
-      <div className="text-[1.15rem] font-bold tracking-[-0.02em] text-[#07132B] md:text-[1.25rem]">
-        Start an enterprise conversation
-      </div>
-      <p className="mt-1.5 text-[13px] leading-[1.55] text-[#475569]">
-        Tell us what you want to discuss and we&apos;ll route your request to
-        the right commercial, security, governance, or deployment contact.
-      </p>
+      <div className="text-[1.15rem] font-bold tracking-[-0.02em] text-[#07132B] md:text-[1.25rem]">{expansionCopy.text("Start an enterprise conversation")}</div>
+      <p className="mt-1.5 text-[13px] leading-[1.55] text-[#475569]">{expansionCopy.text("Tell us what you want to discuss and we'll route your request to the right commercial, security, governance, or deployment contact.")}</p>
 
       {/* B2A-F-12 — the form default is the translated "Contact sales". */}
       <ContactSalesForm />
 
       <p className="mt-3 inline-flex items-center gap-2 text-[11.5px] text-[#64748B]">
-        <Lock size={12} />
-        Your information is secure and only used to respond to your inquiry.
-      </p>
+        <Lock size={12} />{expansionCopy.text("Your information is secure and only used to respond to your inquiry.")}</p>
 
       <style jsx>{`
         .contact-sales-card :global(.input),
@@ -319,6 +307,7 @@ function ContactSalesFormCard() {
    ─────────────────────────────────────────────────────────────────────── */
 
 function WhyContactSales() {
+  const expansionCopy = useExpansionCopy();
   const columns: { title: string; body: string }[] = [
     {
       title: "Commercial fit",
@@ -337,23 +326,15 @@ function WhyContactSales() {
   return (
     <section className="bg-white py-16 md:py-20">
       <div className="mx-auto max-w-[1080px] px-6 md:px-8">
-        <SectionEyebrow>Why Contact Sales</SectionEyebrow>
-        <SectionHeading>
-          When evidence operations become organizational, sales becomes the
-          right conversation.
-        </SectionHeading>
-        <SectionBody>
-          Contact Sales is for teams that already understand PROOVRA&apos;s
-          value and now need to evaluate organizational fit: rollout model,
-          governance requirements, security review, procurement, integrations,
-          team structure, and operational readiness.
-        </SectionBody>
+        <SectionEyebrow>{expansionCopy.text("Why Contact Sales")}</SectionEyebrow>
+        <SectionHeading>{expansionCopy.text("When evidence operations become organizational, sales becomes the right conversation.")}</SectionHeading>
+        <SectionBody>{expansionCopy.text("Contact Sales is for teams that already understand PROOVRA's value and now need to evaluate organizational fit: rollout model, governance requirements, security review, procurement, integrations, team structure, and operational readiness.")}</SectionBody>
 
         <div className="mt-12 grid gap-10 md:grid-cols-3 md:gap-0 md:divide-x md:divide-[#E2E8F0]">
           {columns.map((c) => (
             <div key={c.title} className="md:px-7 lg:px-9">
               <div className="text-[10.5px] font-extrabold uppercase tracking-[0.18em] text-[#0F766E]">
-                {c.title}
+                {expansionCopy.text(c.title)}
               </div>
               <span
                 aria-hidden="true"
@@ -361,7 +342,7 @@ function WhyContactSales() {
                 style={{ background: "#14B8A6" }}
               />
               <p className="mt-3 text-[13.5px] leading-[1.7] text-[#475569]">
-                {c.body}
+                {expansionCopy.text(c.body)}
               </p>
             </div>
           ))}
@@ -386,19 +367,13 @@ const REAL_QUESTIONS = [
 ];
 
 function RealQuestions() {
+  const expansionCopy = useExpansionCopy();
   return (
     <section className="bg-[var(--proovra-page-bg)] py-16 md:py-20">
       <div className="mx-auto max-w-[1080px] px-6 md:px-8">
-        <SectionEyebrow>Real Enterprise Questions</SectionEyebrow>
-        <SectionHeading>
-          Real questions. Real organizations. Real operating constraints.
-        </SectionHeading>
-        <SectionBody>
-          Enterprise conversations are rarely about one feature. They are
-          usually about how evidence workflows, governance controls, security
-          requirements, and operational responsibilities come together inside
-          an organization.
-        </SectionBody>
+        <SectionEyebrow>{expansionCopy.text("Real Enterprise Questions")}</SectionEyebrow>
+        <SectionHeading>{expansionCopy.text("Real questions. Real organizations. Real operating constraints.")}</SectionHeading>
+        <SectionBody>{expansionCopy.text("Enterprise conversations are rarely about one feature. They are usually about how evidence workflows, governance controls, security requirements, and operational responsibilities come together inside an organization.")}</SectionBody>
 
         <ol className="mx-auto mt-12 max-w-[880px] divide-y divide-[#E5E7EB] border-y border-[#E5E7EB] pl-0">
           {REAL_QUESTIONS.map((q, i) => (
@@ -410,9 +385,7 @@ function RealQuestions() {
               style={{ listStyle: "none" }}
             >
               <IconTile Icon={Quote} category="requirement" />
-              <blockquote className="text-[16px] font-semibold leading-[1.55] tracking-[-0.005em] text-[#0F172A] md:text-[17.5px]">
-                &ldquo;{q}&rdquo;
-              </blockquote>
+              <blockquote className="text-[16px] font-semibold leading-[1.55] tracking-[-0.005em] text-[#0F172A] md:text-[17.5px]">{expansionCopy.text("“")}{expansionCopy.text(q)}{expansionCopy.text("”")}</blockquote>
             </li>
           ))}
         </ol>
@@ -479,19 +452,13 @@ const DEPLOYMENT_MODELS: {
 ];
 
 function DeploymentModels() {
+  const expansionCopy = useExpansionCopy();
   return (
     <section className="bg-white py-16 md:py-20">
       <div className="mx-auto max-w-7xl px-6 md:px-8">
-        <SectionEyebrow>Deployment Models</SectionEyebrow>
-        <SectionHeading>
-          Deployment models for different operational requirements.
-        </SectionHeading>
-        <SectionBody>
-          Organizations adopt PROOVRA in different ways depending on
-          operational, jurisdictional, and risk constraints. The sales
-          conversation helps identify the right deployment shape before
-          rollout.
-        </SectionBody>
+        <SectionEyebrow>{expansionCopy.text("Deployment Models")}</SectionEyebrow>
+        <SectionHeading>{expansionCopy.text("Deployment models for different operational requirements.")}</SectionHeading>
+        <SectionBody>{expansionCopy.text("Organizations adopt PROOVRA in different ways depending on operational, jurisdictional, and risk constraints. The sales conversation helps identify the right deployment shape before rollout.")}</SectionBody>
 
         <div className="mx-auto mt-12 grid max-w-[1120px] gap-5 md:grid-cols-2">
           {DEPLOYMENT_MODELS.map((m) => (
@@ -503,32 +470,26 @@ function DeploymentModels() {
               <IconTile Icon={m.Icon} category="deployment" />
 
               <h3 className="mt-5 text-[18px] font-extrabold tracking-[-0.005em] text-[#07132B]">
-                {m.label}
+                {expansionCopy.text(m.label)}
               </h3>
 
               <dl className="mt-4 grid gap-3">
                 <div>
-                  <dt className="text-[10.5px] font-extrabold uppercase tracking-[0.16em] text-[#64748B]">
-                    Who it fits
-                  </dt>
+                  <dt className="text-[10.5px] font-extrabold uppercase tracking-[0.16em] text-[#64748B]">{expansionCopy.text("Who it fits")}</dt>
                   <dd className="mt-1 text-[13px] leading-[1.6] text-[#475569]">
-                    {m.fits}
+                    {expansionCopy.text(m.fits)}
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-[10.5px] font-extrabold uppercase tracking-[0.16em] text-[#64748B]">
-                    Why organizations choose it
-                  </dt>
+                  <dt className="text-[10.5px] font-extrabold uppercase tracking-[0.16em] text-[#64748B]">{expansionCopy.text("Why organizations choose it")}</dt>
                   <dd className="mt-1 text-[13px] leading-[1.6] text-[#475569]">
-                    {m.why}
+                    {expansionCopy.text(m.why)}
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-[10.5px] font-extrabold uppercase tracking-[0.16em] text-[#64748B]">
-                    Operational requirement addressed
-                  </dt>
+                  <dt className="text-[10.5px] font-extrabold uppercase tracking-[0.16em] text-[#64748B]">{expansionCopy.text("Operational requirement addressed")}</dt>
                   <dd className="mt-1 text-[13px] leading-[1.6] text-[#475569]">
-                    {m.requirement}
+                    {expansionCopy.text(m.requirement)}
                   </dd>
                 </div>
               </dl>
@@ -600,18 +561,13 @@ const ENGAGEMENT_STAGES: {
 ];
 
 function EnterpriseEngagementPath() {
+  const expansionCopy = useExpansionCopy();
   return (
     <section className="bg-[var(--proovra-page-bg)] py-16 md:py-20">
       <div className="mx-auto max-w-7xl px-6 md:px-8">
-        <SectionEyebrow>Enterprise Engagement Path</SectionEyebrow>
-        <SectionHeading>
-          A structured path from first conversation to rollout plan.
-        </SectionHeading>
-        <SectionBody>
-          Enterprise engagements typically move through four stages. Each one
-          has a clear objective, defined stakeholders, and an expected outcome
-          that informs the next step.
-        </SectionBody>
+        <SectionEyebrow>{expansionCopy.text("Enterprise Engagement Path")}</SectionEyebrow>
+        <SectionHeading>{expansionCopy.text("A structured path from first conversation to rollout plan.")}</SectionHeading>
+        <SectionBody>{expansionCopy.text("Enterprise engagements typically move through four stages. Each one has a clear objective, defined stakeholders, and an expected outcome that informs the next step.")}</SectionBody>
 
         <div className="relative mt-14">
           <div
@@ -632,31 +588,25 @@ function EnterpriseEngagementPath() {
                   {i + 1}
                 </span>
                 <div className="mt-4 text-[15px] font-extrabold tracking-[-0.005em] text-[#07132B]">
-                  {s.title}
+                  {expansionCopy.text(s.title)}
                 </div>
                 <dl className="mt-3 grid gap-2.5">
                   <div>
-                    <dt className="text-[10.5px] font-extrabold uppercase tracking-[0.16em] text-[#64748B]">
-                      Objective
-                    </dt>
+                    <dt className="text-[10.5px] font-extrabold uppercase tracking-[0.16em] text-[#64748B]">{expansionCopy.text("Objective")}</dt>
                     <dd className="mt-1 text-[12.5px] leading-[1.6] text-[#475569]">
-                      {s.objective}
+                      {expansionCopy.text(s.objective)}
                     </dd>
                   </div>
                   <div>
-                    <dt className="text-[10.5px] font-extrabold uppercase tracking-[0.16em] text-[#64748B]">
-                      Stakeholders
-                    </dt>
+                    <dt className="text-[10.5px] font-extrabold uppercase tracking-[0.16em] text-[#64748B]">{expansionCopy.text("Stakeholders")}</dt>
                     <dd className="mt-1 text-[12.5px] leading-[1.6] text-[#475569]">
-                      {s.stakeholders}
+                      {expansionCopy.text(s.stakeholders)}
                     </dd>
                   </div>
                   <div>
-                    <dt className="text-[10.5px] font-extrabold uppercase tracking-[0.16em] text-[#64748B]">
-                      Expected outcome
-                    </dt>
+                    <dt className="text-[10.5px] font-extrabold uppercase tracking-[0.16em] text-[#64748B]">{expansionCopy.text("Expected outcome")}</dt>
                     <dd className="mt-1 text-[12.5px] leading-[1.6] text-[#475569]">
-                      {s.outcome}
+                      {expansionCopy.text(s.outcome)}
                     </dd>
                   </div>
                 </dl>
@@ -749,18 +699,13 @@ const STAKEHOLDERS: {
 ];
 
 function StakeholdersInvolved() {
+  const expansionCopy = useExpansionCopy();
   return (
     <section className="bg-white py-16 md:py-20">
       <div className="mx-auto max-w-7xl px-6 md:px-8">
-        <SectionEyebrow>Stakeholders Typically Involved</SectionEyebrow>
-        <SectionHeading>
-          The right people in the conversation make adoption smoother.
-        </SectionHeading>
-        <SectionBody>
-          Enterprise adoption rarely sits in one department. Including the
-          right stakeholders early shortens the path from evaluation to a
-          confident rollout decision.
-        </SectionBody>
+        <SectionEyebrow>{expansionCopy.text("Stakeholders Typically Involved")}</SectionEyebrow>
+        <SectionHeading>{expansionCopy.text("The right people in the conversation make adoption smoother.")}</SectionHeading>
+        <SectionBody>{expansionCopy.text("Enterprise adoption rarely sits in one department. Including the right stakeholders early shortens the path from evaluation to a confident rollout decision.")}</SectionBody>
 
         <div className="mx-auto mt-12 grid max-w-[1200px] gap-5 sm:grid-cols-2 lg:grid-cols-5">
           {STAKEHOLDERS.map((s) => (
@@ -783,27 +728,21 @@ function StakeholdersInvolved() {
               />
 
               <h3 className="mt-4 text-[16px] font-extrabold tracking-[-0.005em] text-[#07132B]">
-                {s.role}
+                {expansionCopy.text(s.role)}
               </h3>
 
               <dl className="mt-4 grid gap-3 text-[12.5px] leading-[1.55] text-[#475569]">
                 <div>
-                  <dt className="text-[10px] font-extrabold uppercase tracking-[0.14em] text-[#64748B]">
-                    Why they join
-                  </dt>
-                  <dd className="mt-1">{s.joins}</dd>
+                  <dt className="text-[10px] font-extrabold uppercase tracking-[0.14em] text-[#64748B]">{expansionCopy.text("Why they join")}</dt>
+                  <dd className="mt-1">{expansionCopy.text(s.joins)}</dd>
                 </div>
                 <div>
-                  <dt className="text-[10px] font-extrabold uppercase tracking-[0.14em] text-[#64748B]">
-                    Questions they bring
-                  </dt>
-                  <dd className="mt-1">{s.questions}</dd>
+                  <dt className="text-[10px] font-extrabold uppercase tracking-[0.14em] text-[#64748B]">{expansionCopy.text("Questions they bring")}</dt>
+                  <dd className="mt-1">{expansionCopy.text(s.questions)}</dd>
                 </div>
                 <div>
-                  <dt className="text-[10px] font-extrabold uppercase tracking-[0.14em] text-[#64748B]">
-                    Decisions they influence
-                  </dt>
-                  <dd className="mt-1">{s.decisions}</dd>
+                  <dt className="text-[10px] font-extrabold uppercase tracking-[0.14em] text-[#64748B]">{expansionCopy.text("Decisions they influence")}</dt>
+                  <dd className="mt-1">{expansionCopy.text(s.decisions)}</dd>
                 </div>
               </dl>
             </div>
@@ -890,25 +829,20 @@ const SECURITY_REVIEW: {
 ];
 
 function SecurityReviewScope() {
+  const expansionCopy = useExpansionCopy();
   return (
     <section className="bg-[var(--proovra-page-bg)] py-16 md:py-20">
       <div className="mx-auto max-w-7xl px-6 md:px-8">
-        <SectionEyebrow>Security Review Scope</SectionEyebrow>
-        <SectionHeading>
-          Typical security and governance review topics.
-        </SectionHeading>
-        <SectionBody>
-          The security review portion of an enterprise conversation moves
-          through a focused set of operational topics. Each topic informs
-          deployment planning and ongoing governance.
-        </SectionBody>
+        <SectionEyebrow>{expansionCopy.text("Security Review Scope")}</SectionEyebrow>
+        <SectionHeading>{expansionCopy.text("Typical security and governance review topics.")}</SectionHeading>
+        <SectionBody>{expansionCopy.text("The security review portion of an enterprise conversation moves through a focused set of operational topics. Each topic informs deployment planning and ongoing governance.")}</SectionBody>
 
         <div className="mx-auto mt-12 max-w-[1120px] overflow-hidden rounded-[22px] border border-[#E5E7EB] bg-white shadow-[0_10px_30px_rgba(15,23,42,0.05)]">
           <div className="hidden grid-cols-[180px_1fr_1fr_1fr] gap-6 border-b border-[#E5E7EB] bg-[#F8FAFC] px-6 py-3 text-[10.5px] font-extrabold uppercase tracking-[0.18em] text-[#64748B] lg:grid">
-            <div>Topic</div>
-            <div>Why it matters</div>
-            <div>What organizations evaluate</div>
-            <div>How it affects deployment</div>
+            <div>{expansionCopy.text("Topic")}</div>
+            <div>{expansionCopy.text("Why it matters")}</div>
+            <div>{expansionCopy.text("What organizations evaluate")}</div>
+            <div>{expansionCopy.text("How it affects deployment")}</div>
           </div>
           <dl className="divide-y divide-[#E5E7EB]">
             {SECURITY_REVIEW.map((r) => (
@@ -924,31 +858,25 @@ function SecurityReviewScope() {
                     <r.Icon size={18} strokeWidth={1.9} />
                   </span>
                   <span className="text-[14px] font-extrabold tracking-[-0.005em] text-[#07132B]">
-                    {r.topic}
+                    {expansionCopy.text(r.topic)}
                   </span>
                 </dt>
                 <dd>
-                  <div className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-[#64748B] lg:hidden">
-                    Why it matters
-                  </div>
+                  <div className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-[#64748B] lg:hidden">{expansionCopy.text("Why it matters")}</div>
                   <div className="mt-1 text-[13px] leading-[1.6] text-[#475569] lg:mt-0">
-                    {r.matters}
+                    {expansionCopy.text(r.matters)}
                   </div>
                 </dd>
                 <dd>
-                  <div className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-[#64748B] lg:hidden">
-                    What organizations evaluate
-                  </div>
+                  <div className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-[#64748B] lg:hidden">{expansionCopy.text("What organizations evaluate")}</div>
                   <div className="mt-1 text-[13px] leading-[1.6] text-[#475569] lg:mt-0">
-                    {r.evaluates}
+                    {expansionCopy.text(r.evaluates)}
                   </div>
                 </dd>
                 <dd>
-                  <div className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-[#64748B] lg:hidden">
-                    How it affects deployment
-                  </div>
+                  <div className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-[#64748B] lg:hidden">{expansionCopy.text("How it affects deployment")}</div>
                   <div className="mt-1 text-[13px] leading-[1.6] text-[#475569] lg:mt-0">
-                    {r.affects}
+                    {expansionCopy.text(r.affects)}
                   </div>
                 </dd>
               </div>
@@ -965,6 +893,7 @@ function SecurityReviewScope() {
    ─────────────────────────────────────────────────────────────────────── */
 
 function IntegrityClarification() {
+  const expansionCopy = useExpansionCopy();
   return (
     <section className="bg-white py-16 md:py-20">
       <div className="mx-auto max-w-7xl px-6 md:px-8">
@@ -981,21 +910,9 @@ function IntegrityClarification() {
               <ShieldCheck size={22} strokeWidth={2} />
             </span>
             <div className="min-w-0">
-              <div className="text-[10.5px] font-extrabold uppercase tracking-[0.18em] text-[#2563EB]">
-                Important clarification
-              </div>
-              <h3 className="mt-2 text-[1.25rem] font-bold tracking-[-0.015em] text-[#07132B] md:text-[1.45rem]">
-                Designed for integrity workflows, not legal conclusions.
-              </h3>
-              <p className="mt-3 text-[13.5px] leading-[1.7] text-[#475569]">
-                PROOVRA helps organizations preserve evidence integrity
-                signals, maintain custody visibility, structure review
-                workflows, generate reports, and support verification
-                packages. PROOVRA does not determine factual truth,
-                authorship, identity, evidentiary weight, or legal
-                admissibility. AI assistance is advisory and does not replace
-                human review or legal judgment.
-              </p>
+              <div className="text-[10.5px] font-extrabold uppercase tracking-[0.18em] text-[#2563EB]">{expansionCopy.text("Important clarification")}</div>
+              <h3 className="mt-2 text-[1.25rem] font-bold tracking-[-0.015em] text-[#07132B] md:text-[1.45rem]">{expansionCopy.text("Designed for integrity workflows, not legal conclusions.")}</h3>
+              <p className="mt-3 text-[13.5px] leading-[1.7] text-[#475569]">{expansionCopy.text("PROOVRA helps organizations preserve evidence integrity signals, maintain custody visibility, structure review workflows, generate reports, and support verification packages. PROOVRA does not determine factual truth, authorship, identity, evidentiary weight, or legal admissibility. AI assistance is advisory and does not replace human review or legal judgment.")}</p>
             </div>
           </div>
         </div>
@@ -1009,6 +926,7 @@ function IntegrityClarification() {
    ─────────────────────────────────────────────────────────────────────── */
 
 function FinalCTA() {
+  const expansionCopy = useExpansionCopy();
   const trustNotes = [
     "Tailored guidance",
     "Confidential and secure",
@@ -1040,17 +958,11 @@ function FinalCTA() {
               <h2
                 className="text-[1.55rem] font-bold tracking-[-0.02em] md:text-[1.95rem]"
                 style={{ color: "#FFFFFF" }}
-              >
-                Ready to discuss enterprise fit?
-              </h2>
+              >{expansionCopy.text("Ready to discuss enterprise fit?")}</h2>
               <p
                 className="mt-3 max-w-[560px] text-[14px] leading-[1.7]"
                 style={{ color: "rgba(248,250,252,0.92)" }}
-              >
-                Talk with PROOVRA about rollout planning, governance, security
-                review, procurement, integrations, and operational readiness
-                for your organization.
-              </p>
+              >{expansionCopy.text("Talk with PROOVRA about rollout planning, governance, security review, procurement, integrations, and operational readiness for your organization.")}</p>
               <ul className="mt-5 flex flex-wrap gap-x-5 gap-y-2 pl-0">
                 {trustNotes.map((t) => (
                   <li
@@ -1062,7 +974,7 @@ function FinalCTA() {
                     }}
                   >
                     <CheckCircle2 size={13} strokeWidth={2.4} />
-                    {t}
+                    {expansionCopy.text(t)}
                   </li>
                 ))}
               </ul>
@@ -1075,9 +987,7 @@ function FinalCTA() {
               <Link
                 href={SALES_ASSETS.requestDemoUrl}
                 className={MARKETING_BTN.purpleSecondary}
-              >
-                Request a demo
-                <ArrowRight size={14} />
+              >{expansionCopy.text("Request a demo")}<ArrowRight size={14} />
               </Link>
             </div>
           </div>
@@ -1092,7 +1002,7 @@ function FinalCTA() {
    ─────────────────────────────────────────────────────────────────────── */
 
 export default function ContactSalesPage() {
-  return (
+  return (<PublicCompletionSurface>(
     <div className="page landing-page bg-[var(--proovra-page-bg)]">
       <ContactSalesIconGradients />
       <style jsx global>{`
@@ -1118,5 +1028,5 @@ export default function ContactSalesPage() {
       <RevealSection direction="right"><FinalCTA /></RevealSection>
       <EnterpriseFooter />
     </div>
-  );
+  )</PublicCompletionSurface>);
 }

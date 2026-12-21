@@ -17,7 +17,8 @@ type CookieConsentCallbackPayload = {
 };
 
 type CookieConsentApi = {
-  run: (config: CookieConsentConfig) => void;
+  run: (config: CookieConsentConfig) => Promise<void> | void;
+  setLanguage?: (language: string, force?: boolean) => Promise<boolean>;
   showPreferences: () => void;
   getUserPreferences?: () => {
     acceptType?: string;
@@ -94,6 +95,7 @@ type CookieConsentConfig = {
           }>;
         };
       };
+      de?: CookieConsentConfig["language"]["translations"]["en"];
     };
   };
 };
@@ -137,7 +139,29 @@ async function persistConsent(categories: string[] = []) {
   }
 }
 
-export async function initCookieConsent(): Promise<void> {
+let requestedUiLanguage: "en" | "de" | undefined;
+let languageApi: CookieConsentApi | undefined;
+let languageReady = false;
+let languageQueue: Promise<void> = Promise.resolve();
+
+export function consentUiLanguage(locale: string): "en" | "de" {
+  return locale === "de" ? "de" : "en";
+}
+
+/** UI copy only: this never accepts categories, resets consent or persists the app locale. */
+export function setConsentUiLanguage(locale: string): Promise<void> {
+  requestedUiLanguage = consentUiLanguage(locale);
+  const api = languageApi;
+  const setLanguage = api?.setLanguage;
+  if (!languageReady || !api || !setLanguage) return Promise.resolve();
+  // Serialize SDK calls so a fast DE -> EN change cannot finish in German.
+  languageQueue = languageQueue.catch(() => undefined).then(async () => {
+    await setLanguage.call(api, requestedUiLanguage ?? "en");
+  });
+  return languageQueue;
+}
+
+export async function initCookieConsent(initialLocale = "en"): Promise<void> {
   if (typeof window === "undefined" || typeof document === "undefined") return;
 
   const w = window as Window & {
@@ -202,7 +226,7 @@ export async function initCookieConsent(): Promise<void> {
     );
   }
 
-  cc.run({
+  await cc.run({
     /*
      * BOT-HIDING OFF, DELIBERATELY.
      *
@@ -267,7 +291,7 @@ export async function initCookieConsent(): Promise<void> {
       await persistConsent(extractAcceptedCategories(payload));
     },
     language: {
-      default: "en",
+      default: requestedUiLanguage ?? consentUiLanguage(initialLocale),
       translations: {
         en: {
           consentModal: {
@@ -319,7 +343,53 @@ export async function initCookieConsent(): Promise<void> {
             ],
           },
         },
+        de: {
+          consentModal: {
+            title: "Datenschutzeinstellungen",
+            description: "Verwalten Sie, wie PROOVRA Cookies und ähnliche Technologien verwendet. Unbedingt erforderliche Technologien ermöglichen Authentifizierung, Sicherheit, die Verifizierung von Beweismitteln und grundlegende Plattformfunktionen. Optionale Technologien werden nur mit Ihrer Einwilligung verwendet.",
+            acceptAllBtn: "Alle akzeptieren",
+            acceptNecessaryBtn: "Alle ablehnen",
+            showPreferencesBtn: "Einstellungen verwalten",
+            footer: '<a href="/legal/cookies">Cookie-Richtlinie (Englisch)</a> <a href="/legal/privacy">Datenschutzerklärung (Englisch)</a> <a href="/trust">Trust Center</a>',
+          },
+          preferencesModal: {
+            title: "Datenschutzeinstellungen",
+            acceptAllBtn: "Alle akzeptieren",
+            acceptNecessaryBtn: "Alle ablehnen",
+            savePreferencesBtn: "Einstellungen speichern",
+            closeIconLabel: "Datenschutzeinstellungen schließen",
+            sections: [
+              {
+                title: "Ihren Datenschutz verwalten",
+                description: 'Verwalten Sie, wie PROOVRA Cookies und ähnliche Technologien verwendet. Unbedingt erforderliche Technologien ermöglichen Authentifizierung, Sicherheit, die Verifizierung von Beweismitteln, Sitzungsverwaltung und grundlegende Plattformfunktionen. Optionale Technologien werden nur mit Ihrer Einwilligung verwendet. Weitere Informationen finden Sie in unserer <a href="/legal/cookies">Cookie-Richtlinie (Englisch)</a>, unserer <a href="/legal/privacy">Datenschutzerklärung (Englisch)</a> und im <a href="/trust">Trust Center</a>.',
+              },
+              {
+                title: "Unbedingt erforderlich",
+                description: "Erforderlich für Authentifizierung, Sicherheit, Betrugsprävention, die Verifizierung von Beweismitteln, Sitzungsverwaltung und grundlegende Plattformfunktionen. Diese Technologien können nicht deaktiviert werden.",
+                linkedCategory: "necessary",
+              },
+              {
+                title: "Funktionale Einstellungen",
+                description: "Speichern die Sprache, Oberflächeneinstellungen, ausgeblendete Hinweise und ähnliche Bedienungseinstellungen.",
+                linkedCategory: "preferences",
+              },
+              {
+                title: "Analyse",
+                description: "Helfen uns, die Produktnutzung zu verstehen und die Leistung mithilfe datensparsamer Analysen zu verbessern. Inhalte von Beweismitteln, Verifizierungstoken, Dateinamen, Hashwerte, GPS-Daten und Fallmetadaten werden nicht für Analysen verwendet. Zu dieser Kategorie gehören auch die Überwachung der Zuverlässigkeit und die Fehlerüberwachung zum Erkennen und Beheben technischer Probleme. Sensible Routen und Kennungen werden vor dem Versand eines Berichts unkenntlich gemacht.",
+                linkedCategory: "analytics",
+              },
+              {
+                title: "Marketing",
+                description: "Derzeit nicht verwendet, sofern es nicht künftig ausdrücklich aktiviert wird. Marketing-Tracker sind standardmäßig deaktiviert.",
+                linkedCategory: "marketing",
+              },
+            ],
+          },
+        },
       },
     },
   });
+  languageApi = cc;
+  languageReady = true;
+  await setConsentUiLanguage(requestedUiLanguage ?? initialLocale);
 }

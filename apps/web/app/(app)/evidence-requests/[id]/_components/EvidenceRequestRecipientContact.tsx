@@ -1,4 +1,5 @@
 "use client";
+import {usePublicCompletionCopy as useExpansionCopy} from "../../../../../lib/public-completion-copy/use-public-completion-copy";
 
 /**
  * NEW-RG-19-1 (owner decision G) / closure phase 2 — the recipient contact of
@@ -61,6 +62,7 @@ export function contactRevealRefusal(err: unknown): string {
 }
 
 export function EvidenceRequestRecipientContact({ request }: { request: RecipientContactRequest }) {
+  const expansionCopy = useExpansionCopy();
   const stepUp = useStepUpAction({ teamId: request.teamId });
   const [revealed, setRevealed] = useState<{ email: string | null; phone: string | null } | null>(null);
   const [busy, setBusy] = useState(false);
@@ -121,39 +123,33 @@ export function EvidenceRequestRecipientContact({ request }: { request: Recipien
       data-evidence-request-recipient-contact
       style={{ marginTop: 16, padding: 12, border: "1px solid #e2e8f0", borderRadius: 8 }}
     >
-      <strong style={{ fontSize: 14 }}>Recipient contact</strong>
+      <strong style={{ fontSize: 14 }}>{expansionCopy.text("Recipient contact")}</strong>
       <dl style={{ margin: "6px 0", fontSize: 13, display: "grid", gridTemplateColumns: "auto 1fr", gap: "2px 12px" }}>
         {request.hasRecipientEmail ? (
           <>
-            <dt>Email</dt>
+            <dt>{expansionCopy.text("Email")}</dt>
             <dd style={{ margin: 0 }} data-recipient-email={revealed ? "revealed" : "masked"}>
-              {revealed?.email ?? request.recipientEmailMasked ?? "Hidden"}
+              {revealed?.email ?? request.recipientEmailMasked ?? expansionCopy.text("Hidden")}
             </dd>
           </>
         ) : null}
         {request.hasRecipientPhone ? (
           <>
-            <dt>Phone</dt>
+            <dt>{expansionCopy.text("Phone")}</dt>
             <dd style={{ margin: 0 }} data-recipient-phone={revealed ? "revealed" : "masked"}>
-              {revealed?.phone ?? request.recipientPhoneMasked ?? "Hidden"}
+              {revealed?.phone ?? request.recipientPhoneMasked ?? expansionCopy.text("Hidden")}
             </dd>
           </>
         ) : null}
       </dl>
       {request.intakeLinkId ? (
-        <p style={{ fontSize: 12, color: "#64748b", margin: 0 }} data-recipient-contact-via-link>
-          This request was sent through an intake link; the full contact is revealed on that intake link.
-        </p>
+        <p style={{ fontSize: 12, color: "#64748b", margin: 0 }} data-recipient-contact-via-link>{expansionCopy.text("This request was sent through an intake link; the full contact is revealed on that intake link.")}</p>
       ) : null}
       {offerReveal ? (
         revealed ? (
           <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
-            <span style={{ fontSize: 12, color: "#64748b" }} role="status">
-              Shown for one minute. The reveal is recorded in the workspace audit log.
-            </span>
-            <button type="button" className="app-secondary-action" onClick={hide} data-recipient-contact-hide>
-              Hide
-            </button>
+            <span style={{ fontSize: 12, color: "#64748b" }} role="status">{expansionCopy.text("Shown for one minute. The reveal is recorded in the workspace audit log.")}</span>
+            <button type="button" className="app-secondary-action" onClick={hide} data-recipient-contact-hide>{expansionCopy.text("Hide")}</button>
           </div>
         ) : (
           <button
@@ -163,13 +159,13 @@ export function EvidenceRequestRecipientContact({ request }: { request: Recipien
             disabled={busy}
             data-recipient-contact-reveal
           >
-            {busy ? "Revealing…" : "Reveal contact"}
+            {busy ? expansionCopy.text("Revealing…") : expansionCopy.text("Reveal contact")}
           </button>
         )
       ) : null}
       {error ? (
         <p role="alert" style={{ fontSize: 12.5, color: "#991b1b", margin: "6px 0 0" }} data-recipient-contact-error>
-          {error}
+          {expansionCopy.text(error)}
         </p>
       ) : null}
       <StepUpModal control={stepUp} />

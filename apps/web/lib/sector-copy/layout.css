@@ -1,0 +1,2 @@
+[data-sector-ui="de"] :where(h1,h2,h3,h4,p,li,a,button,span){overflow-wrap:anywhere;}
+[data-sector-ui="de"] :where(.grid>*,.flex>*){min-width:0;}

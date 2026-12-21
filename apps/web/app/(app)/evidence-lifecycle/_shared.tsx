@@ -1,4 +1,5 @@
-"use client";
+"use client"; import { OwnedPresentationLabel } from "../../../lib/owned-presentation-copy";
+import { useEvidenceCopy as useExpansionCopy } from "../../../lib/evidence-copy/use-evidence-copy";
 
 /**
  * Shared UI primitives for the /evidence-lifecycle/* subtree.
@@ -276,9 +277,10 @@ export function entitlementLabel(key: string): string {
 }
 
 export function DenialBanner({ denial }: { denial: LifecycleDenial }) {
+  const expansionCopy = useExpansionCopy();
   const palette = DENIAL_PALETTE[denial.denial];
   return (
-    <div
+    <div data-evidence-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       role="alert"
       data-lifecycle-denial={denial.denial}
       data-permission-denied={denial.denial}
@@ -292,21 +294,19 @@ export function DenialBanner({ denial }: { denial: LifecycleDenial }) {
         marginBottom: 12,
       }}
     >
-      <strong style={{ display: "block", marginBottom: 2 }}>{denial.title}</strong>
-      {denial.detail ? <div style={{ fontSize: 12 }}>{denial.detail}</div> : null}
-      {denial.denial === "PERMISSION_REQUIRED" ? (
+      <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ display: "block", marginBottom: 2 }}>{expansionCopy.text(denial.title)}</strong>
+      {expansionCopy.text(denial.detail ? <div style={{ fontSize: 12 }}>{expansionCopy.text(denial.detail)}</div> : null)}
+      {expansionCopy.text(denial.denial === "PERMISSION_REQUIRED" ? (
         <div
           style={{ fontSize: 12, marginTop: 4 }}
           data-required-permission={denial.requiredPermission ?? ""}
         >
-          <a href="/security-center/identity">Open Security Center</a>
+          <a data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} href="/security-center/identity">{expansionCopy.text("Open Security Center")}</a>
         </div>
-      ) : null}
-      {denial.missingFeature ? (
-        <div style={{ fontSize: 12, marginTop: 4 }} data-missing-entitlement={denial.missingFeature}>
-          This workspace&apos;s plan does not include {entitlementLabel(denial.missingFeature)}.
-        </div>
-      ) : null}
+      ) : null)}
+      {expansionCopy.text(denial.missingFeature ? (
+        <div style={{ fontSize: 12, marginTop: 4 }} data-missing-entitlement={denial.missingFeature}>{expansionCopy.text("This workspace's plan does not include ")}{expansionCopy.text(entitlementLabel(denial.missingFeature))}{expansionCopy.text(".")}</div>
+      ) : null)}
     </div>
   );
 }
@@ -316,6 +316,7 @@ export function DenialBanner({ denial }: { denial: LifecycleDenial }) {
 // ---------------------------------------------------------------------------
 
 export function SectionLoadingSkeleton({ rows = 3 }: { rows?: number }) {
+  const expansionCopy = useExpansionCopy();
   const bar = {
     background: "linear-gradient(90deg, #f1f5f9 25%, #e2e8f0 37%, #f1f5f9 63%)",
     backgroundSize: "400% 100%",
@@ -324,8 +325,8 @@ export function SectionLoadingSkeleton({ rows = 3 }: { rows?: number }) {
     height: 14,
   } as const;
   return (
-    <div data-lifecycle-section-loading style={{ padding: 8 }}>
-      {Array.from({ length: rows }).map((_, i) => (
+    <div data-evidence-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} data-lifecycle-section-loading style={{ padding: 8 }}>
+      {expansionCopy.text(Array.from({ length: rows }).map((_, i) => (
         <div
           key={i}
           style={{
@@ -341,7 +342,7 @@ export function SectionLoadingSkeleton({ rows = 3 }: { rows?: number }) {
           <div style={{ ...bar, width: "70%" }} />
           <div style={{ ...bar, width: "100%" }} />
         </div>
-      ))}
+      )))}
       <style>{`@keyframes lifecycle-shimmer { 0% { background-position: 100% 50%; } 100% { background-position: 0% 50%; } }`}</style>
     </div>
   );
@@ -360,8 +361,9 @@ export function EmptyState({
   hint?: string;
   cta?: ReactNode;
 }) {
+  const expansionCopy = useExpansionCopy();
   return (
-    <div
+    <div data-evidence-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       data-lifecycle-empty-state
       style={{
         padding: "24px 16px",
@@ -375,8 +377,8 @@ export function EmptyState({
       <strong style={{ display: "block", color: "#0f172a", fontSize: 14, marginBottom: 4 }}>
         {title}
       </strong>
-      {hint ? <p style={{ fontSize: 12, margin: "0 auto 8px", maxWidth: 520 }}>{hint}</p> : null}
-      {cta ? <div style={{ marginTop: 8 }}>{cta}</div> : null}
+      {expansionCopy.text(hint ? <p style={{ fontSize: 12, margin: "0 auto 8px", maxWidth: 520 }}>{hint}</p> : null)}
+      {expansionCopy.text(cta ? <div style={{ marginTop: 8 }}>{cta}</div> : null)}
     </div>
   );
 }
@@ -440,9 +442,9 @@ export class LifecycleSectionBoundary extends Component<
             marginBottom: 12,
           }}
         >
-          <strong>{this.props.label} could not render.</strong>
+          <strong>{this.props.label}<OwnedPresentationLabel text=" could not render." /></strong>
           <div style={{ fontSize: 12, marginTop: 4 }}>
-            The surrounding page is still usable. You can{" "}
+            <OwnedPresentationLabel text="The surrounding page is still usable. You can" />{" "}
             {this.props.onRetry ? (
               <button
                 type="button"
@@ -461,7 +463,7 @@ export class LifecycleSectionBoundary extends Component<
                   fontWeight: 600,
                 }}
               >
-                retry this section
+                <OwnedPresentationLabel text="retry this section" />
               </button>
             ) : (
               <button
@@ -478,7 +480,7 @@ export class LifecycleSectionBoundary extends Component<
                   fontWeight: 600,
                 }}
               >
-                dismiss this banner
+                <OwnedPresentationLabel text="dismiss this banner" />
               </button>
             )}
             .
@@ -587,8 +589,9 @@ export function LifecyclePageHeader({
   /** Optional right-aligned action slot. */
   children?: ReactNode;
 }) {
+  const expansionCopy = useExpansionCopy();
   return (
-    <header style={{ marginBottom: 14 }}>
+    <header data-evidence-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} style={{ marginBottom: 14 }}>
       <div
         style={{
           display: "flex",
@@ -600,12 +603,12 @@ export function LifecyclePageHeader({
       >
         <div>
           <h1 style={{ fontSize: 22, marginTop: 0, marginBottom: 4 }}>{title}</h1>
-          {subtitle ? (
+          {expansionCopy.text(subtitle ? (
             <p style={{ color: "#475569", fontSize: 13, margin: 0 }}>{subtitle}</p>
-          ) : null}
-          {back ? (
+          ) : null)}
+          {expansionCopy.text(back ? (
             <p style={{ marginTop: 8, marginBottom: 0 }}>
-              <a
+              <a data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                 href="/evidence-lifecycle"
                 style={{
                   fontSize: 12,
@@ -613,13 +616,11 @@ export function LifecyclePageHeader({
                   fontWeight: 600,
                   textDecoration: "none",
                 }}
-              >
-                ← Back to Lifecycle Operations
-              </a>
+              >{expansionCopy.text("← Back to Lifecycle Operations")}</a>
             </p>
-          ) : null}
+          ) : null)}
         </div>
-        {children ? <div>{children}</div> : null}
+        {expansionCopy.text(children ? <div>{children}</div> : null)}
       </div>
     </header>
   );
@@ -638,8 +639,9 @@ export function RefreshButton({
   onClick: () => void;
   label?: string;
 }) {
+  const expansionCopy = useExpansionCopy();
   return (
-    <button
+    <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} data-evidence-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       type="button"
       data-lifecycle-refresh
       disabled={busy}
@@ -655,7 +657,7 @@ export function RefreshButton({
         cursor: busy ? "not-allowed" : "pointer",
       }}
     >
-      {busy ? "Loading…" : label}
+      {expansionCopy.text(busy ? "Loading…" : label)}
     </button>
   );
 }

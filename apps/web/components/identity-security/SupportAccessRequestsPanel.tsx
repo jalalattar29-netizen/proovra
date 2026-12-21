@@ -1,4 +1,5 @@
 "use client";
+import {useClosureCopy} from "../../lib/closure-copy/use-closure-copy";
 
 /**
  * OA-13 — THE CUSTOMER'S SIDE OF SUPPORT ACCESS.
@@ -143,6 +144,7 @@ function ConfirmGroup({ label, kind, children }: { label: string; kind: "approve
 }
 
 export function SupportAccessRequestsPanel({ organizationId }: { organizationId?: string }) {
+  const closureCopy = useClosureCopy();
   const [items, setItems] = useState<CustomerSupportAccessItem[] | null>(null);
   const [answerable, setAnswerable] = useState(0);
   const [loadFailed, setLoadFailed] = useState<string | null>(null);
@@ -259,13 +261,10 @@ export function SupportAccessRequestsPanel({ organizationId }: { organizationId?
   // organization tab; stay out of the way on the account pane.
   if (!loadFailed && answerable === 0) {
     return organizationId ? (
-      <section data-support-access-customer="not-approver" aria-label="PROOVRA support access" style={sectionStyle}>
+      <section data-support-access-customer="not-approver" aria-label={closureCopy.text("PROOVRA support access")} style={sectionStyle}>
         <Card>
-          <h3 style={headingStyle}>PROOVRA support access</h3>
-          <p style={{ margin: 0 }}>
-            Requests from PROOVRA support for access to this organization are decided by its owners and
-            administrators.
-          </p>
+          <h3 style={headingStyle}>{closureCopy.text("PROOVRA support access")}</h3>
+          <p style={{ margin: 0 }}>{closureCopy.text("Requests from PROOVRA support for access to this organization are decided by its owners and administrators.")}</p>
         </Card>
       </section>
     ) : null;
@@ -276,24 +275,19 @@ export function SupportAccessRequestsPanel({ organizationId }: { organizationId?
   const history = items.filter((i) => i.status !== "PENDING" && i.status !== "ACTIVE");
 
   return (
-    <section ref={sectionRef} data-support-access-customer="approver" aria-label="PROOVRA support access" style={sectionStyle}>
+    <section data-closure-ui={closureCopy.locale} ref={sectionRef} data-support-access-customer="approver" aria-label={closureCopy.text("PROOVRA support access")} style={sectionStyle}>
       <Card>
-        <h3 style={headingStyle} tabIndex={-1} data-support-access-heading>
-          PROOVRA support access
-        </h3>
-        <p style={{ marginTop: 0 }}>
-          PROOVRA support cannot see the names of your records unless you allow it. When they need to, they
-          send a request here. You decide, and you can end access you approved at any time.
-        </p>
+        <h3 style={headingStyle} tabIndex={-1} data-support-access-heading>{closureCopy.text("PROOVRA support access")}</h3>
+        <p style={{ marginTop: 0 }}>{closureCopy.text("PROOVRA support cannot see the names of your records unless you allow it. When they need to, they send a request here. You decide, and you can end access you approved at any time.")}</p>
         <details data-support-access-permits>
-          <summary>What approving allows</summary>
-          <p style={{ margin: "8px 0 4px 0" }}>While access is active, the one support staff member named in the request can:</p>
+          <summary>{closureCopy.text("What approving allows")}</summary>
+          <p style={{ margin: "8px 0 4px 0" }}>{closureCopy.text("While access is active, the one support staff member named in the request can:")}</p>
           <ul style={listStyle}>
             {SUPPORT_GRANT_PERMITS.map((line) => (
               <li key={line}>{line}</li>
             ))}
           </ul>
-          <p style={{ margin: "8px 0 4px 0" }}>It never lets them:</p>
+          <p style={{ margin: "8px 0 4px 0" }}>{closureCopy.text("It never lets them:")}</p>
           <ul style={listStyle}>
             {SUPPORT_GRANT_DOES_NOT_PERMIT.map((line) => (
               <li key={line}>{line}</li>
@@ -303,75 +297,57 @@ export function SupportAccessRequestsPanel({ organizationId }: { organizationId?
 
         {loadFailed ? (
           <div style={{ marginTop: 12 }} data-support-access-load-failed>
-            <ProovraAlert severity="error" title="Support access could not be loaded">
+            <ProovraAlert severity="error" title={closureCopy.text("Support access could not be loaded")}>
               {loadFailed}{" "}
-              <Button variant="secondary" size="sm" onClick={() => void load()}>
-                Try again
-              </Button>
+              <Button variant="secondary" size="sm" onClick={() => void load()}>{closureCopy.text("Try again")}</Button>
             </ProovraAlert>
           </div>
         ) : null}
         {outcome ? (
           <div style={{ marginTop: 12 }} role="status" tabIndex={-1} data-support-access-outcome={outcome.kind}>
-            <ProovraAlert severity={outcome.kind === "done" ? "success" : "error"} title={outcome.kind === "done" ? "Done" : "Not changed"}>
+            <ProovraAlert severity={outcome.kind === "done" ? "success" : "error"} title={outcome.kind === "done" ? closureCopy.text("Done") : closureCopy.text("Not changed")}>
               {outcome.message}
             </ProovraAlert>
           </div>
         ) : null}
 
-        <h4 style={subheadingStyle}>Waiting for your answer</h4>
+        <h4 style={subheadingStyle}>{closureCopy.text("Waiting for your answer")}</h4>
         {pending.length === 0 ? (
-          <p style={mutedStyle} data-support-access-none-pending>
-            No request is waiting. If PROOVRA support asks for access, it appears here.
-          </p>
+          <p style={mutedStyle} data-support-access-none-pending>{closureCopy.text("No request is waiting. If PROOVRA support asks for access, it appears here.")}</p>
         ) : (
           <ul style={rowsStyle}>
             {pending.map((item) => {
               const duration = formatSupportDuration(item.requestedDurationSeconds ?? 0);
               const isConfirming = confirming?.id === item.id;
               return (
-                <li key={item.id} style={rowStyle} data-support-request={item.id} data-support-request-status="PENDING">
+                <li data-closure-ui={closureCopy.locale} key={item.id} style={rowStyle} data-support-request={item.id} data-support-request-status="PENDING">
                   <div>
-                    <strong>
-                      Access to {scopeLabel(item)} for {duration}
+                    <strong>{closureCopy.text("Access to ")}{scopeLabel(item)}{closureCopy.text(" for ")}{duration}
                     </strong>
-                    <div style={mutedStyle}>
-                      Asked {formatUserDateTime(item.requestedAtUtc)} by PROOVRA support staff (reference …
-                      {item.supportStaffRef}).
-                      {item.requestExpiresAtUtc
-                        ? ` If nobody answers, the request lapses on ${formatUserDateTime(item.requestExpiresAtUtc)}.`
+                    <div style={mutedStyle}>{closureCopy.text("Asked ")}{formatUserDateTime(item.requestedAtUtc)}{closureCopy.text(" by PROOVRA support staff (reference …")}{item.supportStaffRef}{closureCopy.text(").")}{item.requestExpiresAtUtc
+                        ? closureCopy.text(` If nobody answers, the request lapses on ${formatUserDateTime(item.requestExpiresAtUtc)}.`)
                         : ""}
                     </div>
                     <div style={{ marginTop: 6 }}>
-                      <span style={mutedStyle}>Their reason: </span>
+                      <span style={mutedStyle}>{closureCopy.text("Their reason: ")}</span>
                       {item.reason}
                     </div>
                   </div>
                   {isConfirming && confirming?.action === "approve" ? (
-                    <ConfirmGroup label="Confirm approval" kind="approve">
-                      <p style={{ margin: 0 }}>
-                        Approve support access to {scopeLabel(item)} for {duration}? It starts now, ends by itself
-                        after {duration}, and you can revoke it sooner.
-                      </p>
+                    <ConfirmGroup label={closureCopy.text("Confirm approval")} kind="approve">
+                      <p style={{ margin: 0 }}>{closureCopy.text("Approve support access to ")}{scopeLabel(item)}{closureCopy.text(" for ")}{duration}{closureCopy.text("? It starts now, ends by itself after ")}{duration}{closureCopy.text(", and you can revoke it sooner.")}</p>
                       <div style={actionsStyle}>
-                        <Button size="sm" disabled={busyId !== null} onClick={() => void act(item, "approve")} data-support-approve-confirm={item.id}>
-                          Approve for {duration}
+                        <Button size="sm" disabled={busyId !== null} onClick={() => void act(item, "approve")} data-support-approve-confirm={item.id}>{closureCopy.text("Approve for ")}{duration}
                         </Button>
-                        <Button size="sm" variant="secondary" disabled={busyId !== null} onClick={() => { const back = confirming; setConfirming(null); if (back) requestFocus(`[data-support-${back.action}="${back.id}"]`); }}>
-                          Cancel
-                        </Button>
+                        <Button size="sm" variant="secondary" disabled={busyId !== null} onClick={() => { const back = confirming; setConfirming(null); if (back) requestFocus(`[data-support-${back.action}="${back.id}"]`); }}>{closureCopy.text("Cancel")}</Button>
                       </div>
                     </ConfirmGroup>
                   ) : isConfirming && confirming?.action === "deny" ? (
-                    <ConfirmGroup label="Confirm denial" kind="deny">
-                      <p style={{ margin: 0 }}>Deny this request? Nothing is disclosed. Support can send a new request later.</p>
+                    <ConfirmGroup label={closureCopy.text("Confirm denial")} kind="deny">
+                      <p style={{ margin: 0 }}>{closureCopy.text("Deny this request? Nothing is disclosed. Support can send a new request later.")}</p>
                       <div style={actionsStyle}>
-                        <Button size="sm" variant="destructive" disabled={busyId !== null} onClick={() => void act(item, "deny")} data-support-deny-confirm={item.id}>
-                          Deny request
-                        </Button>
-                        <Button size="sm" variant="secondary" disabled={busyId !== null} onClick={() => { const back = confirming; setConfirming(null); if (back) requestFocus(`[data-support-${back.action}="${back.id}"]`); }}>
-                          Cancel
-                        </Button>
+                        <Button size="sm" variant="destructive" disabled={busyId !== null} onClick={() => void act(item, "deny")} data-support-deny-confirm={item.id}>{closureCopy.text("Deny request")}</Button>
+                        <Button size="sm" variant="secondary" disabled={busyId !== null} onClick={() => { const back = confirming; setConfirming(null); if (back) requestFocus(`[data-support-${back.action}="${back.id}"]`); }}>{closureCopy.text("Cancel")}</Button>
                       </div>
                     </ConfirmGroup>
                   ) : (
@@ -381,12 +357,8 @@ export function SupportAccessRequestsPanel({ organizationId }: { organizationId?
                         disabled={busyId !== null || item.stepUpTeamId === null}
                         onClick={() => setConfirming({ id: item.id, action: "approve" })}
                         data-support-approve={item.id}
-                      >
-                        Approve
-                      </Button>
-                      <Button size="sm" variant="secondary" disabled={busyId !== null} onClick={() => setConfirming({ id: item.id, action: "deny" })} data-support-deny={item.id}>
-                        Deny
-                      </Button>
+                      >{closureCopy.text("Approve")}</Button>
+                      <Button size="sm" variant="secondary" disabled={busyId !== null} onClick={() => setConfirming({ id: item.id, action: "deny" })} data-support-deny={item.id}>{closureCopy.text("Deny")}</Button>
                     </div>
                   )}
                   {item.stepUpTeamId === null ? (
@@ -400,51 +372,42 @@ export function SupportAccessRequestsPanel({ organizationId }: { organizationId?
           </ul>
         )}
 
-        <h4 style={subheadingStyle}>Active now</h4>
+        <h4 style={subheadingStyle}>{closureCopy.text("Active now")}</h4>
         {active.length === 0 ? (
-          <p style={mutedStyle} data-support-access-none-active>
-            PROOVRA support has no active access.
-          </p>
+          <p style={mutedStyle} data-support-access-none-active>{closureCopy.text("PROOVRA support has no active access.")}</p>
         ) : (
           <ul style={rowsStyle}>
             {active.map((item) => {
               const isConfirming = confirming?.id === item.id && confirming.action === "revoke";
               return (
-                <li key={item.id} style={rowStyle} data-support-request={item.id} data-support-request-status="ACTIVE">
+                <li data-closure-ui={closureCopy.locale} key={item.id} style={rowStyle} data-support-request={item.id} data-support-request-status="ACTIVE">
                   <div>
-                    <strong>Access to {scopeLabel(item)}</strong>
+                    <strong>{closureCopy.text("Access to ")}{scopeLabel(item)}</strong>
                     <div style={mutedStyle}>
-                      {item.expiresAtUtc ? `Ends ${formatUserDateTime(item.expiresAtUtc)}. ` : ""}
-                      {basisSentence(item)} PROOVRA support staff reference …{item.supportStaffRef}.
-                    </div>
+                      {item.expiresAtUtc ? closureCopy.text(`Ends ${formatUserDateTime(item.expiresAtUtc)}. `) : ""}
+                      {basisSentence(item)}{closureCopy.text(" PROOVRA support staff reference …")}{item.supportStaffRef}{closureCopy.text(".")}</div>
                     {item.approvalBasis === "EMERGENCY_NO_APPROVER" ? (
                       <div style={{ marginTop: 6 }} data-support-emergency={item.id}>
-                        <span style={mutedStyle}>Why it was started without you: </span>
-                        {item.emergencyReason ?? "No reason was recorded."}
+                        <span style={mutedStyle}>{closureCopy.text("Why it was started without you: ")}</span>
+                        {item.emergencyReason ?? closureCopy.text("No reason was recorded.")}
                       </div>
                     ) : null}
                     <div style={{ marginTop: 6 }}>
-                      <span style={mutedStyle}>Their reason: </span>
+                      <span style={mutedStyle}>{closureCopy.text("Their reason: ")}</span>
                       {item.reason}
                     </div>
                   </div>
                   {isConfirming ? (
-                    <ConfirmGroup label="Confirm revocation" kind="revoke">
-                      <p style={{ margin: 0 }}>End this access now? Support stops seeing record names on their next request.</p>
+                    <ConfirmGroup label={closureCopy.text("Confirm revocation")} kind="revoke">
+                      <p style={{ margin: 0 }}>{closureCopy.text("End this access now? Support stops seeing record names on their next request.")}</p>
                       <div style={actionsStyle}>
-                        <Button size="sm" variant="destructive" disabled={busyId !== null} onClick={() => void act(item, "revoke")} data-support-revoke-confirm={item.id}>
-                          Revoke access
-                        </Button>
-                        <Button size="sm" variant="secondary" disabled={busyId !== null} onClick={() => { const back = confirming; setConfirming(null); if (back) requestFocus(`[data-support-${back.action}="${back.id}"]`); }}>
-                          Cancel
-                        </Button>
+                        <Button size="sm" variant="destructive" disabled={busyId !== null} onClick={() => void act(item, "revoke")} data-support-revoke-confirm={item.id}>{closureCopy.text("Revoke access")}</Button>
+                        <Button size="sm" variant="secondary" disabled={busyId !== null} onClick={() => { const back = confirming; setConfirming(null); if (back) requestFocus(`[data-support-${back.action}="${back.id}"]`); }}>{closureCopy.text("Cancel")}</Button>
                       </div>
                     </ConfirmGroup>
                   ) : (
                     <div style={actionsStyle}>
-                      <Button size="sm" variant="destructive" disabled={busyId !== null} onClick={() => setConfirming({ id: item.id, action: "revoke" })} data-support-revoke={item.id}>
-                        Revoke
-                      </Button>
+                      <Button size="sm" variant="destructive" disabled={busyId !== null} onClick={() => setConfirming({ id: item.id, action: "revoke" })} data-support-revoke={item.id}>{closureCopy.text("Revoke")}</Button>
                     </div>
                   )}
                 </li>
@@ -455,22 +418,21 @@ export function SupportAccessRequestsPanel({ organizationId }: { organizationId?
 
         {history.length > 0 ? (
           <details style={{ marginTop: 16 }} data-support-access-history>
-            <summary>Earlier requests and access ({history.length})</summary>
+            <summary>{closureCopy.text("Earlier requests and access (")}{history.length}{closureCopy.text(")")}</summary>
             <ul style={rowsStyle}>
               {history.map((item) => (
                 <li key={item.id} style={rowStyle} data-support-request={item.id} data-support-request-status={item.status}>
                   <div>
                     <StatusBadge status={item.status} />{" "}
-                    <span>Access to {scopeLabel(item)}</span>
-                    <div style={mutedStyle}>
-                      Asked {formatUserDateTime(item.requestedAtUtc)}. {basisSentence(item)}
+                    <span>{closureCopy.text("Access to ")}{scopeLabel(item)}</span>
+                    <div style={mutedStyle}>{closureCopy.text("Asked ")}{formatUserDateTime(item.requestedAtUtc)}{closureCopy.text(". ")}{basisSentence(item)}
                       {item.status === "REVOKED"
-                        ? ` Revoked${item.endedBySide === "CUSTOMER" ? " by your organization" : item.endedBySide === "OPERATOR" ? " by PROOVRA support" : ""}${item.endedAtUtc ? ` on ${formatUserDateTime(item.endedAtUtc)}` : ""}.`
+                        ? closureCopy.text(` Revoked${item.endedBySide === "CUSTOMER" ? " by your organization" : item.endedBySide === "OPERATOR" ? " by PROOVRA support" : ""}${item.endedAtUtc ? ` on ${formatUserDateTime(item.endedAtUtc)}` : ""}.`)
                         : ""}
-                      {item.status === "EXPIRED" && item.expiresAtUtc ? ` Ended ${formatUserDateTime(item.expiresAtUtc)}.` : ""}
-                      {item.status === "EXPIRED" && !item.expiresAtUtc ? " Lapsed without an answer; nothing was disclosed." : ""}
-                      {item.status === "DENIED" ? " Denied; nothing was disclosed." : ""}
-                      {item.status === "WITHDRAWN" ? " Withdrawn by PROOVRA support before an answer; nothing was disclosed." : ""}
+                      {item.status === "EXPIRED" && item.expiresAtUtc ? closureCopy.text(` Ended ${formatUserDateTime(item.expiresAtUtc)}.`) : ""}
+                      {item.status === "EXPIRED" && !item.expiresAtUtc ? closureCopy.text(" Lapsed without an answer; nothing was disclosed.") : ""}
+                      {item.status === "DENIED" ? closureCopy.text(" Denied; nothing was disclosed.") : ""}
+                      {item.status === "WITHDRAWN" ? closureCopy.text(" Withdrawn by PROOVRA support before an answer; nothing was disclosed.") : ""}
                     </div>
                   </div>
                 </li>

@@ -1,4 +1,5 @@
 "use client";
+import { useEvidenceCopy as useExpansionCopy } from "../../../../../lib/evidence-copy/use-evidence-copy";
 
 /**
  * Phase 6 — Source card + minimal review controls for evidence created
@@ -139,6 +140,7 @@ export default function ExternalIntakeSourceCard({
    */
   canAct?: boolean;
 }) {
+  const expansionCopy = useExpansionCopy();
   const stepUp = useStepUpAction({ teamId: useActiveWorkspaceId() });
   const [summary, setSummary] = useState<Summary | null | undefined>(undefined);
   const [review, setReview] = useState<ReviewSummary | null>(null);
@@ -505,25 +507,24 @@ export default function ExternalIntakeSourceCard({
   }
 
   return (
-    <section className="evd-panel" aria-label="External intake source">
+    <section data-evidence-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} className="evd-panel" aria-label={expansionCopy.text("External intake source")}>
       <header className="evd-header">
         <div>
-          <p className="evd-muted">Source</p>
-          <h3 className="evd-title">External intake</h3>
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evd-muted">{expansionCopy.text("Source")}</p>
+          <h3 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evd-title">{expansionCopy.text("External intake")}</h3>
         </div>
-        <span className="evd-badge">
-          {summary.intakeMode.replace("EXTERNAL_", "").replace(/_/g, " ").toLowerCase()}
+        <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evd-badge">
+          {expansionCopy.text(summary.intakeMode.replace("EXTERNAL_", "").replace(/_/g, " ").toLowerCase())}
         </span>
       </header>
 
       <dl className="evd-grid">
-        <Detail label="Workflow">
-          {summary.workflowTemplateName} (v{summary.workflowTemplateVersion})
-        </Detail>
-        <Detail label="Submitted at">
-          {summary.session.submittedAtUtc
+        <Detail label={expansionCopy.text("Workflow")}>
+          {summary.workflowTemplateName}{expansionCopy.text(" (v")}{summary.workflowTemplateVersion}{expansionCopy.text(")")}</Detail>
+        <Detail label={expansionCopy.text("Submitted at")}>
+          {expansionCopy.text(summary.session.submittedAtUtc
             ? formatUserDateTime(summary.session.submittedAtUtc)
-            : "—"}
+            : "—")}
         </Detail>
         {/*
           CUSTOMER ID — the organization's own identifier, not ours.
@@ -531,104 +532,97 @@ export default function ExternalIntakeSourceCard({
           than as a badge, because it asserts nothing about integrity or
           identity. Absent means the row is not rendered at all.
         */}
-        {summary.link.customerId ? (
-          <Detail label="Customer ID">
+        {expansionCopy.text(summary.link.customerId ? (
+          <Detail label={expansionCopy.text("Customer ID")}>
             <span className="evd-mono evd-wrap">{summary.link.customerId}</span>
-            <span className="evd-hint">
-              Supplied by the organization that created this intake.
-            </span>
+            <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evd-hint">{expansionCopy.text("Supplied by the organization that created this intake.")}</span>
           </Detail>
-        ) : null}
+        ) : null)}
         {recipientAddressed || recipientContacts.length > 0 ? (
-          <Detail label="Intake sent to">
+          <Detail label={expansionCopy.text("Intake sent to")}>
             {recipientAddressed}
-            {recipientContacts.map((contact) => (
-              <span key={contact.kind} className="evd-recipient-line">
-                <span className="evd-muted">{identifierLabel(contact.kind)}</span>{" "}
-                <span className="evd-mono evd-wrap">
-                  {contact.raw ?? contact.masked}
+            {expansionCopy.text(recipientContacts.map((contact) => (
+              <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} key={contact.kind} className="evd-recipient-line">
+                <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evd-muted">{expansionCopy.text(identifierLabel(contact.kind))}</span>{expansionCopy.text(" ")}
+                <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evd-mono evd-wrap">
+                  {expansionCopy.text(contact.raw ?? contact.masked)}
                 </span>
               </span>
-            ))}
+            )))}
             {canRevealRecipient ? (
-              <button
+              <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                 type="button"
                 className="evd-linkbtn"
                 onClick={() => void revealRecipient(summary.link.id)}
                 disabled={revealBusy}
                 data-intake-recipient-reveal
               >
-                {revealBusy
+                {expansionCopy.text(revealBusy
                   ? "Loading…"
                   : rawRecipient
                     ? "Hide full contact"
-                    : "Show full contact"}
+                    : "Show full contact")}
               </button>
             ) : null}
-            {revealError ? (
-              <span className="evd-hint" role="alert">
-                {revealError}
+            {expansionCopy.text(revealError ? (
+              <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evd-hint" role="alert">
+                {expansionCopy.text(revealError)}
               </span>
-            ) : null}
-            <span className="evd-hint">
-              Delivery address on the intake link. Not proof of who submitted.
-            </span>
+            ) : null)}
+            <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evd-hint">{expansionCopy.text("Delivery address on the intake link. Not proof of who submitted.")}</span>
           </Detail>
         ) : null}
-        {submitterProvided ? (
-          <Detail label="Submitter provided">{submitterProvided}</Detail>
-        ) : null}
-        <Detail label="Upload Agreement">
-          {summary.session.consentAcceptedAtUtc
+        {expansionCopy.text(submitterProvided ? (
+          <Detail label={expansionCopy.text("Submitter provided")}>{submitterProvided}</Detail>
+        ) : null)}
+        <Detail label={expansionCopy.text("Upload Agreement")}>
+          {expansionCopy.text(summary.session.consentAcceptedAtUtc
             ? `Accepted ${formatUserDateTime(summary.session.consentAcceptedAtUtc)}` +
               (summary.session.consentPolicyVersion
                 ? ` · v${summary.session.consentPolicyVersion}`
                 : "")
-            : "Not recorded"}
+            : "Not recorded")}
         </Detail>
-        {summary.session.openedAtUtc ? (
-          <Detail label="Link opened">
+        {expansionCopy.text(summary.session.openedAtUtc ? (
+          <Detail label={expansionCopy.text("Link opened")}>
             {formatUserDateTime(summary.session.openedAtUtc)}
           </Detail>
-        ) : null}
-        <Detail label="Session status">{identifierLabel(summary.session.status)}</Detail>
-        <Detail label="Link status">
-          {identifierLabel(summary.link.status)} (used {summary.link.usedCount}/{summary.link.maxUses})
-          <span className="evd-hint">
-            Expires {formatUserDateTime(summary.link.expiresAtUtc)}
+        ) : null)}
+        <Detail label={expansionCopy.text("Session status")}>{expansionCopy.text(identifierLabel(summary.session.status))}</Detail>
+        <Detail label={expansionCopy.text("Link status")}>
+          {expansionCopy.text(identifierLabel(summary.link.status))}{expansionCopy.text(" (used ")}{summary.link.usedCount}{expansionCopy.text("/")}{summary.link.maxUses}{expansionCopy.text(")")}<span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evd-hint">{expansionCopy.text("Expires ")}{formatUserDateTime(summary.link.expiresAtUtc)}
           </span>
         </Detail>
         {/* Identifiers a reviewer needs to correlate this record with the
             intake surface and with support requests. */}
-        <Detail label="Intake reference">
+        <Detail label={expansionCopy.text("Intake reference")}>
           <span className="evd-mono">{summary.link.id}</span>
-          <span className="evd-hint">Session {summary.session.id}</span>
+          <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evd-hint">{expansionCopy.text("Session ")}{summary.session.id}</span>
         </Detail>
-        {summary.caseId ? (
-          <Detail label="Case / matter">{summary.caseId}</Detail>
-        ) : null}
+        {expansionCopy.text(summary.caseId ? (
+          <Detail label={expansionCopy.text("Case / matter")}>{summary.caseId}</Detail>
+        ) : null)}
       </dl>
 
       <div className="evd-stack">
         <header className="evd-block--foot">
-          <p className="evd-muted">Reviewer status</p>
-          <h4
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evd-muted">{expansionCopy.text("Reviewer status")}</p>
+          <h4 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
             className="evd-subtitle"
             data-evidence-reviewer-current-status={currentStatus}
           >
-            {currentStatusLabel}
+            {expansionCopy.text(currentStatusLabel)}
           </h4>
-          <p className="evd-muted" data-evidence-reviewer-current-decision={currentDecision}>
-            Decision: {currentDecisionLabel}
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evd-muted" data-evidence-reviewer-current-decision={currentDecision}>{expansionCopy.text("Decision: ")}{expansionCopy.text(currentDecisionLabel)}
           </p>
         </header>
-        {reviewError ? <div className="evd-error">{reviewError}</div> : null}
-        {canAct ? (
+        {expansionCopy.text(reviewError ? <div className="evd-error">{expansionCopy.text(reviewError)}</div> : null)}
+        {expansionCopy.text(canAct ? (
         <div className="evd-actions">
-          {ACTIONABLE_STATUSES.map((s) => {
+          {expansionCopy.text(ACTIONABLE_STATUSES.map((s) => {
             const active = currentStatus === s;
             return (
-              <button
+              <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                 key={s}
                 type="button"
                 className={
@@ -642,27 +636,27 @@ export default function ExternalIntakeSourceCard({
                 data-evidence-reviewer-status-active={active ? "true" : "false"}
                 aria-pressed={active}
               >
-                {reviewBusy && savedFlashStatus === null ? "…" : ""}
-                {REVIEWER_ROUTING_ACTION_LABELS[s] ?? STATUS_LABEL[s] ?? s}
+                {expansionCopy.text(reviewBusy && savedFlashStatus === null ? "…" : "")}
+                {expansionCopy.text(REVIEWER_ROUTING_ACTION_LABELS[s] ?? STATUS_LABEL[s] ?? s)}
               </button>
             );
-          })}
+          }))}
         </div>
-        ) : null}
+        ) : null)}
         {/* Verdicts are recorded as DECISIONS; the status they produce is
             derived by the server from the immutable decision log. */}
-        {canAct ? (
+        {expansionCopy.text(canAct ? (
         <div
           className="evd-actions evd-actions--top"
           data-evidence-reviewer-decisions="true"
         >
-          {REVIEWER_DECISION_ACTIONS.map((action) => {
+          {expansionCopy.text(REVIEWER_DECISION_ACTIONS.map((action) => {
             const satisfied =
               action.verdict !== null
                 ? currentDecision === action.verdict
                 : currentStatus === action.resultingStatus;
             return (
-              <button
+              <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                 key={action.decision}
                 type="button"
                 className={
@@ -678,12 +672,12 @@ export default function ExternalIntakeSourceCard({
                 }
                 aria-pressed={satisfied}
               >
-                {action.label}
+                {expansionCopy.text(action.label)}
               </button>
             );
-          })}
+          }))}
         </div>
-        ) : null}
+        ) : null)}
 
         {/*
           THE REASON THE SERVER REQUIRES, ASKED FOR.
@@ -694,13 +688,13 @@ export default function ExternalIntakeSourceCard({
           stays disabled until there is something to send, so the 422 is now
           unreachable from this surface.
         */}
-        {canAct && pendingDecision ? (
+        {expansionCopy.text(canAct && pendingDecision ? (
           <div
             className="evd-stack"
             data-evidence-reviewer-reason-for={pendingDecision}
           >
-            <label className="evd-field__label" htmlFor="intake-decision-reason">
-              {REASON_PROMPT[pendingDecision]}
+            <label data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evd-field__label" htmlFor="intake-decision-reason">
+              {expansionCopy.text(REASON_PROMPT[pendingDecision])}
             </label>
             <textarea
               id="intake-decision-reason"
@@ -710,20 +704,18 @@ export default function ExternalIntakeSourceCard({
               autoFocus
               value={pendingReason}
               onChange={(e) => setPendingReason(e.target.value)}
-              placeholder="Recorded with the decision. Internal to this workspace."
+              placeholder={expansionCopy.text("Recorded with the decision. Internal to this workspace.")}
               data-evidence-reviewer-reason-input="true"
             />
             <div className="evd-actions">
-              <button
+              <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                 type="button"
                 className="app-primary-action"
                 disabled={reviewBusy || pendingReason.trim().length === 0}
                 onClick={() => void submitPendingDecision()}
                 data-evidence-reviewer-reason-submit="true"
-              >
-                Record decision
-              </button>
-              <button
+              >{expansionCopy.text("Record decision")}</button>
+              <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                 type="button"
                 className="app-secondary-action"
                 disabled={reviewBusy}
@@ -732,12 +724,10 @@ export default function ExternalIntakeSourceCard({
                   setPendingReason("");
                 }}
                 data-evidence-reviewer-reason-cancel="true"
-              >
-                Cancel
-              </button>
+              >{expansionCopy.text("Cancel")}</button>
             </div>
           </div>
-        ) : null}
+        ) : null)}
 
         {/*
           SAVED, ON ITS OWN LINE.
@@ -750,21 +740,19 @@ export default function ExternalIntakeSourceCard({
           showing, so nothing moves.
         */}
         <div className="evd-saved-slot" aria-live="polite">
-          {savedFlashStatus ? (
-            <span
+          {expansionCopy.text(savedFlashStatus ? (
+            <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
               className="evd-flash evd-flash--inline"
               data-evidence-reviewer-saved-flash="true"
-            >
-              Saved
-            </span>
-          ) : null}
+            >{expansionCopy.text("Saved")}</span>
+          ) : null)}
         </div>
 
-        <p
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
           className="evd-muted"
           data-evidence-reviewer-disclaimer="true"
         >
-          {REVIEWER_STATUS_DISCLAIMER}
+          {expansionCopy.text(REVIEWER_STATUS_DISCLAIMER)}
         </p>
       </div>
       <StepUpModal control={stepUp} />
@@ -773,8 +761,9 @@ export default function ExternalIntakeSourceCard({
 }
 
 function Detail({ label, children }: { label: string; children: React.ReactNode }) {
+  const expansionCopy = useExpansionCopy();
   return (
-    <div>
+    <div data-evidence-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}>
       <dt className="evd-field__label">{label}</dt>
       <dd className="evd-field__value">{children}</dd>
     </div>

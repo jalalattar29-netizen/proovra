@@ -31,6 +31,7 @@
  */
 
 "use client";
+import { useEvidenceCopy as useExpansionCopy } from "../../../../../lib/evidence-copy/use-evidence-copy";
 
 import { identifierLabel } from "@proovra/shared";
 import {
@@ -50,6 +51,7 @@ import { formatUserDateTime } from "../../../../../lib/date";
 import { useRecordActorCapabilities } from "../../../../../lib/evidence/record-actor-capabilities";
 
 export function EvidenceOverviewTab({ ctx }: { ctx: EvidenceDetailCtx }) {
+  const expansionCopy = useExpansionCopy();
   const {
     workspace,
     evidence,
@@ -74,7 +76,7 @@ export function EvidenceOverviewTab({ ctx }: { ctx: EvidenceDetailCtx }) {
       {/* Evidence outputs — a compact summary of the SAME attention value the
           Artifacts tab indicator and the banner render. The full experience
           stays on Artifacts; every action here is the canonical one. */}
-      {outputAttention ? (
+      {expansionCopy.text(outputAttention ? (
         <EvidenceOutputsCard
           attention={outputAttention}
           onOpenArtifacts={ctx.openArtifacts}
@@ -83,7 +85,7 @@ export function EvidenceOverviewTab({ ctx }: { ctx: EvidenceDetailCtx }) {
           busy={ctx.generateOutputsBusy}
           formatDateTime={formatUserDateTime}
         />
-      ) : null}
+      ) : null)}
       {canSeeGovernance ? (
         <>
           <GovernanceSummary variant="evidence" />
@@ -120,13 +122,9 @@ export function EvidenceOverviewTab({ ctx }: { ctx: EvidenceDetailCtx }) {
           className="evidence-detail-section"
           data-evidence-section="capture-note"
         >
-          <h2 className="evidence-detail-section-title">Capture note (private)</h2>
+          <h2 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-detail-section-title">{expansionCopy.text("Capture note (private)")}</h2>
           <p className="evidence-detail-capture-note">{evidence.internalNotes}</p>
-          <p className="evidence-detail-muted evidence-detail-capture-note__hint">
-            Visible only inside the signed-in app. Excluded
-            from public verification, the fixed PDF report, and
-            the verification package.
-          </p>
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-detail-muted evidence-detail-capture-note__hint">{expansionCopy.text("Visible only inside the signed-in app. Excluded from public verification, the fixed PDF report, and the verification package.")}</p>
         </section>
       ) : null}
 
@@ -145,97 +143,83 @@ export function EvidenceOverviewTab({ ctx }: { ctx: EvidenceDetailCtx }) {
           tab still surfaces workflow detail; the Integrity tab still
           owns verification posture. */}
       <section className="evidence-detail-section" data-evidence-section="record-summary">
-        <h2 className="evidence-detail-section-title">Record Summary</h2>
+        <h2 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-detail-section-title">{expansionCopy.text("Record Summary")}</h2>
         <RecordSummaryGrid items={overviewMetadataItems} />
       </section>
 
       {/* Recommended next actions — purple logical-start callout. Rendered
           only from the server-derived list, so it never invents guidance. */}
-      {workspace.reviewDecision.nextActions.length > 0 ? (
+      {expansionCopy.text(workspace.reviewDecision.nextActions.length > 0 ? (
         <section
           className="evidence-detail-next-actions"
           data-evidence-section="next-actions"
         >
-          <h2 className="evidence-detail-next-actions__title">
-            Recommended next actions
-          </h2>
+          <h2 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-detail-next-actions__title">{expansionCopy.text("Recommended next actions")}</h2>
           <ul className="evidence-detail-next-actions__list">
-            {workspace.reviewDecision.nextActions.map((item) => (
+            {expansionCopy.text(workspace.reviewDecision.nextActions.map((item) => (
               <li key={item}>{item}</li>
-            ))}
+            )))}
           </ul>
         </section>
-      ) : null}
+      ) : null)}
 
-      {canSeeIntelligence ? (
+      {expansionCopy.text(canSeeIntelligence ? (
         <section className="evidence-detail-section">
-          <h2 className="evidence-detail-section-title">
-            Entities and content summaries
-          </h2>
-          {!intelligenceLoaded ? (
-            <p className="evidence-detail-muted">
-              Loading extracted entity summary…
-            </p>
+          <h2 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-detail-section-title">{expansionCopy.text("Entities and content summaries")}</h2>
+          {expansionCopy.text(!intelligenceLoaded ? (
+            <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-detail-muted">{expansionCopy.text("Loading extracted entity summary…")}</p>
           ) : intelligenceUnavailable ? (
             // B6-F-47 — never assert an absence the page could not read.
-            <p className="evidence-detail-muted" data-evidence-intelligence-unavailable={intelligenceUnavailable}>
-              {intelligenceUnavailable === "denied"
+            <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-detail-muted" data-evidence-intelligence-unavailable={intelligenceUnavailable}>
+              {expansionCopy.text(intelligenceUnavailable === "denied"
                 ? "Extracted entities and text summaries are not available to your role in this workspace."
-                : "Extracted entities and text summaries could not be loaded just now."}
+                : "Extracted entities and text summaries could not be loaded just now.")}
             </p>
           ) : (
             <>
               <EntityChipGroup
                 entities={intelligence?.entities ?? []}
-                emptyMessage="No entities have been extracted from this record yet."
+                emptyMessage={expansionCopy.text("No entities have been extracted from this record yet.")}
               />
               {/* Extraction cards use the same canonical card treatment as
                   Record Summary. The previous build styled them inline with a
                   private slate palette; that presentation is retired. */}
               <div className="evidence-detail-extract-grid">
-                {(intelligence?.extractedTexts ?? []).length === 0 ? (
-                  <p className="evidence-detail-muted">
-                    No OCR or transcript extraction has been recorded yet for
-                    this record.
-                  </p>
+                {expansionCopy.text((intelligence?.extractedTexts ?? []).length === 0 ? (
+                  <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-detail-muted">{expansionCopy.text("No OCR or transcript extraction has been recorded yet for this record.")}</p>
                 ) : (
                   (intelligence?.extractedTexts ?? []).map((text) => (
                     <div key={text.id} className="evidence-detail-extract-card">
-                      <span className="evidence-detail-extract-card__kind">
-                        {text.kind.replace(/_/g, " ")}
+                      <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-detail-extract-card__kind">
+                        {expansionCopy.text(text.kind.replace(/_/g, " "))}
                       </span>
-                      <span className="evidence-detail-extract-card__line">
-                        Provider: {identifierLabel(text.provider)}
-                        {text.providerVersion ? ` (${text.providerVersion})` : ""}
+                      <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-detail-extract-card__line">{expansionCopy.text("Provider: ")}{expansionCopy.text(identifierLabel(text.provider))}
+                        {expansionCopy.text(text.providerVersion ? ` (${text.providerVersion})` : "")}
                       </span>
-                      <span className="evidence-detail-extract-card__line">
-                        Status: {identifierLabel(text.status)}
-                        {text.wordCount != null
+                      <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-detail-extract-card__line">{expansionCopy.text("Status: ")}{expansionCopy.text(identifierLabel(text.status))}
+                        {expansionCopy.text(text.wordCount != null
                           ? ` · ${text.wordCount} words`
-                          : ""}
+                          : "")}
                       </span>
-                      {text.confidence != null ? (
-                        <span className="evidence-detail-extract-card__line">
-                          Confidence:{" "}
-                          {Math.round(
+                      {expansionCopy.text(text.confidence != null ? (
+                        <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-detail-extract-card__line">{expansionCopy.text("Confidence:")}{expansionCopy.text(" ")}
+                          {expansionCopy.text(Math.round(
                             Math.max(0, Math.min(1, text.confidence)) * 100,
-                          )}
-                          %
-                        </span>
-                      ) : null}
+                          ))}{expansionCopy.text("%")}</span>
+                      ) : null)}
                     </div>
                   ))
-                )}
+                ))}
               </div>
-              {intelligence?.disclaimer ? (
-                <p className="evidence-detail-muted evidence-detail-extract-disclaimer">
-                  {intelligence.disclaimer}
+              {expansionCopy.text(intelligence?.disclaimer ? (
+                <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-detail-muted evidence-detail-extract-disclaimer">
+                  {expansionCopy.text(intelligence.disclaimer)}
                 </p>
-              ) : null}
+              ) : null)}
             </>
-          )}
+          ))}
         </section>
-      ) : null}
+      ) : null)}
     </>
   );
 }

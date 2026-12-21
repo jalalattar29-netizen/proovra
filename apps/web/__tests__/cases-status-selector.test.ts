@@ -1,3 +1,4 @@
+import { caseDisplaySource } from "./case-display-source";
 /**
  * Phase CASES-STATUS-MANUAL — single-dropdown status selector for
  * the Personal / Small-Business Case Detail Settings tab.
@@ -48,7 +49,7 @@ const __dirname = dirname(__filename);
 const REPO_ROOT = resolve(__dirname, "../../..");
 
 function src(rel: string): string {
-  return readFileSync(resolve(REPO_ROOT, rel), "utf8");
+  return caseDisplaySource(readFileSync(resolve(REPO_ROOT, rel), "utf8"));
 }
 
 const SIMPLE_DETAIL = src(

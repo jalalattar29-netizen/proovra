@@ -1,4 +1,5 @@
 "use client";
+import { useIntakeVerifyCopy as useExpansionCopy } from "../../../../lib/intake-verify-copy/use-intake-verify-copy";
 
 /**
  * Intake links — the canonical non-content states.
@@ -34,31 +35,31 @@ import { IconLink, IconPlus, RequestPurposeGlyph } from "./icons";
 const QUICK_START: ReadonlyArray<RequestPurpose> = REQUEST_PURPOSES.slice(0, 6);
 
 export function LoadingState({ rows = 5 }: { rows?: number }) {
+  const expansionCopy = useExpansionCopy();
   return (
-    <div
+    <div data-intake-verify-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       className="app-table-surface"
       data-intake-links-loading
       aria-busy="true"
-      aria-label="Loading intake links"
+      aria-label={expansionCopy.text("Loading intake links")}
     >
-      {Array.from({ length: rows }).map((_, i) => (
+      {expansionCopy.text(Array.from({ length: rows }).map((_, i) => (
         <div className="ilk-skeleton-row" key={i}>
           <div className="app-skeleton ilk-skeleton-bar" data-span="wide" />
           <div className="app-skeleton ilk-skeleton-bar" data-span="mid" />
           <div className="app-skeleton ilk-skeleton-bar" data-span="mid" />
           <div className="app-skeleton ilk-skeleton-bar" data-span="pill" />
         </div>
-      ))}
-      <span className="app-visually-hidden">Loading intake links…</span>
+      )))}
+      <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-visually-hidden">{expansionCopy.text("Loading intake links…")}</span>
     </div>
   );
 }
 
 export function RefreshingNotice() {
+  const expansionCopy = useExpansionCopy();
   return (
-    <p className="app-alert" role="status" data-intake-links-refreshing>
-      Refreshing intake links…
-    </p>
+    <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} data-intake-verify-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} className="app-alert" role="status" data-intake-links-refreshing>{expansionCopy.text("Refreshing intake links…")}</p>
   );
 }
 
@@ -71,19 +72,16 @@ export function EmptyState({
   onPickPurpose: (slug: string) => void;
   canCreate: boolean;
 }) {
+  const expansionCopy = useExpansionCopy();
   return (
-    <div className="app-section-stack" data-intake-links-empty="true">
+    <div data-intake-verify-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} className="app-section-stack" data-intake-links-empty="true">
       <div className="app-empty">
         <span className="app-empty__icon">
           <IconLink size={24} />
         </span>
-        <strong>No intake links yet</strong>
-        <p>
-          Create a secure upload link to request evidence from someone outside
-          your workspace — a client, a witness, a contractor. They upload
-          without an account and never see your workspace.
-        </p>
-        {canCreate ? (
+        <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("No intake links yet")}</strong>
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Create a secure upload link to request evidence from someone outside your workspace — a client, a witness, a contractor. They upload without an account and never see your workspace.")}</p>
+        {expansionCopy.text(canCreate ? (
           <div className="app-empty__actions">
             <button
               type="button"
@@ -92,20 +90,20 @@ export function EmptyState({
               data-intake-links-empty-create="true"
             >
               <IconPlus size={16} />
-              <span>New intake link</span>
+              <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("New intake link")}</span>
             </button>
           </div>
-        ) : null}
+        ) : null)}
       </div>
 
-      {canCreate ? (
+      {expansionCopy.text(canCreate ? (
         <div className="app-panel" data-intake-links-quick-start>
           <div className="app-panel__head">
-            <h2 className="app-panel__title">Start from a common request</h2>
+            <h2 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-panel__title">{expansionCopy.text("Start from a common request")}</h2>
           </div>
           <div className="app-panel__body">
             <ul className="ilk-choices" data-columns="2">
-              {QUICK_START.map((p) => (
+              {expansionCopy.text(QUICK_START.map((p) => (
                 <li key={p.slug}>
                   <button
                     type="button"
@@ -117,40 +115,36 @@ export function EmptyState({
                       <RequestPurposeGlyph icon={p.icon} />
                     </span>
                     <span className="ilk-choice__body">
-                      <span className="ilk-choice__title">{p.label}</span>
-                      <span className="ilk-choice__desc">{p.description}</span>
+                      <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="ilk-choice__title">{expansionCopy.text(p.label)}</span>
+                      <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="ilk-choice__desc">{expansionCopy.text(p.description)}</span>
                     </span>
                   </button>
                 </li>
-              ))}
+              )))}
             </ul>
           </div>
         </div>
-      ) : null}
+      ) : null)}
     </div>
   );
 }
 
 export function NoMatchState({ onClear }: { onClear: () => void }) {
+  const expansionCopy = useExpansionCopy();
   return (
-    <div className="app-empty" data-intake-links-no-match="true">
+    <div data-intake-verify-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} className="app-empty" data-intake-links-no-match="true">
       <span className="app-empty__icon">
         <IconLink size={24} />
       </span>
-      <strong>No intake links match these filters</strong>
-      <p>
-        Every link is still here — the current search and filters just exclude
-        all of them.
-      </p>
+      <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("No intake links match these filters")}</strong>
+      <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Every link is still here — the current search and filters just exclude all of them.")}</p>
       <div className="app-empty__actions">
-        <button
+        <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
           type="button"
           className="app-secondary-action"
           onClick={onClear}
           data-intake-links-empty-clear
-        >
-          Clear filters
-        </button>
+        >{expansionCopy.text("Clear filters")}</button>
       </div>
     </div>
   );
@@ -163,19 +157,18 @@ export function ErrorState({
   message: string;
   onRetry: () => void;
 }) {
+  const expansionCopy = useExpansionCopy();
   return (
-    <div
+    <div data-intake-verify-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       className="app-empty"
       data-tone="danger"
       data-intake-links-error
       role="alert"
     >
-      <strong>Couldn&apos;t load intake links</strong>
-      <p>{message}</p>
+      <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Couldn't load intake links")}</strong>
+      <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text(message)}</p>
       <div className="app-empty__actions">
-        <button type="button" className="app-secondary-action" onClick={onRetry}>
-          Try again
-        </button>
+        <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} type="button" className="app-secondary-action" onClick={onRetry}>{expansionCopy.text("Try again")}</button>
       </div>
     </div>
   );
@@ -190,18 +183,19 @@ export function RestrictedState({
 }: {
   reason: "forbidden" | "no_envelope";
 }) {
+  const expansionCopy = useExpansionCopy();
   return (
-    <div
+    <div data-intake-verify-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       className="app-empty"
       data-tone="restricted"
       data-intake-links-restricted={reason}
       role="status"
     >
-      <strong>You don&apos;t have access to intake links here</strong>
-      <p>
-        {reason === "forbidden"
+      <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("You don't have access to intake links here")}</strong>
+      <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>
+        {expansionCopy.text(reason === "forbidden"
           ? "Managing external intake links needs an admin or owner role in this workspace. Ask a workspace owner to grant access."
-          : "Your access for this workspace hasn't been confirmed. Reload the page, or ask a workspace owner to check your role."}
+          : "Your access for this workspace hasn't been confirmed. Reload the page, or ask a workspace owner to check your role.")}
       </p>
     </div>
   );
@@ -209,8 +203,9 @@ export function RestrictedState({
 
 /** The deployment has not enabled external intake at all. */
 export function FeatureUnavailableState() {
+  const expansionCopy = useExpansionCopy();
   return (
-    <div
+    <div data-intake-verify-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       className="app-empty"
       data-tone="restricted"
       data-intake-links-feature-disabled
@@ -220,12 +215,8 @@ export function FeatureUnavailableState() {
       {/* Copy approved in the self-serve completion phase and deliberately
           unchanged by this redesign: it names WHO to contact, and it names no
           environment variable. */}
-      <strong>Not enabled yet</strong>
-      <p>
-        External intake links aren't turned on for your account yet.
-        Contact your IT administrator or your PROOVRA support contact to enable
-        this feature for your workspace.
-      </p>
+      <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Not enabled yet")}</strong>
+      <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("External intake links aren't turned on for your account yet. Contact your IT administrator or your PROOVRA support contact to enable this feature for your workspace.")}</p>
     </div>
   );
 }
@@ -245,27 +236,26 @@ export function InlineMutationError({
   error: { action: string; safe: SafeUserError };
   onDismiss: () => void;
 }) {
+  const expansionCopy = useExpansionCopy();
   return (
-    <div
+    <div data-intake-verify-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       className="app-alert app-alert--danger"
       role="alert"
       data-intake-links-mutation-error
     >
       <div className="app-panel__head-row">
-        <span>
-          <strong data-intake-links-mutation-error-title>
-            {identifierLabel(error.action)}
-          </strong>{" "}
-          {error.safe.message}
+        <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>
+          <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} data-intake-links-mutation-error-title>
+            {expansionCopy.text(identifierLabel(error.action))}
+          </strong>{expansionCopy.text(" ")}
+          {expansionCopy.text(error.safe.message)}
         </span>
-        <button
+        <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
           type="button"
           className="app-ghost-action"
           onClick={onDismiss}
-          aria-label="Dismiss error"
-        >
-          Dismiss
-        </button>
+          aria-label={expansionCopy.text("Dismiss error")}
+        >{expansionCopy.text("Dismiss")}</button>
       </div>
     </div>
   );

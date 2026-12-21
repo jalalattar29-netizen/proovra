@@ -1,4 +1,5 @@
 "use client";
+import {useAdvancedCopy as useExpansionCopy} from "../../../../lib/advanced-copy/use-advanced-copy";
 
 import { useCallback, useEffect, useState } from "react";
 
@@ -31,6 +32,7 @@ export default function CrossOrgPage() {
 }
 
 function Shell() {
+  const expansionCopy = useExpansionCopy();
   const [rows, setRows] = useState<ReadonlyArray<CrossOrgReviewGrantProjection>>([]);
   const [busy, setBusy] = useState(false);
   const permissionAccess = useWorkspacePermissionAccess();
@@ -89,29 +91,29 @@ function Shell() {
   const columns: DataTableColumn<CrossOrgReviewGrantProjection>[] = [
     {
       key: "invitedOrg",
-      header: "Invited org",
+      header: expansionCopy.text("Invited org"),
       render: (g) => (
         <span data-cross-org-row={g.id} data-cross-org-state={g.state}>
           <code>{g.invitedOrgSlug}</code>
         </span>
       ),
     },
-    { key: "inviting", header: "Inviting", render: (g) => <code>{g.invitingOrganizationId.slice(0, 8)}…</code> },
+    { key: "inviting", header: expansionCopy.text("Inviting"), render: (g) => <code>{g.invitingOrganizationId.slice(0, 8)}{expansionCopy.text("…")}</code> },
     {
       key: "scope",
-      header: "Scope",
+      header: expansionCopy.text("Scope"),
       render: (g) => `${g.scope.slice(0, 80)}${g.scope.length > 80 ? "…" : ""}`,
     },
-    { key: "state", header: "State", render: (g) => <Badge tone="governance">{identifierLabel(g.state)}</Badge> },
+    { key: "state", header: expansionCopy.text("State"), render: (g) => <Badge tone="governance">{expansionCopy.text(identifierLabel(g.state))}</Badge> },
     {
       key: "externalGrant",
-      header: "External grant",
+      header: expansionCopy.text("External grant"),
       render: (g) =>
         g.externalReviewGrantId ? "Linked" : "—",
     },
     {
       key: "expires",
-      header: "Expires",
+      header: expansionCopy.text("Expires"),
       render: (g) => (g.expiresAtUtc ? formatUserDate(g.expiresAtUtc) : "—"),
     },
   ];
@@ -121,11 +123,11 @@ function Shell() {
       data-cross-org-page
       header={
         <PageHeader
-          eyebrow="Governance"
-          title="Cross-Org Review"
-          subtitle="Review access granted from one organization to another. Accepted grants open through the External Reviewer Portal."
+          eyebrow={expansionCopy.text("Governance")}
+          title={expansionCopy.text("Cross-Org Review")}
+          subtitle={expansionCopy.text("Review access granted from one organization to another. Accepted grants open through the External Reviewer Portal.")}
           contextStrip={
-            <a href="/governance-platform" style={{ fontSize: 12 }}>← Back to Governance Platform</a>
+            <a href="/governance-platform" style={{ fontSize: 12 }}>{expansionCopy.text("← Back to Governance Platform")}</a>
           }
           primaryAction={
             <Button
@@ -135,7 +137,7 @@ function Shell() {
               loading={busy}
               onClick={() => void refresh()}
             >
-              {busy ? "Loading…" : "Refresh"}
+              {busy ? expansionCopy.text("Loading…") : expansionCopy.text("Refresh")}
             </Button>
           }
         />
@@ -154,7 +156,7 @@ function Shell() {
           decline branch already existed for this same state; accept did not,
           so an INVITED grant had exactly one exit. */}
       {acceptFor ? (
-        <PageSection title="Accept invitation">
+        <PageSection title={expansionCopy.text("Accept invitation")}>
           <CrossOrgAcceptForm
             grant={acceptFor}
             /**
@@ -188,14 +190,14 @@ function Shell() {
 
       <div data-cross-org-table>
         <DataTable<CrossOrgReviewGrantProjection>
-          ariaLabel="Cross-org review grants"
-          columns={columns}
+          ariaLabel={expansionCopy.text("Cross-org review grants")}
+          columns={expansionCopy.columns(columns)}
           rows={rows as CrossOrgReviewGrantProjection[]}
           getRowId={(g) => g.id}
           loading={busy && rows.length === 0}
           emptyState={
             <EmptyState
-              title="No cross-org links"
+              title={expansionCopy.text("No cross-org links")}
               purpose="Org-to-org review grants — invitations and active cross-organization review relationships — appear here."
             />
           }
@@ -210,9 +212,7 @@ function Shell() {
                     disabled={busy}
                     aria-expanded={acceptFor?.id === g.id}
                     onClick={() => setAcceptFor(g)}
-                  >
-                    Accept
-                  </Button>
+                  >{expansionCopy.text("Accept")}</Button>
                   <Button
                     variant="secondary"
                     size="sm"
@@ -220,9 +220,7 @@ function Shell() {
                     disabledReason={!permissionAccess.allows("governance.exchange.decide") ? ROLE_REFUSAL_NOTE : undefined}
                     disabled={busy || !permissionAccess.allows("governance.exchange.decide")}
                     onClick={() => void decline(g.id)}
-                  >
-                    Decline
-                  </Button>
+                  >{expansionCopy.text("Decline")}</Button>
                 </>
               ) : null}
               {g.state !== "REVOKED" && g.state !== "DECLINED" ? (
@@ -233,9 +231,7 @@ function Shell() {
                   disabled={!permissionAccess.allows("governance.exchange.decide")}
                   disabledReason={!permissionAccess.allows("governance.exchange.decide") ? ROLE_REFUSAL_NOTE : undefined}
                   onClick={() => void revoke(g.id)}
-                >
-                  Revoke
-                </Button>
+                >{expansionCopy.text("Revoke")}</Button>
               ) : null}
             </div>
           )}

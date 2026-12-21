@@ -1,4 +1,5 @@
 "use client";
+import {useAdvancedCopy as useExpansionCopy} from "../../../lib/advanced-copy/use-advanced-copy";
 
 /**
  * PHASE 12B (Evidence Operations) deltas:
@@ -178,6 +179,7 @@ export default function ExchangePage() {
 }
 
 function Shell() {
+  const expansionCopy = useExpansionCopy();
   const { activeWorkspaceId } = usePlatformContext();
 
   // PHASE 12 POINT 4 — exporting evidence (minting a signed URL, recording a
@@ -337,10 +339,10 @@ function Shell() {
       setRevokeNotice(null);
       setActionError(null);
       const confirmed = await confirmAction({
-        title: "Revoke this package?",
+        title: expansionCopy.text("Revoke this package?"),
         description:
-          "Every existing link to this package stops working immediately, and it can no longer be opened, delivered or downloaded. Recorded deliveries stay in the history. This cannot be undone.",
-        confirmLabel: "Revoke package",
+          expansionCopy.text("Every existing link to this package stops working immediately, and it can no longer be opened, delivered or downloaded. Recorded deliveries stay in the history. This cannot be undone."),
+        confirmLabel: expansionCopy.text("Revoke package"),
         tone: "danger",
         testId: "exchange-revoke-package",
       });
@@ -384,7 +386,7 @@ function Shell() {
         setRevokeBusy(null);
       }
     },
-    [confirmAction, refresh, revokeBusy],
+    [confirmAction, refresh, revokeBusy, expansionCopy],
   );
 
   /**
@@ -662,10 +664,8 @@ function Shell() {
       }}
     >
       <header style={{ marginBottom: 14 }}>
-        <h1 style={{ fontSize: 22, marginTop: 0 }}>Evidence Exchange</h1>
-        <p style={{ color: "#475569", fontSize: 13, marginTop: 0 }}>
-          Packages · signed URL distribution · chain transfers.
-        </p>
+        <h1 style={{ fontSize: 22, marginTop: 0 }}>{expansionCopy.text("Evidence Exchange")}</h1>
+        <p style={{ color: "#475569", fontSize: 13, marginTop: 0 }}>{expansionCopy.text("Packages · signed URL distribution · chain transfers.")}</p>
       </header>
 
       {denial ? (
@@ -728,24 +728,16 @@ function Shell() {
             marginBottom: 14,
           }}
         >
-          <strong style={{ color: "#15803d" }}>
-            Package link opened in a new tab (package {signResult.id}).
-          </strong>
-          <p style={{ margin: "6px 0 4px" }}>
-            The link is short-lived and is never displayed or stored in this
-            page. If the tab was blocked, use the package action again.
-          </p>
-          <small>
-            Expires: {formatUserDateTime(signResult.expiresAtUtc)}
+          <strong style={{ color: "#15803d" }}>{expansionCopy.text("Package link opened in a new tab (package ")}{signResult.id}{expansionCopy.text(").")}</strong>
+          <p style={{ margin: "6px 0 4px" }}>{expansionCopy.text("The link is short-lived and is never displayed or stored in this page. If the tab was blocked, use the package action again.")}</p>
+          <small>{expansionCopy.text("Expires: ")}{formatUserDateTime(signResult.expiresAtUtc)}
           </small>
           <br />
           <button
             type="button"
             onClick={() => setSignResult(null)}
             style={{ marginTop: 6, fontSize: 11, cursor: "pointer" }}
-          >
-            Dismiss
-          </button>
+          >{expansionCopy.text("Dismiss")}</button>
         </div>
       ) : null}
 
@@ -759,13 +751,9 @@ function Shell() {
           marginBottom: 16,
         }}
       >
-        <strong style={{ display: "block", marginBottom: 10, fontSize: 14 }}>
-          Create Exchange Package
-        </strong>
+        <strong style={{ display: "block", marginBottom: 10, fontSize: 14 }}>{expansionCopy.text("Create Exchange Package")}</strong>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "flex-end" }}>
-          <label style={labelStyle}>
-            Kind
-            <AppListbox
+          <label style={labelStyle}>{expansionCopy.text("Kind")}<AppListbox
               value={kind}
               options={[
                 ...PACKAGE_KINDS.map((k) => ({ value: k, label: identifierLabel(k) })),
@@ -773,36 +761,32 @@ function Shell() {
               onChange={(next) => setKind(next)}
             />
           </label>
-          <label style={labelStyle}>
-            Disclosure profile
-            <AppListbox
-              ariaLabel="Disclosure profile"
+          <label style={labelStyle}>{expansionCopy.text("Disclosure profile")}<AppListbox
+              ariaLabel={expansionCopy.text("Disclosure profile")}
               value={disclosureProfile}
               options={DISCLOSURE_PROFILES.map((p) => ({ value: p, label: DISCLOSURE_PROFILE_LABELS[p] }))}
               onChange={(next) => setDisclosureProfile(next as DisclosureProfile)}
             />
           </label>
-          <label style={labelStyle}>
-            Evidence IDs, separated by commas
-            <input
+          <label style={labelStyle}>{expansionCopy.text("Evidence IDs, separated by commas")}<input
               style={{ ...inputStyle, minWidth: 280 }}
               value={evidenceIds}
               onChange={(e) => setEvidenceIds(e.target.value)}
-              placeholder="Paste evidence IDs"
+              placeholder={expansionCopy.text("Paste evidence IDs")}
             />
           </label>
           <button
             type="button"
             disabled={creating || !evidenceIds}
-            title={!evidenceIds ? "Enter at least one evidence ID to package." : undefined}
+            title={!evidenceIds ? expansionCopy.text("Enter at least one evidence ID to package.") : undefined}
             onClick={() => void create()}
             style={primaryButton}
           >
-            {creating ? "Creating…" : "Create Package"}
+            {creating ? expansionCopy.text("Creating…") : expansionCopy.text("Create Package")}
           </button>
         </div>
         <p data-exchange-disclosure-profile={disclosureProfile} style={{ margin: "8px 0 0", fontSize: 12, opacity: 0.8 }}>
-          {DISCLOSURE_PROFILE_DESCRIPTIONS[disclosureProfile]}
+          {expansionCopy.text(DISCLOSURE_PROFILE_DESCRIPTIONS[disclosureProfile])}
         </p>
         {createNotice ? (
           <p role="status" data-exchange-create-notice style={{ margin: "6px 0 0", fontSize: 12 }}>
@@ -817,7 +801,7 @@ function Shell() {
         onClick={() => void refresh()}
         style={primaryButton}
       >
-        {busy ? "Loading…" : "Refresh"}
+        {busy ? expansionCopy.text("Loading…") : expansionCopy.text("Refresh")}
       </button>
 
       <section
@@ -833,20 +817,18 @@ function Shell() {
         <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 12 }}>
           <thead>
             <tr style={{ textAlign: "left", color: "#475569" }}>
-              <th style={th}>Kind</th>
-              <th style={th}>Evidence Count</th>
-              <th style={th}>State</th>
-              <th style={th}>Created</th>
-              <th style={th}>Deliveries</th>
-              <th style={th}>Actions</th>
+              <th style={th}>{expansionCopy.text("Kind")}</th>
+              <th style={th}>{expansionCopy.text("Evidence Count")}</th>
+              <th style={th}>{expansionCopy.text("State")}</th>
+              <th style={th}>{expansionCopy.text("Created")}</th>
+              <th style={th}>{expansionCopy.text("Deliveries")}</th>
+              <th style={th}>{expansionCopy.text("Actions")}</th>
             </tr>
           </thead>
           <tbody>
             {listState.status === "loading" ? (
               <tr>
-                <td colSpan={6} style={{ ...td, color: "#475569" }} role="status">
-                  Loading packages…
-                </td>
+                <td colSpan={6} style={{ ...td, color: "#475569" }} role="status">{expansionCopy.text("Loading packages…")}</td>
               </tr>
             ) : listState.status === "failed" ? (
               <tr>
@@ -861,9 +843,7 @@ function Shell() {
               </tr>
             ) : packages.length === 0 ? (
               <tr>
-                <td colSpan={6} style={{ ...td, color: "#475569" }}>
-                  No packages.
-                </td>
+                <td colSpan={6} style={{ ...td, color: "#475569" }}>{expansionCopy.text("No packages.")}</td>
               </tr>
             ) : (
               packages.map((pkg) => {
@@ -875,15 +855,15 @@ function Shell() {
                   data-exchange-package-row={pkg.id}
                   data-exchange-package-state={pkg.state}
                 >
-                  <td style={td}>{identifierLabel(pkg.kind)}</td>
+                  <td style={td}>{expansionCopy.text(identifierLabel(pkg.kind))}</td>
                   <td style={td}>{pkg.evidenceIds.length}</td>
                   <td style={td}>
-                    <strong>{identifierLabel(pkg.state)}</strong>
+                    <strong>{expansionCopy.text(identifierLabel(pkg.state))}</strong>
                     {buildFailed ? (
                       <div data-exchange-build-failed style={{ fontSize: 11, color: "#991b1b", marginTop: 2 }}>
                         {pkg.lastBuild?.failedAtUtc
-                          ? `Last build failed ${formatUserDateTime(pkg.lastBuild.failedAtUtc)}`
-                          : "Last build failed"}
+                          ? expansionCopy.text(`Last build failed ${formatUserDateTime(pkg.lastBuild.failedAtUtc)}`)
+                          : expansionCopy.text("Last build failed")}
                       </div>
                     ) : null}
                   </td>
@@ -912,17 +892,17 @@ function Shell() {
                           size="sm"
                           variant="primary"
                           data-exchange-rebuild={pkg.id}
-                          aria-label={`Build again: ${identifierLabel(pkg.kind)} package created ${formatUserDate(pkg.createdAt)}`}
+                          aria-label={expansionCopy.text(`Build again: ${identifierLabel(pkg.kind)} package created ${formatUserDate(pkg.createdAt)}`)}
                           loading={rebuildBusy === pkg.id}
                           disabled={rebuildBusy !== null}
                           disabledReason={
                             rebuildBusy !== null && rebuildBusy !== pkg.id
-                              ? "Another package build is being requested. Wait for it to finish."
+                              ? expansionCopy.text("Another package build is being requested. Wait for it to finish.")
                               : undefined
                           }
                           onClick={() => void rebuildPackage(pkg)}
                         >
-                          {rebuildBusy === pkg.id ? "Requesting build…" : "Build again"}
+                          {rebuildBusy === pkg.id ? expansionCopy.text("Requesting build…") : expansionCopy.text("Build again")}
                         </Button>
                       ) : null}
                       <Button
@@ -932,7 +912,7 @@ function Shell() {
                         disabledReason={revoked ? REVOKED_REASON : undefined}
                         onClick={() => void signUrl(pkg.id)}
                       >
-                        {signBusy === pkg.id ? "Opening…" : "Open package"}
+                        {signBusy === pkg.id ? expansionCopy.text("Opening…") : expansionCopy.text("Open package")}
                       </Button>
                       <Button
                         size="sm"
@@ -946,31 +926,28 @@ function Shell() {
                             recipientOrgSlug: "",
                           })
                         }
-                      >
-                        Record delivery
-                      </Button>
+                      >{expansionCopy.text("Record delivery")}</Button>
                       {revoked ? null : (
                         <Button
                           size="sm"
                           variant="destructive"
                           data-exchange-revoke={pkg.id}
-                          aria-label={`Revoke ${identifierLabel(pkg.kind)} package created ${formatUserDate(pkg.createdAt)}`}
+                          aria-label={expansionCopy.text(`Revoke ${identifierLabel(pkg.kind)} package created ${formatUserDate(pkg.createdAt)}`)}
                           loading={revokeBusy === pkg.id}
                           disabled={revokeBusy !== null}
                           disabledReason={
                             revokeBusy !== null && revokeBusy !== pkg.id
-                              ? "Another package is being revoked. Wait for it to finish."
+                              ? expansionCopy.text("Another package is being revoked. Wait for it to finish.")
                               : undefined
                           }
                           onClick={() => void revokePackage(pkg)}
                         >
-                          {revokeBusy === pkg.id ? "Revoking…" : "Revoke"}
+                          {revokeBusy === pkg.id ? expansionCopy.text("Revoking…") : expansionCopy.text("Revoke")}
                         </Button>
                       )}
                     </div>
                     {pkg.signedUrlExpiresAtUtc && !revoked ? (
-                      <span style={{ marginLeft: 8, fontSize: 11, color: "#475569" }}>
-                        Link expires:{" "}
+                      <span style={{ marginLeft: 8, fontSize: 11, color: "#475569" }}>{expansionCopy.text("Link expires:")}{" "}
                         {formatUserDate(pkg.signedUrlExpiresAtUtc)}
                       </span>
                     ) : null}
@@ -1047,6 +1024,7 @@ function DeliveryCell({
   onLoad: () => void;
   onLoadMore: (cursor: string) => void;
 }) {
+  const expansionCopy = useExpansionCopy();
   // Load the durable history once the panel is shown.
   useEffect(() => {
     onLoad();
@@ -1057,8 +1035,8 @@ function DeliveryCell({
     <div data-exchange-deliveries={packageId}>
       <span style={{ fontSize: 11, color: "#475569" }}>
         {typeof deliveryCount === "number"
-          ? `${deliveryCount} recorded`
-          : "Count unavailable"}
+          ? expansionCopy.text(`${deliveryCount} recorded`)
+          : expansionCopy.text("Count unavailable")}
       </span>
       {error ? (
         <div
@@ -1066,17 +1044,13 @@ function DeliveryCell({
           data-exchange-deliveries-error
           style={{ fontSize: 11, color: "#b91c1c", marginTop: 4 }}
         >
-          {error}
+          {expansionCopy.text(error)}
         </div>
       ) : null}
       {loading && deliveries.length === 0 ? (
-        <div style={{ fontSize: 11, color: "#475569", marginTop: 4 }}>
-          Loading delivery history…
-        </div>
+        <div style={{ fontSize: 11, color: "#475569", marginTop: 4 }}>{expansionCopy.text("Loading delivery history…")}</div>
       ) : deliveries.length === 0 ? (
-        <div style={{ fontSize: 11, color: "#475569", marginTop: 4 }}>
-          No deliveries recorded for this package yet.
-        </div>
+        <div style={{ fontSize: 11, color: "#475569", marginTop: 4 }}>{expansionCopy.text("No deliveries recorded for this package yet.")}</div>
       ) : (
         <ul style={{ margin: "4px 0 0", padding: 0, listStyle: "none" }}>
           {deliveries.map((d) => (
@@ -1088,7 +1062,7 @@ function DeliveryCell({
               <div style={{ color: "#0f172a" }}>
                 {d.recipientEmail ??
                   d.recipientOrgSlug ??
-                  "Recipient not identified"}
+                  expansionCopy.text("Recipient not identified")}
               </div>
               {/* PHASE 12B — never print "Downloaded" from an authorisation
                   timestamp. Confirmed transfer is reported only when the
@@ -1096,10 +1070,10 @@ function DeliveryCell({
                   a link was authorised, or nothing has happened yet. */}
               <div style={{ color: "#475569" }}>
                 {d.downloadedAtUtc
-                  ? `Downloaded ${formatUserDateTime(d.downloadedAtUtc)}`
+                  ? expansionCopy.text(`Downloaded ${formatUserDateTime(d.downloadedAtUtc)}`)
                   : d.downloadAuthorizedAtUtc
-                    ? `Download authorized ${formatUserDateTime(d.downloadAuthorizedAtUtc)} · completion not confirmed`
-                    : "No download authorized"}
+                    ? expansionCopy.text(`Download authorized ${formatUserDateTime(d.downloadAuthorizedAtUtc)} · completion not confirmed`)
+                    : expansionCopy.text("No download authorized")}
               </div>
               <Button
                 size="sm"
@@ -1109,7 +1083,7 @@ function DeliveryCell({
                 disabledReason={downloadDisabledReason}
                 onClick={() => onDownload(d.id)}
               >
-                {downloadBusy === d.id ? "Authorizing…" : "Download (audited)"}
+                {downloadBusy === d.id ? expansionCopy.text("Authorizing…") : expansionCopy.text("Download (audited)")}
               </Button>
             </li>
           ))}
@@ -1123,7 +1097,7 @@ function DeliveryCell({
           onClick={() => onLoadMore(nextCursor)}
           style={secondaryButton}
         >
-          {loading ? "Loading…" : "Load more deliveries"}
+          {loading ? expansionCopy.text("Loading…") : expansionCopy.text("Load more deliveries")}
         </button>
       ) : null}
     </div>
@@ -1147,11 +1121,12 @@ function RecordDeliveryDialog({
   onCancel: () => void;
   onSubmit: () => void;
 }) {
+  const expansionCopy = useExpansionCopy();
   return (
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="Record package delivery"
+      aria-label={expansionCopy.text("Record package delivery")}
       data-exchange-delivery-dialog={form.packageId}
       style={{
         position: "fixed",
@@ -1173,17 +1148,9 @@ function RecordDeliveryDialog({
           maxWidth: 460,
         }}
       >
-        <strong style={{ fontSize: 14, display: "block", marginBottom: 4 }}>
-          Record delivery
-        </strong>
-        <p style={{ fontSize: 12, color: "#475569", marginTop: 0 }}>
-          Records who this package was delivered to. Provide an email, an
-          organization slug, or neither if the recipient is tracked
-          elsewhere. Both fields are optional and validated server-side.
-        </p>
-        <label style={labelStyle}>
-          Recipient email
-          <input
+        <strong style={{ fontSize: 14, display: "block", marginBottom: 4 }}>{expansionCopy.text("Record delivery")}</strong>
+        <p style={{ fontSize: 12, color: "#475569", marginTop: 0 }}>{expansionCopy.text("Records who this package was delivered to. Provide an email, an organization slug, or neither if the recipient is tracked elsewhere. Both fields are optional and validated server-side.")}</p>
+        <label style={labelStyle}>{expansionCopy.text("Recipient email")}<input
             style={{ ...inputStyle, minWidth: 0, width: "100%" }}
             type="email"
             data-exchange-delivery-email
@@ -1193,9 +1160,7 @@ function RecordDeliveryDialog({
             }
           />
         </label>
-        <label style={{ ...labelStyle, marginTop: 8 }}>
-          Recipient organization slug
-          <input
+        <label style={{ ...labelStyle, marginTop: 8 }}>{expansionCopy.text("Recipient organization slug")}<input
             style={{ ...inputStyle, minWidth: 0, width: "100%" }}
             data-exchange-delivery-org
             value={form.recipientOrgSlug}
@@ -1207,9 +1172,7 @@ function RecordDeliveryDialog({
         <div
           style={{ display: "flex", gap: 8, justifyContent: "flex-end", marginTop: 12 }}
         >
-          <button type="button" onClick={onCancel} style={secondaryButton}>
-            Cancel
-          </button>
+          <button type="button" onClick={onCancel} style={secondaryButton}>{expansionCopy.text("Cancel")}</button>
           <button
             type="button"
             data-exchange-delivery-submit
@@ -1217,7 +1180,7 @@ function RecordDeliveryDialog({
             onClick={onSubmit}
             style={primaryButton}
           >
-            {busy ? "Recording…" : "Record delivery"}
+            {busy ? expansionCopy.text("Recording…") : expansionCopy.text("Record delivery")}
           </button>
         </div>
       </div>

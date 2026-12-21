@@ -30,6 +30,7 @@
  * Phase 38.8 — wrapped in canonical PageRouteGate.
  */
 "use client";
+import { useExpansionCopy } from "../../../lib/expansion-copy/use-expansion-copy";
 
 import { PageRouteGate } from "../../../components/navigation/PageRouteGate";
 import { CommandCenter } from "../../../components/command-center/CommandCenter";
@@ -66,6 +67,7 @@ import {
  * /operations, and holds no attention authority of its own.
  */
 export default function HomePage() {
+  const expansionCopy = useExpansionCopy();
   const { envelope, state, refresh } = usePlatformContext();
   const activeSpace = useActiveSpace();
 
@@ -106,12 +108,9 @@ export default function HomePage() {
           <div style={{ margin: "16px 0 0" }} data-home-plan-unresolved-notice>
             <ProovraAlert
               severity="warning"
-              title="Plan details are unavailable"
+              title={expansionCopy.text("Plan details are unavailable")}
               actions={[{ label: "Try again", onClick: () => void refresh() }]}
-            >
-              We couldn&rsquo;t confirm this workspace&rsquo;s plan just now, so plan-based figures may be missing. Your
-              evidence is unaffected.
-            </ProovraAlert>
+            >{expansionCopy.text("We couldn’t confirm this workspace’s plan just now, so plan-based figures may be missing. Your evidence is unaffected.")}</ProovraAlert>
           </div>
           <SelfServeHomeDashboard />
         </div>

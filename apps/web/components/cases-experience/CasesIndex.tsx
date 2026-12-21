@@ -1,4 +1,5 @@
 "use client";
+import { useCasesCopy as useExpansionCopy } from "../../lib/cases-copy/use-cases-copy";
 
 /**
  * Phase 32.8D-frontend — Cases list surface.
@@ -156,6 +157,7 @@ type LoadState =
 // ---------------------------------------------------------------------------
 
 export function CasesIndex() {
+  const expansionCopy = useExpansionCopy();
   const ctx = usePlatformContext();
   // STAGE 3 — personal-aware workspace id. Resolves to the active
   // workspace OR the personal-space id, so personal users with
@@ -406,7 +408,7 @@ export function CasesIndex() {
                  The same shape /notifications already uses — see the comment in
                  `app/(app)/inbox/page.tsx`, which names this page as the one
                  still nesting its own. */
-              <span className="cases-page-heading app-title-row">
+              expansionCopy.text(<span className="cases-page-heading app-title-row">
                 {/* §9 — premium enterprise case/workspace icon surface (no
                     emoji, no cartoon fill, no neon blob). FolderKanban glyph
                     drawn inline (no new icon library).
@@ -434,10 +436,8 @@ export function CasesIndex() {
                     marketing hero). Sizing lives in CSS
                     (`.cases-page-heading .cc-title`) so the pinned title node
                     stays a plain tag. */}
-                <span className="cc-title" data-cases-title>
-                  Cases
-                </span>
-              </span>
+                <span className="cc-title" data-cases-title>{expansionCopy.text("Cases")}</span>
+              </span>)
             }
             subtitle={
               // INLINE element: PageHeader already wraps `subtitle` in its own
@@ -446,10 +446,7 @@ export function CasesIndex() {
               // no CSS rules (it is a semantic/test hook) and Tailwind
               // preflight zeroes <p> margins, so the rendered wording,
               // typography and spacing are unchanged.
-              <span className="cc-subtitle" data-cases-subtitle>
-                Group related evidence into simple workspaces for incidents,
-                claims, projects, or reviews.
-              </span>
+              <span className="cc-subtitle" data-cases-subtitle>{expansionCopy.text("Group related evidence into simple workspaces for incidents, claims, projects, or reviews.")}</span>
             }
             contextStrip={
               <div className="cc-meta" style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
@@ -457,24 +454,21 @@ export function CasesIndex() {
                   {/* PRO-K1-07 — the server's count of every matching case (a
                       lower bound, marked +, when a row filter's scan was cut). */}
                   {envelope.total}
-                  {envelope.totalIsExact === false ? "+" : ""} {envelope.total === 1 && envelope.totalIsExact !== false ? "case" : "cases"}
+                  {expansionCopy.text(envelope.totalIsExact === false ? "+" : "")} {expansionCopy.text(envelope.total === 1 && envelope.totalIsExact !== false ? "case" : "cases")}
                 </Badge>
                 <span
                   title={envelope.generatedAt}
                   data-matter-queue-generated-at
                   style={{ fontSize: 12, color: "var(--ink-muted, #94a3b8)" }}
-                >
-                  Refreshed {formatRelativeTime(envelope.generatedAt)}
+                >{expansionCopy.text("Refreshed ")}{expansionCopy.text(formatRelativeTime(envelope.generatedAt))}
                 </span>
-                {isReloading ? (
+                {expansionCopy.text(isReloading ? (
                   <span
                     className="cc-muted"
                     data-matter-queue-reloading
                     style={{ fontSize: 12, color: "var(--ink-muted, #94a3b8)" }}
-                  >
-                    Updating…
-                  </span>
-                ) : null}
+                  >{expansionCopy.text("Updating…")}</span>
+                ) : null)}
               </div>
             }
             primaryAction={
@@ -491,10 +485,8 @@ export function CasesIndex() {
                   href="/billing"
                   className="app-secondary-action"
                   data-create-case-locked
-                  title="This workspace's plan doesn't include cases"
-                >
-                  View plans
-                </Link>
+                  title={expansionCopy.text("This workspace's plan doesn't include cases")}
+                >{expansionCopy.text("View plans")}</Link>
               ) : (
                 <button
                   type="button"
@@ -505,7 +497,7 @@ export function CasesIndex() {
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden>
                     <path d="M12 5v14M5 12h14" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
                   </svg>
-                  <span>Create case</span>
+                  <span>{expansionCopy.text("Create case")}</span>
                 </button>
               )
             }
@@ -545,7 +537,7 @@ export function CasesIndex() {
           onCreateCase={createLocked ? null : () => setCreateOpen(true)}
           onReload={reload}
         />
-        {envelope.hasMore && envelope.nextCursor ? (
+        {expansionCopy.text(envelope.hasMore && envelope.nextCursor ? (
           // PRO-K1-07 — the rest of the list is reachable.
           <div style={{ display: "flex", justifyContent: "center", marginTop: 12 }}>
             <Button
@@ -554,16 +546,14 @@ export function CasesIndex() {
               loading={loadingMore}
               disabled={loadingMore}
               onClick={() => void loadMore(envelope.nextCursor as string)}
-            >
-              Load more cases
-            </Button>
+            >{expansionCopy.text("Load more cases")}</Button>
           </div>
-        ) : null}
-        {loadMoreError ? (
+        ) : null)}
+        {expansionCopy.text(loadMoreError ? (
           <p role="alert" className="cc-muted" data-matter-queue-load-more-error>
             {loadMoreError}
           </p>
-        ) : null}
+        ) : null)}
       </PageShell>
 
       {/* Phase 2.1 — Create Case modal. Mounted at the page level so
@@ -652,6 +642,7 @@ function MatterQueueFilters({
    */
   canSeeAdvancedCaseOps: boolean;
 }) {
+  const expansionCopy = useExpansionCopy();
   const set = <K extends keyof QueueFilters>(key: K, value: QueueFilters[K]) =>
     onChange({ ...filters, [key]: value });
   return (
@@ -672,10 +663,10 @@ function MatterQueueFilters({
           <div
             className="cases-segments"
             role="group"
-            aria-label="Filter by status"
+            aria-label={expansionCopy.text("Filter by status")}
             data-cases-status-segments
           >
-            {STATUS_SEGMENTS.map((seg) => {
+            {expansionCopy.text(STATUS_SEGMENTS.map((seg) => {
               const active = filters.status === seg.value;
               return (
                 <button
@@ -689,7 +680,7 @@ function MatterQueueFilters({
                   {seg.label}
                 </button>
               );
-            })}
+            }))}
           </div>
 
           <div className="cases-toolbar-right">
@@ -715,8 +706,8 @@ function MatterQueueFilters({
               <input
                 type="search"
                 className="cases-filter-search"
-                placeholder="Search cases, owners, IDs, or references…"
-                aria-label="Search cases, owners, IDs, or references"
+                placeholder={expansionCopy.text("Search cases, owners, IDs, or references…")}
+                aria-label={expansionCopy.text("Search cases, owners, IDs, or references")}
                 value={filters.search}
                 onChange={(e) => set("search", e.target.value)}
                 data-matter-queue-search-input
@@ -731,7 +722,7 @@ function MatterQueueFilters({
                 mostly unpopulated so this filter would always return
                 "NONE" results, and the vocabulary is unfamiliar to the
                 target audience. Backend filter param + selector intact. */}
-            {canSeeAdvancedCaseOps ? (
+            {expansionCopy.text(canSeeAdvancedCaseOps ? (
               <AppListbox
                 value={filters.riskLevel}
                 options={[
@@ -739,11 +730,11 @@ function MatterQueueFilters({
                   ...RISK_LEVELS.map((s) => ({ value: s, label: identifierLabel(s) })),
                 ]}
                 onChange={(next) => set("riskLevel", next as MatterRiskLevel | "")}
-                ariaLabel={"Risk level"}
+                ariaLabel={expansionCopy.text("Risk level")}
                 style={{ width: 160, flex: "0 0 160px" }}
                 triggerProps={{ "data-matter-queue-risk-select": "" }}
               />
-            ) : null}
+            ) : null)}
           </div>
         </div>
       </FilterBar>
@@ -758,13 +749,13 @@ function MatterQueueFilters({
           matter-queue API directly. Backend filter parameters on
           `/v1/cases/matter-queue` are intentionally preserved so any
           enterprise client that already sends them keeps working. */}
-      {canSeeAdvancedCaseOps && viewerUserId ? (
+      {expansionCopy.text(canSeeAdvancedCaseOps && viewerUserId ? (
         // Anti-regression: keep the `viewerUserId` symbol referenced
         // in advanced mode so a future caller that re-introduces the
         // "Assigned to me" chip can wire it without TS removing the
         // unused-prop warning the previous chip relied on.
         <div data-cases-advanced-mode-context-only aria-hidden style={{ display: "none" }} />
-      ) : null}
+      ) : null)}
     </PageSection>
   );
 }
@@ -854,6 +845,7 @@ function MatterQueueTable({
   onCreateCase: (() => void) | null;
   onReload: () => Promise<void> | void;
 }) {
+  const expansionCopy = useExpansionCopy();
   const [selectedIds, setSelectedIds] = useState<ReadonlyArray<string>>([]);
   const [bulkOutcomes, setBulkOutcomes] = useState<ReadonlyArray<BulkOutcome>>([]);
   const [bulkBusy, setBulkBusy] = useState(false);
@@ -949,11 +941,11 @@ function MatterQueueTable({
     <PageSection
       data-matter-queue-table
       title={
-        <span data-matter-queue-title>
-          {items.length === totalBeforeFilter
+        expansionCopy.text(<span data-matter-queue-title>
+          {expansionCopy.text(items.length === totalBeforeFilter
             ? `Cases · ${items.length}`
-            : `Cases · ${items.length} of ${totalBeforeFilter}`}
-        </span>
+            : `Cases · ${items.length} of ${totalBeforeFilter}`)}
+        </span>)
       }
     >
       {items.length === 0 ? (
@@ -969,15 +961,9 @@ function MatterQueueTable({
             data-matter-queue-empty
             data-empty-state="cases-not-included"
           >
-            <strong>Cases aren&apos;t included in this plan</strong>
-            <p>
-              This workspace&apos;s plan doesn&apos;t include cases. Your
-              evidence records remain available — upgrade to group them into
-              cases.
-            </p>
-            <Link href="/billing" data-empty-state-cta="view-plans" style={PRIMARY_CTA_STYLE}>
-              View plans
-            </Link>
+            <strong>{expansionCopy.text("Cases aren't included in this plan")}</strong>
+            <p>{expansionCopy.text("This workspace's plan doesn't include cases. Your evidence records remain available — upgrade to group them into cases.")}</p>
+            <Link href="/billing" data-empty-state-cta="view-plans" style={PRIMARY_CTA_STYLE}>{expansionCopy.text("View plans")}</Link>
           </div>
         ) : totalBeforeFilter === 0 && !anyFilterActive ? (
           <div
@@ -985,19 +971,14 @@ function MatterQueueTable({
             data-matter-queue-empty
             data-empty-state="no-cases-yet"
           >
-            <strong>No cases yet</strong>
-            <p>
-              Create a case to group related evidence for an incident,
-              claim, project, or review.
-            </p>
+            <strong>{expansionCopy.text("No cases yet")}</strong>
+            <p>{expansionCopy.text("Create a case to group related evidence for an incident, claim, project, or review.")}</p>
             <button
               type="button"
               data-empty-state-cta="create-case"
               onClick={onCreateCase ?? undefined}
               style={PRIMARY_CTA_STYLE}
-            >
-              Create case
-            </button>
+            >{expansionCopy.text("Create case")}</button>
           </div>
         ) : (
           <div
@@ -1005,18 +986,14 @@ function MatterQueueTable({
             data-matter-queue-empty
             data-empty-state="no-filter-match"
           >
-            <strong>No cases match these filters</strong>
-            <p>
-              Try clearing filters or searching for a different case name.
-            </p>
+            <strong>{expansionCopy.text("No cases match these filters")}</strong>
+            <p>{expansionCopy.text("Try clearing filters or searching for a different case name.")}</p>
             <button
               type="button"
               data-empty-state-cta="clear-filters"
               onClick={onClearFilters}
               style={SECONDARY_CTA_STYLE}
-            >
-              Clear filters
-            </button>
+            >{expansionCopy.text("Clear filters")}</button>
           </div>
         )
       ) : (
@@ -1025,7 +1002,7 @@ function MatterQueueTable({
         // hover tint) instead of the prior card grid. Row markup + every
         // data-matter-queue-row* attribute is preserved verbatim.
         <div className="cases-panel cases-table" data-matter-queue-panel>
-          {canSeeAdvancedCaseOps ? (
+          {expansionCopy.text(canSeeAdvancedCaseOps ? (
             <CaseBulkActionBar
               selectedIds={selectedIds}
               visibleIds={visibleIds}
@@ -1036,20 +1013,20 @@ function MatterQueueTable({
               onClear={clearSelection}
               onRun={runBulkAction}
             />
-          ) : null}
+          ) : null)}
           {/* §1 — visible, aligned column header. Same grid track as the
               rows (`.cases-row-link`) so every column lines up. */}
           <div className="cases-table-head" role="row" aria-hidden="true">
-            <span className="cases-th">Case</span>
-            <span className="cases-th">Status</span>
-            <span className="cases-th">Owner</span>
-            <span className="cases-th">Evidence</span>
-            <span className="cases-th">Readiness</span>
-            <span className="cases-th">Last updated</span>
+            <span className="cases-th">{expansionCopy.text("Case")}</span>
+            <span className="cases-th">{expansionCopy.text("Status")}</span>
+            <span className="cases-th">{expansionCopy.text("Owner")}</span>
+            <span className="cases-th">{expansionCopy.text("Evidence")}</span>
+            <span className="cases-th">{expansionCopy.text("Readiness")}</span>
+            <span className="cases-th">{expansionCopy.text("Last updated")}</span>
             <span className="cases-th cases-th-actions" />
           </div>
           <ul className="cases-list" data-matter-queue-items>
-            {items.map((row) => (
+            {expansionCopy.text(items.map((row) => (
               <MatterQueueRow
                 key={row.id}
                 row={row}
@@ -1061,7 +1038,7 @@ function MatterQueueTable({
                 onToggleSelect={toggleOne}
                 onReload={onReload}
               />
-            ))}
+            )))}
           </ul>
         </div>
       )}
@@ -1095,6 +1072,7 @@ function CaseBulkActionBar({
   onClear: () => void;
   onRun: (action: BulkAction, reason: string) => Promise<void>;
 }) {
+  const expansionCopy = useExpansionCopy();
   const [action, setAction] = useState<BulkAction>("CLOSE");
   const [reason, setReason] = useState("");
   const count = selectedIds.length;
@@ -1102,7 +1080,7 @@ function CaseBulkActionBar({
   const notApplied = outcomes.length - succeeded;
 
   return (
-    <div className="cases-bulk-bar" data-case-bulk-bar>
+    <div data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} className="cases-bulk-bar" data-case-bulk-bar>
       <label className="cases-bulk-selectall">
         <input
           type="checkbox"
@@ -1110,14 +1088,14 @@ function CaseBulkActionBar({
           data-case-bulk-select-all
           checked={count > 0 && count === visibleIds.length}
           onChange={onToggleAll}
-          aria-label="Select all cases in view"
+          aria-label={expansionCopy.text("Select all cases in view")}
         />
         <span>
-          {count === 0 ? "Select cases" : `${count} selected`}
+          {expansionCopy.text(count === 0 ? "Select cases" : `${count} selected`)}
         </span>
       </label>
 
-      {count > 0 ? (
+      {expansionCopy.text(count > 0 ? (
         <>
           <AppListbox
             value={action}
@@ -1126,7 +1104,7 @@ function CaseBulkActionBar({
             ]}
             onChange={(next) => setAction(next as BulkAction)}
             disabled={busy}
-            ariaLabel={"Bulk action"}
+            ariaLabel={expansionCopy.text("Bulk action")}
             style={{ width: "auto" }}
             triggerProps={{ "data-case-bulk-action": "" }}
           />
@@ -1137,10 +1115,10 @@ function CaseBulkActionBar({
             data-case-bulk-reason-input
             value={reason}
             maxLength={400}
-            placeholder="Reason (optional, recorded in the audit trail)"
+            placeholder={expansionCopy.text("Reason (optional, recorded in the audit trail)")}
             onChange={(e) => setReason(e.target.value)}
             disabled={busy}
-            aria-label="Reason for this bulk action"
+            aria-label={expansionCopy.text("Reason for this bulk action")}
           />
           <button
             type="button"
@@ -1149,27 +1127,24 @@ function CaseBulkActionBar({
             disabled={busy}
             onClick={() => void onRun(action, reason)}
           >
-            {busy
+            {expansionCopy.text(busy
               ? "Applying…"
-              : `${BULK_ACTION_LABELS[action]} ${count} case${count === 1 ? "" : "s"}`}
+              : `${BULK_ACTION_LABELS[action]} ${count} case${count === 1 ? "" : "s"}`)}
           </button>
-          <button type="button" className="app-secondary-action" data-case-bulk-clear disabled={busy} onClick={onClear}>
-            Clear
-          </button>
+          <button type="button" className="app-secondary-action" data-case-bulk-clear disabled={busy} onClick={onClear}>{expansionCopy.text("Clear")}</button>
         </>
-      ) : null}
+      ) : null)}
 
-      {outcomes.length > 0 ? (
+      {expansionCopy.text(outcomes.length > 0 ? (
         <p data-case-bulk-summary>
-          {succeeded} applied
-          {notApplied > 0 ? ` · ${notApplied} not applied (see rows)` : ""}
+          {succeeded}{expansionCopy.text(" applied")}{expansionCopy.text(notApplied > 0 ? ` · ${notApplied} not applied (see rows)` : "")}
         </p>
-      ) : null}
-      {error ? (
+      ) : null)}
+      {expansionCopy.text(error ? (
         <p role="alert" data-case-bulk-error>
-          {error}
+          {expansionCopy.text(error)}
         </p>
-      ) : null}
+      ) : null)}
     </div>
   );
 }
@@ -1194,6 +1169,7 @@ function MatterQueueRow({
   onToggleSelect?: (id: string) => void;
   onReload: () => Promise<void> | void;
 }) {
+  const expansionCopy = useExpansionCopy();
   const router = useRouter();
   const reasonCodes = row.riskReasonCodes ?? [];
   // Phase CASES-PERSONAL-UX — the matter-queue API exposes
@@ -1231,7 +1207,7 @@ function MatterQueueRow({
       ? { label: "Needs attention", tone: "amber" as const, key: "needs-attention" }
       : { label: "Ready", tone: "green" as const, key: "ready" };
   return (
-    <li
+    <li data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       className="cases-row"
       data-matter-queue-row
       data-matter-queue-row-id={row.id}
@@ -1251,16 +1227,16 @@ function MatterQueueRow({
             data-case-bulk-select={row.id}
             checked={selected}
             onChange={() => onToggleSelect?.(row.id)}
-            aria-label={`Select case ${row.name}`}
+            aria-label={expansionCopy.text(`Select case ${row.name}`)}
           />
         </label>
       ) : null}
-      {outcome && outcome.outcome !== "SUCCESS" ? (
+      {expansionCopy.text(outcome && outcome.outcome !== "SUCCESS" ? (
         <p className="cases-row-bulk-note" data-case-bulk-reason={outcome.reason ?? ""}>
-          {outcome.outcome === "FAILED" ? "Failed: " : "Skipped: "}
-          {bulkReasonText(outcome.reason)}
+          {expansionCopy.text(outcome.outcome === "FAILED" ? "Failed: " : "Skipped: ")}
+          {expansionCopy.text(bulkReasonText(outcome.reason))}
         </p>
-      ) : null}
+      ) : null)}
       {/* §7 enterprise row — the row is an entry in ONE `.cases-panel`
           container (no card-in-card). `.cases-row-link` supplies the
           ~72px min-height, soft divider, hover tint, and padding from the
@@ -1275,7 +1251,7 @@ function MatterQueueRow({
         className="cases-row-link"
         role="link"
         tabIndex={0}
-        aria-label={`Open case ${row.name}`}
+        aria-label={expansionCopy.text(`Open case ${row.name}`)}
         onClick={() => router.push(`/cases/${row.id}`)}
         onKeyDown={(e) => {
           if (e.key === "Enter" || e.key === " ") {
@@ -1297,14 +1273,14 @@ function MatterQueueRow({
           >
             {row.name}
           </Link>
-          {shortRef ? (
+          {expansionCopy.text(shortRef ? (
             <span
               className="cases-row-scope"
               data-matter-queue-row-reference={shortRef}
             >
               {shortRef}
             </span>
-          ) : null}
+          ) : null)}
         </span>
         {/* Status — TEXT, in the ONE app-wide lifecycle colour.
             This cell used to render the legacy `Badge` through a THIRD status
@@ -1317,18 +1293,18 @@ function MatterQueueRow({
             data-matter-queue-row-chip="status"
             data-status={row.status}
           >
-            {STATUS_LABEL[row.status as CaseStatus] ?? identifierLabel(row.status)}
+            {expansionCopy.text(STATUS_LABEL[row.status as CaseStatus] ?? identifierLabel(row.status))}
           </AppStatusText>
-          {canSeeAdvancedCaseOps && row.priority && row.priority !== "P2" ? (
+          {expansionCopy.text(canSeeAdvancedCaseOps && row.priority && row.priority !== "P2" ? (
             <Badge
               tone="neutral"
               subtle
               data-matter-queue-row-chip="priority"
               data-priority={row.priority}
             >
-              {identifierLabel(row.priority)}
+              {expansionCopy.text(identifierLabel(row.priority))}
             </Badge>
-          ) : null}
+          ) : null)}
         </span>
         {/* Owner */}
         <span className="cases-cell cases-cell-owner">
@@ -1339,20 +1315,18 @@ function MatterQueueRow({
           className="cases-cell cases-cell-evidence"
           data-matter-queue-row-evidence={row.linkedEvidenceCount}
         >
-          {isEmptyCase ? (
+          {expansionCopy.text(isEmptyCase ? (
             <span
               className="cases-cell-muted"
               data-matter-queue-row-empty
               data-readiness="not-started"
-            >
-              No records
-            </span>
+            >{expansionCopy.text("No records")}</span>
           ) : (
             <span className="cases-cell-count">
-              <span className="cases-cell-strong">{row.linkedEvidenceCount}</span>{" "}
-              {row.linkedEvidenceCount === 1 ? "record" : "records"}
+              <span className="cases-cell-strong">{row.linkedEvidenceCount}</span>{expansionCopy.text(" ")}
+              {expansionCopy.text(row.linkedEvidenceCount === 1 ? "record" : "records")}
             </span>
-          )}
+          ))}
         </span>
         {/* Readiness — honest, derived state (§1). */}
         <span className="cases-cell cases-cell-readiness">
@@ -1362,40 +1336,38 @@ function MatterQueueRow({
             size="sm"
             data-matter-queue-row-readiness={readiness.key}
           >
-            {readiness.label}
+            {expansionCopy.text(readiness.label)}
           </AppStatusText>
           {/* Advanced-only operational signals stay available for the
               enterprise surface (and its contract tests) without crowding
               the personal table — they wrap beneath the readiness pill. */}
-          {canSeeAdvancedCaseOps ? (
+          {expansionCopy.text(canSeeAdvancedCaseOps ? (
             <span className="cases-readiness-signals" data-matter-queue-row-signals>
               <RiskBadge level={row.riskLevel} score={row.riskScore} />
-              {row.evidenceGapCount > 0 ? (
-                <Counter dataKey="evidence-gap" value={row.evidenceGapCount} label="gap" tone="warning" />
-              ) : null}
-              {row.openIncidentCount > 0 ? (
-                <Counter dataKey="open-incidents" value={row.openIncidentCount} label="incident" tone="high" />
-              ) : null}
-              {row.overdueWorkflowCount > 0 ? (
-                <Counter dataKey="overdue-workflows" value={row.overdueWorkflowCount} label="overdue" tone="critical" />
-              ) : null}
-              {row.governanceBlockerCount > 0 ? (
-                <Counter dataKey="governance-blockers" value={row.governanceBlockerCount} label="gov block" tone="high" />
-              ) : null}
-              {row.activeLegalHoldCount > 0 ? (
-                <span className="app-status-badge" data-tone="red" data-matter-queue-row-chip="hold" data-hold-count={row.activeLegalHoldCount}>
-                  Legal preservation
-                </span>
-              ) : null}
-              {reasonCodes.length > 0
+              {expansionCopy.text(row.evidenceGapCount > 0 ? (
+                <Counter dataKey="evidence-gap" value={row.evidenceGapCount} label={expansionCopy.text("gap")} tone="warning" />
+              ) : null)}
+              {expansionCopy.text(row.openIncidentCount > 0 ? (
+                <Counter dataKey="open-incidents" value={row.openIncidentCount} label={expansionCopy.text("incident")} tone="high" />
+              ) : null)}
+              {expansionCopy.text(row.overdueWorkflowCount > 0 ? (
+                <Counter dataKey="overdue-workflows" value={row.overdueWorkflowCount} label={expansionCopy.text("overdue")} tone="critical" />
+              ) : null)}
+              {expansionCopy.text(row.governanceBlockerCount > 0 ? (
+                <Counter dataKey="governance-blockers" value={row.governanceBlockerCount} label={expansionCopy.text("gov block")} tone="high" />
+              ) : null)}
+              {expansionCopy.text(row.activeLegalHoldCount > 0 ? (
+                <span className="app-status-badge" data-tone="red" data-matter-queue-row-chip="hold" data-hold-count={row.activeLegalHoldCount}>{expansionCopy.text("Legal preservation")}</span>
+              ) : null)}
+              {expansionCopy.text(reasonCodes.length > 0
                 ? reasonCodes.map((code) => (
                     <span key={code} className="app-status-badge" data-tone="slate" data-matter-queue-row-reason={code}>
-                      {reasonCodeLabel(code)}
+                      {expansionCopy.text(reasonCodeLabel(code))}
                     </span>
                   ))
-                : null}
+                : null)}
             </span>
-          ) : null}
+          ) : null)}
         </span>
         {/* Last updated */}
         <time
@@ -1404,7 +1376,7 @@ function MatterQueueRow({
           data-matter-queue-row-latest-activity
           title={row.latestActivityAtUtc}
         >
-          {formatRelativeTime(row.latestActivityAtUtc)}
+          {expansionCopy.text(formatRelativeTime(row.latestActivityAtUtc))}
         </time>
         {/* Actions */}
         <span className="cases-cell cases-cell-actions">
@@ -1447,13 +1419,12 @@ function OwnerCell({
   ownerUserId: string | null;
   owner: { userId: string; displayName: string | null; email: string | null } | null;
 }) {
+  const expansionCopy = useExpansionCopy();
   if (!ownerUserId) {
     return (
       <span className="cases-row-owner" data-matter-queue-row-owner="unassigned">
-        <span className="cases-row-owner-avatar" data-owner-empty aria-hidden>
-          —
-        </span>
-        <span className="cases-row-owner-label">Unassigned</span>
+        <span className="cases-row-owner-avatar" data-owner-empty aria-hidden>{expansionCopy.text("—")}</span>
+        <span className="cases-row-owner-label">{expansionCopy.text("Unassigned")}</span>
       </span>
     );
   }
@@ -1479,15 +1450,15 @@ function OwnerCell({
     : initialsSource.replace(/[^a-zA-Z0-9]/g, "").slice(0, 2).toUpperCase();
 
   return (
-    <span className="cases-row-owner" data-matter-queue-row-owner={ownerUserId}>
+    <span data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} className="cases-row-owner" data-matter-queue-row-owner={ownerUserId}>
       <span className="cases-row-owner-avatar" aria-hidden>
-        {initials || "?"}
+        {expansionCopy.text(initials || "?")}
       </span>
       <span
         className="cases-row-owner-label"
         title={displayName && email ? `${displayName} · ${email}` : ownerUserId}
       >
-        {label}
+        {expansionCopy.text(label)}
       </span>
     </span>
   );
@@ -1528,6 +1499,7 @@ function RowActions({
   onReload: () => Promise<void> | void;
   readOnly?: boolean;
 }) {
+  const expansionCopy = useExpansionCopy();
   const router = useRouter();
   const { addToast } = useToast();
   const { confirm } = useConfirmAction();
@@ -1575,10 +1547,10 @@ function RowActions({
     setOpen(false);
     if (status === "ARCHIVED") return;
     const ok = await confirm({
-      title: `Archive "${caseName}"?`,
+      title: expansionCopy.text(`Archive "${caseName}"?`),
       description:
-        "Archiving marks this case as archived and unassigns everyone currently assigned to it. Linked evidence, reports and packages are preserved and unchanged.",
-      confirmLabel: "Archive case",
+        expansionCopy.text("Archiving marks this case as archived and unassigns everyone currently assigned to it. Linked evidence, reports and packages are preserved and unchanged."),
+      confirmLabel: expansionCopy.text("Archive case"),
       tone: "warning",
       testId: "cases-row-archive",
     });
@@ -1589,11 +1561,11 @@ function RowActions({
         method: "POST",
         body: JSON.stringify({ toStatus: "ARCHIVED" }),
       });
-      addToast("Case archived.", "success");
+      addToast(expansionCopy.text("Case archived."), "success");
       await onReload();
     } catch (err) {
       addToast(
-        toSafeUserError(err, { message: "Could not archive case." }).message,
+        expansionCopy.text(toSafeUserError(err, { message: "Could not archive case." }).message),
         "error",
       );
     } finally {
@@ -1604,12 +1576,12 @@ function RowActions({
   const del = async () => {
     setOpen(false);
     const ok = await confirm({
-      title: `Delete "${caseName}"?`,
+      title: expansionCopy.text(`Delete "${caseName}"?`),
       description:
-        "This deletes the case workspace only. Preserved evidence records remain in the Evidence Library; they are unlinked from this case, not destroyed." +
+        expansionCopy.text("This deletes the case workspace only. Preserved evidence records remain in the Evidence Library; they are unlinked from this case, not destroyed." +
         // PRO-K1-13 / PRO-K1-15 — the real effects of deleting.
-        " The case's notes are deleted with it, and if the case is restricted, its records become visible to everyone in the workspace who can read records.",
-      confirmLabel: "Delete case",
+        " The case's notes are deleted with it, and if the case is restricted, its records become visible to everyone in the workspace who can read records."),
+      confirmLabel: expansionCopy.text("Delete case"),
       tone: "danger",
       testId: "cases-row-delete",
     });
@@ -1619,11 +1591,11 @@ function RowActions({
       await stepUp.runStepUpAction((headers) =>
         apiFetch(`/v1/cases/${caseId}`, { method: "DELETE", ...(headers ? { headers } : {}) }),
       );
-      addToast("Case deleted.", "success");
+      addToast(expansionCopy.text("Case deleted."), "success");
       await onReload();
     } catch (err) {
       addToast(
-        toSafeUserError(err, { message: "Could not delete case." }).message,
+        expansionCopy.text(toSafeUserError(err, { message: "Could not delete case." }).message),
         "error",
       );
     } finally {
@@ -1638,7 +1610,7 @@ function RowActions({
       <button
         type="button"
         className="cases-row-actions-trigger"
-        aria-label="Case actions"
+        aria-label={expansionCopy.text("Case actions")}
         aria-haspopup="menu"
         aria-expanded={open}
         disabled={busy}
@@ -1654,35 +1626,27 @@ function RowActions({
           <circle cx="12" cy="19" r="1.6" />
         </svg>
       </button>
-      {open ? (
+      {expansionCopy.text(open ? (
         <div
           className="cases-row-actions-menu"
           role="menu"
           onClick={(e) => e.stopPropagation()}
         >
-          <button type="button" role="menuitem" className="cases-row-actions-item" onClick={() => go(`/cases/${caseId}`)}>
-            Open
-          </button>
-          {readOnly ? null : (
+          <button type="button" role="menuitem" className="cases-row-actions-item" onClick={() => go(`/cases/${caseId}`)}>{expansionCopy.text("Open")}</button>
+          {expansionCopy.text(readOnly ? null : (
           <>
-          {mayDestroy ? (
-            <button type="button" role="menuitem" className="cases-row-actions-item" onClick={() => go(`/cases/${caseId}?tab=settings&focus=name`)}>
-              Rename
-            </button>
-          ) : null}
-          <button type="button" role="menuitem" className="cases-row-actions-item" onClick={() => go(`/cases/${caseId}?tab=settings`)}>
-            Change status
-          </button>
+          {expansionCopy.text(mayDestroy ? (
+            <button type="button" role="menuitem" className="cases-row-actions-item" onClick={() => go(`/cases/${caseId}?tab=settings&focus=name`)}>{expansionCopy.text("Rename")}</button>
+          ) : null)}
+          <button type="button" role="menuitem" className="cases-row-actions-item" onClick={() => go(`/cases/${caseId}?tab=settings`)}>{expansionCopy.text("Change status")}</button>
           <button
             type="button"
             role="menuitem"
             className="cases-row-actions-item"
             onClick={() => void archive()}
             disabled={status === "ARCHIVED"}
-          >
-            Archive
-          </button>
-          {mayDestroy ? (
+          >{expansionCopy.text("Archive")}</button>
+          {expansionCopy.text(mayDestroy ? (
             <>
               <div className="cases-row-actions-sep" role="separator" />
               <button
@@ -1690,15 +1654,13 @@ function RowActions({
                 role="menuitem"
                 className="cases-row-actions-item cases-row-actions-item--danger"
                 onClick={() => void del()}
-              >
-                Delete
-              </button>
+              >{expansionCopy.text("Delete")}</button>
             </>
-          ) : null}
+          ) : null)}
           </>
-          )}
+          ))}
         </div>
-      ) : null}
+      ) : null)}
     </div>
     </>
   );
@@ -1720,6 +1682,7 @@ function RiskBadge({
   level: string | null;
   score: number | null;
 }) {
+  const expansionCopy = useExpansionCopy();
   if (!level) return null;
   const tone =
     level === "CRITICAL"
@@ -1744,8 +1707,8 @@ function RiskBadge({
       data-risk-level={level}
       data-risk-score={score ?? ""}
     >
-      {level === "NONE" ? "No risk signals" : `Risk: ${humaniseCode(level)}`}
-      {typeof score === "number" ? ` · ${score}/100` : ""}
+      {expansionCopy.text(level === "NONE" ? "No risk signals" : `Risk: ${humaniseCode(level)}`)}
+      {expansionCopy.text(typeof score === "number" ? ` · ${score}/100` : "")}
     </Badge>
   );
 }
@@ -1793,8 +1756,9 @@ function Counter({
   label: string;
   tone?: "warning" | "high" | "critical";
 }) {
+  const expansionCopy = useExpansionCopy();
   return (
-    <span
+    <span data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       data-matter-queue-row-counter={dataKey}
       data-counter-tone={tone ?? "neutral"}
       style={{
@@ -1809,7 +1773,7 @@ function Counter({
         ...COUNTER_TONE_STYLE[tone ?? "neutral"],
       }}
     >
-      {value} {label}
+      {value} {expansionCopy.text(label)}
     </span>
   );
 }
@@ -1897,6 +1861,7 @@ const SECONDARY_CTA_STYLE: React.CSSProperties = {
 // ---------------------------------------------------------------------------
 
 function QueueLoading() {
+  const expansionCopy = useExpansionCopy();
   // Phase IA-self-serve-completion — loading-state heading mirrors the
   // ready-state heading so the eyebrow does not flip from
   // "Your cases" → "Investigation Matters" while loading.
@@ -1905,8 +1870,8 @@ function QueueLoading() {
       data-matter-queue-loading
       header={
         <PageHeader
-          eyebrow={<span className="cc-kicker">Your cases</span>}
-          title={<span className="cc-title">Your cases</span>}
+          eyebrow={expansionCopy.text(<span className="cc-kicker">{expansionCopy.text("Your cases")}</span>)}
+          title={expansionCopy.text(<span className="cc-title">{expansionCopy.text("Your cases")}</span>)}
         />
       }
     >
@@ -1924,24 +1889,25 @@ function QueueAuthError({
 }: {
   code: "auth_required" | "permission_denied";
 }) {
+  const expansionCopy = useExpansionCopy();
   return (
     <PageShell
       data-matter-queue-auth-error={code}
       header={
         <PageHeader
-          eyebrow={<span className="cc-kicker">Investigation Matters</span>}
+          eyebrow={expansionCopy.text(<span className="cc-kicker">{expansionCopy.text("Investigation Matters")}</span>)}
           title={
-            <span className="cc-title">
-              {code === "auth_required"
+            expansionCopy.text(<span className="cc-title">
+              {expansionCopy.text(code === "auth_required"
                 ? "Sign in required"
-                : "Permission required"}
-            </span>
+                : "Permission required")}
+            </span>)
           }
           subtitle={
             <span className="cc-subtitle">
-              {code === "auth_required"
+              {expansionCopy.text(code === "auth_required"
                 ? "Sign in to view the matter queue."
-                : "You do not have permission to view the matter queue for this workspace. Ask a workspace administrator."}
+                : "You do not have permission to view the matter queue for this workspace. Ask a workspace administrator.")}
             </span>
           }
         />
@@ -1957,20 +1923,19 @@ function QueueUnavailable({
   message: string;
   onRetry: () => void;
 }) {
+  const expansionCopy = useExpansionCopy();
   return (
     <PageShell
       data-matter-queue-unavailable
       header={
         <PageHeader
-          eyebrow={<span className="cc-kicker">Investigation Matters</span>}
+          eyebrow={expansionCopy.text(<span className="cc-kicker">{expansionCopy.text("Investigation Matters")}</span>)}
           title={
-            <span className="cc-title">Matter queue temporarily unavailable</span>
+            expansionCopy.text(<span className="cc-title">{expansionCopy.text("Matter queue temporarily unavailable")}</span>)
           }
-          subtitle={<span className="cc-subtitle">{message}</span>}
+          subtitle={<span className="cc-subtitle">{expansionCopy.text(message)}</span>}
           primaryAction={
-            <Button variant="secondary" onClick={onRetry}>
-              Retry
-            </Button>
+            <Button variant="secondary" onClick={onRetry}>{expansionCopy.text("Retry")}</Button>
           }
         />
       }

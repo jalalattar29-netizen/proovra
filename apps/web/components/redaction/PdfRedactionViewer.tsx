@@ -1,4 +1,5 @@
 "use client";
+import { useEvidenceCopy as useExpansionCopy } from "../../lib/evidence-copy/use-evidence-copy";
 
 /**
  * PROOVRA Phase 3A — PDF redaction viewer.
@@ -150,6 +151,7 @@ export function PdfRedactionViewer({
   regions?: ReadonlyArray<{ id: string; kind: string; geometry: Record<string, unknown> }>;
   onChanged: () => void;
 }) {
+  const expansionCopy = useExpansionCopy();
   const [pageIndex, setPageIndex] = useState<number>(0);
   const { preview, onImageError } = usePdfPagePreview(projectId, pageIndex);
   // WEB-OLD-API-COMPAT — the page counts as shown only once its image has
@@ -249,7 +251,7 @@ export function PdfRedactionViewer({
   }, [addRegion, drag, canAuthor]);
 
   return (
-    <section
+    <section data-evidence-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       data-redaction-pdf-viewer
       style={{
         background: "#fff",
@@ -266,10 +268,8 @@ export function PdfRedactionViewer({
           marginBottom: 8,
         }}
       >
-        <strong style={{ fontSize: 13 }}>PDF redaction</strong>
-        <label style={{ fontSize: 11, color: "#475569", marginLeft: 12 }}>
-          Page
-          <input
+        <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ fontSize: 13 }}>{expansionCopy.text("PDF redaction")}</strong>
+        <label data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ fontSize: 11, color: "#475569", marginLeft: 12 }}>{expansionCopy.text("Page")}<input
             data-redaction-pdf-page
             type="number"
             min={0}
@@ -287,9 +287,7 @@ export function PdfRedactionViewer({
           />
         </label>
         <span style={{ flex: 1 }} />
-        <label style={{ fontSize: 11, color: "#475569" }}>
-          Method&nbsp;
-          <AppListbox
+        <label data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ fontSize: 11, color: "#475569" }}>{expansionCopy.text("Method ")}<AppListbox
             value={method}
             // PRO-R3-04 — the copy is a flattened raster with each region
             // blacked out; "remove content" is not a separate rendering.
@@ -322,11 +320,11 @@ export function PdfRedactionViewer({
           cursor: canAuthor ? "crosshair" : "not-allowed",
         }}
       >
-        {preview.state === "ready" ? (
+        {expansionCopy.text(preview.state === "ready" ? (
           <img
             data-redaction-pdf-page-image
             src={preview.url}
-            alt={`Page ${pageIndex + 1} of the record`}
+            alt={expansionCopy.text(`Page ${pageIndex + 1} of the record`)}
             draggable={false}
             onLoad={() => setLoadedUrl(preview.url)}
             onError={() => {
@@ -343,7 +341,7 @@ export function PdfRedactionViewer({
             }}
           />
         ) : preview.state === "pending" ? (
-          <span
+          <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
             role="status"
             data-redaction-pdf-preview-pending
             style={{
@@ -355,11 +353,9 @@ export function PdfRedactionViewer({
               color: "#475569",
               fontSize: 12,
             }}
-          >
-            Preparing preview…
-          </span>
+          >{expansionCopy.text("Preparing preview…")}</span>
         ) : (
-          <span
+          <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
             data-redaction-pdf-no-preview
             style={{
               position: "absolute",
@@ -370,12 +366,9 @@ export function PdfRedactionViewer({
               color: "#475569",
               fontSize: 12,
             }}
-          >
-            Page {pageIndex + 1} — the page preview is not available, so regions cannot be added to
-            this page here.
-          </span>
-        )}
-        {pageRegions.map((r) => (
+          >{expansionCopy.text("Page ")}{expansionCopy.text(pageIndex + 1)}{expansionCopy.text(" — the page preview is not available, so regions cannot be added to this page here.")}</span>
+        ))}
+        {expansionCopy.text(pageRegions.map((r) => (
           <div
             key={r.id}
             data-redaction-pdf-region={r.id}
@@ -390,8 +383,8 @@ export function PdfRedactionViewer({
               pointerEvents: "none",
             }}
           />
-        ))}
-        {drag ? (
+        )))}
+        {expansionCopy.text(drag ? (
           <div
             data-redaction-pdf-active-rect
             style={{
@@ -404,38 +397,32 @@ export function PdfRedactionViewer({
               background: "rgba(15, 23, 42, 0.2)",
             }}
           />
-        ) : null}
+        ) : null)}
       </div>
 
-      <small
+      <small data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
         style={{
           display: "block",
           marginTop: 6,
           color: "#475569",
           fontSize: 11,
         }}
-      >
-        Redacted PDFs are generated in the background as a flattened copy:
-        every page becomes an image with each region blacked out, so the text
-        under a region is not in the copy. The original is never modified.
-      </small>
+      >{expansionCopy.text("Redacted PDFs are generated in the background as a flattened copy: every page becomes an image with each region blacked out, so the text under a region is not in the copy. The original is never modified.")}</small>
       <RegionCoordinateForm disabled={!canAuthor} onAdd={addRegion} />
-      {!versionLocked && !pageShown ? (
+      {expansionCopy.text(!versionLocked && !pageShown ? (
         <RegionAuthoringBlockedNotice
           waiting={preview.state === "pending" || (preview.state === "ready" && loadedUrl !== preview.url)}
           subject="page"
         />
-      ) : null}
+      ) : null)}
       <p style={{ margin: "6px 0 0", fontSize: 11 }}>
-        <a href={`/evidence/${evidenceId}`} target="_blank" rel="noreferrer" className="ui-link" data-redaction-pdf-open-record>
-          Open the record in a new tab
-        </a>
+        <a data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} href={`/evidence/${evidenceId}`} target="_blank" rel="noreferrer" className="ui-link" data-redaction-pdf-open-record>{expansionCopy.text("Open the record in a new tab")}</a>
       </p>
-      {addError ? (
-        <p role="alert" data-redaction-region-add-error style={{ color: "var(--status-risk-fg, #991b1b)", fontSize: 12.5, margin: "8px 0 0" }}>
-          {addError}
+      {expansionCopy.text(addError ? (
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} role="alert" data-redaction-region-add-error style={{ color: "var(--status-risk-fg, #991b1b)", fontSize: 12.5, margin: "8px 0 0" }}>
+          {expansionCopy.text(addError)}
         </p>
-      ) : null}
+      ) : null)}
     </section>
   );
 }

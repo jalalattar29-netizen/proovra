@@ -1,3 +1,7 @@
+"use client";
+
+import { useHomeMarketingCopy } from "../../lib/marketing/use-home-marketing-copy";
+
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { MARKETING_ASSETS, MARKETING_LINKS } from "./tokens";
@@ -43,8 +47,9 @@ const INDUSTRIES = [
 ];
 
 export function IndustriesGrid() {
+  const marketingCopy = useHomeMarketingCopy();
   return (
-<section className="relative bg-[var(--proovra-page-bg)]">
+<section lang={marketingCopy.locale} data-home-marketing={marketingCopy.locale} className="relative bg-[var(--proovra-page-bg)]">
   <div
   aria-hidden="true"
 className="pointer-events-none absolute inset-x-0 bottom-0 h-[500px] opacity-100"
@@ -54,17 +59,13 @@ className="pointer-events-none absolute inset-x-0 bottom-0 h-[500px] opacity-100
 <div className="mx-auto max-w-[1480px] px-5 md:px-7 py-20 lg:px-10 2xl:px-12 lg:py-30">
                 <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
           <div className="max-w-2xl">
-            <SectionBadge>Solutions for every industry</SectionBadge>
-            <h2 className="mt-3 text-[30px] font-extrabold leading-[1.1] tracking-[-0.02em] text-[#0F172A] md:text-[36px] lg:text-[44px]">
-              Empowering mission-critical industries.
-            </h2>
+            <SectionBadge>{marketingCopy.text("Solutions for every industry")}</SectionBadge>
+            <h2 className="mt-3 text-[30px] font-extrabold leading-[1.1] tracking-[-0.02em] text-[#0F172A] md:text-[36px] lg:text-[44px]">{marketingCopy.text("Empowering mission-critical industries.")}</h2>
           </div>
           <Link
             href="/about"
             className="inline-flex items-center gap-1.5 self-start rounded-full border border-[var(--proovra-border-warm)] bg-[var(--proovra-surface)] px-4 py-2 text-[13.5px] font-semibold text-[#0F172A] transition-all hover:border-[var(--proovra-border-warm-hover)] md:self-auto"
-          >
-            View all industries
-            <ArrowRight size={14} />
+          >{marketingCopy.text("View all industries")}<ArrowRight size={14} />
           </Link>
         </div>
 
@@ -78,7 +79,7 @@ className="pointer-events-none absolute inset-x-0 bottom-0 h-[500px] opacity-100
               <div className="relative h-40 w-full overflow-hidden bg-[#0F172A] lg:h-36 xl:h-32">
                 <img
                   src={image}
-                  alt={title}
+                  alt={marketingCopy.text(title)}
                   loading="lazy"
                   className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.04]"
                 />
@@ -93,10 +94,10 @@ className="pointer-events-none absolute inset-x-0 bottom-0 h-[500px] opacity-100
               </div>
               <div className="flex flex-col gap-1.5 p-4">
                 <h3 className="text-[15px] font-bold leading-[1.25] tracking-tight text-[#0F172A]">
-                  {title}
+                  {marketingCopy.text(title)}
                 </h3>
                 <p className="text-[12.5px] leading-[1.5] text-[#475569]">
-                  {body}
+                  {marketingCopy.text(body)}
                 </p>
                 <span
                   className="mt-2 inline-flex h-7 w-7 items-center justify-center rounded-full bg-[#F1F5F9] text-[#0B1F5E] transition-all group-hover:bg-[#0B1F5E] group-hover:text-white"

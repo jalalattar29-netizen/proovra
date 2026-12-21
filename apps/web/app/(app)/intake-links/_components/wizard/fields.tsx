@@ -1,4 +1,5 @@
 "use client";
+import { useIntakeVerifyCopy as useExpansionCopy } from "../../../../../lib/intake-verify-copy/use-intake-verify-copy";
 
 /**
  * Intake links wizard — shared field primitives.
@@ -32,30 +33,31 @@ export function Field({
   required?: boolean;
   children: React.ReactNode;
 }) {
+  const expansionCopy = useExpansionCopy();
   const helpId = htmlFor ? `${htmlFor}-help` : undefined;
   const errorId = htmlFor ? `${htmlFor}-error` : undefined;
   return (
-    <div className="ilk-field">
-      <label className="app-field-label" htmlFor={htmlFor}>
-        {label}
-        {required ? (
+    <div data-intake-verify-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} className="ilk-field">
+      <label data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-field-label" htmlFor={htmlFor}>
+        {expansionCopy.text(label)}
+        {expansionCopy.text(required ? (
           <>
-            {" "}
-            <span className="ilk-required">(required)</span>
+            {expansionCopy.text(" ")}
+            <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="ilk-required">{expansionCopy.text("(required)")}</span>
           </>
-        ) : null}
+        ) : null)}
       </label>
       {children}
-      {help ? (
+      {expansionCopy.text(help ? (
         <p className="app-field-help" id={helpId}>
           {help}
         </p>
-      ) : null}
-      {error ? (
-        <p className="ilk-error" id={errorId} role="alert">
-          {error}
+      ) : null)}
+      {expansionCopy.text(error ? (
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="ilk-error" id={errorId} role="alert">
+          {expansionCopy.text(error)}
         </p>
-      ) : null}
+      ) : null)}
     </div>
   );
 }
@@ -93,16 +95,17 @@ export function ChoiceCards<T extends string>({
   /** `data-<testAttr>` is stamped on every card with its wire value. */
   testAttr: string;
 }) {
+  const expansionCopy = useExpansionCopy();
   const groupId = React.useId();
   return (
-    <fieldset className="ilk-fieldset" data-intake-link-choice-group={name}>
-      <legend className="ilk-fieldset__legend">{legend}</legend>
+    <fieldset data-intake-verify-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} className="ilk-fieldset" data-intake-link-choice-group={name}>
+      <legend className="ilk-fieldset__legend">{expansionCopy.text(legend)}</legend>
       <div className="ilk-choices" data-columns={String(columns)}>
-        {options.map((opt) => {
+        {expansionCopy.text(options.map((opt) => {
           const selected = value === opt.value;
           const descId = `${groupId}-${opt.value}-desc`;
           return (
-            <label
+            <label data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
               key={opt.value}
               className="ilk-choice"
               data-selected={selected ? "true" : "false"}
@@ -119,32 +122,32 @@ export function ChoiceCards<T extends string>({
                 onChange={() => onChange(opt.value)}
                 {...{ [`data-${testAttr}-input`]: opt.value }}
               />
-              {opt.icon ? (
+              {expansionCopy.text(opt.icon ? (
                 <span className="ilk-choice__icon">{opt.icon}</span>
-              ) : null}
+              ) : null)}
               <span className="ilk-choice__body">
-                <span className="ilk-choice__title">
-                  {opt.title}
-                  {opt.note ? (
-                    <span className="ilk-choice__note">{opt.note}</span>
-                  ) : null}
+                <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="ilk-choice__title">
+                  {expansionCopy.text(opt.title)}
+                  {expansionCopy.text(opt.note ? (
+                    <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="ilk-choice__note">{expansionCopy.text(opt.note)}</span>
+                  ) : null)}
                 </span>
-                <span className="ilk-choice__desc" id={descId}>
-                  {opt.disabled && opt.disabledReason
+                <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="ilk-choice__desc" id={descId}>
+                  {expansionCopy.text(opt.disabled && opt.disabledReason
                     ? opt.disabledReason
-                    : opt.description}
+                    : opt.description)}
                 </span>
               </span>
             </label>
           );
-        })}
+        }))}
       </div>
-      {help ? <p className="app-field-help">{help}</p> : null}
-      {error ? (
-        <p className="ilk-error" role="alert">
-          {error}
+      {expansionCopy.text(help ? <p className="app-field-help">{help}</p> : null)}
+      {expansionCopy.text(error ? (
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="ilk-error" role="alert">
+          {expansionCopy.text(error)}
         </p>
-      ) : null}
+      ) : null)}
     </fieldset>
   );
 }
@@ -169,11 +172,12 @@ export function KindChips<T extends string>({
   error?: string | null;
   help?: React.ReactNode;
 }) {
+  const expansionCopy = useExpansionCopy();
   return (
-    <fieldset className="ilk-fieldset" data-intake-link-accepted-kinds>
-      <legend className="ilk-fieldset__legend">{legend}</legend>
+    <fieldset data-intake-verify-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} className="ilk-fieldset" data-intake-link-accepted-kinds>
+      <legend className="ilk-fieldset__legend">{expansionCopy.text(legend)}</legend>
       <div className="ilk-kinds">
-        {options.map((opt) => {
+        {expansionCopy.text(options.map((opt) => {
           const checked = selected.includes(opt.value);
           return (
             <label
@@ -191,19 +195,19 @@ export function KindChips<T extends string>({
               />
               <span className="ilk-kind__icon">{opt.icon}</span>
               <span className="ilk-kind__body">
-                <span className="ilk-kind__label">{opt.label}</span>
-                <span className="ilk-kind__hint">{opt.hint}</span>
+                <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="ilk-kind__label">{expansionCopy.text(opt.label)}</span>
+                <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="ilk-kind__hint">{expansionCopy.text(opt.hint)}</span>
               </span>
             </label>
           );
-        })}
+        }))}
       </div>
-      {help ? <p className="app-field-help">{help}</p> : null}
-      {error ? (
-        <p className="ilk-error" role="alert">
-          {error}
+      {expansionCopy.text(help ? <p className="app-field-help">{help}</p> : null)}
+      {expansionCopy.text(error ? (
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="ilk-error" role="alert">
+          {expansionCopy.text(error)}
         </p>
-      ) : null}
+      ) : null)}
     </fieldset>
   );
 }

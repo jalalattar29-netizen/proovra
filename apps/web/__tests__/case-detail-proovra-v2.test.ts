@@ -1,3 +1,4 @@
+import { caseDisplaySource } from "./case-display-source";
 /**
  * Phase CASE-DETAIL-PROOVRA-V2 — contract for the Case Details surface.
  *
@@ -40,7 +41,7 @@ import test from "node:test";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const repoRoot = resolve(__dirname, "..", "..", "..");
-const read = (rel: string) => readFileSync(resolve(repoRoot, rel), "utf8");
+const read = (rel: string) => caseDisplaySource(readFileSync(resolve(repoRoot, rel), "utf8"));
 
 const SIMPLE_DETAIL = read(
   "apps/web/components/cases-experience/simple-case-detail/SimpleCaseDetail.tsx",

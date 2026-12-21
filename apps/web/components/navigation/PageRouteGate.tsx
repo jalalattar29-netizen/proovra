@@ -1,4 +1,6 @@
 "use client";
+import {useClosureCopy} from "../../lib/closure-copy/use-closure-copy";
+import { useBusinessCopy as useExpansionCopy } from "../../lib/business-copy/use-business-copy";
 
 /**
  * PHASE 38.6 — Canonical page-level route gate.
@@ -67,6 +69,8 @@ export function PageRouteGate({
   routeId: string;
   children: ReactNode;
 }) {
+  const closureCopy = useClosureCopy();
+  const expansionCopy = useExpansionCopy();
   const { envelope, state, refresh } = usePlatformContext();
   // PERSONAL-FIRST RESCUE fragments come from the centralized
   // platform-context hooks — direct envelope reads for the workspace
@@ -116,8 +120,8 @@ export function PageRouteGate({
     return (
       <ProovraDenialState
         kind="forbidden"
-        title="This page is not available"
-        message="This part of the console is not configured for access. Contact support if you expected to reach it."
+        title={expansionCopy.text("This page is not available")}
+        message={closureCopy.text("This part of the console is not configured for access. Contact support if you expected to reach it.")}
         testId="route-gate-unknown-route"
       />
     );
@@ -128,14 +132,14 @@ export function PageRouteGate({
   // workspace" showed "Workspace setup required" on /home while it loaded.
   if (hasNoContextYet(state)) {
     return (
-      <div
+      <div data-closure-ui={closureCopy.locale}
         data-page-route-gate-state="resolving"
         role="status"
         aria-live="polite"
         aria-busy="true"
         style={{ minHeight: "60vh" }}
       >
-        <span
+        <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
           style={{
             position: "absolute",
             width: 1,
@@ -144,9 +148,7 @@ export function PageRouteGate({
             clip: "rect(0 0 0 0)",
             whiteSpace: "nowrap",
           }}
-        >
-          Checking whether this area is available in your workspace…
-        </span>
+        >{expansionCopy.text("Checking whether this area is available in your workspace…")}</span>
       </div>
     );
   }
@@ -160,7 +162,7 @@ export function PageRouteGate({
   if (isContextLoadFailure(state) && state.name === "FAILED") {
     const schema = state.errorCode === "SCHEMA_VERSION_MISMATCH";
     return (
-      <div
+      <div data-closure-ui={closureCopy.locale}
         data-page-route-gate
         data-page-route-gate-state="CONTEXT_UNAVAILABLE"
         data-page-route-gate-route-id={routeId}
@@ -173,22 +175,22 @@ export function PageRouteGate({
           context="authenticated"
           presentation="contained"
           statusLabel={schema ? "Update available" : "Not loaded"}
-          title={schema ? "Reload to continue" : "We couldn\u2019t load your workspace"}
+          title={expansionCopy.text(schema ? "Reload to continue" : "We couldn\u2019t load your workspace")}
           message={
             schema
-              ? "A newer version of PROOVRA is available. Reload the page to continue."
-              : "This page could not be loaded because PROOVRA could not be reached. Nothing about your access has changed. Check your connection and try again."
+              ? closureCopy.text("A newer version of PROOVRA is available. Reload the page to continue.")
+              : closureCopy.text("This page could not be loaded because PROOVRA could not be reached. Nothing about your access has changed. Check your connection and try again.")
           }
           actions={[
             schema
               ? {
-                  label: "Reload page",
+                  label: closureCopy.text("Reload page"),
                   onClick: () => window.location.reload(),
                   variant: "primary",
                   testId: "page-route-gate-reload",
                 }
               : {
-                  label: "Try again",
+                  label: closureCopy.text("Try again"),
                   onClick: () => void refresh(),
                   variant: "primary",
                   testId: "page-route-gate-retry",
@@ -222,7 +224,7 @@ export function PageRouteGate({
   // read one contract, whatever the reason was.
   if (state.name === "FAILED" && state.errorCode === "AUTH_REQUIRED") {
     return (
-      <div
+      <div data-closure-ui={closureCopy.locale}
         data-page-route-gate
         data-page-route-gate-state="AUTH_REQUIRED"
         data-page-route-gate-route-id={routeId}
@@ -283,7 +285,7 @@ export function PageRouteGate({
         : []),
     ];
     return (
-      <div
+      <div data-closure-ui={closureCopy.locale}
         data-page-route-gate
         data-page-route-gate-state={access.accessState}
         data-page-route-gate-route-id={routeId}
@@ -372,7 +374,7 @@ export function PageRouteGate({
       : []),
   ];
   return (
-    <div
+    <div data-closure-ui={closureCopy.locale} data-business-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       data-page-route-gate
       data-page-route-gate-state={access.accessState}
       data-page-route-gate-route-id={routeId}

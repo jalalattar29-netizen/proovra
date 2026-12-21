@@ -1,4 +1,5 @@
 "use client";
+import {useClosureCopy} from "../../../../lib/closure-copy/use-closure-copy";
 
 /**
  * Phase M3 — SIU panel for the case workspace.
@@ -192,6 +193,7 @@ export type SiuPanelProps = {
 };
 
 export function SiuPanel({ caseId, teamId, evidenceOptions = [] }: SiuPanelProps) {
+  const closureCopy = useClosureCopy();
   const stepUp = useStepUpAction({ teamId });
   const [profile, setProfile] = useState<Profile | null>(null);
   // Absent (an older API, or no profile yet): no write control is offered.
@@ -480,10 +482,10 @@ export function SiuPanel({ caseId, teamId, evidenceOptions = [] }: SiuPanelProps
   }, [profile]);
 
   return (
-    <section data-testid="siu-panel" style={panelStyle}>
+    <section data-closure-ui={closureCopy.locale} data-testid="siu-panel" style={panelStyle}>
       <StepUpModal control={stepUp} />
       <header style={{ marginBottom: 12 }}>
-        <h2 style={{ margin: 0, fontSize: 18 }}>Insurance / SIU</h2>
+        <h2 style={{ margin: 0, fontSize: 18 }}>{closureCopy.text("Insurance / SIU")}</h2>
         <p style={{ margin: "4px 0 0", color: "#475569", fontSize: 13 }}>
           {SIU_STANDING_CAPTION}
         </p>
@@ -500,20 +502,18 @@ export function SiuPanel({ caseId, teamId, evidenceOptions = [] }: SiuPanelProps
           <p style={mutedText} data-testid="siu-empty">
             {/* Phase CASE-DETAIL-PERSONAL-UX — spec-locked empty-state
                 copy. The prior text leaked the literal backend route
-                path (`PUT /v1/cases/.../siu-profile`) into user copy. */}
-            No investigation profile has been created for this case.
-          </p>
+                path (`PUT /v1/cases/.../siu-profile`) into user copy. */}{closureCopy.text("No investigation profile has been created for this case.")}</p>
           {/* PRO-K1-10 — the entry point the tab lacked: create the profile
               through the existing route (the server decides who may: case
               mutation matrix, plan gate; claimant PII is edited separately). */}
           <div data-testid="siu-create">
-            <span style={mutedText}>Claim type</span>{" "}
+            <span style={mutedText}>{closureCopy.text("Claim type")}</span>{" "}
             <AppListbox
               value={newClaimType}
               options={SIU_CLAIM_TYPES.map((t) => ({ value: t, label: t.replace(/_/g, " ") }))}
               onChange={(v) => setNewClaimType(v)}
               disabled={busy}
-              ariaLabel="Claim type"
+              ariaLabel={closureCopy.text("Claim type")}
               triggerProps={{ "data-testid": "siu-create-claim-type" }}
             />{" "}
             <button
@@ -522,9 +522,7 @@ export function SiuPanel({ caseId, teamId, evidenceOptions = [] }: SiuPanelProps
               disabled={busy}
               onClick={() => void createProfile()}
               data-testid="siu-create-submit"
-            >
-              Create investigation profile
-            </button>
+            >{closureCopy.text("Create investigation profile")}</button>
           </div>
         </>
       ) : (
@@ -532,31 +530,31 @@ export function SiuPanel({ caseId, teamId, evidenceOptions = [] }: SiuPanelProps
           <table style={tableStyle} data-testid="siu-profile-summary">
             <tbody>
               <tr>
-                <td style={th}>Claim type</td>
+                <td style={th}>{closureCopy.text("Claim type")}</td>
                 <td style={td}>
                   <code>{profile.claimType}</code>
                 </td>
               </tr>
               <tr>
-                <td style={th}>Investigation status</td>
+                <td style={th}>{closureCopy.text("Investigation status")}</td>
                 <td style={td}>
                   <code>{profile.investigationStatus}</code>
                 </td>
               </tr>
               <tr>
-                <td style={th}>Claim number</td>
+                <td style={th}>{closureCopy.text("Claim number")}</td>
                 <td style={td}>{profile.claimNumber ?? "—"}</td>
               </tr>
               <tr>
-                <td style={th}>Incident date</td>
+                <td style={th}>{closureCopy.text("Incident date")}</td>
                 <td style={td}>{profile.incidentDate ?? "—"}</td>
               </tr>
               <tr>
-                <td style={th}>Incident location</td>
+                <td style={th}>{closureCopy.text("Incident location")}</td>
                 <td style={td}>{profile.incidentLocation ?? "—"}</td>
               </tr>
               <tr>
-                <td style={th}>Claimant name</td>
+                <td style={th}>{closureCopy.text("Claimant name")}</td>
                 <td style={td} data-testid="siu-claimant-name">
                   {profile.claimantName ?? "—"}
                   {!piiRevealed && profile.claimantName ? (
@@ -565,24 +563,19 @@ export function SiuPanel({ caseId, teamId, evidenceOptions = [] }: SiuPanelProps
                       onClick={() => void revealPii()}
                       style={{ marginLeft: 8, ...ghostBtn }}
                       data-testid="siu-reveal-pii-button"
-                    >
-                      Reveal PII
-                    </button>
+                    >{closureCopy.text("Reveal PII")}</button>
                   ) : null}
                 </td>
               </tr>
             </tbody>
           </table>
-          <p style={mutedText} data-testid="siu-durability-note">
-            Stored durably. Personal data is redacted by default; revealing it
-            requires permission and a fresh sign-in check.
-          </p>
+          <p style={mutedText} data-testid="siu-durability-note">{closureCopy.text("Stored durably. Personal data is redacted by default; revealing it requires permission and a fresh sign-in check.")}</p>
 
           {summary ? (
             <div style={{ marginTop: 12, display: "flex", gap: 16 }}>
-              <Stat label="Required" value={`${summary.satisfiedCount}/${summary.requiredCount}`} />
-              <Stat label="Indicators" value={String(summary.indicatorCount)} />
-              <Stat label="Open follow-ups" value={String(summary.openFollowUps)} />
+              <Stat label={closureCopy.text("Required")} value={`${summary.satisfiedCount}/${summary.requiredCount}`} />
+              <Stat label={closureCopy.text("Indicators")} value={String(summary.indicatorCount)} />
+              <Stat label={closureCopy.text("Open follow-ups")} value={String(summary.openFollowUps)} />
             </div>
           ) : null}
 
@@ -594,24 +587,24 @@ export function SiuPanel({ caseId, teamId, evidenceOptions = [] }: SiuPanelProps
           ) : null}
 
           {/* Checklist */}
-          <h3 style={h3}>Evidence checklist</h3>
+          <h3 style={h3}>{closureCopy.text("Evidence checklist")}</h3>
           <table style={tableStyle} data-testid="siu-checklist">
             <thead>
               <tr>
-                <th style={th}>Item</th>
-                <th style={th}>Required</th>
-                <th style={th}>Status</th>
-                <th style={th}>Mapped evidence</th>
-                {viewer?.canWrite ? <th style={th}>Action</th> : null}
+                <th style={th}>{closureCopy.text("Item")}</th>
+                <th style={th}>{closureCopy.text("Required")}</th>
+                <th style={th}>{closureCopy.text("Status")}</th>
+                <th style={th}>{closureCopy.text("Mapped evidence")}</th>
+                {viewer?.canWrite ? <th style={th}>{closureCopy.text("Action")}</th> : null}
               </tr>
             </thead>
             <tbody>
               {profile.checklist.map((item) => (
                 <tr key={item.itemId}>
                   <td style={td}>{item.label}</td>
-                  <td style={td}>{item.required ? "yes" : "no"}</td>
+                  <td style={td}>{item.required ? closureCopy.text("yes") : closureCopy.text("no")}</td>
                   <td style={td}>
-                    <span>{identifierLabel(item.status)}</span>
+                    <span>{closureCopy.text(identifierLabel(item.status))}</span>
                   </td>
                   <td style={td}>{item.mappedEvidenceIds.length}</td>
                   {viewer?.canWrite ? (
@@ -622,9 +615,7 @@ export function SiuPanel({ caseId, teamId, evidenceOptions = [] }: SiuPanelProps
                         onClick={() => setEditingItemId(item.itemId)}
                         data-testid={`siu-item-act-${item.itemId}`}
                         aria-expanded={editingItemId === item.itemId}
-                      >
-                        Review item
-                      </button>
+                      >{closureCopy.text("Review item")}</button>
                     </td>
                   ) : null}
                 </tr>
@@ -650,29 +641,24 @@ export function SiuPanel({ caseId, teamId, evidenceOptions = [] }: SiuPanelProps
             : null}
 
           {/* Indicators */}
-          <h3 style={h3}>Review indicators</h3>
-          <p style={mutedText}>
-            Operational signals that an SIU reviewer can act on. These
-            are <strong>not</strong> fraud findings.
-          </p>
+          <h3 style={h3}>{closureCopy.text("Review indicators")}</h3>
+          <p style={mutedText}>{closureCopy.text("Operational signals that an SIU reviewer can act on. These are ")}<strong>{closureCopy.text("not")}</strong>{closureCopy.text(" fraud findings.")}</p>
           {profile.reviewIndicators.length > 0 ? (
             <ul data-testid="siu-indicators">
               {profile.reviewIndicators.map((ind, i) => (
                 <li key={`${ind.code}-${i}`}>
-                  <span>{identifierLabel(ind.code)}</span> — {ind.explanation}{" "}
-                  <span style={{ color: "#64748b" }}>({identifierLabel(ind.severity)})</span>
+                  <span>{closureCopy.text(identifierLabel(ind.code))}</span>{closureCopy.text(" — ")}{ind.explanation}{" "}
+                  <span style={{ color: "#64748b" }}>{closureCopy.text("(")}{closureCopy.text(identifierLabel(ind.severity))}{closureCopy.text(")")}</span>
                 </li>
               ))}
             </ul>
           ) : (
-            <p style={mutedText} data-testid="siu-indicators-empty">
-              No review indicator is recorded.
-              {viewer?.canWrite ? " Open an item above to mark an evidence gap." : ""}
+            <p style={mutedText} data-testid="siu-indicators-empty">{closureCopy.text("No review indicator is recorded.")}{viewer?.canWrite ? closureCopy.text(" Open an item above to mark an evidence gap.") : ""}
             </p>
           )}
 
           {/* Follow-ups (EP-1085 / EP-1086) */}
-          <h3 style={h3}>Follow-up requests</h3>
+          <h3 style={h3}>{closureCopy.text("Follow-up requests")}</h3>
           <SiuFollowUpsSection
             caseId={caseId}
             followUps={profile.followUps}
@@ -683,7 +669,7 @@ export function SiuPanel({ caseId, teamId, evidenceOptions = [] }: SiuPanelProps
           />
 
           {/* Export */}
-          <h3 style={h3}>SIU export</h3>
+          <h3 style={h3}>{closureCopy.text("SIU export")}</h3>
           <div style={{ display: "flex", gap: 8 }}>
             <button
               type="button"
@@ -691,9 +677,7 @@ export function SiuPanel({ caseId, teamId, evidenceOptions = [] }: SiuPanelProps
               disabled={busy}
               style={ghostBtn}
               data-testid="siu-preflight-button"
-            >
-              Run preflight
-            </button>
+            >{closureCopy.text("Run preflight")}</button>
             <button
               type="button"
               onClick={() => void generateExport()}
@@ -705,21 +689,18 @@ export function SiuPanel({ caseId, teamId, evidenceOptions = [] }: SiuPanelProps
               }
               style={primaryBtn}
               data-testid="siu-export-button"
-            >
-              Generate SIU bundle
-            </button>
+            >{closureCopy.text("Generate SIU bundle")}</button>
           </div>
           {preflight ? (
             <div style={{ marginTop: 8 }} data-testid="siu-preflight-result">
-              <p>
-                Readiness: <code>{preflight.readiness}</code> · warnings:{" "}
-                <strong>{preflight.totals.warnings}</strong> · blockers:{" "}
+              <p>{closureCopy.text("Readiness: ")}<code>{preflight.readiness}</code>{closureCopy.text(" · warnings:")}{" "}
+                <strong>{preflight.totals.warnings}</strong>{closureCopy.text(" · blockers:")}{" "}
                 <strong>{preflight.totals.blockers}</strong>
               </p>
               {preflight.readiness === "ready_with_warnings" ? (
                 <input
                   type="text"
-                  placeholder="Bounded reason for exporting with warnings (≥8 chars)"
+                  placeholder={closureCopy.text("Bounded reason for exporting with warnings (≥8 chars)")}
                   value={exportReason}
                   onChange={(e) => setExportReason(e.target.value)}
                   data-testid="siu-export-reason"
@@ -730,7 +711,7 @@ export function SiuPanel({ caseId, teamId, evidenceOptions = [] }: SiuPanelProps
                 <ul style={{ marginTop: 6 }}>
                   {preflight.findings.map((f, i) => (
                     <li key={`${f.code}-${i}`}>
-                      <span>{identifierLabel(f.code)}</span> — {f.detail}
+                      <span>{closureCopy.text(identifierLabel(f.code))}</span>{closureCopy.text(" — ")}{f.detail}
                     </li>
                   ))}
                 </ul>
@@ -741,17 +722,17 @@ export function SiuPanel({ caseId, teamId, evidenceOptions = [] }: SiuPanelProps
           {/* Export history (Phase M3.1 + M3.2 download) */}
           {history && history.length > 0 ? (
             <>
-              <h3 style={h3}>Export history</h3>
+              <h3 style={h3}>{closureCopy.text("Export history")}</h3>
               <table style={tableStyle} data-testid="siu-export-history">
                 <thead>
                   <tr>
-                    <th style={th}>Generated (UTC)</th>
-                    <th style={th}>Status</th>
-                    <th style={th}>Readiness</th>
-                    <th style={th}>Reports</th>
-                    <th style={th}>Verification Packages</th>
-                    <th style={th}>Artifact SHA-256</th>
-                    <th style={th}>Action</th>
+                    <th style={th}>{closureCopy.text("Generated (UTC)")}</th>
+                    <th style={th}>{closureCopy.text("Status")}</th>
+                    <th style={th}>{closureCopy.text("Readiness")}</th>
+                    <th style={th}>{closureCopy.text("Reports")}</th>
+                    <th style={th}>{closureCopy.text("Verification Packages")}</th>
+                    <th style={th}>{closureCopy.text("Artifact SHA-256")}</th>
+                    <th style={th}>{closureCopy.text("Action")}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -760,7 +741,7 @@ export function SiuPanel({ caseId, teamId, evidenceOptions = [] }: SiuPanelProps
                       h.exportStatus === "generated" ||
                       h.exportStatus === "downloaded";
                     return (
-                      <tr key={h.id}>
+                      <tr data-closure-ui={closureCopy.locale} key={h.id}>
                         <td style={td}>
                           <code>{h.generatedAtUtc}</code>
                         </td>
@@ -772,12 +753,12 @@ export function SiuPanel({ caseId, teamId, evidenceOptions = [] }: SiuPanelProps
                         </td>
                         <td style={td}>
                           {h.artifactInclusion
-                            ? `${h.artifactInclusion.reportsIncluded} included / ${h.artifactInclusion.reportsMissing} missing`
+                            ? closureCopy.text(`${h.artifactInclusion.reportsIncluded} included / ${h.artifactInclusion.reportsMissing} missing`)
                             : "—"}
                         </td>
                         <td style={td}>
                           {h.artifactInclusion
-                            ? `${h.artifactInclusion.verificationPackagesIncluded} included / ${h.artifactInclusion.verificationPackagesMissing} missing`
+                            ? closureCopy.text(`${h.artifactInclusion.verificationPackagesIncluded} included / ${h.artifactInclusion.verificationPackagesMissing} missing`)
                             : "—"}
                         </td>
                         <td style={td}>
@@ -805,10 +786,10 @@ export function SiuPanel({ caseId, teamId, evidenceOptions = [] }: SiuPanelProps
                                 cursor: downloadingId === h.id ? "wait" : "pointer",
                               }}
                             >
-                              {downloadingId === h.id ? "Downloading…" : "Download"}
+                              {downloadingId === h.id ? closureCopy.text("Downloading…") : closureCopy.text("Download")}
                             </button>
                           ) : (
-                            <span style={{ color: "#94a3b8" }}>—</span>
+                            <span style={{ color: "#94a3b8" }}>{closureCopy.text("—")}</span>
                           )}
                         </td>
                       </tr>
@@ -816,20 +797,18 @@ export function SiuPanel({ caseId, teamId, evidenceOptions = [] }: SiuPanelProps
                   })}
                 </tbody>
               </table>
-              <p style={mutedText} data-testid="siu-history-storage-note">
-                Each export is listed with its SHA-256 hashes so its integrity can be checked.
-              </p>
+              <p style={mutedText} data-testid="siu-history-storage-note">{closureCopy.text("Each export is listed with its SHA-256 hashes so its integrity can be checked.")}</p>
             </>
           ) : null}
 
           {/* Standing limitations */}
-          <h3 style={h3}>Standing limitations</h3>
+          <h3 style={h3}>{closureCopy.text("Standing limitations")}</h3>
           <ul style={{ fontSize: 12 }}>
-            <li>This bundle is not a fraud determination.</li>
-            <li>This bundle does not prove that the content is true.</li>
-            <li>This bundle does not prove legal admissibility.</li>
-            <li>Review indicators are operational signals, not findings.</li>
-            <li>PROOVRA does not replace insurer core systems.</li>
+            <li>{closureCopy.text("This bundle is not a fraud determination.")}</li>
+            <li>{closureCopy.text("This bundle does not prove that the content is true.")}</li>
+            <li>{closureCopy.text("This bundle does not prove legal admissibility.")}</li>
+            <li>{closureCopy.text("Review indicators are operational signals, not findings.")}</li>
+            <li>{closureCopy.text("PROOVRA does not replace insurer core systems.")}</li>
           </ul>
         </>
       )}

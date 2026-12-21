@@ -1,4 +1,5 @@
 "use client";
+import {useCollaborationCopy as useExpansionCopy} from "../../../../../../lib/collaboration-copy/use-collaboration-copy";
 
 /**
  * Phase 4 (Enterprise Administration) — Seats card.
@@ -113,6 +114,7 @@ type State =
 const CONTACT_SALES_HREF = "mailto:sales@proovra.com?subject=Enterprise%20seat%20expansion";
 
 export function SeatsCard({ orgId }: { orgId: string }) {
+  const expansionCopy = useExpansionCopy();
   const [state, setState] = useState<State>({ kind: "loading" });
 
   const load = useCallback(async () => {
@@ -156,27 +158,17 @@ export function SeatsCard({ orgId }: { orgId: string }) {
       }}
     >
       <header style={{ marginBottom: "0.5rem" }}>
-        <h2 style={{ margin: 0, fontSize: 16 }}>Seats</h2>
-        <div style={{ fontSize: 12, opacity: 0.7, marginTop: 2 }}>
-          Members across this organization&apos;s workspaces, against the seats
-          your contract includes. A workspace owner does not use a seat, and a
-          pending invitation uses none until it is accepted. Enterprise seat
-          changes go through your account team — no self-serve checkout.
-        </div>
+        <h2 style={{ margin: 0, fontSize: 16 }}>{expansionCopy.text("Seats")}</h2>
+        <div style={{ fontSize: 12, opacity: 0.7, marginTop: 2 }}>{expansionCopy.text("Members across this organization's workspaces, against the seats your contract includes. A workspace owner does not use a seat, and a pending invitation uses none until it is accepted. Enterprise seat changes go through your account team — no self-serve checkout.")}</div>
       </header>
 
       {state.kind === "loading" ? (
-        <div data-state="loading" style={{ fontSize: 13, opacity: 0.7 }}>
-          Loading…
-        </div>
+        <div data-state="loading" style={{ fontSize: 13, opacity: 0.7 }}>{expansionCopy.text("Loading…")}</div>
       ) : state.kind === "no-billing-visibility" ? (
         <div
           data-state="no-billing-visibility"
           style={{ fontSize: 13, opacity: 0.8 }}
-        >
-          You don&apos;t have billing visibility for this organization. Ask an
-          organization owner, admin, or billing admin.
-        </div>
+        >{expansionCopy.text("You don't have billing visibility for this organization. Ask an organization owner, admin, or billing admin.")}</div>
       ) : state.kind === "error" ? (
         <div data-state="error" role="alert" style={{ fontSize: 13 }}>
           {state.message}
@@ -189,6 +181,7 @@ export function SeatsCard({ orgId }: { orgId: string }) {
 }
 
 function SeatsBody({ posture }: { posture: SeatsPosture }) {
+  const expansionCopy = useExpansionCopy();
   const {
     usedSeats,
     contractSeats,
@@ -215,14 +208,14 @@ function SeatsBody({ posture }: { posture: SeatsPosture }) {
         }}
       >
         <Stat
-          label="Contract seats"
+          label={expansionCopy.text("Contract seats")}
           value={contractSeats ?? "Not capped"}
           testId="seats-included"
         />
-        <Stat label="Used" value={usedSeats} testId="seats-used" />
+        <Stat label={expansionCopy.text("Used")} value={usedSeats} testId="seats-used" />
         {remainingSeats !== null ? (
           <Stat
-            label="Remaining"
+            label={expansionCopy.text("Remaining")}
             value={remainingSeats}
             testId="seats-remaining"
           />
@@ -233,37 +226,25 @@ function SeatsBody({ posture }: { posture: SeatsPosture }) {
         <Banner tone="danger" testId="seats-over-banner">
           {overWorkspaces.map((w) => (
             <div key={w.workspaceId} data-testid="seats-over-workspace">
-              <strong>{w.name}</strong> is over its contract seat limit (
-              {w.seats.used} used / {w.seats.limit} included).
-            </div>
-          ))}
-          Contact your account team to expand seats.
-        </Banner>
+              <strong>{w.name}</strong>{expansionCopy.text(" is over its contract seat limit (")}{w.seats.used}{expansionCopy.text(" used / ")}{w.seats.limit}{expansionCopy.text(" included).")}</div>
+          ))}{expansionCopy.text("Contact your account team to expand seats.")}</Banner>
       ) : contractSeats === null ? (
         <div
           data-testid="seats-ok"
           style={{ fontSize: 12, opacity: 0.75, marginTop: 4 }}
-        >
-          No organization-wide seat ceiling applies. Membership capacity is set
-          per Collaboration Team.
-        </div>
+        >{expansionCopy.text("No organization-wide seat ceiling applies. Membership capacity is set per Collaboration Team.")}</div>
       ) : (
         <div
           data-testid="seats-ok"
           style={{ fontSize: 12, opacity: 0.75, marginTop: 4 }}
-        >
-          Within seat capacity. {remainingSeats} seat
-          {remainingSeats === 1 ? "" : "s"} remaining.
-        </div>
+        >{expansionCopy.text("Within seat capacity. ")}{remainingSeats}{expansionCopy.text(" ")}{expansionCopy.text("seat" + (remainingSeats === 1 ? "" : "s"))}{expansionCopy.text(" remaining.")}</div>
       )}
 
       {billingOwnerUserIds.length > 0 ? (
         <div
           data-testid="seats-billing-owner"
           style={{ fontSize: 12, opacity: 0.7, marginTop: 8 }}
-        >
-          Billing owner
-          {billingOwnerUserIds.length === 1 ? "" : "s"}:{" "}
+        >{expansionCopy.text("Billing owner")}{billingOwnerUserIds.length === 1 ? "" : expansionCopy.text("s")}{expansionCopy.text(":")}{" "}
           {billingOwnerUserIds.map((id) => (
             <code key={id} style={{ marginRight: 6 }}>
               {id}
@@ -285,9 +266,7 @@ function SeatsBody({ posture }: { posture: SeatsPosture }) {
             fontWeight: 600,
             textDecoration: "none",
           }}
-        >
-          Contact sales to expand seats
-        </a>
+        >{expansionCopy.text("Contact sales to expand seats")}</a>
       ) : null}
     </div>
   );

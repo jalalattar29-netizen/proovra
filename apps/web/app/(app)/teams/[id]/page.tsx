@@ -1,4 +1,6 @@
 "use client";
+import {useClosureCopy} from "../../../../lib/closure-copy/use-closure-copy";
+import { useBusinessCopy as useExpansionCopy } from "../../../../lib/business-copy/use-business-copy";
 /**
  * WORKSPACE PEOPLE — the per-WORKSPACE membership surface.
  *
@@ -477,6 +479,8 @@ function normalizePlanLabel(value?: string | null): string | null {
 }
 
 function TeamDetailPageBody() {
+  const closureCopy = useClosureCopy();
+  const expansionCopy = useExpansionCopy();
   const params = useParams<{ id: string }>();
   const { addToast } = useToast();
 
@@ -1078,7 +1082,7 @@ function TeamDetailPageBody() {
    */
   if (loading) {
     return (
-      <div className="section app-section">
+      <div data-closure-ui={closureCopy.locale} className="section app-section">
         <div className="app-section-stack">
           <div className="app-page-header" data-testid="people-header">
             <div className="app-page-header__lead">
@@ -1100,10 +1104,8 @@ function TeamDetailPageBody() {
                 </svg>
               </span>
               <div className="app-page-header__text">
-                <h1 className="app-page-header__title">Members &amp; Access</h1>
-                <p className="app-page-header__subtitle">
-                  Loading members, invitations and workspace cases…
-                </p>
+                <h1 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-page-header__title">{expansionCopy.text("Members & Access")}</h1>
+                <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-page-header__subtitle">{expansionCopy.text("Loading members, invitations and workspace cases…")}</p>
               </div>
             </div>
           </div>
@@ -1113,7 +1115,7 @@ function TeamDetailPageBody() {
             aria-hidden="true"
             data-testid="people-kpis-loading"
           >
-            {[0, 1, 2, 3].map((i) => (
+            {expansionCopy.text([0, 1, 2, 3].map((i) => (
               <div className="app-kpi-card" key={i}>
                 <div
                   className="app-skeleton"
@@ -1129,16 +1131,16 @@ function TeamDetailPageBody() {
                   }}
                 />
               </div>
-            ))}
+            )))}
           </div>
 
           <div
             className="app-table-surface"
             aria-busy="true"
-            aria-label="Loading members"
+            aria-label={expansionCopy.text("Loading members")}
             data-testid="people-table-loading"
           >
-            {[0, 1, 2, 3, 4].map((i) => (
+            {expansionCopy.text([0, 1, 2, 3, 4].map((i) => (
               <div key={i} className="app-skeleton-row">
                 <div
                   className="app-skeleton"
@@ -1157,8 +1159,8 @@ function TeamDetailPageBody() {
                   style={{ width: 84, height: 22, borderRadius: 999 }}
                 />
               </div>
-            ))}
-            <span className="app-visually-hidden">Loading members…</span>
+            )))}
+            <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-visually-hidden">{expansionCopy.text("Loading members…")}</span>
           </div>
         </div>
       </div>
@@ -1167,7 +1169,7 @@ function TeamDetailPageBody() {
 
   if (error || !team) {
     return (
-      <div className="section app-section">
+      <div data-closure-ui={closureCopy.locale} className="section app-section">
         <div className="app-section-stack">
           <div className="app-page-header" data-testid="people-header">
             <div className="app-page-header__lead">
@@ -1189,7 +1191,7 @@ function TeamDetailPageBody() {
                 </svg>
               </span>
               <div className="app-page-header__text">
-                <h1 className="app-page-header__title">Members &amp; Access</h1>
+                <h1 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-page-header__title">{expansionCopy.text("Members & Access")}</h1>
               </div>
             </div>
           </div>
@@ -1200,27 +1202,23 @@ function TeamDetailPageBody() {
             role="alert"
             data-testid="people-error"
           >
-            <strong>Couldn&apos;t load this workspace</strong>
-            <p>
-              {error ||
-                "Workspace not found, or you no longer have access to it."}
+            <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Couldn't load this workspace")}</strong>
+            <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>
+              {expansionCopy.text(error ||
+                "Workspace not found, or you no longer have access to it.")}
             </p>
             <div className="app-empty__actions">
-              <button
+              <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                 type="button"
                 className="app-primary-action"
                 onClick={() => void loadData()}
                 data-testid="people-error-retry"
-              >
-                Try again
-              </button>
-              <Link
+              >{expansionCopy.text("Try again")}</button>
+              <Link data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                 href="/workspaces"
                 className="app-secondary-action"
                 data-testid="people-error-workspaces"
-              >
-                Back to workspaces
-              </Link>
+              >{expansionCopy.text("Back to workspaces")}</Link>
             </div>
           </div>
         </div>
@@ -1276,7 +1274,7 @@ function TeamDetailPageBody() {
    * should not sit in the same visual rank as changing somebody's role.
    */
   return (
-    <div className="section app-section">
+    <div data-closure-ui={closureCopy.locale} data-business-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} className="section app-section">
       <div className="app-section-stack">
         {/* HEADER — who am I managing, as what, and the one primary action. */}
         <div className="app-page-header" data-testid="people-header">
@@ -1299,8 +1297,8 @@ function TeamDetailPageBody() {
               </svg>
             </span>
             <div className="app-page-header__text">
-              <h1 className="app-page-header__title">Members &amp; Access</h1>
-              <p className="app-page-header__subtitle">
+              <h1 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-page-header__title">{expansionCopy.text("Members & Access")}</h1>
+              <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-page-header__subtitle">
                 {/*
                   WHAT THIS SURFACE DECIDES, in one line.
 
@@ -1311,33 +1309,28 @@ function TeamDetailPageBody() {
                   workspace, that one governs how members work once they have
                   it. Kept to a sentence — the distinction is taught by the
                   wording and the cross-link below, not by a banner.
-                */}
-                Who can access {team.name} — members, invitations, roles and
-                access governance.
-                {/* M15 — which kind of Workspace this is, said once. */}
-                {team.lifecycle?.kind ? (
-                  <span data-testid="people-workspace-kind" style={{ display: "block" }}>
-                    {WORKSPACE_KIND_LABEL[team.lifecycle.kind] ?? null}
+                */}{expansionCopy.text("Who can access ")}{team.name}{expansionCopy.text(" — members, invitations, roles and access governance.")}{/* M15 — which kind of Workspace this is, said once. */}
+                {expansionCopy.text(team.lifecycle?.kind ? (
+                  <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} data-testid="people-workspace-kind" style={{ display: "block" }}>
+                    {expansionCopy.text(WORKSPACE_KIND_LABEL[team.lifecycle.kind] ?? null)}
                   </span>
-                ) : null}
-                {currentRole ? ` Your role: ${workspaceRoleLabel(currentRole)}` : ""}
-                {effectivePlan ? ` · ${effectivePlan} plan` : ""}
+                ) : null)}
+                {expansionCopy.text(currentRole ? ` Your role: ${workspaceRoleLabel(currentRole)}` : "")}
+                {expansionCopy.text(effectivePlan ? ` · ${effectivePlan} plan` : "")}
               </p>
             </div>
           </div>
           <div className="app-page-header__actions">
-            <button
+            <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
               type="button"
               className="app-secondary-action"
               onClick={() => setPermissionsOpen(true)}
               data-testid="people-open-permissions"
-            >
-              Role permissions
-            </button>
+            >{expansionCopy.text("Role permissions")}</button>
             {/* A plan that admits nobody but the owner offers no invitation:
                 the server refuses it (402), so the control would only lead there. */}
-            {canManageTeam && !collaborationNotIncluded ? (
-              <button
+            {expansionCopy.text(canManageTeam && !collaborationNotIncluded ? (
+              <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                 type="button"
                 className="app-primary-action"
                 onClick={() => setInviteOpen(true)}
@@ -1355,10 +1348,8 @@ function TeamDetailPageBody() {
                   aria-hidden
                 >
                   <path d="M12 5v14M5 12h14" />
-                </svg>
-                Invite person
-              </button>
-            ) : null}
+                </svg>{expansionCopy.text("Invite person")}</button>
+            ) : null)}
           </div>
         </div>
 
@@ -1390,12 +1381,12 @@ function TeamDetailPageBody() {
         <ul className="app-grid-kpis" data-testid="people-kpis">
           <li>
             <div className="app-metric-card" data-app-metric-tone="success">
-              <span className="app-metric-card__value">{activeMemberCount ?? "—"}</span>
-              <span className="app-metric-card__label">Active members</span>
-              <span className="app-metric-card__meta" data-testid="people-unassigned-count">
-                {unassignedCount && unassignedCount > 0
+              <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-metric-card__value">{expansionCopy.text(activeMemberCount ?? "—")}</span>
+              <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-metric-card__label">{expansionCopy.text("Active members")}</span>
+              <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-metric-card__meta" data-testid="people-unassigned-count">
+                {expansionCopy.text(unassignedCount && unassignedCount > 0
                   ? `${unassignedCount} not yet in a Collaboration Team`
-                  : "With access to this workspace"}
+                  : "With access to this workspace")}
               </span>
             </div>
           </li>
@@ -1414,12 +1405,12 @@ function TeamDetailPageBody() {
                */
               data-app-metric-tone="warning"
             >
-              <span className="app-metric-card__value" data-testid="people-pending-invite-count">
-                {pendingInviteFigure ?? "—"}
+              <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-metric-card__value" data-testid="people-pending-invite-count">
+                {expansionCopy.text(pendingInviteFigure ?? "—")}
               </span>
-              <span className="app-metric-card__label">Pending invitations</span>
-              <span className="app-metric-card__meta">
-                {pendingInviteFigure === null ? "Count unavailable right now" : "Sent, not yet accepted"}
+              <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-metric-card__label">{expansionCopy.text("Pending invitations")}</span>
+              <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-metric-card__meta">
+                {expansionCopy.text(pendingInviteFigure === null ? "Count unavailable right now" : "Sent, not yet accepted")}
               </span>
             </div>
           </li>
@@ -1430,7 +1421,7 @@ function TeamDetailPageBody() {
               data-testid="people-collaboration-teams-kpi"
             >
               <span className="app-metric-card__value">{collaborationTeamsKpi.value}</span>
-              <span className="app-metric-card__label">Collaboration Teams</span>
+              <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-metric-card__label">{expansionCopy.text("Collaboration Teams")}</span>
               <span className="app-metric-card__meta">{collaborationTeamsKpi.meta}</span>
             </div>
           </li>
@@ -1442,15 +1433,12 @@ function TeamDetailPageBody() {
               every lifecycle state, beside a link reading "Open Cases".
             */}
             <div className="app-metric-card" data-app-metric-tone="accent" data-testid="people-open-cases-kpi">
-              <span className="app-metric-card__value">
-                {typeof team?.stats?.openCaseCount === "number" ? team.stats.openCaseCount : "—"}
+              <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-metric-card__value">
+                {expansionCopy.text(typeof team?.stats?.openCaseCount === "number" ? team.stats.openCaseCount : "—")}
               </span>
-              <span className="app-metric-card__label">Open cases</span>
-              <span className="app-metric-card__meta">
-                Not resolved, closed or archived ·{" "}
-                <Link href="/cases" className="app-table__link">
-                  View cases
-                </Link>
+              <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-metric-card__label">{expansionCopy.text("Open cases")}</span>
+              <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-metric-card__meta">{expansionCopy.text("Not resolved, closed or archived ·")}{expansionCopy.text(" ")}
+                <Link data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} href="/cases" className="app-table__link">{expansionCopy.text("View cases")}</Link>
               </span>
             </div>
           </li>
@@ -1461,27 +1449,21 @@ function TeamDetailPageBody() {
             Only a CONTRACT seat count can fill: a plan that admits nobody but
             the owner has a ceiling of 0 and is not "full" — it does not
             include members at all, and invitations to it are refused. */}
-        {seatLimit !== null && seatLimit > 0 && seatsAvailable === 0 ? (
+        {expansionCopy.text(seatLimit !== null && seatLimit > 0 && seatsAvailable === 0 ? (
           <div className="app-panel" data-testid="people-seats-full">
             <div className="app-panel__body">
-              <strong>Every seat is in use.</strong>{" "}
-              <span className="app-table__muted">
-                You can still send invitations, but an invited person can join
-                only once a seat frees up or the contract adds seats.{" "}
-                {isOwner ? (
+              <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Every seat is in use.")}</strong>{expansionCopy.text(" ")}
+              <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-table__muted">{expansionCopy.text("You can still send invitations, but an invited person can join only once a seat frees up or the contract adds seats.")}{expansionCopy.text(" ")}
+                {expansionCopy.text(isOwner ? (
                   <>
-                    <Link href={billingHref} className="app-table__link">
-                      Review plan and seats
-                    </Link>
-                    .
-                  </>
+                    <Link data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} href={billingHref} className="app-table__link">{expansionCopy.text("Review plan and seats")}</Link>{expansionCopy.text(".")}</>
                 ) : (
                   "Ask the workspace owner about seats."
-                )}
+                ))}
               </span>
             </div>
           </div>
-        ) : null}
+        ) : null)}
 
         {/*
           THE ASYMMETRIC WORKING GRID (§3).
@@ -1525,7 +1507,7 @@ function TeamDetailPageBody() {
             server-searched; see ./components/WorkspaceMembersPanel. */}
         {/* PRO-T1-06 — an ownership offer addressed to the viewer. */}
         <OwnershipOffers />
-        {teamId ? (
+        {expansionCopy.text(teamId ? (
           <WorkspaceMembersPanel
             ref={membersPanel}
             teamId={teamId}
@@ -1536,7 +1518,7 @@ function TeamDetailPageBody() {
             onRemove={(member) => handleRemoveMember(member)}
             notify={notifyRoster}
           />
-        ) : null}
+        ) : null)}
 
         {/* THE RAIL. */}
 
@@ -1546,7 +1528,7 @@ function TeamDetailPageBody() {
         {pendingInvites.length > 0 || canManageTeam ? (
           <div className="app-panel" data-testid="people-invites">
             <div className="app-panel__head">
-              <h2 className="app-panel__title">Pending invitations</h2>
+              <h2 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-panel__title">{expansionCopy.text("Pending invitations")}</h2>
             </div>
             {/*
               ZERO IS A SENTENCE, NOT A SLAB (§6).
@@ -1566,26 +1548,20 @@ function TeamDetailPageBody() {
             */}
             {canManageTeam && invitesRead !== "ready" ? (
               <div className="app-panel__body" data-testid="people-invites-error">
-                <p className="app-alert app-alert--danger" role="alert" style={{ margin: 0 }}>
-                  {invitesRead === "refused"
+                <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-alert app-alert--danger" role="alert" style={{ margin: 0 }}>
+                  {expansionCopy.text(invitesRead === "refused"
                     ? "Your role cannot list this workspace's invitations."
-                    : "Pending invitations could not be loaded."}{" "}
-                  <button
+                    : "Pending invitations could not be loaded.")}{expansionCopy.text(" ")}
+                  <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                     type="button"
                     className="app-secondary-action"
                     onClick={() => void reloadInvites()}
-                  >
-                    Try again
-                  </button>
+                  >{expansionCopy.text("Try again")}</button>
                 </p>
               </div>
             ) : pendingInvites.length === 0 ? (
               <div className="app-panel__body" data-testid="people-invites-empty">
-                <p className="app-table__muted" style={{ margin: 0 }}>
-                  No invitations outstanding — everyone invited has either
-                  joined or had their invitation withdrawn. New invitations are
-                  delivered by email.
-                </p>
+                <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-table__muted" style={{ margin: 0 }}>{expansionCopy.text("No invitations outstanding — everyone invited has either joined or had their invitation withdrawn. New invitations are delivered by email.")}</p>
               </div>
             ) : (
               <div className="app-table-surface">
@@ -1593,13 +1569,11 @@ function TeamDetailPageBody() {
                 <table className="app-table" data-responsive>
                   <thead>
                     <tr>
-                      <th scope="col">Invited</th>
-                      <th scope="col">Role</th>
-                      <th scope="col">Sent</th>
-                      <th scope="col">Expires</th>
-                      <th scope="col" style={{ textAlign: "right" }}>
-                        Actions
-                      </th>
+                      <th scope="col">{expansionCopy.text("Invited")}</th>
+                      <th scope="col">{expansionCopy.text("Role")}</th>
+                      <th scope="col">{expansionCopy.text("Sent")}</th>
+                      <th scope="col">{expansionCopy.text("Expires")}</th>
+                      <th scope="col" style={{ textAlign: "right" }}>{expansionCopy.text("Actions")}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -1612,31 +1586,29 @@ function TeamDetailPageBody() {
                         </td>
                         <td data-label="Role">
                           <AppStatusText tone="slate">
-                            {workspaceRoleLabel(invite.role)}
+                            {expansionCopy.text(workspaceRoleLabel(invite.role))}
                           </AppStatusText>
                         </td>
                         <td data-label="Sent" className="app-table__muted">
-                          {invite.lastResentAt
+                          {expansionCopy.text(invite.lastResentAt
                             ? `Resent ${formatUserDate(invite.lastResentAt)}`
                             : invite.createdAt
                               ? formatUserDate(invite.createdAt)
-                              : "—"}
+                              : "—")}
                         </td>
                         <td data-label="Expires" className="app-table__muted">
-                          {invite.status === "EXPIRED" ? (
-                            <AppStatusText tone="amber">
-                              Expired{invite.expiresAt ? ` ${formatUserDate(invite.expiresAt)}` : ""} — resend to renew
-                            </AppStatusText>
+                          {expansionCopy.text(invite.status === "EXPIRED" ? (
+                            <AppStatusText tone="amber">{expansionCopy.text("Expired")}{expansionCopy.text(invite.expiresAt ? ` ${formatUserDate(invite.expiresAt)}` : "")}{expansionCopy.text(" — resend to renew")}</AppStatusText>
                           ) : invite.expiresAt ? (
                             formatUserDate(invite.expiresAt)
                           ) : (
                             "—"
-                          )}
+                          ))}
                         </td>
                         <td data-label="" style={{ textAlign: "right" }}>
                           {canManageTeam ? (
                             <span style={{ display: "inline-flex", flexWrap: "wrap", gap: 6, justifyContent: "flex-end" }}>
-                              <Button
+                              <Button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                                 size="sm"
                                 variant="secondary"
                                 onClick={() => void handleResendInvite(invite)}
@@ -1644,31 +1616,25 @@ function TeamDetailPageBody() {
                                 disabled={resendingInviteId !== null || deletingInviteId === invite.id}
                                 disabledReason={
                                   resendingInviteId !== null && resendingInviteId !== invite.id
-                                    ? "Another invitation is being resent. Wait for it to finish."
+                                    ? closureCopy.text("Another invitation is being resent. Wait for it to finish.")
                                     : deletingInviteId === invite.id
-                                      ? "This invitation is being revoked."
+                                      ? closureCopy.text("This invitation is being revoked.")
                                       : undefined
                                 }
-                                aria-label={`Resend invitation to ${invite.email}`}
-                                title="Sends a new link by email. The link sent earlier stops working."
+                                aria-label={expansionCopy.text(`Resend invitation to ${invite.email}`)}
+                                title={expansionCopy.text("Sends a new link by email. The link sent earlier stops working.")}
                                 data-testid={`invite-resend-${invite.id}`}
-                              >
-                                Resend
-                              </Button>
-                              <button
+                              >{expansionCopy.text("Resend")}</Button>
+                              <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                                 type="button"
                                 className="app-secondary-action app-secondary-action--danger"
                                 onClick={() => handleDeleteInvite(invite.id)}
                                 disabled={deletingInviteId === invite.id || resendingInviteId === invite.id}
                                 data-testid={`invite-revoke-${invite.id}`}
-                              >
-                                Revoke
-                              </button>
+                              >{expansionCopy.text("Revoke")}</button>
                             </span>
                           ) : (
-                            <span className="app-table__muted" aria-hidden>
-                              —
-                            </span>
+                            <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-table__muted" aria-hidden>{expansionCopy.text("—")}</span>
                           )}
                         </td>
                       </tr>
@@ -1713,26 +1679,23 @@ function TeamDetailPageBody() {
             list keeps its shape whether it holds one event or twelve, which is
             the case that made the old panel look broken.
           */}
-          {activitiesFailed ? (
+          {expansionCopy.text(activitiesFailed ? (
             // Members audit MEM-03 — a failed read is said, not shown as "no activity".
             <div className="app-panel" data-testid="people-activity-error">
               <div className="app-panel__body">
-                <p className="app-alert app-alert--danger" role="alert" style={{ margin: 0 }}>
-                  Recent activity could not be loaded.{" "}
-                  <button type="button" className="app-secondary-action" onClick={() => void loadData()}>
-                    Try again
-                  </button>
+                <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-alert app-alert--danger" role="alert" style={{ margin: 0 }}>{expansionCopy.text("Recent activity could not be loaded.")}{expansionCopy.text(" ")}
+                  <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} type="button" className="app-secondary-action" onClick={() => void loadData()}>{expansionCopy.text("Try again")}</button>
                 </p>
               </div>
             </div>
           ) : activities.length > 0 ? (
             <div className="app-panel" data-testid="people-activity">
               <div className="app-panel__head">
-                <h2 className="app-panel__title">Recent activity</h2>
+                <h2 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-panel__title">{expansionCopy.text("Recent activity")}</h2>
               </div>
               <div className="app-panel__body">
                 <ul className="app-activity-list">
-                  {activities.slice(0, 12).map((a) => (
+                  {expansionCopy.text(activities.slice(0, 12).map((a) => (
                     <li
                       key={a.id}
                       className="app-activity-item"
@@ -1744,18 +1707,18 @@ function TeamDetailPageBody() {
                       >
                         <ActivityIcon glyph={activityGlyph(a.eventType)} />
                       </span>
-                      <span className="app-activity-item__text">
-                        {humanizeActivity(a)}
-                        <span className="app-activity-item__time">
-                          {a.createdAt ? formatUserDateTime(a.createdAt) : ""}
+                      <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-activity-item__text">
+                        {expansionCopy.text(humanizeActivity(a))}
+                        <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-activity-item__time">
+                          {expansionCopy.text(a.createdAt ? formatUserDateTime(a.createdAt) : "")}
                         </span>
                       </span>
                     </li>
-                  ))}
+                  )))}
                 </ul>
               </div>
             </div>
-          ) : null}
+          ) : null)}
 
 
         {/*
@@ -1769,35 +1732,35 @@ function TeamDetailPageBody() {
           server-projected policy (`team.lifecycle`), rendered on this
           Workspace's own Lifecycle page. This page only says where that lives.
         */}
-        {isOwner && teamId && team?.lifecycle ? (
+        {expansionCopy.text(isOwner && teamId && team?.lifecycle ? (
           <div
             className="app-panel"
             data-testid="people-lifecycle-pointer"
             data-workspace-lifecycle-kind={team.lifecycle.kind}
           >
             <div className="app-panel__head">
-              <h2 className="app-panel__title">Workspace lifecycle</h2>
+              <h2 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-panel__title">{expansionCopy.text("Workspace lifecycle")}</h2>
             </div>
             <div className="app-panel__body">
-              <p className="app-table__muted" style={{ margin: "0 0 10px" }}>
-                {describeWorkspaceLifecycle(team.lifecycle).explanation}
+              <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-table__muted" style={{ margin: "0 0 10px" }}>
+                {expansionCopy.text(describeWorkspaceLifecycle(team.lifecycle).explanation)}
               </p>
               {/* Straight to where the lifecycle is controlled — a Personal
                   Workspace's is its account's closure; no forwarding page. An
                   Organization Workspace ends through offboarding, not here. */}
-              {lifecycleDestination.kind !== "NONE" ? (
-                <Link
+              {expansionCopy.text(lifecycleDestination.kind !== "NONE" ? (
+                <Link data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                   href={lifecycleDestination.href}
                   className="app-secondary-action"
                   data-testid="people-lifecycle-link"
                   data-lifecycle-destination={lifecycleDestination.kind}
                 >
-                  {lifecycleDestination.label}
+                  {expansionCopy.text(lifecycleDestination.label)}
                 </Link>
-              ) : null}
+              ) : null)}
             </div>
           </div>
-        ) : null}
+        ) : null)}
         </div>
 
         {/* THE RAIL — compact, secondary, one width. */}
@@ -1814,25 +1777,19 @@ function TeamDetailPageBody() {
           {canManageTeam && !collaborationNotIncluded ? (
             <div className="app-panel" data-testid="people-rail-invite">
               <div className="app-panel__head">
-                <h2 className="app-panel__title">Invite people</h2>
+                <h2 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-panel__title">{expansionCopy.text("Invite people")}</h2>
               </div>
               <div className="app-panel__body">
-                <p
+                <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                   className="app-table__muted"
                   style={{ margin: "0 0 12px", fontSize: 12.5 }}
-                >
-                  Send someone an invitation to join this workspace. They are
-                  delivered <strong>by email</strong>, and the recipient joins
-                  by following the link in that message.
-                </p>
-                <button
+                >{expansionCopy.text("Send someone an invitation to join this workspace. They are delivered ")}<strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("by email")}</strong>{expansionCopy.text(", and the recipient joins by following the link in that message.")}</p>
+                <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                   type="button"
                   className="app-primary-action app-primary-action--block"
                   onClick={() => setInviteOpen(true)}
                   data-testid="people-rail-invite-open"
-                >
-                  Invite person
-                </button>
+                >{expansionCopy.text("Invite person")}</button>
               </div>
             </div>
           ) : null}
@@ -1864,9 +1821,9 @@ function TeamDetailPageBody() {
             */}
             <div className="app-panel" data-testid="people-workspace-overview">
               <div className="app-panel__head app-panel__head-row">
-                <h2 className="app-panel__title">Workspace overview</h2>
-                {canManageTeam ? (
-                  <button
+                <h2 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-panel__title">{expansionCopy.text("Workspace overview")}</h2>
+                {expansionCopy.text(canManageTeam ? (
+                  <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                     type="button"
                     className="app-secondary-action"
                     onClick={() =>
@@ -1876,12 +1833,12 @@ function TeamDetailPageBody() {
                     }
                     data-testid="workspace-rename-toggle"
                   >
-                    {isEditingName ? "Cancel" : "Rename"}
+                    {expansionCopy.text(isEditingName ? "Cancel" : "Rename")}
                   </button>
-                ) : null}
+                ) : null)}
               </div>
               <div className="app-panel__body">
-                {isEditingName ? (
+                {expansionCopy.text(isEditingName ? (
                   <div
                     style={{
                       display: "flex",
@@ -1895,56 +1852,49 @@ function TeamDetailPageBody() {
                       style={{ maxWidth: 340, flex: "1 1 200px" }}
                       value={teamName}
                       onChange={(e) => setTeamName(e.target.value)}
-                      aria-label="Workspace name"
+                      aria-label={expansionCopy.text("Workspace name")}
                       aria-invalid={!teamName.trim()}
                       aria-describedby={!teamName.trim() ? "workspace-name-required" : undefined}
                       data-testid="workspace-name-input"
                     />
-                    <button
+                    <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                       type="button"
                       className="app-secondary-action app-secondary-action--filled"
                       onClick={() => void handleSaveTeamName()}
                       disabled={savingName || !teamName.trim()}
                       data-testid="workspace-name-save"
                     >
-                      {savingName ? "Saving…" : "Save name"}
+                      {expansionCopy.text(savingName ? "Saving…" : "Save name")}
                     </button>
                     {/* Members audit MEM-04 — a blank name used to be a silent
                         no-op: the button did nothing and said nothing. */}
-                    {!teamName.trim() ? (
-                      <p
+                    {expansionCopy.text(!teamName.trim() ? (
+                      <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                         id="workspace-name-required"
                         className="app-field__help"
                         role="status"
                         style={{ flexBasis: "100%", margin: 0 }}
                         data-testid="workspace-name-required"
-                      >
-                        Enter a name for the workspace.
-                      </p>
-                    ) : null}
+                      >{expansionCopy.text("Enter a name for the workspace.")}</p>
+                    ) : null)}
                   </div>
-                ) : null}
+                ) : null)}
                 {canManageTeam && !isEditingName && nameShowsEmail(team?.name) ? (
                   <div className="app-inner-surface" role="note" data-testid="workspace-name-shows-email" style={{ marginBottom: 12 }}>
-                    <p className="app-field__help" style={{ margin: "0 0 8px" }}>
-                      This workspace's name includes an email address, and members and
-                      invited people see it. Give it a name instead.
-                    </p>
-                    <button
+                    <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-field__help" style={{ margin: "0 0 8px" }}>{expansionCopy.text("This workspace's name includes an email address, and members and invited people see it. Give it a name instead.")}</p>
+                    <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                       type="button"
                       className="app-secondary-action"
                       onClick={handleStartEditName}
                       data-testid="workspace-name-email-rename"
-                    >
-                      Rename workspace
-                    </button>
+                    >{expansionCopy.text("Rename workspace")}</button>
                   </div>
                 ) : null}
                 <dl className="app-kv-list">
                   <div className="app-kv-row">
-                    <dt className="app-kv-key">Name</dt>
+                    <dt data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-kv-key">{expansionCopy.text("Name")}</dt>
                     <dd className="app-kv-value" data-testid="overview-name">
-                      {team?.name ?? "—"}
+                      {expansionCopy.text(team?.name ?? "—")}
                     </dd>
                   </div>
                   {/*
@@ -1955,54 +1905,47 @@ function TeamDetailPageBody() {
                     rather than that the workspace changed.
                   */}
                   <div className="app-kv-row">
-                    <dt className="app-kv-key">Plan</dt>
+                    <dt data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-kv-key">{expansionCopy.text("Plan")}</dt>
                     <dd className="app-kv-value" data-testid="overview-plan">
-                      {effectivePlan ?? "—"}
+                      {expansionCopy.text(effectivePlan ?? "—")}
                     </dd>
                   </div>
-                  {ownerLabel ? (
+                  {expansionCopy.text(ownerLabel ? (
                     <div className="app-kv-row">
-                      <dt className="app-kv-key">Owner</dt>
+                      <dt data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-kv-key">{expansionCopy.text("Owner")}</dt>
                       <dd className="app-kv-value">{ownerLabel}</dd>
                     </div>
-                  ) : null}
+                  ) : null)}
                   <div className="app-kv-row">
-                    <dt className="app-kv-key">Members</dt>
+                    <dt data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-kv-key">{expansionCopy.text("Members")}</dt>
                     <dd className="app-kv-value">
-                      {seatLimit === null
+                      {expansionCopy.text(seatLimit === null
                         ? `${activeMemberCount ?? "—"} active`
-                        : `${seatUsed ?? activeMemberCount ?? "—"} of ${seatLimit} seats used`}
+                        : `${seatUsed ?? activeMemberCount ?? "—"} of ${seatLimit} seats used`)}
                     </dd>
                   </div>
                   <div className="app-kv-row">
-                    <dt className="app-kv-key">Billing</dt>
+                    <dt data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-kv-key">{expansionCopy.text("Billing")}</dt>
                     <dd className="app-kv-value">
                       {/* PRO-T1-13 (WS-ENT) — the workspace's billing is its
                           owner's; a member would be sent to their OWN billing
                           and offered a purchase that changes nothing here. */}
-                      {isOwner ? (
-                        <Link
+                      {expansionCopy.text(isOwner ? (
+                        <Link data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                           href={billingHref}
                           className="app-secondary-action"
                           data-testid="people-open-billing"
-                        >
-                          Open billing
-                        </Link>
+                        >{expansionCopy.text("Open billing")}</Link>
                       ) : (
-                        <span className="app-table__muted" data-testid="people-billing-owner-only">
-                          Managed by the workspace owner
-                        </span>
-                      )}
+                        <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-table__muted" data-testid="people-billing-owner-only">{expansionCopy.text("Managed by the workspace owner")}</span>
+                      ))}
                     </dd>
                   </div>
                 </dl>
-                <p
+                <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                   className="app-table__muted"
                   style={{ margin: "10px 0 0", fontSize: 11.5 }}
-                >
-                  Storage, subscription and payment for this workspace are managed
-                  in Billing.
-                </p>
+                >{expansionCopy.text("Storage, subscription and payment for this workspace are managed in Billing.")}</p>
               </div>
             </div>
         {/*
@@ -2017,7 +1960,7 @@ function TeamDetailPageBody() {
         */}
         <div className="app-panel" data-testid="people-collaboration-bridge">
           <div className="app-panel__head app-panel__head-row">
-            <h2 className="app-panel__title">
+            <h2 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-panel__title">
               <span className="app-panel__title-icon" aria-hidden="true">
                 <svg
                   width="15"
@@ -2034,25 +1977,18 @@ function TeamDetailPageBody() {
                   <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
                   <path d="M16 3.13a4 4 0 0 1 0 7.75" />
                 </svg>
-              </span>
-              Collaboration Teams
-            </h2>
+              </span>{expansionCopy.text("Collaboration Teams")}</h2>
           </div>
           <div className="app-panel__body">
-            <p
+            <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
               className="app-table__muted"
               style={{ margin: "0 0 12px", fontSize: 12.5 }}
-            >
-              Organise existing workspace members into operational groups for
-              cases, evidence and work.
-            </p>
-            <Link
+            >{expansionCopy.text("Organise existing workspace members into operational groups for cases, evidence and work.")}</p>
+            <Link data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
               href="/collaboration-teams"
               className="app-secondary-action app-secondary-action--block app-secondary-action--filled"
               data-testid="people-to-collaboration-teams"
-            >
-              Organise members
-            </Link>
+            >{expansionCopy.text("Organise members")}</Link>
           </div>
         </div>
 
@@ -2075,7 +2011,7 @@ function TeamDetailPageBody() {
         {/* Members audit MEM-04 — the card reads and revokes through ADMIN+
             endpoints, so it is mounted for those who can use it, not shown to
             everyone as a refusal. */}
-        {teamId && canManageTeam ? <TeamAccessReviewCard teamId={teamId} /> : null}
+        {expansionCopy.text(teamId && canManageTeam ? <TeamAccessReviewCard teamId={teamId} /> : null)}
 
         {/*
           Team remediation T-105 — three facts about access an owner should
@@ -2085,16 +2021,16 @@ function TeamDetailPageBody() {
         */}
         <div className="app-panel" data-testid="people-access-disclosures">
           <div className="app-panel__head">
-            <h2 className="app-panel__title">How access works here</h2>
+            <h2 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-panel__title">{expansionCopy.text("How access works here")}</h2>
           </div>
           <div className="app-panel__body">
             <ul className="app-table__muted" style={{ margin: 0, paddingInlineStart: 18, fontSize: 12.5, display: "grid", gap: 6 }}>
-              {placementRequiredForWork ? (
+              {expansionCopy.text(placementRequiredForWork ? (
                 <li data-testid="people-disclosure-downgrade">{MEMBER_ACCESS_AFTER_DOWNGRADE_HELP}</li>
-              ) : null}
-              {seatLimit === null ? (
+              ) : null)}
+              {expansionCopy.text(seatLimit === null ? (
                 <li data-testid="people-disclosure-ceiling">{NO_WORKSPACE_MEMBER_CEILING}</li>
-              ) : null}
+              ) : null)}
               <li data-testid="people-disclosure-restricted">{RESTRICTED_CASE_OWNER_VISIBILITY}</li>
             </ul>
           </div>
@@ -2119,26 +2055,24 @@ function TeamDetailPageBody() {
         <Modal
           open
           onClose={() => setInviteOpen(false)}
-          title="Invite a person to this workspace"
-          description="They receive an email with a secure link. A pending invitation does not use a seat — the seat is claimed when they accept."
+          title={expansionCopy.text("Invite a person to this workspace")}
+          description={expansionCopy.text("They receive an email with a secure link. A pending invitation does not use a seat — the seat is claimed when they accept.")}
           testid="people-invite-modal"
           footer={
             <>
-              <button
+              <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                 type="button"
                 className="app-secondary-action"
                 onClick={() => setInviteOpen(false)}
-              >
-                Cancel
-              </button>
-              <button
+              >{expansionCopy.text("Cancel")}</button>
+              <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                 type="button"
                 className="app-primary-action"
                 disabled={inviting || !inviteEmail.trim()}
                 onClick={() => void handleInvite()}
                 data-testid="people-invite-submit"
               >
-                {inviting ? "Sending…" : "Send invitation"}
+                {expansionCopy.text(inviting ? "Sending…" : "Send invitation")}
               </button>
             </>
           }
@@ -2148,7 +2082,7 @@ function TeamDetailPageBody() {
               loose controls. The footer button stays the visible action. */}
           <form
             style={{ display: "grid", gap: 14 }}
-            aria-label="Invite a person to this workspace"
+            aria-label={expansionCopy.text("Invite a person to this workspace")}
             data-testid="people-invite-form"
             onSubmit={(e) => {
               e.preventDefault();
@@ -2156,9 +2090,7 @@ function TeamDetailPageBody() {
             }}
           >
             <div>
-              <label className="app-field-label" htmlFor="people-invite-email">
-                Email address
-              </label>
+              <label data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-field-label" htmlFor="people-invite-email">{expansionCopy.text("Email address")}</label>
               <input
                 id="people-invite-email"
                 type="email"
@@ -2167,48 +2099,40 @@ function TeamDetailPageBody() {
                 className="app-form-input"
                 value={inviteEmail}
                 onChange={(e) => setInviteEmail(e.target.value)}
-                placeholder="colleague@example.com"
+                placeholder={expansionCopy.text("colleague@example.com")}
                 data-testid="people-invite-email"
               />
             </div>
             <div>
-              <label className="app-field-label" htmlFor="people-invite-role">
-                Workspace role
-              </label>
+              <label data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-field-label" htmlFor="people-invite-role">{expansionCopy.text("Workspace role")}</label>
               <AppListbox
                 value={inviteRole}
                 // PRO-T1-04 — the same ceiling the server enforces: only the
                 // owner may invite an ADMIN; an ADMIN invites below its rank.
                 options={INVITE_ROLE_OPTIONS.filter((r) => r !== "ADMIN" || currentRole === "OWNER").map((r) => ({
                   value: r,
-                  label: workspaceRoleLabel(r),
+                  label: expansionCopy.text(workspaceRoleLabel(r)),
                 }))}
                 onChange={(v) =>
                   setInviteRole(v as (typeof INVITE_ROLE_OPTIONS)[number])
                 }
-                ariaLabel="Workspace role"
-                id="people-invite-role"
+                ariaLabel={expansionCopy.text("Workspace role")}
+                id="people-invite-role" wrapValue={expansionCopy.locale === "de"}
               />
-              <p className="app-field__help">
-                Access across this whole workspace. Roles inside a Collaboration
-                Team are separate. Ownership is not granted by invitation — it
-                moves by transfer.
-              </p>
+              <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-field__help">{expansionCopy.text("Access across this whole workspace. Roles inside a Collaboration Team are separate. Ownership is not granted by invitation — it moves by transfer.")}</p>
             </div>
-            {placementRequiredForWork ? (
+            {expansionCopy.text(placementRequiredForWork ? (
               <div className="app-inner-surface" role="note" data-testid="people-invite-placement">
                 <p className="app-field__help" style={{ margin: "0 0 8px" }}>
                   {INVITE_PLACEMENT_NOTE}
                 </p>
-                <Link
+                <Link data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                   href={COLLABORATION_TEAMS_HREF}
                   className="app-secondary-action"
                   data-testid="people-invite-place-action"
-                >
-                  Add to a review team now
-                </Link>
+                >{expansionCopy.text("Add to a review team now")}</Link>
               </div>
-            ) : null}
+            ) : null)}
           </form>
         </Modal>
       ) : null}
@@ -2216,21 +2140,19 @@ function TeamDetailPageBody() {
       {/* ROLE PERMISSIONS — the same server-authoritative matrix, moved off the
           page. It answers a question people ask occasionally and it was taking
           the space the roster needed. */}
-      {permissionsOpen ? (
+      {expansionCopy.text(permissionsOpen ? (
         <Modal
           open
           onClose={() => setPermissionsOpen(false)}
-          title="What each role can do"
-          description="Roles are enforced by the server. This is the capability catalog the API itself publishes."
+          title={expansionCopy.text("What each role can do")}
+          description={expansionCopy.text("Roles are enforced by the server. This is the capability catalog the API itself publishes.")}
           testid="people-permissions-modal"
           footer={
-            <button
+            <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
               type="button"
               className="app-secondary-action"
               onClick={() => setPermissionsOpen(false)}
-            >
-              Close
-            </button>
+            >{expansionCopy.text("Close")}</button>
           }
         >
           <TeamPermissionMatrix
@@ -2239,18 +2161,18 @@ function TeamDetailPageBody() {
             }
           />
         </Modal>
-      ) : null}
+      ) : null)}
 
       <DangerConfirmModal
         open={pendingInviteDelete !== null}
-        title="Revoke this invitation?"
+        title={expansionCopy.text("Revoke this invitation?")}
         description={
           pendingInviteDelete
-            ? `${pendingInviteDelete.email} will no longer be able to accept the invitation link.`
+            ? closureCopy.text(`${pendingInviteDelete.email} will no longer be able to accept the invitation link.`)
             : ""
         }
         caveat="The recipient is not notified. To invite them again, send a fresh invitation."
-        confirmLabel="Revoke invitation"
+        confirmLabel={closureCopy.text("Revoke invitation")}
         testid="invite-revoke-confirm"
         onCancel={() => setPendingInviteDelete(null)}
         onConfirm={handleConfirmDeleteInvite}

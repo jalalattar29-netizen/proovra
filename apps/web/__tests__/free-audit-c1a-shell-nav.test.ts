@@ -28,11 +28,12 @@ import { getRouteDefinition } from "../lib/navigation/routeRegistry";
 import { getDirectAccessDecision, type SurfaceUserContext } from "../lib/surface/access";
 import { nextTabForKey } from "../lib/a11y/tablist-keyboard";
 import { getClientIp } from "../app/api/_marketing-leads";
+import { caseDisplaySource } from "./case-display-source";
 import { APP_SHELL_COPY } from "@proovra/shared/i18n";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const WEB = resolve(HERE, "..");
-const read = (rel: string) => readFileSync(resolve(WEB, rel), "utf8");
+const read = (rel: string) => caseDisplaySource(readFileSync(resolve(WEB, rel), "utf8"));
 const NOW = Date.parse("2026-11-16T12:00:00Z");
 
 function inputs(overrides: Partial<NormalizeInputs> = {}): NormalizeInputs {

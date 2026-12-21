@@ -1,4 +1,6 @@
 "use client";
+import {useClosureCopy} from "../../lib/closure-copy/use-closure-copy";
+import { useBusinessCopy as useExpansionCopy } from "../../lib/business-copy/use-business-copy";
 
 /**
  * BATCH J — automation webhook DESTINATIONS.
@@ -198,6 +200,8 @@ function DestinationsWorkspace({
   canManage: boolean;
   onDestinationsChange?: (destinations: AutomationWebhookDestination[] | null) => void;
 }) {
+  const closureCopy = useClosureCopy();
+  const expansionCopy = useExpansionCopy();
   const { confirm } = useConfirmAction();
   // WEBHOOK-STEPUP — registering, re-pointing, enabling and re-keying a
   // destination each ask for a fresh factor, as integration webhooks do.
@@ -329,10 +333,10 @@ function DestinationsWorkspace({
     begin();
     setSecret(null);
     const ok = await confirm({
-      title: `Rotate the signing secret of "${destination.name}"?`,
+      title: closureCopy.text(`Rotate the signing secret of "${destination.name}"?`),
       description:
-        "The current secret stops working immediately: deliveries signed from now on use the new one, and your receiver will reject them until it is updated. The new secret is shown once.",
-      confirmLabel: "Rotate secret",
+        closureCopy.text("The current secret stops working immediately: deliveries signed from now on use the new one, and your receiver will reject them until it is updated. The new secret is shown once."),
+      confirmLabel: closureCopy.text("Rotate secret"),
       tone: "danger",
       testId: "automation-webhook-rotate",
     });
@@ -376,14 +380,11 @@ function DestinationsWorkspace({
           : undefined;
 
   return (
-    <section className="apf-section" aria-labelledby={`${formId}-title`} data-automation-webhook-destinations>
+    <section data-closure-ui={closureCopy.locale} data-business-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} className="apf-section" aria-labelledby={`${formId}-title`} data-automation-webhook-destinations>
       <header className="apf-section-head" style={{ flexWrap: "wrap", gap: 8 }}>
-        <h2 className="apf-section-title" id={`${formId}-title`}>Webhook destinations</h2>
-        <span className="apf-section-note">
-          Where the internal webhook delivery action sends events. A destination starts disabled and receives
-          nothing until it is enabled.
-        </span>
-        <Button
+        <h2 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="apf-section-title" id={`${formId}-title`}>{expansionCopy.text("Webhook destinations")}</h2>
+        <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="apf-section-note">{expansionCopy.text("Where the internal webhook delivery action sends events. A destination starts disabled and receives nothing until it is enabled.")}</span>
+        <Button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
           ref={addButton}
           variant="secondary"
           size="sm"
@@ -395,31 +396,27 @@ function DestinationsWorkspace({
             begin();
             setFormMode((mode) => (mode.kind === "create" ? { kind: "closed" } : { kind: "create" }));
           }}
-        >
-          Add destination
-        </Button>
-        <Button variant="ghost" size="sm" onClick={() => { begin(); setList({ status: "loading" }); void load(); }}>
-          Refresh destinations
-        </Button>
+        >{expansionCopy.text("Add destination")}</Button>
+        <Button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} variant="ghost" size="sm" onClick={() => { begin(); setList({ status: "loading" }); void load(); }}>{expansionCopy.text("Refresh destinations")}</Button>
       </header>
 
-      {notice ? (
-        <p role="status" style={{ margin: "0 0 8px", fontSize: 13 }}>
-          {notice}
+      {expansionCopy.text(notice ? (
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} role="status" style={{ margin: "0 0 8px", fontSize: 13 }}>
+          {expansionCopy.text(notice)}
         </p>
-      ) : null}
-      {error ? (
-        <p role="alert" className="apf-note" data-tone="warning" style={{ margin: "0 0 8px" }}>
-          {error}
+      ) : null)}
+      {expansionCopy.text(error ? (
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} role="alert" className="apf-note" data-tone="warning" style={{ margin: "0 0 8px" }}>
+          {expansionCopy.text(error)}
         </p>
-      ) : null}
-      {secret ? <OneTimeSecret secret={secret} onDismiss={() => setSecret(null)} /> : null}
+      ) : null)}
+      {expansionCopy.text(secret ? <OneTimeSecret secret={secret} onDismiss={() => setSecret(null)} /> : null)}
 
-      {formMode.kind === "create" ? (
+      {expansionCopy.text(formMode.kind === "create" ? (
         <div id={`${formId}-create`}>
           <DestinationForm
-            title="Add a webhook destination"
-            submitLabel="Add destination"
+            title={expansionCopy.text("Add a webhook destination")}
+            submitLabel={closureCopy.text("Add destination")}
             busy={busyId === "new"}
             onCancel={() => {
               setFormMode({ kind: "closed" });
@@ -451,29 +448,27 @@ function DestinationsWorkspace({
             }}
           />
         </div>
-      ) : null}
+      ) : null)}
 
-      {list.status === "loading" ? (
-        <p role="status" style={{ fontSize: 13 }}>Loading webhook destinations…</p>
+      {expansionCopy.text(list.status === "loading" ? (
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} role="status" style={{ fontSize: 13 }}>{expansionCopy.text("Loading webhook destinations…")}</p>
       ) : list.status === "failed" ? (
-        <p role="alert" className="apf-note" data-tone="warning" data-automation-destinations-unreadable>
-          {list.message}
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} role="alert" className="apf-note" data-tone="warning" data-automation-destinations-unreadable>
+          {expansionCopy.text(list.message)}
         </p>
       ) : destinations.length === 0 ? (
         <div className="apf-empty">
-          <p>No webhook destinations registered yet.</p>
-          <p style={{ fontSize: 12, color: "var(--ink-muted)" }}>
-            Add one before creating a rule that uses the internal webhook delivery action.
-          </p>
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("No webhook destinations registered yet.")}</p>
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ fontSize: 12, color: "var(--ink-muted)" }}>{expansionCopy.text("Add one before creating a rule that uses the internal webhook delivery action.")}</p>
         </div>
       ) : (
         <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gap: 12 }}>
-          {destinations.map((d) => {
+          {expansionCopy.text(destinations.map((d) => {
             const editing = formMode.kind === "edit" && formMode.id === d.id;
             const rowBusy = busyId !== null;
             const reason = !canManage ? MANAGE_REASON : rowBusy && busyId !== d.id ? "Wait for the current change to finish." : undefined;
             return (
-              <li
+              <li data-closure-ui={closureCopy.locale}
                 key={d.id}
                 data-automation-destination-id={d.id}
                 data-automation-destination-enabled={String(d.enabled)}
@@ -481,33 +476,32 @@ function DestinationsWorkspace({
               >
                 <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "baseline", justifyContent: "space-between" }}>
                   <strong>{d.name}</strong>
-                  <span data-automation-destination-status>{destinationStatusLabel(d)}</span>
+                  <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} data-automation-destination-status>{expansionCopy.text(destinationStatusLabel(d))}</span>
                 </div>
                 <dl style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 180px), 1fr))", gap: 8, margin: "8px 0", fontSize: 12.5 }}>
-                  <div><dt style={{ color: "var(--ink-muted)" }}>Host</dt><dd style={{ margin: 0 }}>{d.urlOrigin}</dd></div>
-                  <div><dt style={{ color: "var(--ink-muted)" }}>Consecutive failures</dt><dd style={{ margin: 0 }}>{d.consecutiveFailureCount ?? d.failureCount}</dd></div>
-                  <div><dt style={{ color: "var(--ink-muted)" }}>Last success</dt><dd style={{ margin: 0 }}>{d.lastSuccessAt ? formatUserDateTime(d.lastSuccessAt) : "Never"}</dd></div>
-                  <div><dt style={{ color: "var(--ink-muted)" }}>Last failure</dt><dd style={{ margin: 0 }}>{d.lastFailureAt ? formatUserDateTime(d.lastFailureAt) : "Never"}</dd></div>
+                  <div><dt data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ color: "var(--ink-muted)" }}>{expansionCopy.text("Host")}</dt><dd style={{ margin: 0 }}>{d.urlOrigin}</dd></div>
+                  <div><dt data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ color: "var(--ink-muted)" }}>{expansionCopy.text("Consecutive failures")}</dt><dd style={{ margin: 0 }}>{expansionCopy.text(d.consecutiveFailureCount ?? d.failureCount)}</dd></div>
+                  <div><dt data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ color: "var(--ink-muted)" }}>{expansionCopy.text("Last success")}</dt><dd style={{ margin: 0 }}>{expansionCopy.text(d.lastSuccessAt ? formatUserDateTime(d.lastSuccessAt) : "Never")}</dd></div>
+                  <div><dt data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ color: "var(--ink-muted)" }}>{expansionCopy.text("Last failure")}</dt><dd style={{ margin: 0 }}>{expansionCopy.text(d.lastFailureAt ? formatUserDateTime(d.lastFailureAt) : "Never")}</dd></div>
                 </dl>
-                <small style={{ color: "var(--ink-muted)" }}>
-                  Destination ID <code data-identifier>{d.id}</code> · secret fingerprint{" "}
+                <small data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ color: "var(--ink-muted)" }}>{expansionCopy.text("Destination ID ")}<code data-identifier>{d.id}</code>{expansionCopy.text(" · secret fingerprint")}{expansionCopy.text(" ")}
                   <code data-identifier>{d.secretFingerprint}</code>
                 </small>
                 <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 8 }}>
-                  <Button
+                  <Button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                     size="sm"
-                    aria-label={`${d.enabled ? "Disable" : "Enable"} destination ${d.name}`}
+                    aria-label={expansionCopy.text(`${d.enabled ? "Disable" : "Enable"} destination ${d.name}`)}
                     variant={d.enabled ? "destructive" : "secondary"}
                     loading={busyId === d.id}
                     disabled={!canManage || rowBusy}
                     disabledReason={reason}
                     onClick={() => void setEnabled(d, !d.enabled)}
                   >
-                    {d.enabled ? "Disable" : "Enable"}
+                    {expansionCopy.text(d.enabled ? "Disable" : "Enable")}
                   </Button>
-                  <Button
+                  <Button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                     size="sm"
-                    aria-label={`Edit destination ${d.name}`}
+                    aria-label={expansionCopy.text(`Edit destination ${d.name}`)}
                     data-automation-destination-edit={d.id}
                     aria-expanded={editing}
                     aria-controls={`${formId}-edit-${d.id}`}
@@ -517,24 +511,20 @@ function DestinationsWorkspace({
                       begin();
                       setFormMode({ kind: "edit", id: d.id });
                     }}
-                  >
-                    Edit
-                  </Button>
-                  <Button
+                  >{expansionCopy.text("Edit")}</Button>
+                  <Button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                     size="sm"
-                    aria-label={`Rotate signing secret of ${d.name}`}
+                    aria-label={expansionCopy.text(`Rotate signing secret of ${d.name}`)}
                     disabled={!canManage || rowBusy}
                     disabledReason={reason}
                     onClick={() => void rotate(d)}
-                  >
-                    Rotate secret
-                  </Button>
+                  >{expansionCopy.text("Rotate secret")}</Button>
                 </div>
-                {editing ? (
+                {expansionCopy.text(editing ? (
                   <div id={`${formId}-edit-${d.id}`}>
                     <DestinationForm
-                      title={`Edit "${d.name}"`}
-                      submitLabel="Save changes"
+                      title={expansionCopy.text(`Edit "${d.name}"`)}
+                      submitLabel={closureCopy.text("Save changes")}
                       initial={{ name: d.name, url: d.url }}
                       busy={busyId === d.id}
                       onCancel={() => {
@@ -552,9 +542,9 @@ function DestinationsWorkspace({
                         if (values.url !== d.url) body.url = values.url;
                         if (body.url) {
                           const ok = await confirm({
-                            title: `Send "${d.name}" events to a new address?`,
-                            description: `Future deliveries go to ${values.url} instead of ${d.urlOrigin}. The signing secret does not change.`,
-                            confirmLabel: "Change address",
+                            title: closureCopy.text(`Send "${d.name}" events to a new address?`),
+                            description: closureCopy.text(`Future deliveries go to ${values.url} instead of ${d.urlOrigin}. The signing secret does not change.`),
+                            confirmLabel: closureCopy.text("Change address"),
                             tone: "warning",
                             testId: "automation-webhook-url-change",
                           });
@@ -581,12 +571,12 @@ function DestinationsWorkspace({
                       }}
                     />
                   </div>
-                ) : null}
+                ) : null)}
               </li>
             );
-          })}
+          }))}
         </ul>
-      )}
+      ))}
       <StepUpModal control={stepUp} />
     </section>
   );
@@ -608,6 +598,7 @@ function DestinationForm({
   onSubmit: (values: { name: string; url: string }) => Promise<{ field: string | null; message: string } | null>;
   onCancel: () => void;
 }) {
+  const expansionCopy = useExpansionCopy();
   const id = useId();
   const nameRef = useRef<HTMLInputElement>(null);
   const [name, setName] = useState(initial?.name ?? "");
@@ -637,19 +628,15 @@ function DestinationForm({
   }
 
   return (
-    <form
+    <form data-business-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       onSubmit={submit}
-      aria-label={title}
+      aria-label={expansionCopy.text(title)}
       style={{ display: "grid", gap: 10, margin: "10px 0", padding: 12, border: "1px solid var(--border-default)", borderRadius: 10 }}
     >
-      <strong>{title}</strong>
-      <label style={{ display: "grid", gap: 4, fontSize: 12.5, minWidth: 0 }}>
-        Name
-        <input ref={nameRef} value={name} maxLength={120} onChange={(e) => setName(e.target.value)} />
+      <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text(title)}</strong>
+      <label data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ display: "grid", gap: 4, fontSize: 12.5, minWidth: 0 }}>{expansionCopy.text("Name")}<input ref={nameRef} value={name} maxLength={120} onChange={(e) => setName(e.target.value)} />
       </label>
-      <label style={{ display: "grid", gap: 4, fontSize: 12.5, minWidth: 0 }}>
-        Destination URL
-        <input
+      <label data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ display: "grid", gap: 4, fontSize: 12.5, minWidth: 0 }}>{expansionCopy.text("Destination URL")}<input
           value={url}
           type="url"
           inputMode="url"
@@ -659,33 +646,30 @@ function DestinationForm({
           onChange={(e) => setUrl(e.target.value)}
         />
       </label>
-      {failure?.field ? (
+      {expansionCopy.text(failure?.field ? (
         <span id={`${id}-url-error`} role="alert" style={{ fontSize: 12.5 }}>
           {failure.field}
         </span>
       ) : (
-        <span id={`${id}-url-help`} style={{ fontSize: 12, color: "var(--ink-muted)" }}>
-          HTTPS only. Private, reserved and local network addresses are refused.
+        <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} id={`${id}-url-help`} style={{ fontSize: 12, color: "var(--ink-muted)" }}>{expansionCopy.text("HTTPS only. Private, reserved and local network addresses are refused.")}</span>
+      ))}
+      {expansionCopy.text(failure && !failure.field ? (
+        <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} role="alert" style={{ fontSize: 12.5 }}>
+          {expansionCopy.text(failure.message)}
         </span>
-      )}
-      {failure && !failure.field ? (
-        <span role="alert" style={{ fontSize: 12.5 }}>
-          {failure.message}
-        </span>
-      ) : null}
+      ) : null)}
       <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
         <Button type="submit" variant="primary" size="sm" loading={busy} disabled={busy || Boolean(reason)} disabledReason={reason}>
           {submitLabel}
         </Button>
-        <Button type="button" size="sm" disabled={busy} onClick={onCancel}>
-          Cancel
-        </Button>
+        <Button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} type="button" size="sm" disabled={busy} onClick={onCancel}>{expansionCopy.text("Cancel")}</Button>
       </div>
     </form>
   );
 }
 
 function OneTimeSecret({ secret, onDismiss }: { secret: Secret; onDismiss: () => void }) {
+  const expansionCopy = useExpansionCopy();
   const [copyState, setCopyState] = useState<"idle" | "copied" | "failed">("idle");
   const headingRef = useRef<HTMLElement>(null);
   const id = useId();
@@ -702,25 +686,18 @@ function OneTimeSecret({ secret, onDismiss }: { secret: Secret; onDismiss: () =>
     }
   }
   return (
-    <div className="apf-note" data-tone="warning" role="region" aria-labelledby={`${id}-title`} data-automation-one-time-secret style={{ margin: "0 0 12px" }}>
-      <strong id={`${id}-title`} ref={headingRef} tabIndex={-1} style={{ display: "block" }}>
-        {secret.rotated ? "New signing secret" : "Signing secret"} for &ldquo;{secret.destinationName}&rdquo;
-      </strong>
-      <p style={{ margin: "4px 0" }}>
-        Copy it into your receiver now. You will not see this secret again — if it is lost, rotate it.
-      </p>
+    <div data-business-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} className="apf-note" data-tone="warning" role="region" aria-labelledby={`${id}-title`} data-automation-one-time-secret style={{ margin: "0 0 12px" }}>
+      <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} id={`${id}-title`} ref={headingRef} tabIndex={-1} style={{ display: "block" }}>
+        {expansionCopy.text(secret.rotated ? "New signing secret" : "Signing secret")}{expansionCopy.text(" for “")}{secret.destinationName}{expansionCopy.text("”")}</strong>
+      <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ margin: "4px 0" }}>{expansionCopy.text("Copy it into your receiver now. You will not see this secret again — if it is lost, rotate it.")}</p>
       <code data-identifier style={{ display: "block", overflowWrap: "anywhere", userSelect: "all", margin: "6px 0" }}>
         {secret.value}
       </code>
       <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
-        <Button size="sm" onClick={() => void copy()}>
-          Copy secret
-        </Button>
-        <Button size="sm" variant="ghost" onClick={onDismiss}>
-          I have stored it — hide
-        </Button>
-        <span role="status" style={{ fontSize: 12.5 }}>
-          {copyState === "copied" ? "Copied to the clipboard." : copyState === "failed" ? "Copy failed — select the secret and copy it manually." : ""}
+        <Button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} size="sm" onClick={() => void copy()}>{expansionCopy.text("Copy secret")}</Button>
+        <Button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} size="sm" variant="ghost" onClick={onDismiss}>{expansionCopy.text("I have stored it — hide")}</Button>
+        <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} role="status" style={{ fontSize: 12.5 }}>
+          {expansionCopy.text(copyState === "copied" ? "Copied to the clipboard." : copyState === "failed" ? "Copy failed — select the secret and copy it manually." : "")}
         </span>
       </div>
     </div>

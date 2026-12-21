@@ -1,4 +1,5 @@
 "use client";
+import { useBusinessCopy as useExpansionCopy } from "../../../../../lib/business-copy/use-business-copy";
 
 /**
  * PHASE 13 — owned-workspace ownership transfer.
@@ -170,6 +171,7 @@ export function WorkspaceOwnershipTransferCard({
    */
   onTransferred: (notice: string) => void | Promise<void>;
 }) {
+  const expansionCopy = useExpansionCopy();
   const [targetUserId, setTargetUserId] = useState("");
   // The chosen member's label is held on its own: a later search replaces the
   // loaded rows, and the confirmation must still name the person chosen.
@@ -401,91 +403,72 @@ export function WorkspaceOwnershipTransferCard({
    * Presentation only — every `data-*` hook and every branch is unchanged.
    */
   return (
-    <div
+    <div data-business-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       className="app-panel"
       data-workspace-ownership-transfer-card
       aria-busy={busy}
     >
       <div className="app-panel__head">
-        <h3 className="app-panel__title">Transfer ownership</h3>
+        <h3 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-panel__title">{expansionCopy.text("Transfer ownership")}</h3>
       </div>
       <div className="app-panel__body">
-        <p className="app-table__muted" style={{ margin: "0 0 4px" }}>
-          Hand this workspace to another active member. They become the owner
-          and the billing owner; you stay a member. Evidence, cases and audit
-          history are unaffected.
-        </p>
-        {pendingOffer ? (
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-table__muted" style={{ margin: "0 0 4px" }}>{expansionCopy.text("Hand this workspace to another active member. They become the owner and the billing owner; you stay a member. Evidence, cases and audit history are unaffected.")}</p>
+        {expansionCopy.text(pendingOffer ? (
           <div data-ownership-offer-pending style={{ margin: "8px 0" }}>
-            <p className="app-table__muted" style={{ margin: "0 0 6px" }}>
-              An ownership offer is waiting for the recipient&rsquo;s acceptance (open until{" "}
-              {formatUserDate(pendingOffer.expiresAtUtc)}). Nothing changes until they accept.
-            </p>
-            <button type="button" className="app-secondary-action" onClick={() => void withdrawOffer()} data-action="withdraw-ownership-offer">
-              Withdraw offer
-            </button>
+            <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-table__muted" style={{ margin: "0 0 6px" }}>{expansionCopy.text("An ownership offer is waiting for the recipient’s acceptance (open until")}{expansionCopy.text(" ")}
+              {formatUserDate(pendingOffer.expiresAtUtc)}{expansionCopy.text("). Nothing changes until they accept.")}</p>
+            <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} type="button" className="app-secondary-action" onClick={() => void withdrawOffer()} data-action="withdraw-ownership-offer">{expansionCopy.text("Withdraw offer")}</button>
           </div>
-        ) : null}
+        ) : null)}
 
       {list.kind === "loading" && !hasLoaded ? (
-        <p
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
           data-state="candidates-loading"
           role="status"
           style={{ color: "#6a777b", fontSize: 13, marginTop: 10 }}
-        >
-          Loading the members who can take ownership…
-        </p>
+        >{expansionCopy.text("Loading the members who can take ownership…")}</p>
       ) : list.kind === "failed" ? (
         <div data-state="candidates-failed" role="alert" style={{ marginTop: 10, fontSize: 13, color: "#8f1d16" }}>
-          <span>{list.message}</span>{" "}
-          <Button
+          <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text(list.message)}</span>{expansionCopy.text(" ")}
+          <Button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
             type="button"
             variant="ghost"
             size="sm"
             disabled={busy}
             onClick={() => setReloadKey((k) => k + 1)}
             data-action="retry-workspace-transfer-candidates"
-          >
-            Try again
-          </Button>
+          >{expansionCopy.text("Try again")}</Button>
         </div>
       ) : nobodyEligible ? (
-        <p
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
           data-state="no-candidates"
           style={{ color: "#6a777b", fontSize: 13, marginTop: 10 }}
-        >
-          Invite another member first — ownership can only move to someone who
-          is already an active member of this workspace.
-        </p>
+        >{expansionCopy.text("Invite another member first — ownership can only move to someone who is already an active member of this workspace.")}</p>
       ) : (
         <div style={{ marginTop: 10 }}>
-          <label
+          <label data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
             htmlFor="workspace-transfer-search"
             style={{ display: "block", fontSize: 12.5, fontWeight: 600, color: "#475569" }}
-          >
-            Find a member
-          </label>
+          >{expansionCopy.text("Find a member")}</label>
           <input
             id="workspace-transfer-search"
             type="search"
             className="app-search-input"
-            placeholder="Search by name or email"
+            placeholder={expansionCopy.text("Search by name or email")}
             value={searchInput}
             disabled={busy}
             onChange={(e) => setSearchInput(e.target.value)}
             data-control="workspace-transfer-search"
             style={{ marginTop: 4, marginBottom: 8, minWidth: 240 }}
           />
-          <label
+          <label data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
             htmlFor="workspace-transfer-target"
             style={{ display: "block", fontSize: 12.5, fontWeight: 600, color: "#475569" }}
-          >
-            New owner
-          </label>
+          >{expansionCopy.text("New owner")}</label>
           <AppListbox
             value={targetUserId}
             options={[
-              { value: "", label: "Select the new owner…" },
+              { value: "", label: expansionCopy.text("Select the new owner…") },
               ...options.map((c) => ({ value: c.userId, label: c.label })),
             ]}
             onChange={(selected) => {
@@ -500,23 +483,23 @@ export function WorkspaceOwnershipTransferCard({
             id={"workspace-transfer-target"}
             disabled={busy}
             style={{ marginTop: 4, minWidth: 240 }}
-            triggerProps={{ "aria-invalid": validationError ? true : undefined, "data-control": "workspace-transfer-target" }}
+            triggerProps={{ "aria-invalid": validationError ? true : undefined, "data-control": "workspace-transfer-target" }} wrapValue={expansionCopy.locale === "de"}
           />
 
-          <p
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
             data-state="candidates-count"
             style={{ margin: "6px 0 0", fontSize: 12, color: "#6a777b" }}
           >
-            {list.kind === "loading"
+            {expansionCopy.text(list.kind === "loading"
               ? "Searching…"
               : list.kind === "ready" && list.total === 0
                 ? "No active member matches that search."
                 : list.kind === "ready"
                   ? `Showing ${list.rows.length} of ${list.total} ${query ? "matching " : ""}member${list.total === 1 ? "" : "s"} who can take ownership`
-                  : ""}
+                  : "")}
           </p>
-          {list.kind === "ready" && list.nextCursor ? (
-            <Button
+          {expansionCopy.text(list.kind === "ready" && list.nextCursor ? (
+            <Button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
               type="button"
               variant="ghost"
               size="sm"
@@ -524,20 +507,18 @@ export function WorkspaceOwnershipTransferCard({
               disabled={busy || loadingMore}
               onClick={() => void loadMoreCandidates()}
               data-action="workspace-transfer-load-more"
-            >
-              Show more members
-            </Button>
-          ) : null}
+            >{expansionCopy.text("Show more members")}</Button>
+          ) : null)}
 
-          {validationError ? (
+          {expansionCopy.text(validationError ? (
             <p data-state="invalid" style={{ margin: "6px 0 0", fontSize: 12, color: "#991b1b" }}>
               {validationError}
             </p>
-          ) : null}
+          ) : null)}
 
-          {!confirming ? (
+          {expansionCopy.text(!confirming ? (
             <div style={{ marginTop: 10 }}>
-              <Button
+              <Button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                 type="button"
                 variant="secondary"
                 size="sm"
@@ -548,9 +529,7 @@ export function WorkspaceOwnershipTransferCard({
                   setConfirming(true);
                 }}
                 data-action="open-workspace-transfer-ownership"
-              >
-                Transfer ownership…
-              </Button>
+              >{expansionCopy.text("Transfer ownership…")}</Button>
             </div>
           ) : (
             <div
@@ -563,17 +542,12 @@ export function WorkspaceOwnershipTransferCard({
                 maxWidth: 460,
               }}
             >
-              <p style={{ margin: 0, fontSize: 12.5, color: "#475569" }}>
-                Transfer <strong>{teamName}</strong> to{" "}
-                <strong>
-                  {targetLabel || "the selected member"}
-                </strong>
-                ? They gain owner-only controls, including closing this
-                workspace, and billing ownership moves with them. You can only
-                get it back if they transfer it to you.
-              </p>
+              <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ margin: 0, fontSize: 12.5, color: "#475569" }}>{expansionCopy.text("Transfer ")}<strong>{teamName}</strong>{expansionCopy.text(" to")}{expansionCopy.text(" ")}
+                <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>
+                  {expansionCopy.text(targetLabel || "the selected member")}
+                </strong>{expansionCopy.text("? They gain owner-only controls, including closing this workspace, and billing ownership moves with them. You can only get it back if they transfer it to you.")}</p>
               <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
-                <Button
+                <Button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                   type="button"
                   variant="destructive"
                   size="sm"
@@ -581,28 +555,24 @@ export function WorkspaceOwnershipTransferCard({
                   disabled={busy || !targetUserId}
                   onClick={() => void transfer()}
                   data-action="transfer-workspace-ownership"
-                >
-                  Confirm transfer
-                </Button>
-                <Button
+                >{expansionCopy.text("Confirm transfer")}</Button>
+                <Button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                   type="button"
                   variant="ghost"
                   size="sm"
                   disabled={busy}
                   onClick={() => setConfirming(false)}
                   data-action="cancel-workspace-transfer-ownership"
-                >
-                  Keep ownership
-                </Button>
+                >{expansionCopy.text("Keep ownership")}</Button>
               </div>
             </div>
-          )}
+          ))}
         </div>
       )}
 
-      {stepUpOpen ? (
+      {expansionCopy.text(stepUpOpen ? (
         <StepUpVerify
-          title="Confirm transferring this workspace."
+          title={expansionCopy.text("Confirm transferring this workspace.")}
           methods={stepUpMethods}
           initialError={stepUpMsg}
           busy={busy}
@@ -612,7 +582,7 @@ export function WorkspaceOwnershipTransferCard({
             setStepUpMsg("");
           }}
         />
-      ) : null}
+      ) : null)}
 
       <div
         role="status"
@@ -620,7 +590,7 @@ export function WorkspaceOwnershipTransferCard({
         data-workspace-transfer-status
         style={{ marginTop: 10, fontSize: 12, color: error ? "#8f1d16" : "#6a777b" }}
       >
-        {busy ? "Transferring ownership…" : error ? error : notice ? notice : ""}
+        {expansionCopy.text(busy ? "Transferring ownership…" : error ? error : notice ? notice : "")}
       </div>
       </div>
     </div>

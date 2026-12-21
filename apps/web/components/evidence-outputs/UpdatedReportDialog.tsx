@@ -1,4 +1,5 @@
 "use client";
+import { useEvidenceCopy as useExpansionCopy } from "../../lib/evidence-copy/use-evidence-copy";
 
 /**
  * GENERATE REPORT vN — the updated-report confirmation (RGA-02 / RGA-03).
@@ -89,6 +90,7 @@ export function UpdatedReportDialog(props: UpdatedReportDialogProps) {
 }
 
 function DialogBody({ onClose, initial, loadStatus, submit, onAccepted }: UpdatedReportDialogProps) {
+  const expansionCopy = useExpansionCopy();
   const titleId = useId();
   const descId = useId();
   const reasonId = useId();
@@ -244,7 +246,7 @@ function DialogBody({ onClose, initial, loadStatus, submit, onAccepted }: Update
   const freshness = snap.freshness;
 
   return (
-    <div
+    <div data-evidence-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       className="rga-dialog-overlay"
       role="presentation"
       onMouseDown={(e) => {
@@ -263,94 +265,85 @@ function DialogBody({ onClose, initial, loadStatus, submit, onAccepted }: Update
         data-testid="updated-report-dialog"
       >
         <header className="rga-dialog__head">
-          <h2 id={titleId} className="rga-dialog__title">
-            {target != null ? `Generate report v${target}` : "Generate an updated report"}
+          <h2 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} id={titleId} className="rga-dialog__title">
+            {expansionCopy.text(target != null ? `Generate report v${target}` : "Generate an updated report")}
           </h2>
           <button
             type="button"
             className="rga-dialog__close"
             onClick={close}
             disabled={busy}
-            aria-label="Close"
+            aria-label={expansionCopy.text("Close")}
           >
-            <span aria-hidden="true">×</span>
+            <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} aria-hidden="true">{expansionCopy.text("×")}</span>
           </button>
         </header>
 
         <div className="rga-dialog__body">
-          <p id={descId} className="rga-dialog__lede">
-            An updated report documents this record&apos;s current verification facts as a new,
-            separate version. It does not replace or alter any earlier version.
-          </p>
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} id={descId} className="rga-dialog__lede">{expansionCopy.text("An updated report documents this record's current verification facts as a new, separate version. It does not replace or alter any earlier version.")}</p>
 
-          {changes ? (
+          {expansionCopy.text(changes ? (
             <div className="rga-dialog__notice" role="alert" data-testid="updated-report-stale">
-              <strong>This record changed while this window was open</strong>
+              <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("This record changed while this window was open")}</strong>
               <ul>
-                {changes.map((c) => (
-                  <li key={c}>{c}</li>
-                ))}
+                {expansionCopy.text(changes.map((c) => (
+                  <li key={c}>{expansionCopy.text(c)}</li>
+                )))}
               </ul>
-              <p>Review the current details below and confirm again. Your reason has been kept.</p>
+              <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Review the current details below and confirm again. Your reason has been kept.")}</p>
             </div>
-          ) : null}
+          ) : null)}
 
-          {loading ? (
-            <p className="rga-dialog__loading" role="status" aria-live="polite">
-              Loading the current details…
-            </p>
-          ) : null}
-          {loadFailed ? (
+          {expansionCopy.text(loading ? (
+            <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="rga-dialog__loading" role="status" aria-live="polite">{expansionCopy.text("Loading the current details…")}</p>
+          ) : null)}
+          {expansionCopy.text(loadFailed ? (
             <div className="rga-dialog__notice rga-dialog__notice--error" role="alert">
-              <strong>{outputOperationError("OFFER_LOAD_FAILED").title}</strong>
-              <p>{outputOperationError("OFFER_LOAD_FAILED").description}</p>
-              <button type="button" className="app-secondary-action" onClick={() => void refresh()}>
-                Refresh details
-              </button>
+              <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text(outputOperationError("OFFER_LOAD_FAILED").title)}</strong>
+              <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text(outputOperationError("OFFER_LOAD_FAILED").description)}</p>
+              <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} type="button" className="app-secondary-action" onClick={() => void refresh()}>{expansionCopy.text("Refresh details")}</button>
             </div>
-          ) : null}
+          ) : null)}
 
-          {withdrawnCopy ? (
+          {expansionCopy.text(withdrawnCopy ? (
             <div className="rga-dialog__notice" role="alert" data-testid="updated-report-withdrawn">
-              <strong>{withdrawnCopy.title}</strong>
-              <p>{withdrawnCopy.description}</p>
+              <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text(withdrawnCopy.title)}</strong>
+              <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text(withdrawnCopy.description)}</p>
             </div>
-          ) : null}
+          ) : null)}
 
           <dl className="rga-dialog__facts">
             <div>
-              <dt>Current report</dt>
-              <dd data-testid="updated-report-current">{current != null ? `v${current}` : "—"}</dd>
+              <dt data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Current report")}</dt>
+              <dd data-testid="updated-report-current">{expansionCopy.text(current != null ? `v${current}` : "—")}</dd>
             </div>
             <div>
-              <dt>New version</dt>
-              <dd data-testid="updated-report-target">{target != null ? `v${target}` : "—"}</dd>
+              <dt data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("New version")}</dt>
+              <dd data-testid="updated-report-target">{expansionCopy.text(target != null ? `v${target}` : "—")}</dd>
             </div>
           </dl>
 
           <section className="rga-dialog__section" aria-labelledby={`${titleId}-changes`}>
-            <h3 id={`${titleId}-changes`} className="rga-dialog__subtitle">
-              What changed since {current != null ? `v${current}` : "the latest report"}
+            <h3 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} id={`${titleId}-changes`} className="rga-dialog__subtitle">{expansionCopy.text("What changed since ")}{expansionCopy.text(current != null ? `v${current}` : "the latest report")}
             </h3>
             {freshness?.hasNewerFacts ? (
               <ul className="rga-dialog__list" data-testid="updated-report-changes">
                 {(freshness.explanation?.reasons ??
                 freshness.changes.map((c, i) => ({ key: `${c.code}:${i}`, code: c.code, label: reportFreshnessChangeCopy(c, freshness.reportVersion) }))).map((r) => (
-                  <li key={r.key}>{r.label}</li>
+                  <li key={r.key}>{expansionCopy.text(r.label)}</li>
                 ))}
               </ul>
             ) : (
-              <p className="rga-dialog__muted">
-                {freshness
+              <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="rga-dialog__muted">
+                {expansionCopy.text(freshness
                   ? "No newer verification facts were recorded. The new version documents the record as it is now."
-                  : "The record's newer facts could not be listed here."}
+                  : "The record's newer facts could not be listed here.")}
               </p>
             )}
           </section>
 
           <div className="rga-dialog__field">
-            <label htmlFor={reasonId} className="rga-dialog__label">
-              Reason for the updated report <span className="rga-dialog__required">(required)</span>
+            <label data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} htmlFor={reasonId} className="rga-dialog__label">{expansionCopy.text("Reason for the updated report ")}<span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="rga-dialog__required">{expansionCopy.text("(required)")}</span>
             </label>
             <textarea
               id={reasonId}
@@ -364,65 +357,64 @@ function DialogBody({ onClose, initial, loadStatus, submit, onAccepted }: Update
               aria-required="true"
               aria-invalid={showReasonError || undefined}
               aria-describedby={`${reasonHintId}${showReasonError ? ` ${reasonErrorId}` : ""}`}
-              placeholder="For example: document the timestamp validated after the first report"
+              placeholder={expansionCopy.text("For example: document the timestamp validated after the first report")}
               data-testid="updated-report-reason"
             />
             <div className="rga-dialog__field-foot">
-              <span id={reasonHintId} className="rga-dialog__hint">
-                Recorded on the new report and in its custody history.{" "}
-                <span aria-live="polite" data-testid="updated-report-count">
-                  {count}/{NEW_VERSION_REASON_MAX}
+              <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} id={reasonHintId} className="rga-dialog__hint">{expansionCopy.text("Recorded on the new report and in its custody history.")}{expansionCopy.text(" ")}
+                <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} aria-live="polite" data-testid="updated-report-count">
+                  {count}{expansionCopy.text("/")}{NEW_VERSION_REASON_MAX}
                 </span>
               </span>
             </div>
-            {showReasonError && !check.ok ? (
-              <p id={reasonErrorId} className="rga-dialog__field-error" role="alert">
-                {newVersionReasonError(check.reason)}
+            {expansionCopy.text(showReasonError && !check.ok ? (
+              <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} id={reasonErrorId} className="rga-dialog__field-error" role="alert">
+                {expansionCopy.text(newVersionReasonError(check.reason))}
               </p>
-            ) : null}
+            ) : null)}
           </div>
 
-          <section className="rga-dialog__section" aria-label="What this will do">
+          <section className="rga-dialog__section" aria-label={expansionCopy.text("What this will do")}>
             <ul className="rga-dialog__list rga-dialog__list--effects" data-testid="updated-report-effects">
               <li data-testid="updated-report-credit">
-                {snap.offer?.creditEffect.kind === "NONE" || !snap.offer
+                {expansionCopy.text(snap.offer?.creditEffect.kind === "NONE" || !snap.offer
                   ? "No evidence credit is used."
-                  : "This uses an evidence credit."}
+                  : "This uses an evidence credit.")}
               </li>
               <li data-testid="updated-report-storage">
-                {estimate
+                {expansionCopy.text(estimate
                   ? `Adds about ${estimate} to workspace storage (an estimate based on the previous report and package).`
-                  : "Adds a new report and verification package to workspace storage."}
-                {used && limit ? ` Workspace storage now: ${used} of ${limit} used.` : ""}
+                  : "Adds a new report and verification package to workspace storage.")}
+                {expansionCopy.text(used && limit ? ` Workspace storage now: ${used} of ${limit} used.` : "")}
               </li>
               <li>
-                {current != null
+                {expansionCopy.text(current != null
                   ? `Report v${current} and its verification package stay exactly as they are and remain downloadable.`
-                  : "Earlier versions stay exactly as they are and remain downloadable."}
+                  : "Earlier versions stay exactly as they are and remain downloadable.")}
               </li>
               <li>
-                {target != null
+                {expansionCopy.text(target != null
                   ? `A matching verification package v${target} will certify report v${target}.`
-                  : "A matching verification package will certify the new report."}
+                  : "A matching verification package will certify the new report.")}
               </li>
-              <li>The original evidence and its recorded timestamps are not modified.</li>
+              <li>{expansionCopy.text("The original evidence and its recorded timestamps are not modified.")}</li>
             </ul>
           </section>
 
-          {error ? (
+          {expansionCopy.text(error ? (
             <div className="rga-dialog__notice rga-dialog__notice--error" role="alert" data-testid="updated-report-error">
-              <strong>{error.title}</strong>
-              <p>{error.description}</p>
+              <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text(error.title)}</strong>
+              <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text(error.description)}</p>
             </div>
-          ) : null}
+          ) : null)}
         </div>
 
         <footer className="rga-dialog__foot">
-          <button type="button" className="app-secondary-action" onClick={close} disabled={busy}>
-            {withdrawn ? "Close" : "Cancel"}
+          <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} type="button" className="app-secondary-action" onClick={close} disabled={busy}>
+            {expansionCopy.text(withdrawn ? "Close" : "Cancel")}
           </button>
-          {withdrawn ? null : (
-            <button
+          {expansionCopy.text(withdrawn ? null : (
+            <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
               type="button"
               className="app-primary-action"
               onClick={() => void submitConfirmation()}
@@ -431,7 +423,7 @@ function DialogBody({ onClose, initial, loadStatus, submit, onAccepted }: Update
               aria-busy={busy || undefined}
               data-testid="updated-report-confirm"
             >
-              {busy
+              {expansionCopy.text(busy
                 ? "Submitting…"
                 : changes
                   ? target != null
@@ -439,9 +431,9 @@ function DialogBody({ onClose, initial, loadStatus, submit, onAccepted }: Update
                     : "Confirm again"
                   : target != null
                     ? `Generate report v${target}`
-                    : "Generate updated report"}
+                    : "Generate updated report")}
             </button>
-          )}
+          ))}
         </footer>
       </div>
     </div>

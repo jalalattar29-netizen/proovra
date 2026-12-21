@@ -1,3 +1,4 @@
+import { currentReportLanguage } from "./report-locale-context.js";
 /**
  * PHASE 12 — POINT 5: the api's report/package generation producer.
  *
@@ -284,6 +285,7 @@ export async function requestReportGeneration(
 
   const persisted = await createReportGenerationRequest(prisma, {
     ...input,
+    reportLocale: currentReportLanguage(),
     forceRegenerate,
     entitlement: async () => eligibilityIssuance,
   });

@@ -1,4 +1,5 @@
 "use client";
+import {useClosureCopy} from "../../lib/closure-copy/use-closure-copy";
 
 /**
  * Phase P4 (UI) — Evidence Copilot on the Evidence detail page.
@@ -127,6 +128,7 @@ function ConfirmedActionBar({
   serverActions: ServerAction[];
   onOutputsRequested?: () => void;
 }) {
+  const closureCopy = useClosureCopy();
   const [confirming, setConfirming] = useState(false);
   const [outcome, setOutcome] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -192,11 +194,9 @@ function ConfirmedActionBar({
   }
 
   return (
-    <div className="evd-block--divided">
-      <strong>Suggested actions</strong>
-      <p className="evd-muted evd-muted--small evd-block--tight">
-        Actions run through the standard PROOVRA workflow with your normal permissions and audit logging. Nothing runs without your confirmation.
-      </p>
+    <div data-closure-ui={closureCopy.locale} className="evd-block--divided">
+      <strong>{closureCopy.text("Suggested actions")}</strong>
+      <p className="evd-muted evd-muted--small evd-block--tight">{closureCopy.text("Actions run through the standard PROOVRA workflow with your normal permissions and audit logging. Nothing runs without your confirmation.")}</p>
       {serverActions.filter((a) => a.actionType === "OPEN_MISSING_METADATA").map((a) => (
         <a key={a.suggestionId} className="app-secondary-action" href={`/evidence/${evidenceId}`}>
           {a.displayLabel}
@@ -213,27 +213,27 @@ function ConfirmedActionBar({
               "Generate / regenerate Report…" — one control naming two
               operations, because the panel could not tell which one it was
               offering. */}
-          {generationAction?.displayLabel ?? "Generate report & verification package"}
+          {generationAction?.displayLabel ?? closureCopy.text("Generate report & verification package")}
         </button>
       ) : (
         <div
           className="app-inner-surface app-panel__body"
           role="dialog"
           aria-modal="true"
-          aria-label={`Confirm: ${generationAction?.displayLabel ?? "generate outputs"}`}
+          aria-label={closureCopy.text(`Confirm: ${generationAction?.displayLabel ?? "generate outputs"}`)}
           onKeyDown={(e) => {
             if (e.key === "Escape" && !busy) setConfirming(false);
           }}
         >
           <p className="evd-paragraph evd-block--tight">
-            <strong>Confirm:</strong> {suggestionConsequence(intent)}
+            <strong>{closureCopy.text("Confirm:")}</strong> {suggestionConsequence(intent)}
           </p>
           <div className="evd-actions">
             {/* autoFocus moves keyboard/screen-reader focus into the dialog. */}
             <button className="app-primary-action" onClick={() => void executeRegenerateReport()} disabled={busy} aria-busy={busy} autoFocus>
-              {busy ? "Queuing…" : "Confirm and run"}
+              {busy ? closureCopy.text("Queuing…") : closureCopy.text("Confirm and run")}
             </button>
-            <button className="app-secondary-action" onClick={() => setConfirming(false)} disabled={busy}>Cancel</button>
+            <button className="app-secondary-action" onClick={() => setConfirming(false)} disabled={busy}>{closureCopy.text("Cancel")}</button>
           </div>
         </div>
       )}
@@ -261,6 +261,7 @@ export function EvidenceCopilotPanel({
   analysisRevision?: string;
   aiEnabled?: boolean;
 }) {
+  const closureCopy = useClosureCopy();
   const [state, setState] = useState<UiState>({ kind: "idle" });
 
   async function run() {
@@ -305,36 +306,32 @@ export function EvidenceCopilotPanel({
   if (!aiEnabled) return null;
 
   return (
-    <section className="app-panel app-panel__body" aria-label="Evidence Copilot">
+    <section data-closure-ui={closureCopy.locale} className="app-panel app-panel__body" aria-label={closureCopy.text("Evidence Copilot")}>
       <div className="evd-header">
-        <h3 className="evd-title">Evidence Copilot</h3>
+        <h3 className="evd-title">{closureCopy.text("Evidence Copilot")}</h3>
         <span className="evd-actions">
-          <span className="app-chip app-chip--ai">AI-generated</span>
-          <span className="app-chip">Advisory only</span>
-          <span className="app-chip">Metadata only</span>
+          <span className="app-chip app-chip--ai">{closureCopy.text("AI-generated")}</span>
+          <span className="app-chip">{closureCopy.text("Advisory only")}</span>
+          <span className="app-chip">{closureCopy.text("Metadata only")}</span>
         </span>
       </div>
-      <p className="evd-muted evd-block--tight">
-        Explains this record&apos;s operational state — missing context, deterministic
-        integrity/custody/timestamping signals, and report/package readiness. It never
-        determines truth, authenticity, or admissibility.
-      </p>
+      <p className="evd-muted evd-block--tight">{closureCopy.text("Explains this record's operational state — missing context, deterministic integrity/custody/timestamping signals, and report/package readiness. It never determines truth, authenticity, or admissibility.")}</p>
       <div className="evd-actions evd-block--tight">
         <button className="app-primary-action" onClick={run} disabled={state.kind === "loading"} aria-busy={state.kind === "loading"}>
-          {state.kind === "loading" ? "Analyzing…" : state.kind === "result" ? "Re-run" : "Run Evidence Copilot"}
+          {state.kind === "loading" ? closureCopy.text("Analyzing…") : state.kind === "result" ? closureCopy.text("Re-run") : closureCopy.text("Run Evidence Copilot")}
         </button>
         <span aria-live="polite" className="app-visually-hidden">
-          {state.kind === "loading" ? "Analyzing evidence record" : state.kind === "result" ? "Evidence Copilot result ready" : ""}
+          {state.kind === "loading" ? closureCopy.text("Analyzing evidence record") : state.kind === "result" ? closureCopy.text("Evidence Copilot result ready") : ""}
         </span>
       </div>
 
       {state.kind === "error" ? (
         <div className="app-alert app-alert--warn evd-block" role="alert">
-          {state.message} <span className="evd-muted">({identifierLabel(state.code)})</span>
+          {state.message} <span className="evd-muted">{closureCopy.text("(")}{closureCopy.text(identifierLabel(state.code))}{closureCopy.text(")")}</span>
           {state.settingsHref ? (
             <>
               {" "}
-              <a href={state.settingsHref} className="app-link">See AI usage in Settings</a>
+              <a href={state.settingsHref} className="app-link">{closureCopy.text("See AI usage in Settings")}</a>
             </>
           ) : null}
         </div>
@@ -362,41 +359,37 @@ function ResultView({
   onRetry?: () => void;
   onOutputsRequested?: () => void;
 }) {
-  if (result.status === "provider_unavailable") return <div className="app-alert evd-block">AI is currently unavailable. Evidence workflows are unaffected.</div>;
-  if (result.status === "policy_denied") return <div className="app-alert evd-block">Evidence AI is disabled for this workspace {result.decision ? ` (${identifierLabel(result.decision)})` : ""}.</div>;
+  const closureCopy = useClosureCopy();
+  if (result.status === "provider_unavailable") return <div data-closure-ui={closureCopy.locale} className="app-alert evd-block">{closureCopy.text("AI is currently unavailable. Evidence workflows are unaffected.")}</div>;
+  if (result.status === "policy_denied") return <div data-closure-ui={closureCopy.locale} className="app-alert evd-block">{closureCopy.text("Evidence AI is disabled for this workspace ")}{result.decision ? ` (${identifierLabel(result.decision)})` : ""}{closureCopy.text(".")}</div>;
   if (result.status === "schema_error") {
     // The response is DISCARDED and never rendered. The user gets an actionable
     // control rather than a dead end; the internal category is logged
     // server-side and deliberately not shown here.
     return (
-      <div className="app-alert app-alert--warn evd-block" role="alert" data-copilot-schema-error>
-        <p className="evd-paragraph">
-          The AI response did not meet PROOVRA&apos;s output contract and was
-          discarded. Nothing from it was saved or shown.
-        </p>
+      <div data-closure-ui={closureCopy.locale} className="app-alert app-alert--warn evd-block" role="alert" data-copilot-schema-error>
+        <p className="evd-paragraph">{closureCopy.text("The AI response did not meet PROOVRA's output contract and was discarded. Nothing from it was saved or shown.")}</p>
         {onRetry ? (
-          <button type="button" className="app-secondary-action" onClick={onRetry} data-copilot-retry>
-            Try again
-          </button>
+          <button type="button" className="app-secondary-action" onClick={onRetry} data-copilot-retry>{closureCopy.text("Try again")}</button>
         ) : null}
       </div>
     );
   }
   const data = result.data;
   if (result.status === "blocked_prohibited_claim" || !data) {
-    return <div className="app-alert app-alert--warn evd-block">The AI output contained language PROOVRA cannot present and was blocked.</div>;
+    return <div data-closure-ui={closureCopy.locale} className="app-alert app-alert--warn evd-block">{closureCopy.text("The AI output contained language PROOVRA cannot present and was blocked.")}</div>;
   }
   return (
-    <div className="evd-stack evd-block">
+    <div data-closure-ui={closureCopy.locale} className="evd-stack evd-block">
       <div>
-        <strong>Operational summary</strong>
+        <strong>{closureCopy.text("Operational summary")}</strong>
         <p className="evd-paragraph">{data.operationalSummary}</p>
       </div>
       {SECTIONS.map(({ key, label }) => {
         const items = data[key] as string[];
         if (!Array.isArray(items) || items.length === 0) return null;
         return (
-          <div key={key}>
+          <div data-closure-ui={closureCopy.locale} key={key}>
             <strong>{label}</strong>
             <ul className="evd-bullets">
               {items.map((t, i) => <li key={i}>{t}</li>)}
@@ -405,9 +398,9 @@ function ResultView({
         );
       })}
       <div>
-        <strong>Validated sources</strong>
+        <strong>{closureCopy.text("Validated sources")}</strong>
         <div className="app-copilot-sources"><CopilotCitationList citations={data.citations} /></div>
-        {result.droppedCitations ? <p className="evd-muted evd-muted--small evd-block--tight">{result.droppedCitations} unverifiable citation(s) were removed.</p> : null}
+        {result.droppedCitations ? <p className="evd-muted evd-muted--small evd-block--tight">{result.droppedCitations}{closureCopy.text(" unverifiable citation(s) were removed.")}</p> : null}
       </div>
       <ConfirmedActionBar
         evidenceId={evidenceIdOfResult(result)}

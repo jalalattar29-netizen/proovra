@@ -1,4 +1,5 @@
 "use client";
+import {useAdvancedCopy as useExpansionCopy} from "../../lib/advanced-copy/use-advanced-copy";
 
 /**
  * Phase G1 (F.1) — Reusable lifecycle state badge.
@@ -97,19 +98,20 @@ export function LifecycleStateBadge({
   policyName?: string | null;
   compact?: boolean;
 }) {
+  const expansionCopy = useExpansionCopy();
   const tone = STATE_TONE[state];
-  const explanation = STATE_EXPLANATION[state];
+  const explanation = expansionCopy.text(STATE_EXPLANATION[state]);
   const blocked = STATE_BLOCKED[state];
   const blockedSummary =
     blocked.length === 0
-      ? "All operator actions allowed (subject to policy)."
-      : `Blocked: ${blocked.join(", ")}.`;
+      ? expansionCopy.text("All operator actions allowed (subject to policy).")
+      : expansionCopy.text(`Blocked: ${blocked.map(value=>expansionCopy.text(value)).join(", ")}.`);
 
   const tooltipParts: string[] = [explanation, blockedSummary];
   if (inheritanceSource === "org_policy_inherited") {
-    tooltipParts.push("Retention policy inherited from organization.");
+    tooltipParts.push(expansionCopy.text("Retention policy inherited from organization."));
   } else if (inheritanceSource === "team_policy" && policyName) {
-    tooltipParts.push(`Retention policy: ${policyName}.`);
+    tooltipParts.push(expansionCopy.text(`Retention policy: ${policyName}.`));
   }
   const tooltip = tooltipParts.join(" ");
 
@@ -118,8 +120,8 @@ export function LifecycleStateBadge({
       <span
         data-lifecycle-state-badge={state}
         data-lifecycle-blocked={blocked.length > 0 ? "true" : "false"}
-        title={tooltip}
-        aria-label={`Lifecycle state: ${STATE_LABEL[state]}. ${blockedSummary}`}
+        title={expansionCopy.text(tooltip)}
+        aria-label={expansionCopy.text(`Lifecycle state: ${expansionCopy.text(STATE_LABEL[state])}. ${expansionCopy.text(blockedSummary)}`)}
         style={{
           fontSize: 11,
           fontWeight: 600,
@@ -131,7 +133,7 @@ export function LifecycleStateBadge({
           display: "inline-block",
         }}
       >
-        {STATE_LABEL[state]}
+        {expansionCopy.text(STATE_LABEL[state])}
       </span>
     );
   }
@@ -149,10 +151,10 @@ export function LifecycleStateBadge({
       }}
     >
       <strong style={{ display: "block", fontSize: 13 }}>
-        {STATE_LABEL[state]}
+        {expansionCopy.text(STATE_LABEL[state])}
       </strong>
       <p style={{ margin: "4px 0 0", fontSize: 12.5, lineHeight: 1.4 }}>
-        {explanation}
+        {expansionCopy.text(explanation)}
       </p>
       {blocked.length > 0 ? (
         <p
@@ -167,12 +169,9 @@ export function LifecycleStateBadge({
         </p>
       ) : null}
       {inheritanceSource === "org_policy_inherited" ? (
-        <p style={{ margin: "4px 0 0", fontSize: 11.5, opacity: 0.85 }}>
-          Retention policy inherited from organization.
-        </p>
+        <p style={{ margin: "4px 0 0", fontSize: 11.5, opacity: 0.85 }}>{expansionCopy.text("Retention policy inherited from organization.")}</p>
       ) : inheritanceSource === "team_policy" && policyName ? (
-        <p style={{ margin: "4px 0 0", fontSize: 11.5, opacity: 0.85 }}>
-          Retention policy: <code>{policyName}</code>
+        <p style={{ margin: "4px 0 0", fontSize: 11.5, opacity: 0.85 }}>{expansionCopy.text("Retention policy: ")}<code>{policyName}</code>
         </p>
       ) : null}
     </div>

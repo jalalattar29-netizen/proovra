@@ -1,3 +1,5 @@
+"use client";
+import { useEvidenceCopy as useExpansionCopy } from "../../../../../lib/evidence-copy/use-evidence-copy";
 import { TRASH_KEEPS_PLAN_CAPACITY_COPY, TRASH_LIFECYCLE_COPY } from "@proovra/shared";
 
 /**
@@ -15,19 +17,13 @@ import { TRASH_KEEPS_PLAN_CAPACITY_COPY, TRASH_LIFECYCLE_COPY } from "@proovra/s
  * the shared one the native app and the bulk dialog also show.
  */
 export function EvidenceTrashConsequence() {
+  const expansionCopy = useExpansionCopy();
   return (
     <>
-      <p>
-        Nothing is deleted. The record leaves Active evidence and can be
-        restored from Trash; its content, custody history and verification
-        state are unchanged.
-      </p>
-      <p data-evidence-trash-lifecycle-note>{TRASH_LIFECYCLE_COPY}</p>
-      <p>
-        Any retention or legal hold on this record continues to apply in Trash
-        and in the archive — deleting it does not shorten either.
-      </p>
-      <p data-evidence-trash-capacity-note>{TRASH_KEEPS_PLAN_CAPACITY_COPY}</p>
+      <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Nothing is deleted. The record leaves Active evidence and can be restored from Trash; its content, custody history and verification state are unchanged.")}</p>
+      <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} data-evidence-trash-lifecycle-note>{expansionCopy.text(TRASH_LIFECYCLE_COPY)}</p>
+      <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Any retention or legal hold on this record continues to apply in Trash and in the archive — deleting it does not shorten either.")}</p>
+      <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} data-evidence-trash-capacity-note>{expansionCopy.text(TRASH_KEEPS_PLAN_CAPACITY_COPY)}</p>
     </>
   );
 }

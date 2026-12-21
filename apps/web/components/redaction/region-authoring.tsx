@@ -1,4 +1,5 @@
 "use client";
+import { useEvidenceCopy as useExpansionCopy } from "../../lib/evidence-copy/use-evidence-copy";
 
 /**
  * Shared authoring helpers for the redaction editors (PRO-R3-04, PRO-R3-18).
@@ -98,15 +99,16 @@ export function RegionAuthoringBlockedNotice({
   /** "page" for PDF, "image" for image records. */
   subject: "page" | "image";
 }) {
+  const expansionCopy = useExpansionCopy();
   return (
-    <p
+    <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} data-evidence-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       role="note"
       data-redaction-authoring-blocked={waiting ? "waiting" : "unavailable"}
       style={{ margin: "8px 0 0", fontSize: 12, color: "var(--status-warn-fg, #92400e)" }}
     >
-      {waiting
+      {expansionCopy.text(waiting
         ? `Adding regions becomes available once the ${subject} is shown.`
-        : `Regions cannot be added here: the ${subject} cannot be shown, and a region is never placed without the ${subject} in view. Existing regions are kept. Try again later or ask an administrator.`}
+        : `Regions cannot be added here: the ${subject} cannot be shown, and a region is never placed without the ${subject} in view. Existing regions are kept. Try again later or ask an administrator.`)}
     </p>
   );
 }
@@ -157,6 +159,7 @@ export function RegionCoordinateForm({
   disabled: boolean;
   onAdd: (rect: NormalizedRect) => void | Promise<void>;
 }) {
+  const expansionCopy = useExpansionCopy();
   const [left, setLeft] = useState("10");
   const [top, setTop] = useState("10");
   const [width, setWidth] = useState("20");
@@ -181,7 +184,7 @@ export function RegionCoordinateForm({
     </label>
   );
   return (
-    <form
+    <form data-evidence-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       data-redaction-region-coordinate-form
       onSubmit={(e) => {
         e.preventDefault();
@@ -202,19 +205,15 @@ export function RegionCoordinateForm({
       }}
       style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8, marginTop: 8 }}
     >
-      <span style={{ fontSize: 11, color: "#475569" }}>Add by position (% of the frame):</span>
-      {field("Left", left, setLeft, "left")}
-      {field("Top", top, setTop, "top")}
-      {field("Width", width, setWidth, "width")}
-      {field("Height", height, setHeight, "height")}
-      <button type="submit" className="app-secondary-action" disabled={disabled || busy}>
-        Add region
-      </button>
-      {invalid ? (
-        <span role="alert" style={{ fontSize: 11, color: "var(--status-risk-fg, #991b1b)" }}>
-          The rectangle must lie inside the frame: left + width and top + height at most 100.
-        </span>
-      ) : null}
+      <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ fontSize: 11, color: "#475569" }}>{expansionCopy.text("Add by position (% of the frame):")}</span>
+      {expansionCopy.text(field("Left", left, setLeft, "left"))}
+      {expansionCopy.text(field("Top", top, setTop, "top"))}
+      {expansionCopy.text(field("Width", width, setWidth, "width"))}
+      {expansionCopy.text(field("Height", height, setHeight, "height"))}
+      <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} type="submit" className="app-secondary-action" disabled={disabled || busy}>{expansionCopy.text("Add region")}</button>
+      {expansionCopy.text(invalid ? (
+        <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} role="alert" style={{ fontSize: 11, color: "var(--status-risk-fg, #991b1b)" }}>{expansionCopy.text("The rectangle must lie inside the frame: left + width and top + height at most 100.")}</span>
+      ) : null)}
     </form>
   );
 }

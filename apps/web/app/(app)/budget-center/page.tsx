@@ -1,4 +1,5 @@
 "use client";
+import {useAdvancedCopy as useExpansionCopy} from "../../../lib/advanced-copy/use-advanced-copy";
 
 /**
  * PROOVRA Phase 3B Enterprise Closure — Budget Center.
@@ -34,6 +35,7 @@ export default function BudgetCenterPage() {
 }
 
 function Shell() {
+  const expansionCopy = useExpansionCopy();
   const [spend, setSpend] = useState<BudgetSpendProjection | null>(null);
   const [breaches, setBreaches] = useState<BudgetBreachProjection | null>(null);
   const [range, setRange] = useState<ExecutiveMetricsRange>("30d");
@@ -89,12 +91,8 @@ function Shell() {
       }}
     >
       <header style={{ marginBottom: 14 }}>
-        <h1 style={{ fontSize: 22, marginTop: 0 }}>Budget Center</h1>
-        <p style={{ color: "#475569", fontSize: 13, marginTop: 0 }}>
-          Per-scope spend, remaining budget, projected burn, breach
-          timeline. Hard-limit BLOCK decisions are enforced — no override
-          without explicit operator action.
-        </p>
+        <h1 style={{ fontSize: 22, marginTop: 0 }}>{expansionCopy.text("Budget Center")}</h1>
+        <p style={{ color: "#475569", fontSize: 13, marginTop: 0 }}>{expansionCopy.text("Per-scope spend, remaining budget, projected burn, breach timeline. Hard-limit BLOCK decisions are enforced — no override without explicit operator action.")}</p>
       </header>
 
       <div
@@ -110,7 +108,7 @@ function Shell() {
           borderRadius: 8,
         }}
       >
-        <span style={{ fontSize: 11, color: "#475569" }}>Breach range</span>
+        <span style={{ fontSize: 11, color: "#475569" }}>{expansionCopy.text("Breach range")}</span>
         {EXECUTIVE_METRICS_RANGES.map((r) => (
           <button
             type="button"
@@ -143,12 +141,12 @@ function Shell() {
           onClick={() => void refresh()}
           style={primaryButton}
         >
-          {busy ? "Loading…" : "Refresh"}
+          {busy ? expansionCopy.text("Loading…") : expansionCopy.text("Refresh")}
         </button>
       </div>
 
       <section data-budget-center-spend style={section}>
-        <h2 style={{ fontSize: 14, marginTop: 0 }}>Per-scope spend</h2>
+        <h2 style={{ fontSize: 14, marginTop: 0 }}>{expansionCopy.text("Per-scope spend")}</h2>
         {spendFailure ? (
           <LoadFailureLine failure={spendFailure} what="budgets" onRetry={() => void refresh()} busy={busy} />
         ) : (
@@ -159,12 +157,10 @@ function Shell() {
       <section data-budget-center-breaches style={section}>
         <h2 style={{ fontSize: 14, marginTop: 0 }}>
           {breachFailure ? (
-            "Breach timeline"
+            expansionCopy.text("Breach timeline")
           ) : (
-            <>
-              Breach timeline · {breaches?.totalBreaches ?? 0} total ·{" "}
-              {breaches?.softBreaches ?? 0} soft · {breaches?.hardBreaches ?? 0} hard
-            </>
+            <>{expansionCopy.text("Breach timeline · ")}{breaches?.totalBreaches ?? 0}{expansionCopy.text(" total ·")}{" "}
+              {breaches?.softBreaches ?? 0}{expansionCopy.text(" soft · ")}{breaches?.hardBreaches ?? 0}{expansionCopy.text(" hard")}</>
           )}
         </h2>
         {breachFailure ? (
@@ -195,38 +191,38 @@ function LoadFailureLine({
   onRetry: () => void;
   busy: boolean;
 }) {
+  const expansionCopy = useExpansionCopy();
   return (
     <p role="alert" data-budget-center-failure={failure.kind} style={{ color: "#b91c1c", fontSize: 12 }}>
       {failure.kind === "denied"
-        ? `You do not have access to this workspace's ${what}.`
-        : `The ${what} could not be loaded. This is not the same as having none.`}{" "}
+        ? expansionCopy.text(`You do not have access to this workspace's ${what}.`)
+        : expansionCopy.text(`The ${what} could not be loaded. This is not the same as having none.`)}{" "}
       {failure.kind === "failed" ? (
-        <button type="button" onClick={onRetry} disabled={busy} style={primaryButton}>
-          Try again
-        </button>
+        <button type="button" onClick={onRetry} disabled={busy} style={primaryButton}>{expansionCopy.text("Try again")}</button>
       ) : null}
     </p>
   );
 }
 
 function SpendTable({ rows }: { rows: ReadonlyArray<BudgetSpendRow> }) {
+  const expansionCopy = useExpansionCopy();
   if (rows.length === 0) {
-    return <p style={{ color: "#475569", fontSize: 12 }}>No active budgets.</p>;
+    return <p style={{ color: "#475569", fontSize: 12 }}>{expansionCopy.text("No active budgets.")}</p>;
   }
   return (
     <table data-budget-spend-table style={tableStyle}>
       <thead>
         <tr style={{ textAlign: "left", color: "#475569" }}>
-          <th style={th}>Scope</th>
-          <th style={th}>Target</th>
-          <th style={th}>Provider</th>
-          <th style={th}>Period</th>
-          <th style={th}>Soft $</th>
-          <th style={th}>Hard $</th>
-          <th style={th}>Spent $</th>
-          <th style={th}>Remaining $</th>
-          <th style={th}>Projected $</th>
-          <th style={th}>Status</th>
+          <th style={th}>{expansionCopy.text("Scope")}</th>
+          <th style={th}>{expansionCopy.text("Target")}</th>
+          <th style={th}>{expansionCopy.text("Provider")}</th>
+          <th style={th}>{expansionCopy.text("Period")}</th>
+          <th style={th}>{expansionCopy.text("Soft $")}</th>
+          <th style={th}>{expansionCopy.text("Hard $")}</th>
+          <th style={th}>{expansionCopy.text("Spent $")}</th>
+          <th style={th}>{expansionCopy.text("Remaining $")}</th>
+          <th style={th}>{expansionCopy.text("Projected $")}</th>
+          <th style={th}>{expansionCopy.text("Status")}</th>
         </tr>
       </thead>
       <tbody>
@@ -236,14 +232,14 @@ function SpendTable({ rows }: { rows: ReadonlyArray<BudgetSpendRow> }) {
             data-budget-spend-row={r.budgetId}
             data-budget-threshold={r.thresholdStatus}
           >
-            <td style={td}>{identifierLabel(r.scope)}</td>
+            <td style={td}>{expansionCopy.text(identifierLabel(r.scope))}</td>
             <td style={td}>
-              {r.scopeTargetId ? <code>{r.scopeTargetId.slice(0, 8)}…</code> : "—"}
+              {r.scopeTargetId ? <code>{r.scopeTargetId.slice(0, 8)}{expansionCopy.text("…")}</code> : "—"}
             </td>
             <td style={td}>
               {r.provider ? (
                 <>
-                  {intelligenceProviderLabel(r.provider)}
+                  {expansionCopy.text(intelligenceProviderLabel(r.provider))}
                   <code
                     data-identifier
                     style={{ display: "block", fontSize: 11, color: "var(--ink-muted)" }}
@@ -255,15 +251,13 @@ function SpendTable({ rows }: { rows: ReadonlyArray<BudgetSpendRow> }) {
                 "—"
               )}
             </td>
-            <td style={td}>{identifierLabel(r.period)}</td>
-            <td style={td}>${(r.softLimitUsdMicros / 1_000_000).toFixed(2)}</td>
-            <td style={td}>${(r.hardLimitUsdMicros / 1_000_000).toFixed(2)}</td>
-            <td style={td}>
-              ${(r.consumedUsdMicrosThisPeriod / 1_000_000).toFixed(2)}
+            <td style={td}>{expansionCopy.text(identifierLabel(r.period))}</td>
+            <td style={td}>{expansionCopy.text("$")}{(r.softLimitUsdMicros / 1_000_000).toFixed(2)}</td>
+            <td style={td}>{expansionCopy.text("$")}{(r.hardLimitUsdMicros / 1_000_000).toFixed(2)}</td>
+            <td style={td}>{expansionCopy.text("$")}{(r.consumedUsdMicrosThisPeriod / 1_000_000).toFixed(2)}
             </td>
-            <td style={td}>${(r.remainingUsdMicros / 1_000_000).toFixed(2)}</td>
-            <td style={td}>
-              ${(r.projectedSpendUsdMicros / 1_000_000).toFixed(2)}
+            <td style={td}>{expansionCopy.text("$")}{(r.remainingUsdMicros / 1_000_000).toFixed(2)}</td>
+            <td style={td}>{expansionCopy.text("$")}{(r.projectedSpendUsdMicros / 1_000_000).toFixed(2)}
             </td>
             <td style={td}>
               <ThresholdBadge status={r.thresholdStatus} />
@@ -276,21 +270,22 @@ function SpendTable({ rows }: { rows: ReadonlyArray<BudgetSpendRow> }) {
 }
 
 function BreachTable({ rows }: { rows: ReadonlyArray<BudgetBreachRow> }) {
+  const expansionCopy = useExpansionCopy();
   if (rows.length === 0) {
-    return <p style={{ color: "#475569", fontSize: 12 }}>No breaches in window.</p>;
+    return <p style={{ color: "#475569", fontSize: 12 }}>{expansionCopy.text("No breaches in window.")}</p>;
   }
   return (
     <table data-budget-breach-table style={tableStyle}>
       <thead>
         <tr style={{ textAlign: "left", color: "#475569" }}>
-          <th style={th}>When</th>
-          <th style={th}>Threshold</th>
-          <th style={th}>Scope</th>
-          <th style={th}>Target</th>
-          <th style={th}>Provider</th>
-          <th style={th}>Period</th>
-          <th style={th}>Consumed</th>
-          <th style={th}>Hard</th>
+          <th style={th}>{expansionCopy.text("When")}</th>
+          <th style={th}>{expansionCopy.text("Threshold")}</th>
+          <th style={th}>{expansionCopy.text("Scope")}</th>
+          <th style={th}>{expansionCopy.text("Target")}</th>
+          <th style={th}>{expansionCopy.text("Provider")}</th>
+          <th style={th}>{expansionCopy.text("Period")}</th>
+          <th style={th}>{expansionCopy.text("Consumed")}</th>
+          <th style={th}>{expansionCopy.text("Hard")}</th>
         </tr>
       </thead>
       <tbody>
@@ -305,15 +300,15 @@ function BreachTable({ rows }: { rows: ReadonlyArray<BudgetBreachRow> }) {
             <td style={td}>{r.budgetScope}</td>
             <td style={td}>
               {r.budgetScopeTargetId ? (
-                <code>{r.budgetScopeTargetId.slice(0, 8)}…</code>
+                <code>{r.budgetScopeTargetId.slice(0, 8)}{expansionCopy.text("…")}</code>
               ) : (
                 "—"
               )}
             </td>
-            <td style={td}>{r.budgetProvider ?? "ALL"}</td>
+            <td style={td}>{r.budgetProvider ?? expansionCopy.text("ALL")}</td>
             <td style={td}>{r.budgetPeriod}</td>
-            <td style={td}>${(r.consumedUsdMicros / 1_000_000).toFixed(2)}</td>
-            <td style={td}>${(r.hardLimitUsdMicros / 1_000_000).toFixed(2)}</td>
+            <td style={td}>{expansionCopy.text("$")}{(r.consumedUsdMicros / 1_000_000).toFixed(2)}</td>
+            <td style={td}>{expansionCopy.text("$")}{(r.hardLimitUsdMicros / 1_000_000).toFixed(2)}</td>
           </tr>
         ))}
       </tbody>

@@ -1,5 +1,7 @@
 "use client";
+import {usePublicCompletionCopy as useExpansionCopy} from "../lib/public-completion-copy/use-public-completion-copy";
 
+import {PlatformAdminEnglishScope} from "../lib/assurance-copy/PlatformAdminEnglishScope";
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 
@@ -78,26 +80,27 @@ export default function NotFound() {
   useEffect(() => setPathKnown(true), []);
 
   const inConsole = pathKnown && pathname.startsWith("/admin");
+  const expansionCopy = useExpansionCopy(inConsole ? "en" : undefined);
   const inApp =
     pathKnown &&
     APP_PREFIXES.some((p) => pathname === p || pathname.startsWith(`${p}/`));
 
   if (inConsole) {
     return (
-      <ProovraSystemState
+      <PlatformAdminEnglishScope><ProovraSystemState
         kind="not-found"
         context="authenticated"
         testId="admin-not-found"
-        message="No console page matches that address. It may have been renamed, or the link may be older than the current build. Your session is unaffected."
+        message={expansionCopy.text("No console page matches that address. It may have been renamed, or the link may be older than the current build. Your session is unaffected.")}
         actions={[
-          { label: "Admin overview", href: "/admin", variant: "primary" },
+          { label: expansionCopy.text("Admin overview"), href: "/admin", variant: "primary" },
           {
-            label: "Back to Runbooks",
+            label: expansionCopy.text("Back to Runbooks"),
             href: "/admin/platform/runbooks",
             variant: "secondary",
           },
         ]}
-      />
+      /></PlatformAdminEnglishScope>
     );
   }
 
@@ -107,9 +110,9 @@ export default function NotFound() {
         kind="not-found"
         context="authenticated"
         testId="app-routing-not-found"
-        message="That address does not match a page. It may have moved or been renamed. Your session and evidence data are unaffected."
+        message={expansionCopy.text("That address does not match a page. It may have moved or been renamed. Your session and evidence data are unaffected.")}
         actions={[
-          { label: "Return to dashboard", href: "/home", variant: "primary" },
+          { label: expansionCopy.text("Return to dashboard"), href: "/home", variant: "primary" },
         ]}
       />
     );
@@ -134,8 +137,8 @@ export default function NotFound() {
         kind="not-found"
         context="public"
         testId="unresolved-not-found"
-        message="That address does not match a page. Nothing has been lost — if you were signed in, your session and data are unaffected."
-        actions={[{ label: "Contact support", href: "/support", variant: "text" }]}
+        message={expansionCopy.text("That address does not match a page. Nothing has been lost — if you were signed in, your session and data are unaffected.")}
+        actions={[{ label: expansionCopy.text("Contact support"), href: "/support", variant: "text" }]}
       />
     );
   }
@@ -146,9 +149,9 @@ export default function NotFound() {
       context="public"
       testId="public-not-found"
       actions={[
-        { label: "Go to homepage", href: "/", variant: "primary" },
-        { label: "Sign in", href: "/login", variant: "secondary" },
-        { label: "Contact support", href: "/support", variant: "text" },
+        { label: expansionCopy.text("Go to homepage"), href: "/", variant: "primary" },
+        { label: expansionCopy.text("Sign in"), href: "/login", variant: "secondary" },
+        { label: expansionCopy.text("Contact support"), href: "/support", variant: "text" },
       ]}
     />
   );

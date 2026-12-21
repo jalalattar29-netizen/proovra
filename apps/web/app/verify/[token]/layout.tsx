@@ -1,3 +1,4 @@
+import {intakeVerifyMetadata} from "../../../lib/intake-verify-copy/server-metadata";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 
@@ -6,7 +7,7 @@ import type { ReactNode } from "react";
  * see the link must not index, follow or archive it. The middleware also sends
  * `X-Robots-Tag` for these paths; this meta tag covers every environment.
  */
-export const metadata: Metadata = {
+const metadata: Metadata = {
   // AUD-48 (2026-10-20) — the tab names what the page is (never the record's
   // title, which may be withheld), instead of the site default.
   title: "Verify a PROOVRA record",
@@ -16,3 +17,5 @@ export const metadata: Metadata = {
 export default function VerifyTokenLayout({ children }: { children: ReactNode }) {
   return children;
 }
+
+export async function generateMetadata(){return intakeVerifyMetadata(metadata);}

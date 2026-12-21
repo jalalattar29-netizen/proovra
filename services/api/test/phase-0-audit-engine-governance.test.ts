@@ -420,7 +420,7 @@ describe("Phase 0 §8 — the Phase-0 change set is derived from a baseline, not
 
   it("the change set CONSERVES git — entries + the declared hold-out = git", () => {
     const cs = changeSet();
-    const fromGit = spawnSync("git", ["status", "--porcelain"], {
+    const fromGit = spawnSync("git", ["status", "--porcelain", "--untracked-files=all"], {
       cwd: REPO,
       encoding: "utf8",
       maxBuffer: 1 << 28,

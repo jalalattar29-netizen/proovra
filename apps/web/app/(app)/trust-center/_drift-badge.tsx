@@ -1,4 +1,5 @@
 "use client";
+import { useAssuranceCopy as useExpansionCopy } from "../../../lib/assurance-copy/use-assurance-copy";
 
 /**
  * Phase 4A Enterprise Closure — Trust article drift chip.
@@ -16,6 +17,7 @@
 import type { TrustArticleDriftState } from "@proovra/shared";
 
 export function DriftBadge({ state }: { state: TrustArticleDriftState }) {
+  const expansionCopy = useExpansionCopy();
   const palette: Record<
     TrustArticleDriftState,
     { bg: string; fg: string; border: string; tooltip: string }
@@ -41,7 +43,7 @@ export function DriftBadge({ state }: { state: TrustArticleDriftState }) {
   };
   const c = palette[state];
   return (
-    <span
+    <span data-assurance-ui={expansionCopy.locale === "de" ? "de" : undefined}
       data-trust-drift-badge={state}
       title={c.tooltip}
       style={{

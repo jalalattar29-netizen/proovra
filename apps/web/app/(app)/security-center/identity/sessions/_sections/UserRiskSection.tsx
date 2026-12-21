@@ -1,4 +1,5 @@
 "use client";
+import { useAssuranceCopy as useExpansionCopy } from "../../../../../../lib/assurance-copy/use-assurance-copy";
 
 /**
  * PHASE 12B — Member risk projection. Product surface for
@@ -74,6 +75,7 @@ function levelTone(level: string): BadgeTone {
 }
 
 export function UserRiskSection() {
+  const expansionCopy = useExpansionCopy();
   const teamId = useTeamId();
   const { stamp, isStale } = useTenantGuard();
   const [members, setMembers] = useState<SectionState<Member[]>>({ kind: "loading" });
@@ -146,28 +148,28 @@ export function UserRiskSection() {
 
   if (!teamId) {
     return (
-      <PageSection title="Member risk" description={description}>
+      <PageSection title={expansionCopy.text("Member risk")} description={description}>
         <NoWorkspaceSelected purpose="Switch to a workspace to read its members' risk projections." />
       </PageSection>
     );
   }
   if (members.kind === "loading") {
     return (
-      <PageSection title="Member risk" description={description}>
-        <SectionLoading label="Reading the member list…" />
+      <PageSection title={expansionCopy.text("Member risk")} description={description}>
+        <SectionLoading label={expansionCopy.text("Reading the member list…")} />
       </PageSection>
     );
   }
   if (members.kind === "denied") {
     return (
-      <PageSection title="Member risk" description={description}>
+      <PageSection title={expansionCopy.text("Member risk")} description={description}>
         <SectionDenied message={members.message} />
       </PageSection>
     );
   }
   if (members.kind === "plan_gated") {
     return (
-      <PageSection title="Member risk" description={description}>
+      <PageSection title={expansionCopy.text("Member risk")} description={description}>
         <SectionPlanGated
             message={members.message}
             feature={members.feature}
@@ -178,7 +180,7 @@ export function UserRiskSection() {
   }
   if (members.kind === "error") {
     return (
-      <PageSection title="Member risk" description={description}>
+      <PageSection title={expansionCopy.text("Member risk")} description={description}>
         <SectionError message={members.message} onRetry={() => void loadMembers()} />
       </PageSection>
     );
@@ -187,11 +189,11 @@ export function UserRiskSection() {
   const signalColumns: DataTableColumn<RiskSignal>[] = [
     {
       key: "kind",
-      header: "Signal",
+      header: expansionCopy.text("Signal"),
       render: (s) => (
         <span style={{ display: "grid", gap: 1 }}>
           <span style={{ fontSize: 12.5, fontWeight: 600 }}>
-            {riskSignalLabel(s.kind)}
+            {expansionCopy.text(riskSignalLabel(s.kind))}
           </span>
           <code
             data-identifier
@@ -204,36 +206,36 @@ export function UserRiskSection() {
     },
     {
       key: "reason",
-      header: "Why it fired",
+      header: expansionCopy.text("Why it fired"),
       render: (s) => (
         <span style={{ fontSize: 12.5, overflowWrap: "anywhere" }}>{s.reason}</span>
       ),
     },
     {
       key: "observed",
-      header: "Observed",
+      header: expansionCopy.text("Observed"),
       nowrap: true,
       render: (s) => (
-        <span style={sectionMuted}>{formatUserDateTime(s.observedAtUtc)}</span>
+        <span style={sectionMuted}>{expansionCopy.text(formatUserDateTime(s.observedAtUtc))}</span>
       ),
     },
     {
       key: "expires",
-      header: "Expires",
+      header: expansionCopy.text("Expires"),
       nowrap: true,
       render: (s) => (
         <span style={sectionMuted}>
-          {s.expiresAtUtc ? formatUserDateTime(s.expiresAtUtc) : "does not expire"}
+          {expansionCopy.text(s.expiresAtUtc ? formatUserDateTime(s.expiresAtUtc) : "does not expire")}
         </span>
       ),
     },
   ];
 
   return (
-    <PageSection title="Member risk" description={description} data-user-risk-section>
+    <PageSection title={expansionCopy.text("Member risk")} description={description} data-user-risk-section>
       <Card padding="comfortable" style={{ marginBottom: 12 }}>
         <label style={{ maxWidth: 320, display: "block" }}>
-          <span style={sectionLabelStyle}>Member</span>
+          <span style={sectionLabelStyle}>{expansionCopy.text("Member")}</span>
           <AppListbox
             value={selectedUserId ?? ""}
             options={[
@@ -243,20 +245,16 @@ export function UserRiskSection() {
             onChange={(next) => setSelectedUserId(next || null)}
             triggerProps={{ "data-user-risk-member-select": "" }}
           />
-          <span style={{ ...sectionMuted, display: "block", marginTop: 4 }}>
-            Only members of this workspace are listed, and only they can be read.
-          </span>
+          <span style={{ ...sectionMuted, display: "block", marginTop: 4 }}>{expansionCopy.text("Only members of this workspace are listed, and only they can be read.")}</span>
         </label>
       </Card>
 
-      {!selectedUserId ? (
+      {expansionCopy.text(!selectedUserId ? (
         <Card padding="comfortable">
-          <p style={{ margin: 0, fontSize: 13, color: "var(--ink-muted)" }}>
-            Select a member to read the risk the server currently assigns to them.
-          </p>
+          <p style={{ margin: 0, fontSize: 13, color: "var(--ink-muted)" }}>{expansionCopy.text("Select a member to read the risk the server currently assigns to them.")}</p>
         </Card>
       ) : snapshot === null || snapshot.kind === "loading" ? (
-        <SectionLoading label="Reading the risk projection…" />
+        <SectionLoading label={expansionCopy.text("Reading the risk projection…")} />
       ) : snapshot.kind === "denied" ? (
         <SectionDenied
           message={snapshot.message}
@@ -277,13 +275,11 @@ export function UserRiskSection() {
         <>
           <Card padding="comfortable" style={{ marginBottom: 12 }}>
             <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-              <Badge tone={levelTone(snapshot.data.level)}>
-                Risk level: {identifierLabel(snapshot.data.level)}
+              <Badge tone={levelTone(snapshot.data.level)}>{expansionCopy.text("Risk level: ")}{expansionCopy.text(identifierLabel(snapshot.data.level))}
               </Badge>
-              <Badge tone="neutral">Score: {snapshot.data.score}</Badge>
+              <Badge tone="neutral">{expansionCopy.text("Score: ")}{snapshot.data.score}</Badge>
               <Badge tone="neutral">
-                {snapshot.data.signals.length} active signal
-                {snapshot.data.signals.length === 1 ? "" : "s"}
+                {snapshot.data.signals.length}{expansionCopy.text(" active signal")}{expansionCopy.text(snapshot.data.signals.length === 1 ? "" : "s")}
               </Badge>
             </div>
           </Card>
@@ -291,16 +287,16 @@ export function UserRiskSection() {
             columns={signalColumns}
             rows={snapshot.data.signals}
             getRowId={(s, i) => `${s.kind}-${i}`}
-            ariaLabel="Member risk signals"
+            ariaLabel={expansionCopy.text("Member risk signals")}
             emptyState={
               <EmptyState variant="inline"
-                title="No active risk signals"
+                title={expansionCopy.text("No active risk signals")}
                 purpose="Nothing is currently raising this member's risk. Signals expire on their own, so an empty list can also mean earlier signals have aged out."
               />
             }
           />
         </>
-      )}
+      ))}
     </PageSection>
   );
 }

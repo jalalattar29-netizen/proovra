@@ -1,4 +1,5 @@
 "use client";
+import { useBusinessCopy as useExpansionCopy } from "../../lib/business-copy/use-business-copy";
 
 /**
  * TEAM RESPONSIBILITY — the same relationship, shown on the record.
@@ -93,6 +94,7 @@ export function TeamResponsibilityPanel({
   targetId: string;
   headingLevel?: "h2" | "h3";
 }) {
+  const expansionCopy = useExpansionCopy();
   const [rows, setRows] = useState<ReadonlyArray<TeamResponsibility> | null>(
     null,
   );
@@ -219,9 +221,9 @@ export function TeamResponsibilityPanel({
   const Heading = headingLevel;
 
   return (
-    <div className="app-panel" data-testid="team-responsibility-panel">
+    <div data-business-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} className="app-panel" data-testid="team-responsibility-panel">
       <div className="app-panel__head">
-        <Heading className="app-panel__title">Team responsibility</Heading>
+        <Heading className="app-panel__title">{expansionCopy.text("Team responsibility")}</Heading>
         {/*
           ASSIGN FROM THE RECORD, NOT ONLY FROM THE TEAM.
 
@@ -234,33 +236,28 @@ export function TeamResponsibilityPanel({
           SAME writer the group's Work tab uses. There is no record-side
           assignment model and no second endpoint; only the entry point is new.
         */}
-        {canAssign ? (
-          <button
+        {expansionCopy.text(canAssign ? (
+          <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
             type="button"
             className="app-secondary-action"
             onClick={() => setAssigning(true)}
             data-testid="team-responsibility-assign"
-          >
-            Assign to a team
-          </button>
-        ) : null}
+          >{expansionCopy.text("Assign to a team")}</button>
+        ) : null)}
       </div>
       <div className="app-panel__body">
-        {error ? (
-          <p className="app-table__muted" style={{ margin: 0 }}>
-            {error}
+        {expansionCopy.text(error ? (
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-table__muted" style={{ margin: 0 }}>
+            {expansionCopy.text(error)}
           </p>
         ) : rows.length === 0 ? (
-          <p className="app-table__muted" style={{ margin: 0 }}>
-            No collaboration team is currently responsible for this record.
-            Assign it from a team&rsquo;s Work tab to coordinate it there.
-          </p>
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-table__muted" style={{ margin: 0 }}>{expansionCopy.text("No collaboration team is currently responsible for this record. Assign it from a team’s Work tab to coordinate it there.")}</p>
         ) : (
           <ul
             style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gap: 10 }}
             data-testid="team-responsibility-list"
           >
-            {rows.map((r) => (
+            {expansionCopy.text(rows.map((r) => (
               <li
                 key={r.id}
                 data-testid={`team-responsibility-${r.id}`}
@@ -279,66 +276,59 @@ export function TeamResponsibilityPanel({
                   {r.teamName}
                 </Link>
                 <AppStatusBadge tone={priorityTone(r.priority)}>
-                  {r.priority === "NORMAL" ? "Normal priority" : `${r.priority.charAt(0)}${r.priority.slice(1).toLowerCase()} priority`}
+                  {expansionCopy.text(r.priority === "NORMAL" ? "Normal priority" : `${r.priority.charAt(0)}${r.priority.slice(1).toLowerCase()} priority`)}
                 </AppStatusBadge>
-                <span className="app-table__muted">{statusLabel(r.status)}</span>
-                {r.dueAtUtc ? (
-                  <span
+                <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-table__muted">{expansionCopy.text(statusLabel(r.status))}</span>
+                {expansionCopy.text(r.dueAtUtc ? (
+                  <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                     className="app-table__muted"
                     data-overdue={r.overdue ? "true" : "false"}
                   >
-                    {r.overdue ? "Overdue — due " : "Due "}
+                    {expansionCopy.text(r.overdue ? "Overdue — due " : "Due ")}
                     {formatUserDate(r.dueAtUtc)}
                   </span>
-                ) : null}
-                {r.assigneeUserId ? null : (
+                ) : null)}
+                {expansionCopy.text(r.assigneeUserId ? null : (
                   <span className="app-table__muted">{ASSIGNEE_TEAM_LEVEL_SHORT}</span>
-                )}
+                ))}
                 {/*
                   Reassign / reprioritise / re-date / remove, from the record.
                   Offered only for a team this viewer can manage work in — the
                   same permission the server enforces — and every one of these
                   writes the group's own `updateAssignment`.
                 */}
-                {assignable.some((t) => t.id === r.teamId) ? (
+                {expansionCopy.text(assignable.some((t) => t.id === r.teamId) ? (
                   <span
                     style={{ marginLeft: "auto", display: "flex", gap: 8 }}
                   >
-                    <button
+                    <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                       type="button"
                       className="app-ghost-action"
                       onClick={() => setEditing(r)}
                       data-testid={`team-responsibility-edit-${r.id}`}
-                    >
-                      Edit
-                    </button>
-                    <button
+                    >{expansionCopy.text("Edit")}</button>
+                    <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                       type="button"
                       className="app-danger-link"
                       onClick={() => void removeResponsibility(r)}
                       data-testid={`team-responsibility-remove-${r.id}`}
-                    >
-                      Remove from team
-                    </button>
+                    >{expansionCopy.text("Remove from team")}</button>
                   </span>
-                ) : null}
+                ) : null)}
               </li>
-            ))}
+            )))}
           </ul>
-        )}
-        <p
+        ))}
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
           className="app-table__muted"
           style={{ margin: "10px 0 0", fontSize: 12 }}
-        >
-          Responsibility coordinates work. It does not change who owns this
-          record or who can open it.
-        </p>
+        >{expansionCopy.text("Responsibility coordinates work. It does not change who owns this record or who can open it.")}</p>
       </div>
 
-      {assigning ? (
+      {expansionCopy.text(assigning ? (
         <ResponsibilityDialog
-          title="Assign this record to a team"
-          description="The team becomes responsible for coordinating it. The record itself is unchanged — same owner, same place, same access."
+          title={expansionCopy.text("Assign this record to a team")}
+          description={expansionCopy.text("The team becomes responsible for coordinating it. The record itself is unchanged — same owner, same place, same access.")}
           testid="assign-responsibility-modal"
           teams={assignable}
           onClose={() => setAssigning(false)}
@@ -356,12 +346,12 @@ export function TeamResponsibilityPanel({
             await load(() => false);
           }}
         />
-      ) : null}
+      ) : null)}
 
-      {editing ? (
+      {expansionCopy.text(editing ? (
         <ResponsibilityDialog
-          title={`Edit ${editing.teamName}'s responsibility`}
-          description="Change who is responsible, how urgent it is, and when it is needed. The record itself is not affected."
+          title={expansionCopy.text(`Edit ${editing.teamName}'s responsibility`)}
+          description={expansionCopy.text("Change who is responsible, how urgent it is, and when it is needed. The record itself is not affected.")}
           testid="edit-responsibility-modal"
           // The team is fixed when editing: moving work between GROUPS is a
           // remove plus an assign, not a silent re-key of one row, so the
@@ -394,7 +384,7 @@ export function TeamResponsibilityPanel({
             await load(() => false);
           }}
         />
-      ) : null}
+      ) : null)}
     </div>
   );
 }
@@ -437,6 +427,7 @@ function ResponsibilityDialog({
     note: string;
   }) => Promise<void>;
 }) {
+  const expansionCopy = useExpansionCopy();
   const { addToast } = useToast();
   const [teamId, setTeamId] = useState(initial?.teamId ?? teams[0]?.id ?? "");
   const [assigneeUserId, setAssigneeUserId] = useState(
@@ -505,27 +496,23 @@ function ResponsibilityDialog({
       testid={testid}
       footer={
         <>
-          <button type="button" className="app-secondary-action" onClick={onClose}>
-            Cancel
-          </button>
-          <button
+          <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} type="button" className="app-secondary-action" onClick={onClose}>{expansionCopy.text("Cancel")}</button>
+          <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
             type="button"
             className="app-primary-action"
             disabled={busy || !teamId}
             onClick={() => void submit()}
             data-testid={`${testid}-submit`}
           >
-            {busy ? "Saving…" : "Save"}
+            {expansionCopy.text(busy ? "Saving…" : "Save")}
           </button>
         </>
       }
     >
       <div style={{ display: "grid", gap: 14 }}>
-        {teams.length > 1 ? (
+        {expansionCopy.text(teams.length > 1 ? (
           <div>
-            <label className="app-field-label" htmlFor={`${testid}-team`}>
-              Team
-            </label>
+            <label data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-field-label" htmlFor={`${testid}-team`}>{expansionCopy.text("Team")}</label>
             <AppListbox
               value={teamId}
               options={teams.map((t) => ({ value: t.id, label: t.name }))}
@@ -534,16 +521,14 @@ function ResponsibilityDialog({
                 // The assignee belongs to the previous team's roster.
                 setAssigneeUserId("");
               }}
-              ariaLabel="Team"
-              id={`${testid}-team`}
+              ariaLabel={expansionCopy.text("Team")}
+              id={`${testid}-team`} wrapValue={expansionCopy.locale === "de"}
             />
           </div>
-        ) : null}
+        ) : null)}
 
         <div>
-          <label className="app-field-label" htmlFor={`${testid}-assignee`}>
-            Assignee
-          </label>
+          <label data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-field-label" htmlFor={`${testid}-assignee`}>{expansionCopy.text("Assignee")}</label>
           <AppListbox
             value={assigneeUserId}
             options={[
@@ -551,19 +536,14 @@ function ResponsibilityDialog({
               ...members.map((m) => ({ value: m.userId, label: m.label })),
             ]}
             onChange={setAssigneeUserId}
-            ariaLabel="Assignee"
-            id={`${testid}-assignee`}
+            ariaLabel={expansionCopy.text("Assignee")}
+            id={`${testid}-assignee`} wrapValue={expansionCopy.locale === "de"}
           />
-          <p className="app-field__help">
-            Team-level work belongs to the whole team and notifies nobody in
-            particular.
-          </p>
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-field__help">{expansionCopy.text("Team-level work belongs to the whole team and notifies nobody in particular.")}</p>
         </div>
 
         <div>
-          <label className="app-field-label" htmlFor={`${testid}-priority`}>
-            Priority
-          </label>
+          <label data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-field-label" htmlFor={`${testid}-priority`}>{expansionCopy.text("Priority")}</label>
           <AppListbox
             value={priority}
             options={COLLABORATION_TEAM_ASSIGNMENT_PRIORITIES.map((p) => ({
@@ -576,15 +556,13 @@ function ResponsibilityDialog({
             onChange={(v) =>
               setPriority(v as CollaborationTeamAssignmentPriority)
             }
-            ariaLabel="Priority"
-            id={`${testid}-priority`}
+            ariaLabel={expansionCopy.text("Priority")}
+            id={`${testid}-priority`} wrapValue={expansionCopy.locale === "de"}
           />
         </div>
 
         <div>
-          <label className="app-field-label" htmlFor={`${testid}-due`}>
-            Due
-          </label>
+          <label data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-field-label" htmlFor={`${testid}-due`}>{expansionCopy.text("Due")}</label>
           <input
             id={`${testid}-due`}
             type="datetime-local"
@@ -595,9 +573,7 @@ function ResponsibilityDialog({
         </div>
 
         <div>
-          <label className="app-field-label" htmlFor={`${testid}-note`}>
-            Note
-          </label>
+          <label data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-field-label" htmlFor={`${testid}-note`}>{expansionCopy.text("Note")}</label>
           <textarea
             id={`${testid}-note`}
             className="app-form-input"

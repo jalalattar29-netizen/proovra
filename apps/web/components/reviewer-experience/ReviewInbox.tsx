@@ -1,4 +1,5 @@
 "use client";
+import {useClosureCopy} from "../../lib/closure-copy/use-closure-copy";
 
 /**
  * THE REVIEW INBOX — `/review` (team remediation stage D).
@@ -177,6 +178,7 @@ function evidenceRef(r: QueueRow): string {
 }
 
 export function ReviewInbox() {
+  const closureCopy = useClosureCopy();
   const router = useRouter();
   const searchParams = useSearchParams();
   const teamId = useActiveSpaceId();
@@ -552,7 +554,7 @@ export function ReviewInbox() {
       <PageShell className="review-inbox" header={header}>
         <ReviewHubNav active="inbox" />
         <section className="app-panel">
-          <div className="app-panel__body"><p role="status" className="app-field-help" data-workspace-loading>Loading workspace…</p></div>
+          <div className="app-panel__body"><p role="status" className="app-field-help" data-workspace-loading>{closureCopy.text("Loading workspace…")}</p></div>
         </section>
       </PageShell>
     );
@@ -572,10 +574,8 @@ export function ReviewInbox() {
 
       {qc.kind === "pending" && qcDestination?.kind === "link" ? (
         <p className="app-field-help review-inline-line" data-inbox-qc-line={qc.count}>
-          {qc.count} quality-control sample{qc.count === 1 ? " is" : "s are"} waiting for a verdict ·{" "}
-          <Link href={qcDestination.href} className="app-ghost-action" data-inbox-qc-link>
-            Open quality control
-          </Link>
+          {qc.count}{closureCopy.text(" quality-control sample")}{qc.count === 1 ? closureCopy.text(" is") : closureCopy.text("s are")}{closureCopy.text(" waiting for a verdict ·")}{" "}
+          <Link href={qcDestination.href} className="app-ghost-action" data-inbox-qc-link>{closureCopy.text("Open quality control")}</Link>
         </p>
       ) : null}
 
@@ -590,24 +590,18 @@ export function ReviewInbox() {
           data-inbox-banner={banner.tone}
         >
           {banner.text}{" "}
-          <button type="button" className="app-ghost-action" onClick={() => setBanner(null)} data-inbox-banner-dismiss>
-            Dismiss
-          </button>
+          <button type="button" className="app-ghost-action" onClick={() => setBanner(null)} data-inbox-banner-dismiss>{closureCopy.text("Dismiss")}</button>
         </div>
       ) : null}
 
       {load.kind === "loading" ? (
-        <p className="app-field-help" aria-live="polite" data-inbox-loading>
-          Loading {INBOX_VIEW_LABELS[view].toLowerCase()}…
-        </p>
+        <p className="app-field-help" aria-live="polite" data-inbox-loading>{closureCopy.text("Loading ")}{INBOX_VIEW_LABELS[view].toLowerCase()}{closureCopy.text("…")}</p>
       ) : null}
 
       {load.kind === "error" ? (
         <div className="app-alert app-alert--danger" role="alert" data-inbox-load-error>
           {load.message}{" "}
-          <button type="button" className="app-secondary-action" data-inbox-retry onClick={reload}>
-            Retry
-          </button>
+          <button type="button" className="app-secondary-action" data-inbox-retry onClick={reload}>{closureCopy.text("Retry")}</button>
         </div>
       ) : null}
 
@@ -618,8 +612,8 @@ export function ReviewInbox() {
               ref={filterRef}
               type="search"
               className="app-input"
-              placeholder="Filter loaded reviews (press /)"
-              aria-label="Filter the loaded reviews in this view"
+              placeholder={closureCopy.text("Filter loaded reviews (press /)")}
+              aria-label={closureCopy.text("Filter the loaded reviews in this view")}
               aria-describedby="inbox-filter-scope"
               value={filterText}
               onChange={(e) => {
@@ -629,7 +623,7 @@ export function ReviewInbox() {
               data-inbox-filter
             />
             <span className="app-field-help" data-inbox-count id="inbox-filter-scope">
-              {visibleRows.length} shown{load.nextCursor ? " · the filter covers loaded reviews only; load more to include the rest" : ""}
+              {visibleRows.length}{closureCopy.text(" shown")}{load.nextCursor ? closureCopy.text(" · the filter covers loaded reviews only; load more to include the rest") : ""}
             </span>
           </div>
 
@@ -667,16 +661,14 @@ export function ReviewInbox() {
                     className="app-secondary-action"
                     data-inbox-bulk-assign
                     onClick={() => openPicker({ kind: "BULK" })}
-                  >
-                    Assign to…
-                  </button>
+                  >{closureCopy.text("Assign to…")}</button>
                 ) : null}
                 {bulkTagAllowed ? (
                   <span className="review-bulk-code" data-inbox-bulk-tag-group>
                     <AppListbox<BulkTag>
                       value={tag}
-                      ariaLabel="Assessment tag"
-                      placeholder="Assessment tag"
+                      ariaLabel={closureCopy.text("Assessment tag")}
+                      placeholder={closureCopy.text("Assessment tag")}
                       options={BULK_TAGS.map((t) => ({ value: t, label: BULK_TAG_LABELS[t] }))}
                       onChange={(t) => setTag(t)}
                       triggerProps={{ "data-inbox-bulk-tag-select": "" }}
@@ -687,7 +679,7 @@ export function ReviewInbox() {
                       data-inbox-bulk-tag-apply
                       disabled={tag === null || bulkBusy || tagUnbound.all}
                       data-disabled-reason={tagUnbound.all ? TAG_NONE_BOUND : undefined}
-                      title={tagUnbound.all ? TAG_NONE_BOUND : tag === null ? "Choose an assessment tag first." : BULK_ASSESSMENT_TAG_HELP}
+                      title={tagUnbound.all ? TAG_NONE_BOUND : tag === null ? closureCopy.text("Choose an assessment tag first.") : BULK_ASSESSMENT_TAG_HELP}
                       aria-describedby="inbox-bulk-tag-help"
                       onClick={() => {
                         if (tag) setPendingConfirm({ kind: "TAG", tag });
@@ -699,7 +691,7 @@ export function ReviewInbox() {
                       {tagUnbound.all
                         ? TAG_NONE_BOUND
                         : tagUnbound.count > 0
-                          ? `${BULK_ASSESSMENT_TAG_HELP} ${tagUnbound.count} of the selected reviews ${tagUnbound.count === 1 ? "has" : "have"} no template and will not change.`
+                          ? closureCopy.text(`${BULK_ASSESSMENT_TAG_HELP} ${tagUnbound.count} of the selected reviews ${tagUnbound.count === 1 ? "has" : "have"} no template and will not change.`)
                           : BULK_ASSESSMENT_TAG_HELP}
                     </span>
                   </span>
@@ -711,7 +703,7 @@ export function ReviewInbox() {
           {visibleRows.length === 0 ? (
             <section className="app-panel" data-inbox-empty={view}>
               <EmptyState
-                title={filterText.trim() ? "No reviews in this view match the filter." : INBOX_EMPTY_COPY[view]}
+                title={filterText.trim() ? closureCopy.text("No reviews in this view match the filter.") : closureCopy.text(INBOX_EMPTY_COPY[view])}
                 purpose={
                   filterText.trim()
                     ? "Clear the filter to see every review in this view."
@@ -734,19 +726,19 @@ export function ReviewInbox() {
                         <input
                           type="checkbox"
                           className="app-checkbox"
-                          aria-label="Select every review shown"
+                          aria-label={closureCopy.text("Select every review shown")}
                           data-inbox-select-all
                           checked={allSelected}
                           onChange={() => setSelection(allSelected ? new Set() : new Set(allIds))}
                         />
                       </th>
                     ) : null}
-                    <th>Evidence</th>
-                    <th>Status</th>
-                    <th>Due</th>
-                    <th>Assignee</th>
+                    <th>{closureCopy.text("Evidence")}</th>
+                    <th>{closureCopy.text("Status")}</th>
+                    <th>{closureCopy.text("Due")}</th>
+                    <th>{closureCopy.text("Assignee")}</th>
                     <th>
-                      <span className="app-visually-hidden">Actions</span>
+                      <span className="app-visually-hidden">{closureCopy.text("Actions")}</span>
                     </th>
                   </tr>
                 </thead>
@@ -760,7 +752,7 @@ export function ReviewInbox() {
                     const outcome = bulkResult?.items.find((i) => i.workflowId === r.id) ?? null;
                     const href = reviewHrefFromInbox(r.id, view);
                     return (
-                      <tr
+                      <tr data-closure-ui={closureCopy.locale}
                         key={r.id}
                         data-inbox-row={r.id}
                         data-selected={idx === selectionIndex ? "true" : "false"}
@@ -772,7 +764,7 @@ export function ReviewInbox() {
                             <input
                               type="checkbox"
                               className="app-checkbox"
-                              aria-label={`Select review of ${evidenceRef(r)}`}
+                              aria-label={closureCopy.text(`Select review of ${evidenceRef(r)}`)}
                               data-inbox-row-checkbox={r.id}
                               checked={selection.has(r.id)}
                               onChange={() =>
@@ -801,7 +793,7 @@ export function ReviewInbox() {
                               ) : null}
                               {isNotablePriority(r.priority) ? (
                                 <AppStatusText tone={priorityTone(r.priority)} data-inbox-row-priority={r.priority}>
-                                  {priorityLabel(r.priority)}
+                                  {closureCopy.text(priorityLabel(r.priority))}
                                 </AppStatusText>
                               ) : null}
                             </span>
@@ -810,7 +802,7 @@ export function ReviewInbox() {
                         </td>
                         <td data-review-cell="due" data-label="Due">
                           <span className="app-table__muted" data-inbox-row-due>
-                            {due ? formatUserDate(due) : "No deadline"}
+                            {due ? formatUserDate(due) : closureCopy.text("No deadline")}
                           </span>
                         </td>
                         <td data-review-cell="assignee" data-label="Assignee">
@@ -820,9 +812,7 @@ export function ReviewInbox() {
                         </td>
                         <td data-review-cell="actions" data-label="">
                           <div className="app-table__actions">
-                            <Link href={href} className="app-ghost-action" data-row-action="open" data-inbox-row-open={r.id}>
-                              Open
-                            </Link>
+                            <Link href={href} className="app-ghost-action" data-row-action="open" data-inbox-row-open={r.id}>{closureCopy.text("Open")}</Link>
                             {rowAssignable(r) ? (
                               <button
                                 type="button"
@@ -831,13 +821,10 @@ export function ReviewInbox() {
                                 data-inbox-row-assign={r.id}
                                 disabled={rowAssignBusy}
                                 onClick={() => openPicker({ kind: "ROW", workflowId: r.id })}
-                              >
-                                Assign
-                              </button>
+                              >{closureCopy.text("Assign")}</button>
                             ) : null}
                             {outcome && !outcome.ok ? (
-                              <AppStatusText tone="amber" data-inbox-row-not-applied>
-                                Not applied{outcome.message ? `: ${outcome.message}` : ""}
+                              <AppStatusText tone="amber" data-inbox-row-not-applied>{closureCopy.text("Not applied")}{outcome.message ? `: ${outcome.message}` : ""}
                               </AppStatusText>
                             ) : null}
                           </div>
@@ -866,7 +853,7 @@ export function ReviewInbox() {
                     void loadPage(load.nextCursor).finally(() => setLoadingMore(false));
                   }}
                 >
-                  {loadingMore ? "Loading…" : moreError ? "Retry loading more" : "Load more"}
+                  {loadingMore ? closureCopy.text("Loading…") : moreError ? closureCopy.text("Retry loading more") : closureCopy.text("Load more")}
                 </button>
               ) : null}
               {moreError ? (
@@ -886,7 +873,7 @@ export function ReviewInbox() {
       {picker.state && pickerTarget ? (
         <ReviewerPickerModal
           state={picker.state}
-          title={pickerTarget.kind === "ROW" ? "Assign reviewer" : "Assign the selected reviews to"}
+          title={pickerTarget.kind === "ROW" ? closureCopy.text("Assign reviewer") : closureCopy.text("Assign the selected reviews to")}
           busy={rowAssignBusy}
           onRetry={() => void picker.open()}
           onCancel={closePicker}
@@ -941,14 +928,15 @@ export function InboxViewNav({
   canAssign: boolean;
   onChoose: (view: InboxView) => void;
 }) {
+  const closureCopy = useClosureCopy();
   const primary = primaryInboxViewsFor(canAssign);
   const secondaryActive = !primary.includes(view);
   const options = MORE_INBOX_VIEW_GROUPS.flatMap((g) =>
     g.views.map((v) => ({ value: v, label: INBOX_VIEW_LABELS[v], description: `${g.label} · ${INBOX_VIEW_HINTS[v]}` })),
   );
   return (
-    <div className="review-view-nav" data-inbox-views>
-      <nav className="app-tabs review-view-tabs" aria-label="Inbox views" data-inbox-view-tabs>
+    <div data-closure-ui={closureCopy.locale} className="review-view-nav" data-inbox-views>
+      <nav className="app-tabs review-view-tabs" aria-label={closureCopy.text("Inbox views")} data-inbox-view-tabs>
         {primary.map((v) => {
           const active = v === view;
           return (
@@ -959,7 +947,7 @@ export function InboxViewNav({
               aria-current={active ? "page" : undefined}
               data-inbox-view-tab={v}
             >
-              {INBOX_VIEW_LABELS[v]}
+              {closureCopy.text(INBOX_VIEW_LABELS[v])}
             </Link>
           );
         })}
@@ -967,10 +955,10 @@ export function InboxViewNav({
       <AppListbox<InboxView>
         className={secondaryActive ? "review-view-nav__more is-active" : "review-view-nav__more"}
         value={secondaryActive ? view : null}
-        ariaLabel={secondaryActive ? `More views: ${INBOX_VIEW_LABELS[view]} (current view)` : "More views"}
-        placeholder="More views"
+        ariaLabel={secondaryActive ? closureCopy.text(`More views: ${INBOX_VIEW_LABELS[view]} (current view)`) : closureCopy.text("More views")}
+        placeholder={closureCopy.text("More views")}
         options={options}
-        renderValue={(opt) => (opt ? <>More views · <strong>{opt.label}</strong></> : "More views")}
+        renderValue={(opt) => (opt ? <>{closureCopy.text("More views · ")}<strong>{opt.label}</strong></> : "More views")}
         onChange={(v) => onChoose(v)}
         triggerProps={{
           "data-inbox-more-views": "",
@@ -983,19 +971,13 @@ export function InboxViewNav({
 
 /** T-081 — the Conflicts view names its sibling: filed challenges. */
 function ChallengedDecisionsHint() {
+  const closureCopy = useClosureCopy();
   const d = useReviewDestination("workspace.review_disagreements", { label: "Challenged decisions" });
   return (
-    <p className="app-field-help review-inline-line" data-inbox-conflicts-hint>
-      Conflicts are reviews whose first and second reviews reached different outcomes; they wait for adjudication.
-      {d?.kind === "link" ? (
+    <p data-closure-ui={closureCopy.locale} className="app-field-help review-inline-line" data-inbox-conflicts-hint>{closureCopy.text("Conflicts are reviews whose first and second reviews reached different outcomes; they wait for adjudication.")}{d?.kind === "link" ? (
         <>
-          {" "}
-          Decisions a reviewer formally challenged are under{" "}
-          <Link href={d.href} className="app-ghost-action" data-inbox-challenged-link>
-            Challenged decisions
-          </Link>
-          .
-        </>
+          {" "}{closureCopy.text("Decisions a reviewer formally challenged are under")}{" "}
+          <Link href={d.href} className="app-ghost-action" data-inbox-challenged-link>{closureCopy.text("Challenged decisions")}</Link>{closureCopy.text(".")}</>
       ) : null}
     </p>
   );
@@ -1012,23 +994,22 @@ function BulkConfirmModal({
   onConfirm: () => Promise<void>;
   onCancel: () => void;
 }) {
+  const closureCopy = useClosureCopy();
   const [applying, setApplying] = useState(false);
   return (
     <Modal
       open
       title={
         confirmation.kind === "TAG"
-          ? `${BULK_ASSESSMENT_TAG_LABEL} (${BULK_TAG_LABELS[confirmation.tag]}) on ${count} reviews?`
-          : `Assign ${count} reviews to ${confirmation.assigneeLabel ?? "the chosen reviewer"}?`
+          ? closureCopy.text(`${BULK_ASSESSMENT_TAG_LABEL} (${BULK_TAG_LABELS[confirmation.tag]}) on ${count} reviews?`)
+          : closureCopy.text(`Assign ${count} reviews to ${confirmation.assigneeLabel ?? "the chosen reviewer"}?`)
       }
       onClose={onCancel}
       dismissDisabled={applying}
       testid="inbox-bulk-confirm"
       footer={
         <>
-          <button type="button" className="app-secondary-action" disabled={applying} onClick={onCancel} data-inbox-bulk-cancel>
-            Cancel
-          </button>
+          <button type="button" className="app-secondary-action" disabled={applying} onClick={onCancel} data-inbox-bulk-cancel>{closureCopy.text("Cancel")}</button>
           <button
             type="button"
             className="app-primary-action"
@@ -1041,15 +1022,15 @@ function BulkConfirmModal({
               void onConfirm().finally(() => setApplying(false));
             }}
           >
-            {applying ? "Applying…" : "Apply"}
+            {applying ? closureCopy.text("Applying…") : closureCopy.text("Apply")}
           </button>
         </>
       }
     >
       <p className="app-field-help" data-inbox-bulk-confirm-kind={confirmation.kind}>
         {confirmation.kind === "TAG"
-          ? `${BULK_ASSESSMENT_TAG_HELP} No review is approved, rejected, escalated or closed.`
-          : `Each selected review is assigned to ${confirmation.assigneeLabel ?? "the reviewer you chose"}. The audit trail records every outcome.`}
+          ? closureCopy.text(`${BULK_ASSESSMENT_TAG_HELP} No review is approved, rejected, escalated or closed.`)
+          : closureCopy.text(`Each selected review is assigned to ${confirmation.assigneeLabel ?? "the reviewer you chose"}. The audit trail records every outcome.`)}
       </p>
     </Modal>
   );

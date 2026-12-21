@@ -1,4 +1,5 @@
 "use client";
+import { useBusinessCopy as useExpansionCopy } from "../../../../../lib/business-copy/use-business-copy";
 
 /**
  * WORKSPACE MEMBERS — the server-paged, server-searched roster.
@@ -247,6 +248,7 @@ export const WorkspaceMembersPanel = forwardRef<
   { teamId, currentUserId, canManageTeam, onInvite, onRemove, notify, onLeft, viewerRole: viewerRoleProp },
   ref,
 ) {
+  const expansionCopy = useExpansionCopy();
   const [searchInput, setSearchInput] = useState("");
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState<StatusFilter>("ALL");
@@ -355,7 +357,7 @@ export const WorkspaceMembersPanel = forwardRef<
         const page = await loadFirst(rereadLimit());
         if (!page) {
           notify(
-            "The member was removed, but the list could not be reloaded to confirm it. Reload the page.",
+            expansionCopy.text("The member was removed, but the list could not be reloaded to confirm it. Reload the page."),
             "error",
           );
           return;
@@ -364,14 +366,14 @@ export const WorkspaceMembersPanel = forwardRef<
           (m) => (m.id && m.id === member.id) || m.userId === member.userId,
         );
         notify(
-          stillThere
+          expansionCopy.text(stillThere
             ? "The removal was accepted, but the reloaded list still shows this person. Reload the page before trying again."
-            : "Member removed",
+            : "Member removed"),
           stillThere ? "error" : "success",
         );
       },
     }),
-    [loadFirst, notify, rereadLimit],
+    [loadFirst, notify, rereadLimit, expansionCopy],
   );
 
   const stepUp = useStepUpAction({ teamId });
@@ -402,16 +404,16 @@ export const WorkspaceMembersPanel = forwardRef<
           body: "{}",
         }),
       );
-      notify("You left this workspace.", "success");
+      notify(expansionCopy.text("You left this workspace."), "success");
       if (onLeft) onLeft();
       else window.location.assign("/");
     } catch (err) {
       const code = (err as { code?: string }).code;
       notify(
         // The engine's in-transaction re-check answers the lower-case code.
-        code === "OWNED_RECORDS_HANDOVER_REQUIRED" || code === "owned_records_handover_required"
+        expansionCopy.text(code === "OWNED_RECORDS_HANDOVER_REQUIRED" || code === "owned_records_handover_required"
           ? "You still own evidence or cases in this workspace. Ask an administrator to take them over before you leave."
-          : toSafeUserError(err, { message: "You could not leave this workspace." }).message,
+          : toSafeUserError(err, { message: "You could not leave this workspace." }).message),
         "error",
       );
     } finally {
@@ -442,7 +444,7 @@ export const WorkspaceMembersPanel = forwardRef<
     const ok = await confirm({
       title: `Change ${memberLabel(member)} to ${workspaceRoleLabel(nextRole)}?`,
       description: (
-        <span data-role-change-impact>{describeRoleChangeImpact(impact)}</span>
+        <span data-role-change-impact>{expansionCopy.text(describeRoleChangeImpact(impact))}</span>
       ),
       confirmLabel: "Change role",
       tone: impact?.releasesHeldWork || (impact?.caseAssignmentsEnded ?? 0) > 0 ? "warning" : "neutral",
@@ -468,9 +470,9 @@ export const WorkspaceMembersPanel = forwardRef<
     } catch (err) {
       setRoleSavingId(null);
       notify(
-        isRankInsufficient(err)
+        expansionCopy.text(isRankInsufficient(err)
           ? RANK_INSUFFICIENT_MESSAGE
-          : toSafeUserError(err, { message: "Failed to update role" }).message,
+          : toSafeUserError(err, { message: "Failed to update role" }).message),
         "error",
       );
       return;
@@ -479,11 +481,11 @@ export const WorkspaceMembersPanel = forwardRef<
     setRoleSavingId(null);
     const reread = page?.members.find((m) => m.id === member.id);
     if (!page) {
-      notify("The role change was accepted, but the member list could not be reloaded to confirm it.", "error");
+      notify(expansionCopy.text("The role change was accepted, but the member list could not be reloaded to confirm it."), "error");
     } else if (reread && reread.role !== nextRole) {
-      notify("The role change was accepted, but the reloaded list shows a different role. Reload before trying again.", "error");
+      notify(expansionCopy.text("The role change was accepted, but the reloaded list shows a different role. Reload before trying again."), "error");
     } else {
-      notify(`${memberLabel(member)} is now ${workspaceRoleLabel(nextRole)}`, "success");
+      notify(expansionCopy.text(`${memberLabel(member)} is now ${workspaceRoleLabel(nextRole)}`), "success");
     }
   };
 
@@ -498,7 +500,7 @@ export const WorkspaceMembersPanel = forwardRef<
   );
 
   return (
-    <div className="app-panel" data-testid="people-roster">
+    <div data-business-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} className="app-panel" data-testid="people-roster">
       <StepUpModal control={stepUp} />
       {/*
         ONE TOOLBAR ROW (members experience C). The search sat on one line and
@@ -509,7 +511,7 @@ export const WorkspaceMembersPanel = forwardRef<
         both controls go full width).
       */}
       <div className="app-panel__head app-panel__head-row" style={{ flexWrap: "wrap", gap: 8 }}>
-        <h2 className="app-panel__title">Members</h2>
+        <h2 className="app-panel__title">{expansionCopy.text("Members")}</h2>
         <div className="app-list-toolbar" style={{ flex: "1 1 360px" }} data-testid="people-toolbar">
           <div className="app-list-toolbar__row">
             <div className="app-search-field">
@@ -534,7 +536,7 @@ export const WorkspaceMembersPanel = forwardRef<
                 type="search"
                 className="app-search-input"
                 placeholder={canManageTeam ? "Search by name or email" : "Search by name"}
-                aria-label="Search members"
+                aria-label={expansionCopy.text("Search members")}
                 value={searchInput}
                 onChange={(e) => setSearchInput(e.target.value)}
                 data-testid="people-search"
@@ -543,10 +545,10 @@ export const WorkspaceMembersPanel = forwardRef<
             <div className="app-list-toolbar__control" data-testid="people-status-control">
               <AppListbox
                 value={status}
-                options={STATUS_FILTERS.map((o) => ({ value: o.value, label: o.label }))}
+                options={STATUS_FILTERS.map((o) => ({ value: o.value, label: expansionCopy.text(o.label) }))}
                 onChange={(v) => setStatus(v as StatusFilter)}
-                ariaLabel="Filter members by status"
-                id="people-status-filter"
+                ariaLabel={expansionCopy.text("Filter members by status")}
+                id="people-status-filter" wrapValue={expansionCopy.locale === "de"}
               />
             </div>
           </div>
@@ -554,15 +556,11 @@ export const WorkspaceMembersPanel = forwardRef<
       </div>
       <div className="app-table-surface">
         {list.kind === "loading" ? (
-          <p className="app-table__muted" role="status" data-testid="people-loading" style={{ margin: 16 }}>
-            Loading members…
-          </p>
+          <p className="app-table__muted" role="status" data-testid="people-loading" style={{ margin: 16 }}>{expansionCopy.text("Loading members…")}</p>
         ) : list.kind === "failed" ? (
           <div className="app-alert app-alert--danger" role="alert" data-testid="people-error" style={{ margin: 16 }}>
-            <span>{list.message}</span>{" "}
-            <button type="button" className="app-secondary-action" onClick={() => setRevision((v) => v + 1)}>
-              Try again
-            </button>
+            <span>{expansionCopy.text(list.message)}</span>{expansionCopy.text(" ")}
+            <button type="button" className="app-secondary-action" onClick={() => setRevision((v) => v + 1)}>{expansionCopy.text("Try again")}</button>
           </div>
         ) : rows.length === 0 ? (
           <div className="app-empty" data-testid="people-empty">
@@ -581,26 +579,24 @@ export const WorkspaceMembersPanel = forwardRef<
                 <circle cx="9" cy="7" r="4" />
               </svg>
             </span>
-            <strong>{filtered ? "Nobody here matches that" : "Nobody has access to this workspace yet"}</strong>
+            <strong>{expansionCopy.text(filtered ? "Nobody here matches that" : "Nobody has access to this workspace yet")}</strong>
             <p>
-              {filtered
+              {expansionCopy.text(filtered
                 ? canManageTeam
                   ? "Try a different name, address or status."
                   : "Try a different name or status."
-                : "Invite a colleague to give them access to this workspace's evidence, cases and reports."}
+                : "Invite a colleague to give them access to this workspace's evidence, cases and reports.")}
             </p>
-            {!filtered && canManageTeam ? (
+            {expansionCopy.text(!filtered && canManageTeam ? (
               <div className="app-empty__actions">
                 <button
                   type="button"
                   className="app-primary-action"
                   onClick={onInvite}
                   data-testid="people-empty-invite"
-                >
-                  Invite person
-                </button>
+                >{expansionCopy.text("Invite person")}</button>
               </div>
-            ) : null}
+            ) : null)}
           </div>
         ) : (
           <table className="app-table" data-responsive>
@@ -613,13 +609,11 @@ export const WorkspaceMembersPanel = forwardRef<
             </colgroup>
             <thead>
               <tr>
-                <th scope="col">Person</th>
-                <th scope="col">Role</th>
-                <th scope="col">Status</th>
-                <th scope="col">Joined</th>
-                <th scope="col" style={{ textAlign: "right" }}>
-                  Actions
-                </th>
+                <th scope="col">{expansionCopy.text("Person")}</th>
+                <th scope="col">{expansionCopy.text("Role")}</th>
+                <th scope="col">{expansionCopy.text("Status")}</th>
+                <th scope="col">{expansionCopy.text("Joined")}</th>
+                <th scope="col" style={{ textAlign: "right" }}>{expansionCopy.text("Actions")}</th>
               </tr>
             </thead>
             <tbody>
@@ -651,7 +645,7 @@ export const WorkspaceMembersPanel = forwardRef<
                     <td data-label="Person">
                       <span style={{ display: "inline-flex", alignItems: "center", gap: 10, minWidth: 0 }}>
                         <span className="app-avatar" aria-hidden>
-                          {(label.trim()[0] ?? "?").toUpperCase()}
+                          {expansionCopy.text((label.trim()[0] ?? "?").toUpperCase())}
                         </span>
                         <span
                           className="app-table__identity"
@@ -659,7 +653,7 @@ export const WorkspaceMembersPanel = forwardRef<
                         >
                           <span className="app-table__primary">
                             {label}
-                            {isSelf ? " (you)" : ""}
+                            {expansionCopy.text(isSelf ? " (you)" : "")}
                           </span>
                           {member.user?.email ? (
                             <span className="app-table__muted app-identity">{member.user.email}</span>
@@ -668,55 +662,53 @@ export const WorkspaceMembersPanel = forwardRef<
                       </span>
                     </td>
                     <td data-label="Role">
-                      {editable ? (
+                      {expansionCopy.text(editable ? (
                         <div style={{ maxWidth: 150 }}>
                           <AppListbox
                             value={member.role}
                             options={(member.role === "ADMIN" ? MANAGEABLE_ROLE_OPTIONS : roleOptionsForViewer).map((r) => ({
                               value: r,
-                              label: workspaceRoleLabel(r),
+                              label: expansionCopy.text(workspaceRoleLabel(r)),
                             }))}
                             onChange={(next) => void changeRole(member, next as ManageableRole)}
-                            ariaLabel={`Workspace role for ${label}`}
+                            ariaLabel={expansionCopy.text(`Workspace role for ${label}`)}
                             id={`member-role-${rowKey}`}
-                            disabled={roleSavingId !== null || !member.id}
+                            disabled={roleSavingId !== null || !member.id} wrapValue={expansionCopy.locale === "de"}
                           />
                         </div>
                       ) : (
                         <AppStatusText tone={isTeamOwner ? "indigo" : "slate"}>
-                          {workspaceRoleLabel(member.role)}
+                          {expansionCopy.text(workspaceRoleLabel(member.role))}
                         </AppStatusText>
-                      )}
+                      ))}
                     </td>
                     <td data-label="Status">
-                      <AppStatusText tone={st.tone}>{st.label}</AppStatusText>
-                      {member.placement === "UNASSIGNED" ? (
+                      <AppStatusText tone={st.tone}>{expansionCopy.text(st.label)}</AppStatusText>
+                      {expansionCopy.text(member.placement === "UNASSIGNED" ? (
                         // Owner decision 2026-10-25 — an unassigned member is
                         // shown honestly: no team-granted case access and no
                         // team tasks until they are placed in a Collaboration Team.
                         <span
                           data-testid={`member-unassigned-${rowKey}`}
-                          title="Not in any Collaboration Team yet — no access to team-granted cases or team tasks until added to one."
+                          title={expansionCopy.text("Not in any Collaboration Team yet — no access to team-granted cases or team tasks until added to one.")}
                         >
-                          {" "}
-                          <AppStatusText tone="amber">Unassigned</AppStatusText>
+                          {expansionCopy.text(" ")}
+                          <AppStatusText tone="amber">{expansionCopy.text("Unassigned")}</AppStatusText>
                         </span>
-                      ) : null}
+                      ) : null)}
                     </td>
                     <td data-label="Joined" className="app-table__muted">
-                      {member.createdAt ? formatUserDate(member.createdAt) : "—"}
+                      {expansionCopy.text(member.createdAt ? formatUserDate(member.createdAt) : "—")}
                     </td>
                     <td data-label="" style={{ textAlign: "right" }}>
-                      {editable ? (
+                      {expansionCopy.text(editable ? (
                         <button
                           type="button"
                           className="app-secondary-action app-secondary-action--danger"
                           onClick={() => onRemove(member)}
                           data-testid={`member-remove-${rowKey}`}
-                          aria-label={`Remove ${label}`}
-                        >
-                          Remove
-                        </button>
+                          aria-label={expansionCopy.text(`Remove ${label}`)}
+                        >{expansionCopy.text("Remove")}</button>
                       ) : canLeave ? (
                         <button
                           type="button"
@@ -724,24 +716,18 @@ export const WorkspaceMembersPanel = forwardRef<
                           onClick={() => void leaveWorkspace()}
                           disabled={leaving}
                           data-testid="member-leave-workspace"
-                        >
-                          Leave workspace
-                        </button>
+                        >{expansionCopy.text("Leave workspace")}</button>
                       ) : canManageTeam && !isSelf && !isTeamOwner && isCurrent ? (
                         // A peer (or higher) the viewer cannot manage: say why
                         // instead of an unexplained gap.
                         <span
                           className="app-table__muted"
                           data-testid={`member-rank-locked-${rowKey}`}
-                          title="Only the workspace owner can change or remove an admin."
-                        >
-                          Owner manages
-                        </span>
+                          title={expansionCopy.text("Only the workspace owner can change or remove an admin.")}
+                        >{expansionCopy.text("Owner manages")}</span>
                       ) : (
-                        <span className="app-table__muted" aria-hidden>
-                          —
-                        </span>
-                      )}
+                        <span className="app-table__muted" aria-hidden>{expansionCopy.text("—")}</span>
+                      ))}
                     </td>
                   </tr>
                 );
@@ -750,16 +736,15 @@ export const WorkspaceMembersPanel = forwardRef<
           </table>
         )}
       </div>
-      {list.kind === "ready" && rows.length > 0 ? (
+      {expansionCopy.text(list.kind === "ready" && rows.length > 0 ? (
         <div
           className="app-panel__body"
           style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center", justifyContent: "space-between" }}
         >
-          <span className="app-table__muted" role="status" data-testid="people-count">
-            Showing {rows.length} of {list.total} {filtered ? "matching " : ""}
-            {list.total === 1 ? "person" : "people"}
+          <span className="app-table__muted" role="status" data-testid="people-count">{expansionCopy.text("Showing ")}{rows.length}{expansionCopy.text(" of ")}{list.total} {expansionCopy.text(filtered ? "matching " : "")}
+            {expansionCopy.text(list.total === 1 ? "person" : "people")}
           </span>
-          {list.nextCursor ? (
+          {expansionCopy.text(list.nextCursor ? (
             <button
               type="button"
               className="app-secondary-action"
@@ -768,16 +753,16 @@ export const WorkspaceMembersPanel = forwardRef<
               aria-busy={loadingMore}
               data-testid="people-load-more"
             >
-              {loadingMore ? "Loading…" : "Load more"}
+              {expansionCopy.text(loadingMore ? "Loading…" : "Load more")}
             </button>
-          ) : null}
-          {moreError ? (
+          ) : null)}
+          {expansionCopy.text(moreError ? (
             <span className="app-alert app-alert--danger" role="alert">
               {moreError}
             </span>
-          ) : null}
+          ) : null)}
         </div>
-      ) : null}
+      ) : null)}
     </div>
   );
 });

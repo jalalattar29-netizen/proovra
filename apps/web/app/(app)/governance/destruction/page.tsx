@@ -1,4 +1,5 @@
 "use client";
+import {useAdvancedCopy as useExpansionCopy} from "../../../../lib/advanced-copy/use-advanced-copy";
 
 /**
  * Phase 27 — Destruction Review Queue.
@@ -229,6 +230,7 @@ export default function DestructionQueuePage() {
 }
 
 function DestructionQueuePageInner() {
+  const expansionCopy = useExpansionCopy();
   const teamId = useTeamId();
   const stepUp = useStepUpAction({ teamId });
   const [reviews, setReviews] = useState<Review[] | null>(null);
@@ -313,10 +315,10 @@ function DestructionQueuePageInner() {
       nextStatus === "RESTORED"
     ) {
       const note = await askReason({
-        title: "Decision note",
-        description: "Required. It is kept in the audit trail.",
+        title: expansionCopy.text("Decision note"),
+        description: expansionCopy.text("Required. It is kept in the audit trail."),
         reasonLabel: "Why this decision?",
-        confirmLabel: "Continue",
+        confirmLabel: expansionCopy.text("Continue"),
         testId: "destruction-decision-note",
       });
       if (!note) return;
@@ -325,12 +327,12 @@ function DestructionQueuePageInner() {
     let deferredUntilUtc: string | null = null;
     if (nextStatus === "DEFERRED") {
       const until = await askReason({
-        title: "Defer this review",
-        description: "Leave the date empty to defer with no end date.",
+        title: expansionCopy.text("Defer this review"),
+        description: expansionCopy.text("Leave the date empty to defer with no end date."),
         reasonLabel: "Defer until",
         reasonInput: "datetime-local",
         reasonOptional: true,
-        confirmLabel: "Defer",
+        confirmLabel: expansionCopy.text("Defer"),
         testId: "destruction-defer-until",
       });
       if (until === null) return;
@@ -463,79 +465,72 @@ function DestructionQueuePageInner() {
   const executionColumns: DataTableColumn<DestructionExecution>[] = [
     {
       key: "evidence",
-      header: "Evidence",
+      header: expansionCopy.text("Evidence"),
       render: (x) => (
         <div data-destruction-execution-row={x.id}>
           <Link href={`/evidence/${x.evidenceId}`} style={monoLinkStyle}>
-            {x.evidenceId.slice(0, 8)}…
-          </Link>
-          <div style={mutedStyle}>
-            Review {x.destructionReviewId.slice(0, 8)}…
-          </div>
+            {x.evidenceId.slice(0, 8)}{expansionCopy.text("…")}</Link>
+          <div style={mutedStyle}>{expansionCopy.text("Review ")}{x.destructionReviewId.slice(0, 8)}{expansionCopy.text("…")}</div>
         </div>
       ),
     },
     {
       key: "status",
-      header: "Status",
+      header: expansionCopy.text("Status"),
       render: (x) => (
         <div>
           <StatusBadge status={x.status} />
-          {x.phase ? <div style={mutedStyle}>{identifierLabel(x.phase)}</div> : null}
+          {x.phase ? <div style={mutedStyle}>{expansionCopy.text(identifierLabel(x.phase))}</div> : null}
         </div>
       ),
     },
     {
       key: "attempts",
-      header: "Attempts",
+      header: expansionCopy.text("Attempts"),
       nowrap: true,
       render: (x) => x.attemptCount,
     },
     {
       key: "progress",
-      header: "Progress",
+      header: expansionCopy.text("Progress"),
       render: (x) => (
         <div style={{ fontSize: 12, color: "#334155" }}>
-          <div>Planned {formatUserDateTime(x.plannedAtUtc)}</div>
+          <div>{expansionCopy.text("Planned ")}{formatUserDateTime(x.plannedAtUtc)}</div>
           {x.storageDeletedAtUtc ? (
-            <div>Storage deleted {formatUserDateTime(x.storageDeletedAtUtc)}</div>
+            <div>{expansionCopy.text("Storage deleted ")}{formatUserDateTime(x.storageDeletedAtUtc)}</div>
           ) : null}
           {x.tombstonedAtUtc ? (
-            <div>Tombstoned {formatUserDateTime(x.tombstonedAtUtc)}</div>
+            <div>{expansionCopy.text("Tombstoned ")}{formatUserDateTime(x.tombstonedAtUtc)}</div>
           ) : null}
           {x.completedAtUtc ? (
-            <div>Completed {formatUserDateTime(x.completedAtUtc)}</div>
+            <div>{expansionCopy.text("Completed ")}{formatUserDateTime(x.completedAtUtc)}</div>
           ) : null}
           {x.rolledBackAtUtc ? (
-            <div>Rolled back {formatUserDateTime(x.rolledBackAtUtc)}</div>
+            <div>{expansionCopy.text("Rolled back ")}{formatUserDateTime(x.rolledBackAtUtc)}</div>
           ) : null}
         </div>
       ),
     },
     {
       key: "proof",
-      header: "Proof",
+      header: expansionCopy.text("Proof"),
       render: (x) =>
         x.certificateHash || x.lineageHash ? (
           <div>
             {x.certificateHash ? (
-              <div style={monoSmallStyle}>
-                cert {x.certificateHash.slice(0, 16)}…
-              </div>
+              <div style={monoSmallStyle}>{expansionCopy.text("cert ")}{x.certificateHash.slice(0, 16)}{expansionCopy.text("…")}</div>
             ) : null}
             {x.lineageHash ? (
-              <div style={monoSmallStyle}>
-                lineage {x.lineageHash.slice(0, 16)}…
-              </div>
+              <div style={monoSmallStyle}>{expansionCopy.text("lineage ")}{x.lineageHash.slice(0, 16)}{expansionCopy.text("…")}</div>
             ) : null}
           </div>
         ) : (
-          <span style={mutedStyle}>—</span>
+          <span style={mutedStyle}>{expansionCopy.text("—")}</span>
         ),
     },
     {
       key: "failure",
-      header: "Failure",
+      header: expansionCopy.text("Failure"),
       render: (x) =>
         x.errorCode ? (
           <div>
@@ -552,7 +547,7 @@ function DestructionQueuePageInner() {
             ) : null}
           </div>
         ) : (
-          <span style={mutedStyle}>—</span>
+          <span style={mutedStyle}>{expansionCopy.text("—")}</span>
         ),
     },
   ];
@@ -560,46 +555,46 @@ function DestructionQueuePageInner() {
   const runColumns: DataTableColumn<ReconciliationRun>[] = [
     {
       key: "kind",
-      header: "Run",
+      header: expansionCopy.text("Run"),
       render: (r) => (
         <div data-reconciliation-run-row={r.id}>
           <div style={{ fontWeight: 600, fontSize: 13 }}>{reconciliationKindLabel(r.kind)}</div>
           <div style={mutedStyle}>
-            {identifierLabel(r.trigger)}
-            {r.teamId === null ? " · platform-wide" : ""}
+            {expansionCopy.text(identifierLabel(r.trigger))}
+            {r.teamId === null ? expansionCopy.text(" · platform-wide") : ""}
           </div>
         </div>
       ),
     },
     {
       key: "status",
-      header: "Status",
+      header: expansionCopy.text("Status"),
       render: (r) => <StatusBadge status={r.status} />,
     },
     {
       key: "window",
-      header: "Window",
+      header: expansionCopy.text("Window"),
       render: (r) => (
         <div style={{ fontSize: 12, color: "#334155" }}>
           <div>{formatUserDateTime(r.startedAtUtc)}</div>
           <div style={mutedStyle}>
             {r.finishedAtUtc
               ? formatUserDateTime(r.finishedAtUtc)
-              : "Still running"}
+              : expansionCopy.text("Still running")}
           </div>
         </div>
       ),
     },
     {
       key: "counts",
-      header: "Scanned / matched / created",
+      header: expansionCopy.text("Scanned / matched / created"),
       nowrap: true,
       render: (r) =>
         `${r.scannedCount.toLocaleString()} / ${r.matchedCount.toLocaleString()} / ${r.createdCount.toLocaleString()}`,
     },
     {
       key: "exceptions",
-      header: "Skipped / failed / incidents",
+      header: expansionCopy.text("Skipped / failed / incidents"),
       nowrap: true,
       render: (r) => (
         <span
@@ -609,19 +604,19 @@ function DestructionQueuePageInner() {
               : undefined
           }
         >
-          {r.skippedCount.toLocaleString()} / {r.failedCount.toLocaleString()} /{" "}
+          {r.skippedCount.toLocaleString()}{expansionCopy.text(" / ")}{r.failedCount.toLocaleString()}{expansionCopy.text(" /")}{" "}
           {r.incidentCount.toLocaleString()}
         </span>
       ),
     },
     {
       key: "error",
-      header: "Error",
+      header: expansionCopy.text("Error"),
       render: (r) =>
         r.errorSummary ? (
           <span style={{ fontSize: 12 }}>{r.errorSummary}</span>
         ) : (
-          <span style={mutedStyle}>—</span>
+          <span style={mutedStyle}>{expansionCopy.text("—")}</span>
         ),
     },
   ];
@@ -629,24 +624,22 @@ function DestructionQueuePageInner() {
   const columns: DataTableColumn<Review>[] = [
     {
       key: "review",
-      header: "Review",
+      header: expansionCopy.text("Review"),
       render: (r) => (
         <div>
-          <div style={monoStyle}>{r.id.slice(0, 8)}…</div>
+          <div style={monoStyle}>{r.id.slice(0, 8)}{expansionCopy.text("…")}</div>
           <div style={mutedStyle}>{formatUserDateTime(r.createdAt)}</div>
         </div>
       ),
     },
     {
       key: "evidence",
-      header: "Evidence",
+      header: expansionCopy.text("Evidence"),
       render: (r) => (
         <div>
-          <div style={monoStyle}>{r.evidenceId.slice(0, 8)}…</div>
+          <div style={monoStyle}>{r.evidenceId.slice(0, 8)}{expansionCopy.text("…")}</div>
           {r.retentionPolicyId ? (
-            <div style={mutedStyle}>
-              Policy {r.retentionPolicyId.slice(0, 8)}… v
-              {r.retentionPolicyVersion ?? "?"}
+            <div style={mutedStyle}>{expansionCopy.text("Policy ")}{r.retentionPolicyId.slice(0, 8)}{expansionCopy.text("… v")}{r.retentionPolicyVersion ?? "?"}
             </div>
           ) : null}
         </div>
@@ -654,18 +647,17 @@ function DestructionQueuePageInner() {
     },
     {
       key: "reason",
-      header: "Reason",
+      header: expansionCopy.text("Reason"),
       render: (r) => REASON_LABEL[r.reason],
     },
     {
       key: "status",
-      header: "Status",
+      header: expansionCopy.text("Status"),
       render: (r) => (
         <div>
           <StatusBadge status={r.status} />
           {r.deferredUntilUtc ? (
-            <div style={mutedStyle}>
-              Until {formatUserDateTime(r.deferredUntilUtc)}
+            <div style={mutedStyle}>{expansionCopy.text("Until ")}{formatUserDateTime(r.deferredUntilUtc)}
             </div>
           ) : null}
         </div>
@@ -673,25 +665,22 @@ function DestructionQueuePageInner() {
     },
     {
       key: "decision",
-      header: "Decision",
+      header: expansionCopy.text("Decision"),
       render: (r) => (
         <div>
           {r.decisionNote ? (
             <div style={{ fontSize: 13 }}>{r.decisionNote}</div>
           ) : (
-            <span style={mutedStyle}>—</span>
+            <span style={mutedStyle}>{expansionCopy.text("—")}</span>
           )}
           {r.decidedAtUtc ? (
             <div style={mutedStyle}>{formatUserDateTime(r.decidedAtUtc)}</div>
           ) : null}
           {r.certificateHash ? (
             <div style={{ marginTop: 4 }}>
-              <Badge tone="risk" subtle>
-                Certificate
-              </Badge>
+              <Badge tone="risk" subtle>{expansionCopy.text("Certificate")}</Badge>
               <div style={monoSmallStyle}>
-                {r.certificateHash.slice(0, 16)}…
-              </div>
+                {r.certificateHash.slice(0, 16)}{expansionCopy.text("…")}</div>
             </div>
           ) : null}
         </div>
@@ -703,9 +692,9 @@ function DestructionQueuePageInner() {
     <PageShell
       header={
         <PageHeader
-          eyebrow="Governance"
-          title="Destruction queue"
-          subtitle="Every proposed destruction lands here for a second person to decide. Holds, retention and immutable policies block approval. Nothing is destroyed until someone executes an approved review, and both steps require step-up authentication."
+          eyebrow={expansionCopy.text("Governance")}
+          title={expansionCopy.text("Destruction queue")}
+          subtitle={expansionCopy.text("Every proposed destruction lands here for a second person to decide. Holds, retention and immutable policies block approval. Nothing is destroyed until someone executes an approved review, and both steps require step-up authentication.")}
           contextStrip={
             <OperationalBreadcrumb
               routeId="governance.destruction"
@@ -719,20 +708,16 @@ function DestructionQueuePageInner() {
       }
     >
       <nav style={navStyle}>
-        <Link href="/governance/lifecycle" style={navLinkStyle}>
-          ← Governance operations
-        </Link>
-        <Link href="/governance/retention" style={navLinkStyle}>
-          Retention policies →
-        </Link>
+        <Link href="/governance/lifecycle" style={navLinkStyle}>{expansionCopy.text("← Governance operations")}</Link>
+        <Link href="/governance/retention" style={navLinkStyle}>{expansionCopy.text("Retention policies →")}</Link>
       </nav>
 
       <PageSection
-        title="Review queue"
+        title={expansionCopy.text("Review queue")}
         action={
           <FilterBar>
             <FilterBar.Select
-              label="Status"
+              label={expansionCopy.text("Status")}
               showLabel
               value={filter}
               onChange={(v) =>
@@ -754,7 +739,7 @@ function DestructionQueuePageInner() {
           </FilterBar>
         }
       >
-        {error ? <div style={errorBoxStyle}>{error}</div> : null}
+        {error ? <div style={errorBoxStyle}>{expansionCopy.text(error)}</div> : null}
 
         {/* PHASE 13 — POST /v1/governance/destruction-reviews. Every row in
             this queue was written by the retention sweeper or the
@@ -768,13 +753,13 @@ function DestructionQueuePageInner() {
         {!teamId ? (
           <EmptyState
             framed
-            title="No workspace selected"
+            title={expansionCopy.text("No workspace selected")}
             purpose="Switch to an organization workspace to view its destruction review queue."
           />
         ) : (
           <DataTable
-            ariaLabel="Destruction review queue"
-            columns={columns}
+            ariaLabel={expansionCopy.text("Destruction review queue")}
+            columns={expansionCopy.columns(columns)}
             rows={visible}
             getRowId={(r) => r.id}
             loading={!reviews}
@@ -784,9 +769,7 @@ function DestructionQueuePageInner() {
                   variant="secondary"
                   size="sm"
                   onClick={() => viewTimeline(r)}
-                >
-                  Timeline
-                </Button>
+                >{expansionCopy.text("Timeline")}</Button>
                 {/* Phase F — operational impact preview. Shows
                     consequences before destructive transitions. */}
                 <Button
@@ -794,9 +777,7 @@ function DestructionQueuePageInner() {
                   size="sm"
                   onClick={() => setPreviewFor(r)}
                   data-action="preview-impact"
-                >
-                  Impact
-                </Button>
+                >{expansionCopy.text("Impact")}</Button>
                 {/* PHASE 12B CLUSTER 10 — canonical drill-down from a
                     review into the orchestrator's execution telemetry for
                     that same review. Read-only navigation, no mutation. */}
@@ -805,9 +786,7 @@ function DestructionQueuePageInner() {
                   size="sm"
                   data-destruction-review-executions={r.id}
                   onClick={() => setExecutionReviewFilter(r.id)}
-                >
-                  Executions
-                </Button>
+                >{expansionCopy.text("Executions")}</Button>
                 {/* Phase F — destruction certificate viewer.
                     Only available for EXECUTED reviews. */}
                 {r.status === "EXECUTED" ? (
@@ -816,9 +795,7 @@ function DestructionQueuePageInner() {
                     size="sm"
                     onClick={() => setCertificateFor(r)}
                     data-action="view-certificate"
-                  >
-                    Certificate
-                  </Button>
+                  >{expansionCopy.text("Certificate")}</Button>
                 ) : null}
                 {ALLOWED_NEXT[r.status].map((next) => (
                   <Button
@@ -829,20 +806,20 @@ function DestructionQueuePageInner() {
                     disabled={!permissionAccess.allows(permissionForMove(next))}
                     title={
                       !permissionAccess.allows(permissionForMove(next))
-                        ? "Your role cannot take this step. Deciding and executing destruction is the workspace owner's, or a delegated approver's."
+                        ? expansionCopy.text("Your role cannot take this step. Deciding and executing destruction is the workspace owner's, or a delegated approver's.")
                         : next === "APPROVED" || next === "EXECUTED"
-                          ? "Step-up authentication required"
+                          ? expansionCopy.text("Step-up authentication required")
                           : undefined
                     }
                   >
-                    {ACTION_LABEL[next]}
+                    {expansionCopy.text(ACTION_LABEL[next])}
                   </Button>
                 ))}
               </div>
             )}
             emptyState={
               <EmptyState
-                title="No destruction requests pending"
+                title={expansionCopy.text("No destruction requests pending")}
                 purpose="No reviews match the current filter. Proposed destructions awaiting reviewer approval will appear here."
               />
             }
@@ -854,7 +831,7 @@ function DestructionQueuePageInner() {
           own record of what physically happened per approved review:
           storage delete, tombstone, certificate, rollback. Read-only. */}
       <PageSection
-        title="Destruction executions"
+        title={expansionCopy.text("Destruction executions")}
         action={
           <FilterBar>
             {executionReviewFilter ? (
@@ -863,12 +840,10 @@ function DestructionQueuePageInner() {
                 size="sm"
                 data-destruction-executions-clear-filter
                 onClick={() => setExecutionReviewFilter(null)}
-              >
-                Clear review filter
-              </Button>
+              >{expansionCopy.text("Clear review filter")}</Button>
             ) : null}
             <FilterBar.Select
-              label="Page size"
+              label={expansionCopy.text("Page size")}
               showLabel
               value={String(executionLimit)}
               onChange={(v) => setExecutionLimit(Number(v))}
@@ -880,18 +855,14 @@ function DestructionQueuePageInner() {
           </FilterBar>
         }
       >
-        <p style={{ ...mutedStyle, marginTop: 0 }}>
-          What the destruction orchestrator actually did, newest plan first.
-          Each row is append-only telemetry — nothing on this table can start,
-          retry, or cancel an execution.
-          {executionReviewFilter
-            ? ` Filtered to review ${executionReviewFilter.slice(0, 8)}….`
+        <p style={{ ...mutedStyle, marginTop: 0 }}>{expansionCopy.text("What the destruction orchestrator actually did, newest plan first. Each row is append-only telemetry — nothing on this table can start, retry, or cancel an execution.")}{executionReviewFilter
+            ? expansionCopy.text(` Filtered to review ${executionReviewFilter.slice(0, 8)}….`)
             : ""}
         </p>
         {!teamId ? (
           <EmptyState
             framed
-            title="No workspace selected"
+            title={expansionCopy.text("No workspace selected")}
             purpose="Switch to an organization workspace to view its destruction executions."
           />
         ) : executionsFailure ? (
@@ -906,14 +877,14 @@ function DestructionQueuePageInner() {
         ) : (
           <div data-destruction-executions-table>
             <DataTable
-              ariaLabel="Destruction executions"
-              columns={executionColumns}
+              ariaLabel={expansionCopy.text("Destruction executions")}
+              columns={expansionCopy.columns(executionColumns)}
               rows={executions ?? []}
               getRowId={(x) => x.id}
               loading={!executions}
               emptyState={
                 <EmptyState
-                  title="No executions recorded"
+                  title={expansionCopy.text("No executions recorded")}
                   purpose="No approved destruction has reached the execution stage in this workspace."
                 />
               }
@@ -926,11 +897,11 @@ function DestructionQueuePageInner() {
           produce the queue above (RETENTION flags, DESTRUCTION_SWEEP,
           IMMUTABLE_STORAGE drift, LIFECYCLE_DRIFT). Read-only. */}
       <PageSection
-        title="Reconciliation runs"
+        title={expansionCopy.text("Reconciliation runs")}
         action={
           <FilterBar>
             <FilterBar.Select
-              label="Kind"
+              label={expansionCopy.text("Kind")}
               showLabel
               value={runKind}
               onChange={(v) =>
@@ -945,7 +916,7 @@ function DestructionQueuePageInner() {
               ]}
             />
             <FilterBar.Select
-              label="Page size"
+              label={expansionCopy.text("Page size")}
               showLabel
               value={String(runLimit)}
               onChange={(v) => setRunLimit(Number(v))}
@@ -957,15 +928,11 @@ function DestructionQueuePageInner() {
           </FilterBar>
         }
       >
-        <p style={{ ...mutedStyle, marginTop: 0 }}>
-          Governance sweeps, newest first. A run with failures or
-          incidents means the sweep did not complete cleanly — the queue above
-          may be incomplete until the next successful run.
-        </p>
+        <p style={{ ...mutedStyle, marginTop: 0 }}>{expansionCopy.text("Governance sweeps, newest first. A run with failures or incidents means the sweep did not complete cleanly — the queue above may be incomplete until the next successful run.")}</p>
         {!teamId ? (
           <EmptyState
             framed
-            title="No workspace selected"
+            title={expansionCopy.text("No workspace selected")}
             purpose="Switch to an organization workspace to view its reconciliation runs."
           />
         ) : runsFailure ? (
@@ -980,14 +947,14 @@ function DestructionQueuePageInner() {
         ) : (
           <div data-reconciliation-runs-table>
             <DataTable
-              ariaLabel="Reconciliation runs"
-              columns={runColumns}
+              ariaLabel={expansionCopy.text("Reconciliation runs")}
+              columns={expansionCopy.columns(runColumns)}
               rows={runs ?? []}
               getRowId={(r) => r.id}
               loading={!runs}
               emptyState={
                 <EmptyState
-                  title="No reconciliation runs recorded"
+                  title={expansionCopy.text("No reconciliation runs recorded")}
                   purpose="No governance sweep has been recorded for this workspace yet."
                 />
               }
@@ -1019,14 +986,12 @@ function DestructionQueuePageInner() {
                 marginBottom: 12,
               }}
             >
-              <h2 style={{ margin: 0, fontSize: 18 }}>Destruction impact</h2>
+              <h2 style={{ margin: 0, fontSize: 18 }}>{expansionCopy.text("Destruction impact")}</h2>
               <button
                 type="button"
                 style={secondaryButtonStyle}
                 onClick={() => setPreviewFor(null)}
-              >
-                Close
-              </button>
+              >{expansionCopy.text("Close")}</button>
             </header>
             <DestructionImpactPreview
               reviewId={previewFor.id}
@@ -1048,16 +1013,12 @@ function DestructionQueuePageInner() {
                 marginBottom: 12,
               }}
             >
-              <h2 style={{ margin: 0, fontSize: 18 }}>
-                Destruction certificate
-              </h2>
+              <h2 style={{ margin: 0, fontSize: 18 }}>{expansionCopy.text("Destruction certificate")}</h2>
               <button
                 type="button"
                 style={secondaryButtonStyle}
                 onClick={() => setCertificateFor(null)}
-              >
-                Close
-              </button>
+              >{expansionCopy.text("Close")}</button>
             </header>
             <DestructionCertificate
               reviewId={certificateFor.id}
@@ -1080,21 +1041,16 @@ function TimelineModal({
   events: LifecycleEvent[] | null;
   onClose: () => void;
 }) {
+  const expansionCopy = useExpansionCopy();
   return (
     <div style={modalBackdropStyle} role="dialog" aria-modal>
       <div style={{ ...modalStyle, maxWidth: 720 }}>
-        <h3 style={sectionTitleStyle}>
-          Lifecycle timeline — {evidenceId.slice(0, 8)}…
-        </h3>
-        <p style={{ ...mutedStyle, marginBottom: 12 }}>
-          Append-only history of every lifecycle event on this evidence
-          record. The orchestrator is the only writer; entries cannot be
-          edited or removed.
-        </p>
+        <h3 style={sectionTitleStyle}>{expansionCopy.text("Lifecycle timeline — ")}{evidenceId.slice(0, 8)}{expansionCopy.text("…")}</h3>
+        <p style={{ ...mutedStyle, marginBottom: 12 }}>{expansionCopy.text("Append-only history of every lifecycle event on this evidence record. The orchestrator is the only writer; entries cannot be edited or removed.")}</p>
         {!events ? (
-          <p style={mutedStyle}>Loading timeline…</p>
+          <p style={mutedStyle}>{expansionCopy.text("Loading timeline…")}</p>
         ) : events.length === 0 ? (
-          <p style={mutedStyle}>No lifecycle events recorded.</p>
+          <p style={mutedStyle}>{expansionCopy.text("No lifecycle events recorded.")}</p>
         ) : (
           <ul style={listStyle}>
             {events.map((e) => (
@@ -1107,11 +1063,11 @@ function TimelineModal({
                     flexWrap: "wrap",
                   }}
                 >
-                  <span style={eventTypeBadgeStyle}>{identifierLabel(e.eventType)}</span>
+                  <span style={eventTypeBadgeStyle}>{expansionCopy.text(identifierLabel(e.eventType))}</span>
                   <code data-identifier style={mutedStyle}>{e.eventType}</code>
                   {e.fromState && e.fromState !== e.toState ? (
                     <span style={transitionTextStyle}>
-                      {e.fromState} → {e.toState}
+                      {e.fromState}{expansionCopy.text(" → ")}{e.toState}
                     </span>
                   ) : (
                     <span style={transitionTextStyle}>{e.toState}</span>
@@ -1123,9 +1079,7 @@ function TimelineModal({
                 <div style={{ fontSize: 13, marginTop: 4 }}>{e.summary}</div>
                 {e.metadata ? (
                   <details style={{ marginTop: 6 }}>
-                    <summary style={{ fontSize: 12, color: "#475569" }}>
-                      Metadata
-                    </summary>
+                    <summary style={{ fontSize: 12, color: "#475569" }}>{expansionCopy.text("Metadata")}</summary>
                     <pre style={preStyle}>
                       {JSON.stringify(e.metadata, null, 2)}
                     </pre>
@@ -1142,9 +1096,7 @@ function TimelineModal({
             marginTop: 16,
           }}
         >
-          <button type="button" style={secondaryButtonStyle} onClick={onClose}>
-            Close
-          </button>
+          <button type="button" style={secondaryButtonStyle} onClick={onClose}>{expansionCopy.text("Close")}</button>
         </div>
       </div>
     </div>

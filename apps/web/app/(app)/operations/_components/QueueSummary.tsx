@@ -1,4 +1,5 @@
 "use client";
+import { useBusinessCopy as useExpansionCopy } from "../../../../lib/business-copy/use-business-copy";
 
 /**
  * Operations workbench — the compact queue summary.
@@ -94,6 +95,7 @@ export function QueueSummary({
   onSelect: (key: QueueMetricKey) => void;
   showCollaborative: boolean;
 }) {
+  const expansionCopy = useExpansionCopy();
   const noteId = React.useId();
   const copy = useOpsCopy();
   const fmt = useOpsNumber();
@@ -115,7 +117,7 @@ export function QueueSummary({
         : fmt(d.value);
 
   return (
-    <section
+    <section data-business-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       className="opsw-summary"
       aria-labelledby={`${noteId}-h`}
       data-ops-summary-state={unknown ? "unknown" : floor ? "floor" : "exact"}
@@ -123,7 +125,7 @@ export function QueueSummary({
       <h2 className="app-visually-hidden" id={`${noteId}-h`}>
         {copy.metricsHeading}
       </h2>
-      {unknown ? (
+      {expansionCopy.text(unknown ? (
         <p className="opsw-summary__note" role="status" data-ops-summary-unavailable>
           {copy.metricsUnavailableNote}
         </p>
@@ -131,7 +133,7 @@ export function QueueSummary({
         <p className="opsw-summary__note" role="status" data-ops-summary-floor>
           {copy.metricsFloorNote}
         </p>
-      ) : null}
+      ) : null)}
       <ul className="opsw-summary__grid" data-ops-summary aria-describedby={noteId}>
         {keys.map((key) => {
           const entry = vocabulary[key];

@@ -1,4 +1,5 @@
 "use client";
+import {useCollaborationCopy as useExpansionCopy} from "../../../../../../lib/collaboration-copy/use-collaboration-copy";
 import { toSafeUserError } from "../../../../../../lib/feedback/toSafeUserError";
 
 /**
@@ -93,6 +94,7 @@ export default function OrganizationAdminRetentionPage() {
 }
 
 function RetentionTab() {
+  const expansionCopy = useExpansionCopy();
   const params = useParams<{ id: string }>();
   const orgId = params?.id ?? "";
 
@@ -138,17 +140,15 @@ function RetentionTab() {
       <Card
         variant="admin"
         data-section="retention-policy"
-        title="Retention template"
-        subtitle="The published organization-level retention template. Workspaces inherit it unless overridden."
+        title={expansionCopy.text("Retention template")}
+        subtitle={expansionCopy.text("The published organization-level retention template. Workspaces inherit it unless overridden.")}
       >
         {policy.kind === "loading" ? (
-          <div data-state="loading" style={{ fontSize: 13, opacity: 0.7 }}>
-            Loading…
-          </div>
+          <div data-state="loading" style={{ fontSize: 13, opacity: 0.7 }}>{expansionCopy.text("Loading…")}</div>
         ) : policy.kind === "error" ? (
           <div data-state="error" role="alert" style={{ fontSize: 13 }}>
             {policy.status === 403
-              ? "You don't have access to org-level retention configuration."
+              ? expansionCopy.text("You don't have access to org-level retention configuration.")
               : policy.message}
             {policy.requestId ? (
               <div
@@ -158,8 +158,7 @@ function RetentionTab() {
                   fontFamily: "monospace",
                   opacity: 0.7,
                 }}
-              >
-                Request id: {policy.requestId}
+              >{expansionCopy.text("Request id: ")}{policy.requestId}
               </div>
             ) : null}
           </div>
@@ -169,7 +168,7 @@ function RetentionTab() {
             data-testid="retention-not-configured"
             framed
             compact
-            title="No organization-wide default"
+            title={expansionCopy.text("No organization-wide default")}
             purpose={
               policy.data.viewer?.canPublish
                 ? "No organization-level retention template is published. Workspaces follow their own retention policies. Publish one below to set the default for every workspace without a policy of its own."
@@ -179,9 +178,9 @@ function RetentionTab() {
         ) : (
           <div data-state="configured" style={{ fontSize: 13 }}>
             <div style={{ marginBottom: 6 }}>
-              <strong>Published.</strong>
+              <strong>{expansionCopy.text("Published.")}</strong>
               {policy.data.updatedAt
-                ? ` Last updated ${formatUserDateTime(policy.data.updatedAt)}.`
+                ? expansionCopy.text(` Last updated ${formatUserDateTime(policy.data.updatedAt)}.`)
                 : null}
             </div>
             <pre
@@ -201,19 +200,12 @@ function RetentionTab() {
         )}
         {policy.kind === "ready" && policy.data.workspacePolicies ? (
           <p data-testid="retention-workspace-policies" style={{ fontSize: 13, marginTop: 8 }}>
-            {policy.data.workspacePolicies.activePolicyCount} polic
-            {policy.data.workspacePolicies.activePolicyCount === 1 ? "y" : "ies"} in force across{" "}
-            {policy.data.workspacePolicies.workspacesWithPolicyCount} of{" "}
-            {policy.data.inheritance.workspaceCount} workspace
-            {policy.data.inheritance.workspaceCount === 1 ? "" : "s"}.
-          </p>
+            {policy.data.workspacePolicies.activePolicyCount}{expansionCopy.text(" ")}{expansionCopy.text("polic" + (policy.data.workspacePolicies.activePolicyCount === 1 ? "y" : "ies"))}{expansionCopy.text(" in force across")}{" "}
+            {policy.data.workspacePolicies.workspacesWithPolicyCount}{expansionCopy.text(" of")}{" "}
+            {policy.data.inheritance.workspaceCount}{expansionCopy.text(" ")}{expansionCopy.text("workspace" + (policy.data.inheritance.workspaceCount === 1 ? "" : "s"))}{expansionCopy.text(".")}</p>
         ) : null}
         {policy.kind === "ready" ? (
-          <p style={{ fontSize: 12, opacity: 0.75, marginTop: 8 }}>
-            Inherits to {policy.data.inheritance.workspaceCount} workspace
-            {policy.data.inheritance.workspaceCount === 1 ? "" : "s"} bound
-            to this organization.
-          </p>
+          <p style={{ fontSize: 12, opacity: 0.75, marginTop: 8 }}>{expansionCopy.text("Inherits to ")}{policy.data.inheritance.workspaceCount}{expansionCopy.text(" ")}{expansionCopy.text("workspace" + (policy.data.inheritance.workspaceCount === 1 ? "" : "s"))}{expansionCopy.text(" bound to this organization.")}</p>
         ) : null}
         {policy.kind === "ready" ? (
           policy.data.viewer?.canPublish ? (
@@ -226,17 +218,14 @@ function RetentionTab() {
             <p
               data-testid="retention-publish-not-offered"
               style={{ fontSize: 12.5, marginTop: 12, color: "var(--ink-secondary, #475569)" }}
-            >
-              Only an organization owner or admin can publish or change this
-              template. Your role can read it.
-            </p>
+            >{expansionCopy.text("Only an organization owner or admin can publish or change this template. Your role can read it.")}</p>
           )
         ) : null}
       </Card>
 
       <PageSection
-        title="Canonical retention & legal hold surfaces"
-        description="Retention runs, legal holds, and destruction reviews are mutated on the Evidence Lifecycle pages. Open them below."
+        title={expansionCopy.text("Canonical retention & legal hold surfaces")}
+        description={expansionCopy.text("Retention runs, legal holds, and destruction reviews are mutated on the Evidence Lifecycle pages. Open them below.")}
       >
         <div
           data-section="retention-deep-links"
@@ -244,20 +233,20 @@ function RetentionTab() {
         >
           <DeepLink
             testId="ret-deep-link-retention"
-            label="Evidence Lifecycle · Retention"
-            description="Retention runs, scheduled jobs, and workspace overrides."
+            label={expansionCopy.text("Evidence Lifecycle · Retention")}
+            description={expansionCopy.text("Retention runs, scheduled jobs, and workspace overrides.")}
             href="/evidence-lifecycle/retention"
           />
           <DeepLink
             testId="ret-deep-link-legal-holds"
-            label="Evidence Lifecycle · Legal holds"
-            description="Place, list and release legal holds. Changes require the Admin role or higher."
+            label={expansionCopy.text("Evidence Lifecycle · Legal holds")}
+            description={expansionCopy.text("Place, list and release legal holds. Changes require the Admin role or higher.")}
             href="/evidence-lifecycle/legal-holds"
           />
           <DeepLink
             testId="ret-deep-link-destruction"
-            label="Evidence Lifecycle · Destruction"
-            description="Two-person destruction reviews + executions."
+            label={expansionCopy.text("Evidence Lifecycle · Destruction")}
+            description={expansionCopy.text("Two-person destruction reviews + executions.")}
             href="/evidence-lifecycle/destruction"
           />
         </div>
@@ -280,6 +269,7 @@ function PublishRetentionTemplateForm({
   current: RetentionTemplateValue | null;
   onPublished: () => void;
 }) {
+  const expansionCopy = useExpansionCopy();
   const [indefinite, setIndefinite] = useState(current !== null && current.retentionDays === null);
   const [days, setDays] = useState(
     current?.retentionDays !== null && current?.retentionDays !== undefined ? String(current.retentionDays) : "",
@@ -346,10 +336,8 @@ function PublishRetentionTemplateForm({
       }}
       style={{ display: "grid", gap: 10, marginTop: 16, fontSize: 13 }}
     >
-      <strong>{current ? "Change the template" : "Publish a template"}</strong>
-      <label style={{ display: "grid", gap: 4 }}>
-        Keep evidence for (days)
-        <input
+      <strong>{current ? expansionCopy.text("Change the template") : expansionCopy.text("Publish a template")}</strong>
+      <label style={{ display: "grid", gap: 4 }}>{expansionCopy.text("Keep evidence for (days)")}<input
           type="number"
           min={0}
           max={MAX_RETENTION_DAYS}
@@ -367,21 +355,15 @@ function PublishRetentionTemplateForm({
           checked={indefinite}
           disabled={busy}
           onChange={(e) => setIndefinite(e.target.checked)}
-        />
-        Indefinitely, until an explicit destruction decision
-      </label>
+        />{expansionCopy.text("Indefinitely, until an explicit destruction decision")}</label>
       <label style={{ display: "flex", gap: 8, alignItems: "center" }}>
         <input
           type="checkbox"
           checked={immutable}
           disabled={busy}
           onChange={(e) => setImmutable(e.target.checked)}
-        />
-        Make it a floor: a workspace policy may lengthen this period but never shorten it
-      </label>
-      <label style={{ display: "grid", gap: 4 }}>
-        Description (optional)
-        <textarea
+        />{expansionCopy.text("Make it a floor: a workspace policy may lengthen this period but never shorten it")}</label>
+      <label style={{ display: "grid", gap: 4 }}>{expansionCopy.text("Description (optional)")}<textarea
           value={description}
           maxLength={400}
           rows={2}
@@ -391,23 +373,17 @@ function PublishRetentionTemplateForm({
         />
       </label>
       {!daysValid ? (
-        <p style={{ margin: 0, fontSize: 12, color: "var(--ink-secondary, #475569)" }}>
-          Enter a whole number of days from 0 to {MAX_RETENTION_DAYS}, or choose indefinitely.
-        </p>
+        <p style={{ margin: 0, fontSize: 12, color: "var(--ink-secondary, #475569)" }}>{expansionCopy.text("Enter a whole number of days from 0 to ")}{MAX_RETENTION_DAYS}{expansionCopy.text(", or choose indefinitely.")}</p>
       ) : null}
-      <p style={{ margin: 0, fontSize: 12, color: "var(--ink-secondary, #475569)" }}>
-        A workspace with its own retention policy keeps it, except that a floor
-        replaces a shorter workspace period. Legal holds and the destruction
-        review still apply to every record.
-      </p>
+      <p style={{ margin: 0, fontSize: 12, color: "var(--ink-secondary, #475569)" }}>{expansionCopy.text("A workspace with its own retention policy keeps it, except that a floor replaces a shorter workspace period. Legal holds and the destruction review still apply to every record.")}</p>
       <div>
         <Button type="submit" variant="secondary" size="sm" loading={busy} disabled={busy || !daysValid}>
-          {current ? "Publish changes" : "Publish template"}
+          {current ? expansionCopy.text("Publish changes") : expansionCopy.text("Publish template")}
         </Button>
       </div>
       {error ? (
         <div role="alert" style={{ fontSize: 12.5, color: "#8f1d16" }}>
-          {error}
+          {expansionCopy.text(error)}
         </div>
       ) : null}
       {notice ? (
@@ -430,6 +406,7 @@ function DeepLink({
   description: string;
   href: string;
 }) {
+  const expansionCopy = useExpansionCopy();
   return (
     <Card
       variant="summary"
@@ -457,9 +434,7 @@ function DeepLink({
         </div>
       </div>
       <Link href={href} data-testid={testId} style={{ textDecoration: "none", flexShrink: 0 }}>
-        <Button variant="secondary" size="sm">
-          Open →
-        </Button>
+        <Button variant="secondary" size="sm">{expansionCopy.text("Open →")}</Button>
       </Link>
     </Card>
   );

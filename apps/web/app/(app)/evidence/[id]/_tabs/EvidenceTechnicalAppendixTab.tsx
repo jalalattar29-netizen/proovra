@@ -31,6 +31,7 @@
  */
 
 "use client";
+import { useEvidenceCopy as useExpansionCopy } from "../../../../../lib/evidence-copy/use-evidence-copy";
 
 import { useSearchParams } from "next/navigation";
 import { FileText } from "lucide-react";
@@ -57,6 +58,7 @@ export function EvidenceTechnicalAppendixTab({
   ctx: EvidenceDetailCtx;
   onGoToCustody?: () => void;
 }) {
+  const expansionCopy = useExpansionCopy();
   const { workspace, preservation, trustDecision, evidenceId } = ctx;
   // Server-projected workspace id — the same field every other panel on this
   // page uses. The frontend never derives tenancy itself.
@@ -83,7 +85,7 @@ export function EvidenceTechnicalAppendixTab({
   const trustForRender = trustDecision as TrustDecisionForRender | null | undefined;
 
   return (
-    <section
+    <section data-evidence-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       className="evidence-detail-appendix"
       data-evidence-section="technical-appendix"
     >
@@ -92,15 +94,11 @@ export function EvidenceTechnicalAppendixTab({
           <FileText size={20} strokeWidth={2} />
         </span>
         <div className="ta-intro-copy">
-          <h2 className="ta-intro-title">Technical Appendix • Advanced</h2>
-          <p className="ta-intro-sub">Forensic and technical reviewer details</p>
+          <h2 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="ta-intro-title">{expansionCopy.text("Technical Appendix • Advanced")}</h2>
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="ta-intro-sub">{expansionCopy.text("Forensic and technical reviewer details")}</p>
         </div>
       </div>
-      <p className="ta-lede">
-        Advanced detail for forensic or technical reviewers. None of this is
-        required to use the record — expand each block below for the underlying
-        material.
-      </p>
+      <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="ta-lede">{expansionCopy.text("Advanced detail for forensic or technical reviewers. None of this is required to use the record — expand each block below for the underlying material.")}</p>
 
       {/* 1. Trust decision summary + per-signal detail. */}
       <TrustDecisionSummary trust={trustForRender ?? null} />
@@ -121,7 +119,7 @@ export function EvidenceTechnicalAppendixTab({
       <div className="ta-blocks">
         {/* 3. Manifest, TSA imprint, hash semantics. */}
         <TechnicalDisclosure
-          title="How verification hashes are computed"
+          title={expansionCopy.text("How verification hashes are computed")}
           data-evidence-technical-block="hashes"
         >
           <MetadataRows
@@ -152,18 +150,18 @@ export function EvidenceTechnicalAppendixTab({
             ]}
             empty="No hash material was recorded for this record."
           />
-          {hasMultipartContext ? (
-            <p className="ta-advisory">
-              {PROOVRA_MULTIPART_REVIEWER_EXPLANATION}{" "}
-              {PROOVRA_MULTIPART_RECOMPUTATION_NOTE}{" "}
-              {PROOVRA_MULTIPART_LEGAL_BOUNDARY_NOTE}
+          {expansionCopy.text(hasMultipartContext ? (
+            <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="ta-advisory">
+              {expansionCopy.text(PROOVRA_MULTIPART_REVIEWER_EXPLANATION)}{expansionCopy.text(" ")}
+              {expansionCopy.text(PROOVRA_MULTIPART_RECOMPUTATION_NOTE)}{expansionCopy.text(" ")}
+              {expansionCopy.text(PROOVRA_MULTIPART_LEGAL_BOUNDARY_NOTE)}
             </p>
-          ) : null}
+          ) : null)}
         </TechnicalDisclosure>
 
         {/* 4. Forensic event counts at report time vs now. */}
         <TechnicalDisclosure
-          title="Event counts (forensic and access)"
+          title={expansionCopy.text("Event counts (forensic and access)")}
           data-evidence-technical-block="event-counts"
         >
           <MetadataRows
@@ -183,44 +181,35 @@ export function EvidenceTechnicalAppendixTab({
             ]}
             empty="No event counts were recorded for this record."
           />
-          <p className="ta-advisory">
-            Forensic custody events are technical chain events (creation,
-            signature, retention, timestamp). Access events are read-only views
-            and downloads. The two are kept separate so the chain is not diluted
-            by analytics traffic.
-          </p>
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="ta-advisory">{expansionCopy.text("Forensic custody events are technical chain events (creation, signature, retention, timestamp). Access events are read-only views and downloads. The two are kept separate so the chain is not diluted by analytics traffic.")}</p>
         </TechnicalDisclosure>
 
         {/* 5. Snapshot boundary divergence reasons. */}
-        {hasDivergence ? (
+        {expansionCopy.text(hasDivergence ? (
           <TechnicalDisclosure
-            title="Boundary divergence detail"
+            title={expansionCopy.text("Boundary divergence detail")}
             data-evidence-technical-block="divergence"
           >
-            <p className="ta-advisory">
-              The trust decision shown elsewhere is sourced from the fixed
-              snapshot taken at report or package generation time. The reasons
-              below explain what changed later in the live state.
-            </p>
-            {consistency?.reasons?.length ? (
+            <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="ta-advisory">{expansionCopy.text("The trust decision shown elsewhere is sourced from the fixed snapshot taken at report or package generation time. The reasons below explain what changed later in the live state.")}</p>
+            {expansionCopy.text(consistency?.reasons?.length ? (
               <ul className="ta-reasons">
-                {consistency.reasons.map((reason, index) => (
+                {expansionCopy.text(consistency.reasons.map((reason, index) => (
                   <li key={`${reason.code ?? "reason"}-${index}`}>
-                    <strong>{reason.label ?? "Snapshot difference detected"}.</strong>{" "}
-                    {reason.detail ??
-                      "Review the live technical materials for the current state."}
+                    <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text(reason.label ?? "Snapshot difference detected")}{expansionCopy.text(".")}</strong>{expansionCopy.text(" ")}
+                    {expansionCopy.text(reason.detail ??
+                      "Review the live technical materials for the current state.")}
                   </li>
-                ))}
+                )))}
               </ul>
             ) : (
-              <p className="ta-empty">No per-reason detail recorded.</p>
-            )}
+              <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="ta-empty">{expansionCopy.text("No per-reason detail recorded.")}</p>
+            ))}
           </TechnicalDisclosure>
-        ) : null}
+        ) : null)}
 
         {/* 6. Custody chain raw. */}
         <TechnicalDisclosure
-          title="Custody chain detail"
+          title={expansionCopy.text("Custody chain detail")}
           data-evidence-technical-block="custody-chain"
         >
           <MetadataRows
@@ -242,16 +231,14 @@ export function EvidenceTechnicalAppendixTab({
             tsaMessageImprint, …) and is opaque to non-technical users; gating
             it behind a query parameter keeps it reachable for support
             investigations without surfacing it to normal users. */}
-        {showRawDebugJson ? (
+        {expansionCopy.text(showRawDebugJson ? (
           <TechnicalDisclosure
-            title="Raw technical snapshot · debug"
+            title={expansionCopy.text("Raw technical snapshot · debug")}
             data-evidence-raw-appendix="true"
             data-evidence-raw-debug-gated="true"
           >
-            <p className="ta-advisory">
-              Internal projection shape. Visible because the URL carries{" "}
-              <code>?debug=1</code>. Not intended for normal review.
-            </p>
+            <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="ta-advisory">{expansionCopy.text("Internal projection shape. Visible because the URL carries")}{expansionCopy.text(" ")}
+              <code>{expansionCopy.text("?debug=1")}</code>{expansionCopy.text(". Not intended for normal review.")}</p>
             <pre className="evidence-detail-raw-block">
               {JSON.stringify(
                 {
@@ -266,7 +253,7 @@ export function EvidenceTechnicalAppendixTab({
               )}
             </pre>
           </TechnicalDisclosure>
-        ) : null}
+        ) : null)}
       </div>
 
       {/* 8. Phase 12 Point 4 — Honest-MI operator panel. `honest-mi-decision.md`

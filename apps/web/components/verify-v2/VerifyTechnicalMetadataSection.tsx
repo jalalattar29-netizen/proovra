@@ -1,3 +1,5 @@
+"use client";
+import { useIntakeVerifyCopy as useExpansionCopy } from "../../lib/intake-verify-copy/use-intake-verify-copy";
 /**
  * Verify token page — Technical Metadata section.
  *
@@ -86,12 +88,13 @@ export function VerifyTechnicalMetadataSection({
   typo: Record<string, CSSProperties>;
   brand: Record<string, string>;
 }) {
+  const expansionCopy = useExpansionCopy();
   if (!technicalMetadata) return null;
 
   const Row = ({ label, value }: { label: string; value: unknown }) =>
     meaningful(value) ? (
       <div style={typo.small}>
-        {label}: {String(value)}
+        {expansionCopy.text(label)}{expansionCopy.text(": ")}{expansionCopy.text(String(value))}
       </div>
     ) : null;
 
@@ -144,38 +147,34 @@ export function VerifyTechnicalMetadataSection({
   };
 
   return (
-    <div style={{ display: "grid", gap: 12 }}>
-      {hasAcq ? (
+    <div data-intake-verify-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} style={{ display: "grid", gap: 12 }}>
+      {expansionCopy.text(hasAcq ? (
         <div data-testid="verify-evidence-acquisition" style={cardStyle}>
-          <div style={{ ...typo.kicker, fontSize: 10.5, color: brand.accent }}>
-            Evidence Acquisition
-          </div>
+          <div style={{ ...typo.kicker, fontSize: 10.5, color: brand.accent }}>{expansionCopy.text("Evidence Acquisition")}</div>
           <div style={{ display: "grid", gap: 4 }}>
-            <Row label="Submitted through" value={submittedThrough} />
-            <Row label="Delivery Channel" value={acq!.deliveryChannel} />
-            <Row label="Submission" value={acq!.submissionType} />
+            <Row label={expansionCopy.text("Submitted through")} value={submittedThrough} />
+            <Row label={expansionCopy.text("Delivery Channel")} value={acq!.deliveryChannel} />
+            <Row label={expansionCopy.text("Submission")} value={acq!.submissionType} />
             <Row
-              label="Consent"
+              label={expansionCopy.text("Consent")}
               value={acq!.consentAccepted === true ? "Accepted" : null}
             />
-            <Row label="Submission Status" value={acqStatus} />
+            <Row label={expansionCopy.text("Submission Status")} value={acqStatus} />
           </div>
         </div>
-      ) : null}
+      ) : null)}
 
-      {hasDevice ? (
+      {expansionCopy.text(hasDevice ? (
         <div data-testid="verify-technical-metadata" style={cardStyle}>
-          <div style={{ ...typo.kicker, fontSize: 10.5, color: brand.accent }}>
-            Capture device
-          </div>
+          <div style={{ ...typo.kicker, fontSize: 10.5, color: brand.accent }}>{expansionCopy.text("Capture device")}</div>
           <div data-testid="verify-technical-capture-device" style={{ display: "grid", gap: 4 }}>
-            <Row label="Capture Device" value={camera} />
-            <Row label="Operating system" value={os} />
-            <Row label="Device" value={deviceClass} />
-            <Row label="EXIF Original Capture Time" value={captureTime} />
+            <Row label={expansionCopy.text("Capture Device")} value={camera} />
+            <Row label={expansionCopy.text("Operating system")} value={os} />
+            <Row label={expansionCopy.text("Device")} value={deviceClass} />
+            <Row label={expansionCopy.text("EXIF Original Capture Time")} value={captureTime} />
           </div>
         </div>
-      ) : null}
+      ) : null)}
     </div>
   );
 }

@@ -1,4 +1,5 @@
 "use client";
+import {useCollaborationCopy as useExpansionCopy} from "../../../lib/collaboration-copy/use-collaboration-copy";
 
 /**
  * Phase B — Workflow Templates Center.
@@ -126,6 +127,7 @@ export default function WorkflowsTemplatesPage() {
 }
 
 function WorkflowsTemplatesPageInner() {
+  const expansionCopy = useExpansionCopy();
   const teamId = useTeamId();
   const activeSpace = useActiveSpace();
   // Match the integrations page admin gate: OWNER/ADMIN inside an
@@ -173,30 +175,23 @@ function WorkflowsTemplatesPageInner() {
   return (
     <div style={pageStyle}>
       <header>
-        <h1 style={titleStyle}>Workflow Templates</h1>
-        <p style={mutedStyle}>
-          Reviewer workflow execution is managed in Reviewer Operations.
-          This page administers the templates used when teams capture
-          evidence. Templates combine platform seeds with workspace
-          overrides; non-admins do not see the editor list.
-        </p>
+        <h1 style={titleStyle}>{expansionCopy.text("Workflow Templates")}</h1>
+        <p style={mutedStyle}>{expansionCopy.text("Reviewer workflow execution is managed in Reviewer Operations. This page administers the templates used when teams capture evidence. Templates combine platform seeds with workspace overrides; non-admins do not see the editor list.")}</p>
       </header>
 
-      {error ? <div style={errorBoxStyle}>{error}</div> : null}
+      {error ? <div style={errorBoxStyle}>{expansionCopy.text(error)}</div> : null}
 
       {!teamId ? (
-        <p style={mutedStyle}>Switch to a workspace to view templates.</p>
+        <p style={mutedStyle}>{expansionCopy.text("Switch to a workspace to view templates.")}</p>
       ) : !isAdmin ? (
-        <p style={mutedStyle}>
-          Workflow templates are managed by workspace administrators.
-        </p>
+        <p style={mutedStyle}>{expansionCopy.text("Workflow templates are managed by workspace administrators.")}</p>
       ) : (
         <section style={cardStyle}>
           <div style={cardHeaderStyle}>
-            <h2 style={sectionTitleStyle}>Templates</h2>
+            <h2 style={sectionTitleStyle}>{expansionCopy.text("Templates")}</h2>
             <div style={{ display: "flex", gap: 8 }}>
               <AppListbox
-                ariaLabel="Sector"
+                ariaLabel={expansionCopy.text("Sector")}
                 value={sector}
                 options={[
                   { value: "", label: "All sectors" },
@@ -207,13 +202,9 @@ function WorkflowsTemplatesPageInner() {
             </div>
           </div>
           {templates === null ? (
-            <p style={mutedStyle}>Loading…</p>
+            <p style={mutedStyle}>{expansionCopy.text("Loading…")}</p>
           ) : templates.length === 0 ? (
-            <p style={mutedStyle}>
-              No templates match this sector. Templates are administered
-              by platform owners and your workspace may not have local
-              overrides yet.
-            </p>
+            <p style={mutedStyle}>{expansionCopy.text("No templates match this sector. Templates are administered by platform owners and your workspace may not have local overrides yet.")}</p>
           ) : (
             <ul style={listStyle} data-testid="workflow-templates-list">
               {templates.map((t) => (
@@ -239,8 +230,7 @@ function WorkflowsTemplatesPageInner() {
                       <span
                         style={chipStyle}
                         data-testid={`workflow-template-version-${t.slug}`}
-                      >
-                        v{t.version}
+                      >{expansionCopy.text("v")}{t.version}
                       </span>
                       <span
                         style={sourceChipStyle(t.source)}
@@ -252,32 +242,27 @@ function WorkflowsTemplatesPageInner() {
                         style={statusChipStyle(t.archived)}
                         data-testid={`workflow-template-status-${t.slug}`}
                       >
-                        {t.archived ? "Archived" : "Active"}
+                        {t.archived ? expansionCopy.text("Archived") : expansionCopy.text("Active")}
                       </span>
                     </div>
                     <div
                       style={mutedStyle}
                       data-testid={`workflow-template-description-${t.slug}`}
                     >
-                      {t.description ?? "No description."}
+                      {t.description ?? expansionCopy.text("No description.")}
                     </div>
                     <div style={mutedStyle}>
                       <span
                         data-testid={`workflow-template-step-counts-${t.slug}`}
                       >
-                        {t.requiredStepCount}/{t.stepCount} required steps
-                      </span>{" "}
-                      ·{" "}
+                        {t.requiredStepCount}{expansionCopy.text("/")}{t.stepCount}{expansionCopy.text(" required steps")}</span>{" "}{expansionCopy.text("·")}{" "}
                       <span
                         data-testid={`workflow-template-sector-${t.slug}`}
-                      >
-                        sector {t.workspaceCategory ?? "unspecified"}
-                      </span>{" "}
-                      ·{" "}
+                      >{expansionCopy.text("sector ")}{t.workspaceCategory ?? expansionCopy.text("unspecified")}
+                      </span>{" "}{expansionCopy.text("·")}{" "}
                       <span
                         data-testid={`workflow-template-intake-modes-${t.slug}`}
-                      >
-                        intake{" "}
+                      >{expansionCopy.text("intake")}{" "}
                         {t.intakeModes.length > 0
                           ? t.intakeModes.join(", ")
                           : "—"}
@@ -287,31 +272,27 @@ function WorkflowsTemplatesPageInner() {
                       <span
                         style={metaChipStyle}
                         data-testid={`workflow-template-plan-mode-${t.slug}`}
-                      >
-                        plan {t.planMode}
+                      >{expansionCopy.text("plan ")}{t.planMode}
                       </span>
                       <span
                         style={metaChipStyle}
                         data-testid={`workflow-template-location-${t.slug}`}
-                      >
-                        location {t.locationRequirement}
+                      >{expansionCopy.text("location ")}{t.locationRequirement}
                       </span>
                       <span
                         style={metaChipStyle}
                         data-testid={`workflow-template-allowed-roles-${t.slug}`}
-                      >
-                        roles{" "}
+                      >{expansionCopy.text("roles")}{" "}
                         {t.allowedRoles && t.allowedRoles.length > 0
                           ? t.allowedRoles.join(", ")
-                          : "any role"}
+                          : expansionCopy.text("any role")}
                       </span>
                       {Array.isArray(t.rules) && t.rules.length > 0 ? (
                         <span
                           style={metaChipStyle}
                           data-testid={`workflow-template-rule-count-${t.slug}`}
                         >
-                          {t.rules.length} rule
-                          {t.rules.length === 1 ? "" : "s"}
+                          {t.rules.length}{expansionCopy.text(" rule")}{t.rules.length === 1 ? "" : expansionCopy.text("s")}
                         </span>
                       ) : null}
                     </div>
@@ -326,15 +307,15 @@ function WorkflowsTemplatesPageInner() {
                             style={stepRowStyle}
                             data-testid={`workflow-template-step-${t.slug}-${step.id ?? idx}`}
                           >
-                            <span style={stepIndexStyle}>{idx + 1}.</span>
+                            <span style={stepIndexStyle}>{idx + 1}{expansionCopy.text(".")}</span>
                             <span style={stepTitleStyle}>{step.title}</span>
                             <span style={stepPurposeStyle}>
                               {step.purposeLabel}
                             </span>
                             {step.required ? (
-                              <span style={stepRequiredStyle}>required</span>
+                              <span style={stepRequiredStyle}>{expansionCopy.text("required")}</span>
                             ) : (
-                              <span style={stepOptionalStyle}>optional</span>
+                              <span style={stepOptionalStyle}>{expansionCopy.text("optional")}</span>
                             )}
                             {Array.isArray(step.acceptedKinds) &&
                             step.acceptedKinds.length > 0 ? (

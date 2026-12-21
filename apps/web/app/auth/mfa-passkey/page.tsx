@@ -1,3 +1,4 @@
+import { accountMetadata } from "../../../lib/account-copy/server-metadata";
 /**
  * /auth/mfa-passkey — the SYSTEM-BROWSER half of a sign-in whose second factor
  * is the person's passkey, started by the mobile app (AUTH-LOCKOUT-NONTOTP).
@@ -13,11 +14,13 @@ import type { Metadata } from "next";
 
 import { PasskeyHandoff } from "../../step-up/passkey/PasskeyHandoff";
 
-export const metadata: Metadata = {
+const originalMetadata: Metadata = {
   title: "Sign in with your passkey · PROOVRA",
   robots: { index: false, follow: false, nocache: true },
   referrer: "no-referrer",
 };
+export async function generateMetadata():Promise<Metadata>{return accountMetadata(originalMetadata);}
+
 
 export default function SignInPasskeyHandoffPage() {
   return <PasskeyHandoff flow="sign-in" />;

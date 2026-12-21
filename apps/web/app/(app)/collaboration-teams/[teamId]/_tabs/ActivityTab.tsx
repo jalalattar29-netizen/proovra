@@ -1,4 +1,5 @@
 "use client";
+import {useCollaborationCopy as useExpansionCopy} from "../../../../../lib/collaboration-copy/use-collaboration-copy";
 
 import { useEffect, useMemo, useState } from "react";
 
@@ -409,6 +410,7 @@ function memberDisplayName(m: CollaborationTeamMember): string {
 }
 
 function ActivityTab({ team }: { team: CollaborationTeamDetail }) {
+  const expansionCopy = useExpansionCopy();
   const [items, setItems] =
     useState<ReadonlyArray<CollaborationTeamActivityItem>>([]);
   const [loading, setLoading] = useState(true);
@@ -457,9 +459,7 @@ function ActivityTab({ team }: { team: CollaborationTeamDetail }) {
           {[0, 1, 2, 3, 4].map((i) => (
             <div key={i} className="app-skeleton" style={{ height: 48 }} aria-hidden />
           ))}
-          <span style={{ position: "absolute", width: 1, height: 1, overflow: "hidden", clip: "rect(0 0 0 0)" }}>
-            Loading activity…
-          </span>
+          <span style={{ position: "absolute", width: 1, height: 1, overflow: "hidden", clip: "rect(0 0 0 0)" }}>{expansionCopy.text("Loading activity…")}</span>
         </div>
       </section>
     );
@@ -475,7 +475,7 @@ function ActivityTab({ team }: { team: CollaborationTeamDetail }) {
               <path d="M12 9v4M12 17h.01" />
             </svg>
           </span>
-          <strong>We couldn't load activity</strong>
+          <strong>{expansionCopy.text("We couldn't load activity")}</strong>
           <p>{error.message}</p>
         </div>
       </section>
@@ -496,12 +496,12 @@ function ActivityTab({ team }: { team: CollaborationTeamDetail }) {
             </svg>
           </span>
           <strong>
-            {items.length === 0 ? "No activity yet" : "No activity in this view"}
+            {items.length === 0 ? expansionCopy.text("No activity yet") : expansionCopy.text("No activity in this view")}
           </strong>
           <p>
             {items.length === 0
-              ? "Team actions — invites, membership changes, assignments and settings — will show up here."
-              : "Try a different filter to see more of the team's activity."}
+              ? expansionCopy.text("Team actions — invites, membership changes, assignments and settings — will show up here.")
+              : expansionCopy.text("Try a different filter to see more of the team's activity.")}
           </p>
         </div>
       ) : (
@@ -518,7 +518,7 @@ function ActivityTab({ team }: { team: CollaborationTeamDetail }) {
                   padding: "0 2px 8px",
                 }}
               >
-                {GROUP_LABELS[group.key]}
+                {expansionCopy.text(GROUP_LABELS[group.key])}
               </div>
               <ul style={{ listStyle: "none", padding: 0, margin: 0, display: "flex", flexDirection: "column", gap: 8 }}>
                 {group.rows.map((a) => {
@@ -577,7 +577,7 @@ function ActivityTab({ team }: { team: CollaborationTeamDetail }) {
                           }}
                         >
                           <span style={{ fontWeight: 650, color: "#172033", fontSize: 13.5 }}>
-                            {activitySentence(a, actorName)}
+                            {expansionCopy.text(activitySentence(a, actorName))}
                           </span>
                           {/*
                             A CATEGORY IS NOT A STATUS (§2/§9).
@@ -596,7 +596,7 @@ function ActivityTab({ team }: { team: CollaborationTeamDetail }) {
                             size="sm"
                             data-activity-category={cat}
                           >
-                            {CATEGORY_TONE_LABEL[cat]}
+                            {expansionCopy.text(CATEGORY_TONE_LABEL[cat])}
                           </AppStatusText>
                         </div>
                         <div
@@ -621,13 +621,13 @@ function ActivityTab({ team }: { team: CollaborationTeamDetail }) {
                               >
                                 {detail}
                               </span>
-                              <span aria-hidden>·</span>
+                              <span aria-hidden>{expansionCopy.text("·")}</span>
                             </>
                           ) : null}
                           {actorName ? (
                             <>
                               <span>{actorName}</span>
-                              <span aria-hidden>·</span>
+                              <span aria-hidden>{expansionCopy.text("·")}</span>
                             </>
                           ) : null}
                           <time

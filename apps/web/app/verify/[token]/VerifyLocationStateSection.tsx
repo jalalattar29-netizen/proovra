@@ -1,3 +1,5 @@
+"use client";
+import { useIntakeVerifyCopy as useExpansionCopy } from "../../../lib/intake-verify-copy/use-intake-verify-copy";
 /**
  * Public Verify — the record's location when NO coordinates are shown.
  *
@@ -27,6 +29,7 @@ export function readVerifyLocationState(data: unknown): VerifyLocationState {
 }
 
 export function VerifyLocationStateSection({ location: served }: { location: VerifyLocationState }) {
+  const expansionCopy = useExpansionCopy();
   // The reader's words (en / de / ar), from the served STATE — never a
   // translation of the served English sentence.
   const locale = useOptionalLocale();
@@ -34,7 +37,7 @@ export function VerifyLocationStateSection({ location: served }: { location: Ver
   const location = localizeEvidenceLocation(served, locale);
   const caution = location.tone === "warning";
   return (
-    <section
+    <section data-intake-verify-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       data-verify-location-state={location.state}
       style={{
         border: `1px solid ${VERIFY_BRAND.softLine}`,
@@ -48,11 +51,11 @@ export function VerifyLocationStateSection({ location: served }: { location: Ver
     >
       <div style={VERIFY_TYPO.kicker}>{evidenceLocationCopy(locale).heading}</div>
       <div style={{ ...VERIFY_TYPO.value, fontSize: 14, color: VERIFY_BRAND.ink }} data-verify-location-label>
-        {location.label}
+        {expansionCopy.text(location.label)}
       </div>
-      {location.detail ? (
-        <div style={{ ...VERIFY_TYPO.small, fontSize: 12.5 }}>{location.detail}</div>
-      ) : null}
+      {expansionCopy.text(location.detail ? (
+        <div style={{ ...VERIFY_TYPO.small, fontSize: 12.5 }}>{expansionCopy.text(location.detail)}</div>
+      ) : null)}
     </section>
   );
 }

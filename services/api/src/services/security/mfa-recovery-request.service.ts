@@ -1,3 +1,4 @@
+import { emailLocaleArgs } from "../customer-email-locale.js";
 /**
  * PHASE R8.1.4 + R8.1.5 — Lost-factor MFA recovery request service.
  *
@@ -364,7 +365,7 @@ export async function createRecoveryRequest(
   // Need the user's email to send verification.
   const user = await prisma.user.findUnique({
     where: { id: input.userId },
-    select: { email: true },
+    select: { email: true, locale: true },
   });
   if (!user?.email) {
     return { ok: false, reason: "user_email_missing" };
@@ -409,6 +410,7 @@ export async function createRecoveryRequest(
       await emailService.sendMfaRecoveryVerificationEmail(
         user.email,
         verificationUrl,
+        ...emailLocaleArgs(user.locale),
       );
     }
   } catch {
@@ -656,7 +658,7 @@ export async function resendRecoveryRequestEmail(
   }
   const user = await prisma.user.findUnique({
     where: { id: row.userId },
-    select: { email: true },
+    select: { email: true, locale: true },
   });
   if (!user?.email) return { ok: false, reason: "user_email_missing" };
   // PRO-P3AZ-01 — no transport, no resend: the link already in the inbox
@@ -690,6 +692,7 @@ export async function resendRecoveryRequestEmail(
     await emailService.sendMfaRecoveryVerificationEmail(
       user.email,
       verificationUrl,
+      ...emailLocaleArgs(user.locale),
     );
   } catch {
     // PRO-P3AZ-01 — the send failed: give the claim back, keep the previous

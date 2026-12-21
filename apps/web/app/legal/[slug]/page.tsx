@@ -1,3 +1,5 @@
+import {germanLegalPresentation} from "../../../lib/legal-presentation/server";
+import {CanonicalLegalTranslation,LegalBackLabel} from "../../../components/legal/CanonicalLegalTranslation";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import Link from "next/link";
@@ -39,6 +41,7 @@ export default async function LegalPage({
     throw new Error("Missing legal content");
   }
 
+  const translation = germanLegalPresentation(slug,content);
   const title = titleFromSlug(slug);
   const hero = legalHeroFor(slug, title);
 
@@ -48,6 +51,7 @@ export default async function LegalPage({
           page-view beacon directly (consent-gated inside trackEvent). */}
       <PublicPageView />
       <LegalHero
+        germanPresentation={translation?.presentation}
         label={hero.label}
         title={hero.title}
         summary={hero.summary}
@@ -64,7 +68,7 @@ export default async function LegalPage({
           `data-legal-doc`); it applies only to the authenticated shell. */}
       <section className="w-full mx-auto max-w-5xl px-6 py-12 md:px-8 md:py-16">
         <article className={LEGAL_ARTICLE_CLASSES} data-legal-content>
-          {renderLegalMarkdown(content)}
+          <CanonicalLegalTranslation slug={slug} lastUpdated={translation?.lastUpdated} sourceSha256={translation?.sourceSha256} original={renderLegalMarkdown(content)} german={translation?renderLegalMarkdown(translation.markdown):undefined}/>
         </article>
 
         {/* Back to Trust Center */}
@@ -75,7 +79,7 @@ export default async function LegalPage({
             data-legal-back-to-trust
           >
             <span aria-hidden="true">←</span>
-            <span>Back to Trust Center</span>
+            <span><LegalBackLabel/></span>
           </Link>
         </div>
       </section>

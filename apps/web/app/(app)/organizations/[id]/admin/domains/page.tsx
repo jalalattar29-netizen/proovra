@@ -1,4 +1,5 @@
 "use client";
+import {useCollaborationCopy as useExpansionCopy} from "../../../../../../lib/collaboration-copy/use-collaboration-copy";
 
 /**
  * Phase 3 (Enterprise Identity) — Org admin / Domains tab.
@@ -103,6 +104,7 @@ export default function OrganizationAdminDomainsPage() {
 }
 
 function DomainsTab() {
+  const expansionCopy = useExpansionCopy();
   const params = useParams<{ id: string }>();
   const orgId = params?.id ?? "";
   const [domains, setDomains] = useState<OrgDomain[] | null>(null);
@@ -219,10 +221,10 @@ function DomainsTab() {
     async (domain: OrgDomain) => {
       if (!orgId) return;
       const ok = await confirm({
-        title: `Remove ${domain.domain}?`,
+        title: expansionCopy.text(`Remove ${domain.domain}?`),
         description:
-          "Removing a verified domain drops the identity claim that gates SSO logins for its users. This requires step-up authentication and is audited.",
-        confirmLabel: "Remove domain",
+          expansionCopy.text("Removing a verified domain drops the identity claim that gates SSO logins for its users. This requires step-up authentication and is audited."),
+        confirmLabel: expansionCopy.text("Remove domain"),
         tone: "danger",
         testId: "org-domain-remove",
       });
@@ -253,7 +255,7 @@ function DomainsTab() {
         setBusy(null);
       }
     },
-    [orgId, load, stepUp, confirm, lastChallenge],
+    [orgId, load, stepUp, confirm, lastChallenge, expansionCopy],
   );
 
   return (
@@ -266,36 +268,23 @@ function DomainsTab() {
       <Card
         variant="summary"
         data-section="domains-add"
-        title="Verified domains"
+        title={expansionCopy.text("Verified domains")}
         subtitle={
-          <>
-            Claim the email domains your organization owns. Verified domains
-            let you enforce SSO and auto-associate members. Verification is
-            proven by publishing a DNS <strong>TXT</strong> record we generate
-            for you.
-          </>
+          <>{expansionCopy.text("Claim the email domains your organization owns. Verified domains let you enforce SSO and auto-associate members. Verification is proven by publishing a DNS ")}<strong>{expansionCopy.text("TXT")}</strong>{expansionCopy.text(" record we generate for you.")}</>
         }
       >
         {!canManage ? (
           <p
             data-testid="org-domains-read-only"
             style={{ margin: "4px 0 0", fontSize: 13, color: "var(--ink-secondary, #475569)" }}
-          >
-            You can review this organization&apos;s domains. Adding, verifying
-            and removing them is for owners, administrators and security
-            administrators.
-          </p>
+          >{expansionCopy.text("You can review this organization's domains. Adding, verifying and removing them is for owners, administrators and security administrators.")}</p>
         ) : null}
         {canManage && !stepUpWorkspaceId ? (
           <p
             id="org-domains-step-up-unavailable"
             data-testid="org-domains-step-up-unavailable"
             style={{ margin: "4px 0 0", fontSize: 13, color: "var(--ink-secondary, #475569)" }}
-          >
-            Verifying or removing a domain needs a step-up confirmation, which
-            is made in a workspace. Join a workspace in this organization to
-            verify or remove domains.
-          </p>
+          >{expansionCopy.text("Verifying or removing a domain needs a step-up confirmation, which is made in a workspace. Join a workspace in this organization to verify or remove domains.")}</p>
         ) : null}
         {canManage ? (
         <div
@@ -311,8 +300,8 @@ function DomainsTab() {
             data-testid="org-domain-input"
             value={addDomain}
             onChange={(e) => setAddDomain(e.target.value)}
-            placeholder="example.com"
-            aria-label="Domain to add"
+            placeholder={expansionCopy.text("example.com")}
+            aria-label={expansionCopy.text("Domain to add")}
             style={{
               flex: "1 1 260px",
               minWidth: 200,
@@ -332,10 +321,10 @@ function DomainsTab() {
             size="sm"
             loading={busy === "add"}
             disabled={busy === "add" || !addDomain.trim()}
-            disabledReason={!addDomain.trim() ? "Enter the domain to add." : undefined}
+            disabledReason={!addDomain.trim() ? expansionCopy.text("Enter the domain to add.") : undefined}
             onClick={submitAdd}
           >
-            {busy === "add" ? "Adding…" : "Add domain"}
+            {busy === "add" ? expansionCopy.text("Adding…") : expansionCopy.text("Add domain")}
           </Button>
         </div>
         ) : null}
@@ -348,7 +337,7 @@ function DomainsTab() {
           data-testid="org-domains-error"
           role="alert"
         >
-          <span style={{ fontSize: 13 }}>{error}</span>
+          <span style={{ fontSize: 13 }}>{expansionCopy.text(error)}</span>
         </Card>
       ) : null}
       {notice ? (
@@ -370,17 +359,15 @@ function DomainsTab() {
       ) : null}
 
       {/* Domain list */}
-      <Card variant="admin" data-section="domains-list" title="Claimed domains">
+      <Card variant="admin" data-section="domains-list" title={expansionCopy.text("Claimed domains")}>
         {domains === null ? (
-          <p style={{ fontSize: 13, color: "var(--ink-muted, #94a3b8)" }}>
-            Loading…
-          </p>
+          <p style={{ fontSize: 13, color: "var(--ink-muted, #94a3b8)" }}>{expansionCopy.text("Loading…")}</p>
         ) : domains.length === 0 ? (
           <div data-testid="org-domains-empty">
             <EmptyState
               compact
               framed
-              title="No verified domains yet"
+              title={expansionCopy.text("No verified domains yet")}
               purpose="Claim an email domain your organization owns to enforce SSO and auto-associate members. Verify it by publishing the DNS TXT record we generate."
             />
           </div>
@@ -417,8 +404,7 @@ function DomainsTab() {
                         fontFamily: "monospace",
                         wordBreak: "break-all",
                       }}
-                    >
-                      TXT {d.challenge.recordName} = {d.challenge.recordValue}
+                    >{expansionCopy.text("TXT ")}{d.challenge.recordName}{expansionCopy.text(" = ")}{d.challenge.recordValue}
                     </div>
                   ) : null}
                 </div>
@@ -439,7 +425,7 @@ function DomainsTab() {
                       }
                       onClick={() => verify(d)}
                     >
-                      {busy === d.id ? "Verifying…" : "Verify"}
+                      {busy === d.id ? expansionCopy.text("Verifying…") : expansionCopy.text("Verify")}
                     </Button>
                   ) : null}
                   <Button
@@ -454,9 +440,7 @@ function DomainsTab() {
                         : "org-domains-step-up-unavailable"
                     }
                     onClick={() => remove(d)}
-                  >
-                    Remove
-                  </Button>
+                  >{expansionCopy.text("Remove")}</Button>
                 </div>
                 ) : null}
               </li>
@@ -477,6 +461,7 @@ function StatusPill({
   verified: boolean;
   verifiedAt: string | null;
 }) {
+  const expansionCopy = useExpansionCopy();
   return (
     <span
       data-state={verified ? "verified" : "unverified"}
@@ -485,9 +470,9 @@ function StatusPill({
       <Badge tone={verified ? "verified" : "pending"} subtle>
         {verified
           ? verifiedAt
-            ? `Verified ${formatUserDate(verifiedAt)}`
-            : "Verified"
-          : "Unverified"}
+            ? expansionCopy.text(`Verified ${formatUserDate(verifiedAt)}`)
+            : expansionCopy.text("Verified")
+          : expansionCopy.text("Unverified")}
       </Badge>
     </span>
   );
@@ -500,12 +485,13 @@ function ChallengeCallout({
   domain: string;
   challenge: DnsChallenge;
 }) {
+  const expansionCopy = useExpansionCopy();
   return (
     <Card
       variant="status"
       tone="info"
       data-testid="org-domain-challenge"
-      title={`Publish this DNS record for ${domain}`}
+      title={expansionCopy.text(`Publish this DNS record for ${domain}`)}
     >
       <p
         style={{
@@ -513,11 +499,7 @@ function ChallengeCallout({
           color: "var(--ink-secondary, #475569)",
           marginTop: 0,
         }}
-      >
-        Add the following <strong>TXT</strong> record at your DNS provider, then
-        click <em>Verify</em> on the domain below. DNS changes can take a few
-        minutes to propagate.
-      </p>
+      >{expansionCopy.text("Add the following ")}<strong>{expansionCopy.text("TXT")}</strong>{expansionCopy.text(" record at your DNS provider, then click ")}<em>{expansionCopy.text("Verify")}</em>{expansionCopy.text(" on the domain below. DNS changes can take a few minutes to propagate.")}</p>
       <dl
         style={{
           margin: "10px 0 0",
@@ -527,18 +509,18 @@ function ChallengeCallout({
           gap: "4px 12px",
         }}
       >
-        <dt style={{ color: "var(--ink-muted, #94a3b8)" }}>Type</dt>
+        <dt style={{ color: "var(--ink-muted, #94a3b8)" }}>{expansionCopy.text("Type")}</dt>
         <dd style={{ margin: 0, fontFamily: "monospace" }}>
           {challenge.recordType}
         </dd>
-        <dt style={{ color: "var(--ink-muted, #94a3b8)" }}>Name</dt>
+        <dt style={{ color: "var(--ink-muted, #94a3b8)" }}>{expansionCopy.text("Name")}</dt>
         <dd
           data-testid="org-domain-challenge-name"
           style={{ margin: 0, fontFamily: "monospace", wordBreak: "break-all" }}
         >
           {challenge.recordName}
         </dd>
-        <dt style={{ color: "var(--ink-muted, #94a3b8)" }}>Value</dt>
+        <dt style={{ color: "var(--ink-muted, #94a3b8)" }}>{expansionCopy.text("Value")}</dt>
         <dd
           data-testid="org-domain-challenge-value"
           style={{ margin: 0, fontFamily: "monospace", wordBreak: "break-all" }}

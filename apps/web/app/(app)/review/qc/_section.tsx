@@ -1,4 +1,6 @@
 "use client";
+import {useClosureCopy} from "../../../../lib/closure-copy/use-closure-copy";
+import { useEvidenceCopy as useExpansionCopy } from "../../../../lib/evidence-copy/use-evidence-copy";
 
 /**
  * PROOVRA Phase 2A — QC workspace, now Monitoring → Quality (stage D, T-078).
@@ -120,10 +122,11 @@ const RATIONALE_MAX = 600;
 
 /** Monitoring → Quality: human QC samples (gated by the Monitoring page on `workspace.review_qc`). */
 export function QcSection() {
+  const expansionCopy = useExpansionCopy();
   const teamId = useActiveSpaceId();
   if (!teamId) {
     return (
-      <p role="status" className="app-field-help" data-workspace-loading>Loading workspace…</p>
+      <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} role="status" className="app-field-help" data-workspace-loading>{expansionCopy.text("Loading workspace…")}</p>
     );
   }
   // Keyed so a workspace switch drops every pending response and open form.
@@ -131,6 +134,8 @@ export function QcSection() {
 }
 
 function QcWorkspace({ teamId }: { teamId: string }) {
+  const closureCopy = useClosureCopy();
+  const expansionCopy = useExpansionCopy();
   const { envelope } = usePlatformContext();
   const viewerUserId = envelope?.account?.userId ?? null;
   const { confirm } = useConfirmAction();
@@ -275,9 +280,9 @@ function QcWorkspace({ teamId }: { teamId: string }) {
       // FAIL path does through its picker.
       if (verdict !== "FAIL") {
         const ok = await confirm({
-          title: verdict === "PASS" ? "Record a PASS verdict?" : "Record a PARTIAL verdict?",
-          description: "The quality-check verdict is final for this sample.",
-          confirmLabel: verdict === "PASS" ? "Record PASS" : "Record PARTIAL",
+          title: verdict === "PASS" ? closureCopy.text("Record a PASS verdict?") : closureCopy.text("Record a PARTIAL verdict?"),
+          description: closureCopy.text("The quality-check verdict is final for this sample."),
+          confirmLabel: verdict === "PASS" ? closureCopy.text("Record PASS") : closureCopy.text("Record PARTIAL"),
           tone: "warning",
         });
         if (!ok) return;
@@ -306,7 +311,7 @@ function QcWorkspace({ teamId }: { teamId: string }) {
         if (alive.current) setBusySampleId(null);
       }
     },
-    [refresh, busySampleId, teamId, confirm],
+    [refresh, busySampleId, teamId, confirm, closureCopy],
   );
 
   const onAssign = useCallback(
@@ -317,10 +322,10 @@ function QcWorkspace({ teamId }: { teamId: string }) {
       try {
         if (sample.qcReviewerUserId && sample.qcReviewerUserId !== qcReviewerUserId) {
           const ok = await confirm({
-            title: "Reassign this QC sample?",
+            title: closureCopy.text("Reassign this QC sample?"),
             description:
-              "The current QC reviewer will no longer be able to record the verdict for this sample.",
-            confirmLabel: "Reassign",
+              closureCopy.text("The current QC reviewer will no longer be able to record the verdict for this sample."),
+            confirmLabel: closureCopy.text("Reassign"),
             tone: "warning",
           });
           if (!ok || !alive.current) return false;
@@ -383,17 +388,15 @@ function QcWorkspace({ teamId }: { teamId: string }) {
         if (alive.current) setBusySampleId(null);
       }
     },
-    [busySampleId, canAssign, confirm, mineOnly, refresh, teamId, viewerUserId],
+    [busySampleId, canAssign, confirm, mineOnly, refresh, teamId, viewerUserId, closureCopy],
   );
 
   return (
     // TEAM-UI-SPEC §1/§5 — the canonical page header (PageShell + PageHeader,
     // as every other Review page and the Evidence Library), not a loose <h1>.
-    <div className="review-monitoring-section" data-qc-page data-monitoring-section-body="quality">
-      <h2 className="app-panel__title" style={{ margin: 0 }}>Quality control samples</h2>
-      <p className="app-field-help" style={{ margin: 0 }}>
-        Human review of a sample of closed reviews. Verdicts feed reviewer accuracy metrics.
-      </p>
+    <div data-closure-ui={closureCopy.locale} data-evidence-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} className="review-monitoring-section" data-qc-page data-monitoring-section-body="quality">
+      <h2 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-panel__title" style={{ margin: 0 }}>{expansionCopy.text("Quality control samples")}</h2>
+      <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-field-help" style={{ margin: 0 }}>{expansionCopy.text("Human review of a sample of closed reviews. Verdicts feed reviewer accuracy metrics.")}</p>
       <div
         data-qc-metrics
         style={{
@@ -402,26 +405,19 @@ function QcWorkspace({ teamId }: { teamId: string }) {
           gap: 10,
         }}
       >
-        <QcMetric label="Pending samples" value={rows ? pending.length : "—"} />
-        <QcMetric label="Rendered verdicts" value={rows ? rendered.length : "—"} />
-        <QcMetric label="Loaded sample set" value={rows ? rows.length : "—"} />
+        <QcMetric label={expansionCopy.text("Pending samples")} value={rows ? pending.length : "—"} />
+        <QcMetric label={expansionCopy.text("Rendered verdicts")} value={rows ? rendered.length : "—"} />
+        <QcMetric label={expansionCopy.text("Loaded sample set")} value={rows ? rows.length : "—"} />
       </div>
-      <p className="app-field-help" data-qc-scope-note style={{ margin: 0 }}>
-        QC samples are generated from closed workflows through the canonical
-        approve and reject lifecycle. This page shows the sampled set that has
-        reached QC, not every closed workflow in the workspace. Only the
-        assigned QC reviewer can record a sample&apos;s verdict.
-      </p>
-      <label className="app-field-label" style={{ display: "inline-flex", gap: 6, alignItems: "center" }}>
+      <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-field-help" data-qc-scope-note style={{ margin: 0 }}>{expansionCopy.text("QC samples are generated from closed workflows through the canonical approve and reject lifecycle. This page shows the sampled set that has reached QC, not every closed workflow in the workspace. Only the assigned QC reviewer can record a sample's verdict.")}</p>
+      <label data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-field-label" style={{ display: "inline-flex", gap: 6, alignItems: "center" }}>
         <input
           type="checkbox"
           checked={mineOnly}
           onChange={(e) => setMineOnly(e.target.checked)}
           data-qc-mine-filter
-        />
-        Only samples assigned to me
-      </label>
-      {banner ? (
+        />{expansionCopy.text("Only samples assigned to me")}</label>
+      {expansionCopy.text(banner ? (
         <div
           data-qc-banner
           role="status"
@@ -429,59 +425,55 @@ function QcWorkspace({ teamId }: { teamId: string }) {
         >
           <div className="app-panel__body">{banner}</div>
         </div>
-      ) : null}
-      {canAssign && reviewers.kind === "denied" ? (
-        <p role="alert" className="app-field-error">
-          The reviewer list is not available to you, so QC samples cannot be assigned from here.
-        </p>
-      ) : null}
-      {canAssign && reviewers.kind === "failed" ? (
-        <p role="alert" className="app-field-error">{reviewers.message}</p>
-      ) : null}
+      ) : null)}
+      {expansionCopy.text(canAssign && reviewers.kind === "denied" ? (
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} role="alert" className="app-field-error">{expansionCopy.text("The reviewer list is not available to you, so QC samples cannot be assigned from here.")}</p>
+      ) : null)}
+      {expansionCopy.text(canAssign && reviewers.kind === "failed" ? (
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} role="alert" className="app-field-error">{expansionCopy.text(reviewers.message)}</p>
+      ) : null)}
 
-      {loadError ? (
+      {expansionCopy.text(loadError ? (
         <div role="alert" data-qc-load-error className="app-panel">
           <div className="app-panel__body" style={{ display: "flex", flexWrap: "wrap", gap: 10, alignItems: "center" }}>
             <span style={{ flex: "1 1 220px", minWidth: 0 }}>{loadError}</span>
-            <CanonicalActionButton variant="secondary" onClick={() => void refresh()}>
-              Retry
-            </CanonicalActionButton>
+            <CanonicalActionButton variant="secondary" onClick={() => void refresh()}>{expansionCopy.text("Retry")}</CanonicalActionButton>
           </div>
         </div>
-      ) : null}
-      {rows === null && !loadError ? (
-        <p role="status" className="app-field-help">Loading QC samples…</p>
-      ) : null}
+      ) : null)}
+      {expansionCopy.text(rows === null && !loadError ? (
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} role="status" className="app-field-help">{expansionCopy.text("Loading QC samples…")}</p>
+      ) : null)}
 
-      {rows !== null && !loadError && rows.length === 0 ? (
+      {expansionCopy.text(rows !== null && !loadError && rows.length === 0 ? (
         <div>
-          {mineOnly ? (
+          {expansionCopy.text(mineOnly ? (
             <OperationalEmptyState
               kicker="Quality control"
-              title="No QC samples are assigned to you."
+              title={expansionCopy.text("No QC samples are assigned to you.")}
               reason="Clear the filter to see every sample in this workspace."
               emptyStateCode="review_qc_empty_mine"
             />
           ) : (
             <OperationalEmptyState
               kicker="Quality control"
-              title="No QC samples are available in this workspace yet."
+              title={expansionCopy.text("No QC samples are available in this workspace yet.")}
               reason="Samples are created from workflows that close through the real approve or reject paths. If the tables are empty, either no sampled closures exist yet or the sampled set has not reached this workspace scope."
               actions={[
-                { label: "Open reviewer queues", href: "/review/queues?queue=COMPLETED_RECENTLY" },
-                { label: "Review SLA pressure", href: "/reviewer-ops/sla" },
+                { label: closureCopy.text("Open reviewer queues"), href: "/review/queues?queue=COMPLETED_RECENTLY" },
+                { label: closureCopy.text("Review SLA pressure"), href: "/reviewer-ops/sla" },
               ]}
               emptyStateCode="review_qc_empty"
             />
-          )}
+          ))}
         </div>
-      ) : null}
+      ) : null)}
 
-      {rows !== null && !loadError ? (
+      {expansionCopy.text(rows !== null && !loadError ? (
         <>
           <section className="app-panel" data-qc-section="pending">
             <div className="app-panel__head">
-              <h2 className="app-panel__title">Pending ({pending.length})</h2>
+              <h2 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-panel__title">{expansionCopy.text("Pending (")}{pending.length}{expansionCopy.text(")")}</h2>
             </div>
           <QcTable
             rows={pending}
@@ -507,7 +499,7 @@ function QcWorkspace({ teamId }: { teamId: string }) {
 
           <section className="app-panel" data-qc-section="rendered">
             <div className="app-panel__head">
-              <h2 className="app-panel__title">Rendered ({rendered.length})</h2>
+              <h2 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-panel__title">{expansionCopy.text("Rendered (")}{rendered.length}{expansionCopy.text(")")}</h2>
             </div>
           <QcTable
             rows={rendered}
@@ -521,7 +513,7 @@ function QcWorkspace({ teamId }: { teamId: string }) {
           />
           </section>
         </>
-      ) : null}
+      ) : null)}
     </div>
   );
 }
@@ -561,25 +553,26 @@ function QcTable({
   reviewerName: (userId: string | null) => ReactNode;
   assign?: AssignControls;
 }) {
+  const expansionCopy = useExpansionCopy();
   const toggleRefs = useRef<Record<string, HTMLButtonElement | null>>({});
   return (
     // TEAM-UI-SPEC §4 — the shared responsive cutover: `.app-table[data-responsive]`
     // collapses each row to a labelled card at ≤ 720 px, so nothing clips at
     // 320/390 px and there is no sideways table scroll on a phone.
-    <div className="app-table-surface--scroll">
+    <div data-evidence-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} className="app-table-surface--scroll">
       <table data-qc-table className="app-table" data-responsive="">
         <thead>
           <tr>
-            <th scope="col">Review</th>
-            <th scope="col">State</th>
-            <th scope="col">QC reviewer</th>
-            <th scope="col">Verdict</th>
-            <th scope="col">Sampled at</th>
-            <th scope="col">Actions</th>
+            <th scope="col">{expansionCopy.text("Review")}</th>
+            <th scope="col">{expansionCopy.text("State")}</th>
+            <th scope="col">{expansionCopy.text("QC reviewer")}</th>
+            <th scope="col">{expansionCopy.text("Verdict")}</th>
+            <th scope="col">{expansionCopy.text("Sampled at")}</th>
+            <th scope="col">{expansionCopy.text("Actions")}</th>
           </tr>
         </thead>
         <tbody>
-          {rows.map((r) => {
+          {expansionCopy.text(rows.map((r) => {
             const isFailOpen = failOpenSampleId === r.id;
             const isAssignOpen = assign?.openSampleId === r.id;
             const isBusy = busySampleId === r.id;
@@ -596,28 +589,28 @@ function QcTable({
               <RowFragment key={r.id} sampleId={r.id}>
                 <tr data-qc-row={r.id}>
                   <td data-label="Review">
-                    <a href={`/reviewer-ops/${encodeURIComponent(r.workflowId)}`} className="review-rows__ref">
-                      {recordReference("Review", r.workflowId)}
+                    <a data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} href={`/reviewer-ops/${encodeURIComponent(r.workflowId)}`} className="review-rows__ref">
+                      {expansionCopy.text(recordReference("Review", r.workflowId))}
                     </a>
                   </td>
-                  <td data-label="State">{identifierLabel(r.state)}</td>
-                  <td data-label="QC reviewer" data-qc-assignee={r.id}>{reviewerName(r.qcReviewerUserId)}</td>
+                  <td data-label="State">{expansionCopy.text(identifierLabel(r.state))}</td>
+                  <td data-label="QC reviewer" data-qc-assignee={r.id}>{expansionCopy.text(reviewerName(r.qcReviewerUserId))}</td>
                   <td data-label="Verdict">
-                    {r.verdict ? identifierLabel(r.verdict) : "—"}
-                    {r.failureReason ? (
+                    {expansionCopy.text(r.verdict ? identifierLabel(r.verdict) : "—")}
+                    {expansionCopy.text(r.failureReason ? (
                       <div className="app-table__muted">
-                        {QC_FAILURE_REASON_LABELS[r.failureReason] ??
-                          identifierLabel(r.failureReason)}
+                        {expansionCopy.text(QC_FAILURE_REASON_LABELS[r.failureReason] ??
+                          identifierLabel(r.failureReason))}
                       </div>
-                    ) : null}
+                    ) : null)}
                   </td>
                   <td data-label="Sampled at">{formatUserDateTime(r.sampledAtUtc)}</td>
                   <td data-label="" style={{ flexWrap: "wrap" }}>
-                    {readOnly ? (
+                    {expansionCopy.text(readOnly ? (
                       "—"
                     ) : (
                       <div className="app-table__actions" style={{ flexWrap: "wrap", justifyContent: "flex-start" }}>
-                        {QC_VERDICTS.map((v) => {
+                        {expansionCopy.text(QC_VERDICTS.map((v) => {
                           const reason =
                             verdictReason ??
                             (isFailOpen && v !== "FAIL"
@@ -634,7 +627,7 @@ function QcTable({
                               data-qc-verdict-btn={v}
                               disabled={isBusy || Boolean(reason)}
                               disabledReason={reason}
-                              aria-label={`${identifierLabel(v)} verdict`}
+                              aria-label={expansionCopy.text(`${identifierLabel(v)} verdict`)}
                               onClick={() => {
                                 if (v === "FAIL") {
                                   // Open the picker instead of submitting
@@ -646,11 +639,11 @@ function QcTable({
                                 void onVerdict(r.id, v as "PASS" | "PARTIAL");
                               }}
                             >
-                              {identifierLabel(v)}
+                              {expansionCopy.text(identifierLabel(v))}
                             </CanonicalActionButton>
                           );
-                        })}
-                        {assign && assignable ? (
+                        }))}
+                        {expansionCopy.text(assign && assignable ? (
                           <CanonicalActionButton
                             variant="ghost"
                             ref={(el) => {
@@ -663,19 +656,19 @@ function QcTable({
                             onClick={() => assign.onOpen(isAssignOpen ? null : r.id)}
                             data-qc-assign-toggle={r.id}
                           >
-                            {r.qcReviewerUserId ? "Reassign QC reviewer" : "Assign QC reviewer"}
+                            {expansionCopy.text(r.qcReviewerUserId ? "Reassign QC reviewer" : "Assign QC reviewer")}
                           </CanonicalActionButton>
-                        ) : null}
+                        ) : null)}
                       </div>
-                    )}
-                    {result ? (
+                    ))}
+                    {expansionCopy.text(result ? (
                       <p role={result.tone} data-qc-assign-result={result.tone} className={result.tone === "alert" ? "app-field-error" : "app-field-help"} style={{ margin: "6px 0 0" }}>
                         {result.text}
                       </p>
-                    ) : null}
+                    ) : null)}
                   </td>
                 </tr>
-                {isAssignOpen && assign ? (
+                {expansionCopy.text(isAssignOpen && assign ? (
                   <tr data-qc-assign-row={r.id}>
                     <td colSpan={6} data-label="" style={{ padding: 0 }}>
                       <QcAssignForm
@@ -694,8 +687,8 @@ function QcTable({
                       />
                     </td>
                   </tr>
-                ) : null}
-                {isFailOpen ? (
+                ) : null)}
+                {expansionCopy.text(isFailOpen ? (
                   <tr data-qc-fail-picker-row={r.id}>
                     <td colSpan={6} data-label="" style={{ padding: 0 }}>
                       <QcFailPicker
@@ -708,10 +701,10 @@ function QcTable({
                       />
                     </td>
                   </tr>
-                ) : null}
+                ) : null)}
               </RowFragment>
             );
-          })}
+          }))}
         </tbody>
       </table>
     </div>
@@ -733,6 +726,7 @@ function QcAssignForm({
   onCancel: () => void;
   onSubmit: (userId: string) => Promise<void>;
 }) {
+  const expansionCopy = useExpansionCopy();
   const fieldId = useId();
   const [choice, setChoice] = useState("");
   const selectRef = useRef<HTMLButtonElement>(null);
@@ -750,7 +744,7 @@ function QcAssignForm({
           ? "That reviewer is already assigned."
           : undefined;
   return (
-    <form
+    <form data-evidence-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       id={id}
       aria-busy={busy}
       onSubmit={(e) => {
@@ -762,18 +756,14 @@ function QcAssignForm({
       }}
       style={{ padding: 12, width: "100%", boxSizing: "border-box", display: "flex", flexWrap: "wrap", gap: 8, alignItems: "end" }}
     >
-      {reviewers.kind === "loading" || reviewers.kind === "idle" ? (
-        <p role="status" style={{ margin: 0, fontSize: 12 }}>Loading reviewers…</p>
-      ) : null}
-      {ready && reviewers.value.length === 0 ? (
-        <p style={{ margin: 0, fontSize: 12 }}>
-          No workspace member can review QC samples yet. Invite a reviewer first.
-        </p>
-      ) : null}
-      {ready && reviewers.value.length > 0 ? (
-        <label htmlFor={fieldId} className="app-field-label" style={{ display: "grid", gap: 4, flex: "1 1 200px", minWidth: 0 }}>
-          QC reviewer
-          <AppListbox
+      {expansionCopy.text(reviewers.kind === "loading" || reviewers.kind === "idle" ? (
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} role="status" style={{ margin: 0, fontSize: 12 }}>{expansionCopy.text("Loading reviewers…")}</p>
+      ) : null)}
+      {expansionCopy.text(ready && reviewers.value.length === 0 ? (
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ margin: 0, fontSize: 12 }}>{expansionCopy.text("No workspace member can review QC samples yet. Invite a reviewer first.")}</p>
+      ) : null)}
+      {expansionCopy.text(ready && reviewers.value.length > 0 ? (
+        <label data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} htmlFor={fieldId} className="app-field-label" style={{ display: "grid", gap: 4, flex: "1 1 200px", minWidth: 0 }}>{expansionCopy.text("QC reviewer")}<AppListbox
             value={choice}
             options={[
               { value: "", label: "Choose a reviewer…" },
@@ -786,20 +776,17 @@ function QcAssignForm({
             style={{ maxWidth: "100%" }}
           />
         </label>
-      ) : null}
-      <CanonicalActionButton variant="secondary" onClick={onCancel} disabled={busy}>
-        Cancel
-      </CanonicalActionButton>
-      <CanonicalActionButton type="submit" variant="primary" busy={busy} disabled={Boolean(reason)} disabledReason={reason} data-qc-assign-submit>
-        Assign
-      </CanonicalActionButton>
+      ) : null)}
+      <CanonicalActionButton variant="secondary" onClick={onCancel} disabled={busy}>{expansionCopy.text("Cancel")}</CanonicalActionButton>
+      <CanonicalActionButton type="submit" variant="primary" busy={busy} disabled={Boolean(reason)} disabledReason={reason} data-qc-assign-submit>{expansionCopy.text("Assign")}</CanonicalActionButton>
     </form>
   );
 }
 
 function QcMetric({ label, value }: { label: string; value: number | string }) {
+  const expansionCopy = useExpansionCopy();
   return (
-    <div className="app-panel" data-qc-metric={label}>
+    <div data-evidence-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} className="app-panel" data-qc-metric={label}>
       <div className="app-panel__body">
         <div className="app-field-help" style={{ margin: 0 }}>{label}</div>
         <div className="app-table__primary" style={{ fontSize: 18 }}>{value}</div>
@@ -845,6 +832,8 @@ function QcFailPicker({
   onSubmit: (failureReason: string, rationale: string) => void;
   onCancel: () => void;
 }) {
+  const closureCopy = useClosureCopy();
+  const expansionCopy = useExpansionCopy();
   const [failureReason, setFailureReason] = useState<string>("");
   const [rationale, setRationale] = useState<string>("");
 
@@ -857,10 +846,10 @@ function QcFailPicker({
     trimmed.length <= RATIONALE_MAX;
 
   return (
-    <div
+    <div data-closure-ui={closureCopy.locale} data-evidence-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       data-qc-fail-picker={sampleId}
       role="group"
-      aria-label="Record QC failure"
+      aria-label={expansionCopy.text("Record QC failure")}
       style={{
         padding: 12,
         width: "100%",
@@ -870,9 +859,7 @@ function QcFailPicker({
         gap: 8,
       }}
     >
-      <div className="app-panel__title">
-        Record QC failure — choose a reason and explain.
-      </div>
+      <div className="app-panel__title">{expansionCopy.text("Record QC failure — choose a reason and explain.")}</div>
       <label
         className="app-field-label"
         style={{
@@ -881,7 +868,7 @@ function QcFailPicker({
           gap: 4,
         }}
       >
-        <span>Reason</span>
+        <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Reason")}</span>
         <AppListbox
           value={failureReason}
           options={[
@@ -901,9 +888,7 @@ function QcFailPicker({
           gap: 4,
         }}
       >
-        <span>
-          Rationale ({trimmed.length}/{RATIONALE_MAX})
-        </span>
+        <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Rationale (")}{trimmed.length}{expansionCopy.text("/")}{RATIONALE_MAX}{expansionCopy.text(")")}</span>
         <textarea
           data-qc-fail-rationale
           value={rationale}
@@ -911,7 +896,7 @@ function QcFailPicker({
           onChange={(e) => setRationale(e.target.value)}
           disabled={busy}
           rows={3}
-          placeholder="Why did this sample fail QC?"
+          placeholder={expansionCopy.text("Why did this sample fail QC?")}
           className="app-input"
           style={{ resize: "vertical" }}
         />
@@ -924,9 +909,7 @@ function QcFailPicker({
           data-qc-fail-cancel
           onClick={onCancel}
           disabled={busy}
-        >
-          Cancel
-        </CanonicalActionButton>
+        >{expansionCopy.text("Cancel")}</CanonicalActionButton>
         <CanonicalActionButton
           variant="primary"
           data-qc-fail-submit
@@ -935,15 +918,15 @@ function QcFailPicker({
             busy
               ? null
               : failureReason.length === 0
-                ? "Choose a failure reason."
+                ? closureCopy.text("Choose a failure reason.")
                 : trimmed.length === 0
-                  ? "Explain why the sample failed."
+                  ? closureCopy.text("Explain why the sample failed.")
                   : null
           }
           aria-busy={busy || undefined}
           onClick={() => onSubmit(failureReason, trimmed)}
         >
-          {busy ? "Submitting…" : "Record FAIL"}
+          {expansionCopy.text(busy ? "Submitting…" : "Record FAIL")}
         </CanonicalActionButton>
       </div>
     </div>

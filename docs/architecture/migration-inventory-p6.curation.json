@@ -4396,6 +4396,26 @@
       "ownerAction": "Use safe-migrate from the pinned release image after a fresh verified backup, before deploying the new code. Verify required schema objects afterwards.",
       "readinessCommand": "psql \"$P6_TARGET\" -Atc \"SELECT to_regclass('public.support_access_escalations') IS NOT NULL AND (SELECT count(*) = 3 FROM information_schema.columns WHERE table_schema='public' AND table_name='support_access_grants' AND column_name IN ('owed_audits','audit_owed_since_utc','escalation_id'));\"",
       "evidence": "Adds emergency co-signatures and three nullable support_access_grants columns: owed_audits, audit_owed_since_utc and escalation_id. No existing data is rewritten or backfilled. Relevant local W4/W5 integration tests passed. Production application is not asserted."
+    },
+    "20281216000000_customer_email_presentation_locale": {
+      "classification": "EXPAND",
+      "releaseWave": "SAFE_TO_APPLY_NOW",
+      "safeBeforeCodeDeployment": true,
+      "requiresBackfill": false,
+      "rollbackDisposition": "ROLL_FORWARD: revert application code if necessary; leave the nullable presentation columns.",
+      "ownerAction": "Use the existing pinned-release safe-migrate path before the new API image; this local translation checker never applies migrations to a configured or production database.",
+      "readinessCommand": "psql \"$P6_TARGET\" -Atc \"SELECT count(*) = 3 AND bool_and(is_nullable='YES' AND character_maximum_length=2) FROM information_schema.columns WHERE table_schema='public' AND table_name IN ('demo_requests','contact_sales_requests','external_review_invitation_deliveries') AND column_name='email_locale';\"",
+      "evidence": "Adds one nullable VARCHAR(2) presentation-language field to each of three existing tables. No default, index, backfill, UPDATE, DELETE, DROP or evidence-table change. Existing rows remain NULL and retain English presentation. Selected lead language and invitation retry language are stored on their existing records. No production application is asserted; isolated PostgreSQL smoke and canonical inventory checks are required by the local checker."
+    },
+    "20281217000000_report_language_snapshot": {
+      "classification": "EXPAND",
+      "releaseWave": "SAFE_TO_APPLY_NOW",
+      "safeBeforeCodeDeployment": true,
+      "requiresBackfill": false,
+      "rollbackDisposition": "ROLL_FORWARD: revert application code if necessary; leave the nullable report-language columns.",
+      "ownerAction": "Apply through the existing pinned-release safe-migrate path before the new API/worker images. Local checks access only an isolated synthetic PostgreSQL instance.",
+      "readinessCommand": "psql \"$P6_TARGET\" -Atc \"SELECT count(*) = 2 AND bool_and(is_nullable='YES' AND character_maximum_length=2 AND column_default IS NULL) FROM information_schema.columns WHERE table_schema='public' AND ((table_name='reports' AND column_name='language_snapshot') OR (table_name='report_generation_requests' AND column_name='render_locale'));\"",
+      "evidence": "Adds two nullable VARCHAR(2) presentation snapshots with en/de/NULL checks. No defaults, backfill, UPDATE, DELETE, DROP, artifact rewriting, storage-key change or idempotency-key change. Existing rows remain NULL and retain English. Language is captured only when a new durable report request is created and persisted with its newly issued report. Production application is not asserted."
     }
   }
 }

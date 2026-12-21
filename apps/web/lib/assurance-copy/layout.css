@@ -1,0 +1,2 @@
+[data-assurance-ui="de"] :where(h1,h2,h3,h4,p,li,a,button,label,summary){overflow-wrap:anywhere;}
+[data-assurance-ui="de"] :where(.grid>*,.flex>*){min-width:0;}

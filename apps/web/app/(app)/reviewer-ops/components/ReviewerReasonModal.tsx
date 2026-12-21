@@ -1,4 +1,5 @@
 "use client";
+import {useClosureCopy} from "../../../../lib/closure-copy/use-closure-copy";
 
 /**
  * Structured reviewer reason dialog.
@@ -145,6 +146,7 @@ export function ReviewerReasonModal({
   /** A title naming the subject, e.g. "Resolve escalation Review ref 1a2b3c". */
   titleOverride?: string;
 }) {
+  const closureCopy = useClosureCopy();
   const [value, setValue] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [localError, setLocalError] = useState<string | null>(null);
@@ -204,8 +206,8 @@ export function ReviewerReasonModal({
   return (
     <Modal
       open={open}
-      title={titleOverride ?? config.title}
-      description={config.description}
+      title={titleOverride ?? closureCopy.text(config.title)}
+      description={closureCopy.text(config.description)}
       onClose={onCancel}
       testid={`reviewer-reason-${config.kind.toLowerCase()}`}
       dismissDisabled={submitting}
@@ -217,9 +219,7 @@ export function ReviewerReasonModal({
             onClick={onCancel}
             disabled={submitting}
             data-reviewer-reason-cancel
-          >
-            Cancel
-          </button>
+          >{closureCopy.text("Cancel")}</button>
           <button
             type="submit"
             form={`${baseId}-form`}
@@ -231,10 +231,9 @@ export function ReviewerReasonModal({
           >
             {submitting ? (
               <>
-                <span className="app-spinner" aria-hidden="true" /> Submitting…
-              </>
+                <span className="app-spinner" aria-hidden="true" />{closureCopy.text(" Submitting…")}</>
             ) : (
-              config.submitLabel
+              closureCopy.text(config.submitLabel)
             )}
           </button>
         </>
@@ -251,11 +250,11 @@ export function ReviewerReasonModal({
         style={{ display: "grid", gap: 6, minWidth: 0 }}
       >
         <p className="app-dialog__subtitle" data-reviewer-reason-desc style={{ marginTop: 0 }}>
-          {config.description}
+          {closureCopy.text(config.description)}
         </p>
         {context ? <div data-reviewer-reason-context>{context}</div> : null}
         <label htmlFor={inputId} className="app-field-label">
-          {config.fieldLabel}
+          {closureCopy.text(config.fieldLabel)}
         </label>
         <textarea
           id={inputId}
@@ -266,7 +265,7 @@ export function ReviewerReasonModal({
             if (localError) setLocalError(null);
           }}
           disabled={submitting}
-          placeholder={config.placeholder}
+          placeholder={closureCopy.text(config.placeholder)}
           required={needsValue}
           aria-invalid={shownError ? true : undefined}
           aria-describedby={shownError ? `${helpId} ${errorId}` : helpId}
@@ -291,9 +290,8 @@ export function ReviewerReasonModal({
             className={counterOver ? "app-field-error" : undefined}
             style={counterOver ? { margin: 0 } : undefined}
           >
-            {value.length}/{MAX_REASON_LEN} characters
-          </span>
-          <span>{config.optional ? "Optional. Recorded in the audit log." : "Required. Recorded in the audit log."}</span>
+            {value.length}{closureCopy.text("/")}{MAX_REASON_LEN}{closureCopy.text(" characters")}</span>
+          <span>{config.optional ? closureCopy.text("Optional. Recorded in the audit log.") : closureCopy.text("Required. Recorded in the audit log.")}</span>
         </div>
         {shownError ? (
           <p

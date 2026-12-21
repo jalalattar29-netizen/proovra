@@ -1,3 +1,4 @@
+import {caseDisplaySource} from "./case-display-source";
 /**
  * Evidence Detail — Artifacts tab redesign.
  *
@@ -28,7 +29,7 @@ import { dirname, resolve } from "node:path";
 const __filename = fileURLToPath(import.meta.url);
 const REPO_ROOT = resolve(dirname(__filename), "..", "..", "..");
 const WEB = resolve(REPO_ROOT, "apps/web");
-const read = (p: string) => readFileSync(resolve(WEB, p), "utf8");
+const read = (p: string) => caseDisplaySource(readFileSync(resolve(WEB, p), "utf8"));
 
 /** Prose is not code: "must not survive" checks run on comment-free source. */
 function code(src: string): string {
@@ -124,8 +125,8 @@ test("the export-governance preflight still wraps both downloads", () => {
    * (phase A2 / G5.2), adopted rather than replaced — and they are pinned at
    * their definition below.
    */
-  assert.match(HISTORY, /actionLabel={DOWNLOAD_REPORT_LABEL}/);
-  assert.match(HISTORY, /actionLabel={DOWNLOAD_PACKAGE_LABEL}/);
+  assert.ok(HISTORY.includes('actionLabel={artifactDownloadLabel("report", locale)}'), "report action uses the localized canonical download name");
+  assert.ok(HISTORY.includes('actionLabel={artifactDownloadLabel("verificationPackage", locale)}'), "package action uses the localized canonical download name");
   const LABELS = read("lib/evidence/generation-labels.ts");
   assert.match(LABELS, /DOWNLOAD_REPORT_LABEL = "Download Report PDF"/);
   assert.match(
@@ -170,7 +171,8 @@ test("each family gets its own accessible download name", () => {
   assert.doesNotMatch(HISTORY, /Download latest</);
   // And each per-version control names its version, so a list of them is not a
   // column of identical buttons.
-  assert.match(HISTORY, /Download v\{item\.version\}/);
+  assert.match(HISTORY, /\{sharedCopy\.downloadVersion\}\{item\.version\}/);
+  assert.ok(read("lib/shared-ui-copy.ts").includes('downloadVersion: "Download v"'), "English version label is preserved");
 });
 
 // ---------------------------------------------------------------------------
@@ -182,7 +184,8 @@ test("version rows render the real fields, from the real formatters", () => {
   assert.match(HISTORY, /\{formatDateTime\(item\.generatedAtUtc\)\}/);
   assert.match(HISTORY, /\{formatBytes\(item\.sizeBytes\)\}/);
   // 2026-09-29: a package row names the report version it certifies.
-  assert.match(HISTORY, /Certifies report v\$\{certifies\}/);
+  assert.ok(HISTORY.includes('${sharedCopy.certifiesReport}${certifies}'), "localized label still names the actual certified version");
+  assert.ok(read("lib/shared-ui-copy.ts").includes('certifiesReport: "Certifies report v"'), "English certified-version label is preserved");
 });
 
 test("immutable-recorded renders ONLY when the backend recorded it", () => {
@@ -201,8 +204,11 @@ test("the latest marker comes from the record, not from list position", () => {
 test("no version marker relies on colour alone", () => {
   // "Latest" and "Immutable recorded" are text on the meta line; if a future
   // change makes them chips, the text must still be present.
-  assert.match(HISTORY, />\s*Latest\s*<\/span>/);
-  assert.match(HISTORY, />\s*Immutable recorded\s*<\/span>/);
+  assert.match(HISTORY, />\{sharedCopy\.latest\}<\/span>/);
+  assert.match(HISTORY, />\{sharedCopy\.immutableRecorded\}<\/span>/);
+  const COPY = read("lib/shared-ui-copy.ts");
+  assert.ok(COPY.includes('latest: "Latest"'), "English latest marker is preserved");
+  assert.ok(COPY.includes('immutableRecorded: "Immutable recorded"'), "English immutable marker is preserved");
 });
 
 // ---------------------------------------------------------------------------

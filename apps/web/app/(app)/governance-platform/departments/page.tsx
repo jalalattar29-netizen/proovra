@@ -1,4 +1,5 @@
 "use client";
+import {useAdvancedCopy as useExpansionCopy} from "../../../../lib/advanced-copy/use-advanced-copy";
 
 /**
  * PHASE 12B CLUSTER 14 — Department membership governance console.
@@ -180,6 +181,7 @@ export default function DepartmentsPage() {
 }
 
 function Shell() {
+  const expansionCopy = useExpansionCopy();
   const teamId = useTeamId();
   const { stamp, isStale } = useTenantGuard();
   const { confirm } = useConfirmAction();
@@ -422,10 +424,10 @@ function Shell() {
   const revoke = useCallback(
     async (membership: DepartmentMembershipProjection) => {
       const confirmed = await confirm({
-        title: "Revoke department membership?",
+        title: expansionCopy.text("Revoke department membership?"),
         description:
-          "This removes the member's department-scoped evidence visibility immediately. The membership row is retained as REVOKED for audit. Step-up authentication is required on the next request.",
-        confirmLabel: "Revoke membership",
+          expansionCopy.text("This removes the member's department-scoped evidence visibility immediately. The membership row is retained as REVOKED for audit. Step-up authentication is required on the next request."),
+        confirmLabel: expansionCopy.text("Revoke membership"),
         tone: "danger",
         testId: "department-membership-revoke",
       });
@@ -461,7 +463,7 @@ function Shell() {
         setMutating(false);
       }
     },
-    [confirm, stepUp, loadMemberships, loadScope],
+    [confirm, stepUp, loadMemberships, loadScope, expansionCopy],
   );
 
   /**
@@ -479,10 +481,10 @@ function Shell() {
       setLifecycleNotice(null);
       setDepartmentsFailure(null);
       const confirmed = await confirm({
-        title: `Archive ${department.name}?`,
+        title: expansionCopy.text(`Archive ${department.name}?`),
         description:
-          "The department becomes inactive. Its memberships and any policies assigned to it stay on record for audit, but it can no longer be used as an active department. This console cannot reopen an archived department.",
-        confirmLabel: "Archive department",
+          expansionCopy.text("The department becomes inactive. Its memberships and any policies assigned to it stay on record for audit, but it can no longer be used as an active department. This console cannot reopen an archived department."),
+        confirmLabel: expansionCopy.text("Archive department"),
         tone: "danger",
         testId: "department-archive",
       });
@@ -550,7 +552,7 @@ function Shell() {
         if (!isStale(captured)) setArchivingId(null);
       }
     },
-    [archivingId, confirm, stamp, isStale, refresh],
+    [archivingId, confirm, stamp, isStale, refresh, expansionCopy],
   );
 
   // -------------------------------------------------------------------------
@@ -560,61 +562,60 @@ function Shell() {
   const columns: DataTableColumn<DepartmentProjection>[] = [
     {
       key: "name",
-      header: "Name",
+      header: expansionCopy.text("Name"),
       render: (d) => (
         <span data-department-row={d.id} data-department-state={d.state}>
           {d.name}
         </span>
       ),
     },
-    { key: "slug", header: "Slug", render: (d) => <code>{d.slug}</code> },
-    { key: "state", header: "State", render: (d) => <StatusBadge status={d.state} /> },
-    { key: "created", header: "Created", render: (d) => formatUserDate(d.createdAtUtc) },
+    { key: "slug", header: expansionCopy.text("Slug"), render: (d) => <code>{d.slug}</code> },
+    { key: "state", header: expansionCopy.text("State"), render: (d) => <StatusBadge status={d.state} /> },
+    { key: "created", header: expansionCopy.text("Created"), render: (d) => formatUserDate(d.createdAtUtc) },
   ];
 
   const membershipColumns: DataTableColumn<DepartmentMembershipProjection>[] = [
     {
       key: "user",
-      header: "Member",
+      header: expansionCopy.text("Member"),
       render: (m) => (
         <code data-department-membership-row={m.id}>
-          {m.userId.slice(0, 8)}…
-        </code>
+          {m.userId.slice(0, 8)}{expansionCopy.text("…")}</code>
       ),
     },
     {
       key: "role",
-      header: "Role",
-      render: (m) => <Badge tone="governance">{departmentRoleLabel(m.role)}</Badge>,
+      header: expansionCopy.text("Role"),
+      render: (m) => <Badge tone="governance">{expansionCopy.text(departmentRoleLabel(m.role))}</Badge>,
     },
     {
       key: "state",
-      header: "State",
+      header: expansionCopy.text("State"),
       render: (m) => <StatusBadge status={m.state} />,
     },
     {
       key: "grantedBy",
-      header: "Granted by",
+      header: expansionCopy.text("Granted by"),
       render: (m) =>
         m.grantedByUserId ? (
-          <code>{m.grantedByUserId.slice(0, 8)}…</code>
+          <code>{m.grantedByUserId.slice(0, 8)}{expansionCopy.text("…")}</code>
         ) : (
-          <span style={muted}>—</span>
+          <span style={muted}>{expansionCopy.text("—")}</span>
         ),
     },
     {
       key: "granted",
-      header: "Granted",
+      header: expansionCopy.text("Granted"),
       render: (m) => formatUserDate(m.createdAtUtc),
     },
     {
       key: "revoked",
-      header: "Revoked",
+      header: expansionCopy.text("Revoked"),
       render: (m) =>
         m.revokedAtUtc ? (
           formatUserDate(m.revokedAtUtc)
         ) : (
-          <span style={muted}>—</span>
+          <span style={muted}>{expansionCopy.text("—")}</span>
         ),
     },
   ];
@@ -624,11 +625,11 @@ function Shell() {
       data-departments-page
       header={
         <PageHeader
-          eyebrow="Governance"
-          title="Departments"
-          subtitle="Department isolation for evidence visibility and governance separation. Membership decides what a scoped operator can see."
+          eyebrow={expansionCopy.text("Governance")}
+          title={expansionCopy.text("Departments")}
+          subtitle={expansionCopy.text("Department isolation for evidence visibility and governance separation. Membership decides what a scoped operator can see.")}
           contextStrip={
-            <a href="/governance-platform" style={{ fontSize: 12 }}>← Back to Governance Platform</a>
+            <a href="/governance-platform" style={{ fontSize: 12 }}>{expansionCopy.text("← Back to Governance Platform")}</a>
           }
           primaryAction={
             <Button
@@ -642,7 +643,7 @@ function Shell() {
                 void loadScope();
               }}
             >
-              {busy ? "Loading…" : "Refresh"}
+              {busy ? expansionCopy.text("Loading…") : expansionCopy.text("Refresh")}
             </Button>
           }
         />
@@ -662,7 +663,7 @@ function Shell() {
       {/* PHASE 12B CLUSTER 10 — the caller's own effective department scope,
           as resolved by the server. Explains WHY the operator sees what they
           see; it is never used to gate anything client-side. */}
-      <PageSection title="Your effective scope">
+      <PageSection title={expansionCopy.text("Your effective scope")}>
         {scopeFailure ? (
           <Card
             variant="status"
@@ -673,9 +674,7 @@ function Shell() {
             {scopeFailure.message}
           </Card>
         ) : !scope ? (
-          <p style={muted} data-department-scope-loading>
-            Resolving your department scope…
-          </p>
+          <p style={muted} data-department-scope-loading>{expansionCopy.text("Resolving your department scope…")}</p>
         ) : (
           <Card
             variant="admin"
@@ -684,56 +683,38 @@ function Shell() {
           >
             {scope.unrestricted ? (
               <>
-                <strong>Unrestricted.</strong>{" "}
-                <span style={muted}>
-                  Your workspace role sees evidence across every department in
-                  this organization. Cross-department reads by an unrestricted
-                  role are recorded in the trust audit trail.
-                </span>
+                <strong>{expansionCopy.text("Unrestricted.")}</strong>{" "}
+                <span style={muted}>{expansionCopy.text("Your workspace role sees evidence across every department in this organization. Cross-department reads by an unrestricted role are recorded in the trust audit trail.")}</span>
               </>
             ) : scope.allowedDepartmentIds.length === 0 ? (
               <>
-                <strong>No department memberships.</strong>{" "}
-                <span style={muted}>
-                  Department-tagged evidence is not visible to you until an
-                  administrator grants you a membership below.
-                </span>
+                <strong>{expansionCopy.text("No department memberships.")}</strong>{" "}
+                <span style={muted}>{expansionCopy.text("Department-tagged evidence is not visible to you until an administrator grants you a membership below.")}</span>
               </>
             ) : (
               <>
                 <strong>
-                  {scope.allowedDepartmentIds.length} department
-                  {scope.allowedDepartmentIds.length === 1 ? "" : "s"}.
-                </strong>{" "}
-                <span style={muted}>
-                  You see evidence tagged to:{" "}
+                  {scope.allowedDepartmentIds.length}{expansionCopy.text(scope.allowedDepartmentIds.length === 1 ? " department" : " departments")}{expansionCopy.text(".")}</strong>{" "}
+                <span style={muted}>{expansionCopy.text("You see evidence tagged to:")}{" "}
                   {scope.allowedDepartmentIds
                     .map(
                       (id) =>
                         rows.find((d) => d.id === id)?.name ??
                         `${id.slice(0, 8)}…`,
                     )
-                    .join(", ")}
-                  .
-                </span>
+                    .join(", ")}{expansionCopy.text(".")}</span>
               </>
             )}
           </Card>
         )}
       </PageSection>
 
-      <PageSection title="Create department">
+      <PageSection title={expansionCopy.text("Create department")}>
         <Card variant="admin" padding="compact" data-department-create-form>
-          <p style={{ ...muted, marginTop: 0 }}>
-            The organization is taken from your active workspace
-            {organizationId ? (
+          <p style={{ ...muted, marginTop: 0 }}>{expansionCopy.text("The organization is taken from your active workspace")}{organizationId ? (
               <>
-                {" "}
-                (<code>{organizationId.slice(0, 8)}…</code>)
-              </>
-            ) : null}
-            . It is not something you set here.
-          </p>
+                {" "}{expansionCopy.text("(")}<code>{organizationId.slice(0, 8)}{expansionCopy.text("…")}</code>{expansionCopy.text(")")}</>
+            ) : null}{expansionCopy.text(". It is not something you set here.")}</p>
           <div
             style={{
               display: "flex",
@@ -744,16 +725,16 @@ function Shell() {
           >
             <input
               data-department-name
-              aria-label="Department name"
-              placeholder="Name"
+              aria-label={expansionCopy.text("Department name")}
+              placeholder={expansionCopy.text("Name")}
               value={name}
               onChange={(e) => setName(e.target.value)}
               style={input}
             />
             <input
               data-department-slug
-              aria-label="Department slug"
-              placeholder="slug (lowercase)"
+              aria-label={expansionCopy.text("Department slug")}
+              placeholder={expansionCopy.text("slug (lowercase)")}
               value={slug}
               onChange={(e) => setSlug(e.target.value)}
               style={input}
@@ -764,20 +745,18 @@ function Shell() {
               disabled={busy || !name || !slug || !permissionAccess.allows("governance.department.define")}
               disabledReason={!permissionAccess.allows("governance.department.define") ? ROLE_REFUSAL_NOTE :
                 !name
-                  ? "Enter the department name."
+                  ? expansionCopy.text("Enter the department name.")
                   : !slug
-                    ? "Enter the department slug."
+                    ? expansionCopy.text("Enter the department slug.")
                     : undefined
               }
               onClick={() => void create()}
-            >
-              Create
-            </Button>
+            >{expansionCopy.text("Create")}</Button>
           </div>
         </Card>
       </PageSection>
 
-      <PageSection title="Departments">
+      <PageSection title={expansionCopy.text("Departments")}>
         {lifecycleNotice ? (
           <Card
             variant="status"
@@ -790,14 +769,14 @@ function Shell() {
         ) : null}
         <div data-departments-table>
           <DataTable<DepartmentProjection>
-            ariaLabel="Departments"
-            columns={columns}
+            ariaLabel={expansionCopy.text("Departments")}
+            columns={expansionCopy.columns(columns)}
             rows={rows as DepartmentProjection[]}
             getRowId={(d) => d.id}
             loading={!departmentsLoaded}
             emptyState={
               <EmptyState
-                title="No departments"
+                title={expansionCopy.text("No departments")}
                 purpose="Departments isolate evidence visibility and governance within an organization. Create one above to get started."
               />
             }
@@ -813,25 +792,23 @@ function Shell() {
                     )
                   }
                 >
-                  {selectedDepartmentId === d.id ? "Managing" : "Members"}
+                  {selectedDepartmentId === d.id ? expansionCopy.text("Managing") : expansionCopy.text("Members")}
                 </Button>
                 {d.state === "ACTIVE" ? (
                   <Button
                     variant="destructive"
                     size="sm"
                     data-department-archive={d.id}
-                    aria-label={`Archive ${d.name}`}
+                    aria-label={expansionCopy.text(`Archive ${d.name}`)}
                     loading={archivingId === d.id}
                     disabled={archivingId !== null || !permissionAccess.allows("governance.department.define")}
                     disabledReason={!permissionAccess.allows("governance.department.define") ? ROLE_REFUSAL_NOTE :
                       archivingId !== null && archivingId !== d.id
-                        ? "Another department is being archived. Wait for it to finish."
+                        ? expansionCopy.text("Another department is being archived. Wait for it to finish.")
                         : undefined
                     }
                     onClick={() => void archive(d)}
-                  >
-                    Archive
-                  </Button>
+                  >{expansionCopy.text("Archive")}</Button>
                 ) : null}
               </div>
             )}
@@ -845,14 +822,14 @@ function Shell() {
       <PageSection
         title={
           selectedDepartment
-            ? `Memberships — ${selectedDepartment.name}`
-            : "Memberships"
+            ? expansionCopy.text(`Memberships — ${selectedDepartment.name}`)
+            : expansionCopy.text("Memberships")
         }
         action={
           selectedDepartmentId ? (
             <FilterBar>
               <FilterBar.Select
-                label="State"
+                label={expansionCopy.text("State")}
                 showLabel
                 value={stateFilter}
                 onChange={(v) =>
@@ -870,7 +847,7 @@ function Shell() {
         {!selectedDepartmentId ? (
           <EmptyState
             framed
-            title="No department selected"
+            title={expansionCopy.text("No department selected")}
             purpose="Choose Members on a department above to review and change who holds a membership in it."
           />
         ) : (
@@ -897,10 +874,7 @@ function Shell() {
             ) : null}
 
             <Card variant="admin" padding="compact" data-department-grant-form>
-              <p style={{ ...muted, marginTop: 0 }}>
-                Granting a membership widens what this member can see. The
-                request requires step-up confirmation.
-              </p>
+              <p style={{ ...muted, marginTop: 0 }}>{expansionCopy.text("Granting a membership widens what this member can see. The request requires step-up confirmation.")}</p>
               <div
                 style={{
                   display: "flex",
@@ -911,14 +885,14 @@ function Shell() {
               >
                 <input
                   data-department-grant-user-id
-                  aria-label="Member user ID"
-                  placeholder="Member user ID"
+                  aria-label={expansionCopy.text("Member user ID")}
+                  placeholder={expansionCopy.text("Member user ID")}
                   value={grantUserId}
                   onChange={(e) => setGrantUserId(e.target.value)}
                   style={input}
                 />
                 <AppListbox
-                  ariaLabel="Membership role"
+                  ariaLabel={expansionCopy.text("Membership role")}
                   value={grantRole}
                   options={[
                     ...DEPARTMENT_MEMBERSHIP_ROLES.map((r) => ({ value: r, label: departmentRoleLabel(r) })),
@@ -932,14 +906,12 @@ function Shell() {
                   disabled={mutating || !grantUserId.trim() || !permissionAccess.allows("governance.department.manage")}
                   disabledReason={!permissionAccess.allows("governance.department.manage") ? ROLE_REFUSAL_NOTE :
                     !grantUserId.trim()
-                      ? "Enter the user to grant the membership to."
+                      ? expansionCopy.text("Enter the user to grant the membership to.")
                       : undefined
                   }
                   loading={mutating}
                   onClick={() => void grant()}
-                >
-                  Grant membership
-                </Button>
+                >{expansionCopy.text("Grant membership")}</Button>
               </div>
             </Card>
 
@@ -955,8 +927,8 @@ function Shell() {
             ) : (
               <div data-department-memberships-table>
                 <DataTable<DepartmentMembershipProjection>
-                  ariaLabel="Department memberships"
-                  columns={membershipColumns}
+                  ariaLabel={expansionCopy.text("Department memberships")}
+                  columns={expansionCopy.columns(membershipColumns)}
                   rows={
                     (memberships ?? []) as DepartmentMembershipProjection[]
                   }
@@ -964,7 +936,7 @@ function Shell() {
                   loading={!memberships}
                   emptyState={
                     <EmptyState
-                      title="No memberships"
+                      title={expansionCopy.text("No memberships")}
                       purpose="Nobody holds a membership in this department under the current filter."
                     />
                   }
@@ -977,11 +949,9 @@ function Shell() {
                         disabledReason={!permissionAccess.allows("governance.department.manage") ? ROLE_REFUSAL_NOTE : undefined}
                         disabled={mutating || !permissionAccess.allows("governance.department.manage")}
                         onClick={() => void revoke(m)}
-                      >
-                        Revoke
-                      </Button>
+                      >{expansionCopy.text("Revoke")}</Button>
                     ) : (
-                      <span style={muted}>—</span>
+                      <span style={muted}>{expansionCopy.text("—")}</span>
                     )
                   }
                 />

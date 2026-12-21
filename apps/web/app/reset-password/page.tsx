@@ -1,4 +1,5 @@
 "use client";
+import { useAccountCopy } from "../../lib/account-copy/use-account-copy";
 
 /**
  * FP5 — `/reset-password?token=...` complete rewrite.
@@ -144,6 +145,7 @@ export default function ResetPasswordPage() {
 }
 
 function ResetPasswordPageContent() {
+  const accountCopy = useAccountCopy();
   const router = useRouter();
   const searchParams = useSearchParams();
   const token = (searchParams.get("token") || "").trim();
@@ -240,7 +242,7 @@ function ResetPasswordPageContent() {
   };
 
   return (
-    <div className="page landing-page">
+    <div data-german-flow={accountCopy.locale === "de" ? "de" : undefined} className="page landing-page">
       <style jsx global>{`
         @keyframes auth-spin {
           to {
@@ -252,7 +254,7 @@ function ResetPasswordPageContent() {
         <div className="absolute inset-0">
           <img
             src="/assets/hero/register-logo...png"
-            alt=""
+            alt={accountCopy.text("")}
             className="h-full w-full object-cover object-center"
           />
         </div>
@@ -261,7 +263,7 @@ function ResetPasswordPageContent() {
         <div className="relative z-10 flex min-h-screen flex-col">
           <MarketingHeader />
 
-          <main className="flex flex-1 items-center px-6 pb-14 pt-24 md:px-8 md:pb-20 md:pt-28">
+          <main data-german-flow={accountCopy.locale === "de" ? "de" : undefined} className="flex flex-1 items-center px-6 pb-14 pt-24 md:px-8 md:pb-20 md:pt-28">
             <div className="mx-auto w-full max-w-[520px]">
               <div
                 className="relative overflow-hidden rounded-[28px]"
@@ -277,7 +279,7 @@ function ResetPasswordPageContent() {
                 <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_12%_8%,rgba(255,255,255,0.55),transparent_30%)]" />
 
                 <div className="relative z-10 p-8 lg:p-9">
-                  {done ? (
+                  {accountCopy.text(done ? (
                     <SuccessCard onContinue={() => router.push("/login")} />
                   ) : !hasToken || linkInvalid ? (
                     <InvalidLinkCard />
@@ -293,24 +295,16 @@ function ResetPasswordPageContent() {
                       >
                         <span style={{ color: "#E64880" }}>
                           <ShieldIcon />
-                        </span>
-                        Password Access
-                      </div>
+                        </span>{accountCopy.text("Password Access")}</div>
 
-                      <h1 className="mt-4 text-[1.9rem] font-semibold tracking-[-0.04em] text-[#1B1230] md:text-[2.15rem]">
-                        Create a new password
-                      </h1>
-                      <p className="mt-3 text-[0.96rem] leading-[1.78] text-[#4B3B4F]">
-                        Choose a strong password to secure your PROOVRA account.
-                      </p>
+                      <h1 className="mt-4 text-[1.9rem] font-semibold tracking-[-0.04em] text-[#1B1230] md:text-[2.15rem]">{accountCopy.text("Create a new password")}</h1>
+                      <p className="mt-3 text-[0.96rem] leading-[1.78] text-[#4B3B4F]">{accountCopy.text("Choose a strong password to secure your PROOVRA account.")}</p>
 
                       {/* NEW PASSWORD */}
                       <label
                         htmlFor={NEW_PASSWORD_ID}
                         className="app-visually-hidden"
-                      >
-                        New password
-                      </label>
+                      >{accountCopy.text("New password")}</label>
                       <div
                         className="auth-input-wrap mt-6"
                         style={{ position: "relative" }}
@@ -327,7 +321,7 @@ function ResetPasswordPageContent() {
                           id={NEW_PASSWORD_ID}
                           name="new-password"
                           className="auth-input"
-                          placeholder="New password"
+                          placeholder={accountCopy.text("New password")}
                           type={showPwd ? "text" : "password"}
                           autoComplete="new-password"
                           required
@@ -353,7 +347,7 @@ function ResetPasswordPageContent() {
                         />
                         <button
                           type="button"
-                          aria-label={showPwd ? "Hide password" : "Show password"}
+                          aria-label={accountCopy.text(showPwd ? "Hide password" : "Show password")}
                           aria-pressed={showPwd}
                           onClick={() => setShowPwd((v) => !v)}
                           style={{
@@ -370,12 +364,12 @@ function ResetPasswordPageContent() {
                             lineHeight: 0,
                           }}
                         >
-                          {showPwd ? <EyeOffIcon /> : <EyeIcon />}
+                          {accountCopy.text(showPwd ? <EyeOffIcon /> : <EyeIcon />)}
                         </button>
                       </div>
 
                       {/* Caps Lock warning — subtle inline, only when active */}
-                      {capsLockOn ? (
+                      {accountCopy.text(capsLockOn ? (
                         <div
                           role="status"
                           aria-live="polite"
@@ -388,13 +382,11 @@ function ResetPasswordPageContent() {
                             padding: "4px 10px",
                           }}
                         >
-                          <AlertTriangleIcon />
-                          Caps Lock is on
-                        </div>
-                      ) : null}
+                          <AlertTriangleIcon />{accountCopy.text("Caps Lock is on")}</div>
+                      ) : null)}
 
                       {/* Password rules + strength meter — same shape as register */}
-                      {showPasswordRules ? (
+                      {accountCopy.text(showPasswordRules ? (
                         <div
                           id={RULES_PANEL_ID}
                           className="mt-3"
@@ -414,7 +406,7 @@ function ResetPasswordPageContent() {
                               gap: 6,
                             }}
                           >
-                            {passwordEval.ruleResults.map((r) => {
+                            {accountCopy.text(passwordEval.ruleResults.map((r) => {
                               const interactedFail = passwordTouched && !r.met;
                               const color = r.met
                                 ? "#0F8A5F"
@@ -433,20 +425,20 @@ function ResetPasswordPageContent() {
                                   }}
                                 >
                                   <span style={{ display: "inline-flex" }}>
-                                    {r.met ? (
+                                    {accountCopy.text(r.met ? (
                                       <RuleCheckIcon />
                                     ) : interactedFail ? (
                                       <RuleCrossIcon />
                                     ) : (
                                       <RuleDotIcon />
-                                    )}
+                                    ))}
                                   </span>
-                                  {r.label}
+                                  {accountCopy.text(r.label)}
                                 </li>
                               );
-                            })}
+                            }))}
                           </ul>
-                          {password.length > 0 ? (
+                          {accountCopy.text(password.length > 0 ? (
                             <div className="mt-3">
                               <div
                                 style={{
@@ -457,9 +449,9 @@ function ResetPasswordPageContent() {
                                   color: "#4B3B4F",
                                 }}
                               >
-                                <span>Password strength</span>
+                                <span>{accountCopy.text("Password strength")}</span>
                                 <span style={{ color: passwordEval.color, fontWeight: 600 }}>
-                                  {passwordEval.label}
+                                  {accountCopy.text(passwordEval.label)}
                                 </span>
                               </div>
                               <div
@@ -471,7 +463,7 @@ function ResetPasswordPageContent() {
                                   marginTop: 6,
                                 }}
                               >
-                                {STRENGTH_LABELS.map((_, i) => (
+                                {accountCopy.text(STRENGTH_LABELS.map((_, i) => (
                                   <span
                                     key={i}
                                     style={{
@@ -484,20 +476,18 @@ function ResetPasswordPageContent() {
                                       transition: "background 200ms ease",
                                     }}
                                   />
-                                ))}
+                                )))}
                               </div>
                             </div>
-                          ) : null}
+                          ) : null)}
                         </div>
-                      ) : null}
+                      ) : null)}
 
                       {/* CONFIRM PASSWORD */}
                       <label
                         htmlFor={CONFIRM_PASSWORD_ID}
                         className="app-visually-hidden"
-                      >
-                        Confirm new password
-                      </label>
+                      >{accountCopy.text("Confirm new password")}</label>
                       <div
                         className="auth-input-wrap mt-3"
                         style={{ position: "relative" }}
@@ -513,7 +503,7 @@ function ResetPasswordPageContent() {
                           id={CONFIRM_PASSWORD_ID}
                           name="new-password-confirm"
                           className="auth-input"
-                          placeholder="Confirm new password"
+                          placeholder={accountCopy.text("Confirm new password")}
                           type={showPwd2 ? "text" : "password"}
                           autoComplete="new-password"
                           required
@@ -537,7 +527,7 @@ function ResetPasswordPageContent() {
                         <button
                           type="button"
                           aria-label={
-                            showPwd2 ? "Hide confirm password" : "Show confirm password"
+                            accountCopy.text(showPwd2 ? "Hide confirm password" : "Show confirm password")
                           }
                           aria-pressed={showPwd2}
                           onClick={() => setShowPwd2((v) => !v)}
@@ -555,19 +545,17 @@ function ResetPasswordPageContent() {
                             lineHeight: 0,
                           }}
                         >
-                          {showPwd2 ? <EyeOffIcon /> : <EyeIcon />}
+                          {accountCopy.text(showPwd2 ? <EyeOffIcon /> : <EyeIcon />)}
                         </button>
                       </div>
-                      {passwordsMismatch ? (
+                      {accountCopy.text(passwordsMismatch ? (
                         <div
                           role="status"
                           aria-live="polite"
                           className="mt-2 text-[12.5px]"
                           style={{ color: "#D14343" }}
-                        >
-                          Passwords don&rsquo;t match.
-                        </div>
-                      ) : null}
+                        >{accountCopy.text("Passwords don’t match.")}</div>
+                      ) : null)}
 
                       {/* Submit + back to sign in */}
                       <div className="mt-6 flex flex-wrap items-center gap-3">
@@ -592,25 +580,21 @@ function ResetPasswordPageContent() {
                             gap: 8,
                           }}
                         >
-                          {busy ? (
+                          {accountCopy.text(busy ? (
                             <>
-                              <SpinnerIcon />
-                              Resetting password…
-                            </>
+                              <SpinnerIcon />{accountCopy.text("Resetting password…")}</>
                           ) : (
                             "Reset password"
-                          )}
+                          ))}
                         </button>
                         <Link
                           href="/login"
                           className="auth-link"
                           style={{ color: "#D63E76", fontWeight: 600, fontSize: 14 }}
-                        >
-                          Back to sign in
-                        </Link>
+                        >{accountCopy.text("Back to sign in")}</Link>
                       </div>
 
-                      {error ? (
+                      {accountCopy.text(error ? (
                         <div
                           role="alert"
                           className="mt-4 text-[13.5px]"
@@ -622,11 +606,11 @@ function ResetPasswordPageContent() {
                             padding: "10px 12px",
                           }}
                         >
-                          {error}
+                          {accountCopy.text(error)}
                         </div>
-                      ) : null}
+                      ) : null)}
                     </form>
-                  )}
+                  ))}
                 </div>
               </div>
             </div>
@@ -640,8 +624,9 @@ function ResetPasswordPageContent() {
 // ====================== State cards ======================
 
 function SuccessCard({ onContinue }: { onContinue: () => void }) {
+  const accountCopy = useAccountCopy();
   return (
-    <div role="status" aria-live="polite">
+    <div data-german-flow={accountCopy.locale === "de" ? "de" : undefined} role="status" aria-live="polite">
       <div
         className="inline-flex items-center gap-2.5 rounded-full px-4 py-2.5 text-[0.74rem] font-semibold uppercase tracking-[0.18em]"
         style={{
@@ -652,15 +637,9 @@ function SuccessCard({ onContinue }: { onContinue: () => void }) {
       >
         <span style={{ color: "#0F8A5F" }}>
           <ShieldIcon />
-        </span>
-        Password updated
-      </div>
-      <h1 className="mt-4 text-[1.9rem] font-semibold tracking-[-0.04em] text-[#1B1230] md:text-[2.15rem]">
-        Password updated
-      </h1>
-      <p className="mt-3 text-[0.96rem] leading-[1.78] text-[#4B3B4F]">
-        You can now sign in with your new password.
-      </p>
+        </span>{accountCopy.text("Password updated")}</div>
+      <h1 className="mt-4 text-[1.9rem] font-semibold tracking-[-0.04em] text-[#1B1230] md:text-[2.15rem]">{accountCopy.text("Password updated")}</h1>
+      <p className="mt-3 text-[0.96rem] leading-[1.78] text-[#4B3B4F]">{accountCopy.text("You can now sign in with your new password.")}</p>
       <div className="mt-6 flex flex-wrap items-center gap-3">
         <button
           type="button"
@@ -675,17 +654,16 @@ function SuccessCard({ onContinue }: { onContinue: () => void }) {
             borderRadius: 999,
             cursor: "pointer",
           }}
-        >
-          Back to sign in
-        </button>
+        >{accountCopy.text("Back to sign in")}</button>
       </div>
     </div>
   );
 }
 
 function InvalidLinkCard() {
+  const accountCopy = useAccountCopy();
   return (
-    <div role="alert">
+    <div data-german-flow={accountCopy.locale === "de" ? "de" : undefined} role="alert">
       <div
         className="inline-flex items-center gap-2.5 rounded-full px-4 py-2.5 text-[0.74rem] font-semibold uppercase tracking-[0.18em]"
         style={{
@@ -696,16 +674,9 @@ function InvalidLinkCard() {
       >
         <span style={{ color: "#D14343" }}>
           <AlertTriangleIcon />
-        </span>
-        Link expired
-      </div>
-      <h1 className="mt-4 text-[1.9rem] font-semibold tracking-[-0.04em] text-[#1B1230] md:text-[2.15rem]">
-        Reset link expired
-      </h1>
-      <p className="mt-3 text-[0.96rem] leading-[1.78] text-[#4B3B4F]">
-        This password reset link is invalid or has expired. Request a new
-        reset link to continue.
-      </p>
+        </span>{accountCopy.text("Link expired")}</div>
+      <h1 className="mt-4 text-[1.9rem] font-semibold tracking-[-0.04em] text-[#1B1230] md:text-[2.15rem]">{accountCopy.text("Reset link expired")}</h1>
+      <p className="mt-3 text-[0.96rem] leading-[1.78] text-[#4B3B4F]">{accountCopy.text("This password reset link is invalid or has expired. Request a new reset link to continue.")}</p>
       <div className="mt-6 flex flex-wrap items-center gap-3">
         <Link
           href="/login?forgot=1"
@@ -720,16 +691,12 @@ function InvalidLinkCard() {
             textDecoration: "none",
             display: "inline-block",
           }}
-        >
-          Request new link
-        </Link>
+        >{accountCopy.text("Request new link")}</Link>
         <Link
           href="/login"
           className="auth-link"
           style={{ color: "#D63E76", fontWeight: 600, fontSize: 14 }}
-        >
-          Back to sign in
-        </Link>
+        >{accountCopy.text("Back to sign in")}</Link>
       </div>
     </div>
   );

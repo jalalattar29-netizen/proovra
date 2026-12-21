@@ -1,3 +1,5 @@
+"use client";
+import { useExpansionCopy } from "../../lib/expansion-copy/use-expansion-copy";
 import { useId, useState } from "react";
 import { Camera, FolderUp, Mic, MonitorUp, Plus, Upload, Video } from "lucide-react";
 
@@ -67,6 +69,7 @@ export function CaptureDropzone({
   screenRecordingActive = false,
   onDropFiles,
 }: CaptureDropzoneProps) {
+  const expansionCopy = useExpansionCopy();
   const headingId = useId();
   const [dragging, setDragging] = useState(false);
   const empty = itemCount === 0;
@@ -85,7 +88,7 @@ export function CaptureDropzone({
   );
 
   return (
-    <section
+    <section data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       className={`capture-add ${empty ? "is-empty" : "is-compact"} ${dragging ? "is-dragging" : ""}`}
       data-capture-add-evidence={empty ? "empty" : "compact"}
       aria-labelledby={headingId}
@@ -103,17 +106,17 @@ export function CaptureDropzone({
       }}
     >
       <header className="capture-add__head">
-        <h2 id={headingId} className="capture-add__title">
-          {empty ? "Add evidence" : "Add more evidence"}
+        <h2 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} id={headingId} className="capture-add__title">
+          {expansionCopy.text(empty ? "Add evidence" : "Add more evidence")}
         </h2>
-        <p className="capture-add__lead" data-capture-add-lead>
-          {empty
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="capture-add__lead" data-capture-add-lead>
+          {expansionCopy.text(empty
             ? "Add your first file to get started."
-            : `${itemCount} item${itemCount === 1 ? "" : "s"} staged. Add more at any time before Review & Sign.`}
+            : `${itemCount} item${itemCount === 1 ? "" : "s"} staged. Add more at any time before Review & Sign.`)}
         </p>
       </header>
 
-      <div className="capture-add__actions" role="group" aria-label="Evidence intake actions">
+      <div className="capture-add__actions" role="group" aria-label={expansionCopy.text("Evidence intake actions")}>
         <button
           type="button"
           className="capture-add__primary"
@@ -123,13 +126,13 @@ export function CaptureDropzone({
         >
           <Upload size={18} strokeWidth={2.2} aria-hidden="true" />
           <span>
-            <strong>Add files</strong>
-            <small>Photos, video, audio, PDFs</small>
+            <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Add files")}</strong>
+            <small data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Photos, video, audio, PDFs")}</small>
           </span>
         </button>
 
         <div className="capture-add__methods">
-          {methods.map((method) => {
+          {expansionCopy.text(methods.map((method) => {
             const Icon = method.icon;
             const screenBusy = method.key === "screen" && screenRecordingActive;
             return (
@@ -140,37 +143,36 @@ export function CaptureDropzone({
                 onClick={() => run(method.key)}
                 disabled={busy || screenBusy}
                 data-capture-add-action={method.key}
+                aria-label={expansionCopy.locale === "de" ? expansionCopy.text(method.label) : undefined}
                 aria-describedby={method.key === "screen" ? `${headingId}-screen` : undefined}
               >
                 <Icon size={17} strokeWidth={2.1} aria-hidden="true" />
                 <span>
-                  <strong>{method.label}</strong>
-                  <small id={method.key === "screen" ? `${headingId}-screen` : undefined}>
-                    {screenBusy ? "Recording in progress" : method.helper}
+                  <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text(method.label)}</strong>
+                  <small data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} id={method.key === "screen" ? `${headingId}-screen` : undefined}>
+                    {expansionCopy.text(screenBusy ? "Recording in progress" : method.helper)}
                   </small>
                 </span>
               </button>
             );
-          })}
+          }))}
         </div>
       </div>
 
       <div className="capture-add__drop" data-capture-dropzone>
-        <span className="capture-add__drop-copy">
-          {empty ? "Drag files or a folder here, or" : "Drop more files here, or"}
+        <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="capture-add__drop-copy">
+          {expansionCopy.text(empty ? "Drag files or a folder here, or" : "Drop more files here, or")}
         </span>
-        <button
+        <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
           type="button"
           className="capture-add__browse"
           onClick={onOpenFilePicker}
           disabled={busy}
         >
-          <Plus size={15} strokeWidth={2.4} aria-hidden="true" />
-          browse files
-        </button>
+          <Plus size={15} strokeWidth={2.4} aria-hidden="true" />{expansionCopy.text("browse files")}</button>
       </div>
 
-      {onStartScreenRecording ? <CaptureScreenRecordingHelp className="capture-add__help" /> : null}
+      {expansionCopy.text(onStartScreenRecording ? <CaptureScreenRecordingHelp className="capture-add__help" /> : null)}
     </section>
   );
 }

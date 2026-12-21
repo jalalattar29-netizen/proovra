@@ -1,4 +1,5 @@
 "use client";
+import { useExpansionCopy } from "../../lib/expansion-copy/use-expansion-copy";
 
 import { scrollRegionProps } from "../../lib/ui/scrollRegion";
 import { type CSSProperties, type ElementType, useEffect, useMemo, useState } from "react";
@@ -71,13 +72,15 @@ type PricingPlan = {
 
 function formatPlanPrice(
   cents: number | null | undefined,
-  currency: SupportedCurrency
+  currency: SupportedCurrency,
+  locale = "en"
 ): string | null {
   if (cents == null) return null;
 
   const value = cents / 100;
   const symbol = currency === "EUR" ? "€" : "$";
 
+  if(locale === "de") return `${value.toLocaleString("de-DE", {maximumFractionDigits:0})}\u00a0${symbol}`;
   return `${symbol}${value.toLocaleString("en-US", {
     maximumFractionDigits: 0,
   })}`;
@@ -90,21 +93,22 @@ function GradientIconFrame({
   children: React.ReactNode;
   size?: "sm" | "md";
 }) {
+  const expansionCopy = useExpansionCopy();
   const frameSize = size === "sm" ? "h-11 w-11" : "h-12 w-12";
   const innerRadius = size === "sm" ? "rounded-[14px]" : "rounded-[15px]";
 
   return (
-    <span
+    <span data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       className={`inline-flex ${frameSize} shrink-0 items-center justify-center rounded-2xl p-[2.5px] shadow-[0_8px_18px_rgba(15,23,42,0.05)]`}
       style={{
         background:
           "linear-gradient(135deg,#2D2A7B 0%,#8A2F9B 48%,#E91E7A 100%)",
       }}
     >
-      <span
+      <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
         className={`flex h-full w-full items-center justify-center ${innerRadius} bg-white`}
       >
-        {children}
+        {expansionCopy.text(children)}
       </span>
     </span>
   );
@@ -171,6 +175,7 @@ function catalogValue(value: string | number | null | undefined): string {
 }
 
 export default function MarketingPricingPage() {
+  const expansionCopy = useExpansionCopy();
   const { hasSession } = useAuth();
   const [preferredCurrency, setPreferredCurrency] =
     useState<SupportedCurrency>("USD");
@@ -244,13 +249,13 @@ export default function MarketingPricingPage() {
    * row, and `monthlyPriceCents` never described what this column sells.
    */
   const paygPrice =
-    formatPlanPrice(catalog?.payg?.unitPriceCents, displayCurrency) ??
+    formatPlanPrice(catalog?.payg?.unitPriceCents, displayCurrency, expansionCopy.locale) ??
     CATALOG_VALUE_UNAVAILABLE;
   const proPrice =
-    formatPlanPrice(catalog?.pro?.monthlyPriceCents, displayCurrency) ??
+    formatPlanPrice(catalog?.pro?.monthlyPriceCents, displayCurrency, expansionCopy.locale) ??
     CATALOG_VALUE_UNAVAILABLE;
   const teamPrice =
-    formatPlanPrice(catalog?.team?.monthlyPriceCents, displayCurrency) ??
+    formatPlanPrice(catalog?.team?.monthlyPriceCents, displayCurrency, expansionCopy.locale) ??
     CATALOG_VALUE_UNAVAILABLE;
 
   const plans: PricingPlan[] = [
@@ -907,12 +912,12 @@ export default function MarketingPricingPage() {
   const SectionKicker = ({ children }: { children: React.ReactNode }) => (
   <div className="inline-flex items-center gap-2 rounded-full border border-[#E0E7FF] bg-white/95 px-4 py-1.5 text-[11.5px] font-semibold uppercase tracking-[0.14em] text-[#2563EB] shadow-[0_8px_20px_rgba(37,99,235,0.06)]">
     <span className="h-1.5 w-1.5 rounded-full bg-[#5B21B6]" />
-    {children}
+    {expansionCopy.text(children)}
   </div>
 );
 
   return (
-    <div className="page landing-page bg-[var(--proovra-page-bg)]">
+    <div data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} style={expansionCopy.locale === "de" ? {overflowX:"clip"} : undefined}><div data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} className="page landing-page bg-[var(--proovra-page-bg)]">
       <svg width="0" height="0" className="absolute">
         <defs>
           <linearGradient
@@ -955,21 +960,14 @@ export default function MarketingPricingPage() {
 
           <section className="w-full mx-auto max-w-7xl px-6 pb-14 pt-16 text-center md:px-8 md:pb-20 md:pt-20 lg:pt-24">
             <div className="mx-auto inline-flex items-center gap-2 rounded-full border border-[#E0E7FF] bg-white/95 px-4 py-1.5 text-[11.5px] font-semibold uppercase tracking-[0.14em] text-[#2563EB]">
-              <span className="h-1.5 w-1.5 rounded-full bg-[#5B21B6]" />
-              Pricing &amp; Plans
-            </div>
+              <span className="h-1.5 w-1.5 rounded-full bg-[#5B21B6]" />{expansionCopy.text("Pricing & Plans")}</div>
 
-            <h1 className="mx-auto mt-5 max-w-[820px] text-[2rem] font-semibold leading-[1.06] tracking-[-0.035em] text-[#0F172A] md:text-[2.6rem] lg:text-[3rem]">
-              Choose the right operational model for your evidence program.
-            </h1>
+            <h1 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="mx-auto mt-5 max-w-[820px] text-[2rem] font-semibold leading-[1.06] tracking-[-0.035em] text-[#0F172A] md:text-[2.6rem] lg:text-[3rem]">{expansionCopy.text("Choose the right operational model for your evidence program.")}</h1>
 
-            <p className="mx-auto mt-5 max-w-[700px] text-[0.96rem] leading-[1.75] text-[#475569] md:text-[1.02rem]">
-              Flexible plans for professionals, teams, and enterprise
-              organizations that require trusted evidence operations.
-            </p>
+            <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="mx-auto mt-5 max-w-[700px] text-[0.96rem] leading-[1.75] text-[#475569] md:text-[1.02rem]">{expansionCopy.text("Flexible plans for professionals, teams, and enterprise organizations that require trusted evidence operations.")}</p>
 
             <div className="mx-auto mt-8 flex max-w-[640px] flex-wrap items-center justify-center gap-x-6 gap-y-3">
-              {lifecycleSteps.map((step) => {
+              {expansionCopy.text(lifecycleSteps.map((step) => {
                 const Icon = step.icon;
 
                 return (
@@ -984,12 +982,12 @@ export default function MarketingPricingPage() {
                     >
                       <Icon size={16} strokeWidth={2.4} />
                     </span>
-                    <span className="text-[0.86rem] font-medium text-[#0F172A]">
-                      {step.label}
+                    <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="text-[0.86rem] font-medium text-[#0F172A]">
+                      {expansionCopy.text(step.label)}
                     </span>
                   </div>
                 );
-              })}
+              }))}
             </div>
           </section>
         </div>
@@ -998,7 +996,7 @@ export default function MarketingPricingPage() {
       <RevealSection direction="up">
       <section className="w-full relative mx-auto max-w-[1500px] px-6 pt-8 md:px-8 2xl:px-10">
         <div className="grid items-stretch gap-5 md:grid-cols-2 xl:grid-cols-5">
-          {plans.map((plan) => {
+          {expansionCopy.text(plans.map((plan) => {
             if (plan.enterprise) {
               return (
                 <div
@@ -1020,20 +1018,20 @@ export default function MarketingPricingPage() {
                   />
 
                   <div className="relative z-10 flex h-full flex-col">
-                    <h3 className="text-[1.45rem] font-bold tracking-[-0.025em] text-white">
-                      {plan.title}
+                    <h3 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="text-[1.45rem] font-bold tracking-[-0.025em] text-white">
+                      {expansionCopy.text(plan.title)}
                     </h3>
 
-                    <p className="mt-2 min-h-[68px] text-[0.9rem] leading-[1.6] text-[#CBD5F5]">
-                      {plan.subtitle}
+                    <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="mt-2 min-h-[68px] text-[0.9rem] leading-[1.6] text-[#CBD5F5]">
+                      {expansionCopy.text(plan.subtitle)}
                     </p>
 
                     <div className="mt-5">
                       <div className="text-[2.1rem] font-semibold leading-none tracking-[-0.03em] text-white">
-                        {plan.price}
+                        {expansionCopy.text(plan.price)}
                       </div>
                       <div className="mt-2 min-h-[18px] text-[0.8rem] text-[#AEB8D8]">
-                        {plan.priceNote}
+                        {expansionCopy.text(plan.priceNote)}
                       </div>
                     </div>
 
@@ -1041,23 +1039,17 @@ export default function MarketingPricingPage() {
                       <Link
                         href={plan.ctaHref}
                         className="flex h-11 items-center justify-center rounded-[13px] bg-gradient-to-r from-[#EC4899] via-[#6D28D9] to-[#5B21B6] text-[0.88rem] font-semibold text-white shadow-[0_10px_24px_rgba(91,33,182,0.45)] transition hover:translate-y-[-1px]"
-                      >
-                        Talk to an expert
-                      </Link>
+                      >{expansionCopy.text("Talk to an expert")}</Link>
                       <Link
                         href="/request-demo"
                         className="flex h-11 items-center justify-center rounded-[13px] border border-white/25 bg-white/5 text-[0.88rem] font-semibold text-white transition hover:bg-white/10"
-                      >
-                        Request demo
-                      </Link>
+                      >{expansionCopy.text("Request demo")}</Link>
                     </div>
 
                     <div className="mt-5 rounded-[16px] bg-white/8 p-4 ring-1 ring-white/10">
-                      <div className="text-[10px] font-bold uppercase tracking-[0.18em] text-white/60">
-                        Included
-                      </div>
+                      <div className="text-[10px] font-bold uppercase tracking-[0.18em] text-white/60">{expansionCopy.text("Included")}</div>
                       <ul className="mt-3 grid gap-2 pl-0">
-                        {plan.features.map((feature) => (
+                        {expansionCopy.text(plan.features.map((feature) => (
                           <li
                             key={feature}
                             className="flex list-none items-start gap-2 text-[0.8rem] leading-[1.5] text-[#D8DEF5]"
@@ -1067,9 +1059,9 @@ export default function MarketingPricingPage() {
                               className="mt-[2px] shrink-0 text-[#34D399]"
                               strokeWidth={2.4}
                             />
-                            {feature}
+                            {expansionCopy.text(feature)}
                           </li>
-                        ))}
+                        )))}
                       </ul>
                     </div>
                   </div>
@@ -1087,37 +1079,37 @@ export default function MarketingPricingPage() {
                     : "border-[var(--proovra-border-warm)] shadow-[0_14px_30px_rgba(15,23,42,0.06)]"
                 }`}
               >
-                {plan.badge ? (
+                {expansionCopy.text(plan.badge ? (
                   <div className="absolute right-4 top-4 rounded-full bg-[#F3EFFF] px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-[#5B21B6]">
-                    {plan.badge}
+                    {expansionCopy.text(plan.badge)}
                   </div>
-                ) : null}
+                ) : null)}
 
-                <h3
+                <h3 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                   className="text-[1.35rem] font-bold tracking-[-0.025em]"
                   style={{ color: plan.iconColor }}
                 >
-                  {plan.title}
+                  {expansionCopy.text(plan.title)}
                 </h3>
 
-                <p className="mt-2 min-h-[68px] text-[0.9rem] leading-[1.6] text-[#64748B]">
-                  {plan.subtitle}
+                <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="mt-2 min-h-[68px] text-[0.9rem] leading-[1.6] text-[#64748B]">
+                  {expansionCopy.text(plan.subtitle)}
                 </p>
 
                 <div className="mt-5">
                   <div className="flex items-baseline gap-1">
-                    <span className="text-[2rem] font-semibold leading-none tracking-[-0.03em] text-[#0F172A]">
-                      {plan.price}
+                    <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="text-[2rem] font-semibold leading-none tracking-[-0.03em] text-[#0F172A]">
+                      {expansionCopy.text(plan.price)}
                     </span>
-                    {plan.priceSuffix ? (
-                      <span className="text-[0.85rem] text-[#64748B]">
-                        {plan.priceSuffix}
+                    {expansionCopy.text(plan.priceSuffix ? (
+                      <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="text-[0.85rem] text-[#64748B]">
+                        {expansionCopy.text(plan.priceSuffix)}
                       </span>
-                    ) : null}
+                    ) : null)}
                   </div>
 
                   <div className="mt-2 min-h-[18px] text-[0.8rem] text-[#64748B]">
-                    {plan.priceNote !== "Billed monthly" ? plan.priceNote : ""}
+                    {expansionCopy.text(plan.priceNote !== "Billed monthly" ? plan.priceNote : "")}
                   </div>
                 </div>
 
@@ -1135,15 +1127,13 @@ export default function MarketingPricingPage() {
                             : "border border-[var(--proovra-border-warm)] bg-[var(--proovra-surface)] text-[#0F172A] hover:border-[var(--proovra-border-warm-hover)]"
                   }`}
                 >
-                  {plan.ctaLabel}
+                  {expansionCopy.text(plan.ctaLabel)}
                 </Link>
 
                 <div className="mt-5 rounded-[16px] bg-[var(--proovra-page-bg-soft)] p-4">
-                  <div className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#64748B]">
-                    Included
-                  </div>
+                  <div className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#64748B]">{expansionCopy.text("Included")}</div>
                   <ul className="mt-3 grid gap-2 pl-0">
-                    {plan.features.map((feature) => (
+                    {expansionCopy.text(plan.features.map((feature) => (
                       <li
                         key={feature}
                         className="flex list-none items-start gap-2 text-[0.8rem] leading-[1.5] text-[#475569]"
@@ -1154,14 +1144,14 @@ export default function MarketingPricingPage() {
                           style={{ color: plan.iconColor }}
                           strokeWidth={2.4}
                         />
-                        {feature}
+                        {expansionCopy.text(feature)}
                       </li>
-                    ))}
+                    )))}
                   </ul>
                 </div>
               </div>
             );
-          })}
+          }))}
         </div>
       </section>
       </RevealSection>
@@ -1169,7 +1159,7 @@ export default function MarketingPricingPage() {
       <RevealSection direction="right">
       <section className="w-full relative mx-auto max-w-[1500px] px-6 pt-8 md:px-8 2xl:px-10">
 <div className="text-center">
-  <SectionKicker>Every plan includes</SectionKicker>
+  <SectionKicker>{expansionCopy.text("Every plan includes")}</SectionKicker>
 </div>
 
         <div className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-5 lg:grid-cols-10">
@@ -1227,17 +1217,11 @@ export default function MarketingPricingPage() {
           <div className="relative p-6 md:p-10">
             <div className="grid gap-10 lg:grid-cols-[1.25fr_0.75fr] lg:items-center">
               <div>
-                <SectionKicker>Built for enterprise</SectionKicker>
+                <SectionKicker>{expansionCopy.text("Built for enterprise")}</SectionKicker>
 
-                <h2 className="mt-4 max-w-[640px] text-[1.55rem] font-semibold leading-[1.18] tracking-[-0.02em] text-white md:text-[1.85rem]">
-                  Built for procurement, governance, and large-scale evidence
-                  operations.
-                </h2>
+                <h2 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="mt-4 max-w-[640px] text-[1.55rem] font-semibold leading-[1.18] tracking-[-0.02em] text-white md:text-[1.85rem]">{expansionCopy.text("Built for procurement, governance, and large-scale evidence operations.")}</h2>
 
-                <p className="mt-3 max-w-[600px] text-[0.94rem] leading-[1.7] text-white/75">
-                  We support complex organizational needs with security,
-                  compliance, and scalability.
-                </p>
+                <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="mt-3 max-w-[600px] text-[0.94rem] leading-[1.7] text-white/75">{expansionCopy.text("We support complex organizational needs with security, compliance, and scalability.")}</p>
 
                 <div className="mt-6 grid gap-4">
                   {enterpriseFeatures.map((item) => {
@@ -1259,7 +1243,7 @@ export default function MarketingPricingPage() {
                             {item.title}
                           </div>
                           <div className="mt-1 text-[0.86rem] leading-[1.6] text-white/70">
-                            {item.body}
+                            {expansionCopy.text(item.body)}
                           </div>
                         </div>
                       </div>
@@ -1273,9 +1257,7 @@ export default function MarketingPricingPage() {
                   <Link
                     href="/request-demo"
                     className="flex h-11 items-center justify-center rounded-[13px] bg-gradient-to-r from-[#EC4899] via-[#7E22CE] to-[#5B21B6] text-[0.9rem] font-semibold text-white shadow-[0_12px_28px_rgba(91,33,182,0.35)] transition hover:translate-y-[-1px]"
-                  >
-                    Schedule a demo
-                  </Link>
+                  >{expansionCopy.text("Schedule a demo")}</Link>
 
                   {/* Secondary CTA restyled for the dark card surface:
                       semi-opaque white pill with brand-purple text — same
@@ -1283,9 +1265,7 @@ export default function MarketingPricingPage() {
                   <Link
                     href="/contact-sales"
                     className="flex h-11 items-center justify-center rounded-[13px] border border-white/40 bg-white/95 text-[0.9rem] font-semibold text-[#5B21B6] shadow-[0_10px_22px_rgba(15,23,42,0.22)] transition duration-200 hover:-translate-y-[1px] hover:bg-white hover:shadow-[0_14px_28px_rgba(15,23,42,0.30)]"
-                  >
-                    Talk to Sales
-                  </Link>
+                  >{expansionCopy.text("Talk to Sales")}</Link>
                 </div>
               </div>
             </div>
@@ -1294,7 +1274,7 @@ export default function MarketingPricingPage() {
       </section>
       </RevealSection>
 
-{(() => {
+{expansionCopy.text((() => {
         // Pricing-page UX refinement — Phase 4.
         // Split the single sprawling comparison table into two enterprise-grade
         // tables. The data still comes from `compareRows`; we just partition
@@ -1313,28 +1293,16 @@ export default function MarketingPricingPage() {
             <table className="w-full min-w-[840px] border-collapse text-left">
               <thead>
                 <tr className="border-b border-[var(--proovra-border-warm)] bg-[var(--proovra-page-bg-soft)]">
-                  <th className="px-5 py-3.5 text-[0.74rem] font-semibold uppercase tracking-[0.14em] text-[#0F172A]">
-                    Capability
-                  </th>
-                  <th className="px-5 py-3.5 text-[0.74rem] font-semibold uppercase tracking-[0.14em] text-[#0F172A]">
-                    Free
-                  </th>
-                  <th className="px-5 py-3.5 text-[0.74rem] font-semibold uppercase tracking-[0.14em] text-[#0F172A]">
-                    Pay-Per-Evidence
-                  </th>
-                  <th className="px-5 py-3.5 text-[0.74rem] font-semibold uppercase tracking-[0.14em] text-[#0F172A]">
-                    Pro
-                  </th>
-                  <th className="px-5 py-3.5 text-[0.74rem] font-semibold uppercase tracking-[0.14em] text-[#0F172A]">
-                    Team
-                  </th>
-                  <th className="bg-[#F3EFFF] px-5 py-3.5 text-[0.74rem] font-semibold uppercase tracking-[0.14em] text-[#5B21B6]">
-                    Enterprise
-                  </th>
+                  <th className="px-5 py-3.5 text-[0.74rem] font-semibold uppercase tracking-[0.14em] text-[#0F172A]">{expansionCopy.text("Capability")}</th>
+                  <th className="px-5 py-3.5 text-[0.74rem] font-semibold uppercase tracking-[0.14em] text-[#0F172A]">{expansionCopy.text("Free")}</th>
+                  <th className="px-5 py-3.5 text-[0.74rem] font-semibold uppercase tracking-[0.14em] text-[#0F172A]">{expansionCopy.text("Pay-Per-Evidence")}</th>
+                  <th className="px-5 py-3.5 text-[0.74rem] font-semibold uppercase tracking-[0.14em] text-[#0F172A]">{expansionCopy.text("Pro")}</th>
+                  <th className="px-5 py-3.5 text-[0.74rem] font-semibold uppercase tracking-[0.14em] text-[#0F172A]">{expansionCopy.text("Team")}</th>
+                  <th className="bg-[#F3EFFF] px-5 py-3.5 text-[0.74rem] font-semibold uppercase tracking-[0.14em] text-[#5B21B6]">{expansionCopy.text("Enterprise")}</th>
                 </tr>
               </thead>
               <tbody>
-                {rows.map((row, dataIdx) => (
+                {expansionCopy.text(rows.map((row, dataIdx) => (
                   <tr
                     key={row.label}
                     className={
@@ -1344,9 +1312,9 @@ export default function MarketingPricingPage() {
                     }
                   >
                     <td className="px-5 py-3.5 text-[0.86rem] font-semibold text-[#0F172A]">
-                      {row.label}
+                      {expansionCopy.text(row.label)}
                     </td>
-                    {row.values.map((value, index) => {
+                    {expansionCopy.text(row.values.map((value, index) => {
                       const isEnterprise = index === 4;
                       const isMuted = value === "Not included";
                       const enterpriseBg = isEnterprise
@@ -1362,12 +1330,12 @@ export default function MarketingPricingPage() {
                           key={`${row.label}-${index}`}
                           className={`px-5 py-3.5 text-[0.84rem] leading-[1.55] ${enterpriseBg} ${textColor}`}
                         >
-                          {value}
+                          {expansionCopy.text(value)}
                         </td>
                       );
-                    })}
+                    }))}
                   </tr>
-                ))}
+                )))}
               </tbody>
             </table>
           </div>
@@ -1376,32 +1344,28 @@ export default function MarketingPricingPage() {
         return (
           <>
             <section className="w-full relative mx-auto mt-8 max-w-7xl px-6 pb-8 md:mt-10 md:px-8 md:pb-10">
-              <SectionKicker>Plans &amp; Capacity</SectionKicker>
-              <TableBlock rows={capacityRows} label="Plans and capacity comparison" />
-              <div className="mt-3 text-[0.78rem] text-[#64748B]">
-                Prices shown in{" "}
-                <span className="font-medium text-[#0F172A]">
-                  {displayCurrency}
-                </span>
-                . Displayed prices exclude any taxes that may be handled by
-                the payment provider where applicable.
-              </div>
+              <SectionKicker>{expansionCopy.text("Plans & Capacity")}</SectionKicker>
+              <TableBlock rows={capacityRows} label={expansionCopy.text("Plans and capacity comparison")} />
+              <div className="mt-3 text-[0.78rem] text-[#64748B]">{expansionCopy.text("Prices shown in")}{expansionCopy.text(" ")}
+                <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="font-medium text-[#0F172A]">
+                  {expansionCopy.text(displayCurrency)}
+                </span>{expansionCopy.text(". Displayed prices exclude any taxes that may be handled by the payment provider where applicable.")}</div>
             </section>
 
             <section className="w-full relative mx-auto max-w-7xl px-6 pb-12 md:px-8 md:pb-16">
-              <SectionKicker>Operations &amp; Governance</SectionKicker>
-              <TableBlock rows={operationsRows} label="Operations and governance comparison" />
+              <SectionKicker>{expansionCopy.text("Operations & Governance")}</SectionKicker>
+              <TableBlock rows={operationsRows} label={expansionCopy.text("Operations and governance comparison")} />
             </section>
           </>
         );
-      })()}
+      })())}
 
       <RevealSection direction="up">
       <section className="w-full relative mx-auto max-w-7xl px-6 pb-12 md:px-8 md:pb-16">
-<SectionKicker>Why organizations choose PROOVRA</SectionKicker>
+<SectionKicker>{expansionCopy.text("Why organizations choose PROOVRA")}</SectionKicker>
 
         <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {whyChoose.map((card) => {
+          {expansionCopy.text(whyChoose.map((card) => {
             const Icon = card.icon;
 
             return (
@@ -1419,15 +1383,15 @@ export default function MarketingPricingPage() {
                 </GradientIconFrame>
 
                 <div className="mt-4 text-[1rem] font-semibold tracking-[-0.01em] text-[#0F172A]">
-                  {card.title}
+                  {expansionCopy.text(card.title)}
                 </div>
 
                 <div className="mt-2 text-[0.86rem] leading-[1.6] text-[#475569]">
-                  {card.body}
+                  {expansionCopy.text(card.body)}
                 </div>
               </div>
             );
-          })}
+          }))}
         </div>
       </section>
       </RevealSection>
@@ -1443,37 +1407,26 @@ export default function MarketingPricingPage() {
         >
           <div className="grid gap-6 md:grid-cols-[1.1fr_0.9fr] md:items-center">
             <div>
-              <h2 className="text-[1.55rem] font-semibold tracking-[-0.02em] text-white md:text-[1.85rem]">
-                Ready to modernize your evidence operations?
-              </h2>
+              <h2 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="text-[1.55rem] font-semibold tracking-[-0.02em] text-white md:text-[1.85rem]">{expansionCopy.text("Ready to modernize your evidence operations?")}</h2>
 
-              <p className="mt-3 max-w-[520px] text-[0.96rem] leading-[1.7] text-white/90">
-                Capture, verify, govern, and share digital evidence with
-                confidence.
-              </p>
+              <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="mt-3 max-w-[520px] text-[0.96rem] leading-[1.7] text-white/90">{expansionCopy.text("Capture, verify, govern, and share digital evidence with confidence.")}</p>
             </div>
 
             <div className="flex flex-wrap gap-3 md:justify-end">
               <Link
                 href="/request-demo"
                 className="flex h-11 items-center justify-center rounded-full bg-white px-6 text-[0.88rem] font-semibold text-[#5B21B6] shadow-[0_10px_24px_rgba(15,23,42,0.18)] transition hover:translate-y-[-1px]"
-              >
-                Request demo →
-              </Link>
+              >{expansionCopy.text("Request demo →")}</Link>
 
               <Link
                 href="/contact-sales"
                 className="flex h-11 items-center justify-center rounded-full border border-white/40 bg-white/10 px-6 text-[0.88rem] font-semibold text-white transition hover:bg-white/20"
-              >
-                Talk to Sales →
-              </Link>
+              >{expansionCopy.text("Talk to Sales →")}</Link>
 
               <Link
                 href={hasSession ? appBilling : appRegister}
                 className="flex h-11 items-center justify-center rounded-full border border-white/40 bg-white/10 px-6 text-[0.88rem] font-semibold text-white transition hover:bg-white/20"
-              >
-                Start free
-              </Link>
+              >{expansionCopy.text("Start free")}</Link>
             </div>
           </div>
         </div>
@@ -1481,6 +1434,6 @@ export default function MarketingPricingPage() {
       </RevealSection>
 
       <EnterpriseFooter />
-    </div>
+    </div></div>
   );
 }

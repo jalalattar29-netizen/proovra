@@ -1,4 +1,5 @@
-"use client";
+"use client"; import { ownedPresentationText } from "../../lib/owned-presentation-copy";
+import { useEvidenceCopy as useExpansionCopy } from "../../lib/evidence-copy/use-evidence-copy";
 
 /**
  * Batch J — redaction project activity timeline.
@@ -56,6 +57,7 @@ export function RedactionActivityPanel({
   selectedVersionId: string | null;
   revision: number;
 }) {
+  const expansionCopy = useExpansionCopy();
   const guard = useTenantGuard();
   const filterId = useId();
   const [state, setState] = useState<ActivityState>({ kind: "loading" });
@@ -103,7 +105,7 @@ export function RedactionActivityPanel({
       : [];
 
   return (
-    <section
+    <section data-evidence-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       data-redaction-activity-panel
       aria-labelledby={`${filterId}-heading`}
       style={{
@@ -117,11 +119,9 @@ export function RedactionActivityPanel({
       }}
     >
       <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
-        <h2 id={`${filterId}-heading`} style={{ fontSize: 14, margin: 0 }}>
-          Activity timeline
-        </h2>
+        <h2 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} id={`${filterId}-heading`} style={{ fontSize: 14, margin: 0 }}>{expansionCopy.text("Activity timeline")}</h2>
         <span style={{ flex: "1 1 auto" }} />
-        <label htmlFor={filterId} style={{ fontSize: 12, display: "inline-flex", gap: 6, alignItems: "center" }}>
+        <label data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} htmlFor={filterId} style={{ fontSize: 12, display: "inline-flex", gap: 6, alignItems: "center" }}>
           <input
             id={filterId}
             type="checkbox"
@@ -130,42 +130,36 @@ export function RedactionActivityPanel({
             onChange={(e) => setOnlySelected(e.target.checked)}
             data-redaction-activity-filter
           />
-          {selectedOrdinal !== undefined
+          {expansionCopy.text(selectedOrdinal !== undefined
             ? `Only version v${selectedOrdinal}`
-            : "Only the selected version"}
+            : "Only the selected version")}
         </label>
-        <Button
+        <Button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
           size="sm"
           onClick={() => setLocalRevision((v) => v + 1)}
           loading={state.kind === "loading"}
           data-redaction-activity-refresh
-        >
-          Refresh activity
-        </Button>
+        >{expansionCopy.text("Refresh activity")}</Button>
       </div>
 
-      {state.kind === "loading" ? (
-        <p role="status" data-redaction-activity-loading style={{ fontSize: 12 }}>
-          Loading activity…
+      {expansionCopy.text(state.kind === "loading" ? (
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} role="status" data-redaction-activity-loading style={{ fontSize: 12 }}>{expansionCopy.text("Loading activity…")}</p>
+      ) : null)}
+      {expansionCopy.text(state.kind === "denied" ? (
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} role="alert" data-redaction-activity-denied style={{ fontSize: 12 }}>{expansionCopy.text("You do not have access to this project's activity in the current workspace.")}</p>
+      ) : null)}
+      {expansionCopy.text(state.kind === "failed" ? (
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} role="alert" data-redaction-activity-error style={{ fontSize: 12 }}>
+          {expansionCopy.text(state.message)}
         </p>
-      ) : null}
-      {state.kind === "denied" ? (
-        <p role="alert" data-redaction-activity-denied style={{ fontSize: 12 }}>
-          You do not have access to this project&apos;s activity in the current workspace.
-        </p>
-      ) : null}
-      {state.kind === "failed" ? (
-        <p role="alert" data-redaction-activity-error style={{ fontSize: 12 }}>
-          {state.message}
-        </p>
-      ) : null}
-      {state.kind === "ready" && rows.length === 0 ? (
-        <p data-redaction-activity-empty style={{ fontSize: 12 }}>
-          {onlySelected && state.rows.length > 0
+      ) : null)}
+      {expansionCopy.text(state.kind === "ready" && rows.length === 0 ? (
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} data-redaction-activity-empty style={{ fontSize: 12 }}>
+          {expansionCopy.text(onlySelected && state.rows.length > 0
             ? "No activity is recorded for this version yet."
-            : "No activity is recorded for this project yet."}
+            : "No activity is recorded for this project yet.")}
         </p>
-      ) : null}
+      ) : null)}
       {state.kind === "ready" && rows.length > 0 ? (
         <ol
           data-redaction-activity-list
@@ -175,22 +169,21 @@ export function RedactionActivityPanel({
             const ordinal = row.versionId ? ordinalById.get(row.versionId) : undefined;
             return (
               <li key={row.id} data-redaction-activity-row={row.code}>
-                <strong>{identifierLabel(row.code)}</strong>
-                {" · "}
-                {row.versionId
+                <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text(identifierLabel(row.code))}</strong>
+                {expansionCopy.text(" · ")}
+                {expansionCopy.text(row.versionId
                   ? ordinal !== undefined
                     ? `Version v${ordinal}`
                     : "An earlier version"
-                  : "Project"}
-                {" · "}
+                  : "Project")}
+                {expansionCopy.text(" · ")}
                 <time dateTime={row.occurredAtUtc}>{formatUserDateTime(row.occurredAtUtc)}</time>
                 <div style={{ fontSize: 11 }}>
                   {row.actorUserId ? (
-                    <>
-                      Recorded by user <code data-identifier>{row.actorUserId}</code>
+                    <>{expansionCopy.text("Recorded by user ")}<code data-identifier>{row.actorUserId}</code>
                     </>
                   ) : (
-                    "Recorded by the system"
+                    ownedPresentationText("Recorded by the system", expansionCopy.locale)
                   )}
                 </div>
               </li>

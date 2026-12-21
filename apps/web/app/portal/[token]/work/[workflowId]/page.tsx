@@ -1,4 +1,5 @@
 "use client";
+import {useCollaborationCopy as useExpansionCopy} from "../../../../../lib/collaboration-copy/use-collaboration-copy";
 
 /**
  * PROOVRA Phase 2B — Portal review surface.
@@ -92,6 +93,7 @@ export default function PortalReviewPage({
 }: {
   params: Promise<{ token: string; workflowId: string }>;
 }) {
+  const expansionCopy = useExpansionCopy();
   const { token, workflowId } = use(params);
   const [projection, setProjection] = useState<ExternalPortalProjection | null>(
     null,
@@ -299,7 +301,7 @@ export default function PortalReviewPage({
         data-portal-mfa-gate
         style={{ maxWidth: 480, margin: "0 auto", padding: "40px 16px" }}
       >
-        <h1 style={{ fontSize: 20, margin: 0 }}>Confirm it is you</h1>
+        <h1 style={{ fontSize: 20, margin: 0 }}>{expansionCopy.text("Confirm it is you")}</h1>
         <PortalMfaCodeStep
           token={decodeURIComponent(token)}
           denial={mfaStep.denial}
@@ -329,7 +331,7 @@ export default function PortalReviewPage({
     );
   }
   if (!projection) {
-    return <main style={{ padding: 40, textAlign: "center" }}>Loading…</main>;
+    return <main style={{ padding: 40, textAlign: "center" }}>{expansionCopy.text("Loading…")}</main>;
   }
 
   const watermark = projection.watermark.signedToken;
@@ -352,13 +354,10 @@ export default function PortalReviewPage({
           href={portalPathFor()}
           data-portal-back
           style={{ fontSize: 12, color: "#0f172a", textDecoration: "underline" }}
-        >
-          ← Back to dashboard
-        </Link>
+        >{expansionCopy.text("← Back to dashboard")}</Link>
         <span style={{ flex: 1 }} />
-        <small style={{ color: "#475569" }}>
-          Reviewer: {projection.reviewer.email} · Role:{" "}
-          {identifierLabel(projection.reviewer.role)}
+        <small style={{ color: "#475569" }}>{expansionCopy.text("Reviewer: ")}{projection.reviewer.email}{expansionCopy.text(" · Role:")}{" "}
+          {expansionCopy.text(identifierLabel(projection.reviewer.role))}
         </small>
       </header>
 
@@ -468,6 +467,7 @@ function DecisionPanel({
   /** NEW-RG-27-3 — the decision controls appear only once the material was opened. */
   materialOpened: boolean;
 }) {
+  const expansionCopy = useExpansionCopy();
   const canDecide = capabilities.includes("portal.decide");
   const canReadHistory = canDecide || capabilities.includes("portal.history.read");
   return (
@@ -480,51 +480,44 @@ function DecisionPanel({
         padding: 12,
       }}
     >
-      <h3 style={{ fontSize: 13, marginTop: 0 }}>Decision</h3>
+      <h3 style={{ fontSize: 13, marginTop: 0 }}>{expansionCopy.text("Decision")}</h3>
       <div data-portal-recorded-decision style={{ fontSize: 12, marginBottom: 8, overflowWrap: "anywhere" }}>
         {!canReadHistory ? (
-          <p style={{ margin: 0 }}>Your role cannot view recorded decisions for this review.</p>
+          <p style={{ margin: 0 }}>{expansionCopy.text("Your role cannot view recorded decisions for this review.")}</p>
         ) : decision.kind === "idle" || decision.kind === "loading" ? (
-          <p role="status" style={{ margin: 0 }}>Loading your recorded decision…</p>
+          <p role="status" style={{ margin: 0 }}>{expansionCopy.text("Loading your recorded decision…")}</p>
         ) : decision.kind === "denied" ? (
-          <p role="alert" style={{ margin: 0 }}>Your recorded decision is not available for this review.</p>
+          <p role="alert" style={{ margin: 0 }}>{expansionCopy.text("Your recorded decision is not available for this review.")}</p>
         ) : decision.kind === "failed" ? (
           <p role="alert" style={{ margin: 0 }}>
             {decision.message}{" "}
-            <button type="button" onClick={onRetry} style={btnPrimary}>
-              Retry
-            </button>
+            <button type="button" onClick={onRetry} style={btnPrimary}>{expansionCopy.text("Retry")}</button>
           </p>
         ) : decision.decision ? (
           <dl style={{ margin: 0, display: "grid", gap: 2 }}>
-            <dt style={{ fontWeight: 600 }}>Your recorded decision</dt>
-            <dd style={{ margin: 0 }}>{identifierLabel(decision.decision.verdict)}</dd>
-            <dt style={{ fontWeight: 600 }}>Recorded</dt>
+            <dt style={{ fontWeight: 600 }}>{expansionCopy.text("Your recorded decision")}</dt>
+            <dd style={{ margin: 0 }}>{expansionCopy.text(identifierLabel(decision.decision.verdict))}</dd>
+            <dt style={{ fontWeight: 600 }}>{expansionCopy.text("Recorded")}</dt>
             <dd style={{ margin: 0 }}>
               <time dateTime={decision.decision.submittedAtUtc}>
                 {formatUserDateTime(decision.decision.submittedAtUtc)}
               </time>
             </dd>
-            <dt style={{ fontWeight: 600 }}>Rationale</dt>
-            <dd style={{ margin: 0 }}>{decision.decision.rationale ?? "No rationale recorded."}</dd>
+            <dt style={{ fontWeight: 600 }}>{expansionCopy.text("Rationale")}</dt>
+            <dd style={{ margin: 0 }}>{decision.decision.rationale ?? expansionCopy.text("No rationale recorded.")}</dd>
           </dl>
         ) : (
-          <p style={{ margin: 0 }}>You have not recorded a decision for this review yet.</p>
+          <p style={{ margin: 0 }}>{expansionCopy.text("You have not recorded a decision for this review yet.")}</p>
         )}
         {canDecide && decision.kind === "ready" && decision.decision ? (
-          <p style={{ margin: "4px 0 0" }}>Submitting again replaces this decision.</p>
+          <p style={{ margin: "4px 0 0" }}>{expansionCopy.text("Submitting again replaces this decision.")}</p>
         ) : null}
       </div>
       {!canDecide ? (
-        <p style={{ color: "#475569", fontSize: 12 }}>
-          Your role is read-only for decisions. You may still annotate
-          and comment when permitted.
-        </p>
+        <p style={{ color: "#475569", fontSize: 12 }}>{expansionCopy.text("Your role is read-only for decisions. You may still annotate and comment when permitted.")}</p>
       ) : !materialOpened ? (
         <>
-          <p data-portal-decision-needs-material style={{ color: "#475569", fontSize: 12 }}>
-            Open the review material first. A decision can be recorded once you have opened it.
-          </p>
+          <p data-portal-decision-needs-material style={{ color: "#475569", fontSize: 12 }}>{expansionCopy.text("Open the review material first. A decision can be recorded once you have opened it.")}</p>
           {status ? (
             <small data-portal-decision-status role="status" style={{ fontSize: 11 }}>
               {status}
@@ -538,7 +531,7 @@ function DecisionPanel({
             rows={3}
             value={rationale}
             onChange={(e) => onRationale(e.target.value)}
-            placeholder="Bounded rationale (≤ 600 chars). Required for non-APPROVE verdicts."
+            placeholder={expansionCopy.text("Bounded rationale (≤ 600 chars). Required for non-APPROVE verdicts.")}
             style={{
               width: "100%",
               padding: 6,
@@ -573,7 +566,7 @@ function DecisionPanel({
                   cursor: busy ? "not-allowed" : "pointer",
                 }}
               >
-                {identifierLabel(v)}
+                {expansionCopy.text(identifierLabel(v))}
               </button>
             ))}
           </div>
@@ -600,6 +593,7 @@ const PACKAGE_REFUSALS: Record<string, string> = {
 
 /** The one rendition a grant carries. Refusals say why, in product language. */
 function PortalPackagePanel({ workflowId, onOpened }: { workflowId: string; onOpened: () => void }) {
+  const expansionCopy = useExpansionCopy();
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const download = async () => {
@@ -623,13 +617,13 @@ function PortalPackagePanel({ workflowId, onOpened }: { workflowId: string; onOp
   };
   return (
     <div data-portal-package-panel style={{ padding: 16 }}>
-      <p style={{ marginTop: 0, fontSize: 14 }}>The file for this review is released as a disclosure package.</p>
+      <p style={{ marginTop: 0, fontSize: 14 }}>{expansionCopy.text("The file for this review is released as a disclosure package.")}</p>
       <button type="button" data-portal-package-download disabled={busy} onClick={() => void download()}>
-        {busy ? "Opening…" : "Download the package"}
+        {busy ? expansionCopy.text("Opening…") : expansionCopy.text("Download the package")}
       </button>
       {message ? (
         <p role="alert" data-portal-package-message style={{ fontSize: 13 }}>
-          {message}
+          {expansionCopy.text(message)}
         </p>
       ) : null}
     </div>
@@ -670,6 +664,7 @@ function CommentsPanel({
   /** A refused or failed post, in product language; the draft is kept. */
   postError: string | null;
 }) {
+  const expansionCopy = useExpansionCopy();
   const roots = comments.filter((c) => c.parentCommentId === null);
   const repliesByRoot = comments.reduce<Record<string, PortalComment[]>>(
     (acc, c) => {
@@ -690,7 +685,7 @@ function CommentsPanel({
         padding: 12,
       }}
     >
-      <h3 style={{ fontSize: 13, marginTop: 0 }}>Review communication</h3>
+      <h3 style={{ fontSize: 13, marginTop: 0 }}>{expansionCopy.text("Review communication")}</h3>
       {postError ? (
         <p role="alert" data-portal-comment-error style={{ color: "#b91c1c", fontSize: 12, margin: "0 0 8px" }}>
           {postError}
@@ -701,10 +696,10 @@ function CommentsPanel({
         <input
           data-portal-root-comment-input
           type="text"
-          aria-label="Comment on this review"
+          aria-label={expansionCopy.text("Comment on this review")}
           value={rootDraft}
           onChange={(e) => onRootDraft(e.target.value)}
-          placeholder="Add a comment to the workflow…"
+          placeholder={expansionCopy.text("Add a comment to the workflow…")}
           style={{
             flex: 1,
             padding: "5px 7px",
@@ -718,19 +713,13 @@ function CommentsPanel({
           data-portal-root-comment-submit
           onClick={() => void onPostRoot()}
           style={btnPrimary}
-        >
-          Post
-        </button>
+        >{expansionCopy.text("Post")}</button>
       </div>
       ) : (
-        <p data-portal-comments-read-only style={{ color: "#475569", fontSize: 12, margin: "0 0 8px" }}>
-          Your role on this review is read-only: you can read the discussion but not post to it.
-        </p>
+        <p data-portal-comments-read-only style={{ color: "#475569", fontSize: 12, margin: "0 0 8px" }}>{expansionCopy.text("Your role on this review is read-only: you can read the discussion but not post to it.")}</p>
       )}
       {roots.length === 0 ? (
-        <small style={{ color: "#475569", fontSize: 12 }}>
-          No comments yet.
-        </small>
+        <small style={{ color: "#475569", fontSize: 12 }}>{expansionCopy.text("No comments yet.")}</small>
       ) : (
         roots.map((r) => (
           <div
@@ -744,7 +733,7 @@ function CommentsPanel({
             }}
           >
             <small style={{ color: "#64748b", fontSize: 11 }}>
-              {r.authorDisplay ?? r.authorEmail ?? "Another reviewer"} ·{" "}
+              {r.authorDisplay ?? r.authorEmail ?? expansionCopy.text("Another reviewer")}{expansionCopy.text(" ·")}{" "}
               {formatUserDateTime(r.createdAt)}
             </small>
             <div style={{ fontSize: 13, marginTop: 2 }}>{r.body}</div>
@@ -760,7 +749,7 @@ function CommentsPanel({
                 }}
               >
                 <small style={{ color: "#64748b", fontSize: 11 }}>
-                  {rep.authorDisplay ?? rep.authorEmail ?? "Another reviewer"}
+                  {rep.authorDisplay ?? rep.authorEmail ?? expansionCopy.text("Another reviewer")}
                 </small>{" "}
                 {rep.body}
               </div>
@@ -770,10 +759,10 @@ function CommentsPanel({
               <input
                 data-portal-comment-reply-input={r.id}
                 type="text"
-                aria-label="Reply to this comment"
+                aria-label={expansionCopy.text("Reply to this comment")}
                 value={replyDraft[r.id] ?? ""}
                 onChange={(e) => onReplyDraft(r.id, e.target.value)}
-                placeholder="Reply…"
+                placeholder={expansionCopy.text("Reply…")}
                 style={{
                   flex: 1,
                   padding: "4px 6px",
@@ -787,9 +776,7 @@ function CommentsPanel({
                 data-portal-comment-reply-submit={r.id}
                 onClick={() => void onPostReply(r.id)}
                 style={btnPrimary}
-              >
-                Reply
-              </button>
+              >{expansionCopy.text("Reply")}</button>
             </div>
             ) : null}
           </div>

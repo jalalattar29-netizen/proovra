@@ -16,6 +16,7 @@
  */
 
 "use client";
+import { useEvidenceCopy as useExpansionCopy } from "../../../../../../lib/evidence-copy/use-evidence-copy";
 
 import {
   CircleAlert,
@@ -75,12 +76,11 @@ export function TrustDecisionSummary({
 }: {
   trust: TrustDecisionForRender | null;
 }) {
+  const expansionCopy = useExpansionCopy();
   const decision = readStoredTrustDecision(trust);
   if (!decision) {
     return (
-      <p className="ta-empty" data-trust-summary-empty>
-        Trust decision is not yet available for this record.
-      </p>
+      <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="ta-empty" data-trust-summary-empty>{expansionCopy.text("Trust decision is not yet available for this record.")}</p>
     );
   }
 
@@ -93,26 +93,26 @@ export function TrustDecisionSummary({
   const signals = decision.signals;
 
   return (
-    <div data-trust-summary className="ta-decision">
+    <div data-evidence-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} data-trust-summary className="ta-decision">
       <section className="ta-decision-card">
         <div className="ta-decision-card__head">
           <span className="ta-decision-card__icon" aria-hidden="true">
             <ShieldCheck size={20} strokeWidth={2} />
           </span>
-          <h3 className="ta-decision-card__title">Verification summary</h3>
+          <h3 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="ta-decision-card__title">{expansionCopy.text("Verification summary")}</h3>
         </div>
 
         {/* THE bounded summary: what passed, that NOT_CHECKED was not
             independently verified, and the fixed limitation. */}
-        <p className="ta-decision-boundary" data-trust-summary-bounded>
-          {decision.summary}
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="ta-decision-boundary" data-trust-summary-bounded>
+          {expansionCopy.text(decision.summary)}
         </p>
 
-        {facts.length > 0 ? (
+        {expansionCopy.text(facts.length > 0 ? (
           <div className="ta-decision-facts" data-trust-summary-facts>
-            {facts.map((fact) => (
+            {expansionCopy.text(facts.map((fact) => (
               <div key={fact.label} className="ta-decision-fact">
-                <span className="ta-decision-fact__label">{fact.label}</span>
+                <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="ta-decision-fact__label">{expansionCopy.text(fact.label)}</span>
                 <span
                   className="ta-decision-fact__value"
                   data-trust-fact={fact.label.toLowerCase().replace(/\s+/g, "-")}
@@ -120,46 +120,40 @@ export function TrustDecisionSummary({
                   {fact.value}
                 </span>
               </div>
-            ))}
+            )))}
           </div>
-        ) : null}
+        ) : null)}
 
-        {decision.reviewerAction ? (
+        {expansionCopy.text(decision.reviewerAction ? (
           <div className="ta-decision-explanations">
             <div
               className="ta-decision-explanation"
               data-trust-summary-reviewer-action
             >
-              <span className="ta-decision-explanation__title">
-                <CircleCheck size={15} strokeWidth={2} aria-hidden="true" />
-                Reviewer next step
-              </span>
-              <p className="ta-decision-explanation__body">{decision.reviewerAction}</p>
+              <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="ta-decision-explanation__title">
+                <CircleCheck size={15} strokeWidth={2} aria-hidden="true" />{expansionCopy.text("Reviewer next step")}</span>
+              <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="ta-decision-explanation__body">{expansionCopy.text(decision.reviewerAction)}</p>
             </div>
           </div>
-        ) : null}
+        ) : null)}
       </section>
 
-      {signals.length > 0 ? (
+      {expansionCopy.text(signals.length > 0 ? (
         <section className="ta-signals" data-trust-summary-signals>
           <div className="ta-signals__head">
-            <h3 className="ta-signals__title">Per-signal detail</h3>
+            <h3 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="ta-signals__title">{expansionCopy.text("Per-signal detail")}</h3>
           </div>
 
-          <p className="ta-signals__lede">
-            Each signal is stated in exactly one status: Verified, Failed,
-            Not checked, Not applicable or Unavailable. A signal marked
-            “Not checked” was not independently verified.
-          </p>
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="ta-signals__lede">{expansionCopy.text("Each signal is stated in exactly one status: Verified, Failed, Not checked, Not applicable or Unavailable. A signal marked “Not checked” was not independently verified.")}</p>
 
           <div className="ta-signals__list">
-            {signals.map((signal) => {
+            {expansionCopy.text(signals.map((signal) => {
               const described = describeSignalStatus(signal);
               const StateIcon = described.icon;
               return (
                 <TechnicalDisclosure
                   key={signal.key}
-                  title={signal.label}
+                  title={expansionCopy.text(signal.label)}
                   data-trust-signal-key={signal.key}
                   data-trust-signal-status={described.status}
                   data-trust-signal-state={described.state}
@@ -168,34 +162,32 @@ export function TrustDecisionSummary({
                   trailing={
                     <span className="ta-signal-trailing">
                       {/* The signal's ONE verification status, as text. */}
-                      <span
+                      <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                         className="app-status-text ta-signal-state"
                         data-size="xs"
                         data-tone={appendixAppTone(described.tone)}
                         data-trust-signal-pill
                       >
-                        {VERIFICATION_STATUS_LABELS[described.status]}
+                        {expansionCopy.text(VERIFICATION_STATUS_LABELS[described.status])}
                       </span>
                     </span>
                   }
                 >
-                  {signal.summary ? (
-                    <p className="ta-signal-summary">{signal.summary}</p>
-                  ) : null}
-                  {signal.detail ? (
-                    <p className="ta-signal-detail">{signal.detail}</p>
-                  ) : null}
-                  {!signal.summary && !signal.detail ? (
-                    <p className="ta-signal-summary">
-                      No further detail was recorded for this signal.
-                    </p>
-                  ) : null}
+                  {expansionCopy.text(signal.summary ? (
+                    <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="ta-signal-summary">{expansionCopy.text(signal.summary)}</p>
+                  ) : null)}
+                  {expansionCopy.text(signal.detail ? (
+                    <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="ta-signal-detail">{expansionCopy.text(signal.detail)}</p>
+                  ) : null)}
+                  {expansionCopy.text(!signal.summary && !signal.detail ? (
+                    <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="ta-signal-summary">{expansionCopy.text("No further detail was recorded for this signal.")}</p>
+                  ) : null)}
                 </TechnicalDisclosure>
               );
-            })}
+            }))}
           </div>
         </section>
-      ) : null}
+      ) : null)}
     </div>
   );
 }

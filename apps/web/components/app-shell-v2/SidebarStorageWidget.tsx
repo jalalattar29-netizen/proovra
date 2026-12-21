@@ -1,4 +1,5 @@
 "use client";
+import { useBusinessCopy as useExpansionCopy } from "../../lib/business-copy/use-business-copy";
 
 /**
  * Compact sidebar plan meter: storage and, where the plan caps them, records.
@@ -48,6 +49,7 @@ import { useOptionalPlatformContext } from "../../lib/platform-context/PlatformC
 export const SIDEBAR_METER_FOCUS_REFRESH_MS = 30_000;
 
 export function SidebarStorageWidget() {
+  const expansionCopy = useExpansionCopy();
   const ctx = useOptionalPlatformContext();
   const envelope = ctx?.envelope ?? null;
   const ownPersonal = isOwnPersonalActiveSpace(envelope);
@@ -93,13 +95,13 @@ export function SidebarStorageWidget() {
   const percent = storage ? Math.round(storage.usagePercent * 10) / 10 : null;
 
   return (
-    <div className="app-sidebar-v2-storage" data-sidebar-storage>
+    <div data-business-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} className="app-sidebar-v2-storage" data-sidebar-storage>
       <div className="app-sidebar-v2-storage-body">
-        {storage && percent !== null ? (
+        {expansionCopy.text(storage && percent !== null ? (
           <>
             <div className="app-sidebar-v2-storage-head">
-              <span className="app-sidebar-v2-storage-label">Storage</span>
-              <span className="app-sidebar-v2-storage-percent">{percent}%</span>
+              <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-sidebar-v2-storage-label">{expansionCopy.text("Storage")}</span>
+              <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-sidebar-v2-storage-percent">{percent}{expansionCopy.text("%")}</span>
             </div>
             <div
               className="app-sidebar-v2-storage-track"
@@ -107,28 +109,26 @@ export function SidebarStorageWidget() {
               aria-valuenow={percent}
               aria-valuemin={0}
               aria-valuemax={100}
-              aria-label="Storage used"
+              aria-label={expansionCopy.text("Storage used")}
             >
               <div className="app-sidebar-v2-storage-fill" style={{ width: `${percent}%` }} />
             </div>
             <div className="app-sidebar-v2-storage-detail" data-sidebar-storage-detail>
-              {storage.usedLabel} of {storage.limitLabel}
+              {storage.usedLabel}{expansionCopy.text(" of ")}{storage.limitLabel}
             </div>
           </>
-        ) : null}
-        {recordsLabel ? (
+        ) : null)}
+        {expansionCopy.text(recordsLabel ? (
           <div className="app-sidebar-v2-storage-detail" data-sidebar-records={recordsLabel}>
             {recordsLabel}
-            {recordsExhausted ? (
+            {expansionCopy.text(recordsExhausted ? (
               <>
-                {" · "}
-                <Link href="/billing" data-sidebar-records-limit>
-                  Limit reached
-                </Link>
+                {expansionCopy.text(" · ")}
+                <Link data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} href="/billing" data-sidebar-records-limit>{expansionCopy.text("Limit reached")}</Link>
               </>
-            ) : null}
+            ) : null)}
           </div>
-        ) : null}
+        ) : null)}
       </div>
     </div>
   );

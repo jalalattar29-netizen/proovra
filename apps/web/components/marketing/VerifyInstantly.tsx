@@ -1,5 +1,7 @@
 "use client";
 
+import { useHomeMarketingCopy } from "../../lib/marketing/use-home-marketing-copy";
+
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -25,6 +27,7 @@ const INVALID_ERROR = "Enter a valid PROOVRA verification link or reference (pvr
 const resolveVerifyTarget = resolveVerifyEntryTarget;
 
 export function VerifyInstantly() {
+  const marketingCopy = useHomeMarketingCopy();
   const router = useRouter();
   const [value, setValue] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -52,30 +55,21 @@ export function VerifyInstantly() {
   };
 
   return (
-    <section
+    <section lang={marketingCopy.locale} data-home-marketing={marketingCopy.locale}
       id="verify-instantly"
       className="relative bg-[var(--proovra-page-bg)]"
       style={{ fontFamily: "var(--font-jakarta), Inter, system-ui, sans-serif" }}
     >
       <div className="mx-auto grid max-w-[1480px] grid-cols-1 gap-10 px-5 md:px-7 py-20 lg:grid-cols-[0.85fr_1.8fr] lg:gap-10 lg:px-10 2xl:px-12 lg:py-28">
         <div className="flex flex-col gap-5">
-          <SectionBadge>Verify evidence instantly</SectionBadge>
-          <h2 className="text-[30px] font-extrabold leading-[1.08] tracking-[-0.02em] text-[#0F172A] md:text-[36px] lg:text-[42px]">
-            Verify evidence
-            <br />
-            in seconds.
-          </h2>
-          <p className="max-w-sm text-[15.5px] leading-[1.6] text-[#475569]">
-            Run a live verification against a sample evidence package and
-            inspect the cryptographic signals end to end.
-          </p>
+          <SectionBadge>{marketingCopy.text("Verify evidence instantly")}</SectionBadge>
+          <h2 className="text-[30px] font-extrabold leading-[1.08] tracking-[-0.02em] text-[#0F172A] md:text-[36px] lg:text-[42px]">{marketingCopy.text("Verify evidence")}<br />{marketingCopy.text("in seconds.")}</h2>
+          <p className="max-w-sm text-[15.5px] leading-[1.6] text-[#475569]">{marketingCopy.text("Run a live verification against a sample evidence package and inspect the cryptographic signals end to end.")}</p>
           <div className="mt-2 flex flex-col gap-3 sm:flex-row">
             <Link
               href={MARKETING_LINKS.verifyDemo}
               className="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-2xl bg-[#0B1F5E] px-5 py-3 text-[14px] font-semibold text-white shadow-[0_8px_24px_rgba(11,31,94,0.22)] transition-all hover:bg-[#0a1c54]"
-            >
-              Try live verification
-              <ArrowRight size={15} />
+            >{marketingCopy.text("Try live verification")}<ArrowRight size={15} />
             </Link>
           </div>
         </div>
@@ -94,23 +88,19 @@ export function VerifyInstantly() {
                 aria-current="true"
                 className="flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-[var(--proovra-surface)] px-2 py-2 text-[12.5px] font-semibold text-[#0B1F5E] shadow-[0_2px_6px_rgba(15,23,42,0.06)]"
               >
-                <LinkIcon size={13} />
-                Verification URL
-              </span>
+                <LinkIcon size={13} />{marketingCopy.text("Verification URL")}</span>
             </div>
 
             <label
               htmlFor="verify-input"
               className="mt-5 block text-[12px] font-medium uppercase tracking-[0.14em] text-[#475569]"
-            >
-              Verification URL
-            </label>
+            >{marketingCopy.text("Verification URL")}</label>
             <div className="mt-2 flex flex-col gap-2 sm:flex-row">
               <input
                 id="verify-input"
                 type="text"
-                placeholder="Paste a PROOVRA verification link or reference (pvr_…)"
-                aria-label="Paste a PROOVRA verification link or reference"
+                placeholder={marketingCopy.text("Paste a PROOVRA verification link or reference (pvr_…)")}
+                aria-label={marketingCopy.text("Paste a PROOVRA verification link or reference")}
                 value={value}
                 onChange={(event) => {
                   setValue(event.target.value);
@@ -137,9 +127,7 @@ export function VerifyInstantly() {
                       "linear-gradient(180deg, rgba(255,255,255,0.22) 0%, rgba(255,255,255,0) 100%)",
                   }}
                 />
-                <span className="relative inline-flex items-center gap-2">
-                  Verify now
-                  <ArrowRight size={15} />
+                <span className="relative inline-flex items-center gap-2">{marketingCopy.text("Verify now")}<ArrowRight size={15} />
                 </span>
               </button>
             </div>
@@ -150,27 +138,18 @@ export function VerifyInstantly() {
                 aria-live="polite"
                 className="mt-2 text-[12.5px] text-[#DC2626]"
               >
-                {error}
+                {marketingCopy.text(error)}
               </p>
             ) : (
-              <p className="mt-3 text-[12.5px] text-[#64748B]">
-                Paste the verification link you were given, or the verification
-                reference (pvr_…) printed in an evidence report. We will open the
-                live verification page so you can inspect every integrity signal
-                — hash, timestamp, signature, and custody chain.
-              </p>
+              <p className="mt-3 text-[12.5px] text-[#64748B]">{marketingCopy.text("Paste the verification link you were given, or the verification reference (pvr_…) printed in an evidence report. We will open the live verification page so you can inspect every integrity signal — hash, timestamp, signature, and custody chain.")}</p>
             )}
 
             <div className="mt-5 border-t border-[var(--proovra-border-warm)] pt-4">
-              <p className="text-[12px] font-medium text-[#475569]">
-                Try our sample:
-              </p>
+              <p className="text-[12px] font-medium text-[#475569]">{marketingCopy.text("Try our sample:")}</p>
               <Link
                 href={MARKETING_LINKS.verifyDemo}
                 className="mt-1.5 inline-flex items-center gap-1 text-[13px] font-semibold text-[#2563EB] hover:text-[#1d4ed8]"
-              >
-                /verify/demo
-                <ArrowRight size={12} />
+              >{marketingCopy.text("/verify/demo")}<ArrowRight size={12} />
               </Link>
             </div>
           </div>
@@ -187,10 +166,8 @@ export function VerifyInstantly() {
                 <ShieldCheckGlyph size={20} className="text-white" />
               </span>
               <div>
-                <h3 className="text-[16.5px] font-bold text-[#10B981]">Evidence Verified</h3>
-                <p className="mt-0.5 text-[12.5px] leading-[1.55] text-[#475569]">
-                  Integrity signals match the recorded state.
-                </p>
+                <h3 className="text-[16.5px] font-bold text-[#10B981]">{marketingCopy.text("Evidence Verified")}</h3>
+                <p className="mt-0.5 text-[12.5px] leading-[1.55] text-[#475569]">{marketingCopy.text("Integrity signals match the recorded state.")}</p>
               </div>
             </div>
 
@@ -208,16 +185,14 @@ export function VerifyInstantly() {
                   <div className="flex items-center gap-1.5">
                     <Icon size={13} className="text-[#2563EB]" />
                     <span className="text-[11.5px] font-semibold uppercase tracking-[0.10em] text-[#475569]">
-                      {label}
+                      {marketingCopy.text(label)}
                     </span>
                   </div>
                   <p className="mt-1.5 text-[13.5px] font-bold text-[#0F172A]">
-                    {value}
+                    {marketingCopy.text(value)}
                   </p>
                   <p className="mt-0.5 inline-flex items-center gap-1 text-[11.5px] font-medium text-[#10B981]">
-                    <CheckCircle2 size={11} />
-                    Verified
-                  </p>
+                    <CheckCircle2 size={11} />{marketingCopy.text("Verified")}</p>
                 </div>
               ))}
             </div>

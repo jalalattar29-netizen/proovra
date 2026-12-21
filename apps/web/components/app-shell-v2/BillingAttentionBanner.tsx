@@ -1,4 +1,5 @@
 "use client";
+import { useBusinessCopy as useExpansionCopy } from "../../lib/business-copy/use-business-copy";
 
 /**
  * PRO-N1-13 (WS-BILL, 2026-11-18) — one shell banner when the person's OWN
@@ -57,17 +58,16 @@ export function billingAttentionCopy(signal: AccountBillingSignal): {
 }
 
 export function BillingAttentionBanner() {
+  const expansionCopy = useExpansionCopy();
   const ctx = usePlatformContext();
   const signal = ctx.envelope?.account?.billingSignal ?? null;
   if (!signal) return null;
   const copy = billingAttentionCopy(signal);
   return (
-    <div data-billing-attention-banner data-billing-state={signal.state}>
+    <div data-business-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} data-billing-attention-banner data-billing-state={signal.state}>
       <ProovraBanner severity={copy.severity} title={copy.title}>
-        {copy.body}{" "}
-        <Link href="/billing" style={{ fontWeight: 600, textDecoration: "underline" }}>
-          Open Billing
-        </Link>
+        {expansionCopy.text(copy.body)}{expansionCopy.text(" ")}
+        <Link data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} href="/billing" style={{ fontWeight: 600, textDecoration: "underline" }}>{expansionCopy.text("Open Billing")}</Link>
       </ProovraBanner>
     </div>
   );

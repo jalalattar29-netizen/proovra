@@ -1,3 +1,5 @@
+import { buildReadmeDe, buildCustodianDeclarationTemplateDe, buildQualifiedPersonTemplateDe, buildSystemProcessDeclarationDe, buildVerificationReadmeDe } from "./german-package-guides.generated.js";
+import { germanGuideReadingCopy, buildGermanManifestVerificationGuide } from "./german-package-guide-documents.js";
 import archiver from "archiver";
 import {
   DISCLOSURE_MANIFEST_FILE,
@@ -637,6 +639,8 @@ function normalizeFileNameSegments(parts: Array<string | null | undefined>): str
  */
 export const RESERVED_ROOT_ENTRY_NAMES: ReadonlySet<string> = new Set([
   "README.txt",
+  "README.de.txt",
+  "package-manifest.verify.de.txt",
   "disclosure-manifest.json",
   "timestamp-validation.json",
   "access-activity.json",
@@ -3795,6 +3799,8 @@ The result must match the expected SHA-256 above and the manifestSha256 field in
       "text/plain"
     );
 
+    appendEntry("package-manifest.verify.de.txt", textBuffer(germanGuideReadingCopy("package-manifest.verify.txt", buildGermanManifestVerificationGuide(sha256Hex(packageManifestBuffer)))), "text/plain");
+
     appendEntry(
         "integrity-summary.json",
       jsonBuffer(
@@ -4014,6 +4020,50 @@ The result must match the expected SHA-256 above and the manifestSha256 field in
     );
 
     appendEntry(
+        "README.de.txt",
+      textBuffer(
+        germanGuideReadingCopy("README.txt", buildReadmeDe({
+          evidenceFiles,
+          anchorMode,
+          anchorStatusLabel,
+          anchorIncluded,
+          anchorProvider: data.anchorProvider,
+          evidenceId: data.evidenceId,
+          reportVersion: data.reportVersion,
+          signingKeyId: data.signingKeyId,
+          signingKeyVersion: data.signingKeyVersion,
+          hasReportArtifact: Boolean(data.reportPdf),
+          hasTimestampToken,
+          timestampSignal: packageTrustDecision.signals.find((s) => s.key === "trusted_timestamp") ?? null,
+          ots: otsCompanion,
+          metadata,
+          chronology: data.seal
+            ? {
+                reportIssuedAtUtc: data.seal.reportIssuedAtUtc,
+                packageAssembledAtUtc: data.seal.packageAssembledAtUtc,
+                proofMaterialsObservedAtUtc: data.seal.proofMaterialsObservedAtUtc,
+                assembly: data.seal.assembly,
+              }
+            : null,
+          publicVerificationPublished: data.publicVerification?.publishedAtIssuance ?? null,
+          packageId,
+          disclosureProfile: profile,
+          supersedesPackage: data.supersedesPackage ?? null,
+          sourceFullPackageId: data.sourceFullPackageId ?? null,
+          packageVerificationUrl: data.packageVerificationUrl ?? null,
+          recordVerificationUrl: data.recordVerificationUrl ?? null,
+          evidenceFileSha256: data.seal?.fileSha256 ?? null,
+          timestampStateLabel: data.timestampValidation?.statusLabel ?? null,
+          hasTimestampValidationRecord: Boolean(data.timestampValidation),
+          fingerprintHash: data.seal?.fingerprintHash ?? null,
+          singleEvidenceEntryName:
+            evidenceFilesWithFinalName.length === 1 ? evidenceFilesWithFinalName[0]!.finalName : null,
+        })
+      )),
+      "text/plain"
+    );
+
+    appendEntry(
         "certifications/custodian-declaration-template.md",
       textBuffer(
         buildCustodianDeclarationTemplate({
@@ -4022,6 +4072,18 @@ The result must match the expected SHA-256 above and the manifestSha256 field in
           metadata,
         })
       ),
+      "text/markdown"
+    );
+
+    appendEntry(
+        "certifications/custodian-declaration-template.de.md",
+      textBuffer(
+        germanGuideReadingCopy("certifications/custodian-declaration-template.md", buildCustodianDeclarationTemplateDe({
+          evidenceId: data.evidenceId,
+          reportVersion: data.reportVersion,
+          metadata,
+        })
+      )),
       "text/markdown"
     );
 
@@ -4037,6 +4099,17 @@ The result must match the expected SHA-256 above and the manifestSha256 field in
     );
 
     appendEntry(
+        "certifications/qualified-person-certification-template.de.md",
+      textBuffer(
+        germanGuideReadingCopy("certifications/qualified-person-certification-template.md", buildQualifiedPersonTemplateDe({
+          evidenceId: data.evidenceId,
+          reportVersion: data.reportVersion,
+        })
+      )),
+      "text/markdown"
+    );
+
+    appendEntry(
         "certifications/system-process-declaration.md",
       textBuffer(
         buildSystemProcessDeclaration({
@@ -4045,6 +4118,18 @@ The result must match the expected SHA-256 above and the manifestSha256 field in
           chain: data.provenanceChain ?? null,
         })
       ),
+      "text/markdown"
+    );
+
+    appendEntry(
+        "certifications/system-process-declaration.de.md",
+      textBuffer(
+        germanGuideReadingCopy("certifications/system-process-declaration.md", buildSystemProcessDeclarationDe({
+          evidenceFiles,
+          metadata,
+          chain: data.provenanceChain ?? null,
+        })
+      )),
       "text/markdown"
     );
 
@@ -4262,6 +4347,8 @@ The result must match the expected SHA-256 above and the manifestSha256 field in
         Buffer.from(attestationFiles.verificationReadme, "utf8"),
         "text/markdown"
       );
+
+    appendEntry("custody/attestation-verification.de.md", textBuffer(germanGuideReadingCopy("custody/attestation-verification.md", buildVerificationReadmeDe())), "text/markdown");
       appendEntry(
         "signers/signer-registry-snapshot.json",
         jsonBuffer(attestationFiles.signerSnapshotJson),

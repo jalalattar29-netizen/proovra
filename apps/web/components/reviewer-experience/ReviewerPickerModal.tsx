@@ -1,4 +1,5 @@
 "use client";
+import {useClosureCopy} from "../../lib/closure-copy/use-closure-copy";
 
 /**
  * The reviewer picker — one canonical dialog for "who should own this".
@@ -135,6 +136,7 @@ export function ReviewerPickerModal({
   onCancel: () => void;
   onSelect: (userId: string) => void;
 }) {
+  const closureCopy = useClosureCopy();
   const [query, setQuery] = useState<string>("");
   const visibleReviewers = useMemo(() => {
     if (state.kind !== "READY") return [];
@@ -163,9 +165,7 @@ export function ReviewerPickerModal({
           data-reviewer-picker-cancel
           disabled={busy}
           onClick={onCancel}
-        >
-          Cancel
-        </button>
+        >{closureCopy.text("Cancel")}</button>
       }
     >
       <div
@@ -174,9 +174,7 @@ export function ReviewerPickerModal({
         className="review-panel-stack"
       >
         {state.kind === "LOADING" ? (
-          <p data-reviewer-picker-loading className="app-field-help" aria-live="polite">
-            Loading reviewer list…
-          </p>
+          <p data-reviewer-picker-loading className="app-field-help" aria-live="polite">{closureCopy.text("Loading reviewer list…")}</p>
         ) : null}
 
         {state.kind === "FORBIDDEN" ? (
@@ -193,40 +191,34 @@ export function ReviewerPickerModal({
               className="app-secondary-action"
               data-reviewer-picker-retry
               onClick={onRetry}
-            >
-              Retry
-            </button>
+            >{closureCopy.text("Retry")}</button>
           </div>
         ) : null}
 
         {state.kind === "READY" ? (
           <>
             <div>
-              <label className="app-field-label" htmlFor="reviewer-picker-search">
-                Search reviewers
-              </label>
+              <label className="app-field-label" htmlFor="reviewer-picker-search">{closureCopy.text("Search reviewers")}</label>
               <input
                 id="reviewer-picker-search"
                 type="search"
                 className="app-input"
                 data-reviewer-picker-search
-                placeholder="Search by name or id…"
+                placeholder={closureCopy.text("Search by name or id…")}
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
               />
             </div>
             <div data-reviewer-picker-list className="app-inner-surface">
               {visibleReviewers.length === 0 ? (
-                <p data-reviewer-picker-empty className="app-field-help review-picker__empty">
-                  No reviewers match. Reviewers are workspace members with the assign capability.
-                </p>
+                <p data-reviewer-picker-empty className="app-field-help review-picker__empty">{closureCopy.text("No reviewers match. Reviewers are workspace members with the assign capability.")}</p>
               ) : (
                 <ul className="review-tools review-picker__list">
                   {visibleReviewers.map((r) => {
                     const placed = isPlacedReviewer(r);
                     const name = reviewerIdentityLabel(r);
                     return (
-                    <li
+                    <li data-closure-ui={closureCopy.locale}
                       key={r.userId}
                       data-reviewer-picker-row={r.userId}
                       data-reviewer-picker-placed={placed ? "true" : "false"}
@@ -235,12 +227,10 @@ export function ReviewerPickerModal({
                       <span className="app-table__identity">
                         <span className="app-table__primary">{name}</span>
                         <span className="app-table__muted">
-                          {REVIEWER_ROLE_WORDS[r.role] ?? "Member"}
+                          {REVIEWER_ROLE_WORDS[r.role] ?? closureCopy.text("Member")}
                           {typeof r.currentWorkloadCount === "number" ? (
                             <span data-reviewer-picker-workload={r.userId}>
-                              {" "}
-                              · {r.currentWorkloadCount} active
-                            </span>
+                              {" "}{closureCopy.text("· ")}{r.currentWorkloadCount}{closureCopy.text(" active")}</span>
                           ) : null}
                         </span>
                         {placed ? null : (
@@ -249,7 +239,7 @@ export function ReviewerPickerModal({
                             id={`reviewer-picker-unplaced-${r.userId}`}
                             data-reviewer-picker-unplaced={r.userId}
                           >
-                            {placementPrerequisiteSentence(name)}.{" "}
+                            {placementPrerequisiteSentence(name)}{closureCopy.text(".")}{" "}
                             <a href={COLLABORATION_TEAMS_HREF} data-reviewer-picker-place-action={r.userId}>
                               {PLACEMENT_ACTION_LABEL}
                             </a>
@@ -265,9 +255,7 @@ export function ReviewerPickerModal({
                         onClick={() => {
                           if (placed) onSelect(r.userId);
                         }}
-                      >
-                        Select
-                      </button>
+                      >{closureCopy.text("Select")}</button>
                     </li>
                     );
                   })}

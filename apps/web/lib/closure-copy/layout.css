@@ -1,0 +1,3 @@
+[data-closure-ui="de"] :where(h1,h2,h3,h4,p,li,a,button,label,summary){overflow-wrap:anywhere;}
+[data-closure-ui="de"] :where(button,input,select,textarea){max-width:100%;}
+[data-closure-ui="de"] :where(.grid>*,.flex>*){min-width:0;}

@@ -1,3 +1,4 @@
+import {caseDisplaySource} from "./case-display-source";
 /**
  * Intake-links P0 forensic-audit follow-ups — frontend pins:
  *
@@ -37,7 +38,7 @@ const WIZARD_STATE = resolve(ROUTE, "_lib/wizardState.ts");
 const CREATED_DIALOG = resolve(ROUTE, "_components/LinkCreatedDialog.tsx");
 
 function read(p: string): string {
-  return readFileSync(p, "utf8");
+  return caseDisplaySource(readFileSync(p, "utf8"));
 }
 
 // ============================================================================

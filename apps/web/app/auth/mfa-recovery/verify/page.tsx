@@ -1,3 +1,6 @@
+"use client";
+import {useClosureCopy} from "../../../../lib/closure-copy/use-closure-copy";
+import { useAccountCopy } from "../../../../lib/account-copy/use-account-copy";
 /**
  * PHASE R8.1.6 — User-facing MFA recovery email verification page.
  *
@@ -20,7 +23,7 @@
  *     after posting so a back-button + share would not leak it.
  */
 
-"use client";
+
 
 import { Suspense, useEffect, useRef, useState, type CSSProperties } from "react";
 import Link from "next/link";
@@ -60,6 +63,7 @@ function readVerifyFailureReason(err: unknown): string | null {
 }
 
 function MfaRecoveryVerifyBody() {
+  const accountCopy = useAccountCopy();
   const search = useSearchParams();
   const rawId = search.get("id");
   const rawToken = search.get("token");
@@ -177,52 +181,35 @@ function MfaRecoveryVerifyBody() {
 
   if (state.kind === "verifying" || state.kind === "idle") {
     return (
-      <Shell title="Verifying your recovery request">
-        <p style={mutedStyle} data-cc-mfa-recovery-verify-state="verifying">
-          Hold tight — we&apos;re confirming your recovery link…
-        </p>
+      <Shell title={accountCopy.text("Verifying your recovery request")}>
+        <p style={mutedStyle} data-cc-mfa-recovery-verify-state="verifying">{accountCopy.text("Hold tight — we're confirming your recovery link…")}</p>
       </Shell>
     );
   }
 
   if (state.kind === "verified") {
     return (
-      <Shell title="Email verified">
-        <p data-cc-mfa-recovery-verify-state="verified">
-          Thanks — your mailbox access is confirmed.
-        </p>
-        <p style={mutedStyle}>
-          Your two-factor recovery request is now waiting for an
-          administrator in your organization to review. You do NOT
-          need to take any further action until they reach out.
-        </p>
-        <p style={warnBoxStyle}>
-          This step confirmed your email only. It did NOT log you in
-          and did NOT change your two-factor authentication. You will
-          still need to enroll a fresh authenticator once an admin
-          approves your reset.
-        </p>
+      <Shell title={accountCopy.text("Email verified")}>
+        <p data-cc-mfa-recovery-verify-state="verified">{accountCopy.text("Thanks — your mailbox access is confirmed.")}</p>
+        <p style={mutedStyle}>{accountCopy.text("Your two-factor recovery request is now waiting for an administrator in your organization to review. You do NOT need to take any further action until they reach out.")}</p>
+        <p style={warnBoxStyle}>{accountCopy.text("This step confirmed your email only. It did NOT log you in and did NOT change your two-factor authentication. You will still need to enroll a fresh authenticator once an admin approves your reset.")}</p>
         {/* PHASE R8.1.7 — session-aware CTA. Authenticated users get
              a direct path back to their workspace; anonymous users
              get the sign-in entry point. NEITHER path issues a
              session here — they just navigate the existing one. */}
-        {state.sessionPresent ? (
+        {accountCopy.text(state.sessionPresent ? (
           <Link
             href="/home"
             style={primaryLinkStyle}
             data-cc-mfa-recovery-verify-cta="continue-home"
-          >
-            Continue to home
-          </Link>
+          >{accountCopy.text("Continue to home")}</Link>
         ) : (
           <Link
             href="/login"
             style={primaryLinkStyle}
             data-cc-mfa-recovery-verify-cta="return-to-sign-in"
-          >
-            Return to sign in
-          </Link>
-        )}
+          >{accountCopy.text("Return to sign in")}</Link>
+        ))}
       </Shell>
     );
   }
@@ -230,19 +217,17 @@ function MfaRecoveryVerifyBody() {
   // Error states — bounded copy per reason.
   const copy = errorCopy(state.reason);
   return (
-    <Shell title={copy.title}>
+    <Shell title={accountCopy.text(copy.title)}>
       <p
         role="alert"
         style={errorBoxStyle}
         data-cc-mfa-recovery-verify-state="error"
         data-cc-mfa-recovery-verify-reason={state.reason}
       >
-        {copy.message}
+        {accountCopy.text(copy.message)}
       </p>
-      <p style={mutedStyle}>{copy.next}</p>
-      <Link href="/login" style={primaryLinkStyle}>
-        Return to sign in
-      </Link>
+      <p style={mutedStyle}>{accountCopy.text(copy.next)}</p>
+      <Link href="/login" style={primaryLinkStyle}>{accountCopy.text("Return to sign in")}</Link>
     </Shell>
   );
 }
@@ -319,26 +304,25 @@ function Shell({
   title: string;
   children: React.ReactNode;
 }) {
+  const accountCopy = useAccountCopy();
   return (
-    <main
+    <main data-german-flow={accountCopy.locale === "de" ? "de" : undefined}
       data-page="auth-mfa-recovery-verify"
       style={pageStyle}
     >
-      <h1 style={{ fontSize: 22, marginBottom: 12 }}>{title}</h1>
-      {children}
-      <p style={{ marginTop: 24, fontSize: 13, color: "#64748b" }}>
-        If you did not request an MFA recovery, contact your
-        organization administrator immediately.
-      </p>
+      <h1 style={{ fontSize: 22, marginBottom: 12 }}>{accountCopy.text(title)}</h1>
+      {accountCopy.text(children)}
+      <p style={{ marginTop: 24, fontSize: 13, color: "#64748b" }}>{accountCopy.text("If you did not request an MFA recovery, contact your organization administrator immediately.")}</p>
     </main>
   );
 }
 
 export default function MfaRecoveryVerifyPage() {
+  const closureCopy = useClosureCopy();
   return (
     <Suspense
       fallback={
-        <main style={{ padding: 48, textAlign: "center" }}>Loading…</main>
+        <main style={{ padding: 48, textAlign: "center" }}>{closureCopy.text("Loading…")}</main>
       }
     >
       <MfaRecoveryVerifyBody />

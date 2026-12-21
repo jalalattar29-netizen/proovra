@@ -1,4 +1,6 @@
 "use client";
+import {useClosureCopy} from "../../../../lib/closure-copy/use-closure-copy";
+import { useEvidenceCopy as useExpansionCopy } from "../../../../lib/evidence-copy/use-evidence-copy";
 
 /**
  * Review hub — Review settings (TEAM-SPEC §3; stage D, T-079).
@@ -64,6 +66,8 @@ export default function ReviewSettingsPage() {
 }
 
 function ReviewSettingsInner() {
+  const closureCopy = useClosureCopy();
+  const expansionCopy = useExpansionCopy();
   const teamId = useActiveSpaceId();
   const { envelope } = usePlatformContext();
   const resolve = useReviewDestinationResolver();
@@ -84,16 +88,16 @@ function ReviewSettingsInner() {
       data-review-settings-section={section}
       header={
         <ReviewPageHeader
-          title="Review settings"
-          subtitle="The policy, reviewer criteria and review templates that govern reviews in this workspace."
+          title={expansionCopy.text("Review settings")}
+          subtitle={closureCopy.text("The policy, reviewer criteria and review templates that govern reviews in this workspace.")}
         />
       }
     >
       <ReviewHubNav active="settings" />
-      {offered.length > 1 ? (
-        <div className="review-segmented" role="group" aria-label="Review settings sections" data-review-settings-sections>
-          {offered.map((s) => (
-            <Link
+      {expansionCopy.text(offered.length > 1 ? (
+        <div className="review-segmented" role="group" aria-label={expansionCopy.text("Review settings sections")} data-review-settings-sections>
+          {expansionCopy.text(offered.map((s) => (
+            <Link data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
               key={s}
               href={sectionHref(s)}
               className={s === section ? "review-segmented__item is-active" : "review-segmented__item"}
@@ -101,16 +105,16 @@ function ReviewSettingsInner() {
               data-review-settings-section-link={s}
               scroll={false}
             >
-              {SECTION_LABELS[s]}
+              {expansionCopy.text(SECTION_LABELS[s])}
             </Link>
-          ))}
+          )))}
         </div>
-      ) : null}
-      {section === "policy" ? (
+      ) : null)}
+      {expansionCopy.text(section === "policy" ? (
         teamId ? (
           <ReviewerSlaPolicyPanel teamId={teamId} canEdit={canEdit} />
         ) : (
-          <p className="app-field-help">Loading workspace…</p>
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-field-help">{expansionCopy.text("Loading workspace…")}</p>
         )
       ) : section === "criteria" ? (
         <section className="app-panel" data-review-settings-criteria>
@@ -120,7 +124,7 @@ function ReviewSettingsInner() {
         </section>
       ) : (
         <CodingSchemasSection />
-      )}
+      ))}
     </PageShell>
   );
 }

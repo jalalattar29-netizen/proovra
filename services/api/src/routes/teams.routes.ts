@@ -1,3 +1,4 @@
+import { verifiedRecipientEmailLocaleArgs } from "../services/customer-email-locale.js";
 import { resolveCommercialContext } from "../services/billing/commercial-context.service.js";
 /**
  * PROOVRA — Workspace / Tenancy / Billing API (mounted at `/v1/teams`).
@@ -220,6 +221,7 @@ async function deliverWorkspaceInvite(input: {
       // T-117 — the invitee never sees the owner's e-mail as the workspace name.
       team?.name ? presentableWorkspaceName(team.name, team.owner ?? null) : "PROOVRA",
       input.rawToken,
+      ...await verifiedRecipientEmailLocaleArgs(prisma, input.email),
     );
     return true;
   } catch (err) {

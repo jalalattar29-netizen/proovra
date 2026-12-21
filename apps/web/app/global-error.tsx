@@ -1,8 +1,11 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useMemo, useState } from "react";
 
-import { ProovraSystemState } from "../components/feedback/ProovraSystemState";
+import { GlobalFailureContent } from "../components/feedback/GlobalFailureContent";
+import { LocaleContext } from "../lib/locale-context";
+import { resolveInitialLocale, translations } from "../lib/i18n";
+import { documentLanguage } from "../lib/i18n-english-only";
 import { captureException } from "../lib/sentry";
 
 /**
@@ -24,24 +27,19 @@ export default function GlobalError({
     captureException(error, { feature: "web_root_global_error" });
   }, [error]);
 
+  const [locale, setBoundaryLocale] = useState<"en" | "de">("en");
+  useEffect(() => {
+    const selected = resolveInitialLocale().locale;
+    setBoundaryLocale(documentLanguage(selected, window.location.pathname).lang === "de" ? "de" : "en");
+  }, []);
+  const context = useMemo(() => ({locale, mode: "manual" as const, setLocale: () => {}, setLocaleMode: () => {}, t: (key: keyof typeof translations.en) => translations[locale][key], isRTL: false}), [locale]);
   return (
-    <html lang="en">
+    <LocaleContext.Provider value={context}>
+    <html lang={locale}>
       <body style={{ margin: 0, background: "#F7F8FC" }}>
-        <ProovraSystemState
-          kind="server-error"
-          context="public"
-          testId="global-error"
-          minHeight="100vh"
-          title="We couldn't load PROOVRA"
-          message="An unexpected error interrupted the app. Your evidence data has not been changed. Try again, or contact support if this keeps happening."
-          supportReference={error.digest}
-          actions={[
-            { label: "Try again", onClick: () => reset(), variant: "primary" },
-            { label: "Go to homepage", href: "/", variant: "secondary" },
-            { label: "Contact support", href: "/support", variant: "text" },
-          ]}
-        />
+        <GlobalFailureContent context="public" locale={locale} supportReference={error.digest} reset={reset} />
       </body>
     </html>
+    </LocaleContext.Provider>
   );
 }

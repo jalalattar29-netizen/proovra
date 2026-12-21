@@ -1,4 +1,5 @@
 "use client";
+import {useClosureCopy} from "../../../../lib/closure-copy/use-closure-copy";
 
 /**
  * Reviewer keyboard shortcuts help.
@@ -82,6 +83,7 @@ export function ReviewerShortcutsHelp({
   /** Which surface's keys to list when no generated rows are given. */
   variant?: ShortcutsVariant;
 }) {
+  const closureCopy = useClosureCopy();
   if (!open) return null;
   const base = generatedRows ?? (variant === "inspector" ? INSPECTOR_ROWS : CONSOLE_ROWS);
   const rows = [...base, ...(extraRows ?? []), { key: "Esc", label: "Close a dialog" }];
@@ -89,19 +91,15 @@ export function ReviewerShortcutsHelp({
   return (
     <Modal
       open={open}
-      title="Keyboard shortcuts"
+      title={closureCopy.text("Keyboard shortcuts")}
       onClose={onClose}
       testid="reviewer-shortcuts"
       footer={
-        <button type="button" className="app-secondary-action" onClick={onClose} data-reviewer-shortcuts-close>
-          Close
-        </button>
+        <button type="button" className="app-secondary-action" onClick={onClose} data-reviewer-shortcuts-close>{closureCopy.text("Close")}</button>
       }
     >
       <div data-reviewer-shortcuts-modal={variant}>
-        <p className="app-dialog__subtitle" style={{ marginTop: 0 }}>
-          Shortcuts are off while you type in a field. Press <kbd>?</kbd> again or <kbd>Esc</kbd> to close.
-        </p>
+        <p className="app-dialog__subtitle" style={{ marginTop: 0 }}>{closureCopy.text("Shortcuts are off while you type in a field. Press ")}<kbd>{closureCopy.text("?")}</kbd>{closureCopy.text(" again or ")}<kbd>{closureCopy.text("Esc")}</kbd>{closureCopy.text(" to close.")}</p>
         <ul
           data-reviewer-shortcuts-list
           style={{ listStyle: "none", padding: 0, margin: "12px 0 0", display: "grid", gap: 4 }}
@@ -122,7 +120,7 @@ export function ReviewerShortcutsHelp({
                 minWidth: 0,
               }}
             >
-              <span style={{ minWidth: 0, overflowWrap: "anywhere" }}>{r.label}</span>
+              <span style={{ minWidth: 0, overflowWrap: "anywhere" }}>{closureCopy.text(r.label)}</span>
               <kbd
                 style={{
                   flexShrink: 0,

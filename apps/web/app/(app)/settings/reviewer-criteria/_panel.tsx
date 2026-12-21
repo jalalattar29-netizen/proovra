@@ -1,4 +1,5 @@
 "use client";
+import { useBusinessCopy as useExpansionCopy } from "../../../../lib/business-copy/use-business-copy";
 import { PLAN_REFUSAL_COPY, isPlanRefusal } from "../../../../lib/feedback/plan-refusal";
 import { AppListbox } from "../../../../components/app-primitives/AppListbox";
 import { formatUserDate } from "../../../../lib/date";
@@ -31,6 +32,7 @@ type CriteriaSet = {
  * Reviewer criteria (stage D, T-079). `embedded` drops the page title.
  */
 export function ReviewerCriteriaPanel({ embedded = false }: { embedded?: boolean } = {}) {
+  const expansionCopy = useExpansionCopy();
   const teamId = useActiveWorkspaceId();
   const [sets, setSets] = useState<CriteriaSet[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -88,83 +90,74 @@ export function ReviewerCriteriaPanel({ embedded = false }: { embedded?: boolean
     }
   }
 
-  if (!teamId) return <p role="status" className="app-field-help" data-workspace-loading>Loading workspace…</p>;
+  if (!teamId) return <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} role="status" className="app-field-help" data-workspace-loading>{expansionCopy.text("Loading workspace…")}</p>;
   return (
-    <div style={embedded ? { maxWidth: 980 } : { padding: 24, maxWidth: 980 }} data-reviewer-criteria-panel>
+    <div data-business-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} style={embedded ? { maxWidth: 980 } : { padding: 24, maxWidth: 980 }} data-reviewer-criteria-panel>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
-        {embedded ? <h2 className="app-panel__title" style={{ margin: 0 }}>Reviewer criteria</h2> : <h1 style={{ margin: 0 }}>Reviewer Criteria</h1>}
-        {canManage ? (
-          <button className="app-primary-action" onClick={() => setShowCreate((v) => !v)}>
-            {showCreate ? "Close" : "New criteria set"}
+        {expansionCopy.text(embedded ? <h2 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-panel__title" style={{ margin: 0 }}>{expansionCopy.text("Reviewer criteria")}</h2> : <h1 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ margin: 0 }}>{expansionCopy.text("Reviewer Criteria")}</h1>)}
+        {expansionCopy.text(canManage ? (
+          <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-primary-action" onClick={() => setShowCreate((v) => !v)}>
+            {expansionCopy.text(showCreate ? "Close" : "New criteria set")}
           </button>
-        ) : null}
+        ) : null)}
       </div>
-      {!canManage ? (
-        <p className="app-alert" role="note" data-testid="reviewer-criteria-read-only">
-          {manageBlockedBy === "PLAN_NOT_INCLUDED"
+      {expansionCopy.text(!canManage ? (
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-alert" role="note" data-testid="reviewer-criteria-read-only">
+          {expansionCopy.text(manageBlockedBy === "PLAN_NOT_INCLUDED"
             ? "Authoring reviewer criteria is part of the Pro plan and above. Criteria already published stay readable."
-            : "You can read these criteria. Workspace owners and admins author, publish and retire them."}
+            : "You can read these criteria. Workspace owners and admins author, publish and retire them.")}
         </p>
-      ) : null}
-      <p style={{ opacity: 0.75, fontSize: 14 }}>
-        Human-authored, versioned criteria that guide reviewers. Published versions are
-        immutable; the Reviewer Copilot may explain criteria but never authors, edits,
-        or publishes them.
-      </p>
-      {error ? <div className="app-alert app-alert--warn" role="alert">{error}</div> : null}
-      {showCreate && canManage ? <CreateForm teamId={teamId} onCreated={() => { setShowCreate(false); void load(); }} /> : null}
+      ) : null)}
+      <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ opacity: 0.75, fontSize: 14 }}>{expansionCopy.text("Human-authored, versioned criteria that guide reviewers. Published versions are immutable; the Reviewer Copilot may explain criteria but never authors, edits, or publishes them.")}</p>
+      {expansionCopy.text(error ? <div className="app-alert app-alert--warn" role="alert">{expansionCopy.text(error)}</div> : null)}
+      {expansionCopy.text(showCreate && canManage ? <CreateForm teamId={teamId} onCreated={() => { setShowCreate(false); void load(); }} /> : null)}
 
-      {sets === null ? <p style={{ opacity: 0.6 }}>Loading…</p> : null}
-      {sets && sets.length === 0 && !error ? (
+      {expansionCopy.text(sets === null ? <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ opacity: 0.6 }}>{expansionCopy.text("Loading…")}</p> : null)}
+      {expansionCopy.text(sets && sets.length === 0 && !error ? (
         <div className="app-panel app-panel__body" style={{ marginTop: 16 }}>
-          <p style={{ margin: 0, opacity: 0.7 }}>No criteria sets yet. Create the first one to standardize your reviews.</p>
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ margin: 0, opacity: 0.7 }}>{expansionCopy.text("No criteria sets yet. Create the first one to standardize your reviews.")}</p>
         </div>
-      ) : null}
-      {sets?.map((s) => (
+      ) : null)}
+      {expansionCopy.text(sets?.map((s) => (
         <section key={s.id} className="app-panel app-panel__body" style={{ marginTop: 12 }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
             <div>
-              <strong>{s.name}</strong>{" "}
-              <AppStatusText tone={s.status === "PUBLISHED" ? "green" : s.status === "RETIRED" ? "slate" : "amber"}>{s.status === "PUBLISHED" ? "Published" : s.status === "RETIRED" ? "Retired" : "Draft"}</AppStatusText>
-              {s.description ? <div style={{ fontSize: 13, opacity: 0.7 }}>{s.description}</div> : null}
+              <strong>{s.name}</strong>{expansionCopy.text(" ")}
+              <AppStatusText tone={s.status === "PUBLISHED" ? "green" : s.status === "RETIRED" ? "slate" : "amber"}>{expansionCopy.text(s.status === "PUBLISHED" ? "Published" : s.status === "RETIRED" ? "Retired" : "Draft")}</AppStatusText>
+              {expansionCopy.text(s.description ? <div style={{ fontSize: 13, opacity: 0.7 }}>{s.description}</div> : null)}
             </div>
-            <span style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-              {canManage && s.status === "DRAFT" ? (
+            <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+              {expansionCopy.text(canManage && s.status === "DRAFT" ? (
                 <>
-                  <button className="app-secondary-action" disabled={busy} onClick={() => setEditId(editId === s.id ? null : s.id)}>
-                    {editId === s.id ? "Close editor" : "Edit draft"}
+                  <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-secondary-action" disabled={busy} onClick={() => setEditId(editId === s.id ? null : s.id)}>
+                    {expansionCopy.text(editId === s.id ? "Close editor" : "Edit draft")}
                   </button>
-                  <button className="app-primary-action" disabled={busy} onClick={() => void act(s.id, "publish")}>
-                    Publish v{s.versions[0]?.version ?? 1}
+                  <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-primary-action" disabled={busy} onClick={() => void act(s.id, "publish")}>{expansionCopy.text("Publish v")}{expansionCopy.text(s.versions[0]?.version ?? 1)}
                   </button>
                 </>
-              ) : null}
-              {canManage && s.status === "PUBLISHED" ? (
-                <button className="app-secondary-action" disabled={busy} onClick={() => void act(s.id, "duplicate")}>
-                  Duplicate as v{(s.versions[0]?.version ?? 1) + 1}
+              ) : null)}
+              {expansionCopy.text(canManage && s.status === "PUBLISHED" ? (
+                <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-secondary-action" disabled={busy} onClick={() => void act(s.id, "duplicate")}>{expansionCopy.text("Duplicate as v")}{expansionCopy.text((s.versions[0]?.version ?? 1) + 1)}
                 </button>
-              ) : null}
-              {canManage && s.status !== "RETIRED" ? (
-                <button className="app-secondary-action" disabled={busy} onClick={() => void act(s.id, "retire")}>
-                  Retire
-                </button>
-              ) : null}
-              <button className="app-secondary-action" onClick={() => setHistoryId(historyId === s.id ? null : s.id)}>
-                {historyId === s.id ? "Hide history" : "History"}
+              ) : null)}
+              {expansionCopy.text(canManage && s.status !== "RETIRED" ? (
+                <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-secondary-action" disabled={busy} onClick={() => void act(s.id, "retire")}>{expansionCopy.text("Retire")}</button>
+              ) : null)}
+              <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-secondary-action" onClick={() => setHistoryId(historyId === s.id ? null : s.id)}>
+                {expansionCopy.text(historyId === s.id ? "Hide history" : "History")}
               </button>
             </span>
           </div>
-          <div style={{ fontSize: 12, opacity: 0.65, marginTop: 6 }}>
-            Latest: v{s.versions[0]?.version ?? 1} — {s.versions[0]?.title ?? ""}
-            {s.versions[0]?.publishedAt ? ` · published ${formatUserDate(s.versions[0].publishedAt)} (immutable)` : " · draft (editable until published)"}
-            {" · updated "}{formatUserDate(s.updatedAt)}
+          <div style={{ fontSize: 12, opacity: 0.65, marginTop: 6 }}>{expansionCopy.text("Latest: v")}{expansionCopy.text(s.versions[0]?.version ?? 1)}{expansionCopy.text(" — ")}{expansionCopy.text(s.versions[0]?.title ?? "")}
+            {expansionCopy.text(s.versions[0]?.publishedAt ? ` · published ${formatUserDate(s.versions[0].publishedAt)} (immutable)` : " · draft (editable until published)")}
+            {expansionCopy.text(" · updated ")}{formatUserDate(s.updatedAt)}
           </div>
-          {editId === s.id && s.status === "DRAFT" ? (
+          {expansionCopy.text(editId === s.id && s.status === "DRAFT" ? (
             <DraftEditor teamId={teamId} setId={s.id} onSaved={() => { setEditId(null); void load(); }} />
-          ) : null}
-          {historyId === s.id ? <VersionHistory teamId={teamId} setId={s.id} /> : null}
+          ) : null)}
+          {expansionCopy.text(historyId === s.id ? <VersionHistory teamId={teamId} setId={s.id} /> : null)}
         </section>
-      ))}
+      )))}
     </div>
   );
 }
@@ -177,6 +170,7 @@ type VersionUsage = { version: number; runCount: number; reviewCount: number; re
  * an on-demand COMPARISON between any two versions.
  */
 function VersionHistory({ teamId, setId }: { teamId: string; setId: string }) {
+  const expansionCopy = useExpansionCopy();
   const [detail, setDetail] = useState<{
     versions: Array<Version & { criteria: Array<{ key: string; title: string; required: boolean }> }>;
   } | null>(null);
@@ -204,8 +198,8 @@ function VersionHistory({ teamId, setId }: { teamId: string; setId: string }) {
     return () => { cancelled = true; };
   }, [teamId, setId]);
 
-  if (failed) return <div className="app-alert app-alert--warn" style={{ marginTop: 8 }} role="alert">Version history is unavailable.</div>;
-  if (!detail) return <p style={{ fontSize: 12, opacity: 0.6, marginTop: 8 }} aria-live="polite">Loading history…</p>;
+  if (failed) return <div className="app-alert app-alert--warn" style={{ marginTop: 8 }} role="alert">{expansionCopy.text("Version history is unavailable.")}</div>;
+  if (!detail) return <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ fontSize: 12, opacity: 0.6, marginTop: 8 }} aria-live="polite">{expansionCopy.text("Loading history…")}</p>;
 
   const usageFor = (version: number) => usage?.find((u) => u.version === version) ?? null;
   const versionByNumber = (n: number | null) => detail.versions.find((v) => v.version === n) ?? null;
@@ -213,10 +207,10 @@ function VersionHistory({ teamId, setId }: { teamId: string; setId: string }) {
   const vB = versionByNumber(compareB);
 
   return (
-    <div style={{ marginTop: 8, borderTop: "1px solid var(--app-border,#eee)", paddingTop: 8 }}>
-      {detail.versions.length > 1 ? (
+    <div data-business-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} style={{ marginTop: 8, borderTop: "1px solid var(--app-border,#eee)", paddingTop: 8 }}>
+      {expansionCopy.text(detail.versions.length > 1 ? (
         <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", marginBottom: 8, fontSize: 13 }}>
-          <span>Compare</span>
+          <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Compare")}</span>
           <AppListbox
             value={compareA === null ? "" : String(compareA)}
             options={[
@@ -224,7 +218,7 @@ function VersionHistory({ teamId, setId }: { teamId: string; setId: string }) {
               ...detail.versions.map((v) => ({ value: String(v.version), label: `v${v.version}` })),
             ]}
             onChange={(next) => setCompareA(next ? Number(next) : null)}
-            ariaLabel={"Compare from version"}
+            ariaLabel={expansionCopy.text("Compare from version")} wrapValue={expansionCopy.locale === "de"}
           />
           <AppListbox
             value={compareB === null ? "" : String(compareB)}
@@ -233,46 +227,44 @@ function VersionHistory({ teamId, setId }: { teamId: string; setId: string }) {
               ...detail.versions.map((v) => ({ value: String(v.version), label: `v${v.version}` })),
             ]}
             onChange={(next) => setCompareB(next ? Number(next) : null)}
-            ariaLabel={"Compare to version"}
+            ariaLabel={expansionCopy.text("Compare to version")} wrapValue={expansionCopy.locale === "de"}
           />
         </div>
-      ) : null}
-      {vA && vB && vA.id !== vB.id ? (
+      ) : null)}
+      {expansionCopy.text(vA && vB && vA.id !== vB.id ? (
         <div className="app-inner-surface app-panel__body" style={{ marginBottom: 8 }}>
-          <strong style={{ fontSize: 13 }}>v{vA.version} → v{vB.version}</strong>
-          {vA.title !== vB.title ? <p style={{ margin: "4px 0 0", fontSize: 12 }}>Title: “{vA.title}” → “{vB.title}”</p> : null}
+          <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ fontSize: 13 }}>{expansionCopy.text("v")}{vA.version}{expansionCopy.text(" → v")}{vB.version}</strong>
+          {expansionCopy.text(vA.title !== vB.title ? <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ margin: "4px 0 0", fontSize: 12 }}>{expansionCopy.text("Title: “")}{vA.title}{expansionCopy.text("” → “")}{vB.title}{expansionCopy.text("”")}</p> : null)}
           <ul style={{ margin: "4px 0 0", paddingLeft: 18, fontSize: 12 }}>
-            {diffCriteria(vA.criteria ?? [], vB.criteria ?? []).map((line, i) => <li key={i}>{line}</li>)}
+            {expansionCopy.text(diffCriteria(vA.criteria ?? [], vB.criteria ?? []).map((line, i) => <li key={i}>{line}</li>))}
           </ul>
         </div>
-      ) : null}
-      {detail.versions.map((v) => {
+      ) : null)}
+      {expansionCopy.text(detail.versions.map((v) => {
         const u = usageFor(v.version);
         return (
           <div key={v.id} style={{ marginBottom: 8 }}>
             <div style={{ fontSize: 13 }}>
-              <strong>v{v.version}</strong> — {v.title}{" "}
+              <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("v")}{v.version}</strong>{expansionCopy.text(" — ")}{v.title}{expansionCopy.text(" ")}
               <AppStatusText tone={v.publishedAt ? "green" : "amber"}>
-                {v.publishedAt ? `published ${formatUserDate(v.publishedAt)} · immutable` : "draft"}
+                {expansionCopy.text(v.publishedAt ? `published ${formatUserDate(v.publishedAt)} · immutable` : "draft")}
               </AppStatusText>
-              <span style={{ opacity: 0.6, marginLeft: 6 }}>created {formatUserDate(v.createdAt)}</span>
+              <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ opacity: 0.6, marginLeft: 6 }}>{expansionCopy.text("created ")}{formatUserDate(v.createdAt)}</span>
             </div>
-            {u && u.runCount > 0 ? (
-              <div style={{ fontSize: 12, opacity: 0.75, marginTop: 2 }}>
-                Used in {u.runCount} Copilot run(s) across {u.reviewCount} review(s) by {u.reviewerCount} reviewer(s)
-                {u.lastUsedAt ? ` · last used ${formatUserDate(u.lastUsedAt)}` : ""}
+            {expansionCopy.text(u && u.runCount > 0 ? (
+              <div style={{ fontSize: 12, opacity: 0.75, marginTop: 2 }}>{expansionCopy.text("Used in ")}{u.runCount}{expansionCopy.text(" Copilot run(s) across ")}{u.reviewCount}{expansionCopy.text(" review(s) by ")}{u.reviewerCount}{expansionCopy.text(" reviewer(s)")}{expansionCopy.text(u.lastUsedAt ? ` · last used ${formatUserDate(u.lastUsedAt)}` : "")}
               </div>
             ) : u ? (
-              <div style={{ fontSize: 12, opacity: 0.55, marginTop: 2 }}>Not used by any Copilot run yet.</div>
-            ) : null}
+              <div style={{ fontSize: 12, opacity: 0.55, marginTop: 2 }}>{expansionCopy.text("Not used by any Copilot run yet.")}</div>
+            ) : null)}
             <ul style={{ margin: "4px 0 0", paddingLeft: 18, fontSize: 12, opacity: 0.8 }}>
-              {v.criteria?.map((c) => (
-                <li key={c.key}>{c.title}{c.required ? " (required)" : ""}</li>
-              ))}
+              {expansionCopy.text(v.criteria?.map((c) => (
+                <li key={c.key}>{c.title}{expansionCopy.text(c.required ? " (required)" : "")}</li>
+              )))}
             </ul>
           </div>
         );
-      })}
+      }))}
     </div>
   );
 }
@@ -317,6 +309,7 @@ function diffCriteria(
  * the other change was a publish).
  */
 function DraftEditor({ teamId, setId, onSaved }: { teamId: string; setId: string; onSaved: () => void }) {
+  const expansionCopy = useExpansionCopy();
   const [title, setTitle] = useState("");
   const [rows, setRows] = useState<CriterionRow[] | null>(null);
   const [baseUpdatedAt, setBaseUpdatedAt] = useState<string | null>(null);
@@ -451,37 +444,35 @@ function DraftEditor({ teamId, setId, onSaved }: { teamId: string; setId: string
   }
 
   if (err && !rows) return <div className="app-alert app-alert--warn" style={{ marginTop: 8 }}>{err}</div>;
-  if (!rows) return <p style={{ fontSize: 12, opacity: 0.6, marginTop: 8 }} aria-live="polite">Loading draft…</p>;
+  if (!rows) return <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ fontSize: 12, opacity: 0.6, marginTop: 8 }} aria-live="polite">{expansionCopy.text("Loading draft…")}</p>;
   return (
-    <div style={{ marginTop: 8, borderTop: "1px solid var(--app-border,#eee)", paddingTop: 8, display: "grid", gap: 8 }}>
-      {err ? <div className="app-alert app-alert--warn" role="alert">{err}</div> : null}
-      {conflict ? (
+    <div data-business-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} style={{ marginTop: 8, borderTop: "1px solid var(--app-border,#eee)", paddingTop: 8, display: "grid", gap: 8 }}>
+      {expansionCopy.text(err ? <div className="app-alert app-alert--warn" role="alert">{err}</div> : null)}
+      {expansionCopy.text(conflict ? (
         <div className="app-alert app-alert--warn" role="alert">
-          <p style={{ margin: "0 0 6px" }}>
-            <strong>Edit conflict:</strong> this criteria set was changed by someone else
-            {conflict.latestPublished ? " (the draft was published)" : ""} since you loaded it. Your changes were NOT saved.
-          </p>
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ margin: "0 0 6px" }}>
+            <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Edit conflict:")}</strong>{expansionCopy.text(" this criteria set was changed by someone else")}{expansionCopy.text(conflict.latestPublished ? " (the draft was published)" : "")}{expansionCopy.text(" since you loaded it. Your changes were NOT saved.")}</p>
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-            <button className="app-primary-action" onClick={() => void reloadLatest()} disabled={busy}>Reload latest version</button>
-            <button className="app-secondary-action" onClick={() => setShowCompare((v) => !v)} disabled={busy} aria-expanded={showCompare}>
-              {showCompare ? "Hide comparison" : "Compare changes"}
+            <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-primary-action" onClick={() => void reloadLatest()} disabled={busy}>{expansionCopy.text("Reload latest version")}</button>
+            <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-secondary-action" onClick={() => setShowCompare((v) => !v)} disabled={busy} aria-expanded={showCompare}>
+              {expansionCopy.text(showCompare ? "Hide comparison" : "Compare changes")}
             </button>
-            {conflict.latestPublished ? (
-              <button className="app-secondary-action" onClick={() => void saveAsNewDraft()} disabled={busy}>Save as new draft</button>
+            {expansionCopy.text(conflict.latestPublished ? (
+              <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-secondary-action" onClick={() => void saveAsNewDraft()} disabled={busy}>{expansionCopy.text("Save as new draft")}</button>
             ) : (
-              <button className="app-secondary-action" onClick={() => void save(null)} disabled={busy}>Overwrite with my changes</button>
-            )}
+              <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-secondary-action" onClick={() => void save(null)} disabled={busy}>{expansionCopy.text("Overwrite with my changes")}</button>
+            ))}
           </div>
-          {showCompare ? (
+          {expansionCopy.text(showCompare ? (
             <ul style={{ margin: "8px 0 0", paddingLeft: 18, fontSize: 12 }}>
-              {diffCriteria(conflict.rows, rows).map((line, i) => <li key={i}>{line}</li>)}
-              <li style={{ opacity: 0.6 }}>(&quot;Added/Changed&quot; = in your editor; &quot;Removed&quot; = only in the server version.)</li>
+              {expansionCopy.text(diffCriteria(conflict.rows, rows).map((line, i) => <li key={i}>{line}</li>))}
+              <li style={{ opacity: 0.6 }}>{expansionCopy.text("(\"Added/Changed\" = in your editor; \"Removed\" = only in the server version.)")}</li>
             </ul>
-          ) : null}
+          ) : null)}
         </div>
-      ) : null}
+      ) : null)}
       <div>
-        <label className="app-field-label" htmlFor="criteria-draft-version">Version title</label>
+        <label data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-field-label" htmlFor="criteria-draft-version">{expansionCopy.text("Version title")}</label>
         <input id="criteria-draft-version" className="app-input" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={160} />
       </div>
       <CriterionRowsEditor
@@ -492,8 +483,8 @@ function DraftEditor({ teamId, setId, onSaved }: { teamId: string; setId: string
         onRemove={(i) => setRows((prev) => (prev ? prev.filter((_, idx) => idx !== i) : prev))}
       />
       <div className="review-panel__actions">
-        <button type="button" className="app-secondary-action" onClick={() => setRows((prev) => (prev ? [...prev, { key: "", title: "", required: false }] : prev))} disabled={rows.length >= 50}>Add criterion</button>
-        <button
+        <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} type="button" className="app-secondary-action" onClick={() => setRows((prev) => (prev ? [...prev, { key: "", title: "", required: false }] : prev))} disabled={rows.length >= 50}>{expansionCopy.text("Add criterion")}</button>
+        <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
           type="button"
           className="app-primary-action"
           onClick={() => {
@@ -504,7 +495,7 @@ function DraftEditor({ teamId, setId, onSaved }: { teamId: string; setId: string
           disabled={busy}
           aria-busy={busy || undefined}
         >
-          {busy ? "Saving…" : "Save draft"}
+          {expansionCopy.text(busy ? "Saving…" : "Save draft")}
         </button>
       </div>
     </div>
@@ -538,9 +529,10 @@ function CriterionRowsEditor({
   onChange: (i: number, patch: Partial<CriterionRow>) => void;
   onRemove: (i: number) => void;
 }) {
+  const expansionCopy = useExpansionCopy();
   const keys = rows.map((r) => r.key.trim().toLowerCase());
   return (
-    <div className="review-criteria-rows" data-criteria-rows>
+    <div data-business-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} className="review-criteria-rows" data-criteria-rows>
       {rows.map((r, i) => {
         const errs = criterionErrors(r);
         const dup = !errs.key && r.key.trim() !== "" && keys.indexOf(r.key.trim().toLowerCase()) !== i;
@@ -549,43 +541,43 @@ function CriterionRowsEditor({
         const id = `${idPrefix}-${i}`;
         return (
           <fieldset key={i} className="review-criterion-row" data-criterion-row={i}>
-            <legend className="app-field-label">Criterion {i + 1}</legend>
+            <legend className="app-field-label">{expansionCopy.text("Criterion ")}{expansionCopy.text(i + 1)}</legend>
             <div className="review-criterion-row__fields">
               <div>
-                <label className="app-field-label" htmlFor={`${id}-key`}>Key</label>
+                <label data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-field-label" htmlFor={`${id}-key`}>{expansionCopy.text("Key")}</label>
                 <input
                   id={`${id}-key`}
                   className="app-input"
                   value={r.key}
                   onChange={(e) => onChange(i, { key: e.target.value })}
                   maxLength={60}
-                  placeholder="completeness"
+                  placeholder={expansionCopy.text("completeness")}
                   aria-invalid={keyErr ? true : undefined}
                   aria-describedby={`${id}-key-help`}
                 />
-                {keyErr ? (
+                {expansionCopy.text(keyErr ? (
                   <p className="app-field-error" id={`${id}-key-help`} data-criterion-error="key">{keyErr}</p>
                 ) : (
-                  <p className="app-field-help" id={`${id}-key-help`}>One word, for example completeness.</p>
-                )}
+                  <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-field-help" id={`${id}-key-help`}>{expansionCopy.text("One word, for example completeness.")}</p>
+                ))}
               </div>
               <div>
-                <label className="app-field-label" htmlFor={`${id}-title`}>What the reviewer checks</label>
+                <label data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-field-label" htmlFor={`${id}-title`}>{expansionCopy.text("What the reviewer checks")}</label>
                 <input
                   id={`${id}-title`}
                   className="app-input"
                   value={r.title}
                   onChange={(e) => onChange(i, { title: e.target.value })}
                   maxLength={200}
-                  placeholder="Required context is present"
+                  placeholder={expansionCopy.text("Required context is present")}
                   aria-invalid={titleErr ? true : undefined}
                   aria-describedby={`${id}-title-help`}
                 />
-                {titleErr ? (
+                {expansionCopy.text(titleErr ? (
                   <p className="app-field-error" id={`${id}-title-help`} data-criterion-error="title">{titleErr}</p>
                 ) : (
-                  <p className="app-field-help" id={`${id}-title-help`}>One sentence a reviewer can answer yes or no.</p>
-                )}
+                  <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-field-help" id={`${id}-title-help`}>{expansionCopy.text("One sentence a reviewer can answer yes or no.")}</p>
+                ))}
               </div>
             </div>
             <div className="review-criterion-row__foot">
@@ -596,17 +588,16 @@ function CriterionRowsEditor({
                   checked={r.required}
                   onChange={(e) => onChange(i, { required: e.target.checked })}
                 />
-                <span>Required</span>
+                <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Required")}</span>
               </label>
-              <button
+              <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                 type="button"
                 className="app-ghost-action"
                 onClick={() => onRemove(i)}
                 disabled={rows.length === 1}
-                title={rows.length === 1 ? "A criteria set needs at least one criterion." : undefined}
+                title={expansionCopy.text(rows.length === 1 ? "A criteria set needs at least one criterion." : undefined)}
                 data-criterion-remove={i}
-              >
-                Remove criterion {i + 1}
+              >{expansionCopy.text("Remove criterion ")}{expansionCopy.text(i + 1)}
               </button>
             </div>
           </fieldset>
@@ -622,6 +613,7 @@ const rowsValid = (rows: CriterionRow[]) => {
 };
 
 function CreateForm({ teamId, onCreated }: { teamId: string; onCreated: () => void }) {
+  const expansionCopy = useExpansionCopy();
   const [name, setName] = useState("");
   const [title, setTitle] = useState("");
   const [rows, setRows] = useState<CriterionRow[]>([{ key: "completeness", title: "Required context is present", required: true }]);
@@ -660,9 +652,9 @@ function CreateForm({ teamId, onCreated }: { teamId: string; onCreated: () => vo
   }
 
   return (
-    <section className="app-panel" style={{ marginTop: 12 }} aria-labelledby="criteria-create-title" data-criteria-create>
+    <section data-business-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} className="app-panel" style={{ marginTop: 12 }} aria-labelledby="criteria-create-title" data-criteria-create>
       <div className="app-panel__head">
-        <h3 className="app-panel__title" id="criteria-create-title">New criteria set</h3>
+        <h3 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-panel__title" id="criteria-create-title">{expansionCopy.text("New criteria set")}</h3>
       </div>
       <form
         className="app-panel__body review-panel-stack"
@@ -672,20 +664,18 @@ function CreateForm({ teamId, onCreated }: { teamId: string; onCreated: () => vo
           void submit();
         }}
       >
-        <p className="app-field-help" style={{ margin: 0 }}>
-          A criteria set starts as a draft. You can edit it until you publish it; a published version never changes.
-        </p>
-        {err ? <div className="app-alert app-alert--warn" role="alert">{err}</div> : null}
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-field-help" style={{ margin: 0 }}>{expansionCopy.text("A criteria set starts as a draft. You can edit it until you publish it; a published version never changes.")}</p>
+        {expansionCopy.text(err ? <div className="app-alert app-alert--warn" role="alert">{err}</div> : null)}
         <div className="review-field-grid">
           <div>
-            <label className="app-field-label" htmlFor="criteria-create-name">Set name</label>
-            <input id="criteria-create-name" className="app-input" value={name} onChange={(e) => setName(e.target.value)} maxLength={160} placeholder="Insurance intake review" aria-invalid={tried && !name.trim() ? true : undefined} />
-            {tried && !name.trim() ? <p className="app-field-error" data-criterion-error="name">Enter a name for the set.</p> : <p className="app-field-help">What these criteria are for.</p>}
+            <label data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-field-label" htmlFor="criteria-create-name">{expansionCopy.text("Set name")}</label>
+            <input id="criteria-create-name" className="app-input" value={name} onChange={(e) => setName(e.target.value)} maxLength={160} placeholder={expansionCopy.text("Insurance intake review")} aria-invalid={tried && !name.trim() ? true : undefined} />
+            {expansionCopy.text(tried && !name.trim() ? <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-field-error" data-criterion-error="name">{expansionCopy.text("Enter a name for the set.")}</p> : <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-field-help">{expansionCopy.text("What these criteria are for.")}</p>)}
           </div>
           <div>
-            <label className="app-field-label" htmlFor="criteria-create-version">Version title</label>
-            <input id="criteria-create-version" className="app-input" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={160} placeholder="Baseline v1" aria-invalid={tried && !title.trim() ? true : undefined} />
-            {tried && !title.trim() ? <p className="app-field-error" data-criterion-error="version">Enter a version title.</p> : <p className="app-field-help">Shown in the version history.</p>}
+            <label data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-field-label" htmlFor="criteria-create-version">{expansionCopy.text("Version title")}</label>
+            <input id="criteria-create-version" className="app-input" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={160} placeholder={expansionCopy.text("Baseline v1")} aria-invalid={tried && !title.trim() ? true : undefined} />
+            {expansionCopy.text(tried && !title.trim() ? <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-field-error" data-criterion-error="version">{expansionCopy.text("Enter a version title.")}</p> : <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-field-help">{expansionCopy.text("Shown in the version history.")}</p>)}
           </div>
         </div>
         <CriterionRowsEditor
@@ -696,8 +686,8 @@ function CreateForm({ teamId, onCreated }: { teamId: string; onCreated: () => vo
           onRemove={(i) => setRows((prev) => prev.filter((_, idx) => idx !== i))}
         />
         <div className="review-panel__actions">
-          <button type="button" className="app-secondary-action" onClick={() => setRows((prev) => [...prev, { key: "", title: "", required: false }])} disabled={rows.length >= 50}>Add criterion</button>
-          <button type="submit" className="app-primary-action" disabled={busy} aria-busy={busy || undefined}>{busy ? "Creating…" : "Create draft"}</button>
+          <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} type="button" className="app-secondary-action" onClick={() => setRows((prev) => [...prev, { key: "", title: "", required: false }])} disabled={rows.length >= 50}>{expansionCopy.text("Add criterion")}</button>
+          <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} type="submit" className="app-primary-action" disabled={busy} aria-busy={busy || undefined}>{expansionCopy.text(busy ? "Creating…" : "Create draft")}</button>
         </div>
       </form>
     </section>

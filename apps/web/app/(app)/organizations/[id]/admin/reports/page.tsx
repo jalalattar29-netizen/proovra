@@ -1,4 +1,5 @@
 "use client";
+import {useCollaborationCopy as useExpansionCopy} from "../../../../../../lib/collaboration-copy/use-collaboration-copy";
 
 /**
  * Phase 8 (Enterprise Production Readiness) — SCOPE C.
@@ -204,6 +205,7 @@ export default function OrganizationAdminReportsPage() {
 }
 
 function ReportsTab() {
+  const expansionCopy = useExpansionCopy();
   const params = useParams<{ id: string }>();
   const orgId = params?.id ?? "";
 
@@ -325,17 +327,15 @@ function ReportsTab() {
       <Card
         variant="summary"
         data-section="reports-intro"
-        title="Operational reports"
-        subtitle="Export existing organization data as CSV. Each report reads your real records. What you can download depends on your role."
+        title={expansionCopy.text("Operational reports")}
+        subtitle={expansionCopy.text("Export existing organization data as CSV. Each report reads your real records. What you can download depends on your role.")}
       >
         {state.kind === "loading" ? (
-          <div data-state="loading" style={mutedText}>
-            Loading…
-          </div>
+          <div data-state="loading" style={mutedText}>{expansionCopy.text("Loading…")}</div>
         ) : state.kind === "error" ? (
           <div data-state="error" role="alert" style={{ fontSize: 13 }}>
             {state.status === 403
-              ? "You don't have access to this organization."
+              ? expansionCopy.text("You don't have access to this organization.")
               : state.message}
             {state.requestId ? (
               <div
@@ -345,8 +345,7 @@ function ReportsTab() {
                   fontFamily: "monospace",
                   color: "var(--ink-muted, #94a3b8)",
                 }}
-              >
-                Request id: {state.requestId}
+              >{expansionCopy.text("Request id: ")}{state.requestId}
               </div>
             ) : null}
           </div>
@@ -355,12 +354,9 @@ function ReportsTab() {
             style={{ fontSize: 13, color: "var(--ink-secondary, #475569)" }}
             data-testid="reports-caller-role"
             data-caller-role={callerRole ?? ""}
-          >
-            Your role: <strong>{callerRole ? ORG_ROLE_LABEL[callerRole] : "—"}</strong>
+          >{expansionCopy.text("Your role: ")}<strong>{callerRole ? expansionCopy.text(ORG_ROLE_LABEL[callerRole]) : "—"}</strong>
             {" · "}
-            {visibleReports.length} report
-            {visibleReports.length === 1 ? "" : "s"} available to you.
-          </div>
+            {visibleReports.length}{expansionCopy.text(" ")}{expansionCopy.text("report" + (visibleReports.length === 1 ? "" : "s"))}{expansionCopy.text(" available to you.")}</div>
         )}
       </Card>
 
@@ -370,7 +366,7 @@ function ReportsTab() {
             <EmptyState
               compact
               framed
-              title="No reports available to your role"
+              title={expansionCopy.text("No reports available to your role")}
               purpose="Operational report exports are role-scoped. Members and auditors see governance reports; billing exports require a billing admin."
             />
           </div>
@@ -411,12 +407,9 @@ function ReportsTab() {
                     }}
                   >
                     <Badge tone="neutral" subtle>
-                      {ORG_ROLE_LABEL[report.minRole]}+
-                    </Badge>
+                      {expansionCopy.text(ORG_ROLE_LABEL[report.minRole])}{expansionCopy.text("+")}</Badge>
                     {report.available ? null : (
-                      <Badge tone="pending" subtle data-testid={`report-unavailable-${report.id}`}>
-                        Not available
-                      </Badge>
+                      <Badge tone="pending" subtle data-testid={`report-unavailable-${report.id}`}>{expansionCopy.text("Not available")}</Badge>
                     )}
                   </div>
                   {report.id in truncatedCaps ? (
@@ -426,8 +419,8 @@ function ReportsTab() {
                       style={{ ...mutedText, margin: 0, color: "var(--ink-primary, #0f172a)" }}
                     >
                       {truncatedCaps[report.id] != null
-                        ? `Your download holds only the most recent ${truncatedCaps[report.id]!.toLocaleString("en-US")} rows; older entries were left out.`
-                        : "Your download holds only the most recent rows; older entries were left out."}
+                        ? expansionCopy.text(`Your download holds only the most recent ${truncatedCaps[report.id]!.toLocaleString("en-US")} rows; older entries were left out.`)
+                        : expansionCopy.text("Your download holds only the most recent rows; older entries were left out.")}
                     </p>
                   ) : null}
                   <div style={{ marginTop: "auto", paddingTop: 4 }}>
@@ -441,8 +434,8 @@ function ReportsTab() {
                       onClick={() => void download(report)}
                     >
                       {report.available
-                        ? "Download CSV"
-                        : "Download note (CSV)"}
+                        ? expansionCopy.text("Download CSV")
+                        : expansionCopy.text("Download note (CSV)")}
                     </Button>
                   </div>
                 </div>

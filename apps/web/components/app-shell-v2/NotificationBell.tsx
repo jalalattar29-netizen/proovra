@@ -1,4 +1,5 @@
 "use client";
+import { useBusinessCopy as useExpansionCopy } from "../../lib/business-copy/use-business-copy";
 
 /**
  * Header Notification Bell — recent awareness, not operational work.
@@ -143,6 +144,7 @@ function formatCount(n: number, exact: boolean): string {
 }
 
 export function NotificationBell() {
+  const expansionCopy = useExpansionCopy();
   const [open, setOpen] = useState(false);
   const locale = useOptionalLocale();
   // PHASE 11 §4 — notification destinations may name a tenant resource in
@@ -505,29 +507,29 @@ export function NotificationBell() {
   const has = unreadCount > 0;
 
   return (
-    <div ref={rootRef} style={{ position: "relative" }} data-app-notification-bell>
-      <button
+    <div data-business-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} ref={rootRef} style={{ position: "relative" }} data-app-notification-bell>
+      <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
         ref={triggerRef}
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-haspopup="dialog"
         title={
-          activeWorkspaceId
+          expansionCopy.text(activeWorkspaceId
             ? "Unread operational items in this workspace"
-            : "Unread operational items across all your workspaces"
+            : "Unread operational items across all your workspaces")
         }
         aria-expanded={open}
         aria-label={
-          has
+          expansionCopy.text(has
             ? `Notifications: ${formatCount(unreadCount, countIsExact)} unread`
-            : "Notifications"
+            : "Notifications")
         }
         data-notification-bell-unread={unreadCount}
         data-has-unread={has ? "true" : "false"}
         className="ops-bell"
       >
         <Bell size={16} strokeWidth={1.9} />
-        {has ? (
+        {expansionCopy.text(has ? (
           <span
             aria-hidden="true"
             data-notification-bell-badge
@@ -535,40 +537,38 @@ export function NotificationBell() {
           >
             {formatCount(unreadCount, countIsExact)}
           </span>
-        ) : null}
+        ) : null)}
       </button>
 
       {open ? (
         <div
           ref={popoverRef}
           role="dialog"
-          aria-label="Recent notifications"
+          aria-label={expansionCopy.text("Recent notifications")}
           data-notification-bell-popover
           className="ops-bell-popover"
         >
           <div className="ops-bell-popover__header">
-            <strong style={{ fontSize: 13 }}>Notifications</strong>
-            <span style={{ display: "inline-flex", gap: 10, alignItems: "center" }}>
+            <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ fontSize: 13 }}>{expansionCopy.text("Notifications")}</strong>
+            <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ display: "inline-flex", gap: 10, alignItems: "center" }}>
               {/* Not a live region: the count refreshes on every poll, and a
                   re-announcement each time is noise. The bell's own label
                   carries the count; action outcomes are announced below. */}
-              <span style={{ fontSize: 12, opacity: 0.6 }} data-notification-unread-summary>
-                {has
+              <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ fontSize: 12, opacity: 0.6 }} data-notification-unread-summary>
+                {expansionCopy.text(has
                   ? `${formatCount(unreadCount, countIsExact)} unread`
-                  : "All caught up"}
+                  : "All caught up")}
               </span>
-              {has ? (
-                <button
+              {expansionCopy.text(has ? (
+                <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                   type="button"
                   onClick={() => void markAllRead()}
                   disabled={busyKey !== null}
                   aria-busy={busyKey === "__all__"}
                   data-notification-action="mark-all"
                   className="ops-bell-action"
-                >
-                  Mark all as read
-                </button>
-              ) : null}
+                >{expansionCopy.text("Mark all as read")}</button>
+              ) : null)}
             </span>
           </div>
 
@@ -582,7 +582,7 @@ export function NotificationBell() {
             what the SERVER did, including "nothing", and it is the only place
             a mutation result is stated.
           */}
-          {actionNotice ? (
+          {expansionCopy.text(actionNotice ? (
             <p
               role="status"
               aria-live="polite"
@@ -591,17 +591,13 @@ export function NotificationBell() {
             >
               {actionNotice}
             </p>
-          ) : null}
+          ) : null)}
 
           <div className="ops-bell-popover__scroll">
             {items === null ? (
-              <p className="ops-bell-popover__empty" aria-busy="true">
-                Loading…
-              </p>
+              <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="ops-bell-popover__empty" aria-busy="true">{expansionCopy.text("Loading…")}</p>
             ) : items.length === 0 ? (
-              <p className="ops-bell-popover__empty">
-                No recent notifications.
-              </p>
+              <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="ops-bell-popover__empty">{expansionCopy.text("No recent notifications.")}</p>
             ) : (
               <ul style={{ listStyle: "none", margin: 0, padding: 0 }}>
                 {items.map((it) => {
@@ -624,8 +620,8 @@ export function NotificationBell() {
                       {/* The state, stated. Colour and weight alone cannot
                           carry it, so every row names its status in text that
                           is available to assistive technology. */}
-                      <span className="app-visually-hidden">
-                        {notificationReadStateLabel(locale, it.isRead)}
+                      <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-visually-hidden">
+                        {expansionCopy.text(notificationReadStateLabel(locale, it.isRead))}
                       </span>
                       <div style={{ display: "flex", gap: 8, alignItems: "baseline" }}>
                         <span
@@ -638,17 +634,17 @@ export function NotificationBell() {
                         />
                         <div style={{ minWidth: 0, flex: 1 }}>
                           <div className="ops-bell-row__meta">
-                            <span data-notification-category>
-                              {notificationCategoryLabel(locale, it.category)}
+                            <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} data-notification-category>
+                              {expansionCopy.text(notificationCategoryLabel(locale, it.category))}
                             </span>
-                            <span aria-hidden="true">·</span>
-                            <span>{relativeTime(it.occurredAt)}</span>
-                            {workspace ? (
+                            <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} aria-hidden="true">{expansionCopy.text("·")}</span>
+                            <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text(relativeTime(it.occurredAt))}</span>
+                            {expansionCopy.text(workspace ? (
                               <>
-                                <span aria-hidden="true">·</span>
+                                <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} aria-hidden="true">{expansionCopy.text("·")}</span>
                                 <span style={{ overflow: "hidden", textOverflow: "ellipsis" }}>{workspace}</span>
                               </>
-                            ) : null}
+                            ) : null)}
                           </div>
                           <a
                             href={href}
@@ -676,15 +672,13 @@ export function NotificationBell() {
                           >
                             {notificationItemText(locale, it).title}
                           </a>
-                          {deniedKey === it.itemKey ? (
+                          {expansionCopy.text(deniedKey === it.itemKey ? (
                             <div
                               role="status"
                               data-notification-destination-denied
                               className="ops-bell-row__body"
-                            >
-                              This item is not available.
-                            </div>
-                          ) : null}
+                            >{expansionCopy.text("This item is not available.")}</div>
+                          ) : null)}
                           <div className="ops-bell-row__body">{notificationItemText(locale, it).body}</div>
                           {/*
                             TWO CONTROLS, TWO NAMES.
@@ -710,32 +704,28 @@ export function NotificationBell() {
                                 whose outcome is already true. Dismiss stays,
                                 because a read notification can still be
                                 cleared from the list. */}
-                            {it.isRead ? null : (
-                              <button
+                            {expansionCopy.text(it.isRead ? null : (
+                              <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                                 type="button"
                                 onClick={() => void mutate(it.itemKey, "read")}
                                 disabled={busyKey !== null}
                                 aria-busy={busyKey === it.itemKey}
-                                aria-label={`Mark as read: ${notificationItemText(locale, it).title}`}
+                                aria-label={expansionCopy.text(`Mark as read: ${notificationItemText(locale, it).title}`)}
                                 data-notification-action="read"
                                 className="ops-bell-action"
-                              >
-                                Mark read
-                              </button>
-                            )}
-                            {it.canDismiss ? (
-                              <button
+                              >{expansionCopy.text("Mark read")}</button>
+                            ))}
+                            {expansionCopy.text(it.canDismiss ? (
+                              <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                                 type="button"
                                 onClick={() => void mutate(it.itemKey, "dismiss")}
                                 disabled={busyKey !== null}
                                 aria-busy={busyKey === it.itemKey}
-                                aria-label={`Dismiss: ${notificationItemText(locale, it).title}`}
+                                aria-label={expansionCopy.text(`Dismiss: ${notificationItemText(locale, it).title}`)}
                                 data-notification-action="dismiss"
                                 className="ops-bell-action"
-                              >
-                                Dismiss
-                              </button>
-                            ) : null}
+                              >{expansionCopy.text("Dismiss")}</button>
+                            ) : null)}
                           </div>
                         </div>
                       </div>
@@ -746,13 +736,11 @@ export function NotificationBell() {
             )}
           </div>
 
-          <Link
+          <Link data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
             href="/notifications"
             onClick={() => setOpen(false)}
             className="ops-bell-footer"
-          >
-            View all notifications →
-          </Link>
+          >{expansionCopy.text("View all notifications →")}</Link>
         </div>
       ) : null}
     </div>

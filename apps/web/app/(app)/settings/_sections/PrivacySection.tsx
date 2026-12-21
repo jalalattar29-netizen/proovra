@@ -1,4 +1,5 @@
 "use client";
+import { useBusinessCopy as useExpansionCopy } from "../../../../lib/business-copy/use-business-copy";
 
 /**
  * Privacy section (Settings IA refactor 2026-07-17) — former
@@ -139,6 +140,7 @@ const EXPORT_STATUS_LABEL: Record<string, string> = {
 };
 
 function DataExportCard() {
+  const expansionCopy = useExpansionCopy();
   const [rows, setRows] = useState<ExportRequestRow[] | null>(null);
   // F-25 — a failed read is not "no exports": it hid a READY package and
   // offered a request the server would refuse.
@@ -253,89 +255,76 @@ function DataExportCard() {
   );
 
   return (
-    <section className="set-card" data-cc-privacy-export>
-      <h3>Your data</h3>
-      <p className="set-card__sub">
-        Request a copy of your personal account data — profile, login
-        methods, preferences, consent records, account activity, sessions,
-        and organization memberships. Evidence and organization records are
-        excluded and remain available through their own authorized surfaces.
-      </p>
+    <section data-business-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} className="set-card" data-cc-privacy-export>
+      <h3 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Your data")}</h3>
+      <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="set-card__sub">{expansionCopy.text("Request a copy of your personal account data — profile, login methods, preferences, consent records, account activity, sessions, and organization memberships. Evidence and organization records are excluded and remain available through their own authorized surfaces.")}</p>
 
-      {loadFailed ? (
-        <div role="alert" style={{ ...muted, marginTop: 10 }} data-cc-export-load-failed>
-          Your exports could not be loaded, so we can&rsquo;t show whether one is
-          ready or in progress.{" "}
-          <button
+      {expansionCopy.text(loadFailed ? (
+        <div role="alert" style={{ ...muted, marginTop: 10 }} data-cc-export-load-failed>{expansionCopy.text("Your exports could not be loaded, so we can’t show whether one is ready or in progress.")}{expansionCopy.text(" ")}
+          <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
             type="button"
             className="app-secondary-action"
             onClick={() => void reload()}
             data-cc-export-retry
-          >
-            Try again
-          </button>
+          >{expansionCopy.text("Try again")}</button>
         </div>
       ) : rows === null ? (
-        <p style={{ ...muted, marginTop: 10 }}>Loading…</p>
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ ...muted, marginTop: 10 }}>{expansionCopy.text("Loading…")}</p>
       ) : rows.length === 0 ? (
-        <p style={{ ...muted, marginTop: 10 }}>No exports requested yet.</p>
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ ...muted, marginTop: 10 }}>{expansionCopy.text("No exports requested yet.")}</p>
       ) : (
         <ul className="set-privacy__rows">
-          {rows.slice(0, 3).map((r) => (
+          {expansionCopy.text(rows.slice(0, 3).map((r) => (
             <li
               key={r.id}
               data-cc-export-row={r.status}
               className="set-privacy__export-row"
             >
-              <span className="set-privacy__export">
+              <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="set-privacy__export">
                 <AppStatusText tone={EXPORT_STATUS_TONE[r.status] ?? "slate"} size="sm">
-                  {EXPORT_STATUS_LABEL[r.status] ?? identifierLabel(r.status)}
+                  {expansionCopy.text(EXPORT_STATUS_LABEL[r.status] ?? identifierLabel(r.status))}
                 </AppStatusText>
-                <span className="set-privacy__export-meta">
-                  Requested {formatUserDateTime(r.requestedAtUtc)}
-                  {r.status === "READY" && r.completedAtUtc
+                <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="set-privacy__export-meta">{expansionCopy.text("Requested ")}{formatUserDateTime(r.requestedAtUtc)}
+                  {expansionCopy.text(r.status === "READY" && r.completedAtUtc
                     ? ` · created ${formatUserDateTime(r.completedAtUtc)}`
-                    : ""}
-                  {r.status === "READY" && r.expiresAtUtc
+                    : "")}
+                  {expansionCopy.text(r.status === "READY" && r.expiresAtUtc
                     ? ` · expires ${formatUserDateTime(r.expiresAtUtc)}`
-                    : ""}
+                    : "")}
                 </span>
-                {r.status === "READY" && r.packageSha256 ? (
-                  <span
+                {expansionCopy.text(r.status === "READY" && r.packageSha256 ? (
+                  <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                     className="set-privacy__export-meta"
                     style={{ overflowWrap: "anywhere" }}
                     data-cc-export-checksum
-                  >
-                    SHA-256 of the downloaded file: <code>{r.packageSha256}</code>
+                  >{expansionCopy.text("SHA-256 of the downloaded file: ")}<code>{r.packageSha256}</code>
                   </span>
-                ) : null}
-                {r.status === "FAILED" ? (
-                  <span className="set-privacy__export-meta">
-                    {r.failureCode === "generation_stalled"
+                ) : null)}
+                {expansionCopy.text(r.status === "FAILED" ? (
+                  <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="set-privacy__export-meta">
+                    {expansionCopy.text(r.failureCode === "generation_stalled"
                       ? "The export stopped before it finished. You can request a new one below."
-                      : "The export could not be generated. You can request a new one below."}
+                      : "The export could not be generated. You can request a new one below.")}
                   </span>
-                ) : null}
+                ) : null)}
               </span>
-              {r.status === "READY" ? (
-                <Button
+              {expansionCopy.text(r.status === "READY" ? (
+                <Button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                   variant="secondary"
                   size="sm"
                   onClick={() => void download(r.id)}
                   disabled={busy}
                   data-cc-export-download={r.id}
-                >
-                  Download
-                </Button>
-              ) : null}
+                >{expansionCopy.text("Download")}</Button>
+              ) : null)}
             </li>
-          ))}
+          )))}
         </ul>
-      )}
+      ))}
 
-      {!active && !loadFailed && rows !== null ? (
+      {expansionCopy.text(!active && !loadFailed && rows !== null ? (
         <div className="mt-4">
-          <button
+          <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
             type="button"
             className="app-secondary-action app-secondary-action--lg"
             onClick={() => void requestExport()}
@@ -343,17 +332,17 @@ function DataExportCard() {
             aria-busy={busy || undefined}
             data-cc-export-request
           >
-            {busy ? "Requesting…" : "Request data export"}
+            {expansionCopy.text(busy ? "Requesting…" : "Request data export")}
           </button>
         </div>
-      ) : null}
+      ) : null)}
 
-      {stepUpFor ? (
+      {expansionCopy.text(stepUpFor ? (
         <StepUpVerify
           title={
-            stepUpFor.kind === "request"
+            expansionCopy.text(stepUpFor.kind === "request"
               ? "Confirm requesting a copy of your personal data."
-              : "Confirm downloading your personal data export."
+              : "Confirm downloading your personal data export.")
           }
           methods={stepUpMethods}
           initialError={stepUpMsg}
@@ -368,9 +357,9 @@ function DataExportCard() {
             setStepUpMsg("");
           }}
         />
-      ) : null}
+      ) : null)}
 
-      {error ? (
+      {expansionCopy.text(error ? (
         <div
           role="alert"
           className="mt-3 rounded-lg border px-3 py-2 text-[12px]"
@@ -380,10 +369,10 @@ function DataExportCard() {
             color: "#8f1d16",
           }}
         >
-          {error}
+          {expansionCopy.text(error)}
         </div>
-      ) : null}
-      {notice ? (
+      ) : null)}
+      {expansionCopy.text(notice ? (
         <div
           className="mt-3 rounded-lg border px-3 py-2 text-[12px]"
           style={{
@@ -392,9 +381,9 @@ function DataExportCard() {
             color: "#215e44",
           }}
         >
-          {notice}
+          {expansionCopy.text(notice)}
         </div>
-      ) : null}
+      ) : null)}
     </section>
   );
 }
@@ -457,6 +446,7 @@ const CLOSURE_BLOCKER_ACTION: Record<string, { label: string; href: string }> = 
 };
 
 function AccountClosureCard() {
+  const expansionCopy = useExpansionCopy();
   const [state, setState] = useState<{
     request: ClosureRequestRow | null;
     blockers: ClosureBlocker[];
@@ -583,79 +573,54 @@ function AccountClosureCard() {
   const phraseExpected = state?.confirmationPhrase ?? "close my account";
 
   return (
-    <section className="set-card set-danger" data-cc-privacy-closure>
-      <h3 className="set-danger__title">Close account</h3>
+    <section data-business-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} className="set-card set-danger" data-cc-privacy-closure>
+      <h3 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="set-danger__title">{expansionCopy.text("Close account")}</h3>
       {/*
         B-07 (Free-user audit, 2026-11-14) — say what closure actually clears
         (account-closure.service.ts phase B: email, display, first and last
         name, photo, bio, country) instead of "anonymizes your personal
         details", which promised more than those columns.
       */}
-      <p className="set-card__sub" data-cc-closure-cleared>
-        Closing your account signs you out everywhere and removes your login
-        methods. After a {state?.coolingOffDays ?? 7}-day cancellation
-        window, your profile details are cleared: email address, display
-        name, first and last name, photo, bio and country. Security and
-        sign-in records linked to your account, such as past sign-in
-        sessions and consent records, are not cleared. Evidence is
-        never deleted by account closure — it stays governed by retention
-        and legal-hold rules.
-      </p>
+      <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="set-card__sub" data-cc-closure-cleared>{expansionCopy.text("Closing your account signs you out everywhere and removes your login methods. After a ")}{expansionCopy.text(state?.coolingOffDays ?? 7)}{expansionCopy.text("-day cancellation window, your profile details are cleared: email address, display name, first and last name, photo, bio and country. Security and sign-in records linked to your account, such as past sign-in sessions and consent records, are not cleared. Evidence is never deleted by account closure — it stays governed by retention and legal-hold rules.")}</p>
       {/*
         D-07 (round 3, product decision 2026-11-15) — an already-public page
         keeps its URL and QR with the minimal verification result; withdrawn
         and never-published records stay that way; the withdrawal control is
         the record's own, where the person is allowed to use it.
       */}
-      <p className="set-card__sub" data-cc-closure-public-verification>
-        Closing your account does not take down public verification. Each
-        record&rsquo;s verification page, and the links and QR codes in
-        reports and packages you have issued, keep working for anyone who has
-        them. The page shows only the verification result, never your files,
-        reports, packages or private details. Pages you have withdrawn stay
-        withdrawn, and records without a public page do not get one. Links you
-        shared with named people stop working. To take a record&rsquo;s
-        verification page down, open the record and use &ldquo;Withdraw
-        page&rdquo; in its verification page settings before you close your
-        account (in a shared workspace, someone allowed to manage the page can
-        do this).
-      </p>
+      <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="set-card__sub" data-cc-closure-public-verification>{expansionCopy.text("Closing your account does not take down public verification. Each record’s verification page, and the links and QR codes in reports and packages you have issued, keep working for anyone who has them. The page shows only the verification result, never your files, reports, packages or private details. Pages you have withdrawn stay withdrawn, and records without a public page do not get one. Links you shared with named people stop working. To take a record’s verification page down, open the record and use “Withdraw page” in its verification page settings before you close your account (in a shared workspace, someone allowed to manage the page can do this).")}</p>
 
-      {loadFailed ? (
-        <div role="alert" className="mt-3" style={muted} data-cc-closure-load-failed>
-          The status of account closure could not be loaded, so we can&rsquo;t
-          show whether a closure is already scheduled.{" "}
-          <button
+      {expansionCopy.text(loadFailed ? (
+        <div role="alert" className="mt-3" style={muted} data-cc-closure-load-failed>{expansionCopy.text("The status of account closure could not be loaded, so we can’t show whether a closure is already scheduled.")}{expansionCopy.text(" ")}
+          <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
             type="button"
             className="app-secondary-action"
             onClick={() => void reload()}
             data-cc-closure-retry
-          >
-            Try again
-          </button>
+          >{expansionCopy.text("Try again")}</button>
         </div>
       ) : state === null ? (
-        <p className="mt-3" style={muted}>Loading…</p>
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="mt-3" style={muted}>{expansionCopy.text("Loading…")}</p>
       ) : open && req ? (
         <div className="mt-3" data-cc-closure-status={req.status}>
-          <p style={{ ...muted, color: "var(--ink-primary, #0f172a)" }}>
-            {CLOSURE_STATUS_LABEL[req.status] ?? identifierLabel(req.status)}
-            {req.status === "COOLING_OFF" && req.coolingOffEndsAtUtc
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ ...muted, color: "var(--ink-primary, #0f172a)" }}>
+            {expansionCopy.text(CLOSURE_STATUS_LABEL[req.status] ?? identifierLabel(req.status))}
+            {expansionCopy.text(req.status === "COOLING_OFF" && req.coolingOffEndsAtUtc
               ? ` — your account closes after ${formatUserDateTime(req.coolingOffEndsAtUtc)} unless you cancel.`
-              : ""}
-            {req.status === "SCHEDULED" && req.coolingOffEndsAtUtc
+              : "")}
+            {expansionCopy.text(req.status === "SCHEDULED" && req.coolingOffEndsAtUtc
               ? ` — your account closes no earlier than ${formatUserDateTime(req.coolingOffEndsAtUtc)}, and only once your cancelled billing has ended, unless you cancel.`
-              : ""}
+              : "")}
           </p>
-          {req.status === "BLOCKED" && req.blockersJson ? (
+          {expansionCopy.text(req.status === "BLOCKED" && req.blockersJson ? (
             <ul style={{ ...muted, margin: "6px 0 0", paddingLeft: 18 }}>
-              {(JSON.parse(req.blockersJson) as ClosureBlocker[]).map((b) => {
+              {expansionCopy.text((JSON.parse(req.blockersJson) as ClosureBlocker[]).map((b) => {
                 const action = CLOSURE_BLOCKER_ACTION[b.code];
                 return (
                   <li key={b.code}>
-                    {b.message}{" "}
-                    {action ? (
-                      <Link
+                    {expansionCopy.text(b.message)}{expansionCopy.text(" ")}
+                    {expansionCopy.text(action ? (
+                      <Link data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                         href={action.href}
                         style={{
                           color: "var(--ink-primary, #0f172a)",
@@ -663,69 +628,61 @@ function AccountClosureCard() {
                           textDecoration: "underline",
                         }}
                       >
-                        {action.label} →
-                      </Link>
-                    ) : null}
+                        {expansionCopy.text(action.label)}{expansionCopy.text(" →")}</Link>
+                    ) : null)}
                   </li>
                 );
-              })}
+              }))}
             </ul>
-          ) : null}
-          {CLOSURE_CANCELLABLE.includes(req.status) ? (
+          ) : null)}
+          {expansionCopy.text(CLOSURE_CANCELLABLE.includes(req.status) ? (
             <div className="mt-3">
-              <Button
+              <Button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                 variant="secondary"
                 size="sm"
                 onClick={() => void cancelClosure(req.id)}
                 loading={busy}
                 disabled={busy}
                 data-cc-closure-cancel
-              >
-                Cancel closure request
-              </Button>
+              >{expansionCopy.text("Cancel closure request")}</Button>
             </div>
-          ) : null}
+          ) : null)}
         </div>
       ) : (
         <>
-          {lastBlocked ? (
-            <p role="status" className="mt-3" style={muted} data-cc-closure-last-blocked>
-              Your last closure request did not go ahead, because something that
-              prevents closure appeared during the waiting period. Your account
-              was not closed.{" "}
-              {blockers.length > 0
+          {expansionCopy.text(lastBlocked ? (
+            <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} role="status" className="mt-3" style={muted} data-cc-closure-last-blocked>{expansionCopy.text("Your last closure request did not go ahead, because something that prevents closure appeared during the waiting period. Your account was not closed.")}{expansionCopy.text(" ")}
+              {expansionCopy.text(blockers.length > 0
                 ? "Resolve the items below, then request closure again."
-                : "Nothing blocks closure now; you can request it again."}
+                : "Nothing blocks closure now; you can request it again.")}
             </p>
-          ) : null}
-          {consequences.length > 0 ? (
+          ) : null)}
+          {expansionCopy.text(consequences.length > 0 ? (
             <div className="mt-3" data-cc-closure-consequences>
-              <p style={{ ...muted, fontWeight: 600 }}>Closing your account also:</p>
+              <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ ...muted, fontWeight: 600 }}>{expansionCopy.text("Closing your account also:")}</p>
               <ul style={{ ...muted, margin: "6px 0 0", paddingLeft: 18 }}>
-                {consequences.map((c) => (
+                {expansionCopy.text(consequences.map((c) => (
                   <li key={c.code} data-cc-closure-consequence={c.code}>
-                    {c.message}
-                    {c.code === "WORKSPACE_MEMBERS_LOSE_ACCESS"
+                    {expansionCopy.text(c.message)}
+                    {expansionCopy.text(c.code === "WORKSPACE_MEMBERS_LOSE_ACCESS"
                       ? ` (${c.count} ${c.count === 1 ? "person" : "people"})`
-                      : ""}
+                      : "")}
                   </li>
-                ))}
+                )))}
               </ul>
             </div>
-          ) : null}
-          {blockers.length > 0 ? (
+          ) : null)}
+          {expansionCopy.text(blockers.length > 0 ? (
             <div className="mt-3" data-cc-closure-blockers>
-              <p style={{ ...muted, fontWeight: 600 }}>
-                These must be resolved before your account can close:
-              </p>
+              <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ ...muted, fontWeight: 600 }}>{expansionCopy.text("These must be resolved before your account can close:")}</p>
               <ul style={{ ...muted, margin: "6px 0 0", paddingLeft: 18 }}>
-                {blockers.map((b) => {
+                {expansionCopy.text(blockers.map((b) => {
                   const action = CLOSURE_BLOCKER_ACTION[b.code];
                   return (
                     <li key={b.code} data-cc-closure-blocker={b.code}>
-                      {b.message}{" "}
-                      {action ? (
-                        <Link
+                      {expansionCopy.text(b.message)}{expansionCopy.text(" ")}
+                      {expansionCopy.text(action ? (
+                        <Link data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                           href={action.href}
                           style={{
                             color: "var(--ink-primary, #0f172a)",
@@ -734,55 +691,46 @@ function AccountClosureCard() {
                           }}
                           data-cc-closure-blocker-action={b.code}
                         >
-                          {action.label} →
-                        </Link>
-                      ) : null}
+                          {expansionCopy.text(action.label)}{expansionCopy.text(" →")}</Link>
+                      ) : null)}
                     </li>
                   );
-                })}
+                }))}
               </ul>
             </div>
-          ) : null}
+          ) : null)}
 
-          {blockers.length > 0 ? (
+          {expansionCopy.text(blockers.length > 0 ? (
             // §7.2 — the UI never starts a closure request it already
             // knows the backend must refuse. The action stays visible but
             // disabled, with the reason right next to it.
             <div className="mt-4">
-              <Button
+              <Button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                 variant="secondary"
                 size="sm"
                 disabled
                 aria-disabled="true"
-                title="Resolve the items above first."
+                title={expansionCopy.text("Resolve the items above first.")}
                 data-cc-closure-open-blocked
-              >
-                Close my account…
-              </Button>
-              <p style={{ ...muted, marginTop: 6 }}>
-                Resolve the items above to enable account closure.
-              </p>
+              >{expansionCopy.text("Close my account…")}</Button>
+              <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ ...muted, marginTop: 6 }}>{expansionCopy.text("Resolve the items above to enable account closure.")}</p>
             </div>
           ) : !showForm ? (
             <div className="mt-4">
-              <Button
+              <Button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                 variant="secondary"
                 size="sm"
                 onClick={() => setShowForm(true)}
                 disabled={busy}
                 data-cc-closure-open
-              >
-                Close my account…
-              </Button>
+              >{expansionCopy.text("Close my account…")}</Button>
             </div>
           ) : (
             <div className="mt-4" data-cc-closure-form>
-              <label
+              <label data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                 htmlFor="closure-confirm"
                 style={{ ...muted, display: "block", marginBottom: 6 }}
-              >
-                Type <strong>{phraseExpected}</strong> to confirm.
-              </label>
+              >{expansionCopy.text("Type ")}<strong>{phraseExpected}</strong>{expansionCopy.text(" to confirm.")}</label>
               <input
                 id="closure-confirm"
                 type="text"
@@ -793,7 +741,7 @@ function AccountClosureCard() {
                 style={{ borderColor: "var(--border-default, rgba(15,23,42,0.15))" }}
               />
               <div className="mt-3 flex gap-2">
-                <Button
+                <Button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                   variant="destructive"
                   size="sm"
                   onClick={() => void requestClosure()}
@@ -808,10 +756,8 @@ function AccountClosureCard() {
                       : undefined
                   }
                   data-cc-closure-submit
-                >
-                  Request account closure
-                </Button>
-                <Button
+                >{expansionCopy.text("Request account closure")}</Button>
+                <Button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                   variant="ghost"
                   size="sm"
                   onClick={() => {
@@ -820,18 +766,16 @@ function AccountClosureCard() {
                     setError(null);
                   }}
                   disabled={busy}
-                >
-                  Keep my account
-                </Button>
+                >{expansionCopy.text("Keep my account")}</Button>
               </div>
             </div>
-          )}
+          ))}
         </>
-      )}
+      ))}
 
-      {stepUpOpen ? (
+      {expansionCopy.text(stepUpOpen ? (
         <StepUpVerify
-          title="Confirm closing your account."
+          title={expansionCopy.text("Confirm closing your account.")}
           methods={stepUpMethods}
           initialError={stepUpMsg}
           busy={busy}
@@ -841,9 +785,9 @@ function AccountClosureCard() {
             setStepUpMsg("");
           }}
         />
-      ) : null}
+      ) : null)}
 
-      {error ? (
+      {expansionCopy.text(error ? (
         <div
           role="alert"
           className="mt-3 rounded-lg border px-3 py-2 text-[12px]"
@@ -853,9 +797,9 @@ function AccountClosureCard() {
             color: "#8f1d16",
           }}
         >
-          {error}
+          {expansionCopy.text(error)}
         </div>
-      ) : null}
+      ) : null)}
     </section>
   );
 }
@@ -874,23 +818,22 @@ function PolicyHistory({
 }: {
   acceptances: LegalAcceptanceItem[] | null;
 }) {
+  const expansionCopy = useExpansionCopy();
   const [open, setOpen] = useState(false);
   const [showAll, setShowAll] = useState(false);
   const FIRST = 8;
 
   if (acceptances === null) {
     return (
-      <p className="set-privacy__muted" data-cc-privacy-acceptances-loading>
-        Loading…
-      </p>
+      <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="set-privacy__muted" data-cc-privacy-acceptances-loading>{expansionCopy.text("Loading…")}</p>
     );
   }
 
   const shown = showAll ? acceptances : acceptances.slice(0, FIRST);
 
   return (
-    <div data-cc-privacy-acceptances>
-      <button
+    <div data-business-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} data-cc-privacy-acceptances>
+      <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
         type="button"
         className="app-secondary-action app-secondary-action--lg set-privacy__disclose"
         aria-expanded={open}
@@ -898,25 +841,20 @@ function PolicyHistory({
         onClick={() => setOpen((v) => !v)}
         data-cc-privacy-history-toggle
       >
-        {open ? "Hide acceptance history" : "View acceptance history"}
-        {acceptances.length > 0 ? (
+        {expansionCopy.text(open ? "Hide acceptance history" : "View acceptance history")}
+        {expansionCopy.text(acceptances.length > 0 ? (
           <span className="set-privacy__count">{acceptances.length}</span>
-        ) : null}
+        ) : null)}
       </button>
 
       {open ? (
         <div id="privacy-acceptance-history" className="set-privacy__history">
           {/* LEGAL MEANING, PRESERVED. A record exists only because the person
               took an explicit action; opening this list is not one of them. */}
-          <p className="set-privacy__muted">
-            Records are written only when you explicitly accept — viewing a
-            policy is never recorded as consent.
-          </p>
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="set-privacy__muted">{expansionCopy.text("Records are written only when you explicitly accept — viewing a policy is never recorded as consent.")}</p>
 
           {acceptances.length === 0 ? (
-            <p className="set-privacy__muted">
-              No acceptance records on this account yet.
-            </p>
+            <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="set-privacy__muted">{expansionCopy.text("No acceptance records on this account yet.")}</p>
           ) : (
             <>
               <ul className="set-privacy__rows">
@@ -928,12 +866,11 @@ function PolicyHistory({
                       data-cc-privacy-acceptance-row={item.policyKey}
                       className="set-privacy__row"
                     >
-                      <span className="set-privacy__row-name">{p.title}</span>
+                      <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="set-privacy__row-name">{expansionCopy.text(p.title)}</span>
                       <span className="set-privacy__row-kind">
                         {p.acceptanceType}
                       </span>
-                      <span className="set-privacy__row-meta">
-                        v{item.policyVersion}
+                      <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="set-privacy__row-meta">{expansionCopy.text("v")}{item.policyVersion}
                       </span>
                       <span className="set-privacy__row-meta">
                         {formatUserDateTime(item.acceptedAt)}
@@ -942,16 +879,14 @@ function PolicyHistory({
                   );
                 })}
               </ul>
-              {!showAll && acceptances.length > FIRST ? (
-                <button
+              {expansionCopy.text(!showAll && acceptances.length > FIRST ? (
+                <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                   type="button"
                   className="set-privacy__more"
                   onClick={() => setShowAll(true)}
                   data-cc-privacy-history-more
-                >
-                  View {acceptances.length - FIRST} more
-                </button>
-              ) : null}
+                >{expansionCopy.text("View ")}{expansionCopy.text(acceptances.length - FIRST)}{expansionCopy.text(" more")}</button>
+              ) : null)}
             </>
           )}
         </div>
@@ -961,6 +896,7 @@ function PolicyHistory({
 }
 
 export function PrivacySection() {
+  const expansionCopy = useExpansionCopy();
   const { user } = useAuth();
   const [acceptances, setAcceptances] = useState<LegalAcceptanceItem[] | null>(null);
   const [cookieConsent, setCookieConsent] = useState<CookieConsentRecord | null>(null);
@@ -1023,51 +959,47 @@ export function PrivacySection() {
     : null;
 
   return (
-    <div className="set-stack" data-cc-privacy>
+    <div data-business-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} className="set-stack" data-cc-privacy>
       {/* A. PRIVACY PREFERENCES ------------------------------------------ */}
       <section className="set-card" data-cc-privacy-cookies>
-        <h3>Privacy preferences</h3>
-        <p className="set-card__sub">
-          Manage your cookie and consent preferences.
-        </p>
+        <h3 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Privacy preferences")}</h3>
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="set-card__sub">{expansionCopy.text("Manage your cookie and consent preferences.")}</p>
 
-        {cookieConsent ? (
+        {expansionCopy.text(cookieConsent ? (
           <dl className="set-privacy__facts">
             <div>
-              <dt>Consent version</dt>
-              <dd>v{cookieConsent.consentVersion}</dd>
+              <dt data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Consent version")}</dt>
+              <dd>{expansionCopy.text("v")}{cookieConsent.consentVersion}</dd>
             </div>
             <div>
-              <dt>Recorded</dt>
+              <dt data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Recorded")}</dt>
               <dd>{formatUserDateTime(cookieConsent.createdAt)}</dd>
             </div>
             <div>
-              <dt>Allowed categories</dt>
-              <dd>{consentCategories || "Necessary only"}</dd>
+              <dt data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Allowed categories")}</dt>
+              <dd>{expansionCopy.text(consentCategories || "Necessary only")}</dd>
             </div>
           </dl>
         ) : (
-          <p className="set-privacy__muted">
-            No cookie consent recorded on this account yet.
-          </p>
-        )}
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="set-privacy__muted">{expansionCopy.text("No cookie consent recorded on this account yet.")}</p>
+        ))}
 
-        {cookieError ? (
-          <p
+        {expansionCopy.text(cookieError ? (
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
             role="alert"
             className="set-privacy__error"
             data-cc-privacy-cookies-error
           >
-            {cookieError}
+            {expansionCopy.text(cookieError)}
           </p>
-        ) : null}
+        ) : null)}
 
         <div className="set-privacy__actions">
           {/* The ONE consent manager. `openCookiePreferences` dispatches to
               the handler installed by `CookieConsentInit` in the root layout,
               which opens the same preferences modal the public banner does —
               there is no second cookie implementation here. */}
-          <button
+          <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
             type="button"
             className="app-secondary-action app-secondary-action--lg"
             onClick={() => void handleManageCookies()}
@@ -1075,18 +1007,15 @@ export function PrivacySection() {
             aria-busy={cookieBusy || undefined}
             data-cc-privacy-manage-cookies
           >
-            {cookieBusy ? "Opening…" : "Manage cookie preferences"}
+            {expansionCopy.text(cookieBusy ? "Opening…" : "Manage cookie preferences")}
           </button>
         </div>
       </section>
 
       {/* B. POLICIES & CONSENT -------------------------------------------- */}
       <section className="set-card" data-cc-privacy-policies>
-        <h3>Policies &amp; consent</h3>
-        <p className="set-card__sub">
-          Review the policies currently accepted for this account and the
-          history of recorded consent.
-        </p>
+        <h3 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Policies & consent")}</h3>
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="set-card__sub">{expansionCopy.text("Review the policies currently accepted for this account and the history of recorded consent.")}</p>
 
         {/* Server-authoritative status — the resolution surface for the 428
             LEGAL_REACCEPT_REQUIRED gate that fronts billing and checkout. */}
@@ -1103,36 +1032,29 @@ export function PrivacySection() {
 
       {/* Real flows only — no invented deletion or export links. */}
       <section className="set-card" data-cc-privacy-references>
-        <h3>Privacy actions &amp; references</h3>
+        <h3 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Privacy actions & references")}</h3>
         <ul className="set-privacy__links">
           <li>
-            <Link href="/settings/legal/privacy-requests">
-              Submit a privacy request
-            </Link>
+            <Link data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} href="/settings/legal/privacy-requests">{expansionCopy.text("Submit a privacy request")}</Link>
           </li>
           <li>
-            <Link href="/settings/legal/privacy">Privacy Policy</Link>
+            <Link data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} href="/settings/legal/privacy">{expansionCopy.text("Privacy Policy")}</Link>
           </li>
           <li>
-            <Link href="/settings/legal/terms">Terms of Service</Link>
+            <Link data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} href="/settings/legal/terms">{expansionCopy.text("Terms of Service")}</Link>
           </li>
           <li>
-            <Link href="/settings/legal/cookies">Cookie Policy</Link>
+            <Link data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} href="/settings/legal/cookies">{expansionCopy.text("Cookie Policy")}</Link>
           </li>
         </ul>
-        <p className="set-privacy__muted">
-          The full legal library (DPA, subprocessors, retention, disclosure
-          policies, …) lives in the public Trust Center and the site footer.{" "}
-          <a
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="set-privacy__muted">{expansionCopy.text("The full legal library (DPA, subprocessors, retention, disclosure policies, …) lives in the public Trust Center and the site footer.")}{expansionCopy.text(" ")}
+          <a data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
             href="/trust"
             target="_blank"
             rel="noopener noreferrer"
             data-cc-open-public-trust-center
-          >
-            Open public Trust Center <span aria-hidden="true">↗</span>
-          </a>{" "}
-          (opens in a new tab — this app stays open).
-        </p>
+          >{expansionCopy.text("Open public Trust Center ")}<span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} aria-hidden="true">{expansionCopy.text("↗")}</span>
+          </a>{expansionCopy.text(" ")}{expansionCopy.text("(opens in a new tab — this app stays open).")}</p>
       </section>
     </div>
   );

@@ -30,8 +30,19 @@ export function outputActionLabel(
   variant: "full" | "compact" = "full",
   /** The server operation the action performs, when the surface has it. */
   operation?: OutputOperation | null,
+  locale?: string | null,
 ): string {
   const compact = variant === "compact";
+  if (locale === "de") {
+    if (action === "NONE") return "";
+    if (action === "RECOVER" && operation === "NEW_VERSION") return compact ? "Neue Version ausstellen" : "Neue verifizierte Version ausstellen";
+    if (action === "REGENERATE") return "Aktualisierten Bericht erstellen";
+    if (output === "verificationPackage" && (action === "RECOVER" || action === "RETRY")) return compact ? "Paket erneut erstellen" : "Verifizierungspaket erneut erstellen";
+    if (action === "GENERATE") return compact ? "Bericht & Paket erstellen" : "Bericht & Verifizierungspaket erstellen";
+    if (action === "RETRY") return compact ? "Bericht erneut erstellen" : "Berichterstellung erneut versuchen";
+    if (action === "RECOVER") return "Bericht wiederherstellen";
+    return "";
+  }
   if (action === "NONE") return "";
   // AUD-011 — the stored file of an issued version is proven gone: the
   // recovery is a NEW verified version (the gone one is never re-issued).

@@ -1,4 +1,5 @@
 "use client";
+import {useCollaborationCopy as useExpansionCopy} from "../../../../../../lib/collaboration-copy/use-collaboration-copy";
 import { identifierLabel } from "@proovra/shared";
 import { toSafeUserError } from "../../../../../../lib/feedback/toSafeUserError";
 
@@ -89,6 +90,7 @@ export default function OrganizationAdminAuditPage() {
 }
 
 function AuditTab() {
+  const expansionCopy = useExpansionCopy();
   const params = useParams<{ id: string }>();
   const orgId = params?.id ?? "";
 
@@ -194,18 +196,14 @@ function AuditTab() {
                   fontWeight: 650,
                   color: "var(--ink-primary, #0f172a)",
                 }}
-              >
-                Audit timeline
-              </h2>
+              >{expansionCopy.text("Audit timeline")}</h2>
               <div
                 style={{
                   fontSize: 12.5,
                   color: "var(--ink-muted, #94a3b8)",
                   marginTop: 2,
                 }}
-              >
-                Organization governance events. Visible to organization auditors and higher roles.
-              </div>
+              >{expansionCopy.text("Organization governance events. Visible to organization auditors and higher roles.")}</div>
             </div>
           </div>
         }
@@ -222,19 +220,17 @@ function AuditTab() {
               disabled={audit.kind !== "ready" || visibleEvents.length === 0}
               disabledReason={
                 audit.kind !== "ready"
-                  ? "Events are still loading."
+                  ? expansionCopy.text("Events are still loading.")
                   : visibleEvents.length === 0
-                    ? "There are no events to export."
+                    ? expansionCopy.text("There are no events to export.")
                     : undefined
               }
-            >
-              Export CSV
-            </Button>
+            >{expansionCopy.text("Export CSV")}</Button>
           }
         >
           <FilterBar.Select
             data-testid="audit-type-filter"
-            label="Filter by event type"
+            label={expansionCopy.text("Filter by event type")}
             value={filter}
             onChange={setFilter}
             options={[
@@ -247,14 +243,14 @@ function AuditTab() {
           />
           <FilterBar.Search
             data-testid="audit-actor-filter"
-            label="Filter by actor"
-            placeholder="Actor (name / email)"
+            label={expansionCopy.text("Filter by actor")}
+            placeholder={expansionCopy.text("Actor (name / email)")}
             value={actor}
             onChange={setActor}
           />
           <input
             data-testid="audit-from-filter"
-            aria-label="From date"
+            aria-label={expansionCopy.text("From date")}
             type="date"
             value={fromDate}
             onChange={(e) => setFromDate(e.target.value)}
@@ -262,7 +258,7 @@ function AuditTab() {
           />
           <input
             data-testid="audit-to-filter"
-            aria-label="To date"
+            aria-label={expansionCopy.text("To date")}
             type="date"
             value={toDate}
             onChange={(e) => setToDate(e.target.value)}
@@ -271,13 +267,11 @@ function AuditTab() {
         </FilterBar>
 
         {audit.kind === "loading" ? (
-          <div data-state="loading" style={mutedText}>
-            Loading…
-          </div>
+          <div data-state="loading" style={mutedText}>{expansionCopy.text("Loading…")}</div>
         ) : audit.kind === "error" ? (
           <div data-state="error" role="alert" style={{ fontSize: 13 }}>
             {audit.status === 403
-              ? "You don't have access to the audit timeline (requires the Auditor role or higher)."
+              ? expansionCopy.text("You don't have access to the audit timeline (requires the Auditor role or higher).")
               : audit.message}
             {audit.requestId ? (
               <div
@@ -287,8 +281,7 @@ function AuditTab() {
                   fontFamily: "monospace",
                   color: "var(--ink-muted, #94a3b8)",
                 }}
-              >
-                Request id: {audit.requestId}
+              >{expansionCopy.text("Request id: ")}{audit.requestId}
               </div>
             ) : null}
           </div>
@@ -305,8 +298,8 @@ function AuditTab() {
                   compact
                   title={
                     filter || actor || fromDate || toDate
-                      ? "No events match the current filters"
-                      : "No audit events yet"
+                      ? expansionCopy.text("No events match the current filters")
+                      : expansionCopy.text("No audit events yet")
                   }
                   purpose={
                     filter || actor || fromDate || toDate
@@ -338,10 +331,7 @@ function AuditTab() {
                 >
                   <div>
                     <strong>{orgAuditEventLabel(e.eventType)}</strong>{" "}
-                                        <span style={{ color: "var(--ink-muted, #94a3b8)" }}>
-                      ({identifierLabel(e.targetType)}
-                      )
-                    </span>
+                                        <span style={{ color: "var(--ink-muted, #94a3b8)" }}>{expansionCopy.text("(")}{expansionCopy.text(identifierLabel(e.targetType))}{expansionCopy.text(")")}</span>
                   </div>
                   <div
                     style={{ color: "var(--ink-muted, #94a3b8)", fontSize: 12 }}
@@ -351,12 +341,11 @@ function AuditTab() {
                 </div>
                 <div
                   style={{ fontSize: 12, color: "var(--ink-secondary, #475569)" }}
-                >
-                  by{" "}
+                >{expansionCopy.text("by")}{" "}
                   {e.actorDisplayName ??
                     e.actorEmail ??
                     e.actorUserId ??
-                    "(unknown)"}
+                    expansionCopy.text("(unknown)")}
                 </div>
               </li>
             ))}
@@ -367,13 +356,13 @@ function AuditTab() {
       <Card
         variant="admin"
         data-section="audit-deep-links"
-        title="Federated audit surface"
+        title={expansionCopy.text("Federated audit surface")}
       >
         <ul style={{ listStyle: "none", padding: 0, margin: 0 }}>
           <DeepLink
             testId="audit-deep-link-transparency"
-            label="Audit &amp; Transparency Center"
-            description="Cross-organization audit feed with verification manifests."
+            label={expansionCopy.text("Audit & Transparency Center")}
+            description={expansionCopy.text("Cross-organization audit feed with verification manifests.")}
             href="/audit-transparency"
           />
         </ul>
@@ -454,6 +443,7 @@ function DeepLink({
   description: string;
   href: string;
 }) {
+  const expansionCopy = useExpansionCopy();
   return (
     <li
       style={{
@@ -473,9 +463,7 @@ function DeepLink({
         </div>
       </div>
       <Link href={href} data-testid={testId} style={{ textDecoration: "none", flexShrink: 0 }}>
-        <Button variant="secondary" size="sm">
-          Open →
-        </Button>
+        <Button variant="secondary" size="sm">{expansionCopy.text("Open →")}</Button>
       </Link>
     </li>
   );

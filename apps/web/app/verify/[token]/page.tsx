@@ -1,4 +1,6 @@
 "use client";
+import {useClosureCopy} from "../../../lib/closure-copy/use-closure-copy";
+import { useIntakeVerifyCopy as useExpansionCopy } from "../../../lib/intake-verify-copy/use-intake-verify-copy";
 /**
  * THE PUBLIC VERIFY PAGE (rich tier) — converged 2026-10-18 onto the server
  * contract (docs/verification/public-verify-convergence-2026-10-18.md).
@@ -179,8 +181,9 @@ function CopyMiniButton({
   successMessage: string;
   addToast: ToastFn;
 }) {
+  const expansionCopy = useExpansionCopy();
   return (
-    <button
+    <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} data-intake-verify-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       type="button"
       onClick={() => void copyWithFeedback(value, addToast, successMessage)}
 style={{
@@ -197,9 +200,7 @@ style={{
   whiteSpace: "nowrap",
   boxShadow: "0 6px 16px rgba(16,32,29,0.06)",
 }}
-    >
-      Copy
-    </button>
+    >{expansionCopy.text("Copy")}</button>
   );
 }
 
@@ -212,6 +213,7 @@ function Badge({
   tone?: "success" | "neutral" | "info" | "warning" | "danger";
   muted?: boolean;
 }) {
+  const expansionCopy = useExpansionCopy();
   const effectiveTone = muted && tone === "success" ? "info" : tone;
 
   const palette =
@@ -246,7 +248,7 @@ function Badge({
             };
 
   return (
-    <span
+    <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} data-intake-verify-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       data-badge-tone={effectiveTone}
       style={{
         display: "inline-flex",
@@ -266,7 +268,7 @@ function Badge({
         opacity: muted && tone === "success" ? 0.78 : 1,
       }}
     >
-      {label}
+      {expansionCopy.text(label)}
     </span>
   );
 }
@@ -278,8 +280,9 @@ function SummaryField({
   label: string;
   value: string;
 }) {
+  const expansionCopy = useExpansionCopy();
   return (
-    <div
+    <div data-intake-verify-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       style={{
         ...VERIFY_SURFACE.inset,
         padding: 14,
@@ -293,7 +296,7 @@ function SummaryField({
           marginBottom: 8,
         }}
       >
-        {label}
+        {expansionCopy.text(label)}
       </div>
 
       <div style={VERIFY_TYPO.value}>
@@ -318,13 +321,14 @@ function MaterialField({
   subtitle?: string;
   forensicMode?: boolean;
 }) {
+  const expansionCopy = useExpansionCopy();
 const [expanded, setExpanded] = useState(false);
 const long = value.length > 180;
 const shouldExpand = forensicMode || expanded;
 const shown = shouldExpand || !long ? value : `${value.slice(0, 180)}...`;
 
   return (
-    <div
+    <div data-intake-verify-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       style={{
         ...VERIFY_SURFACE.card,
         padding: 18,
@@ -349,10 +353,10 @@ const shown = shouldExpand || !long ? value : `${value.slice(0, 180)}...`;
               marginBottom: subtitle ? 5 : 0,
             }}
           >
-            {label}
+            {expansionCopy.text(label)}
           </div>
 
-          {subtitle ? (
+          {expansionCopy.text(subtitle ? (
             <div
               style={{
                 ...VERIFY_TYPO.small,
@@ -361,7 +365,7 @@ const shown = shouldExpand || !long ? value : `${value.slice(0, 180)}...`;
             >
               {subtitle}
             </div>
-          ) : null}
+          ) : null)}
         </div>
 
         <div style={{ display: "flex", gap: 8, flexShrink: 0 }}>
@@ -371,8 +375,8 @@ const shown = shouldExpand || !long ? value : `${value.slice(0, 180)}...`;
             addToast={addToast}
           />
 
-{long && !forensicMode ? (
-              <button
+{expansionCopy.text(long && !forensicMode ? (
+              <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
               type="button"
               onClick={() => setExpanded((v) => !v)}
               style={{
@@ -390,9 +394,9 @@ const shown = shouldExpand || !long ? value : `${value.slice(0, 180)}...`;
                 boxShadow: "0 6px 16px rgba(16,32,29,0.06)",
               }}
             >
-              {expanded ? "Collapse" : "Expand"}
+              {expansionCopy.text(expanded ? "Collapse" : "Expand")}
             </button>
-          ) : null}
+          ) : null)}
         </div>
       </div>
 
@@ -438,10 +442,11 @@ function HashLine({
   label: string;
   value?: string | null;
 }) {
+  const expansionCopy = useExpansionCopy();
   if (!value) return null;
 
   return (
-    <div
+    <div data-intake-verify-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       style={{
         display: "grid",
         gridTemplateColumns: "92px minmax(0, 1fr)",
@@ -457,7 +462,7 @@ function HashLine({
           color: "rgba(11,46,39,0.62)",
         }}
       >
-        {label}
+        {expansionCopy.text(label)}
       </div>
       <div
         style={{
@@ -504,8 +509,9 @@ function TimelinePanel({
     line: string;
   };
 }) {
+  const expansionCopy = useExpansionCopy();
   return (
-    <div style={{ display: "grid", gap: 14 }}>
+    <div data-intake-verify-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} style={{ display: "grid", gap: 14 }}>
       <div
         style={{
           display: "flex",
@@ -528,7 +534,7 @@ function TimelinePanel({
           >
             {subtitle}
           </div>
-          {note ? (
+          {expansionCopy.text(note ? (
             <div
               style={{
                 marginTop: 8,
@@ -539,16 +545,16 @@ function TimelinePanel({
             >
               {note}
             </div>
-          ) : null}
+          ) : null)}
         </div>
 
         <Badge
-          label={countLabel ?? `${events.length} Event${events.length === 1 ? "" : "s"}`}
+          label={expansionCopy.text(countLabel ?? `${events.length} Event${events.length === 1 ? "" : "s"}`)}
           tone={countTone}
         />
       </div>
 
-      {events.length === 0 ? (
+      {expansionCopy.text(events.length === 0 ? (
         <div
           style={{
             ...VERIFY_SURFACE.inset,
@@ -558,15 +564,15 @@ function TimelinePanel({
           }}
         >
           <div style={{ ...VERIFY_TYPO.value, fontSize: 13 }}>
-            {emptyTitle}
+            {expansionCopy.text(emptyTitle)}
           </div>
           <div style={{ ...VERIFY_TYPO.small, fontSize: 12.5 }}>
-            {emptyBody}
+            {expansionCopy.text(emptyBody)}
           </div>
         </div>
       ) : (
         <div style={{ display: "grid", gap: 10 }}>
-          {events.map((event, idx) => {
+          {expansionCopy.text(events.map((event, idx) => {
             const cleanSummary = maskPublicEmailsInText(
               stripShortHashLines(event.payloadSummary)
             );
@@ -599,7 +605,7 @@ function TimelinePanel({
                       zIndex: 1,
                     }}
                   />
-                  {idx !== events.length - 1 ? (
+                  {expansionCopy.text(idx !== events.length - 1 ? (
                     <div
                       style={{
                         position: "absolute",
@@ -609,7 +615,7 @@ function TimelinePanel({
                         background: accent.line,
                       }}
                     />
-                  ) : null}
+                  ) : null)}
                 </div>
 
                 <div
@@ -644,7 +650,7 @@ background:
                         flex: "1 1 260px",
                       }}
                     >
-                      {normalizeEventLabel(event.eventType)}
+                      {expansionCopy.text(normalizeEventLabel(event.eventType))}
                     </div>
 
                     <div
@@ -674,10 +680,10 @@ background:
                       whiteSpace: "pre-wrap",
                     }}
                   >
-                    {cleanSummary ?? "No additional event summary provided."}
+                    {expansionCopy.text(cleanSummary ?? "No additional event summary provided.")}
                   </div>
 
-{forensicMode && (event.prevEventHash || event.eventHash) ? (
+{expansionCopy.text(forensicMode && (event.prevEventHash || event.eventHash) ? (
                       <div
                       style={{
                         marginTop: 4,
@@ -689,16 +695,16 @@ background:
                         gap: 8,
                       }}
                     >
-                      <HashLine label="Prev Hash" value={event.prevEventHash} />
-                      <HashLine label="Event Hash" value={event.eventHash} />
+                      <HashLine label={expansionCopy.text("Prev Hash")} value={event.prevEventHash} />
+                      <HashLine label={expansionCopy.text("Event Hash")} value={event.eventHash} />
                     </div>
-                  ) : null}
+                  ) : null)}
                 </div>
               </div>
             );
-          })}
+          }))}
         </div>
-      )}
+      ))}
     </div>
   );
 }
@@ -731,6 +737,7 @@ function OutputContextBadge({
 }: {
   outputContext: NonNullable<VerifyResponse["outputContext"]>;
 }) {
+  const expansionCopy = useExpansionCopy();
   const sourceLabel: Record<string, string> = {
     REPORT_SNAPSHOT: "Report snapshot",
     VERIFICATION_PACKAGE_SNAPSHOT: "Verification package snapshot",
@@ -749,7 +756,7 @@ function OutputContextBadge({
     : null;
   const deltas = liveDeltaMaterialsText(outputContext.liveDeltaMaterials ?? []);
   return (
-    <div
+    <div data-intake-verify-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       data-testid="output-context-badge"
       style={{
         display: "flex",
@@ -764,7 +771,7 @@ function OutputContextBadge({
         color: VERIFY_BRAND.ink,
       }}
     >
-      <span
+      <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
         style={{
           ...VERIFY_TYPO.kicker,
           fontSize: 10,
@@ -777,25 +784,24 @@ function OutputContextBadge({
             ? VERIFY_BRAND.success
             : "#5a3fcc",
         }}
-      >
-        Results: {friendlySource}
+      >{expansionCopy.text("Results: ")}{expansionCopy.text(friendlySource)}
       </span>
-      {snapAt ? (
+      {expansionCopy.text(snapAt ? (
         <span>
-          <strong>Snapshot generated:</strong> {snapAt}
+          <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Snapshot generated:")}</strong> {snapAt}
         </span>
-      ) : null}
-      {outputContext.isLiveOutput && liveAt ? (
+      ) : null)}
+      {expansionCopy.text(outputContext.isLiveOutput && liveAt ? (
         <span>
-          <strong>Live observed:</strong> {liveAt}
+          <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Live observed:")}</strong> {liveAt}
         </span>
-      ) : null}
-      {deltas.length > 0 ? (
-        <span style={{ color: VERIFY_BRAND.muted }}>
-          <strong>May have advanced since snapshot:</strong>{" "}
+      ) : null)}
+      {expansionCopy.text(deltas.length > 0 ? (
+        <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ color: VERIFY_BRAND.muted }}>
+          <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("May have advanced since snapshot:")}</strong>{expansionCopy.text(" ")}
           {deltas}
         </span>
-      ) : null}
+      ) : null)}
     </div>
   );
 }
@@ -887,10 +893,12 @@ function ForensicChainGroup({
   events: TimelineItem[];
   forensicMode: boolean;
 }) {
+  const closureCopy = useClosureCopy();
+  const expansionCopy = useExpansionCopy();
   const { page, pages, slice, setPage } = usePaged(events);
   if (events.length === 0) return null;
   return (
-    <div style={{ display: "grid", gap: 10 }}>
+    <div data-closure-ui={closureCopy.locale} data-intake-verify-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} style={{ display: "grid", gap: 10 }}>
       <TimelinePanel
         title={title}
         subtitle={subtitle}
@@ -898,7 +906,7 @@ function ForensicChainGroup({
         countLabel={`${events.length} event${events.length === 1 ? "" : "s"}`}
         countTone="info"
         events={slice}
-        emptyTitle=""
+        emptyTitle={closureCopy.text("")}
         emptyBody=""
         accent={{ dot: VERIFY_BRAND.accent, dotBorder: "rgba(11,46,39,0.16)", line: "rgba(11,46,39,0.25)" }}
       />
@@ -960,6 +968,8 @@ function verifyLinkNoticeOf(err: unknown): VerifyLinkNotice | null {
 }
 
 export default function VerifyPage() {
+  const closureCopy = useClosureCopy();
+  const expansionCopy = useExpansionCopy();
   // The location words in the reader's language (en / de / ar).
   const verifyLocationCopy = evidenceLocationCopy(useLocale().locale);
   const params = useParams<{ token: string }>();
@@ -1351,7 +1361,7 @@ export default function VerifyPage() {
   };
 
   return (
-    <div
+    <div data-closure-ui={closureCopy.locale} data-intake-verify-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       className="page verify-enterprise-font verify-page-root"
       style={{
         ...VERIFY_TYPO.page,
@@ -1396,7 +1406,7 @@ export default function VerifyPage() {
           >
             <img
               src={VERIFY_HEADER_IMAGE}
-              alt="PROOVRA — Integrity in Every Evidence"
+              alt={expansionCopy.text("PROOVRA — Integrity in Every Evidence")}
               style={{
                 display: "block",
                 width: "min(430px, 100%)",
@@ -1407,7 +1417,7 @@ export default function VerifyPage() {
                 flex: "1 1 180px",
               }}
             />
-            <a
+            <a data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
               href="/"
               style={{
                 display: "inline-flex",
@@ -1426,9 +1436,7 @@ export default function VerifyPage() {
                 textDecoration: "none",
                 whiteSpace: "nowrap",
               }}
-            >
-              Back to Home
-            </a>
+            >{expansionCopy.text("Back to Home")}</a>
           </div>
 
           <div
@@ -1443,7 +1451,7 @@ export default function VerifyPage() {
             }}
           >
             <div style={{ minWidth: 0, flex: "1 1 320px" }}>
-              <h1
+              <h1 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                 style={{
                   margin: 0,
                   fontSize: heroTitleSize,
@@ -1453,10 +1461,8 @@ export default function VerifyPage() {
                   color: VERIFY_BRAND.ink,
                   maxWidth: 820,
                 }}
-              >
-                Evidence Verification
-              </h1>
-              <p
+              >{expansionCopy.text("Evidence Verification")}</h1>
+              <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                 className="page-subtitle"
                 style={{
                   marginTop: 12,
@@ -1467,13 +1473,10 @@ export default function VerifyPage() {
                   lineHeight: 1.65,
                   fontWeight: 500,
                 }}
-              >
-                Each verification signal as PROOVRA&apos;s records and stored proofs show it, the record&apos;s facts,
-                its issued reports and packages, and its forensic custody chain.
-              </p>
+              >{expansionCopy.text("Each verification signal as PROOVRA's records and stored proofs show it, the record's facts, its issued reports and packages, and its forensic custody chain.")}</p>
             </div>
 
-            {reference ? (
+            {expansionCopy.text(reference ? (
               <div
                 data-verify-hero-reference
                 style={{
@@ -1487,10 +1490,9 @@ export default function VerifyPage() {
                   maxWidth: "100%",
                   overflowWrap: "anywhere",
                 }}
-              >
-                Verification reference: {reference}
+              >{expansionCopy.text("Verification reference: ")}{reference}
               </div>
-            ) : null}
+            ) : null)}
           </div>
 
           {loading ? (
@@ -1512,8 +1514,8 @@ export default function VerifyPage() {
           ) : error ? (
             <Card>
               <EmptyState
-                title="Verification Failed"
-                subtitle={error}
+                title={expansionCopy.text("Verification Failed")}
+                subtitle={closureCopy.text(error)}
                 action={() => (
                   <Button
                     onClick={() => {
@@ -1521,45 +1523,41 @@ export default function VerifyPage() {
                       setLoading(true);
                       void fetchVerifyRef.current();
                     }}
-                  >
-                    Try Again
-                  </Button>
+                  >{expansionCopy.text("Try Again")}</Button>
                 )}
               />
             </Card>
           ) : !data || (!hash && !signature && evidenceItems.length === 0 && !overview && !humanSummary && !recordFacts && !verificationMatrix) ? (
             <Card>
               <EmptyState
-                title="Evidence Not Found"
-                subtitle="The evidence token is invalid, unavailable, or no verification materials were returned."
-                action={() => <Button onClick={() => (window.location.href = "/")}>Back to Home</Button>}
+                title={expansionCopy.text("Evidence Not Found")}
+                subtitle={closureCopy.text("The evidence token is invalid, unavailable, or no verification materials were returned.")}
+                action={() => <Button onClick={() => (window.location.href = "/")}>{expansionCopy.text("Back to Home")}</Button>}
               />
             </Card>
           ) : (
             <div style={{ display: "grid", gap: 18, minWidth: 0 }}>
               <VerificationSummaryCard matrix={verificationMatrix} decision={trustDecision} />
-              {outputContext ? <OutputContextBadge outputContext={outputContext} /> : null}
-              {disclosure ? <DisclosureNotice disclosure={disclosure} /> : null}
-              {recordFacts ? (
+              {expansionCopy.text(outputContext ? <OutputContextBadge outputContext={outputContext} /> : null)}
+              {expansionCopy.text(disclosure ? <DisclosureNotice disclosure={disclosure} /> : null)}
+              {expansionCopy.text(recordFacts ? (
                 <RecordFactsCard facts={recordFacts} canonicalIssuedAtUtc={canonicalIssuedAtUtc} addToast={addToast} />
-              ) : null}
+              ) : null)}
               <ConsistencyReasons reasons={data.trustDecisionConsistency?.reasons ?? []} />
 
               <section aria-labelledby="verify-matrix-heading" data-verify-card style={{ ...glassCardStyle, padding: "clamp(16px, 4vw, 24px)", display: "grid", gap: 18 }}>
                 <div>
-                  <div style={{ ...VERIFY_TYPO.kicker, fontSize: 11, marginBottom: 8 }}>Verification Matrix</div>
-                  <h2 id="verify-matrix-heading" style={{ ...VERIFY_TYPO.h3, fontSize: 22, margin: "0 0 8px" }}>
-                    What was checked, signal by signal
-                  </h2>
+                  <div style={{ ...VERIFY_TYPO.kicker, fontSize: 11, marginBottom: 8 }}>{expansionCopy.text("Verification Matrix")}</div>
+                  <h2 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} id="verify-matrix-heading" style={{ ...VERIFY_TYPO.h3, fontSize: 22, margin: "0 0 8px" }}>{expansionCopy.text("What was checked, signal by signal")}</h2>
                   <div data-testid="verify-matrix-intro" style={{ ...VERIFY_TYPO.small, maxWidth: 860 }}>
-                    {VERIFY_MATRIX_INTRO}
+                    {expansionCopy.text(VERIFY_MATRIX_INTRO)}
                   </div>
                 </div>
-                {verificationMatrix ? (
+                {expansionCopy.text(verificationMatrix ? (
                   <VerificationMatrixGrid rows={verificationMatrix.rows} />
                 ) : (
-                  <div style={{ ...VERIFY_TYPO.value }}>{VERIFY_MATRIX_UNAVAILABLE}</div>
-                )}
+                  <div style={{ ...VERIFY_TYPO.value }}>{expansionCopy.text(VERIFY_MATRIX_UNAVAILABLE)}</div>
+                ))}
               </section>
 
               <OtsAnchoringCard
@@ -1588,12 +1586,12 @@ export default function VerifyPage() {
                   style={{ ...glassCardStyle, padding: "clamp(16px, 4vw, 24px)", display: "grid", gap: 18 }}
                 >
                   <div style={{ minWidth: 0 }}>
-                    <div style={{ ...VERIFY_TYPO.kicker, fontSize: 11, marginBottom: 8 }}>Recorded Location</div>
-                    <h2 id="verify-recorded-location" style={{ ...VERIFY_TYPO.h3, fontSize: 22, margin: "0 0 8px" }}>
-                      {verifyLocationCopy.states.RECORDED.label}
+                    <div style={{ ...VERIFY_TYPO.kicker, fontSize: 11, marginBottom: 8 }}>{expansionCopy.text("Recorded Location")}</div>
+                    <h2 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} id="verify-recorded-location" style={{ ...VERIFY_TYPO.h3, fontSize: 22, margin: "0 0 8px" }}>
+                      {expansionCopy.text(verifyLocationCopy.states.RECORDED.label)}
                     </h2>
                     <div style={{ ...VERIFY_TYPO.body, maxWidth: 860 }}>
-                      {captureContext.description ?? CAPTURE_LOCATION_CONTEXT_DESCRIPTION}
+                      {expansionCopy.text(captureContext.description ?? CAPTURE_LOCATION_CONTEXT_DESCRIPTION)}
                     </div>
                   </div>
                   <div
@@ -1618,7 +1616,7 @@ export default function VerifyPage() {
                       ) : null}
                     </div>
                     <div style={{ display: "grid", gap: 10, alignContent: "start" }}>
-                      {[
+                      {expansionCopy.text([
                         ["Latitude (device-reported)", formatCaptureLocationCoordinate(captureContext.lat)],
                         ["Longitude (device-reported)", formatCaptureLocationCoordinate(captureContext.lng)],
                         ["Accuracy radius (device-reported)", formatCaptureLocationAccuracy(captureContext.accuracyMeters)],
@@ -1627,13 +1625,13 @@ export default function VerifyPage() {
                         ["Source", captureContext.source ?? CAPTURE_LOCATION_SOURCE_LABEL],
                       ].map(([label, value]) => (
                         <div key={label} style={{ ...glassPanelStyle, padding: 14, display: "grid", gap: 5 }}>
-                          <div data-verify-label style={{ ...VERIFY_TYPO.kicker, fontSize: 10.5 }}>{label}</div>
+                          <div data-verify-label style={{ ...VERIFY_TYPO.kicker, fontSize: 10.5 }}>{expansionCopy.text(label)}</div>
                           <div style={{ ...VERIFY_TYPO.value, fontSize: 14, overflowWrap: "anywhere" }}>{value}</div>
                         </div>
-                      ))}
+                      )))}
                       <div style={{ ...glassPanelStyle, borderLeft: `5px solid ${VERIFY_BRAND.bronze}`, padding: 16 }}>
                         <div style={{ ...VERIFY_TYPO.small, fontSize: 12.5, color: VERIFY_BRAND.ink }}>
-                          {captureContext.legalBoundary ?? CAPTURE_LOCATION_LEGAL_BOUNDARY ?? CAPTURE_LOCATION_SHORT_BOUNDARY}
+                          {expansionCopy.text(captureContext.legalBoundary ?? CAPTURE_LOCATION_LEGAL_BOUNDARY ?? CAPTURE_LOCATION_SHORT_BOUNDARY)}
                         </div>
                       </div>
                     </div>
@@ -1649,7 +1647,7 @@ export default function VerifyPage() {
               <VerifyCaptureManifestSection facts={captureManifest} />
               <VerifyRedactionSection redaction={redaction} typo={VERIFY_TYPO} brand={VERIFY_BRAND} />
 
-              {evidenceItems.length > 0 ? (
+              {expansionCopy.text(evidenceItems.length > 0 ? (
                 disclosure?.mode === "VERIFICATION_ONLY" ? (
                   <ItemInventoryTable items={evidenceItems} addToast={addToast} />
                 ) : (
@@ -1664,17 +1662,12 @@ export default function VerifyPage() {
                     contentExposureDecision={data.contentExposureDecision ?? null}
                   />
                 )
-              ) : null}
+              ) : null)}
 
               <section aria-labelledby="verify-technical-heading" data-verify-card style={{ ...glassCardStyle, padding: "clamp(16px, 4vw, 24px)", display: "grid", gap: 18 }}>
                 <div>
-                  <h2 id="verify-technical-heading" style={{ margin: 0, ...VERIFY_TYPO.h3 }}>
-                    Technical Review Materials
-                  </h2>
-                  <div style={{ marginTop: 7, ...VERIFY_TYPO.small, maxWidth: 820 }}>
-                    The raw hashes, signatures, package seal, forensic custody chain and access activity behind the
-                    verification matrix above.
-                  </div>
+                  <h2 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} id="verify-technical-heading" style={{ margin: 0, ...VERIFY_TYPO.h3 }}>{expansionCopy.text("Technical Review Materials")}</h2>
+                  <div style={{ marginTop: 7, ...VERIFY_TYPO.small, maxWidth: 820 }}>{expansionCopy.text("The raw hashes, signatures, package seal, forensic custody chain and access activity behind the verification matrix above.")}</div>
                 </div>
                 <div
                   data-print-hide
@@ -1690,14 +1683,14 @@ export default function VerifyPage() {
                   }}
                 >
                   <div style={{ minWidth: 0, flex: "1 1 220px" }}>
-                    <div style={{ ...VERIFY_TYPO.kicker, fontSize: 10.5, marginBottom: 4 }}>Forensic Review Mode</div>
+                    <div style={{ ...VERIFY_TYPO.kicker, fontSize: 10.5, marginBottom: 4 }}>{expansionCopy.text("Forensic Review Mode")}</div>
                     <div style={{ ...VERIFY_TYPO.small, fontSize: 13, color: VERIFY_BRAND.ink }}>
-                      {forensicMode
+                      {expansionCopy.text(forensicMode
                         ? "Raw technical materials are expanded for forensic review."
-                        : "Enable to expand raw hashes, signatures, public key material, custody hashes, and timestamp proof fields."}
+                        : "Enable to expand raw hashes, signatures, public key material, custody hashes, and timestamp proof fields.")}
                     </div>
                   </div>
-                  <button
+                  <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                     type="button"
                     aria-pressed={forensicMode}
                     onClick={() => setForensicMode((value) => !value)}
@@ -1715,57 +1708,54 @@ export default function VerifyPage() {
                       cursor: "pointer",
                     }}
                   >
-                    {forensicMode ? "Disable Forensic Mode" : "Enable Forensic Mode"}
+                    {expansionCopy.text(forensicMode ? "Disable Forensic Mode" : "Enable Forensic Mode")}
                   </button>
                 </div>
 
-                <VerifyTabs tabs={TECHNICAL_TABS} active={activeTechnicalTab} onChange={setActiveTechnicalTab} label="Technical review materials" />
+                <VerifyTabs tabs={TECHNICAL_TABS} active={activeTechnicalTab} onChange={setActiveTechnicalTab} label={expansionCopy.text("Technical review materials")} />
 
-                {showTab("record") ? (
+                {expansionCopy.text(showTab("record") ? (
                   <VerifyTabPanel id="record">
-                    <div style={{ ...BRONZE_RAIL_STYLE, padding: 16, ...VERIFY_TYPO.small, fontSize: 13, color: VERIFY_BRAND.ink }}>
-                      Record metadata as returned for this page. It identifies the preserved record and is separate
-                      from the cryptographic proof and from the custody chain.
-                    </div>
-                    {recordTabFields.length > 0 ? (
+                    <div style={{ ...BRONZE_RAIL_STYLE, padding: 16, ...VERIFY_TYPO.small, fontSize: 13, color: VERIFY_BRAND.ink }}>{expansionCopy.text("Record metadata as returned for this page. It identifies the preserved record and is separate from the cryptographic proof and from the custody chain.")}</div>
+                    {expansionCopy.text(recordTabFields.length > 0 ? (
                       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 220px), 1fr))", gap: 14 }}>
-                        {recordTabFields.map((field) => (
+                        {expansionCopy.text(recordTabFields.map((field) => (
                           <SummaryField key={field.label} label={field.label} value={field.value} />
-                        ))}
+                        )))}
                       </div>
-                    ) : null}
+                    ) : null)}
                   </VerifyTabPanel>
-                ) : null}
+                ) : null)}
 
                 {showTab("integrity") ? (
                   <VerifyTabPanel id="integrity">
-                    {verificationMatrix ? (
+                    {expansionCopy.text(verificationMatrix ? (
                       <VerificationMatrixGrid
                         rows={verificationMatrix.rows.filter((row) =>
                           ["file_integrity", "record_signature", "tsa_token", "storage_protection"].includes(row.key),
                         )}
                       />
                     ) : (
-                      <div style={{ ...VERIFY_TYPO.value }}>{VERIFY_MATRIX_UNAVAILABLE}</div>
-                    )}
+                      <div style={{ ...VERIFY_TYPO.value }}>{expansionCopy.text(VERIFY_MATRIX_UNAVAILABLE)}</div>
+                    ))}
 
                     {/* ET-SM-07 — whether the stored file (its pinned version) was
                         re-read against the signed digest, its result and when. */}
-                    {storedBytes ? <StoredBytesNotice integrity={storedBytes} /> : null}
+                    {expansionCopy.text(storedBytes ? <StoredBytesNotice integrity={storedBytes} /> : null)}
 
                     {hash ? (
                       <MaterialField
                         label={
-                          isMultipart
+                          expansionCopy.text(isMultipart
                             ? "Canonical Package Digest (SHA-256)"
                             : tsaDetails?.inputKind && tsaDetails.inputKind !== "FILE_SHA256"
                               ? "File Digest (SHA-256)"
-                              : "Original File SHA-256"
+                              : "Original File SHA-256")
                         }
                         subtitle={
                           isMultipart
                             ? `${PROOVRA_MULTIPART_REVIEWER_EXPLANATION} ${PROOVRA_MULTIPART_RECOMPUTATION_NOTE}`
-                            : "SHA-256 digest of the original preserved evidence file."
+                            : closureCopy.text("SHA-256 digest of the original preserved evidence file.")
                         }
                         value={hash}
                         forensicMode={forensicMode}
@@ -1774,25 +1764,25 @@ export default function VerifyPage() {
                       />
                     ) : null}
 
-                    {isMultipart ? (
+                    {expansionCopy.text(isMultipart ? (
                       <div style={{ ...BRONZE_RAIL_STYLE, padding: 16, display: "grid", gap: 8 }}>
-                        <div style={{ ...VERIFY_TYPO.kicker, fontSize: 10.5 }}>Multipart integrity boundary</div>
+                        <div style={{ ...VERIFY_TYPO.kicker, fontSize: 10.5 }}>{expansionCopy.text("Multipart integrity boundary")}</div>
                         <div style={{ ...VERIFY_TYPO.small, fontSize: 13, color: VERIFY_BRAND.ink }}>
-                          {PROOVRA_MULTIPART_REVIEWER_EXPLANATION} {PROOVRA_MULTIPART_RECOMPUTATION_NOTE}{" "}
-                          {PROOVRA_MULTIPART_LEGAL_BOUNDARY_NOTE}
+                          {expansionCopy.text(PROOVRA_MULTIPART_REVIEWER_EXPLANATION)} {expansionCopy.text(PROOVRA_MULTIPART_RECOMPUTATION_NOTE)}{expansionCopy.text(" ")}
+                          {expansionCopy.text(PROOVRA_MULTIPART_LEGAL_BOUNDARY_NOTE)}
                         </div>
                       </div>
-                    ) : null}
+                    ) : null)}
 
                     {tsaDetails?.inputDigestHex && tsaDetails.inputDigestHex !== hash ? (
                       <MaterialField
                         label={
-                          tsaDetails.timestampedDigestLabel ??
-                          getTimestampDigestLabel({ itemCount: technicalPartCount, tsaInputKind: tsaDetails.inputKind })
+                          expansionCopy.text(tsaDetails.timestampedDigestLabel ??
+                          getTimestampDigestLabel({ itemCount: technicalPartCount, tsaInputKind: tsaDetails.inputKind }))
                         }
                         subtitle={
                           tsaDetails.timestampedDigestNote ??
-                          "This value may differ from the original file SHA-256 when the timestamp is applied to the composite digest of a multipart record."
+                          closureCopy.text("This value may differ from the original file SHA-256 when the timestamp is applied to the composite digest of a multipart record.")
                         }
                         value={tsaDetails.inputDigestHex}
                         forensicMode={forensicMode}
@@ -1801,137 +1791,126 @@ export default function VerifyPage() {
                       />
                     ) : null}
 
-                    {tsaDetails?.legacyMode ? (
-                      <div style={{ ...VERIFY_TYPO.small, color: VERIFY_BRAND.subtle }}>
-                        This record was timestamped before the timestamped digest was stored separately.
-                      </div>
-                    ) : null}
+                    {expansionCopy.text(tsaDetails?.legacyMode ? (
+                      <div style={{ ...VERIFY_TYPO.small, color: VERIFY_BRAND.subtle }}>{expansionCopy.text("This record was timestamped before the timestamped digest was stored separately.")}</div>
+                    ) : null)}
 
                     {fingerprintHash ? (
                       <MaterialField
-                        label="Canonical Fingerprint Hash"
+                        label={expansionCopy.text("Canonical Fingerprint Hash")}
                         forensicMode={forensicMode}
-                        subtitle="Hash derived from the canonical fingerprint record."
+                        subtitle={closureCopy.text("Hash derived from the canonical fingerprint record.")}
                         value={fingerprintHash}
                         addToast={addToast}
                         copyMessage="Fingerprint hash copied"
                       />
                     ) : null}
-                    {signature ? (
+                    {expansionCopy.text(signature ? (
                       <MaterialField
-                        label="Digital Signature"
+                        label={expansionCopy.text("Digital Signature")}
                         forensicMode={forensicMode}
-                        subtitle="Recorded signature material associated with this evidence."
+                        subtitle={closureCopy.text("Recorded signature material associated with this evidence.")}
                         value={signature}
                         addToast={addToast}
                         copyMessage="Digital signature copied"
                       />
-                    ) : null}
-                    {publicKeyPem ? (
+                    ) : null)}
+                    {expansionCopy.text(publicKeyPem ? (
                       <MaterialField
-                        label="Public Key"
+                        label={expansionCopy.text("Public Key")}
                         forensicMode={forensicMode}
-                        subtitle="Public key material available for independent verification."
+                        subtitle={closureCopy.text("Public key material available for independent verification.")}
                         value={publicKeyPem}
                         addToast={addToast}
                         copyMessage="Public key copied"
                       />
-                    ) : null}
-                    {otsDetails?.proofBase64 ? (
+                    ) : null)}
+                    {expansionCopy.text(otsDetails?.proofBase64 ? (
                       <MaterialField
-                        label="OpenTimestamps Proof"
+                        label={expansionCopy.text("OpenTimestamps Proof")}
                         forensicMode={forensicMode}
-                        subtitle="Recorded OTS proof material for the evidence digest."
+                        subtitle={closureCopy.text("Recorded OTS proof material for the evidence digest.")}
                         value={otsDetails.proofBase64}
                         addToast={addToast}
                         copyMessage="OTS proof copied"
                       />
-                    ) : null}
+                    ) : null)}
 
-                    {technicalFacts.length > 0 ? (
+                    {expansionCopy.text(technicalFacts.length > 0 ? (
                       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 220px), 1fr))", gap: 14 }}>
-                        {technicalFacts.map((fact) => (
+                        {expansionCopy.text(technicalFacts.map((fact) => (
                           <SummaryField key={fact.label} label={fact.label} value={fact.value} />
-                        ))}
+                        )))}
                       </div>
-                    ) : null}
+                    ) : null)}
 
-                    {tsaDetails?.failureReason ? (
+                    {expansionCopy.text(tsaDetails?.failureReason ? (
                       <div style={{ ...glassPanelStyle, borderLeft: `5px solid ${VERIFY_BRAND.warning}`, padding: 16 }}>
-                        <div style={{ ...VERIFY_TYPO.kicker, fontSize: 10.5, marginBottom: 8 }}>Timestamp request note</div>
+                        <div style={{ ...VERIFY_TYPO.kicker, fontSize: 10.5, marginBottom: 8 }}>{expansionCopy.text("Timestamp request note")}</div>
                         <div style={{ ...VERIFY_TYPO.small, fontSize: 13, color: VERIFY_BRAND.ink, overflowWrap: "anywhere" }}>
-                          {tsaDetails.failureReason}
+                          {expansionCopy.text(tsaDetails.failureReason)}
                         </div>
                       </div>
-                    ) : null}
+                    ) : null)}
                   </VerifyTabPanel>
                 ) : null}
 
-                {showTab("package") ? (
+                {expansionCopy.text(showTab("package") ? (
                   <VerifyTabPanel id="package">
                     <PackageIntegrityCard integrity={data.verificationPackageIntegrity ?? null} />
                     <div style={{ ...BRONZE_RAIL_STYLE, padding: 16, display: "grid", gap: 8 }}>
-                      <div style={{ ...VERIFY_TYPO.kicker, fontSize: 10.5 }}>Package verification scope</div>
-                      <div style={{ ...VERIFY_TYPO.small, fontSize: 13, color: VERIFY_BRAND.ink }}>
-                        Package integrity is separate from evidence integrity. Evidence integrity verifies the preserved
-                        evidence state; the package seal and completeness state whether the exported bundle is bound by
-                        its signature and carries what it lists. A record&apos;s verification does not depend on one: the
-                        fingerprint, signature, timestamp, anchoring and custody materials are stated on this page.
-                      </div>
+                      <div style={{ ...VERIFY_TYPO.kicker, fontSize: 10.5 }}>{expansionCopy.text("Package verification scope")}</div>
+                      <div style={{ ...VERIFY_TYPO.small, fontSize: 13, color: VERIFY_BRAND.ink }}>{expansionCopy.text("Package integrity is separate from evidence integrity. Evidence integrity verifies the preserved evidence state; the package seal and completeness state whether the exported bundle is bound by its signature and carries what it lists. A record's verification does not depend on one: the fingerprint, signature, timestamp, anchoring and custody materials are stated on this page.")}</div>
                     </div>
                   </VerifyTabPanel>
-                ) : null}
+                ) : null)}
 
                 {showTab("full-custody") ? (
                   <VerifyTabPanel id="full-custody">
                     <div style={{ ...VERIFY_TYPO.small, fontSize: 13, color: VERIFY_BRAND.ink }}>
-                      {typeof data.custodyLifecycle?.forensicEventCount === "number"
+                      {expansionCopy.text(typeof data.custodyLifecycle?.forensicEventCount === "number"
                         ? `${data.custodyLifecycle.forensicEventCount} forensic event${data.custodyLifecycle.forensicEventCount === 1 ? "" : "s"} recorded. `
-                        : ""}
-                      Event hashes are shown in forensic review mode for chain-continuity review.
-                      {data.custodyLifecycle?.truncated
+                        : "")}{expansionCopy.text("Event hashes are shown in forensic review mode for chain-continuity review.")}{expansionCopy.text(data.custodyLifecycle?.truncated
                         ? ` Showing the latest recorded events (up to ${data.custodyLifecycle.displayLimit ?? 500}); the chain-integrity check covers all of them.`
-                        : ""}
+                        : "")}
                     </div>
-                    {custodyChainFailureReason ? (
+                    {expansionCopy.text(custodyChainFailureReason ? (
                       <div style={{ ...glassPanelStyle, borderLeft: `5px solid ${VERIFY_BRAND.danger}`, padding: 16, ...VERIFY_TYPO.small, fontSize: 13, color: VERIFY_BRAND.ink }}>
-                        <span aria-hidden="true">✕ </span>Custody chain check: {custodyChainVerdictLabel({ valid: false, reason: custodyChainFailureReason })}
+                        <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} aria-hidden="true">{expansionCopy.text("✕ ")}</span>{expansionCopy.text("Custody chain check: ")}{expansionCopy.text(custodyChainVerdictLabel({ valid: false, reason: custodyChainFailureReason }))}
                       </div>
-                    ) : null}
-                    {forensicTimeline.length === 0 ? (
-                      <div style={{ ...VERIFY_TYPO.small, fontSize: 13 }}>No forensic custody events were returned in this response.</div>
-                    ) : null}
+                    ) : null)}
+                    {expansionCopy.text(forensicTimeline.length === 0 ? (
+                      <div style={{ ...VERIFY_TYPO.small, fontSize: 13 }}>{expansionCopy.text("No forensic custody events were returned in this response.")}</div>
+                    ) : null)}
                     <ForensicChainGroup
-                      title="Forensic chain — evidence events"
-                      subtitle="Integrity-relevant lifecycle events of the evidence, in hash-chain order."
+                      title={expansionCopy.text("Forensic chain — evidence events")}
+                      subtitle={closureCopy.text("Integrity-relevant lifecycle events of the evidence, in hash-chain order.")}
                       events={forensicGroups.integrity}
                       forensicMode={forensicMode}
                     />
                     <ForensicChainGroup
-                      title="Forensic chain — administrative events"
-                      subtitle="How the record is reached or disclosed (for example its verification reference). They stay in the chain but say nothing about the evidence bytes, signatures or custody."
+                      title={expansionCopy.text("Forensic chain — administrative events")}
+                      subtitle={closureCopy.text("How the record is reached or disclosed (for example its verification reference). They stay in the chain but say nothing about the evidence bytes, signatures or custody.")}
                       events={forensicGroups.administrative}
                       forensicMode={forensicMode}
                     />
                   </VerifyTabPanel>
                 ) : null}
 
-                {showTab("access") ? (
+                {expansionCopy.text(showTab("access") ? (
                   <VerifyTabPanel id="access">
                     <AccessActivitySummary activity={data.custodyLifecycle?.accessActivity ?? null} />
                   </VerifyTabPanel>
-                ) : null}
+                ) : null)}
               </section>
 
               <section aria-labelledby="verify-actions-heading" data-print-hide data-verify-card style={{ ...glassCardStyle, padding: "clamp(16px, 4vw, 24px)", display: "grid", gap: 18 }}>
                 <div>
-                  <h2 id="verify-actions-heading" style={{ margin: 0, ...VERIFY_TYPO.h3 }}>
-                    Actions
-                  </h2>
+                  <h2 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} id="verify-actions-heading" style={{ margin: 0, ...VERIFY_TYPO.h3 }}>{expansionCopy.text("Actions")}</h2>
                   <div style={{ marginTop: 7, ...VERIFY_TYPO.small, maxWidth: 760 }}>
-                    {reference
+                    {expansionCopy.text(reference
                       ? "Copy this record’s permanent verification link to share it."
-                      : "This page was opened through a reviewer share link. Copying it copies that share link, which may expire; it is not the record’s permanent verification link."}
+                      : "This page was opened through a reviewer share link. Copying it copies that share link, which may expire; it is not the record’s permanent verification link.")}
                   </div>
                 </div>
                 <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 220px), 1fr))", gap: 12 }}>
@@ -1943,7 +1922,7 @@ export default function VerifyPage() {
                     onClick={copyVerificationLink}
                     style={VERIFY_ACTION_BUTTON_STYLE}
                   >
-                    {reference ? "Copy Verification Link" : "Copy This Share Link"}
+                    {expansionCopy.text(reference ? "Copy Verification Link" : "Copy This Share Link")}
                   </ActionButton>
                   <ActionButton
                     variant="secondary"
@@ -1954,14 +1933,12 @@ export default function VerifyPage() {
                     onClick={checkLatestAnchoringStatus}
                     style={VERIFY_ACTION_BUTTON_STYLE}
                   >
-                    {refreshingAnchoring ? "Checking anchoring status…" : "Check Latest Anchoring Status"}
+                    {expansionCopy.text(refreshingAnchoring ? "Checking anchoring status…" : "Check Latest Anchoring Status")}
                   </ActionButton>
                 </div>
-                {copyFallbackUrl ? (
+                {expansionCopy.text(copyFallbackUrl ? (
                   <label data-verify-copy-fallback style={{ display: "grid", gap: 6, minWidth: 0 }}>
-                    <span style={{ ...VERIFY_TYPO.small, color: VERIFY_BRAND.ink }}>
-                      Your browser did not allow copying. Select the link below and copy it manually.
-                    </span>
+                    <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ ...VERIFY_TYPO.small, color: VERIFY_BRAND.ink }}>{expansionCopy.text("Your browser did not allow copying. Select the link below and copy it manually.")}</span>
                     <input
                       readOnly
                       value={copyFallbackUrl}
@@ -1980,7 +1957,7 @@ export default function VerifyPage() {
                       }}
                     />
                   </label>
-                ) : null}
+                ) : null)}
               </section>
             </div>
           )}

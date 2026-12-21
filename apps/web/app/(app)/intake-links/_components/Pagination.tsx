@@ -1,4 +1,5 @@
 "use client";
+import { useIntakeVerifyCopy as useExpansionCopy } from "../../../../lib/intake-verify-copy/use-intake-verify-copy";
 
 /**
  * Intake links — pagination footer.
@@ -27,13 +28,12 @@ export function Pagination({
   onPage: (page: number) => void;
   onPageSize: (size: number) => void;
 }) {
+  const expansionCopy = useExpansionCopy();
   const labelId = React.useId();
   return (
-    <nav className="ilk-pagination" aria-label="Pagination" data-intake-links-pagination>
+    <nav data-intake-verify-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} className="ilk-pagination" aria-label={expansionCopy.text("Pagination")} data-intake-links-pagination>
       <div className="ilk-pagination__group">
-        <span className="ilk-pagination__status" id={labelId}>
-          Rows per page
-        </span>
+        <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="ilk-pagination__status" id={labelId}>{expansionCopy.text("Rows per page")}</span>
         <div className="ilk-pagination__size">
           <AppListbox
             value={String(pageSize)}
@@ -55,10 +55,9 @@ export function Pagination({
           data-intake-links-prev-page
         >
           <IconChevronPrev size={16} className="ilk-pager-icon" />
-          <span>Previous</span>
+          <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Previous")}</span>
         </button>
-        <span className="ilk-pagination__status" aria-live="polite">
-          Page {page} of {pageCount}
+        <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="ilk-pagination__status" aria-live="polite">{expansionCopy.text("Page ")}{page}{expansionCopy.text(" of ")}{pageCount}
         </span>
         <button
           type="button"
@@ -67,7 +66,7 @@ export function Pagination({
           disabled={page >= pageCount}
           data-intake-links-next-page
         >
-          <span>Next</span>
+          <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Next")}</span>
           <IconChevronNext size={16} className="ilk-pager-icon" />
         </button>
       </div>

@@ -1,4 +1,5 @@
 "use client";
+import { useCasesCopy as useExpansionCopy } from "../../../lib/cases-copy/use-cases-copy";
 
 /**
  * Phase 32.8D-frontend-closure — Status change modal.
@@ -44,14 +45,15 @@ function StatusBadge({
   status: string;
   testAttr?: string;
 }) {
+  const expansionCopy = useExpansionCopy();
   return (
-    <span
+    <span data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       className="app-status-badge"
       data-tone={caseStatusTone(status)}
       data-status={status}
       {...(testAttr ? { [testAttr]: status } : {})}
     >
-      {CASE_STATUS_LABEL[status] ?? status}
+      {expansionCopy.text(CASE_STATUS_LABEL[status] ?? status)}
     </span>
   );
 }
@@ -69,6 +71,7 @@ export function StatusChangeModal({
   onClose: () => void;
   onSubmit: (toStatus: AllowedStatus, reason: string | null) => Promise<{ ok: boolean }>;
 }) {
+  const expansionCopy = useExpansionCopy();
   const [reason, setReason] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -112,7 +115,7 @@ export function StatusChangeModal({
   return (
     <Modal
       open={open && !!toStatus}
-      title="Change case status"
+      title={expansionCopy.text("Change case status")}
       onClose={onClose}
       testid="status-change-modal"
       dismissDisabled={submitting}
@@ -124,9 +127,7 @@ export function StatusChangeModal({
             className="app-secondary-action"
             onClick={onClose}
             disabled={submitting}
-          >
-            Cancel
-          </button>
+          >{expansionCopy.text("Cancel")}</button>
           <button
             type="button"
             data-matter-status-change-submit
@@ -135,7 +136,7 @@ export function StatusChangeModal({
             disabled={!toStatus || submitting}
             aria-busy={submitting}
           >
-            {submitting ? "Changing…" : "Change status"}
+            {expansionCopy.text(submitting ? "Changing…" : "Change status")}
           </button>
         </>
       }
@@ -147,25 +148,16 @@ export function StatusChangeModal({
       >
         <StatusBadge status={fromStatus} testAttr="data-matter-status-change-from" />
         <span aria-hidden="true" className="case-detail-dot" />
-        {toStatus ? (
+        {expansionCopy.text(toStatus ? (
           <StatusBadge status={toStatus} testAttr="data-matter-status-change-to" />
-        ) : null}
+        ) : null)}
       </div>
 
-      <p className="app-hint">
-        This updates case organization only. Linked evidence, reports,
-        verification packages, notes, custody history, and audit records
-        remain unchanged.
-      </p>
-      <p className="app-hint">
-        This change is audited. If the case has an active legal hold, moving it
-        to Closed or Archived is refused, with an explanation.
-      </p>
+      <p className="app-hint">{expansionCopy.text("This updates case organization only. Linked evidence, reports, verification packages, notes, custody history, and audit records remain unchanged.")}</p>
+      <p className="app-hint">{expansionCopy.text("This change is audited. If the case has an active legal hold, moving it to Closed or Archived is refused, with an explanation.")}</p>
 
       <label className="case-detail-stack">
-        <span className="app-field-label">
-          Reason (optional, ≤ 400 characters)
-        </span>
+        <span className="app-field-label">{expansionCopy.text("Reason (optional, ≤ 400 characters)")}</span>
         <textarea
           value={reason}
           onChange={(e) => setReason(e.target.value)}
@@ -173,21 +165,21 @@ export function StatusChangeModal({
           rows={4}
           disabled={submitting}
           data-matter-status-change-reason
-          placeholder="Operator-readable reason. Helps future readers understand the timeline."
+          placeholder={expansionCopy.text("Operator-readable reason. Helps future readers understand the timeline.")}
           className="app-form-input"
           style={{ resize: "vertical" }}
         />
       </label>
 
-      {error ? (
+      {expansionCopy.text(error ? (
         <p
           role="alert"
           data-matter-status-change-error
           className="app-alert app-alert--warn"
         >
-          {error}
+          {expansionCopy.text(error)}
         </p>
-      ) : null}
+      ) : null)}
     </Modal>
   );
 }

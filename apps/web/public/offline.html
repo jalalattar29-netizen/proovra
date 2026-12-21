@@ -20,17 +20,18 @@
   <body>
     <main>
       <img src="/icons/icon-192.png" alt="" />
-      <h1>You are offline</h1>
-      <p>
+      <h1 data-offline-copy="title">You are offline</h1>
+      <p data-offline-copy="connection">
         PROOVRA needs a connection to open this page. Evidence is only sealed on the server, so
         nothing can be uploaded or sealed while you are offline.
       </p>
-      <p>
+      <p data-offline-copy="resume">
         If you were capturing, return to the Capture page when you are back online. Materials
         staged in an open Capture tab stay in that tab, and Finish &amp; Sign resumes into the same
         record once the connection returns.
       </p>
-      <p><a href="/home">Try again</a></p>
+      <p><a href="/home" data-offline-copy="retry">Try again</a></p>
     </main>
+    <script src="/offline-locale.js" defer></script>
   </body>
 </html>

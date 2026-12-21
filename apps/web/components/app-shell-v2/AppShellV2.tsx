@@ -1,4 +1,5 @@
 "use client";
+import { useBusinessCopy as useExpansionCopy } from "../../lib/business-copy/use-business-copy";
 
 import { MainLandmarkContext } from "../navigation/MainLandmarkContext";
 import type { ReactNode } from "react";
@@ -32,6 +33,7 @@ type AppShellV2Props = {
  * No prop drilling.
  */
 export function AppShellV2({ children, onLogout }: AppShellV2Props) {
+  const expansionCopy = useExpansionCopy();
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const ctx = usePlatformContext();
   const drawerRef = useRef<HTMLDivElement | null>(null);
@@ -168,7 +170,7 @@ export function AppShellV2({ children, onLogout }: AppShellV2Props) {
   });
 
   return (
-    <div
+    <div data-business-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       className="app-shell-v2"
       data-workspace-experience-mode={experienceShell.mode}
     >
@@ -193,9 +195,7 @@ export function AppShellV2({ children, onLogout }: AppShellV2Props) {
        * slot in DOM ORDER rather than positioned there visually — which is
        * what makes it the first stop.
        */}
-      <a href="#app-main-content" className="app-skip-link">
-        Skip to main content
-      </a>
+      <a data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} href="#app-main-content" className="app-skip-link">{expansionCopy.text("Skip to main content")}</a>
 
       {/*
        * Milestone A — TRUE 2×2 GRID SHELL
@@ -240,13 +240,13 @@ export function AppShellV2({ children, onLogout }: AppShellV2Props) {
             <SupportAccessBanner />
             {/* PRO-N1-13 — the person's own paid plan needs attention. */}
             <BillingAttentionBanner />
-            {needsRecovery ? (
+            {expansionCopy.text(needsRecovery ? (
               <WorkspaceRecoveryPanel />
             ) : personalSpaceBlocked ? (
               <PersonalSpaceUnavailablePanel />
             ) : (
               children
-            )}
+            ))}
           </main>
         </MainLandmarkContext.Provider>
       </div>
@@ -281,7 +281,7 @@ export function AppShellV2({ children, onLogout }: AppShellV2Props) {
            on announces what it is. */
         role="dialog"
         aria-modal="true"
-        aria-label="Navigation"
+        aria-label={expansionCopy.text("Navigation")}
         tabIndex={-1}
       >
         <AppSidebarV2 />

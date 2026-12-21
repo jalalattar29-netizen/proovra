@@ -1,4 +1,5 @@
 "use client";
+import {useClosureCopy} from "../../lib/closure-copy/use-closure-copy";
 
 /**
  * B5B-F-302 — the owner approves linking their own account to an Organization.
@@ -137,6 +138,7 @@ export function OrganizationLinkConsentPanel({
 }: {
   StepUpPrompt: ComponentType<OrganizationLinkStepUpPromptProps>;
 }) {
+  const closureCopy = useClosureCopy();
   const [pending, setPending] = useState<PendingOrganizationLink | null>(null);
   const [busy, setBusy] = useState(false);
   const [stepUp, setStepUp] = useState<{ methods: OrganizationLinkStepUpMethods; message: string } | null>(
@@ -198,27 +200,19 @@ export function OrganizationLinkConsentPanel({
 
   return (
     <Card variant="admin" style={{ marginBottom: 14 }} data-cc-organization-link-consent>
-      <h2 style={titleStyle}>Organization link waiting for you</h2>
+      <h2 style={titleStyle}>{closureCopy.text("Organization link waiting for you")}</h2>
       {approved ? (
-        <div style={okBox} role="status">
-          Linked. You are now a member of {orgName}. Your next sign-in through your organization opens
-          this account.
-        </div>
+        <div style={okBox} role="status">{closureCopy.text("Linked. You are now a member of ")}{orgName}{closureCopy.text(". Your next sign-in through your organization opens this account.")}</div>
       ) : (
         <>
-          <p style={textStyle}>
-            A sign-in through <strong>{orgName}</strong>&apos;s single sign-on confirmed {pending.email},
-            the email of this account. Nothing has been linked yet. Approve only if that sign-in was yours.
-          </p>
+          <p style={textStyle}>{closureCopy.text("A sign-in through ")}<strong>{orgName}</strong>{closureCopy.text("'s single sign-on confirmed ")}{pending.email}{closureCopy.text(", the email of this account. Nothing has been linked yet. Approve only if that sign-in was yours.")}</p>
           <ul style={listStyle}>
-            <li>You become a member of {orgName}.</li>
-            <li>Your Personal Space and your personal data export stay yours.</li>
-            <li>The organization cannot convert your account into one it manages.</li>
+            <li>{closureCopy.text("You become a member of ")}{orgName}{closureCopy.text(".")}</li>
+            <li>{closureCopy.text("Your Personal Space and your personal data export stay yours.")}</li>
+            <li>{closureCopy.text("The organization cannot convert your account into one it manages.")}</li>
             {pending.organizationRestrictsPersonalSpace ? (
               <li>
-                {orgName}&apos;s policy turns off Personal Space for its members, so yours is unavailable
-                while you are a member. It returns if the membership ends.
-              </li>
+                {orgName}{closureCopy.text("'s policy turns off Personal Space for its members, so yours is unavailable while you are a member. It returns if the membership ends.")}</li>
             ) : null}
           </ul>
           {ended ? null : !stepUp ? (
@@ -230,13 +224,11 @@ export function OrganizationLinkConsentPanel({
                 disabled={busy}
                 onClick={() => void approve()}
                 data-cc-organization-link-approve
-              >
-                Approve link
-              </Button>
+              >{closureCopy.text("Approve link")}</Button>
             </div>
           ) : (
             <StepUpPrompt
-              title={`Confirm linking your account to ${orgName}.`}
+              title={closureCopy.text(`Confirm linking your account to ${orgName}.`)}
               methods={stepUp.methods}
               initialError={stepUp.message}
               busy={busy}
@@ -246,7 +238,7 @@ export function OrganizationLinkConsentPanel({
           )}
           {error ? (
             <div style={errorBox} role="alert">
-              {error}
+              {closureCopy.text(error)}
             </div>
           ) : null}
         </>

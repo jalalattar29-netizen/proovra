@@ -1,3 +1,4 @@
+import {caseDisplaySource} from "./case-display-source";
 /**
  * Phase 4 (UI) — WebhookRotationAndActivityPanel + page-level
  * "View all integration activity" link regression lock.
@@ -61,7 +62,7 @@ const PAGE_PATH = resolve(
   "integrations",
   "page.tsx",
 );
-const PAGE_SOURCE = readFileSync(PAGE_PATH, "utf8");
+const PAGE_SOURCE = caseDisplaySource(readFileSync(PAGE_PATH, "utf8"));
 
 // ---------------------------------------------------------------------------
 // 1. Source-level locks — non-runtime guarantees about the component.

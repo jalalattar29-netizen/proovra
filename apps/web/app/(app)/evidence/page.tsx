@@ -1,4 +1,5 @@
 "use client";
+import { useEvidenceCopy as useExpansionCopy } from "../../../lib/evidence-copy/use-evidence-copy";
 import { toSafeUserError } from "../../../lib/feedback/toSafeUserError";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -171,26 +172,27 @@ function ActiveTrustFilterChips({
   filters: EvidenceFilterState;
   onClear: (key: TrustChipKey) => void;
 }) {
+  const expansionCopy = useExpansionCopy();
   const chips = trustFilterChips(filters);
   if (chips.length === 0) return null;
   return (
     // Part 3 — this strip used to describe itself with inline style objects
     // carrying a private hex palette. It now uses the canonical `.app-chip`,
     // so the route declares no colour values of its own here.
-    <div className="app-chip-row evidence-library-active-chips" data-evidence-active-filter-chips>
-      {chips.map((c) => (
+    <div data-evidence-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} className="app-chip-row evidence-library-active-chips" data-evidence-active-filter-chips>
+      {expansionCopy.text(chips.map((c) => (
         <span key={c.key} className="app-chip" data-evidence-filter-chip={c.key}>
           {c.label}
           <button
             type="button"
             className="evidence-library-active-chips__clear"
             onClick={() => onClear(c.key)}
-            aria-label={`Clear ${c.label}`}
+            aria-label={expansionCopy.text(`Clear ${c.label}`)}
           >
             <X size={13} strokeWidth={2.2} aria-hidden="true" />
           </button>
         </span>
-      ))}
+      )))}
     </div>
   );
 }
@@ -237,6 +239,7 @@ export default function EvidenceLibraryPage() {
 }
 
 function EvidenceLibraryPageInner() {
+  const expansionCopy = useExpansionCopy();
   const router = useRouter();
   const { addToast } = useToast();
   // The canonical workspace/context envelope — identity, not commerce.
@@ -1392,7 +1395,7 @@ function EvidenceLibraryPageInner() {
       {/* ONE Inspector. `presentation` chooses the host — the desktop
           right-hand rail, or the canonical dialog on compact widths. There is
           no second mobile implementation. */}
-      {inspectorOpen ? (
+      {expansionCopy.text(inspectorOpen ? (
         <QueueSelectionPreview
           presentation={compactInspector ? "hosted" : "panel"}
           item={selectedItem}
@@ -1413,7 +1416,7 @@ function EvidenceLibraryPageInner() {
             selectedItem ? openVerificationLinks(selectedItem.id) : undefined
           }
         />
-      ) : null}
+      ) : null)}
     </div>
     </PageShell>
   );

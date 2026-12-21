@@ -1,3 +1,4 @@
+import {caseDisplaySource} from "./case-display-source";
 import { strict as assert } from "node:assert";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { test } from "node:test";
@@ -32,7 +33,7 @@ function readDirRecursive(dir: string): string[] {
 }
 
 const SRC = readDirRecursive(EVIDENCE_DETAIL_DIR)
-  .map((p) => readFileSync(p, "utf8"))
+  .map((p) => caseDisplaySource(readFileSync(p, "utf8")))
   .join("\n\n/* --- file boundary --- */\n\n");
 
 test("the verification link is the CANONICAL page; there is no publication fallback", () => {
@@ -68,7 +69,7 @@ test("client signal wording distinguishes missing, false, detected, and unavaila
   // 2026-10-23 — the screenshot heuristic is an ADVISORY signal classified by
   // the shared attention authority, no longer worded by the page itself.
   assert.match(
-    readFileSync(resolve(__dirname, "../../../packages/shared/src/evidence-attention.ts"), "utf8"),
+    caseDisplaySource(readFileSync(resolve(__dirname, "../../../packages/shared/src/evidence-attention.ts"), "utf8")),
     /"SCREENSHOT_FILENAME_HEURISTIC",\s*\{ category: "ADVISORY"[\s\S]{0,120}"Screenshot filename heuristic"/,
   );
 });
@@ -137,10 +138,10 @@ test("Integrity tab mounts the canonical provenance-chain section", () => {
 });
 
 test("provenance section reads the server projection and holds no client trust authority", () => {
-  const panel = readFileSync(
+  const panel = caseDisplaySource(readFileSync(
     join(EVIDENCE_DETAIL_DIR, "_tabs/EvidenceProvenanceChainSection.tsx"),
     "utf8",
-  );
+  ));
   // Canonical client only; workspace scope is server-held (no teamId on
   // the wire) so the component cannot widen it.
   assert.match(panel, /apiFetch\(\s*`\/v1\/provenance\/\$\{encodeURIComponent\(evidenceId\)\}`/);

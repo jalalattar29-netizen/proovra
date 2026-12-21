@@ -1,4 +1,4 @@
-"use client";
+"use client"; import { useOwnedPresentationCopy } from "../../lib/owned-presentation-copy";
 
 /**
  * PROOVRA Phase 2A Closure — Inline annotation panel.
@@ -37,7 +37,7 @@ export function AnnotationPanel({
   evidenceId,
   annotations,
   onChange,
-}: AnnotationPanelProps) {
+}: AnnotationPanelProps) { const ownedCopy = useOwnedPresentationCopy();
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [replyDraft, setReplyDraft] = useState<Record<string, string>>({});
   const [banner, setBanner] = useState<string | null>(null);
@@ -71,7 +71,7 @@ export function AnnotationPanel({
       setReplyDraft((d) => ({ ...d, [rootId]: "" }));
       onChange();
     } catch (e) {
-      setBanner(`Reply refused: ${identifierLabel(reviewerDenialFromError(e))}`);
+      setBanner(`${ownedCopy.locale === "de" ? "Antwort abgelehnt" : "Reply refused"}: ${identifierLabel(reviewerDenialFromError(e))}`);
     }
   }
 
@@ -83,7 +83,7 @@ export function AnnotationPanel({
       });
       onChange();
     } catch (e) {
-      setBanner(`Resolve refused: ${identifierLabel(reviewerDenialFromError(e))}`);
+      setBanner(`${ownedCopy.locale === "de" ? "Erledigen abgelehnt" : "Resolve refused"}: ${identifierLabel(reviewerDenialFromError(e))}`);
     }
   }
 
@@ -98,11 +98,11 @@ export function AnnotationPanel({
           body: JSON.stringify({ annotationIds: ids }),
         },
       );
-      setBanner(`Resolved ${res?.resolved ?? 0} of ${ids.length}.`);
+      setBanner(ownedCopy.locale === "de" ? `${res?.resolved ?? 0} von ${ids.length} erledigt.` : `Resolved ${res?.resolved ?? 0} of ${ids.length}.`);
       setSelected(new Set());
       onChange();
     } catch (e) {
-      setBanner(`Bulk refused: ${identifierLabel(reviewerDenialFromError(e))}`);
+      setBanner(`${ownedCopy.locale === "de" ? "Sammelaktion abgelehnt" : "Bulk refused"}: ${identifierLabel(reviewerDenialFromError(e))}`);
     }
   }
 
@@ -127,7 +127,7 @@ export function AnnotationPanel({
         border: "1px solid rgba(15, 23, 42, 0.08)",
         borderRadius: 12,
         padding: "10px 12px",
-        minWidth: 320,
+        minWidth: 0,
         maxHeight: "100%",
         overflowY: "auto",
       }}
@@ -139,8 +139,8 @@ export function AnnotationPanel({
           gap: 6,
         }}
       >
-        <strong style={{ fontSize: 12 }}>Annotations</strong>
-        <small style={{ color: "#475569" }}>{threads.length} threads</small>
+        <strong style={{ fontSize: 12 }}>{ownedCopy.text("Annotations")}</strong>
+        <small style={{ color: "#475569" }}>{threads.length}{ownedCopy.locale === "de" ? (threads.length === 1 ? " Diskussionsstrang" : " Diskussionsstränge") : " threads"}</small>
         <span style={{ flex: 1 }} />
         {selected.size > 0 ? (
           <button
@@ -149,7 +149,7 @@ export function AnnotationPanel({
             onClick={bulkResolve}
             style={primaryBtn}
           >
-            Resolve {selected.size}
+            {ownedCopy.text("Resolve")} {selected.size}
           </button>
         ) : null}
       </header>
@@ -175,7 +175,7 @@ export function AnnotationPanel({
           data-annotation-empty
           style={{ color: "#475569", fontSize: 12, padding: "8px 4px" }}
         >
-          No annotations yet. Use the viewer toolbar to add one.
+          {ownedCopy.text("No annotations yet. Use the viewer toolbar to add one.")}
         </div>
       ) : (
         threads.map((t) => (
@@ -208,7 +208,7 @@ export function AnnotationPanel({
               </code>
               {t.root.pageNumber !== null ? (
                 <code style={{ fontSize: 10, color: "#64748b" }}>
-                  p.{t.root.pageNumber}
+                  {ownedCopy.locale === "de" ? "S." : "p."}{t.root.pageNumber}
                 </code>
               ) : null}
               {t.root.mediaTimestampMs !== null ? (
@@ -224,13 +224,13 @@ export function AnnotationPanel({
                   onClick={() => resolve(t.root.id)}
                   style={ghostBtn}
                 >
-                  Resolve
+                  {ownedCopy.text("Resolve")}
                 </button>
               ) : (
-                <small style={{ color: "#16a34a" }}>Resolved</small>
+                <small style={{ color: "#16a34a" }}>{ownedCopy.text("Resolved")}</small>
               )}
             </div>
-            <div>{t.root.body ?? <em style={{ color: "#94a3b8" }}>(no body)</em>}</div>
+            <div>{t.root.body ?? <em style={{ color: "#94a3b8" }}>{ownedCopy.text("(no body)")}</em>}</div>
             {t.replies.length > 0 ? (
               <div
                 data-annotation-replies
@@ -260,7 +260,7 @@ export function AnnotationPanel({
                 onChange={(e) =>
                   setReplyDraft((d) => ({ ...d, [t.root.id]: e.target.value }))
                 }
-                placeholder="Reply…"
+                placeholder={ownedCopy.text("Reply…")}
                 style={{
                   flex: 1,
                   fontSize: 12,
@@ -281,7 +281,7 @@ export function AnnotationPanel({
                 onClick={() => void postReply(t.root.id)}
                 style={primaryBtn}
               >
-                Send
+                {ownedCopy.text("Send")}
               </button>
             </div>
           </div>

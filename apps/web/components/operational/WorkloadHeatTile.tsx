@@ -1,4 +1,5 @@
 "use client";
+import { useBusinessCopy as useExpansionCopy } from "../../lib/business-copy/use-business-copy";
 
 /**
  * Phase 25.6 — Reviewer workload heat tile.
@@ -74,6 +75,7 @@ export function WorkloadHeatTile({
   teamMeanActive,
   onSelect,
 }: WorkloadHeatTileProps) {
+  const expansionCopy = useExpansionCopy();
   const palette = PRESSURE_PALETTE[snapshot.pressure];
   const pressureLabel = PRESSURE_LABEL[snapshot.pressure];
   const reviewerLabel =
@@ -160,7 +162,7 @@ export function WorkloadHeatTile({
         >
           {snapshot.activeReviews}
         </span>
-        <span
+        <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
           style={{
             fontSize: 10,
             letterSpacing: 0.4,
@@ -168,9 +170,7 @@ export function WorkloadHeatTile({
             color: palette.inkMuted,
             fontWeight: 600,
           }}
-        >
-          active reviews
-        </span>
+        >{expansionCopy.text("active reviews")}</span>
       </div>
       <div
         data-workload-chips
@@ -181,27 +181,27 @@ export function WorkloadHeatTile({
         }}
       >
         <Chip
-          label="Overdue"
+          label={expansionCopy.text("Overdue")}
           value={snapshot.overdueReviews}
           tone={snapshot.overdueReviews > 0 ? "high" : "muted"}
         />
         <Chip
-          label="Due soon"
+          label={expansionCopy.text("Due soon")}
           value={snapshot.dueSoonReviews}
           tone={snapshot.dueSoonReviews > 0 ? "warning" : "muted"}
         />
         <Chip
-          label="Escalated"
+          label={expansionCopy.text("Escalated")}
           value={snapshot.escalatedReviews}
           tone={snapshot.escalatedReviews > 0 ? "high" : "muted"}
         />
         <Chip
-          label="Completed 7d"
+          label={expansionCopy.text("Completed 7d")}
           value={snapshot.recentCompleted}
           tone="muted"
         />
       </div>
-      {(imbalance || inactive) ? (
+      {expansionCopy.text((imbalance || inactive) ? (
         <div
           data-workload-warnings
           style={{
@@ -211,26 +211,22 @@ export function WorkloadHeatTile({
             marginTop: 2,
           }}
         >
-          {imbalance ? (
-            <span
+          {expansionCopy.text(imbalance ? (
+            <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
               data-warning="imbalance"
               style={warningPillStyle("warning")}
-              title={`Reviewer carries ${snapshot.activeReviews} active vs. team mean ${teamMeanActive?.toFixed(1) ?? "?"}`}
-            >
-              IMBALANCED
-            </span>
-          ) : null}
-          {inactive ? (
-            <span
+              title={expansionCopy.text(`Reviewer carries ${snapshot.activeReviews} active vs. team mean ${teamMeanActive?.toFixed(1) ?? "?"}`)}
+            >{expansionCopy.text("IMBALANCED")}</span>
+          ) : null)}
+          {expansionCopy.text(inactive ? (
+            <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
               data-warning="inactive"
               style={warningPillStyle("warning")}
-              title={`No activity in ${inactivityDays} days`}
-            >
-              INACTIVE {inactivityDays}d
-            </span>
-          ) : null}
+              title={expansionCopy.text(`No activity in ${inactivityDays} days`)}
+            >{expansionCopy.text("INACTIVE ")}{inactivityDays}{expansionCopy.text("d")}</span>
+          ) : null)}
         </div>
-      ) : null}
+      ) : null)}
     </>
   );
 
@@ -248,7 +244,7 @@ export function WorkloadHeatTile({
     );
   }
   return (
-    <div
+    <div data-business-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       data-workload-heat-tile
       data-pressure={snapshot.pressure}
       style={tileStyle}
@@ -277,9 +273,10 @@ function Chip({
   value: number;
   tone: keyof typeof CHIP_PALETTE;
 }) {
+  const expansionCopy = useExpansionCopy();
   const palette = CHIP_PALETTE[tone];
   return (
-    <span
+    <span data-business-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       data-workload-chip={label.toLowerCase().replace(/\s+/g, "_")}
       style={{
         display: "inline-flex",
@@ -295,7 +292,7 @@ function Chip({
       }}
     >
       <span style={{ fontVariantNumeric: "tabular-nums" }}>{value}</span>
-      <span
+      <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
         style={{
           color: palette.inkMuted,
           fontWeight: 600,
@@ -303,7 +300,7 @@ function Chip({
           textTransform: "uppercase",
         }}
       >
-        {label}
+        {expansionCopy.text(label)}
       </span>
     </span>
   );

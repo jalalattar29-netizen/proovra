@@ -1,4 +1,5 @@
 "use client";
+import { useBusinessCopy as useExpansionCopy } from "../../../lib/business-copy/use-business-copy";
 
 /**
  * Phase 24 — Enterprise Evidence Discovery console.
@@ -569,6 +570,7 @@ export default function SearchPage() {
 }
 
 function SearchInner() {
+  const expansionCopy = useExpansionCopy();
   const t = useT();
   // Phase EMERGENCY-RECOVERY — search works for personal workspaces too;
   // both personal and team modes have a real Team UUID after the
@@ -1687,8 +1689,8 @@ function SearchInner() {
     return (
       <div className="search-page" data-search-page="pending">
         <div className="app-panel search-state" data-search-state="workspace-pending">
-          <p className="search-state__body">
-            {t("searchWorkspacePending")}
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="search-state__body">
+            {expansionCopy.text(t("searchWorkspacePending"))}
           </p>
         </div>
       </div>
@@ -1696,7 +1698,7 @@ function SearchInner() {
   }
 
   return (
-    <div className="search-page" data-search-page>
+    <div data-business-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} className="search-page" data-search-page>
       <header className="search-header">
         <div className="search-header__text">
           {/* THE CANONICAL TITLE TREATMENT, reused — the same
@@ -1709,23 +1711,23 @@ function SearchInner() {
             <span aria-hidden="true" className="app-title-icon">
               <SearchGlyph strokeWidth={1.75} data-search-title-icon />
             </span>
-            <span data-search-title-text>{t("searchTitle")}</span>
+            <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} data-search-title-text>{expansionCopy.text(t("searchTitle"))}</span>
           </h1>
-          <p className="search-header__description">
-            {t("searchDescription")}
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="search-header__description">
+            {expansionCopy.text(t("searchDescription"))}
           </p>
         </div>
         {/* What ordered this result set, stated plainly. Keyword matching is
             deterministic; semantic similarity only re-ranks rows the keyword
             pass already found, so it is labelled advisory rather than sold as
             a second kind of search. */}
-        <p
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
           className="search-header__context"
           data-search-ranking={usedSemanticRanking ? "advisory" : "deterministic"}
         >
-          {usedSemanticRanking
+          {expansionCopy.text(usedSemanticRanking
             ? t("searchRankingAdvisory")
-            : t("searchRankingDeterministic")}
+            : t("searchRankingDeterministic"))}
         </p>
       </header>
 
@@ -1733,7 +1735,7 @@ function SearchInner() {
           health. Operator instrumentation, not product chrome — a non-admin
           renders nothing here at all. */}
       <div className="search-admin-strip" data-search-admin-strip>
-        {isPlatformAdmin ? (
+        {expansionCopy.text(isPlatformAdmin ? (
           <SemanticStatusChip
             semanticEnabled={semanticEnabled}
             semanticAvailable={semanticAvailable}
@@ -1742,19 +1744,19 @@ function SearchInner() {
             fallbackReason={fallbackReason}
             statusEndpointAvailable={semanticStatus !== null}
           />
-        ) : null}
+        ) : null)}
         {/* Phase 16 — admin-only backfill panel. Hidden entirely for
             non-admins; the dry-run endpoint stays unreached from the
             UI. Renders directly under the chip to keep the operator
             context tight. */}
-        {isPlatformAdmin ? (
+        {expansionCopy.text(isPlatformAdmin ? (
           <SemanticBackfillPanel
             running={backfillRunning}
             error={backfillError}
             result={backfillResult}
             onRun={runBackfillDryRun}
           />
-        ) : null}
+        ) : null)}
         {/* Search-runtime-diagnostics — two distinct render paths:
             -- NORMAL USERS (Personal/SMB) --
               Render NOTHING in the healthy / partial_index /
@@ -1859,20 +1861,19 @@ function SearchInner() {
                 data-search-health-pending-destruction-excluded={
                   breakdown?.pendingDestructionExcluded ?? 0
                 }
-                title={renderAdminChipTooltip(searchHealth)}
+                title={expansionCopy.text(renderAdminChipTooltip(searchHealth))}
               >
                 <strong>
-                  {searchHealth.workspace.name ?? "Workspace"}
-                </strong>{" "}
-                ·{" "}
+                  {searchHealth.workspace.name ?? expansionCopy.text("Workspace")}
+                </strong>{expansionCopy.text(" ")}{expansionCopy.text("·")}{expansionCopy.text(" ")}
                 {/* The operator view of the SAME fact the user sees. It
                     reports the canonical state rather than a second
                     description of it — an operator and a user looking at one
                     index must not be reading two different stories, which is
                     how 'catching up' survived in support for so long. */}
-                {readiness
+                {expansionCopy.text(readiness
                   ? `${identifierLabel(readiness.state)} · ${readiness.indexedCount}/${readiness.eligibleCount} indexed`
-                  : `${searchHealth.index.evidenceIndexed}/${searchHealth.index.evidenceTotal} indexed`}
+                  : `${searchHealth.index.evidenceIndexed}/${searchHealth.index.evidenceTotal} indexed`)}
               </AppStatusBadge>
             );
           })()
@@ -1884,9 +1885,7 @@ function SearchInner() {
             dot
             data-search-health="unknown"
             data-search-health-audience="admin"
-          >
-            Search index status unavailable
-          </AppStatusBadge>
+          >{expansionCopy.text("Search index status unavailable")}</AppStatusBadge>
         ) : null}
       </div>
 
@@ -1929,7 +1928,7 @@ function SearchInner() {
                     setSuggestOpen(false);
                   }
                 }}
-                placeholder={t("searchInputPlaceholder")}
+                placeholder={expansionCopy.text(t("searchInputPlaceholder"))}
                 className="search-form__input"
                 maxLength={200}
                 /* AUD-0061 — A COMBOBOX, BECAUSE IT BEHAVES AS ONE. A plain
@@ -1938,7 +1937,7 @@ function SearchInner() {
                    listbox, so it says so with the role that allows it, and
                    points at that listbox while it is open. */
                 role="combobox"
-                aria-label={t("searchInputAria")}
+                aria-label={expansionCopy.text(t("searchInputAria"))}
                 aria-autocomplete="list"
                 aria-expanded={suggestOpen}
                 aria-controls={suggestOpen ? SEARCH_TYPEAHEAD_LISTBOX_ID : undefined}
@@ -1967,12 +1966,12 @@ function SearchInner() {
               />
             </AppAnchoredOverlay>
           </div>
-          <button
+          <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
             type="submit"
             className="app-primary-action search-form__submit"
             data-search-submit
           >
-            {t("searchSubmit")}
+            {expansionCopy.text(t("searchSubmit"))}
           </button>
         </form>
       </div>
@@ -1984,8 +1983,8 @@ function SearchInner() {
         <span className="search-help__icon" aria-hidden="true">
           <Info size={16} strokeWidth={2} />
         </span>
-        <span className="search-help__label">{t("searchHelpLabel")}</span>
-        <button
+        <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="search-help__label">{expansionCopy.text(t("searchHelpLabel"))}</span>
+        <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
           type="button"
           className="search-help__toggle"
           aria-expanded={helpOpen}
@@ -1993,16 +1992,16 @@ function SearchInner() {
           onClick={() => setHelpOpen((prev) => !prev)}
           data-search-help-toggle
         >
-          {helpOpen ? t("searchHelpHide") : t("searchHelpShow")}
+          {expansionCopy.text(helpOpen ? t("searchHelpHide") : t("searchHelpShow"))}
         </button>
-        {helpOpen ? (
+        {expansionCopy.text(helpOpen ? (
           <ul className="search-help__body" id="search-help-body">
-            <li>{t("searchHelpTitles")}</li>
-            <li>{t("searchHelpOcr")}</li>
-            <li>{t("searchHelpWithheld")}</li>
-            <li>{t("searchHelpFilters")}</li>
+            <li>{expansionCopy.text(t("searchHelpTitles"))}</li>
+            <li>{expansionCopy.text(t("searchHelpOcr"))}</li>
+            <li>{expansionCopy.text(t("searchHelpWithheld"))}</li>
+            <li>{expansionCopy.text(t("searchHelpFilters"))}</li>
           </ul>
-        ) : null}
+        ) : null)}
       </div>
 
       {/* Records = the unified content projection (GET /v1/search).
@@ -2013,13 +2012,13 @@ function SearchInner() {
         className="app-tabs"
         data-search-scope-tabs
         role="tablist"
-        aria-label={t("searchScopeAria")}
+        aria-label={expansionCopy.text(t("searchScopeAria"))}
         // B2A-F-18 — arrows/Home/End move between the scope tabs.
         onKeyDown={(e) =>
           handleTablistKeyDown(e, "search-scope", canReadSearchActivity ? (["records", "activity"] as const) : (["records"] as const), scope, setScope)
         }
       >
-        <button
+        <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
           type="button"
           role="tab"
           id={tabId("search-scope", "records")}
@@ -2031,10 +2030,10 @@ function SearchInner() {
           data-search-scope-active={scope === "records" ? "true" : "false"}
           onClick={() => setScope("records")}
         >
-          {t("searchScopeRecords")}
+          {expansionCopy.text(t("searchScopeRecords"))}
         </button>
-        {canReadSearchActivity ? (
-        <button
+        {expansionCopy.text(canReadSearchActivity ? (
+        <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
           type="button"
           role="tab"
           id={tabId("search-scope", "activity")}
@@ -2046,9 +2045,9 @@ function SearchInner() {
           data-search-scope-active={scope === "activity" ? "true" : "false"}
           onClick={() => setScope("activity")}
         >
-          {t("searchScopeActivity")}
+          {expansionCopy.text(t("searchScopeActivity"))}
         </button>
-        ) : null}
+        ) : null)}
       </div>
 
       {scope === "activity" ? (
@@ -2060,14 +2059,14 @@ function SearchInner() {
       {/* An ACTION failed — saving a view, loading another page. It is
           reported where it happened and never becomes a search state. The
           message is already bounded by toSafeUserError. */}
-      {actionError ? (
+      {expansionCopy.text(actionError ? (
         <div className="app-alert app-alert--danger" role="alert" data-search-action-error>
           {actionError}
         </div>
-      ) : null}
+      ) : null)}
 
       {/* The outage banner accompanies the outage state and nothing else. */}
-      {searchFailure?.kind === "unavailable" ? <SearchUnavailableAlert /> : null}
+      {expansionCopy.text(searchFailure?.kind === "unavailable" ? <SearchUnavailableAlert /> : null)}
 
       {/* Filters | Results | Inspector. The three regions are sized from the
           console's own inline size, not the viewport: this surface sits beside
@@ -2077,21 +2076,21 @@ function SearchInner() {
         {/* ----------------------------- LEFT ----------------------------- */}
         <div className="search-col">
         <div className="app-panel search-filters" data-search-filters>
-          <FilterSection label={t("searchFilterSort")}>
+          <FilterSection label={expansionCopy.text(t("searchFilterSort"))}>
             <AppListbox
               value={filter.sort ?? "UPDATED_DESC"}
               options={SORT_MODES.map((m) => ({ value: m.value, label: t(m.labelKey) }))}
               onChange={(value) => updateFilter({ sort: value })}
-              ariaLabel={t("searchSortAria")}
+              ariaLabel={expansionCopy.text(t("searchSortAria"))} wrapValue={expansionCopy.locale === "de"}
             />
           </FilterSection>
 
-          <FilterSection label={t("searchFilterDocumentType")}>
+          <FilterSection label={expansionCopy.text(t("searchFilterDocumentType"))}>
             <div className="search-chip-row">
-              {DOCUMENT_TYPES.map((dt) => {
+              {expansionCopy.text(DOCUMENT_TYPES.map((dt) => {
                 const active = filter.documentTypes?.includes(dt) ?? false;
                 return (
-                  <button
+                  <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                     key={dt}
                     type="button"
                     className="search-chip"
@@ -2103,19 +2102,19 @@ function SearchInner() {
                     }
                     data-search-type-chip={dt}
                   >
-                    {t(DOCUMENT_TYPE_LABEL[dt])}
+                    {expansionCopy.text(t(DOCUMENT_TYPE_LABEL[dt]))}
                   </button>
                 );
-              })}
+              }))}
             </div>
           </FilterSection>
 
-          <FilterSection label={t("searchFilterEvidenceKind")}>
+          <FilterSection label={expansionCopy.text(t("searchFilterEvidenceKind"))}>
             <div className="search-chip-row">
-              {EVIDENCE_TYPES.map((et) => {
+              {expansionCopy.text(EVIDENCE_TYPES.map((et) => {
                 const active = filter.evidenceTypes?.includes(et) ?? false;
                 return (
-                  <button
+                  <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                     key={et}
                     type="button"
                     className="search-chip"
@@ -2127,58 +2126,58 @@ function SearchInner() {
                     }
                     data-search-evidence-chip={et}
                   >
-                    {t(EVIDENCE_TYPE_LABEL[et])}
+                    {expansionCopy.text(t(EVIDENCE_TYPE_LABEL[et]))}
                   </button>
                 );
-              })}
+              }))}
             </div>
           </FilterSection>
 
-          {filter.caseId ? (
+          {expansionCopy.text(filter.caseId ? (
             // PRO-KZ-01 — the case pivot's scope, shown and removable; turning
             // it off returns to the whole workspace's search.
-            <FilterSection label={t("searchFilterCase")}>
+            <FilterSection label={expansionCopy.text(t("searchFilterCase"))}>
               <Toggle
-                label={t("searchFilterCaseOnly")}
+                label={expansionCopy.text(t("searchFilterCaseOnly"))}
                 value={true}
                 onChange={(v) => {
                   if (!v) updateFilter({ caseId: undefined });
                 }}
               />
             </FilterSection>
-          ) : null}
+          ) : null)}
 
-          <FilterSection label={t("searchFilterLifecycle")}>
+          <FilterSection label={expansionCopy.text(t("searchFilterLifecycle"))}>
             <Toggle
-              label={t("searchToggleWorkflowLinked")}
+              label={expansionCopy.text(t("searchToggleWorkflowLinked"))}
               value={filter.workflowLinked ?? false}
               onChange={(v) =>
                 updateFilter({ workflowLinked: v ? true : undefined })
               }
             />
             <Toggle
-              label={t("searchToggleLegalHold")}
+              label={expansionCopy.text(t("searchToggleLegalHold"))}
               value={filter.onLegalHold ?? false}
               onChange={(v) =>
                 updateFilter({ onLegalHold: v ? true : undefined })
               }
             />
             <Toggle
-              label={t("searchToggleExportRestricted")}
+              label={expansionCopy.text(t("searchToggleExportRestricted"))}
               value={filter.exportRestricted ?? false}
               onChange={(v) =>
                 updateFilter({ exportRestricted: v ? true : undefined })
               }
             />
             <Toggle
-              label={t("searchToggleIncidentLinked")}
+              label={expansionCopy.text(t("searchToggleIncidentLinked"))}
               value={filter.incidentLinked ?? false}
               onChange={(v) =>
                 updateFilter({ incidentLinked: v ? true : undefined })
               }
             />
             <Toggle
-              label={t("searchToggleContributorScoped")}
+              label={expansionCopy.text(t("searchToggleContributorScoped"))}
               value={filter.contributorScoped ?? false}
               onChange={(v) =>
                 updateFilter({ contributorScoped: v ? true : undefined })
@@ -2186,13 +2185,13 @@ function SearchInner() {
             />
           </FilterSection>
 
-          <FilterSection label={t("searchFilterUpdated")}>
+          <FilterSection label={expansionCopy.text(t("searchFilterUpdated"))}>
             {/* Draft-backed: typing in a picker writes only to the local draft
                 string, and the live filter envelope is unchanged until Apply.
                 Datetime-local keystrokes used to fire a search per partial
                 value — wasteful, and sometimes an invalid instant. */}
             <div className="search-date-field">
-              <label htmlFor="search-updated-since">{t("searchDateSince")}</label>
+              <label data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} htmlFor="search-updated-since">{expansionCopy.text(t("searchDateSince"))}</label>
               <input
                 id="search-updated-since"
                 type="datetime-local"
@@ -2203,7 +2202,7 @@ function SearchInner() {
               />
             </div>
             <div className="search-date-field">
-              <label htmlFor="search-updated-until">{t("searchDateUntil")}</label>
+              <label data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} htmlFor="search-updated-until">{expansionCopy.text(t("searchDateUntil"))}</label>
               <input
                 id="search-updated-until"
                 type="datetime-local"
@@ -2219,108 +2218,102 @@ function SearchInner() {
               (chips and toggles auto-apply on their own). Clear wipes every
               narrowing dimension including the dates; both preserve the query.
               The row only renders when there is something to apply or clear. */}
-          {(dateDraftDirty || filtersNonEmpty) ? (
+          {expansionCopy.text((dateDraftDirty || filtersNonEmpty) ? (
             <div
               className="search-filters__actions"
               data-search-filter-apply-panel="true"
             >
-              <button
+              <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                 type="button"
                 className="app-primary-action"
                 onClick={applyDraftFilters}
                 disabled={!dateDraftDirty}
                 data-search-filter-apply="true"
               >
-                {t("searchApplyFilters")}
+                {expansionCopy.text(t("searchApplyFilters"))}
               </button>
-              {filtersNonEmpty ? (
-                <button
+              {expansionCopy.text(filtersNonEmpty ? (
+                <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                   type="button"
                   className="app-secondary-action"
                   onClick={clearNarrowingFilters}
                   data-search-filter-clear="true"
                 >
-                  {t("searchClearFilters")}
+                  {expansionCopy.text(t("searchClearFilters"))}
                 </button>
-              ) : null}
+              ) : null)}
             </div>
-          ) : null}
+          ) : null)}
 
           {/* Saved views — operator surface only, gated on the same
               isPlatformAdmin envelope flag the runtime strip uses. The
               GET /v1/search/saved-views fetch keeps running when the gate
               hides the section, so a plan upgrade needs no refresh. */}
-          {isPlatformAdmin ? (
-            <FilterSection label="Saved views">
-              <button
+          {expansionCopy.text(isPlatformAdmin ? (
+            <FilterSection label={expansionCopy.text("Saved views")}>
+              <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                 type="button"
                 className="app-secondary-action"
                 onClick={saveCurrentView}
                 disabled={savingView}
                 aria-busy={savingView}
               >
-                {savingView ? "Saving…" : "Save current view"}
+                {expansionCopy.text(savingView ? "Saving…" : "Save current view")}
               </button>
-              {savedViewsFailed ? (
-                <p className="app-hint" role="alert" data-search-saved-views-error>
-                  Saved views could not be loaded. Reload the page to try again.
-                </p>
+              {expansionCopy.text(savedViewsFailed ? (
+                <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-hint" role="alert" data-search-saved-views-error>{expansionCopy.text("Saved views could not be loaded. Reload the page to try again.")}</p>
               ) : savedViews === null ? (
-                <p className="app-hint">Loading…</p>
+                <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-hint">{expansionCopy.text("Loading…")}</p>
               ) : savedViews.length === 0 ? (
-                <p className="app-hint">No saved views yet.</p>
+                <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-hint">{expansionCopy.text("No saved views yet.")}</p>
               ) : (
                 <ul className="search-saved-views">
-                  {savedViews.map((v) => (
+                  {expansionCopy.text(savedViews.map((v) => (
                     <li key={v.id} className="search-saved-view">
                       <button
                         type="button"
                         className="search-saved-view__apply"
                         onClick={() => applySavedView(v)}
-                        title={v.description ?? ""}
+                        title={expansionCopy.text(v.description ?? "")}
                       >
-                        <span>
-                          {v.pinned ? "★ " : ""}
+                        <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>
+                          {expansionCopy.text(v.pinned ? "★ " : "")}
                           {v.name}
                         </span>
-                        <span className="search-saved-view__visibility">
-                          {t(SAVED_VIEW_VISIBILITY_LABEL[v.visibility])}
+                        <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="search-saved-view__visibility">
+                          {expansionCopy.text(t(SAVED_VIEW_VISIBILITY_LABEL[v.visibility]))}
                         </span>
                       </button>
                       {/* Closure 2 (PRO-E1-11) — offered only where the
                           server would act: rename is the creator's (a TEAM
                           view also needs the shared-view write); delete is
                           the creator's or the shared-view manager's. */}
-                      {mayRenameSearchSavedView(v, viewerUserId, searchActivityRole) ? (
-                        <button
+                      {expansionCopy.text(mayRenameSearchSavedView(v, viewerUserId, searchActivityRole) ? (
+                        <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                           type="button"
                           className="search-saved-view__action"
                           onClick={() => renameSavedView(v.id, v.name)}
-                          aria-label="Rename saved view"
+                          aria-label={expansionCopy.text("Rename saved view")}
                           data-search-saved-view-rename={v.id}
-                          title="Rename"
-                        >
-                          ✎
-                        </button>
-                      ) : null}
-                      {mayDeleteSearchSavedView(v, viewerUserId, searchActivityRole) ? (
-                        <button
+                          title={expansionCopy.text("Rename")}
+                        >{expansionCopy.text("✎")}</button>
+                      ) : null)}
+                      {expansionCopy.text(mayDeleteSearchSavedView(v, viewerUserId, searchActivityRole) ? (
+                        <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                           type="button"
                           className="search-saved-view__action"
                           onClick={() => deleteSavedView(v.id)}
-                          aria-label="Delete saved view"
+                          aria-label={expansionCopy.text("Delete saved view")}
                           data-search-saved-view-delete={v.id}
-                          title="Delete"
-                        >
-                          ×
-                        </button>
-                      ) : null}
+                          title={expansionCopy.text("Delete")}
+                        >{expansionCopy.text("×")}</button>
+                      ) : null)}
                     </li>
-                  ))}
+                  )))}
                 </ul>
-              )}
+              ))}
             </FilterSection>
-          ) : null}
+          ) : null)}
         </div>
         </div>
 
@@ -2330,7 +2323,7 @@ function SearchInner() {
               it could not cover. The STATE is the server's; this only chooses
               where to put it. Suppressed while a search is in flight so a
               disclosure cannot flicker against a skeleton. */}
-          {readiness && !loading && !operationalPanelOwnsTheRegion ? (
+          {expansionCopy.text(readiness && !loading && !operationalPanelOwnsTheRegion ? (
             <SearchReadinessNotice
               state={readiness.state}
               indexedCount={readiness.indexedCount}
@@ -2342,7 +2335,7 @@ function SearchInner() {
               recoveryNotice={recoveryNotice}
               recoveryStatusRef={recoveryStatusRef}
             />
-          ) : null}
+          ) : null)}
 
           {/* What the workspace returned.
 
@@ -2350,24 +2343,24 @@ function SearchInner() {
               It is withheld when the request did not answer, and when the index
               cannot yet answer for the workspace — "0 results" printed beside
               "Search is being set up" told users their records were gone. */}
-          {countIsMeaningful ? (
+          {expansionCopy.text(countIsMeaningful ? (
             <div className="search-results__head" data-search-results-head>
-              <span className="search-results__count" aria-live="polite">
-                {loading
+              <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="search-results__count" aria-live="polite">
+                {expansionCopy.text(loading
                   ? t("searchSearching")
                   : searchFailure
                     ? t("searchNoResultsToShow")
                     : fillCopy(
                         t((results?.totalReturned ?? 0) === 1 ? "searchResultCountOne" : "searchResultCountOther"),
                         { count: results?.totalReturned ?? 0 },
-                      )}
+                      ))}
               </span>
-              {searchFailure ? null : <span>{filterSummary}</span>}
-              {withheldSummary && !searchFailure ? (
+              {expansionCopy.text(searchFailure ? null : <span>{filterSummary}</span>)}
+              {expansionCopy.text(withheldSummary && !searchFailure ? (
                 <span data-search-withheld>{withheldSummary}</span>
-              ) : null}
+              ) : null)}
             </div>
-          ) : null}
+          ) : null)}
 
           {!results || results.rows.length === 0 ? (
             <div
@@ -2500,14 +2493,14 @@ function SearchInner() {
                         no keyboard could reach at all. Selection changes colour
                         and border only — the geometry is identical in both
                         states, so nothing shifts when a row is chosen. */}
-                    <button
+                    <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                       type="button"
                       className="search-result"
                       aria-current={isSelected ? "true" : undefined}
                       onClick={() => setSelected(row)}
                       data-search-result-row={row.documentType}
                     >
-                      <span className="search-result__head">
+                      <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="search-result__head">
                         {/* The type is a CLASSIFICATION, and it wears the one
                             tone this console gives that type — the same tone
                             the Inspector uses for the same record. */}
@@ -2516,17 +2509,17 @@ function SearchInner() {
                           tone={searchTypeTone(row.documentType)}
                           data-search-result-type={row.documentType}
                         >
-                          {documentTypeLabel(t, row.documentType)}
+                          {expansionCopy.text(documentTypeLabel(t, row.documentType))}
                         </AppStatusBadge>
                         <span className="search-result__title">{row.title}</span>
-                        {status ? (
+                        {expansionCopy.text(status ? (
                           <AppStatusText
                             className="search-result__status"
                             tone={searchBadgeTone(status)}
                             data-search-result-status={status}
                             data-search-result-badge={status}
                           >
-                            {renderBadgeLabel(status, t)}
+                            {expansionCopy.text(renderBadgeLabel(status, t))}
                           </AppStatusText>
                         ) : lifecycle ? (
                           <AppStatusText
@@ -2535,52 +2528,52 @@ function SearchInner() {
                             data-search-result-status={lifecycle}
                             data-search-lifecycle={lifecycle}
                           >
-                            {searchLifecycleLabel(lifecycle)}
+                            {expansionCopy.text(searchLifecycleLabel(lifecycle))}
                           </AppStatusText>
-                        ) : null}
+                        ) : null)}
                       </span>
 
                       {/* Why the backend says this row matched. Pre-Phase-15
                           responses omit the field and the row is skipped. */}
-                      {row.matchReasons && row.matchReasons.length > 0 ? (
-                        <span className="search-result__reasons">
-                          {row.matchReasons.map((reason) => (
-                            <span
+                      {expansionCopy.text(row.matchReasons && row.matchReasons.length > 0 ? (
+                        <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="search-result__reasons">
+                          {expansionCopy.text(row.matchReasons.map((reason) => (
+                            <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                               key={reason}
                               className="search-match-reason"
                               data-match-tone={searchMatchReasonTone(reason)}
                               data-search-match-reason={reason}
                             >
-                              {reason}
+                              {expansionCopy.text(reason)}
                             </span>
-                          ))}
+                          )))}
                         </span>
-                      ) : null}
+                      ) : null)}
 
-                      {subtitle ? (
+                      {expansionCopy.text(subtitle ? (
                         <span className="search-result__meta">{subtitle}</span>
-                      ) : null}
-                      {row.summary ? (
-                        <span className="search-result__meta">{identifierTextLabel(row.summary)}</span>
-                      ) : null}
+                      ) : null)}
+                      {expansionCopy.text(row.summary ? (
+                        <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="search-result__meta">{expansionCopy.text(identifierTextLabel(row.summary))}</span>
+                      ) : null)}
 
-                      {otherBadges.length > 0 ? (
-                        <span className="search-result__reasons">
-                          {otherBadges.map((b) => (
+                      {expansionCopy.text(otherBadges.length > 0 ? (
+                        <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="search-result__reasons">
+                          {expansionCopy.text(otherBadges.map((b) => (
                             <AppStatusBadge
                               key={b}
                               tone={searchBadgeTone(b)}
                               data-search-result-badge={b}
                             >
-                              {renderBadgeLabel(b, t)}
+                              {expansionCopy.text(renderBadgeLabel(b, t))}
                             </AppStatusBadge>
-                          ))}
+                          )))}
                         </span>
-                      ) : null}
+                      ) : null)}
 
                       {/* A timestamp reads left-to-right inside an RTL card. */}
-                      <span className="search-result__time">
-                        {fillCopy(t("searchRowUpdated"), { time: formatDateTime(row.updatedAtUtc) })}
+                      <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="search-result__time">
+                        {expansionCopy.text(fillCopy(t("searchRowUpdated"), { time: formatDateTime(row.updatedAtUtc) }))}
                       </span>
                     </button>
                   </li>
@@ -2589,9 +2582,9 @@ function SearchInner() {
             </ul>
           )}
 
-          {results?.nextCursor ? (
+          {expansionCopy.text(results?.nextCursor ? (
             <div className="search-results__more">
-              <button
+              <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                 type="button"
                 className="app-secondary-action"
                 onClick={loadMore}
@@ -2599,15 +2592,15 @@ function SearchInner() {
                 aria-busy={loading}
                 data-search-load-more
               >
-                {loading ? t("searchLoading") : t("searchLoadMore")}
+                {expansionCopy.text(loading ? t("searchLoading") : t("searchLoadMore"))}
               </button>
             </div>
-          ) : null}
+          ) : null)}
         </div>
 
         {/* ----------------------------- RIGHT ----------------------------- */}
         <div className="search-col">
-          {!selected ? (
+          {expansionCopy.text(!selected ? (
             <SearchGuidancePanel
               recent={recent}
               onApplyRecent={(q) => {
@@ -2631,7 +2624,7 @@ function SearchInner() {
               canSeeWorkflows={canSeeWorkflows}
               canSeeInvestigation={canSeeInvestigation}
             />
-          )}
+          ))}
         </div>
         </div>
       </div>
@@ -2806,6 +2799,7 @@ function Inspector({
   canSeeWorkflows: boolean;
   canSeeInvestigation: boolean;
 }) {
+  const expansionCopy = useExpansionCopy();
   const t = useT();
   // Inspector primary action — every result type now exposes a
   // single "Open …" button right under the title. Previously the
@@ -2823,7 +2817,7 @@ function Inspector({
       ? null
       : row.subtitle;
   return (
-    <div className="app-panel search-inspector" data-search-inspector>
+    <div data-business-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} className="app-panel search-inspector" data-search-inspector>
       {/* Content-sized. This is a grid, and a grid item stretches to its
           column unless told otherwise — which is why this badge used to run
           the full width of the panel. `.search-type-badge` carries the
@@ -2833,11 +2827,11 @@ function Inspector({
         tone={searchTypeTone(row.documentType)}
         data-search-inspector-type={row.documentType}
       >
-        {documentTypeLabel(t, row.documentType)}
+        {expansionCopy.text(documentTypeLabel(t, row.documentType))}
       </AppStatusBadge>
       {/* Bounded: a long record name wraps rather than widening the column. */}
       <h2 className="search-inspector__title">{row.title}</h2>
-      {lifecycle ? (
+      {expansionCopy.text(lifecycle ? (
         /* The dot went with the capsule. It was a second rendering of the same
            tone the word already carries, and a colour-only cue is exactly what
            a state must not lean on. */
@@ -2846,12 +2840,12 @@ function Inspector({
           tone={searchLifecycleTone(lifecycle)}
           data-search-inspector-lifecycle={lifecycle}
         >
-          {searchLifecycleLabel(lifecycle)}
+          {expansionCopy.text(searchLifecycleLabel(lifecycle))}
         </AppStatusText>
-      ) : null}
-      {subtitle ? (
+      ) : null)}
+      {expansionCopy.text(subtitle ? (
         <p className="search-inspector__status">{subtitle}</p>
-      ) : null}
+      ) : null)}
       {/* The single way out of this panel. An OUTLINED action, not a solid
           one: the panel already has a primary subject — the record — and a
           filled purple slab competed with it. It stays an <a> so the
@@ -2859,8 +2853,8 @@ function Inspector({
           working, and it takes the tone of the record it opens — derived from
           the same `searchTypeTone` the label uses — so a Report panel does not
           put a purple control on an orange record. */}
-      {openAction ? (
-        <a
+      {expansionCopy.text(openAction ? (
+        <a data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
           href={openAction.href}
           className={`app-secondary-action ${
             searchTypeTone(row.documentType) === "orange"
@@ -2870,32 +2864,32 @@ function Inspector({
           data-search-open-action={row.documentType}
           data-search-open-href={openAction.href}
         >
-          {openAction.label}
+          {expansionCopy.text(openAction.label)}
         </a>
-      ) : null}
+      ) : null)}
       <hr className="search-inspector__divider" />
 
-      {row.badges.length > 0 ? (
-        <Section label={t("searchSectionSignals")}>
+      {expansionCopy.text(row.badges.length > 0 ? (
+        <Section label={expansionCopy.text(t("searchSectionSignals"))}>
           <div className="search-inspector__badges">
-            {row.badges.map((b) => (
+            {expansionCopy.text(row.badges.map((b) => (
               <AppStatusBadge
                 key={b}
                 tone={searchBadgeTone(b)}
                 data-search-inspector-badge={b}
               >
-                {renderBadgeLabel(b, t)}
+                {expansionCopy.text(renderBadgeLabel(b, t))}
               </AppStatusBadge>
-            ))}
+            )))}
           </div>
         </Section>
-      ) : null}
+      ) : null)}
 
-      <Section label={t("searchSectionPointers")}>
-        <KeyVal label={t("searchPointerDocument")} value={<span title={row.documentId}>{recordReference("Document", row.documentId)}</span>} mono />
+      <Section label={expansionCopy.text(t("searchSectionPointers"))}>
+        <KeyVal label={expansionCopy.text(t("searchPointerDocument"))} value={<span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} title={row.documentId}>{expansionCopy.text(recordReference("Document", row.documentId))}</span>} mono />
         {row.evidenceId ? (
           <KeyVal
-            label={t("searchPointerEvidence")}
+            label={expansionCopy.text(t("searchPointerEvidence"))}
             value={
               <a className="search-pointer" href={`/evidence/${row.evidenceId}`} title={row.evidenceId}>
                 {recordReference("Evidence", row.evidenceId)}
@@ -2904,38 +2898,38 @@ function Inspector({
             mono
           />
         ) : null}
-        {row.workflowInstanceId ? (
+        {expansionCopy.text(row.workflowInstanceId ? (
           <KeyVal
-            label={t("searchPointerWorkflow")}
+            label={expansionCopy.text(t("searchPointerWorkflow"))}
             value={
               canSeeWorkflows ? (
-                <a
+                <a data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                   className="search-pointer"
                   href={`/workflows/${row.workflowInstanceId}`}
                   title={row.workflowInstanceId}
                 >
-                  {recordReference("Workflow", row.workflowInstanceId)}
+                  {expansionCopy.text(recordReference("Workflow", row.workflowInstanceId))}
                 </a>
               ) : (
                 // Phase IA-self-serve-completion — show the ID but
                 // not the link for self-serve users. /workflows is
                 // ENTERPRISE_ONLY.
-                <span className="search-pointer" title={row.workflowInstanceId}>{recordReference("Workflow", row.workflowInstanceId)}</span>
+                <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="search-pointer" title={row.workflowInstanceId}>{expansionCopy.text(recordReference("Workflow", row.workflowInstanceId))}</span>
               )
             }
             mono
           />
-        ) : null}
-        {row.workflowStepInstanceId ? (
+        ) : null)}
+        {expansionCopy.text(row.workflowStepInstanceId ? (
           <KeyVal
-            label={t("searchPointerWorkflowStep")}
+            label={expansionCopy.text(t("searchPointerWorkflowStep"))}
             value={row.workflowStepInstanceId}
             mono
           />
-        ) : null}
-        {row.caseId ? (
+        ) : null)}
+        {expansionCopy.text(row.caseId ? (
           <KeyVal
-            label={t("searchPointerCase")}
+            label={expansionCopy.text(t("searchPointerCase"))}
             value={
               <a className="search-pointer" href={`/cases/${row.caseId}`}>
                 {row.caseId}
@@ -2943,7 +2937,7 @@ function Inspector({
             }
             mono
           />
-        ) : null}
+        ) : null)}
       </Section>
 
       {/* Phase IA-self-serve-completion — for self-serve users
@@ -2956,7 +2950,7 @@ function Inspector({
           caption to show; otherwise the entire block is dropped to
           avoid an empty section header. */}
       {canSeeInvestigation && (row.evidenceId || row.caseId) ? (
-        <Section label={t("searchSectionInvestigation")}>
+        <Section label={expansionCopy.text(t("searchSectionInvestigation"))}>
           {/* Phase 15 — when the selected row carries a semantic score,
               caption the pivots so the operator knows the chain that
               produced this hit. The truncated title is enough context;
@@ -2968,45 +2962,45 @@ function Inspector({
               })}
             </p>
           ) : null}
-          {row.caseId ? (
+          {expansionCopy.text(row.caseId ? (
             <KeyVal
-              label={t("searchCaseGraph")}
+              label={expansionCopy.text(t("searchCaseGraph"))}
               value={
-                <a
+                <a data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                   className="app-secondary-action"
                   href={`/investigation/cases/${row.caseId}/graph`}
                 >
-                  {t("searchOpenCaseGraph")}
+                  {expansionCopy.text(t("searchOpenCaseGraph"))}
                 </a>
               }
             />
-          ) : null}
+          ) : null)}
           {row.evidenceId ? (
             <KeyVal
-              label={t("searchTimeline")}
+              label={expansionCopy.text(t("searchTimeline"))}
               value={
-                <a
+                <a data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                   className="app-secondary-action"
                   href={`/investigation/timeline?evidenceId=${encodeURIComponent(
                     row.evidenceId
                   )}`}
                 >
-                  {t("searchOpenTimeline")}
+                  {expansionCopy.text(t("searchOpenTimeline"))}
                 </a>
               }
             />
           ) : null}
           {row.evidenceId ? (
             <KeyVal
-              label={t("searchDuplicates")}
+              label={expansionCopy.text(t("searchDuplicates"))}
               value={
-                <a
+                <a data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                   className="app-secondary-action"
                   href={`/investigation/duplicates?evidenceId=${encodeURIComponent(
                     row.evidenceId
                   )}`}
                 >
-                  {t("searchReviewDuplicates")}
+                  {expansionCopy.text(t("searchReviewDuplicates"))}
                 </a>
               }
             />
@@ -3017,7 +3011,7 @@ function Inspector({
       typeof row.semanticScore === "number" &&
       row.semanticScore > 0 ? (
         // Self-serve rail — keep the semantic-score caption only.
-        <Section label={t("searchSectionRelatedEvidence")}>
+        <Section label={expansionCopy.text(t("searchSectionRelatedEvidence"))}>
           <p className="app-hint">
             {fillCopy(t("searchSemanticallySimilar"), {
               title: `${row.title.slice(0, 80)}${row.title.length > 80 ? "…" : ""}`,
@@ -3026,35 +3020,33 @@ function Inspector({
         </Section>
       ) : null}
 
-      <Section label={t("searchFilterLifecycle")}>
+      <Section label={expansionCopy.text(t("searchFilterLifecycle"))}>
         {/* Each fact is coloured by the ONE lifecycle mapping, so WORKFLOW:
             Open here is the same green as Open on the row. An absent value is
             a neutral dash — never green, which would read as "fine", and
             never red, which would read as "wrong". */}
-        <LifecycleFact factId="Review" label={t("searchFactReview")} value={row.reviewState} />
-        <LifecycleFact factId="Workflow" label={t("searchFactWorkflow")} value={row.workflowState} />
-        <LifecycleFact factId="Export" label={t("searchFactExport")} value={row.exportState} />
-        <LifecycleFact factId="Retention" label={t("searchFactRetention")} value={row.retentionState} />
-        <LifecycleFact factId="Legal hold" label={t("searchFactLegalHold")} value={row.legalHoldState} />
-        <KeyVal label={t("searchFilterUpdated")} value={formatDateTime(row.updatedAtUtc)} />
+        <LifecycleFact factId="Review" label={expansionCopy.text(t("searchFactReview"))} value={row.reviewState} />
+        <LifecycleFact factId="Workflow" label={expansionCopy.text(t("searchFactWorkflow"))} value={row.workflowState} />
+        <LifecycleFact factId="Export" label={expansionCopy.text(t("searchFactExport"))} value={row.exportState} />
+        <LifecycleFact factId="Retention" label={expansionCopy.text(t("searchFactRetention"))} value={row.retentionState} />
+        <LifecycleFact factId="Legal hold" label={expansionCopy.text(t("searchFactLegalHold"))} value={row.legalHoldState} />
+        <KeyVal label={expansionCopy.text(t("searchFilterUpdated"))} value={formatDateTime(row.updatedAtUtc)} />
       </Section>
 
-      {row.summary ? (
-        <Section label={t("searchSectionSummary")}>
-          <p className="search-inspector__prose">{identifierTextLabel(row.summary)}</p>
+      {expansionCopy.text(row.summary ? (
+        <Section label={expansionCopy.text(t("searchSectionSummary"))}>
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="search-inspector__prose">{expansionCopy.text(identifierTextLabel(row.summary))}</p>
         </Section>
-      ) : null}
+      ) : null)}
 
       {row.evidenceId ? (
-        <Section label={t("searchSectionRelatedEvidence")}>
+        <Section label={expansionCopy.text(t("searchSectionRelatedEvidence"))}>
           {relationshipsFailed ? (
-            <p className="app-hint" role="alert" data-search-relationships-error>
-              Related evidence could not be loaded. Select the result again to retry.
-            </p>
+            <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-hint" role="alert" data-search-relationships-error>{expansionCopy.text("Related evidence could not be loaded. Select the result again to retry.")}</p>
           ) : relationships === null ? (
-            <p className="app-hint">{t("searchLoading")}</p>
+            <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-hint">{expansionCopy.text(t("searchLoading"))}</p>
           ) : relationships.length === 0 ? (
-            <p className="app-hint">{t("searchNoRelatedEvidence")}</p>
+            <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-hint">{expansionCopy.text(t("searchNoRelatedEvidence"))}</p>
           ) : (
             <ul className="search-relationship-list">
               {relationships.map((r) => {
@@ -3064,7 +3056,7 @@ function Inspector({
                     : r.sourceEvidenceId;
                 return (
                   <li key={r.relationshipId} className="search-relationship">
-                    <span className="app-chip">{identifierLabel(r.relationshipType)}</span>
+                    <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-chip">{expansionCopy.text(identifierLabel(r.relationshipType))}</span>
                     {/* The full identifier, not a truncated one: it is the
                         thing the operator would copy, and it reads
                         left-to-right whatever the surrounding direction. */}
@@ -3101,8 +3093,9 @@ function FilterSection({
   label: string;
   children: React.ReactNode;
 }) {
+  const expansionCopy = useExpansionCopy();
   return (
-    <fieldset className="search-filters__group">
+    <fieldset data-business-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} className="search-filters__group">
       <legend className="search-filters__legend">{label}</legend>
       {children}
     </fieldset>
@@ -3123,23 +3116,24 @@ function LifecycleFact({
   label: string;
   value: string | null;
 }) {
+  const expansionCopy = useExpansionCopy();
   const kind = searchLifecycleTone(value);
   return (
-    <div className="search-fact">
+    <div data-business-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} className="search-fact">
       <span className="search-fact__label">{label}</span>
-      {isLifecycleValue(value) ? (
+      {expansionCopy.text(isLifecycleValue(value) ? (
         <AppStatusText
           className="search-fact__badge"
           tone={kind}
           data-search-lifecycle-fact={factId}
         >
-          {searchLifecycleLabel(value)}
+          {expansionCopy.text(searchLifecycleLabel(value))}
         </AppStatusText>
       ) : (
-        <span className="search-fact__value" data-search-lifecycle-fact={factId}>
-          {searchLifecycleLabel(value)}
+        <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="search-fact__value" data-search-lifecycle-fact={factId}>
+          {expansionCopy.text(searchLifecycleLabel(value))}
         </span>
-      )}
+      ))}
     </div>
   );
 }
@@ -3152,8 +3146,9 @@ function Section({
   label: string;
   children: React.ReactNode;
 }) {
+  const expansionCopy = useExpansionCopy();
   return (
-    <section className="search-inspector__section">
+    <section data-business-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} className="search-inspector__section">
       <h3 className="search-inspector__section-label">{label}</h3>
       {children}
     </section>
@@ -3170,8 +3165,9 @@ function Toggle({
   value: boolean;
   onChange: (v: boolean) => void;
 }) {
+  const expansionCopy = useExpansionCopy();
   return (
-    <label className="search-toggle-row">
+    <label data-business-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} className="search-toggle-row">
       <input
         type="checkbox"
         className="app-checkbox"
@@ -3201,20 +3197,21 @@ function KeyVal({
   value: React.ReactNode;
   mono?: boolean;
 }) {
+  const expansionCopy = useExpansionCopy();
   if (mono) {
     return (
       <div className="search-inspector__pointer">
         <span className="search-fact__label">{label}</span>
-        {typeof value === "string" ? (
+        {expansionCopy.text(typeof value === "string" ? (
           <span className="search-pointer">{value}</span>
         ) : (
           value
-        )}
+        ))}
       </div>
     );
   }
   return (
-    <div className="search-fact">
+    <div data-business-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} className="search-fact">
       <span className="search-fact__label">{label}</span>
       <span className="search-fact__value">{value}</span>
     </div>
@@ -3382,6 +3379,7 @@ function SemanticBackfillPanel({
   result: SemanticBackfillResponse | null;
   onRun: () => void;
 }) {
+  const expansionCopy = useExpansionCopy();
   const dayLine =
     result && result.perDayChunksCap !== null && result.perDayChunksCap !== undefined
       ? `Per-day chunks: ${result.perDayChunksUsed ?? 0} / ${result.perDayChunksCap}`
@@ -3393,14 +3391,14 @@ function SemanticBackfillPanel({
       ? `Month-to-date: EUR ${(result.monthToDateEur ?? 0).toFixed(2)} / ${result.monthlyBudgetEur.toFixed(2)}`
       : null;
   return (
-    <div
+    <div data-business-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       className="app-inner-surface search-admin-panel"
       data-semantic-backfill-panel
     >
-      <span className="search-admin-panel__label">Semantic backfill</span>
-      {dayLine ? <p className="app-hint">{dayLine}</p> : null}
-      {budgetLine ? <p className="app-hint">{budgetLine}</p> : null}
-      <button
+      <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="search-admin-panel__label">{expansionCopy.text("Semantic backfill")}</span>
+      {expansionCopy.text(dayLine ? <p className="app-hint">{dayLine}</p> : null)}
+      {expansionCopy.text(budgetLine ? <p className="app-hint">{budgetLine}</p> : null)}
+      <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
         type="button"
         className="app-secondary-action"
         onClick={onRun}
@@ -3408,21 +3406,16 @@ function SemanticBackfillPanel({
         aria-busy={running}
         data-action="semantic-backfill-dry-run"
       >
-        {running ? "Running dry run…" : "Run backfill (dry run)"}
+        {expansionCopy.text(running ? "Running dry run…" : "Run backfill (dry run)")}
       </button>
-      {result ? (
-        <p className="app-hint">
-          Would embed {result.chunksToEmbed} chunk
-          {result.chunksToEmbed === 1 ? "" : "s"} across {result.workspaceCount}{" "}
-          workspace
-          {result.workspaceCount === 1 ? "" : "s"}.
-        </p>
-      ) : null}
-      {error ? (
+      {expansionCopy.text(result ? (
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-hint">{expansionCopy.text("Would embed ")}{result.chunksToEmbed}{expansionCopy.text(" chunk")}{expansionCopy.text(result.chunksToEmbed === 1 ? "" : "s")}{expansionCopy.text(" across ")}{result.workspaceCount}{expansionCopy.text(" ")}{expansionCopy.plural("workspace", result.workspaceCount === 1)}{expansionCopy.text(".")}</p>
+      ) : null)}
+      {expansionCopy.text(error ? (
         <div className="app-alert app-alert--danger" role="alert">
-          {error}
+          {expansionCopy.text(error)}
         </div>
-      ) : null}
+      ) : null)}
     </div>
   );
 }
@@ -3695,6 +3688,7 @@ function SearchTypeahead({
   onClearRecent: () => void;
   onRemoveRecent: (text: string) => void;
 }) {
+  const expansionCopy = useExpansionCopy();
   const trimmed = query.trim();
   const showRecent = trimmed.length < 2;
   const showSuggestions = !showRecent && suggestions.length > 0;
@@ -3703,24 +3697,24 @@ function SearchTypeahead({
   const t = useT();
 
   return (
-    <div
+    <div data-business-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       id={SEARCH_TYPEAHEAD_LISTBOX_ID}
       className="search-typeahead"
       role="listbox"
-      aria-label={t("searchSuggestionsAria")}
+      aria-label={expansionCopy.text(t("searchSuggestionsAria"))}
       data-search-typeahead
     >
-      {showRecentEmpty ? (
-        <p className="search-typeahead__empty" data-search-typeahead-recent-empty>
-          {t("searchTypeaheadTip")}
+      {expansionCopy.text(showRecentEmpty ? (
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="search-typeahead__empty" data-search-typeahead-recent-empty>
+          {expansionCopy.text(t("searchTypeaheadTip"))}
         </p>
-      ) : null}
+      ) : null)}
 
       {showRecent && recent.length > 0 ? (
         <div className="search-typeahead__group" data-search-typeahead-recent>
           <div className="search-typeahead__label">
-            <span>{t("searchRecentSearches")}</span>
-            <button
+            <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text(t("searchRecentSearches"))}</span>
+            <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
               type="button"
               className="search-typeahead__clear"
               onMouseDown={(e) => {
@@ -3731,7 +3725,7 @@ function SearchTypeahead({
               }}
               data-search-typeahead-clear-recent
             >
-              {t("searchClearAll")}
+              {expansionCopy.text(t("searchClearAll"))}
             </button>
           </div>
           {/* TWO CONTROLS, NOT ONE. The row repeats the search; the button
@@ -3765,8 +3759,8 @@ function SearchTypeahead({
                 /* NAMES THE ENTRY. "Close" or "Remove" alone would give a
                    screen-reader user ten identical buttons and no way to tell
                    which one forgets which search. */
-                aria-label={fillCopy(t("searchRemoveRecent"), { query: r })}
-                title={fillCopy(t("searchRemoveRecent"), { query: r })}
+                aria-label={expansionCopy.text(fillCopy(t("searchRemoveRecent"), { query: r }))}
+                title={expansionCopy.text(fillCopy(t("searchRemoveRecent"), { query: r }))}
                 onMouseDown={(e) => {
                   // THE ROW IS ALSO CLICKABLE. Without stopping propagation
                   // here, removing an entry would ALSO run the search it was
@@ -3791,12 +3785,12 @@ function SearchTypeahead({
         </div>
       ) : null}
 
-      {showSuggestions ? (
+      {expansionCopy.text(showSuggestions ? (
         <div className="search-typeahead__group" data-search-typeahead-suggestions>
           <div className="search-typeahead__label">
-            <span>{t("searchSuggestions")}</span>
+            <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text(t("searchSuggestions"))}</span>
           </div>
-          {suggestions.map((sug, idx) => (
+          {expansionCopy.text(suggestions.map((sug, idx) => (
             <button
               type="button"
               key={sug.id}
@@ -3813,25 +3807,23 @@ function SearchTypeahead({
             >
               <span className="search-typeahead__item-title">{sug.title}</span>
               {/* The kind of record, in the same words the result rows use. */}
-              <span className="app-chip">
-                {documentTypeLabel(t, sug.documentType)}
+              <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-chip">
+                {expansionCopy.text(documentTypeLabel(t, sug.documentType))}
               </span>
             </button>
-          ))}
+          )))}
         </div>
-      ) : null}
+      ) : null)}
 
-      {!showRecent && suggestFailed ? (
-        <p className="search-typeahead__empty" role="status" data-search-typeahead-failed>
-          Suggestions are unavailable right now. Press Enter to search.
-        </p>
-      ) : null}
+      {expansionCopy.text(!showRecent && suggestFailed ? (
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="search-typeahead__empty" role="status" data-search-typeahead-failed>{expansionCopy.text("Suggestions are unavailable right now. Press Enter to search.")}</p>
+      ) : null)}
 
-      {showEmpty ? (
-        <p className="search-typeahead__empty" data-search-typeahead-empty>
-          {t("searchTypeaheadEmpty")}
+      {expansionCopy.text(showEmpty ? (
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="search-typeahead__empty" data-search-typeahead-empty>
+          {expansionCopy.text(t("searchTypeaheadEmpty"))}
         </p>
-      ) : null}
+      ) : null)}
     </div>
   );
 }

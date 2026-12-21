@@ -1,4 +1,5 @@
 "use client";
+import {usePublicCompletionCopy as useExpansionCopy} from "../../../../../lib/public-completion-copy/use-public-completion-copy";
 
 /**
  * TEAM-UI-SPEC §2 — the ONE decision-entry form of the review inspector.
@@ -120,6 +121,7 @@ export function DecisionForm({
   /** F-18 — the coded assessment to compare the chosen verdict with. */
   assessment?: CodedAssessment | null;
 }) {
+  const expansionCopy = useExpansionCopy();
   const id = useId();
   const choices: string[] = mode === "adjudication" ? ADJUDICATION_KINDS : VERDICT_CHOICES;
   const isOpen = useCallback(
@@ -335,7 +337,7 @@ export function DecisionForm({
                   paddingBlock: 6,
                 }}
               >
-                {DECISION_OPTION_LABELS[c] ?? c}
+                {expansionCopy.text(DECISION_OPTION_LABELS[c] ?? c)}
               </button>
             );
           })}
@@ -351,9 +353,7 @@ export function DecisionForm({
         data-decision-rationale-group
         style={{ display: "grid", gap: 4, minWidth: 0, border: 0, padding: 0, margin: 0 }}
       >
-        <label className="app-field-label" htmlFor={`${id}-rationale`}>
-          Rationale
-        </label>
+        <label className="app-field-label" htmlFor={`${id}-rationale`}>{expansionCopy.text("Rationale")}</label>
         <textarea
           id={`${id}-rationale`}
           ref={rationaleRef}
@@ -365,24 +365,21 @@ export function DecisionForm({
           required
           aria-describedby={`${id}-rationale-help${error ? ` ${id}-error` : ""}`}
           aria-invalid={error ? true : undefined}
-          placeholder="Explain the decision. Recorded in the audit log and visible to later reviewers."
+          placeholder={expansionCopy.text("Explain the decision. Recorded in the audit log and visible to later reviewers.")}
           data-decision-form-rationale
           {...(mode === "adjudication" ? { "data-adjudication-rationale": "" } : {})}
           style={{ boxSizing: "border-box" }}
         />
         <p id={`${id}-rationale-help`} className="app-field-help" style={{ margin: 0 }}>
-          {rationale.length}/{MAX} characters. Required.
-        </p>
+          {rationale.length}{expansionCopy.text("/")}{MAX}{expansionCopy.text(" characters. Required.")}</p>
         <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", minWidth: 0 }}>
-          <span id={`${id}-category`} className="app-field-help" style={{ margin: 0 }}>
-            Category
-          </span>
+          <span id={`${id}-category`} className="app-field-help" style={{ margin: 0 }}>{expansionCopy.text("Category")}</span>
           <AppListbox
             id={`${id}-reason`}
             value={reason}
             options={[
-              { value: "", label: "None" },
-              ...REASON_CODES.map((r) => ({ value: r, label: REASON_CODE_LABELS[r] ?? r })),
+              { value: "", label: expansionCopy.text("None") },
+              ...REASON_CODES.map((r) => ({ value: r, label: expansionCopy.text(REASON_CODE_LABELS[r] ?? r) })),
             ]}
             onChange={(next) => setReason(next)}
             disabled={submitting}
@@ -396,19 +393,19 @@ export function DecisionForm({
           carry no "(internal)" suffix. */}
       <p className="app-field-help" data-decision-internal-note style={{ margin: 0 }}>
         {mode === "adjudication"
-          ? "An adjudication is an internal review outcome, not a public statement about the evidence's authenticity."
-          : "A decision here is an internal review outcome, not a public statement about the evidence's authenticity."}
+          ? expansionCopy.text("An adjudication is an internal review outcome, not a public statement about the evidence's authenticity.")
+          : expansionCopy.text("A decision here is an internal review outcome, not a public statement about the evidence's authenticity.")}
       </p>
 
       {consequence ? (
         <p className="app-field-help" data-decision-consequence style={{ margin: 0, overflowWrap: "anywhere" }}>
-          {consequence}
+          {expansionCopy.text(consequence)}
         </p>
       ) : null}
 
       {mismatch ? (
         <p role="note" className="app-field-help" data-decision-assessment-mismatch style={{ margin: 0, overflowWrap: "anywhere" }}>
-          {mismatch}
+          {expansionCopy.text(mismatch)}
         </p>
       ) : null}
 
@@ -420,7 +417,7 @@ export function DecisionForm({
             {...(mode === "adjudication" ? { "data-adjudication-error": "" } : {})}
             style={{ margin: 0, overflowWrap: "anywhere" }}
           >
-            {error}
+            {expansionCopy.text(error)}
           </p>
           {missingLabels.length > 0 ? (
             <ul className="app-field-error" data-decision-form-missing-fields style={{ margin: "4px 0 0 1.25rem", padding: 0, overflowWrap: "anywhere" }}>
@@ -435,7 +432,7 @@ export function DecisionForm({
       <div style={{ display: "flex", justifyContent: "flex-end", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
         {!ready && submitDisabledReason ? (
           <span id={`${id}-submit-reason`} className="app-field-help" data-decision-submit-reason style={{ margin: 0 }}>
-            {submitDisabledReason}
+            {expansionCopy.text(submitDisabledReason)}
           </span>
         ) : null}
         <button
@@ -450,10 +447,9 @@ export function DecisionForm({
         >
           {submitting ? (
             <>
-              <span className="app-spinner" aria-hidden="true" /> Recording…
-            </>
+              <span className="app-spinner" aria-hidden="true" />{expansionCopy.text(" Recording…")}</>
           ) : (
-            decisionSubmitLabel(choice)
+            expansionCopy.text(decisionSubmitLabel(choice))
           )}
         </button>
       </div>

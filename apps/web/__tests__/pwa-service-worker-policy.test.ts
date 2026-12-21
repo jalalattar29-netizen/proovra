@@ -145,7 +145,10 @@ test("update safety: skipWaiting only on the page's message; logout clears cache
 
 test("the offline page claims nothing the product did not do", () => {
   const html = readFileSync(join(PUBLIC, "offline.html"), "utf8");
-  assert.doesNotMatch(html, /<script|onclick=/i, "CSP: no inline script on a cached page");
+  assert.doesNotMatch(html, /<script(?!\s+src="\/offline-locale\.js"\s+defer><\/script>)[^>]*>|\son[a-z]+\s*=/i, "CSP: only the fixed same-origin external locale script; no inline handlers");
+  assert.equal((html.match(/<script/g) ?? []).length, 1);
+  assert.ok(P.PRECACHE.includes("/offline-locale.js"));
+  assert.equal(decide(`${ORIGIN}/offline-locale.js`), "stale-while-revalidate");
   assert.doesNotMatch(html, /saved offline|queued|will upload automatically/i);
 });
 

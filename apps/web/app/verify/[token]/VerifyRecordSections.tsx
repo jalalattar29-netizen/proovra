@@ -1,4 +1,5 @@
 "use client";
+import { useIntakeVerifyCopy as useExpansionCopy } from "../../../lib/intake-verify-copy/use-intake-verify-copy";
 
 /**
  * PUBLIC VERIFY CONVERGENCE (2026-10-18) — the record-level sections of the
@@ -83,9 +84,10 @@ export function StatusMark({
   label?: string | null;
   testId?: string;
 }) {
+  const expansionCopy = useExpansionCopy();
   const s: VerificationStatus = isStatus(status) ? status : "UNAVAILABLE";
   return (
-    <span
+    <span data-intake-verify-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       data-testid={testId}
       data-status={s}
       style={{
@@ -99,20 +101,21 @@ export function StatusMark({
         overflowWrap: "anywhere",
       }}
     >
-      <span aria-hidden="true">{STATUS_ICON[s]}</span>
-      <span>{label || VERIFICATION_STATUS_LABELS[s]}</span>
+      <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} aria-hidden="true">{expansionCopy.text(STATUS_ICON[s])}</span>
+      <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text(label || VERIFICATION_STATUS_LABELS[s])}</span>
     </span>
   );
 }
 
 /** The qualifiers a row carries, in their shared words (they never change a status). */
 export function QualifierList({ qualifiers }: { qualifiers: unknown }) {
+  const expansionCopy = useExpansionCopy();
   const list = parseVerificationQualifiers(qualifiers);
   if (list.length === 0) return null;
   return (
-    <div data-verify-qualifiers style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
-      {list.map((q) => (
-        <span
+    <div data-intake-verify-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} data-verify-qualifiers style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+      {expansionCopy.text(list.map((q) => (
+        <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
           key={q}
           data-qualifier={q}
           style={{
@@ -124,9 +127,9 @@ export function QualifierList({ qualifiers }: { qualifiers: unknown }) {
             color: VERIFY_BRAND.ink,
           }}
         >
-          {VERIFICATION_QUALIFIER_LABELS[q]}
+          {expansionCopy.text(VERIFICATION_QUALIFIER_LABELS[q])}
         </span>
-      ))}
+      )))}
     </div>
   );
 }
@@ -148,18 +151,19 @@ export function HashValue({
   addToast: ToastFn;
   truncate?: boolean;
 }) {
+  const expansionCopy = useExpansionCopy();
   const shown = truncate && value.length > 20 ? `${value.slice(0, 12)}…${value.slice(-6)}` : value;
   return (
-    <span style={{ display: "inline-flex", alignItems: "center", gap: 8, flexWrap: "wrap", minWidth: 0, maxWidth: "100%" }}>
+    <span data-intake-verify-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} style={{ display: "inline-flex", alignItems: "center", gap: 8, flexWrap: "wrap", minWidth: 0, maxWidth: "100%" }}>
       <code
         title={value}
         style={{ ...VERIFY_TYPO.hash, fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace", minWidth: 0 }}
       >
         {shown}
       </code>
-      <button
+      <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
         type="button"
-        aria-label={`Copy ${label}`}
+        aria-label={expansionCopy.text(`Copy ${label}`)}
         data-print-hide
         onClick={() => void copyWithFeedback(value, addToast, `${label} copied`)}
         style={{
@@ -172,9 +176,7 @@ export function HashValue({
           fontWeight: 900,
           cursor: "pointer",
         }}
-      >
-        Copy
-      </button>
+      >{expansionCopy.text("Copy")}</button>
     </span>
   );
 }
@@ -208,19 +210,20 @@ export function VerifyCard({
   labelledBy?: string;
   extra?: Record<string, string | boolean | undefined>;
 }) {
+  const expansionCopy = useExpansionCopy();
   const fallbackId = useId();
   const headingId = labelledBy ?? `verify-card-${fallbackId.replace(/:/g, "")}`;
   return (
-    <section aria-labelledby={headingId} data-testid={testId} data-verify-card style={CARD} {...extra}>
+    <section data-intake-verify-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} aria-labelledby={headingId} data-testid={testId} data-verify-card style={CARD} {...extra}>
       <div>
         <div style={{ ...VERIFY_TYPO.kicker, fontSize: 11, marginBottom: title ? 6 : 0 }} id={title ? undefined : headingId}>
           {kicker}
         </div>
-        {title ? (
+        {expansionCopy.text(title ? (
           <h2 id={headingId} style={{ ...VERIFY_TYPO.h3, fontSize: 20, margin: 0 }}>
             {title}
           </h2>
-        ) : null}
+        ) : null)}
       </div>
       {children}
     </section>
@@ -228,8 +231,9 @@ export function VerifyCard({
 }
 
 function Fact({ label, children, testId }: { label: string; children: ReactNode; testId?: string }) {
+  const expansionCopy = useExpansionCopy();
   return (
-    <div
+    <div data-intake-verify-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       data-testid={testId}
       style={{
         border: `1px solid ${VERIFY_BRAND.softLine}`,
@@ -242,7 +246,7 @@ function Fact({ label, children, testId }: { label: string; children: ReactNode;
       }}
     >
       <div data-verify-label style={{ ...VERIFY_TYPO.kicker, fontSize: 10.5 }}>
-        {label}
+        {expansionCopy.text(label)}
       </div>
       <div style={{ ...VERIFY_TYPO.value, fontSize: 14, overflowWrap: "anywhere", minWidth: 0 }}>{children}</div>
     </div>
@@ -268,6 +272,7 @@ export function RecordFactsCard({
   canonicalIssuedAtUtc: string | null;
   addToast: ToastFn;
 }) {
+  const expansionCopy = useExpansionCopy();
   const identity = facts.identity ?? null;
   const withheld = identity?.disclosure === "WITHHELD";
   const withheldStatement = identity?.statement ?? null;
@@ -277,66 +282,66 @@ export function RecordFactsCard({
     value ? value : withheld && withheldStatement ? withheldStatement : "Not recorded";
 
   return (
-    <VerifyCard kicker="Record" title="This record’s verification facts" testId="verify-record-facts">
+    <VerifyCard kicker="Record" title={expansionCopy.text("This record’s verification facts")} testId="verify-record-facts">
       <div style={FACT_GRID}>
         {facts.verificationReference ? (
-          <Fact label="Verification reference" testId="verify-reference">
+          <Fact label={expansionCopy.text("Verification reference")} testId="verify-reference">
             <span data-verify-canonical>
               <code data-verify-canonical-reference style={{ ...VERIFY_TYPO.hash, fontSize: 13 }}>
                 {facts.verificationReference}
               </code>
-            </span>{" "}
-            <HashValue value={facts.verificationReference} label="Verification reference" addToast={addToast} truncate />
+            </span>{expansionCopy.text(" ")}
+            <HashValue value={facts.verificationReference} label={expansionCopy.text("Verification reference")} addToast={addToast} truncate />
           </Fact>
         ) : null}
-        {facts.recordKindLabel ? <Fact label="Record">{facts.recordKindLabel}</Fact> : null}
-        <Fact label="Report issued" testId="verify-report-issued">
-          {facts.reportIssuedAtUtc
+        {expansionCopy.text(facts.recordKindLabel ? <Fact label={expansionCopy.text("Record")}>{expansionCopy.text(facts.recordKindLabel)}</Fact> : null)}
+        <Fact label={expansionCopy.text("Report issued")} testId="verify-report-issued">
+          {expansionCopy.text(facts.reportIssuedAtUtc
             ? `${formatDateTime(facts.reportIssuedAtUtc)}${facts.reportVersion != null ? ` (v${facts.reportVersion})` : ""}`
-            : "No report issued"}
+            : "No report issued")}
         </Fact>
-        <Fact label="Stored file last rechecked" testId="verify-stored-file-rechecked">
-          <span style={{ display: "grid", gap: 4 }}>
-            <span>{facts.storedFileLastRecheckedAtUtc ? formatDateTime(facts.storedFileLastRecheckedAtUtc) : "Not recorded"}</span>
-            {facts.storedFileRecheck ? <StatusMark status={facts.storedFileRecheck} /> : null}
+        <Fact label={expansionCopy.text("Stored file last rechecked")} testId="verify-stored-file-rechecked">
+          <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ display: "grid", gap: 4 }}>
+            <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text(facts.storedFileLastRecheckedAtUtc ? formatDateTime(facts.storedFileLastRecheckedAtUtc) : "Not recorded")}</span>
+            {expansionCopy.text(facts.storedFileRecheck ? <StatusMark status={facts.storedFileRecheck} /> : null)}
           </span>
         </Fact>
-        {canonicalIssuedAtUtc ? <Fact label="Reference issued">{formatDateTime(canonicalIssuedAtUtc)}</Fact> : null}
-        {facts.checkedAtUtc ? <Fact label="This page checked">{formatDateTime(facts.checkedAtUtc)}</Fact> : null}
+        {expansionCopy.text(canonicalIssuedAtUtc ? <Fact label={expansionCopy.text("Reference issued")}>{formatDateTime(canonicalIssuedAtUtc)}</Fact> : null)}
+        {expansionCopy.text(facts.checkedAtUtc ? <Fact label={expansionCopy.text("This page checked")}>{formatDateTime(facts.checkedAtUtc)}</Fact> : null)}
       </div>
 
-      {identity ? (
+      {expansionCopy.text(identity ? (
         <div data-verify-identity={identity.disclosure ?? "UNKNOWN"} style={{ display: "grid", gap: 10 }}>
-          <div style={{ ...VERIFY_TYPO.kicker, fontSize: 10.5 }}>Submitter identity</div>
-          {withheld && withheldStatement ? (
+          <div style={{ ...VERIFY_TYPO.kicker, fontSize: 10.5 }}>{expansionCopy.text("Submitter identity")}</div>
+          {expansionCopy.text(withheld && withheldStatement ? (
             <div data-verify-identity-withheld style={{ ...VERIFY_TYPO.value, fontSize: 14 }}>
-              {withheldStatement}
+              {expansionCopy.text(withheldStatement)}
             </div>
-          ) : null}
+          ) : null)}
           <div style={FACT_GRID}>
-            {capture ? (
-              <Fact label="Identity at capture">
-                <span style={{ display: "grid", gap: 4, fontWeight: 600 }}>
-                  {capture.basisLabel ? <span>{capture.basisLabel}</span> : null}
-                  {capture.accountLabel ? <span>{capture.accountLabel}</span> : null}
-                  {capture.workspaceTypeLabel ? <span>{capture.workspaceTypeLabel}</span> : null}
-                  {capture.organizationVerificationLabel ? (
-                    <span>Organization verification: {capture.organizationVerificationLabel}</span>
-                  ) : null}
+            {expansionCopy.text(capture ? (
+              <Fact label={expansionCopy.text("Identity at capture")}>
+                <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ display: "grid", gap: 4, fontWeight: 600 }}>
+                  {expansionCopy.text(capture.basisLabel ? <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text(capture.basisLabel)}</span> : null)}
+                  {expansionCopy.text(capture.accountLabel ? <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text(capture.accountLabel)}</span> : null)}
+                  {expansionCopy.text(capture.workspaceTypeLabel ? <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text(capture.workspaceTypeLabel)}</span> : null)}
+                  {expansionCopy.text(capture.organizationVerificationLabel ? (
+                    <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Organization verification: ")}{expansionCopy.text(capture.organizationVerificationLabel)}</span>
+                  ) : null)}
                 </span>
               </Fact>
-            ) : null}
-            {atReport ? (
-              <Fact label={`Identity at report time${atReport.reportVersion != null ? ` (v${atReport.reportVersion})` : ""}`}>
+            ) : null)}
+            {expansionCopy.text(atReport ? (
+              <Fact label={expansionCopy.text(`Identity at report time${atReport.reportVersion != null ? ` (v${atReport.reportVersion})` : ""}`)}>
                 <span style={{ display: "grid", gap: 4, fontWeight: 600 }}>
-                  <span>Identity level: {notShown(atReport.identityLevel)}</span>
-                  <span>Sign-in method: {notShown(atReport.authProvider)}</span>
+                  <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Identity level: ")}{expansionCopy.text(notShown(atReport.identityLevel))}</span>
+                  <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Sign-in method: ")}{expansionCopy.text(notShown(atReport.authProvider))}</span>
                 </span>
               </Fact>
-            ) : null}
+            ) : null)}
           </div>
         </div>
-      ) : null}
+      ) : null)}
     </VerifyCard>
   );
 }
@@ -346,12 +351,13 @@ export function RecordFactsCard({
 // ---------------------------------------------------------------------------
 
 export function DisclosureNotice({ disclosure }: { disclosure: VerifyDisclosure }) {
+  const expansionCopy = useExpansionCopy();
   const mode = disclosure.mode === "CONTENT_PREVIEW" || disclosure.mode === "VERIFICATION_ONLY" ? disclosure.mode : null;
   if (!mode) return null;
   const withheld = disclosure.withheldStatement ?? null;
   return (
-    <section
-      aria-label="Disclosure"
+    <section data-intake-verify-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
+      aria-label={expansionCopy.text("Disclosure")}
       data-verify-disclosure={mode}
       style={{
         border: `1px solid ${VERIFY_BRAND.line}`,
@@ -367,22 +373,21 @@ export function DisclosureNotice({ disclosure }: { disclosure: VerifyDisclosure 
       }}
     >
       <div>
-        <strong>Disclosure: {VERIFICATION_DISCLOSURE_MODE_LABELS[mode]}.</strong>{" "}
-        {mode === "VERIFICATION_ONLY"
+        <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Disclosure: ")}{expansionCopy.text(VERIFICATION_DISCLOSURE_MODE_LABELS[mode])}{expansionCopy.text(".")}</strong>{expansionCopy.text(" ")}
+        {expansionCopy.text(mode === "VERIFICATION_ONLY"
           ? "Every verification check is shown."
-          : "Item names, roles and safe previews are shown with every verification check."}
+          : "Item names, roles and safe previews are shown with every verification check.")}
       </div>
-      {mode === "VERIFICATION_ONLY" && withheld ? (
-        <div data-verify-disclosure-notice>
-          Title, item names, previews, capture details and location: {withheld}
+      {expansionCopy.text(mode === "VERIFICATION_ONLY" && withheld ? (
+        <div data-verify-disclosure-notice>{expansionCopy.text("Title, item names, previews, capture details and location: ")}{expansionCopy.text(withheld)}
         </div>
-      ) : null}
-      {mode === "CONTENT_PREVIEW" && disclosure.recordedLocation !== true && withheld ? (
-        <div>Recorded location: {withheld}</div>
-      ) : null}
-      {disclosure.originalDownload === true ? null : (
-        <div>Original files are not offered on this page.</div>
-      )}
+      ) : null)}
+      {expansionCopy.text(mode === "CONTENT_PREVIEW" && disclosure.recordedLocation !== true && withheld ? (
+        <div>{expansionCopy.text("Recorded location: ")}{expansionCopy.text(withheld)}</div>
+      ) : null)}
+      {expansionCopy.text(disclosure.originalDownload === true ? null : (
+        <div>{expansionCopy.text("Original files are not offered on this page.")}</div>
+      ))}
     </section>
   );
 }
@@ -409,6 +414,7 @@ function kindWord(kind: string | null | undefined): string {
 }
 
 export function ItemInventoryTable({ items, addToast }: { items: VerifyEvidenceAsset[]; addToast: ToastFn }) {
+  const expansionCopy = useExpansionCopy();
   const cell: CSSProperties = {
     padding: "10px 8px",
     borderBottom: `1px solid ${VERIFY_BRAND.softLine}`,
@@ -419,18 +425,16 @@ export function ItemInventoryTable({ items, addToast }: { items: VerifyEvidenceA
     color: VERIFY_BRAND.ink,
   };
   return (
-    <VerifyCard kicker="Items" title="Item inventory" testId="verify-item-inventory">
+    <VerifyCard kicker="Items" title={expansionCopy.text("Item inventory")} testId="verify-item-inventory">
       <div style={{ overflowX: "auto", maxWidth: "100%" }}>
         <table style={{ width: "100%", borderCollapse: "collapse", tableLayout: "fixed" }}>
-          <caption style={{ ...VERIFY_TYPO.small, textAlign: "left", marginBottom: 8 }}>
-            Each preserved item, by position. Item content and names are withheld; the SHA-256 lets you compare a copy you hold.
-          </caption>
+          <caption style={{ ...VERIFY_TYPO.small, textAlign: "left", marginBottom: 8 }}>{expansionCopy.text("Each preserved item, by position. Item content and names are withheld; the SHA-256 lets you compare a copy you hold.")}</caption>
           <thead>
             <tr>
-              <th scope="col" style={{ ...cell, width: "22%" }}>Item</th>
-              <th scope="col" style={{ ...cell, width: "18%" }}>Kind</th>
-              <th scope="col" style={{ ...cell, width: "20%" }}>Approx. size</th>
-              <th scope="col" style={cell}>SHA-256</th>
+              <th scope="col" style={{ ...cell, width: "22%" }}>{expansionCopy.text("Item")}</th>
+              <th scope="col" style={{ ...cell, width: "18%" }}>{expansionCopy.text("Kind")}</th>
+              <th scope="col" style={{ ...cell, width: "20%" }}>{expansionCopy.text("Approx. size")}</th>
+              <th scope="col" style={cell}>{expansionCopy.text("SHA-256")}</th>
             </tr>
           </thead>
           <tbody>
@@ -441,26 +445,24 @@ export function ItemInventoryTable({ items, addToast }: { items: VerifyEvidenceA
                 </th>
                 <td style={cell}>
                   {/* Wire contract D — a technical part is never evidence of a kind. */}
-                  {item.partPresentation === "capture_record"
+                  {expansionCopy.text(item.partPresentation === "capture_record"
                     ? "Capture record (system-generated)"
                     : item.partPresentation === "recording_part"
                       ? "Recording part (technical)"
-                      : kindWord(item.kind)}
+                      : kindWord(item.kind))}
                 </td>
-                <td style={cell}>{item.displaySizeLabel ?? "Not recorded"}</td>
+                <td style={cell}>{expansionCopy.text(item.displaySizeLabel ?? "Not recorded")}</td>
                 <td style={{ ...cell, minWidth: 0 }}>
                   {item.sha256 ? (
-                    <HashValue value={item.sha256} label={`SHA-256 of ${item.label || `item ${index + 1}`}`} addToast={addToast} truncate />
+                    <HashValue value={item.sha256} label={expansionCopy.text(`SHA-256 of ${item.label || `item ${index + 1}`}`)} addToast={addToast} truncate />
                   ) : (
                     "Not recorded"
                   )}
-                  {item.viewUrl ? (
+                  {expansionCopy.text(item.viewUrl ? (
                     <div>
-                      <a href={item.viewUrl} target="_blank" rel="noreferrer" style={{ color: VERIFY_BRAND.accent, fontWeight: 800 }}>
-                        Open preserved item
-                      </a>
+                      <a data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} href={item.viewUrl} target="_blank" rel="noreferrer" style={{ color: VERIFY_BRAND.accent, fontWeight: 800 }}>{expansionCopy.text("Open preserved item")}</a>
                     </div>
-                  ) : null}
+                  ) : null)}
                 </td>
               </tr>
             ))}
@@ -476,6 +478,7 @@ export function ItemInventoryTable({ items, addToast }: { items: VerifyEvidenceA
 // ---------------------------------------------------------------------------
 
 export function PackageIntegrityCard({ integrity }: { integrity: Partial<VerificationPackageIntegrity> | null }) {
+  const expansionCopy = useExpansionCopy();
   const presence: Array<[string, boolean | undefined]> = integrity?.available
     ? [
         ["Package manifest", integrity.manifestPresent],
@@ -488,55 +491,52 @@ export function PackageIntegrityCard({ integrity }: { integrity: Partial<Verific
       ]
     : [];
   return (
-    <section
+    <section data-intake-verify-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       aria-labelledby="verify-package-integrity"
       data-print-avoid-break
       data-testid="verify-package-integrity"
       style={{ ...CARD, borderLeft: `6px solid ${statusColor(isStatus(integrity?.sealCheck) ? integrity!.sealCheck! : "UNAVAILABLE")}` }}
     >
       <div>
-        <div style={{ ...VERIFY_TYPO.kicker, fontSize: 10.5, marginBottom: 6 }}>Verification package</div>
-        <h3 id="verify-package-integrity" style={{ ...VERIFY_TYPO.h3, fontSize: 20, margin: 0 }}>
-          Verification Package Integrity
-        </h3>
+        <div style={{ ...VERIFY_TYPO.kicker, fontSize: 10.5, marginBottom: 6 }}>{expansionCopy.text("Verification package")}</div>
+        <h3 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} id="verify-package-integrity" style={{ ...VERIFY_TYPO.h3, fontSize: 20, margin: 0 }}>{expansionCopy.text("Verification Package Integrity")}</h3>
       </div>
-      {!integrity ? (
-        <div style={{ ...VERIFY_TYPO.small, fontSize: 13 }}>Package integrity unavailable in this response.</div>
+      {expansionCopy.text(!integrity ? (
+        <div style={{ ...VERIFY_TYPO.small, fontSize: 13 }}>{expansionCopy.text("Package integrity unavailable in this response.")}</div>
       ) : (
         <>
           <div style={FACT_GRID}>
-            <Fact label="Package seal" testId="verify-package-seal">
-              <span style={{ display: "grid", gap: 6 }}>
+            <Fact label={expansionCopy.text("Package seal")} testId="verify-package-seal">
+              <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ display: "grid", gap: 6 }}>
                 <StatusMark status={integrity.sealCheck} testId="verify-package-seal-status" />
-                {integrity.sealStatement ? <span style={{ fontWeight: 600 }}>{integrity.sealStatement}</span> : null}
+                {expansionCopy.text(integrity.sealStatement ? <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ fontWeight: 600 }}>{expansionCopy.text(integrity.sealStatement)}</span> : null)}
                 <QualifierList qualifiers={integrity.sealQualifiers} />
               </span>
             </Fact>
-            <Fact label="Package completeness" testId="verify-package-completeness">
-              <span style={{ display: "grid", gap: 6 }}>
+            <Fact label={expansionCopy.text("Package completeness")} testId="verify-package-completeness">
+              <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ display: "grid", gap: 6 }}>
                 <StatusMark status={integrity.completenessCheck} testId="verify-package-completeness-status" />
-                {integrity.completenessStatement ? <span style={{ fontWeight: 600 }}>{integrity.completenessStatement}</span> : null}
+                {expansionCopy.text(integrity.completenessStatement ? <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ fontWeight: 600 }}>{expansionCopy.text(integrity.completenessStatement)}</span> : null)}
               </span>
             </Fact>
-            {integrity.available && integrity.version != null ? (
-              <Fact label="Package version">
-                v{String(integrity.version)}
-                {integrity.packageFormatVersion != null ? ` (format ${integrity.packageFormatVersion})` : ""}
+            {expansionCopy.text(integrity.available && integrity.version != null ? (
+              <Fact label={expansionCopy.text("Package version")}>{expansionCopy.text("v")}{expansionCopy.text(String(integrity.version))}
+                {expansionCopy.text(integrity.packageFormatVersion != null ? ` (format ${integrity.packageFormatVersion})` : "")}
               </Fact>
-            ) : null}
-            {integrity.generatedAtUtc ? <Fact label="Package issued">{formatDateTime(integrity.generatedAtUtc)}</Fact> : null}
+            ) : null)}
+            {expansionCopy.text(integrity.generatedAtUtc ? <Fact label={expansionCopy.text("Package issued")}>{formatDateTime(integrity.generatedAtUtc)}</Fact> : null)}
           </div>
-          {presence.length > 0 ? (
-            <ul aria-label="Package contents" style={{ listStyle: "none", margin: 0, padding: 0, ...FACT_GRID }}>
-              {presence.map(([label, present]) => (
+          {expansionCopy.text(presence.length > 0 ? (
+            <ul aria-label={expansionCopy.text("Package contents")} style={{ listStyle: "none", margin: 0, padding: 0, ...FACT_GRID }}>
+              {expansionCopy.text(presence.map(([label, present]) => (
                 <li key={label} style={{ ...VERIFY_TYPO.small, fontSize: 13, color: VERIFY_BRAND.ink }}>
-                  <span aria-hidden="true">{present ? "✓" : "–"}</span> {label}: {present ? "Present" : "Not present"}
+                  <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} aria-hidden="true">{expansionCopy.text(present ? "✓" : "–")}</span> {expansionCopy.text(label)}{expansionCopy.text(": ")}{expansionCopy.text(present ? "Present" : "Not present")}
                 </li>
-              ))}
+              )))}
             </ul>
-          ) : null}
+          ) : null)}
         </>
-      )}
+      ))}
     </section>
   );
 }
@@ -546,14 +546,15 @@ export function PackageIntegrityCard({ integrity }: { integrity: Partial<Verific
 // ---------------------------------------------------------------------------
 
 export function ConsistencyReasons({ reasons }: { reasons: VerifyConsistencyReason[] }) {
+  const expansionCopy = useExpansionCopy();
   if (reasons.length === 0) return null;
   const danger = reasons.some((r) => r.tone === "danger");
   const warning = reasons.some((r) => r.tone === "warning");
   const rail = danger ? VERIFY_BRAND.danger : warning ? VERIFY_BRAND.warning : VERIFY_BRAND.accent;
   return (
-    <section
+    <section data-intake-verify-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       role="status"
-      aria-label="Since the issued artifact"
+      aria-label={expansionCopy.text("Since the issued artifact")}
       data-verify-consistency={danger ? "danger" : warning ? "warning" : "info"}
       style={{
         border: `1px solid ${VERIFY_BRAND.line}`,
@@ -566,10 +567,10 @@ export function ConsistencyReasons({ reasons }: { reasons: VerifyConsistencyReas
       }}
     >
       <div style={{ ...VERIFY_TYPO.kicker, fontSize: 10.5, color: rail }}>
-        {danger ? "Review required since the issued artifact" : "Since the issued artifact"}
+        {expansionCopy.text(danger ? "Review required since the issued artifact" : "Since the issued artifact")}
       </div>
       <ul style={{ margin: 0, paddingLeft: 0, listStyle: "none", display: "grid", gap: 8 }}>
-        {reasons.map((reason, index) => {
+        {expansionCopy.text(reasons.map((reason, index) => {
           const tone = reason.tone === "danger" || reason.tone === "warning" ? reason.tone : "info";
           return (
             <li
@@ -578,19 +579,18 @@ export function ConsistencyReasons({ reasons }: { reasons: VerifyConsistencyReas
               data-tone={tone}
               style={{ ...VERIFY_TYPO.small, fontSize: 13, color: VERIFY_BRAND.ink, display: "flex", gap: 8 }}
             >
-              <span aria-hidden="true" style={{ fontWeight: 900 }}>
-                {TONE_ICON[tone]}
+              <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} aria-hidden="true" style={{ fontWeight: 900 }}>
+                {expansionCopy.text(TONE_ICON[tone])}
               </span>
-              <span>
-                <strong>
-                  {tone === "danger" ? "Failed: " : tone === "warning" ? "Attention: " : "Information: "}
-                  {reason.label ?? "Changed since the issued artifact"}.
-                </strong>{" "}
-                {reason.detail ?? ""}
+              <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>
+                <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>
+                  {expansionCopy.text(tone === "danger" ? "Failed: " : tone === "warning" ? "Attention: " : "Information: ")}
+                  {expansionCopy.text(reason.label ?? "Changed since the issued artifact")}{expansionCopy.text(".")}</strong>{expansionCopy.text(" ")}
+                {expansionCopy.text(reason.detail ?? "")}
               </span>
             </li>
           );
-        })}
+        }))}
       </ul>
     </section>
   );
@@ -643,6 +643,7 @@ export function OtsAnchoringCard({
   liveAnchoring: VerifyLiveAnchoring;
   addToast: ToastFn;
 }) {
+  const expansionCopy = useExpansionCopy();
   const advance = liveAnchoring?.advance && liveAnchoring.advance !== "NONE" ? liveAnchoring.advance : null;
   const atIssue = snapshotIsIssued(snapshot) ? anchoringAtIssueWord(snapshot) : null;
   const artifact =
@@ -650,62 +651,59 @@ export function OtsAnchoringCard({
       ? `package${snapshot.packageVersion != null ? ` v${snapshot.packageVersion}` : ""}`
       : `report${snapshot?.reportVersion != null ? ` v${snapshot.reportVersion}` : ""}`;
   return (
-    <VerifyCard kicker="Bitcoin anchoring (OpenTimestamps)" title="Bitcoin anchoring" testId="verify-ots-card">
+    <VerifyCard kicker="Bitcoin anchoring (OpenTimestamps)" title={expansionCopy.text("Bitcoin anchoring")} testId="verify-ots-card">
       <div style={{ display: "grid", gap: 6 }}>
         <div data-verify-ots-now>
-          <span style={{ ...VERIFY_TYPO.kicker, fontSize: 10.5 }}>Now: </span>
-          {row ? <StatusMark status={row.status} label={row.statusLabel ?? null} /> : <strong>{facts.statusWord}</strong>}
+          <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ ...VERIFY_TYPO.kicker, fontSize: 10.5 }}>{expansionCopy.text("Now: ")}</span>
+          {expansionCopy.text(row ? <StatusMark status={row.status} label={expansionCopy.text(row.statusLabel ?? null)} /> : <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text(facts.statusWord)}</strong>)}
         </div>
-        {row ? <QualifierList qualifiers={(row as { qualifiers?: unknown }).qualifiers} /> : null}
+        {expansionCopy.text(row ? <QualifierList qualifiers={(row as { qualifiers?: unknown }).qualifiers} /> : null)}
         <div style={{ ...VERIFY_TYPO.small, fontSize: 13, color: VERIFY_BRAND.ink }}>
-          {row?.statement ?? facts.sentence}
-          {facts.failureLabel ? ` ${facts.failureLabel}` : null}
+          {expansionCopy.text(row?.statement ?? facts.sentence)}
+          {expansionCopy.text(facts.failureLabel ? ` ${facts.failureLabel}` : null)}
         </div>
-        {atIssue ? (
-          <div data-verify-ots-at-issue style={{ ...VERIFY_TYPO.small, fontSize: 13, color: VERIFY_BRAND.ink }}>
-            At issue ({artifact}
-            {snapshot?.generatedAtUtc ? `, ${formatDateTime(snapshot.generatedAtUtc)}` : ""}): {atIssue}. The issued artifact keeps what it stated.
-          </div>
-        ) : null}
-        {advance && ADVANCE_SENTENCES[advance] ? (
+        {expansionCopy.text(atIssue ? (
+          <div data-verify-ots-at-issue style={{ ...VERIFY_TYPO.small, fontSize: 13, color: VERIFY_BRAND.ink }}>{expansionCopy.text("At issue (")}{artifact}
+            {expansionCopy.text(snapshot?.generatedAtUtc ? `, ${formatDateTime(snapshot.generatedAtUtc)}` : "")}{expansionCopy.text("): ")}{expansionCopy.text(atIssue)}{expansionCopy.text(". The issued artifact keeps what it stated.")}</div>
+        ) : null)}
+        {expansionCopy.text(advance && ADVANCE_SENTENCES[advance] ? (
           <div data-verify-ots-advance={advance} style={{ ...VERIFY_TYPO.small, fontSize: 13, color: VERIFY_BRAND.ink }}>
-            <span aria-hidden="true">i </span>
-            {ADVANCE_SENTENCES[advance]}.
-          </div>
-        ) : null}
+            <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} aria-hidden="true">{expansionCopy.text("i ")}</span>
+            {expansionCopy.text(ADVANCE_SENTENCES[advance])}{expansionCopy.text(".")}</div>
+        ) : null)}
       </div>
       <div style={FACT_GRID}>
-        {facts.bitcoinBlockHeight != null ? <Fact label="Bitcoin block height">{String(facts.bitcoinBlockHeight)}</Fact> : null}
-        {facts.anchoredAtUtc ? <Fact label="Attestation recorded by PROOVRA">{formatDateTime(facts.anchoredAtUtc)}</Fact> : null}
+        {expansionCopy.text(facts.bitcoinBlockHeight != null ? <Fact label={expansionCopy.text("Bitcoin block height")}>{expansionCopy.text(String(facts.bitcoinBlockHeight))}</Fact> : null)}
+        {expansionCopy.text(facts.anchoredAtUtc ? <Fact label={expansionCopy.text("Attestation recorded by PROOVRA")}>{formatDateTime(facts.anchoredAtUtc)}</Fact> : null)}
         {facts.chain?.blockHash ? (
-          <Fact label="Block hash">
-            <HashValue value={facts.chain.blockHash} label="Block hash" addToast={addToast} truncate />
+          <Fact label={expansionCopy.text("Block hash")}>
+            <HashValue value={facts.chain.blockHash} label={expansionCopy.text("Block hash")} addToast={addToast} truncate />
           </Fact>
         ) : null}
-        {facts.chain?.confirmations != null ? (
-          <Fact label="Confirmations">
-            {facts.chain.minConfirmations != null
+        {expansionCopy.text(facts.chain?.confirmations != null ? (
+          <Fact label={expansionCopy.text("Confirmations")}>
+            {expansionCopy.text(facts.chain.minConfirmations != null
               ? `${facts.chain.confirmations} (minimum ${facts.chain.minConfirmations})`
-              : String(facts.chain.confirmations)}
+              : String(facts.chain.confirmations))}
           </Fact>
-        ) : null}
-        {facts.chain?.checkedAtUtc ? <Fact label="Checked against Bitcoin">{formatDateTime(facts.chain.checkedAtUtc)}</Fact> : null}
-        {facts.bitcoinTxid ? (
-          <Fact label="Bitcoin transaction">
-            <HashValue value={facts.bitcoinTxid} label="Transaction ID" addToast={addToast} truncate />
+        ) : null)}
+        {expansionCopy.text(facts.chain?.checkedAtUtc ? <Fact label={expansionCopy.text("Checked against Bitcoin")}>{formatDateTime(facts.chain.checkedAtUtc)}</Fact> : null)}
+        {expansionCopy.text(facts.bitcoinTxid ? (
+          <Fact label={expansionCopy.text("Bitcoin transaction")}>
+            <HashValue value={facts.bitcoinTxid} label={expansionCopy.text("Transaction ID")} addToast={addToast} truncate />
           </Fact>
-        ) : null}
-        {facts.proofSha256 ? (
-          <Fact label="OTS proof SHA-256">
-            <HashValue value={facts.proofSha256} label="OTS proof SHA-256" addToast={addToast} truncate />
+        ) : null)}
+        {expansionCopy.text(facts.proofSha256 ? (
+          <Fact label={expansionCopy.text("OTS proof SHA-256")}>
+            <HashValue value={facts.proofSha256} label={expansionCopy.text("OTS proof SHA-256")} addToast={addToast} truncate />
           </Fact>
-        ) : null}
+        ) : null)}
       </div>
-      {facts.boundary ? (
+      {expansionCopy.text(facts.boundary ? (
         <div data-verify-ots-boundary style={{ ...VERIFY_TYPO.small, fontSize: 12.5, color: VERIFY_BRAND.ink }}>
-          {facts.boundary}
+          {expansionCopy.text(facts.boundary)}
         </div>
-      ) : null}
+      ) : null)}
     </VerifyCard>
   );
 }
@@ -741,6 +739,7 @@ export function ArtifactHistory({
   /** AUD-48 — the record's consistency reasons; regressions are noted beside the artifact they contradict. */
   consistencyReasons?: ReadonlyArray<VerifyConsistencyReason>;
 }) {
+  const expansionCopy = useExpansionCopy();
   // F-33 (independent forward audit) — whether each artifact is current, and
   // what superseded it, is the SERVER's annotation (annotateArtifactHistory);
   // the page renders it and never re-derives it.
@@ -795,20 +794,17 @@ export function ArtifactHistory({
   ].filter((t): t is string => Boolean(t));
 
   return (
-    <VerifyCard kicker="Issued artifacts" title="Report and package history" testId="verify-artifact-history">
-      <div style={{ ...VERIFY_TYPO.small, fontSize: 13, color: VERIFY_BRAND.ink }}>
-        Each report or package states what was true when it was issued, and is never rewritten. Legitimate changes since
-        then are noted beside it.
-      </div>
+    <VerifyCard kicker="Issued artifacts" title={expansionCopy.text("Report and package history")} testId="verify-artifact-history">
+      <div style={{ ...VERIFY_TYPO.small, fontSize: 13, color: VERIFY_BRAND.ink }}>{expansionCopy.text("Each report or package states what was true when it was issued, and is never rewritten. Legitimate changes since then are noted beside it.")}</div>
       {artifacts.length === 0 ? (
-        <div style={{ ...VERIFY_TYPO.small, fontSize: 13 }}>No report or verification package has been issued for this record.</div>
+        <div style={{ ...VERIFY_TYPO.small, fontSize: 13 }}>{expansionCopy.text("No report or verification package has been issued for this record.")}</div>
       ) : (
         <ol style={{ margin: 0, paddingLeft: 0, listStyle: "none", display: "grid", gap: 10 }}>
           {artifacts.map((a) => {
             const isSnapshot =
               (a.kind === "report" && snapshot?.source === "REPORT_SNAPSHOT" && snapshot.reportVersion === a.version) ||
               (a.kind === "package" && snapshot?.source === "VERIFICATION_PACKAGE_SNAPSHOT" && snapshot.packageVersion === a.version);
-            const name = `${a.kind === "report" ? "Report" : "Verification package"} v${a.version}`;
+            const name = `${expansionCopy.text(a.kind === "report" ? "Report" : "Verification package")} v${a.version}`;
             const notes: string[] = [];
             if (isSnapshot && advance === "CHAIN_VERIFIED_SINCE_ISSUE") {
               notes.push("The Bitcoin attestation was checked against the Bitcoin main chain after this artifact was issued.");
@@ -842,23 +838,21 @@ export function ArtifactHistory({
                 style={{ border: `1px solid ${VERIFY_BRAND.softLine}`, borderRadius: 16, padding: 14, display: "grid", gap: 6 }}
               >
                 <div style={{ ...VERIFY_TYPO.value, fontSize: 14 }}>
-                  {name} — issued {a.issuedAtUtc ? formatDateTime(a.issuedAtUtc) : "(time not recorded)"}
+                  {name}{expansionCopy.text(" — issued ")}{expansionCopy.text(a.issuedAtUtc ? formatDateTime(a.issuedAtUtc) : "(time not recorded)")}
                 </div>
-                {typeof a.current === "boolean" ? (
+                {expansionCopy.text(typeof a.current === "boolean" ? (
                   <div data-verify-artifact-currency={a.current ? "current" : "superseded"} style={{ ...VERIFY_TYPO.small, fontSize: 13, color: VERIFY_BRAND.ink }}>
-                    {artifactHistoryStatusLabel({ kind: a.kind, current: a.current, supersededByVersion: a.supersededByVersion ?? null })}
+                    {expansionCopy.text(artifactHistoryStatusLabel({ kind: a.kind, current: a.current, supersededByVersion: a.supersededByVersion ?? null }))}
                   </div>
-                ) : null}
-                {atIssue ? (
-                  <div style={{ ...VERIFY_TYPO.small, fontSize: 13, color: VERIFY_BRAND.ink }}>
-                    Stated at issue — Bitcoin anchoring: {atIssue}.
-                  </div>
-                ) : null}
+                ) : null)}
+                {expansionCopy.text(atIssue ? (
+                  <div style={{ ...VERIFY_TYPO.small, fontSize: 13, color: VERIFY_BRAND.ink }}>{expansionCopy.text("Stated at issue — Bitcoin anchoring: ")}{expansionCopy.text(atIssue)}{expansionCopy.text(".")}</div>
+                ) : null)}
                 {notes.length > 0 ? (
-                  <ul aria-label={`Changes since ${name} was issued`} style={{ margin: 0, paddingLeft: 18, display: "grid", gap: 4 }}>
+                  <ul aria-label={expansionCopy.text(`Changes since ${name} was issued`)} style={{ margin: 0, paddingLeft: 18, display: "grid", gap: 4 }}>
                     {notes.map((n) => (
                       <li key={n} style={{ ...VERIFY_TYPO.small, fontSize: 13, color: VERIFY_BRAND.ink }}>
-                        {n}
+                        {expansionCopy.text(n)}
                       </li>
                     ))}
                   </ul>
@@ -868,12 +862,12 @@ export function ArtifactHistory({
           })}
         </ol>
       )}
-      {liveAnchoring?.newerReportAvailable ? (
-        <div style={{ ...VERIFY_TYPO.small, fontSize: 13 }}>A newer report is available from the record’s owner.</div>
-      ) : null}
-      {liveAnchoring?.newerPackageAvailable ? (
-        <div style={{ ...VERIFY_TYPO.small, fontSize: 13 }}>A newer verification package is available from the record’s owner.</div>
-      ) : null}
+      {expansionCopy.text(liveAnchoring?.newerReportAvailable ? (
+        <div style={{ ...VERIFY_TYPO.small, fontSize: 13 }}>{expansionCopy.text("A newer report is available from the record’s owner.")}</div>
+      ) : null)}
+      {expansionCopy.text(liveAnchoring?.newerPackageAvailable ? (
+        <div style={{ ...VERIFY_TYPO.small, fontSize: 13 }}>{expansionCopy.text("A newer verification package is available from the record’s owner.")}</div>
+      ) : null)}
     </VerifyCard>
   );
 }
@@ -905,6 +899,7 @@ export function Pager({
   onPage: (p: number) => void;
   label: string;
 }) {
+  const expansionCopy = useExpansionCopy();
   if (pages <= 1) return null;
   const btn: CSSProperties = {
     border: `1px solid ${VERIFY_BRAND.line}`,
@@ -917,16 +912,10 @@ export function Pager({
     cursor: "pointer",
   };
   return (
-    <nav aria-label={`${label} pages`} data-print-hide style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
-      <button type="button" style={btn} disabled={page === 0} onClick={() => onPage(page - 1)}>
-        Previous
-      </button>
-      <span aria-live="polite" style={{ ...VERIFY_TYPO.small, fontSize: 12.5, color: VERIFY_BRAND.ink }}>
-        Page {page + 1} of {pages} ({total} events)
-      </span>
-      <button type="button" style={btn} disabled={page >= pages - 1} onClick={() => onPage(page + 1)}>
-        Next
-      </button>
+    <nav data-intake-verify-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} aria-label={expansionCopy.text(`${label} pages`)} data-print-hide style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+      <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} type="button" style={btn} disabled={page === 0} onClick={() => onPage(page - 1)}>{expansionCopy.text("Previous")}</button>
+      <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} aria-live="polite" style={{ ...VERIFY_TYPO.small, fontSize: 12.5, color: VERIFY_BRAND.ink }}>{expansionCopy.text("Page ")}{expansionCopy.text(page + 1)}{expansionCopy.text(" of ")}{pages}{expansionCopy.text(" (")}{total}{expansionCopy.text(" events)")}</span>
+      <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} type="button" style={btn} disabled={page >= pages - 1} onClick={() => onPage(page + 1)}>{expansionCopy.text("Next")}</button>
     </nav>
   );
 }
@@ -944,24 +933,20 @@ export function AccessActivitySummary({
 }: {
   activity: { count?: number | null; latestAtUtc?: string | null } | null | undefined;
 }) {
+  const expansionCopy = useExpansionCopy();
   const count = typeof activity?.count === "number" ? activity.count : null;
   return (
-    <section aria-labelledby="verify-access-activity" data-testid="verify-access-activity" style={{ display: "grid", gap: 10 }}>
-      <h3 id="verify-access-activity" style={{ ...VERIFY_TYPO.h3, margin: 0 }}>
-        Access activity
-      </h3>
+    <section data-intake-verify-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} aria-labelledby="verify-access-activity" data-testid="verify-access-activity" style={{ display: "grid", gap: 10 }}>
+      <h3 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} id="verify-access-activity" style={{ ...VERIFY_TYPO.h3, margin: 0 }}>{expansionCopy.text("Access activity")}</h3>
       <div style={FACT_GRID}>
-        <Fact label="Recorded access events" testId="verify-access-count">
-          {count != null ? String(count) : "Not recorded"}
+        <Fact label={expansionCopy.text("Recorded access events")} testId="verify-access-count">
+          {expansionCopy.text(count != null ? String(count) : "Not recorded")}
         </Fact>
-        <Fact label="Latest access" testId="verify-access-latest">
-          {activity?.latestAtUtc ? formatDateTime(activity.latestAtUtc) : count === 0 ? "None recorded" : "Not recorded"}
+        <Fact label={expansionCopy.text("Latest access")} testId="verify-access-latest">
+          {expansionCopy.text(activity?.latestAtUtc ? formatDateTime(activity.latestAtUtc) : count === 0 ? "None recorded" : "Not recorded")}
         </Fact>
       </div>
-      <div style={{ ...VERIFY_TYPO.small, fontSize: 13, color: VERIFY_BRAND.ink }}>
-        Access activity (page views, downloads, verification requests) is stated as a count and its latest occurrence.
-        It is not part of the forensic chain and does not change any verification status.
-      </div>
+      <div style={{ ...VERIFY_TYPO.small, fontSize: 13, color: VERIFY_BRAND.ink }}>{expansionCopy.text("Access activity (page views, downloads, verification requests) is stated as a count and its latest occurrence. It is not part of the forensic chain and does not change any verification status.")}</div>
     </section>
   );
 }
@@ -981,6 +966,7 @@ export function VerifyTabs<Id extends string>({
   onChange: (id: Id) => void;
   label: string;
 }) {
+  const expansionCopy = useExpansionCopy();
   const refs = useRef<Array<HTMLButtonElement | null>>([]);
   const onKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
     let next = -1;
@@ -994,11 +980,11 @@ export function VerifyTabs<Id extends string>({
     refs.current[next]?.focus();
   };
   return (
-    <div role="tablist" aria-label={label} data-print-hide style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-      {tabs.map((tab, index) => {
+    <div data-intake-verify-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} role="tablist" aria-label={expansionCopy.text(label)} data-print-hide style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+      {expansionCopy.text(tabs.map((tab, index) => {
         const selected = tab.id === active;
         return (
-          <button
+          <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
             key={tab.id}
             ref={(el) => {
               refs.current[index] = el;
@@ -1023,10 +1009,10 @@ export function VerifyTabs<Id extends string>({
               textAlign: "left",
             }}
           >
-            {tab.label}
+            {expansionCopy.text(tab.label)}
           </button>
         );
-      })}
+      }))}
     </div>
   );
 }

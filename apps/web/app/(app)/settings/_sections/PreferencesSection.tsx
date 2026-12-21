@@ -1,4 +1,5 @@
 "use client";
+import { useBusinessCopy as useExpansionCopy } from "../../../../lib/business-copy/use-business-copy";
 
 /**
  * Preferences section (Settings IA refactor 2026-07-17).
@@ -63,6 +64,7 @@ const muted: React.CSSProperties = {
 };
 
 export function PreferencesSection() {
+  const expansionCopy = useExpansionCopy();
   const { locale, setLocale } = useLocale();
   const { user, updateUser } = useAuth();
   const platformCtx = usePlatformContext();
@@ -86,8 +88,8 @@ export function PreferencesSection() {
 
   // §6.1 — Save is disabled until something actually changed; the busy
   // flag prevents duplicate submissions.
-  const savedLocale = supportedLocales.includes(locale as Locale)
-    ? (locale as Locale)
+  const savedLocale = supportedLocales.includes(user?.locale as Locale)
+    ? (user?.locale as Locale)
     : "en";
   const savedTimezone = user?.timezone ?? "";
   const dirty =
@@ -157,13 +159,11 @@ export function PreferencesSection() {
   };
 
   return (
-    <div style={{ display: "grid", gap: 18, maxWidth: 640 }} data-cc-preferences>
+    <div data-business-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} style={{ display: "grid", gap: 18, maxWidth: 640 }} data-cc-preferences>
       <div data-cc-preferences-language>
-        <h3 style={fieldLabel}>Language</h3>
-        <p style={muted}>
-          Languages marked &ldquo;partial translation&rdquo; fall back to
-          English for untranslated text.
-        </p>
+        <h3 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={fieldLabel}>{expansionCopy.text("Language")}</h3>
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={muted}>{expansionCopy.text("Languages marked “partial translation” fall back to English for untranslated text.")}</p>
+        <p style={muted}>{expansionCopy.locale === "de" ? "Die gespeicherte Kontosprache wird für unterstützte E-Mail-Benachrichtigungen verwendet." : "The saved account language is used for supported email notifications."}</p>
         {/* The canonical listbox, not a native <select>. A native option list
             renders the OS popup: it cannot be styled, so Settings would show
             a browser-blue menu while the rest of the authenticated product
@@ -176,7 +176,7 @@ export function PreferencesSection() {
               label: localeLabel(lc),
             }))}
             onChange={(next) => setSelectedLocale(next as Locale)}
-            ariaLabel="UI language"
+            ariaLabel={expansionCopy.text("UI language")} wrapValue={expansionCopy.locale === "de"}
           />
         </div>
       </div>
@@ -194,43 +194,34 @@ export function PreferencesSection() {
           the notification schedule has always used, and the control here can
           no longer produce one.
         */}
-        <h3 style={fieldLabel} id="account-timezone-label">
-          Account timezone
-        </h3>
-        <p style={muted}>
-          Used for notification digests and quiet hours. Evidence and audit
-          timestamps remain in UTC.
-        </p>
-        {timezone.trim() === "" ? (
-          <p
+        <h3 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={fieldLabel} id="account-timezone-label">{expansionCopy.text("Account timezone")}</h3>
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={muted}>{expansionCopy.text("Used for notification digests and quiet hours. Evidence and audit timestamps remain in UTC.")}</p>
+        {expansionCopy.text(timezone.trim() === "" ? (
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
             style={{ ...muted, marginTop: 6, fontWeight: 600 }}
             data-cc-preferences-tz-fallback
-          >
-            Not set — UTC is currently used as the fallback.
-          </p>
-        ) : null}
+          >{expansionCopy.text("Not set — UTC is currently used as the fallback.")}</p>
+        ) : null)}
         <div className="mt-2 flex flex-wrap items-center gap-2">
           <div style={{ flex: 1, minWidth: 240, maxWidth: 380 }} data-cc-preferences-tz-select>
             <AppListbox
               value={timezone}
               options={timezoneOptions(timezone)}
               onChange={setTimezone}
-              ariaLabelledby="account-timezone-label"
+              ariaLabelledby="account-timezone-label" wrapValue={expansionCopy.locale === "de"}
             />
           </div>
-          <button
+          <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
             type="button"
             className="app-secondary-action app-secondary-action--lg"
             onClick={() => void detectTimezone()}
             disabled={busy}
             data-cc-preferences-detect-tz
-          >
-            Use my current timezone
-          </button>
+          >{expansionCopy.text("Use my current timezone")}</button>
         </div>
       </div>
 
-      {error ? (
+      {expansionCopy.text(error ? (
         <div
           role="alert"
           className="rounded-lg border px-3 py-2 text-[12px]"
@@ -240,9 +231,9 @@ export function PreferencesSection() {
             color: "#8f1d16",
           }}
         >
-          {error}
+          {expansionCopy.text(error)}
         </div>
-      ) : null}
+      ) : null)}
 
       {/*
         SAVE — on the canonical Settings action, not the marketing button.
@@ -275,16 +266,16 @@ export function PreferencesSection() {
         timezone, auto-detect and the UTC audit semantics are not involved.
       */}
       <div>
-        <button
+        <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
           type="button"
           className="set-action set-action--primary"
           onClick={() => void save()}
           disabled={busy || !dirty}
-          title={!busy && !dirty ? "There are no changes to save." : undefined}
+          title={expansionCopy.text(!busy && !dirty ? "There are no changes to save." : undefined)}
           aria-busy={busy || undefined}
           data-cc-preferences-save
         >
-          {busy ? "Saving…" : "Save preferences"}
+          {expansionCopy.text(busy ? "Saving…" : "Save preferences")}
         </button>
       </div>
     </div>

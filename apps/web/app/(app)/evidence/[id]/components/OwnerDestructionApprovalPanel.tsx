@@ -1,4 +1,5 @@
 "use client";
+import { useEvidenceCopy as useExpansionCopy } from "../../../../../lib/evidence-copy/use-evidence-copy";
 
 /**
  * MATRIX-M626 (owner decision I) / closure phase 2 — the record owner's
@@ -76,6 +77,7 @@ export function OwnerDestructionApprovalPanel({
   evidenceId: string;
   lifecycle?: OwnerApprovalLifecycleFacts;
 }) {
+  const expansionCopy = useExpansionCopy();
   // The challenge is minted in the workspace the API names in its
   // STEP_UP_REQUIRED answer (the owner's personal workspace).
   const stepUp = useStepUpAction({ teamId: null });
@@ -154,65 +156,57 @@ export function OwnerDestructionApprovalPanel({
   };
 
   return (
-    <section
+    <section data-evidence-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       className="evidence-detail-record-banner"
       data-banner-tone="warn"
-      aria-label="Permanent deletion approval"
+      aria-label={expansionCopy.text("Permanent deletion approval")}
       data-owner-destruction-approval={state.approval ? "approved" : "not-approved"}
     >
       <div className="evidence-detail-record-banner__copy">
-        <strong className="evidence-detail-record-banner__title">Permanent deletion needs your approval</strong>
-        <span className="evidence-detail-record-banner__body">
-          This record belongs to no workspace, so it is never permanently deleted without its owner&rsquo;s approval.
-          {state.approval
+        <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-detail-record-banner__title">{expansionCopy.text("Permanent deletion needs your approval")}</strong>
+        <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-detail-record-banner__body">{expansionCopy.text("This record belongs to no workspace, so it is never permanently deleted without its owner’s approval.")}{expansionCopy.text(state.approval
             ? ` You approved deletion on ${formatUserDateTime(state.approval.approvedAtUtc)} for this time in the trash.`
-            : " Nothing is approved."}
+            : " Nothing is approved.")}
         </span>
-        {lifecycle?.legalHold ? (
-          <span className="evidence-detail-record-banner__body" data-owner-destruction-held>
-            A legal hold is on this record. It will not be deleted while the hold lasts, whatever is approved.
+        {expansionCopy.text(lifecycle?.legalHold ? (
+          <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-detail-record-banner__body" data-owner-destruction-held>{expansionCopy.text("A legal hold is on this record. It will not be deleted while the hold lasts, whatever is approved.")}</span>
+        ) : null)}
+        {expansionCopy.text(lifecycle?.destructionEligibleAtUtc ? (
+          <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-detail-record-banner__body" data-owner-destruction-eligible-at>{expansionCopy.text("Earliest permanent deletion under retention: ")}{formatUserDateTime(lifecycle.destructionEligibleAtUtc)}{expansionCopy.text(".")}</span>
+        ) : null)}
+        {expansionCopy.text(state.approval && state.destructionInProgress ? (
+          <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-detail-record-banner__body" data-owner-destruction-claimed>{expansionCopy.text("Permanent deletion has started, so the approval can no longer be withdrawn.")}</span>
+        ) : null)}
+        {expansionCopy.text(notice ? (
+          <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-detail-record-banner__body" role="status">{expansionCopy.text(notice)}</span>
+        ) : null)}
+        {expansionCopy.text(error ? (
+          <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-detail-record-banner__body" role="alert" data-owner-destruction-error>
+            {expansionCopy.text(error)}
           </span>
-        ) : null}
-        {lifecycle?.destructionEligibleAtUtc ? (
-          <span className="evidence-detail-record-banner__body" data-owner-destruction-eligible-at>
-            Earliest permanent deletion under retention: {formatUserDateTime(lifecycle.destructionEligibleAtUtc)}.
-          </span>
-        ) : null}
-        {state.approval && state.destructionInProgress ? (
-          <span className="evidence-detail-record-banner__body" data-owner-destruction-claimed>
-            Permanent deletion has started, so the approval can no longer be withdrawn.
-          </span>
-        ) : null}
-        {notice ? (
-          <span className="evidence-detail-record-banner__body" role="status">{notice}</span>
-        ) : null}
-        {error ? (
-          <span className="evidence-detail-record-banner__body" role="alert" data-owner-destruction-error>
-            {error}
-          </span>
-        ) : null}
+        ) : null)}
       </div>
-      {!state.approval ? (
-        <button
+      {expansionCopy.text(!state.approval ? (
+        <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
           type="button"
           className="app-secondary-action evidence-detail-destructive-action"
           onClick={() => void approve()}
           disabled={busy}
           data-owner-destruction-approve
         >
-          {busy ? "Approving…" : "Approve permanent deletion"}
+          {expansionCopy.text(busy ? "Approving…" : "Approve permanent deletion")}
         </button>
       ) : !state.destructionInProgress ? (
-        <button
+        <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
           type="button"
           className="app-secondary-action"
           onClick={() => void withdraw()}
           disabled={busy}
           data-owner-destruction-withdraw
         >
-          {busy ? "Withdrawing…" : "Withdraw approval"}
+          {expansionCopy.text(busy ? "Withdrawing…" : "Withdraw approval")}
         </button>
-      ) : null}
+      ) : null)}
       <StepUpModal control={stepUp} />
     </section>
   );

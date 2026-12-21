@@ -1,4 +1,5 @@
 "use client";
+import { useAssuranceCopy as useExpansionCopy } from "../../../../../lib/assurance-copy/use-assurance-copy";
 
 /**
  * PHASE 12B — Authenticator self-check. Product surface for
@@ -53,6 +54,7 @@ type Outcome =
   | { kind: "rejected"; message: string };
 
 export function MfaSelfCheckSection() {
+  const expansionCopy = useExpansionCopy();
   const [mode, setMode] = useState<Mode>("totp");
   const [code, setCode] = useState("");
   const [outcome, setOutcome] = useState<Outcome>({ kind: "idle" });
@@ -91,9 +93,9 @@ export function MfaSelfCheckSection() {
 
   return (
     <PageSection
-      title="Check your own authenticator"
+      title={expansionCopy.text("Check your own authenticator")}
       description={
-        <SectionDescription text="Verify that your second factor still works before you tighten the policy or reset someone else's factors. This checks your own account only — the server takes the identity from your session and there is no field to point it at anyone else." />
+        expansionCopy.text(<SectionDescription text={expansionCopy.text("Verify that your second factor still works before you tighten the policy or reset someone else's factors. This checks your own account only — the server takes the identity from your session and there is no field to point it at anyone else.")} />)
       }
       data-mfa-self-check-section
     >
@@ -109,9 +111,7 @@ export function MfaSelfCheckSection() {
                 setCode("");
                 setOutcome({ kind: "idle" });
               }}
-            />
-            Authenticator code
-          </label>
+            />{expansionCopy.text("Authenticator code")}</label>
           <label className="adm-choice" style={{ alignItems: "center", gap: 6, fontSize: 13 }}>
             <input
               type="radio"
@@ -122,9 +122,7 @@ export function MfaSelfCheckSection() {
                 setCode("");
                 setOutcome({ kind: "idle" });
               }}
-            />
-            Backup code
-          </label>
+            />{expansionCopy.text("Backup code")}</label>
         </div>
 
         <form
@@ -134,9 +132,9 @@ export function MfaSelfCheckSection() {
           }}
         >
           <label htmlFor="mfa-self-check-code" style={sectionLabelStyle}>
-            {mode === "totp"
+            {expansionCopy.text(mode === "totp"
               ? "Six-digit code from your authenticator app"
-              : "One of your saved backup codes"}
+              : "One of your saved backup codes")}
           </label>
           <input
             id="mfa-self-check-code"
@@ -150,45 +148,43 @@ export function MfaSelfCheckSection() {
             data-mfa-self-check-input
           />
           <p style={{ ...sectionMuted, margin: "6px 0 0" }}>
-            {mode === "totp"
+            {expansionCopy.text(mode === "totp"
               ? "Nothing changes if the code is correct — this is a read-only check."
-              : "Checking a backup code does not use it up — it stays valid for signing in."}
+              : "Checking a backup code does not use it up — it stays valid for signing in.")}
           </p>
           <div style={{ marginTop: 12 }}>
             <Button
-              title="Enter the six-digit code from your authenticator first."
+              title={expansionCopy.text("Enter the six-digit code from your authenticator first.")}
               type="submit"
               variant="secondary"
               loading={outcome.kind === "checking"}
               disabled={outcome.kind === "checking" || code.trim().length === 0}
-            >
-              Check code
-            </Button>
+            >{expansionCopy.text("Check code")}</Button>
           </div>
         </form>
 
-        {outcome.kind === "verified" ? (
+        {expansionCopy.text(outcome.kind === "verified" ? (
           <div style={{ marginTop: 12 }} data-mfa-self-check-result="verified">
-            <Badge tone="verified">Your {outcome.used} was accepted</Badge>
-            {outcome.used === "backup code" ? (
+            <Badge tone="verified">{expansionCopy.text("Your ")}{expansionCopy.text(outcome.used)}{expansionCopy.text(" was accepted")}</Badge>
+            {expansionCopy.text(outcome.used === "backup code" ? (
               <p style={{ ...sectionMuted, margin: "6px 0 0" }} data-mfa-self-check-backup-state>
-                {outcome.spentBackupCode
+                {expansionCopy.text(outcome.spentBackupCode
                   ? "This server used the backup code up, so it can't be used again."
-                  : "The backup code is still valid; checking it did not use it up."}
+                  : "The backup code is still valid; checking it did not use it up.")}
               </p>
-            ) : null}
+            ) : null)}
           </div>
-        ) : null}
-        {outcome.kind === "rejected" ? (
+        ) : null)}
+        {expansionCopy.text(outcome.kind === "rejected" ? (
           <div
             style={{ marginTop: 12 }}
             role="alert"
             data-mfa-self-check-result="rejected"
           >
-            <Badge tone="risk">Not accepted</Badge>
-            <p style={{ ...sectionMuted, margin: "6px 0 0" }}>{outcome.message}</p>
+            <Badge tone="risk">{expansionCopy.text("Not accepted")}</Badge>
+            <p style={{ ...sectionMuted, margin: "6px 0 0" }}>{expansionCopy.text(outcome.message)}</p>
           </div>
-        ) : null}
+        ) : null)}
       </Card>
     </PageSection>
   );

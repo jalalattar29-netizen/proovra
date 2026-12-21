@@ -1,0 +1,4 @@
+[data-advanced-ui="de"] :where(h1,h2,h3,h4,p,li,a,button,label,summary){overflow-wrap:anywhere;}
+[data-advanced-ui="de"] :where(.grid>*,.flex>*){min-width:0;}
+[data-advanced-ui="de"] :where(button,input,select,textarea){max-width:100%;}
+[data-advanced-ui] :where(code,dd,pre){overflow-wrap:anywhere;word-break:break-word;min-width:0;max-width:100%;}

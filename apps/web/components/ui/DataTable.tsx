@@ -1,4 +1,5 @@
 "use client";
+import {useSharedUiCopy} from "../../lib/use-shared-ui-copy";
 
 /**
  * DataTable — enterprise table primitive (Phase 7 foundation).
@@ -150,6 +151,7 @@ export function DataTable<T>({
   className,
   style,
 }: DataTableProps<T>) {
+  const copy = useSharedUiCopy();
   const pad = DENSITY_PAD[density];
   const clickable = Boolean(onRowClick);
   const hasActionsCell = Boolean(rowActions) || clickable;
@@ -161,7 +163,7 @@ export function DataTable<T>({
       data-ui-datatable-scroll
       /* AUD-0061 — a table wider than a phone scrolls inside this box, and
          only a focusable box can be scrolled from the keyboard. */
-      {...scrollRegionProps(ariaLabel ?? "Table")}
+      {...scrollRegionProps(ariaLabel ?? copy.tableLabel)}
       className={["ui-datatable", className].filter(Boolean).join(" ")}
       style={{
         width: "100%",
@@ -217,7 +219,7 @@ export function DataTable<T>({
             {hasActionsCell ? (
               <th
                 scope="col"
-                aria-label="Actions"
+                aria-label={copy.tableActions}
                 /* STICKY, so a row action survives a sideways scroll. See the
                    long comment on the matching <td>. */
                 data-row-actions-head
@@ -275,7 +277,7 @@ export function DataTable<T>({
                       fontSize: 13.5,
                     }}
                   >
-                    No records to display.
+                    {copy.tableEmpty}
                   </div>
                 )}
               </td>
@@ -402,7 +404,7 @@ export function DataTable<T>({
                           aria-labelledby={openLabel ? undefined : `${openId} ${firstCellId}`}
                           onClick={() => onRowClick!(row, index)}
                         >
-                          Open
+                          {copy.tableOpen}
                         </Button>
                       ) : null}
                       {rowActions ? rowActions(row, index) : null}

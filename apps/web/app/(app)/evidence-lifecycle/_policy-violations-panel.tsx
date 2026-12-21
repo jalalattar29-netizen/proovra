@@ -1,4 +1,5 @@
 "use client";
+import { useEvidenceCopy as useExpansionCopy } from "../../../lib/evidence-copy/use-evidence-copy";
 
 /**
  * PHASE 12B (Evidence Operations) — policy-violation observability panel.
@@ -98,6 +99,7 @@ export function PolicyViolationsPanel({
 }: {
   fallbackByCode?: Partial<Record<ViolationCode, number>>;
 }) {
+  const expansionCopy = useExpansionCopy();
   const [windowDays, setWindowDays] = useState<number>(30);
   const [selectedCode, setSelectedCode] = useState<ViolationCode | null>(null);
 
@@ -158,7 +160,7 @@ export function PolicyViolationsPanel({
   const events = list.data?.violations ?? [];
 
   return (
-    <section
+    <section data-evidence-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       data-lifecycle-violations-panel
       data-lifecycle-violations-window={windowDays}
       style={{
@@ -179,18 +181,12 @@ export function PolicyViolationsPanel({
         }}
       >
         <div>
-          <strong style={{ fontSize: 14, display: "block" }}>
-            Policy violations
-          </strong>
-          <small style={{ color: "var(--ink-muted, #64748b)", fontSize: 11.5 }}>
-            Policy violations recorded while evidence moved through its
-            lifecycle. Counts come from the violations summary, not from the
-            dashboard tile.
-          </small>
+          <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ fontSize: 14, display: "block" }}>{expansionCopy.text("Policy violations")}</strong>
+          <small data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ color: "var(--ink-muted, #64748b)", fontSize: 11.5 }}>{expansionCopy.text("Policy violations recorded while evidence moved through its lifecycle. Counts come from the violations summary, not from the dashboard tile.")}</small>
         </div>
         <div style={{ display: "flex", gap: 10, alignItems: "flex-end" }}>
-          {resolvedTotal !== null ? (
-            <span
+          {expansionCopy.text(resolvedTotal !== null ? (
+            <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
               data-lifecycle-violations-total={resolvedTotal}
               style={{
                 display: "inline-flex",
@@ -205,12 +201,9 @@ export function PolicyViolationsPanel({
                 color: resolvedTotal > 0 ? "var(--status-risk-fg, #991b1b)" : "var(--status-verified-fg, #15803d)",
               }}
             >
-              {resolvedTotal} in window
-            </span>
-          ) : null}
-          <label style={labelStyle}>
-            Window
-            <AppListbox
+              {resolvedTotal}{expansionCopy.text(" in window")}</span>
+          ) : null)}
+          <label data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={labelStyle}>{expansionCopy.text("Window")}<AppListbox
               value={String(windowDays)}
               options={WINDOWS.map((w) => ({ value: String(w.days), label: w.label }))}
               onChange={(next) => setWindowDays(Number(next))}
@@ -220,11 +213,11 @@ export function PolicyViolationsPanel({
         </div>
       </div>
 
-      {counts.denial && counts.data === null ? (
+      {expansionCopy.text(counts.denial && counts.data === null ? (
         <DenialBanner denial={counts.denial} />
-      ) : null}
+      ) : null)}
 
-      {counts.loading ? (
+      {expansionCopy.text(counts.loading ? (
         <SectionLoadingSkeleton rows={1} />
       ) : (
         <div
@@ -234,7 +227,7 @@ export function PolicyViolationsPanel({
             gap: 10,
           }}
         >
-          {VIOLATION_CODES.map((code) => {
+          {expansionCopy.text(VIOLATION_CODES.map((code) => {
             const value = resolvedByCode[code];
             const active = selectedCode === code;
             const hot = (value ?? 0) > 0;
@@ -261,37 +254,33 @@ export function PolicyViolationsPanel({
                   padding: 10,
                 }}
               >
-                <small
+                <small data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                   style={{
                     fontSize: 11,
                     color: hot ? "var(--status-risk-fg, #991b1b)" : "var(--ink-secondary, #475569)",
                     fontWeight: 600,
                   }}
                 >
-                  {CODE_LABEL[code]}
+                  {expansionCopy.text(CODE_LABEL[code])}
                 </small>
-                <strong style={{ fontSize: 22, display: "block", marginTop: 4 }}>
-                  {value === null ? "—" : value}
+                <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ fontSize: 22, display: "block", marginTop: 4 }}>
+                  {expansionCopy.text(value === null ? "—" : value)}
                 </strong>
-                <small style={{ fontSize: 10.5, color: "var(--ink-muted, #64748b)" }}>
-                  {active ? "Filtering events" : "Show events"}
+                <small data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ fontSize: 10.5, color: "var(--ink-muted, #64748b)" }}>
+                  {expansionCopy.text(active ? "Filtering events" : "Show events")}
                 </small>
               </button>
             );
-          })}
+          }))}
         </div>
-      )}
+      ))}
 
-      {countsDenied ? (
-        <p
+      {expansionCopy.text(countsDenied ? (
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
           data-lifecycle-violations-fallback
           style={{ fontSize: 11.5, color: "var(--status-pending-fg, #EA580C)", marginTop: 8 }}
-        >
-          The violations summary is not available for your role, so the
-          counts above fall back to the lifecycle dashboard totals and may
-          not reflect the selected window.
-        </p>
-      ) : null}
+        >{expansionCopy.text("The violations summary is not available for your role, so the counts above fall back to the lifecycle dashboard totals and may not reflect the selected window.")}</p>
+      ) : null)}
 
       <div style={{ marginTop: 14 }}>
         <div
@@ -303,13 +292,13 @@ export function PolicyViolationsPanel({
             marginBottom: 6,
           }}
         >
-          <strong style={{ fontSize: 13 }}>
-            {selectedCode
+          <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ fontSize: 13 }}>
+            {expansionCopy.text(selectedCode
               ? `${CODE_LABEL[selectedCode]} events`
-              : "Most recent events"}
+              : "Most recent events")}
           </strong>
-          {selectedCode ? (
-            <button
+          {expansionCopy.text(selectedCode ? (
+            <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
               type="button"
               data-lifecycle-violations-clear-filter
               onClick={() => setSelectedCode(null)}
@@ -322,21 +311,19 @@ export function PolicyViolationsPanel({
                 color: "var(--accent-link, #4338ca)",
                 cursor: "pointer",
               }}
-            >
-              Clear filter
-            </button>
-          ) : null}
+            >{expansionCopy.text("Clear filter")}</button>
+          ) : null)}
         </div>
 
-        {list.denial && list.data === null ? (
+        {expansionCopy.text(list.denial && list.data === null ? (
           <DenialBanner denial={list.denial} />
-        ) : null}
+        ) : null)}
 
         {list.loading ? (
           <SectionLoadingSkeleton rows={3} />
         ) : events.length === 0 ? (
           <EmptyState
-            title="No policy violations recorded in this window"
+            title={expansionCopy.text("No policy violations recorded in this window")}
             hint="Violation events appear here when the lifecycle engine blocks an entitlement, legal-hold, retention or quota action."
           />
         ) : (
@@ -347,32 +334,31 @@ export function PolicyViolationsPanel({
             >
               <thead>
                 <tr style={{ textAlign: "left", color: "var(--ink-secondary, #475569)" }}>
-                  <th style={th}>Code</th>
-                  <th style={th}>Target</th>
-                  <th style={th}>Evidence</th>
-                  <th style={th}>Actor</th>
-                  <th style={th}>Occurred</th>
+                  <th style={th}>{expansionCopy.text("Code")}</th>
+                  <th style={th}>{expansionCopy.text("Target")}</th>
+                  <th style={th}>{expansionCopy.text("Evidence")}</th>
+                  <th style={th}>{expansionCopy.text("Actor")}</th>
+                  <th style={th}>{expansionCopy.text("Occurred")}</th>
                 </tr>
               </thead>
               <tbody>
                 {events.map((event) => (
                   <tr key={event.id} data-lifecycle-violation-row={event.id}>
                     <td style={td}>
-                      <strong>
-                        {CODE_LABEL[event.code as ViolationCode] ?? identifierLabel(event.code)}
+                      <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>
+                        {expansionCopy.text(CODE_LABEL[event.code as ViolationCode] ?? identifierLabel(event.code))}
                       </strong>
                     </td>
                     <td style={td}>
-                      {identifierLabel(event.targetType ?? "—")}
-                      {event.targetId ? (
+                      {expansionCopy.text(identifierLabel(event.targetType ?? "—"))}
+                      {expansionCopy.text(event.targetId ? (
                         <code style={{ marginLeft: 6, fontSize: 11 }}>
-                          {event.targetId.slice(0, 8)}…
-                        </code>
-                      ) : null}
+                          {expansionCopy.text(event.targetId.slice(0, 8))}{expansionCopy.text("…")}</code>
+                      ) : null)}
                     </td>
                     <td style={td}>
                       {event.evidenceId ? (
-                        <a
+                        <a data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                           href={`/evidence/${event.evidenceId}`}
                           data-lifecycle-violation-evidence={event.evidenceId}
                           style={{
@@ -381,28 +367,24 @@ export function PolicyViolationsPanel({
                             textDecoration: "none",
                           }}
                         >
-                          {event.evidenceId.slice(0, 8)}…
-                        </a>
+                          {event.evidenceId.slice(0, 8)}{expansionCopy.text("…")}</a>
                       ) : (
                         "—"
                       )}
                     </td>
                     <td style={td}>
-                      {event.actorUserId
+                      {expansionCopy.text(event.actorUserId
                         ? `${event.actorUserId.slice(0, 8)}…`
-                        : "System"}
+                        : "System")}
                     </td>
                     <td style={td}>{formatUserDateTime(event.occurredAtUtc)}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
-            {events.length >= LIST_LIMIT ? (
-              <p style={{ fontSize: 11, color: "var(--ink-muted, #64748b)", marginTop: 6 }}>
-                Showing the {LIST_LIMIT} most recent events. Narrow the window
-                or pick a single code to see older activity.
-              </p>
-            ) : null}
+            {expansionCopy.text(events.length >= LIST_LIMIT ? (
+              <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ fontSize: 11, color: "var(--ink-muted, #64748b)", marginTop: 6 }}>{expansionCopy.text("Showing the ")}{LIST_LIMIT}{expansionCopy.text(" most recent events. Narrow the window or pick a single code to see older activity.")}</p>
+            ) : null)}
           </div>
         )}
       </div>

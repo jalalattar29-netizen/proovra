@@ -1,4 +1,5 @@
 "use client";
+import { useAssuranceCopy as useExpansionCopy } from "../../../../../lib/assurance-copy/use-assurance-copy";
 
 /**
  * PHASE 12B — Workspace security posture: the product surface for
@@ -199,10 +200,11 @@ function PostureTerm({
   value: string | number;
   tone?: BadgeTone;
 }) {
+  const expansionCopy = useExpansionCopy();
   const alarm =
     typeof value === "number" && value > 0 && (tone === "risk" || tone === "pending");
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 2, minWidth: 0 }}>
+    <div data-assurance-ui={expansionCopy.locale === "de" ? "de" : undefined} style={{ display: "flex", flexDirection: "column", gap: 2, minWidth: 0 }}>
       <dt
         style={{
           fontSize: 11,
@@ -213,24 +215,25 @@ function PostureTerm({
           whiteSpace: "nowrap",
         }}
       >
-        {label}
+        {expansionCopy.text(label)}
       </dt>
       <dd style={{ margin: 0, fontSize: 15, fontWeight: 650 }}>
-        {alarm ? (
+        {expansionCopy.text(alarm ? (
           <Badge tone={tone} dot>
-            {new Intl.NumberFormat().format(value as number)}
+            {expansionCopy.text(new Intl.NumberFormat().format(value as number))}
           </Badge>
         ) : typeof value === "number" ? (
           new Intl.NumberFormat().format(value)
         ) : (
           value
-        )}
+        ))}
       </dd>
     </div>
   );
 }
 
 export function WorkspaceSecurityPostureSection() {
+  const expansionCopy = useExpansionCopy();
   const teamId = useTeamId();
   const { stamp, isStale } = useTenantGuard();
   const [severity, setSeverity] = useState("all");
@@ -331,12 +334,12 @@ export function WorkspaceSecurityPostureSection() {
   }, [loadOverview, loadEvents]);
 
   const description = (
-    <SectionDescription text="Malware-scan and security-event posture for the workspace you are currently in. Counts, statuses and event details are read live; nothing on this panel is estimated and no scanner internals, payloads or raw IP addresses are shown." />
+    <SectionDescription text={expansionCopy.text("Malware-scan and security-event posture for the workspace you are currently in. Counts, statuses and event details are read live; nothing on this panel is estimated and no scanner internals, payloads or raw IP addresses are shown.")} />
   );
 
   if (!teamId) {
     return (
-      <PageSection title="Workspace security posture" description={description}>
+      <PageSection title={expansionCopy.text("Workspace security posture")} description={description}>
         <NoWorkspaceSelected purpose="Switch to a workspace to read its scan and security-event posture." />
       </PageSection>
     );
@@ -344,22 +347,22 @@ export function WorkspaceSecurityPostureSection() {
 
   if (overview.kind === "loading") {
     return (
-      <PageSection title="Workspace security posture" description={description}>
-        <SectionLoading label="Reading the workspace security aggregate…" />
+      <PageSection title={expansionCopy.text("Workspace security posture")} description={description}>
+        <SectionLoading label={expansionCopy.text("Reading the workspace security aggregate…")} />
       </PageSection>
     );
   }
 
   if (overview.kind === "denied") {
     return (
-      <PageSection title="Workspace security posture" description={description}>
+      <PageSection title={expansionCopy.text("Workspace security posture")} description={description}>
         <SectionDenied message={overview.message} />
       </PageSection>
     );
   }
   if (overview.kind === "plan_gated") {
     return (
-      <PageSection title="Workspace security posture" description={description}>
+      <PageSection title={expansionCopy.text("Workspace security posture")} description={description}>
         <SectionPlanGated
             message={overview.message}
             feature={overview.feature}
@@ -371,7 +374,7 @@ export function WorkspaceSecurityPostureSection() {
 
   if (overview.kind === "error") {
     return (
-      <PageSection title="Workspace security posture" description={description}>
+      <PageSection title={expansionCopy.text("Workspace security posture")} description={description}>
         <SectionError message={overview.message} onRetry={() => void reload()} />
       </PageSection>
     );
@@ -382,54 +385,54 @@ export function WorkspaceSecurityPostureSection() {
   const scanColumns: DataTableColumn<ScanRow>[] = [
     {
       key: "status",
-      header: "Result",
-      render: (r) => <Badge tone={scanTone(r.status)}>{identifierLabel(r.status)}</Badge>,
+      header: expansionCopy.text("Result"),
+      render: (r) => <Badge tone={scanTone(r.status)}>{expansionCopy.text(identifierLabel(r.status))}</Badge>,
     },
     {
       key: "scanner",
-      header: "Scanner",
+      header: expansionCopy.text("Scanner"),
       render: (r) => (
         <div style={{ minWidth: 0 }}>
-          <div style={{ fontSize: 12.5 }}>{r.scanner ?? "—"}</div>
-          <div style={sectionMuted}>{r.signatureVersion ?? "no signature version"}</div>
+          <div style={{ fontSize: 12.5 }}>{expansionCopy.text(r.scanner ?? "—")}</div>
+          <div style={sectionMuted}>{expansionCopy.text(r.signatureVersion ?? "no signature version")}</div>
         </div>
       ),
     },
     {
       key: "findings",
-      header: "Findings",
+      header: expansionCopy.text("Findings"),
       render: (r) => (
         <span style={{ fontSize: 12.5, overflowWrap: "anywhere" }}>
-          {r.findingsSummary ?? "—"}
+          {expansionCopy.text(r.findingsSummary ?? "—")}
         </span>
       ),
     },
     {
       key: "scannedAt",
-      header: "Scanned",
+      header: expansionCopy.text("Scanned"),
       nowrap: true,
-      render: (r) => <span style={sectionMuted}>{when(r.scannedAtUtc)}</span>,
+      render: (r) => <span style={sectionMuted}>{expansionCopy.text(when(r.scannedAtUtc))}</span>,
     },
   ];
 
   const eventColumns: DataTableColumn<EventRow>[] = [
     {
       key: "eventType",
-      header: "Event",
+      header: expansionCopy.text("Event"),
       render: (r) => (
         <span style={{ fontWeight: 600, fontSize: 12.5, overflowWrap: "anywhere" }}>
-          {identifierLabel(r.eventType)}
+          {expansionCopy.text(identifierLabel(r.eventType))}
         </span>
       ),
     },
     {
       key: "severity",
-      header: "Severity",
-      render: (r) => <Badge tone={severityTone(r.severity)}>{identifierLabel(r.severity)}</Badge>,
+      header: expansionCopy.text("Severity"),
+      render: (r) => <Badge tone={severityTone(r.severity)}>{expansionCopy.text(identifierLabel(r.severity))}</Badge>,
     },
     {
       key: "details",
-      header: "Context",
+      header: expansionCopy.text("Context"),
       render: (r) => {
         const keys = Object.keys(r.details ?? {}).filter((k) => k !== "redacted");
         const redacted = Boolean(r.details?.redacted);
@@ -450,9 +453,9 @@ export function WorkspaceSecurityPostureSection() {
     },
     {
       key: "createdAt",
-      header: "When",
+      header: expansionCopy.text("When"),
       nowrap: true,
-      render: (r) => <span style={sectionMuted}>{when(r.createdAt)}</span>,
+      render: (r) => <span style={sectionMuted}>{expansionCopy.text(when(r.createdAt))}</span>,
     },
   ];
 
@@ -480,13 +483,11 @@ export function WorkspaceSecurityPostureSection() {
 
   return (
     <PageSection
-      title="Workspace security posture"
+      title={expansionCopy.text("Workspace security posture")}
       description={description}
       data-workspace-security-posture
       action={
-        <Button variant="secondary" onClick={() => void reload()}>
-          Refresh
-        </Button>
+        <Button variant="secondary" onClick={() => void reload()}>{expansionCopy.text("Refresh")}</Button>
       }
     >
       {/* Every value the nine cards held, in one row that wraps. */}
@@ -504,30 +505,30 @@ export function WorkspaceSecurityPostureSection() {
         }}
       >
         <PostureTerm
-          label="Malware scanning"
+          label={expansionCopy.text("Malware scanning")}
           value={summary.malwareScanningEnabled ? "enabled" : "not enabled (no scanner is connected)"}
         />
-        <PostureTerm label="Window" value={`last ${summary.sinceDays} days`} />
-        {scansAreData ? (
+        <PostureTerm label={expansionCopy.text("Window")} value={`last ${summary.sinceDays} days`} />
+        {expansionCopy.text(scansAreData ? (
           scanTerms.map(([key, value]) => (
             <PostureTerm
               key={`scan-${key}`}
-              label={`Scans ${key.toLowerCase()}`}
+              label={expansionCopy.text(`Scans ${key.toLowerCase()}`)}
               value={value}
               tone={scanTone(key)}
             />
           ))
         ) : (
-          <PostureTerm label="Scans" value="none — scanning not enabled" />
-        )}
-        {eventTerms.map(([key, value]) => (
+          <PostureTerm label={expansionCopy.text("Scans")} value="none — scanning not enabled" />
+        ))}
+        {expansionCopy.text(eventTerms.map(([key, value]) => (
           <PostureTerm
             key={`event-${key}`}
-            label={`Events ${key.toLowerCase()}`}
+            label={expansionCopy.text(`Events ${key.toLowerCase()}`)}
             value={value}
             tone={severityTone(key)}
           />
-        ))}
+        )))}
       </dl>
 
       {/* Both filters apply as they change — each is part of its request. */}
@@ -540,24 +541,22 @@ export function WorkspaceSecurityPostureSection() {
         }}
       >
         <FilterBar.Select
-          label="Event severity"
+          label={expansionCopy.text("Event severity")}
           value={severity}
           onChange={setSeverity}
           options={SEVERITY_OPTIONS}
         />
         <FilterBar.Select
-          label="Scan result"
+          label={expansionCopy.text("Scan result")}
           value={scanStatus}
           onChange={setScanStatus}
           options={SCAN_STATUS_OPTIONS}
         />
       </FilterBar>
 
-      <h3 style={{ fontSize: 13, fontWeight: 700, margin: "0 0 8px" }}>
-        Security events
-      </h3>
-      {eventsState.kind === "loading" ? (
-        <SectionLoading label="Reading the workspace security events…" />
+      <h3 style={{ fontSize: 13, fontWeight: 700, margin: "0 0 8px" }}>{expansionCopy.text("Security events")}</h3>
+      {expansionCopy.text(eventsState.kind === "loading" ? (
+        <SectionLoading label={expansionCopy.text("Reading the workspace security events…")} />
       ) : eventsState.kind === "denied" ? (
         <SectionDenied message={eventsState.message} />
       ) : eventsState.kind === "plan_gated" ? (
@@ -575,10 +574,10 @@ export function WorkspaceSecurityPostureSection() {
             rows={eventsState.data.events}
             getRowId={(r) => r.id}
             loading={eventsBusy}
-            ariaLabel="Workspace security events"
+            ariaLabel={expansionCopy.text("Workspace security events")}
             emptyState={
               <EmptyState variant="inline"
-                title="No security events in this window"
+                title={expansionCopy.text("No security events in this window")}
                 purpose={
                   severity !== "all"
                     ? "No security event in this window has that severity. Clear the severity filter to see the rest. This is a real empty result from the server, not a permission problem."
@@ -605,17 +604,15 @@ export function WorkspaceSecurityPostureSection() {
             data-testid="admin-security-events-count"
           />
         </>
-      )}
+      ))}
 
-      <h3 style={{ fontSize: 13, fontWeight: 700, margin: "20px 0 8px" }}>
-        File security scans
-      </h3>
+      <h3 style={{ fontSize: 13, fontWeight: 700, margin: "20px 0 8px" }}>{expansionCopy.text("File security scans")}</h3>
       <DataTable
         columns={scanColumns}
         rows={scans}
         getRowId={(r) => r.id}
         loading={scansBusy}
-        ariaLabel="Workspace file security scans"
+        ariaLabel={expansionCopy.text("Workspace file security scans")}
         emptyState={
           /* DO NOT BLAME A FILTER THAT IS NOT APPLIED. This said "No file
              security scans match the current filter" with the filter on "All
@@ -624,7 +621,7 @@ export function WorkspaceSecurityPostureSection() {
              strip. */
           <EmptyState
             variant="inline"
-            title="No scans recorded"
+            title={expansionCopy.text("No scans recorded")}
             purpose={
               scanStatus !== "all"
                 ? "No file security scan in this window has that result. Clear the scan-result filter to see the rest."

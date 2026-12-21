@@ -1,4 +1,5 @@
 "use client";
+import { useEvidenceCopy as useExpansionCopy } from "../../lib/evidence-copy/use-evidence-copy";
 
 /**
  * PROOVRA Phase 3A — Version history panel.
@@ -38,8 +39,9 @@ export function VersionHistoryPanel({
   selectedId: string | null;
   onSelect: (id: string) => void;
 }) {
+  const expansionCopy = useExpansionCopy();
   return (
-    <section
+    <section data-evidence-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       data-redaction-version-history
       style={{
         background: "#fff",
@@ -49,21 +51,19 @@ export function VersionHistoryPanel({
       }}
     >
       <header style={{ marginBottom: 8 }}>
-        <strong style={{ fontSize: 13 }}>Version history</strong>
+        <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ fontSize: 13 }}>{expansionCopy.text("Version history")}</strong>
       </header>
-      {versions.length === 0 ? (
-        <p
+      {expansionCopy.text(versions.length === 0 ? (
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
           data-redaction-version-history-empty
           style={{ color: "#475569", fontSize: 12 }}
-        >
-          No versions yet.
-        </p>
+        >{expansionCopy.text("No versions yet.")}</p>
       ) : (
         <ol
           data-redaction-version-history-list
           style={{ margin: 0, padding: 0, listStyle: "none" }}
         >
-          {versions.map((v) => {
+          {expansionCopy.text(versions.map((v) => {
             const isSelected = selectedId === v.id;
             return (
               <li
@@ -89,13 +89,13 @@ export function VersionHistoryPanel({
                   cursor: "pointer",
                 }}
               >
-                <div style={{ display: "flex", gap: 6, alignItems: "baseline" }}>
-                  <strong style={{ fontSize: 12 }}>v{v.versionOrdinal}</strong>
-                  <Chip label={identifierLabel(v.state)} tone={stateTone(v.state)} />
+                <div style={{ display: "flex", flexWrap: "wrap", gap: 6, alignItems: "baseline" }}>
+                  <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ fontSize: 12 }}>{expansionCopy.text("v")}{v.versionOrdinal}</strong>
+                  <Chip label={expansionCopy.text(identifierLabel(v.state))} tone={stateTone(v.state)} />
                   <span style={{ flex: 1 }} />
-                  {v.derivative ? (
+                  {expansionCopy.text(v.derivative ? (
                     <Chip
-                      label={`derivative · ${identifierLabel(v.derivative.state)}`}
+                      label={expansionCopy.text(`derivative · ${identifierLabel(v.derivative.state)}`)}
                       tone={
                         v.derivative.state === "READY"
                           ? "ok"
@@ -105,20 +105,18 @@ export function VersionHistoryPanel({
                           : "info"
                       }
                     />
-                  ) : null}
+                  ) : null)}
                 </div>
-                <small style={{ color: "#475569", fontSize: 11 }}>
-                  {v.regionCount} regions · {v.acceptedDetectionCount}{" "}
-                  accepted · {v.rejectedDetectionCount} rejected
-                </small>
+                <small data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ color: "#475569", fontSize: 11 }}>
+                  {v.regionCount}{expansionCopy.text(" regions · ")}{v.acceptedDetectionCount}{expansionCopy.text(" ")}{expansionCopy.text("accepted · ")}{v.rejectedDetectionCount}{expansionCopy.text(" rejected")}</small>
                 <div style={{ color: "#475569", fontSize: 11 }}>
                   {formatUserDateTime(v.createdAtUtc)}
                 </div>
               </li>
             );
-          })}
+          }))}
         </ol>
-      )}
+      ))}
     </section>
   );
 }
@@ -130,6 +128,7 @@ function Chip({
   label: string;
   tone: "ok" | "info" | "muted" | "warn";
 }) {
+  const expansionCopy = useExpansionCopy();
   const palette = {
     ok: { bg: "rgba(34, 197, 94, 0.12)", fg: "#166534" },
     info: { bg: "rgba(59, 130, 246, 0.1)", fg: "#1e3a8a" },
@@ -137,7 +136,7 @@ function Chip({
     warn: { bg: "rgba(239, 68, 68, 0.1)", fg: "#7f1d1d" },
   }[tone];
   return (
-    <span
+    <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} data-evidence-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       style={{
         padding: "1px 6px",
         borderRadius: 999,
@@ -147,7 +146,7 @@ function Chip({
         fontWeight: 600,
       }}
     >
-      {label}
+      {expansionCopy.text(label)}
     </span>
   );
 }

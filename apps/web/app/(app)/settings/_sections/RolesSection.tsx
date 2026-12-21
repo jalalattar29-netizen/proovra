@@ -1,4 +1,5 @@
 "use client";
+import { useBusinessCopy as useExpansionCopy } from "../../../../lib/business-copy/use-business-copy";
 
 /**
  * PHASE 12 VERTICAL A (2026-07-30) — "What your role can do here".
@@ -87,6 +88,7 @@ function isLegalGate(err: unknown): boolean {
 }
 
 export function RolesSection() {
+  const expansionCopy = useExpansionCopy();
   const { stamp, isStale } = useTenantGuard();
   const { envelope } = usePlatformContext();
   // SERVER-projected role for the ACTIVE space. Emphasis only — nothing here
@@ -149,7 +151,7 @@ export function RolesSection() {
   if (state.kind === "LOADING") {
     return (
       <Card variant="admin" padding="comfortable" data-cc-roles-section="LOADING">
-        <p style={muted}>Loading the role reference from the server…</p>
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={muted}>{expansionCopy.text("Loading the role reference from the server…")}</p>
       </Card>
     );
   }
@@ -157,13 +159,8 @@ export function RolesSection() {
   if (state.kind === "DENIED") {
     return (
       <Card variant="admin" padding="comfortable" data-cc-roles-section="DENIED">
-        <p style={{ ...muted, color: "var(--ink-primary, #0f172a)", fontWeight: 600 }}>
-          This reference is not available to you
-        </p>
-        <p style={{ ...muted, marginTop: 4 }}>
-          Your account is not permitted to read the capability catalog. Ask a
-          workspace administrator what your role includes.
-        </p>
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ ...muted, color: "var(--ink-primary, #0f172a)", fontWeight: 600 }}>{expansionCopy.text("This reference is not available to you")}</p>
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ ...muted, marginTop: 4 }}>{expansionCopy.text("Your account is not permitted to read the capability catalog. Ask a workspace administrator what your role includes.")}</p>
       </Card>
     );
   }
@@ -171,13 +168,8 @@ export function RolesSection() {
   if (state.kind === "LEGAL_REQUIRED") {
     return (
       <Card variant="admin" padding="comfortable" data-cc-roles-section="LEGAL_REQUIRED">
-        <p style={{ ...muted, color: "var(--ink-primary, #0f172a)", fontWeight: 600 }}>
-          Accept the current policies to continue
-        </p>
-        <p style={{ ...muted, marginTop: 4 }}>
-          This reference stays locked until your account accepts the latest
-          policies — see Privacy &amp; legal records above.
-        </p>
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ ...muted, color: "var(--ink-primary, #0f172a)", fontWeight: 600 }}>{expansionCopy.text("Accept the current policies to continue")}</p>
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ ...muted, marginTop: 4 }}>{expansionCopy.text("This reference stays locked until your account accepts the latest policies — see Privacy & legal records above.")}</p>
       </Card>
     );
   }
@@ -185,14 +177,12 @@ export function RolesSection() {
   if (state.kind === "ERROR") {
     return (
       <Card variant="admin" padding="comfortable" data-cc-roles-section="ERROR">
-        <p style={{ ...muted, color: "var(--ink-primary, #0f172a)", fontWeight: 600 }}>
-          {state.title}
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ ...muted, color: "var(--ink-primary, #0f172a)", fontWeight: 600 }}>
+          {expansionCopy.text(state.title)}
         </p>
-        <p style={{ ...muted, marginTop: 4 }}>{state.message}</p>
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ ...muted, marginTop: 4 }}>{expansionCopy.text(state.message)}</p>
         <div className="mt-3">
-          <Button variant="secondary" size="sm" onClick={() => void load()} data-cc-roles-retry>
-            Try again
-          </Button>
+          <Button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} variant="secondary" size="sm" onClick={() => void load()} data-cc-roles-retry>{expansionCopy.text("Try again")}</Button>
         </div>
       </Card>
     );
@@ -203,15 +193,13 @@ export function RolesSection() {
   if (matrix.roles.length === 0 || matrix.categories.length === 0) {
     return (
       <Card variant="admin" padding="comfortable" data-cc-roles-section="EMPTY">
-        <p style={muted}>
-          The server returned no capability catalog for this deployment.
-        </p>
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={muted}>{expansionCopy.text("The server returned no capability catalog for this deployment.")}</p>
       </Card>
     );
   }
 
   return (
-    <div className="set-roles" data-cc-roles-section="READY">
+    <div data-business-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} className="set-roles" data-cc-roles-section="READY">
       {/* WHAT EACH ROLE CAN DO, in the reader's terms.
           Every line below is COUNTED FROM THE SERVER'S OWN CATALOG — the
           number of capabilities the API grants that role, and the categories
@@ -220,7 +208,7 @@ export function RolesSection() {
           changes and a drifted description that over-states a role is a
           security-relevant lie. */}
       <div className="set-grid set-grid--links" data-cc-roles-summaries>
-        {matrix.roles.map((role) => {
+        {expansionCopy.text(matrix.roles.map((role) => {
           const granted = matrix.categories.flatMap((c) =>
             c.capabilities.filter((cap) => cap.roles.includes(role.id)),
           );
@@ -236,43 +224,37 @@ export function RolesSection() {
               data-cc-roles-summary-mine={mine ? "true" : "false"}
             >
               <header className="set-card__head">
-                <h3>{role.label}</h3>
-                {mine ? (
-                  <span className="set-state" data-tone="accent" data-cc-roles-my-role>
-                    Your role
-                  </span>
-                ) : null}
+                <h3 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text(role.label)}</h3>
+                {expansionCopy.text(mine ? (
+                  <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="set-state" data-tone="accent" data-cc-roles-my-role>{expansionCopy.text("Your role")}</span>
+                ) : null)}
               </header>
               <dl className="set-facts">
                 <div>
-                  <dt>Permissions</dt>
+                  <dt data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Permissions")}</dt>
                   <dd>
-                    {granted.length} of{" "}
-                    {matrix.categories.reduce(
+                    {granted.length}{expansionCopy.text(" of")}{expansionCopy.text(" ")}
+                    {expansionCopy.text(matrix.categories.reduce(
                       (n, c) => n + c.capabilities.length,
                       0,
-                    )}
+                    ))}
                   </dd>
                 </div>
                 <div>
-                  <dt>Areas</dt>
+                  <dt data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Areas")}</dt>
                   <dd>
-                    {areas.length > 0
+                    {expansionCopy.text(areas.length > 0
                       ? areas.map((a) => a.label).join(" · ")
-                      : "No permissions in this workspace"}
+                      : "No permissions in this workspace")}
                   </dd>
                 </div>
               </dl>
             </section>
           );
-        })}
+        }))}
       </div>
 
-      <p className="set-note">
-        Roles are changed by a workspace administrator. Every permission below
-        is answered by the API itself — if it is not granted, the action is
-        refused no matter what the interface shows.
-        {matrix.version ? ` Catalog ${matrix.version}.` : ""}
+      <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="set-note">{expansionCopy.text("Roles are changed by a workspace administrator. Every permission below is answered by the API itself — if it is not granted, the action is refused no matter what the interface shows.")}{expansionCopy.text(matrix.version ? ` Catalog ${matrix.version}.` : "")}
       </p>
 
       {/* THE DETAILED MATRIX — SECONDARY, AND CLOSED.
@@ -281,7 +263,7 @@ export function RolesSection() {
           almost nobody arriving at Settings wants them, so they now live one
           deliberate click away, on this destination only. The data is
           unchanged: the same server catalog, the same cells. */}
-      <button
+      <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
         type="button"
         className="set-disclosure"
         aria-expanded={matrixOpen}
@@ -289,73 +271,72 @@ export function RolesSection() {
         onClick={() => setMatrixOpen((open) => !open)}
         data-cc-roles-matrix-toggle
       >
-        {matrixOpen ? "Hide" : "View"} detailed permission matrix
-      </button>
+        {expansionCopy.text(matrixOpen ? "Hide" : "View")}{expansionCopy.text(" detailed permission matrix")}</button>
 
-      {matrixOpen ? (
+      {expansionCopy.text(matrixOpen ? (
         <div id={matrixPanelId} className="set-matrix" data-cc-roles-matrix>
-          {matrix.categories.map((category) => (
+          {expansionCopy.text(matrix.categories.map((category) => (
             <section
               key={category.id}
               className="set-matrix__group"
               data-cc-roles-category={category.id}
             >
-              <h4>{category.label}</h4>
+              <h4 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text(category.label)}</h4>
 
               <div className="set-matrix__scroll">
                 <table>
                   <thead>
                     <tr>
-                      <th scope="col">Capability</th>
-                      {matrix.roles.map((role) => (
+                      <th scope="col">{expansionCopy.text("Capability")}</th>
+                      {expansionCopy.text(matrix.roles.map((role) => (
                         <th
                           key={role.id}
                           scope="col"
                           data-cc-roles-column={role.id}
                           data-cc-roles-column-mine={role.id === myRole ? "true" : "false"}
                         >
-                          {role.label}
+                          {expansionCopy.text(role.label)}
                         </th>
-                      ))}
+                      )))}
                     </tr>
                   </thead>
                   <tbody>
-                    {category.capabilities.map((capability) => (
+                    {expansionCopy.text(category.capabilities.map((capability) => (
                       <tr key={capability.id} data-cc-roles-capability={capability.id}>
                         <th scope="row">
-                          {capability.label}
-                          {capability.description ? (
-                            <span>{capability.description}</span>
-                          ) : null}
+                          {expansionCopy.text(capability.label)}
+                          {expansionCopy.text(capability.description ? (
+                            <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text(capability.description)}</span>
+                          ) : null)}
                         </th>
-                        {matrix.roles.map((role) => {
+                        {expansionCopy.text(matrix.roles.map((role) => {
                           const granted = capability.roles.includes(role.id);
                           return (
                             <td
                               key={role.id}
                               data-cc-roles-cell={granted ? "granted" : "denied"}
                             >
-                              <span
+                              <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                                 aria-label={
-                                  granted
+                                  expansionCopy.text(granted
                                     ? `${role.label} can ${capability.label}`
-                                    : `${role.label} cannot ${capability.label}`
+                                    : `${role.label} cannot ${capability.label}`)
                                 }
                               >
-                                {granted ? "✓" : "—"}
+                                {expansionCopy.text(granted ? "✓" : "—")}
                               </span>
                             </td>
                           );
-                        })}
+                        }))}
                       </tr>
-                    ))}
+                    )))}
                   </tbody>
                 </table>
               </div>
             </section>
-          ))}
+          )))}
         </div>
-      ) : null}
+      ) : null)}
     </div>
   );
 }

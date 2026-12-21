@@ -1,4 +1,5 @@
 "use client";
+import {useAdvancedCopy as useExpansionCopy} from "../../../../lib/advanced-copy/use-advanced-copy";
 
 /**
  * BATCH J — edit a governance retention policy.
@@ -87,6 +88,7 @@ export function EditRetentionPolicyDialog({
   onSaved: (message: string) => void;
   onCancel: () => void;
 }) {
+  const expansionCopy = useExpansionCopy();
   const { confirm } = useConfirmAction();
   const titleId = useId();
   const noteHelpId = useId();
@@ -160,10 +162,10 @@ export function EditRetentionPolicyDialog({
     setError(null);
     const nextVersion = policy.currentVersion + 1;
     const confirmed = await confirm({
-      title: `Save version ${nextVersion} of "${policy.displayName}"?`,
+      title: expansionCopy.text(`Save version ${nextVersion} of "${policy.displayName}"?`),
       description:
-        "The new settings apply to evidence governed by this policy from now on, and a permanent version record is written with your change note. You may be asked to verify your identity.",
-      confirmLabel: "Save new version",
+        expansionCopy.text("The new settings apply to evidence governed by this policy from now on, and a permanent version record is written with your change note. You may be asked to verify your identity."),
+      confirmLabel: expansionCopy.text("Save new version"),
       tone: "warning",
       testId: "governance-retention-edit",
     });
@@ -221,17 +223,10 @@ export function EditRetentionPolicyDialog({
           if (event.key === "Escape" && !busy) cancel();
         }}
       >
-        <h3 id={titleId} style={{ fontSize: 16, fontWeight: 600, margin: "0 0 4px" }}>
-          Edit retention policy
-        </h3>
-        <p style={mutedStyle}>
-          Currently version {policy.currentVersion}. Saving writes version {policy.currentVersion + 1}; earlier
-          versions stay in the history.
-        </p>
+        <h3 id={titleId} style={{ fontSize: 16, fontWeight: 600, margin: "0 0 4px" }}>{expansionCopy.text("Edit retention policy")}</h3>
+        <p style={mutedStyle}>{expansionCopy.text("Currently version ")}{policy.currentVersion}{expansionCopy.text(". Saving writes version ")}{policy.currentVersion + 1}{expansionCopy.text("; earlier versions stay in the history.")}</p>
         <form onSubmit={submit} style={{ display: "grid", gap: 12 }}>
-          <label style={fieldStyle}>
-            Display name
-            <input
+          <label style={fieldStyle}>{expansionCopy.text("Display name")}<input
               ref={firstField}
               style={inputStyle}
               value={displayName}
@@ -239,18 +234,14 @@ export function EditRetentionPolicyDialog({
               onChange={(e) => setDisplayName(e.target.value)}
             />
           </label>
-          <label style={fieldStyle}>
-            Description (operator-readable only)
-            <textarea
+          <label style={fieldStyle}>{expansionCopy.text("Description (operator-readable only)")}<textarea
               style={{ ...inputStyle, minHeight: 60 }}
               value={description}
               maxLength={2000}
               onChange={(e) => setDescription(e.target.value)}
             />
           </label>
-          <label style={fieldStyle}>
-            Retention in days (empty means indefinite)
-            <input
+          <label style={fieldStyle}>{expansionCopy.text("Retention in days (empty means indefinite)")}<input
               style={inputStyle}
               inputMode="numeric"
               value={retentionDays}
@@ -258,21 +249,15 @@ export function EditRetentionPolicyDialog({
             />
           </label>
           <label style={toggleStyle}>
-            <input type="checkbox" checked={immutable} onChange={(e) => setImmutable(e.target.checked)} />
-            Immutable — block destruction even after expiry
-          </label>
+            <input type="checkbox" checked={immutable} onChange={(e) => setImmutable(e.target.checked)} />{expansionCopy.text("Immutable — block destruction even after expiry")}</label>
           <label style={toggleStyle}>
             <input
               type="checkbox"
               checked={autoExtensionEnabled}
               onChange={(e) => setAutoExtensionEnabled(e.target.checked)}
-            />
-            Auto-extend on custody activity
-          </label>
+            />{expansionCopy.text("Auto-extend on custody activity")}</label>
           {autoExtensionEnabled ? (
-            <label style={fieldStyle}>
-              Auto-extension window in days
-              <input
+            <label style={fieldStyle}>{expansionCopy.text("Auto-extension window in days")}<input
                 style={inputStyle}
                 inputMode="numeric"
                 value={autoExtensionDays}
@@ -280,9 +265,7 @@ export function EditRetentionPolicyDialog({
               />
             </label>
           ) : null}
-          <label style={fieldStyle}>
-            Change note (required)
-            <input
+          <label style={fieldStyle}>{expansionCopy.text("Change note (required)")}<input
               style={inputStyle}
               value={changeNote}
               maxLength={2000}
@@ -290,27 +273,21 @@ export function EditRetentionPolicyDialog({
               onChange={(e) => setChangeNote(e.target.value)}
             />
           </label>
-          <p id={noteHelpId} style={mutedStyle}>
-            Recorded with the new version. Never enter privileged legal text.
-          </p>
+          <p id={noteHelpId} style={mutedStyle}>{expansionCopy.text("Recorded with the new version. Never enter privileged legal text.")}</p>
           {error ? (
             <p role="alert" style={{ margin: 0, fontSize: 13 }}>
-              {error}
+              {expansionCopy.text(error)}
             </p>
           ) : null}
           <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "flex-end", gap: 8 }}>
-            <Button type="button" onClick={cancel} disabled={busy}>
-              Cancel
-            </Button>
+            <Button type="button" onClick={cancel} disabled={busy}>{expansionCopy.text("Cancel")}</Button>
             <Button
               type="submit"
               variant="primary"
               loading={busy}
               disabled={busy || Boolean(disabledReason)}
               disabledReason={disabledReason}
-            >
-              Save new version
-            </Button>
+            >{expansionCopy.text("Save new version")}</Button>
           </div>
         </form>
       </div>

@@ -1,0 +1,32 @@
+import React from "react";
+import {cleanup,fireEvent,render,screen} from "@testing-library/react";
+import {afterEach,describe,expect,it,vi} from "vitest";
+import {LocaleContext,type LocaleContextValue} from "../../lib/locale-context";
+import {EXPANSION_MESSAGES} from "../../lib/expansion-copy/messages";
+import {expansionText,expansionPlural} from "../../lib/expansion-copy/text";
+import {captureDisplayPlan,screenDisplayFacts} from "../../lib/expansion-copy/capture-display";
+import {COLLECTION_PLAN_TEMPLATES} from "../../app/(app)/capture/_lib/templates";
+import {CaptureDropzone} from "../../components/capture-v2/CaptureDropzone";
+import {CaptureHeader} from "../../app/(app)/capture/_lib/CaptureHeader";
+import AboutPage from "../../app/about/page";
+import PlatformPage from "../../app/platform/page";
+import TechnologyPage from "../../app/technology/page";
+import WhyPage from "../../app/why-proovra/WhyProovraContent";
+vi.mock("../../components/marketing/MarketingHeader",()=>({MarketingHeader:()=>null}));
+vi.mock("../../components/marketing/EnterpriseFooter",()=>({EnterpriseFooter:()=>null}));
+vi.mock("../../components/motion",()=>({RevealSection:({children}:{children:React.ReactNode})=><div>{children}</div>}));
+vi.mock("../../lib/sentry",()=>({captureException:()=>{}}));
+afterEach(cleanup);
+function frame(locale:'en'|'de',node:React.ReactNode){return <LocaleContext.Provider value={{locale,mode:'manual',isRTL:false,setLocale:vi.fn(),setLocaleMode:vi.fn(),t:(key:string)=>key} as LocaleContextValue}>{node}</LocaleContext.Provider>;}
+describe('German marketing and capture expansion',()=>{
+ it('retains English and all owned catalogue entries resolve to German',()=>{expect(new Set(EXPANSION_MESSAGES.map(r=>r.en)).size).toBe(EXPANSION_MESSAGES.length);for(const r of EXPANSION_MESSAGES){expect(r.de.trim()).not.toBe('');expect(expansionText(r.en,'en')).toBe(r.en);expect(expansionText(r.en,'de')).toBe(r.de);}});
+ it('preserves arbitrary customer values, technical identifiers and nonstrings',()=>{for(const v of ['SHA256-ABCDEF','name+$&@example.com  (ä)','Customer Workspace 42','ER-2026-04812','value_not_in_owned_copy'])expect(expansionText(v,'de')).toBe(v);const node=<b>Evidence title</b>;expect(expansionText(node,'de')).toBe(node);expect(expansionText(42,'de')).toBe(42);});
+ it('preserves captured filename bytes in localized action labels',()=>{const name='Image  $&  ä.pdf';expect(expansionText(`Remove ${name}`,'de')).toBe(`${name} entfernen`);expect(expansionText(`Hide notes and details for ${name}`,'de')).toBe(`Notizen und Details für ${name} ausblenden`);});
+ it('uses German singular and plural without changing the protocol values',()=>{expect(expansionPlural('record',true,'de')).toBe('Datensatz');expect(expansionPlural('record',false,'de')).toBe('Datensätze');expect(expansionText('1 item added to session','de')).toBe('1 Element zur Sitzung hinzugefügt');expect(expansionText('2 items added to session','de')).toBe('2 Elemente zur Sitzung hinzugefügt');expect(expansionText('1 record need a report','de')).toBe('1 Datensatz benötigt einen Bericht');});
+ it('only clones unchanged built-in capture templates and leaves edited templates untouched',()=>{const p=COLLECTION_PLAN_TEMPLATES[0],before=JSON.stringify(p),de=captureDisplayPlan(p,'de');expect(de).not.toBe(p);expect(de.id).toBe(p.id);expect(de.steps.map(s=>s.id)).toEqual(p.steps.map(s=>s.id));expect(JSON.stringify(p)).toBe(before);expect(de.steps[0].title).not.toBe(p.steps[0].title);const custom={...p,name:'General'};expect(captureDisplayPlan(custom,'de')).toBe(custom);expect(captureDisplayPlan(p,'en')).toBe(p);});
+ it('keeps the synchronous screen action and its active/unsupported gating',()=>{const start=vi.fn();const props={busy:false,itemCount:0,onOpenFilePicker:vi.fn(),onOpenCamera:vi.fn(),onOpenAudioRecorder:vi.fn(),onDropFiles:vi.fn(async()=>{})};const view=render(frame('de',<CaptureDropzone {...props} onStartScreenRecording={start}/>));fireEvent.click(screen.getByRole('button',{name:'Bildschirm'}));expect(start).toHaveBeenCalledOnce();view.rerender(frame('de',<CaptureDropzone {...props}/>));expect(screen.queryByRole('button',{name:'Bildschirm'})).toBeNull();});
+ it.each([['About',AboutPage,'Vertrauen schaffen'],['Platform',PlatformPage,'Die Beweisplattform'],['Technology',TechnologyPage,'Technologie für Beweismittel'],['Why',WhyPage,'Von Dateien zu']] as const)('renders the German public page %s without losing image URLs', (_name,Page,heading)=>{const {container}=render(frame('de',<Page/>));expect(screen.getByRole('heading',{level:1}).textContent).toContain(heading);expect(container.querySelectorAll('img,[style*="url"]').length).toBeGreaterThan(0);for(const image of container.querySelectorAll('img'))expect(image.getAttribute('src')).toMatch(/^\//);});
+ it('localizes screen facts only in the display and preserves their stored meaning',()=>{const f={displaySurface:'monitor',audioIncluded:false,endedByBrowser:true,pauseCount:2,startedAtUtc:'2026-12-10T00:00:00Z',stoppedAtUtc:null,durationMs:5000},before=JSON.stringify(f);expect(screenDisplayFacts(f,'de')).toContain('gesamter Bildschirm (vom Browser gemeldet)');expect(screenDisplayFacts(f,'de')).toContain('ohne Audio');expect(screenDisplayFacts(f,'de')).toContain('2-mal pausiert');expect(JSON.stringify(f)).toBe(before);expect(screenDisplayFacts(f,'en')).toContain('Browser screen recording');});
+ it('preserves a customer workspace and edited template name even when they match owned words',()=>{render(frame('de',<CaptureHeader workspaceName="Review" plan={{...COLLECTION_PLAN_TEMPLATES[0],name:'General'}} planMode="FLEXIBLE" useLocation={false} locationLabel="Off" draftLabel="Draft" setupOpen={false} onToggleSetup={vi.fn()} setupPanelId="setup"/>));expect(screen.getByText('Review')).toBeTruthy();expect(screen.getByText('General')).toBeTruthy();});
+ it('keeps the source truth and admissibility limitations in German',()=>{const {container}=render(frame('de',<AboutPage/>));expect(container.textContent).toContain('PROOVRA bestimmt nicht den tatsächlichen Wahrheitsgehalt.');expect(container.textContent).toContain('PROOVRA garantiert weder rechtliche Zulässigkeit');});
+});

@@ -1,4 +1,5 @@
 "use client";
+import {usePublicCompletionCopy as useExpansionCopy} from "../lib/public-completion-copy/use-public-completion-copy";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AppListbox } from "./app-primitives/AppListbox";
@@ -104,6 +105,7 @@ export function PremiumSelect({
   /** AUD-0059 — the field's error, announced on the trigger and shown below it. */
   error?: string;
 }) {
+  const expansionCopy = useExpansionCopy();
   const errorId = fieldId ? leadErrorId(fieldId) : undefined;
   const t = useT();
   return (
@@ -120,7 +122,7 @@ export function PremiumSelect({
           "aria-invalid": error ? true : undefined,
         }}
       />
-      <LeadFieldError id={errorId} message={error} />
+      <LeadFieldError id={errorId} message={expansionCopy.text(error)} />
     </>
   );
 }
@@ -149,10 +151,11 @@ function joinIds(...ids: Array<string | undefined>): string | undefined {
 
 /** A lead-form field's error text, with the id its control describes itself by. */
 export function LeadFieldError({ id, message }: { id?: string; message?: string }) {
+  const expansionCopy = useExpansionCopy();
   if (!message) return null;
   return (
     <div id={id} className="input-error">
-      {message}
+      {expansionCopy.text(message)}
     </div>
   );
 }
@@ -175,6 +178,7 @@ export function LeadTextarea({
   placeholder?: string;
   className?: string;
 }) {
+  const expansionCopy = useExpansionCopy();
   const errorId = leadErrorId(id);
   return (
     <>
@@ -188,7 +192,7 @@ export function LeadTextarea({
         placeholder={placeholder}
         className={`input w-full resize-y ${className ?? ""} ${error ? "input-has-error" : ""}`}
       />
-      <LeadFieldError id={errorId} message={error} />
+      <LeadFieldError id={errorId} message={expansionCopy.text(error)} />
     </>
   );
 }
@@ -221,11 +225,11 @@ export function LeadFieldLabel({
   required?: boolean;
   children: React.ReactNode;
 }) {
+  const expansionCopy = useExpansionCopy();
   const className = "mb-1.5 block text-[12.5px] font-semibold text-[#0F172A]";
   const mark = required ? (
     <span className="text-[#F97316]" aria-hidden="true">
-      {" "}*
-    </span>
+      {" "}{expansionCopy.text("*")}</span>
   ) : null;
   // The marker sits beside the naming element, not in it, so the name is the
   // label's words alone; required-ness is announced by aria-required.
@@ -259,6 +263,7 @@ export function RequestDemoForm({
   sourcePath = "/request-demo",
   onSubmitted,
 }: RequestDemoFormProps) {
+  const expansionCopy = useExpansionCopy();
   const { addToast } = useToast();
   const t = useT();
   const errorText = (message: string | undefined) =>
@@ -314,6 +319,7 @@ export function RequestDemoForm({
         method: "POST",
         headers: {
           "content-type": "application/json",
+          "accept-language": expansionCopy.locale === "de" ? "de" : "en",
         },
         body: JSON.stringify(payload),
       });
@@ -373,7 +379,7 @@ export function RequestDemoForm({
               }))
             }
             error={errorText(errors.workEmail)}
-            placeholder="jane@company.com"
+            placeholder={expansionCopy.text("jane@company.com")}
             type="email"
             className="min-h-[40px]"
           />
@@ -526,7 +532,7 @@ export function RequestDemoForm({
       </div>
 
       <div className="hidden" aria-hidden="true">
-        <label htmlFor="website">Website</label>
+        <label htmlFor="website">{expansionCopy.text("Website")}</label>
         <input
           id="website"
           name="website"

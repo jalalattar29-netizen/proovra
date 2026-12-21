@@ -1,3 +1,7 @@
+"use client";
+import { useEffect } from "react";
+import {assuranceText} from "../../lib/assurance-copy/text";
+import { useAssuranceCopy as useExpansionCopy } from "../../lib/assurance-copy/use-assurance-copy";
 /**
  * Trust Center — canonical public destination at `/trust`.
  *
@@ -443,6 +447,7 @@ const REQUEST_PATHS: ReadonlyArray<RequestPath> = [
 // =========================================================================
 
 function Eyebrow({ children }: { children: React.ReactNode }) {
+ const expansionCopy = useExpansionCopy();
   return (
     <span
       className="inline-flex items-center gap-2 rounded-full border bg-white px-3.5 py-1.5 text-[11px] font-extrabold uppercase tracking-[0.18em]"
@@ -453,7 +458,7 @@ function Eyebrow({ children }: { children: React.ReactNode }) {
         className="h-1.5 w-1.5 rounded-full"
         style={{ background: ACCENT_VIOLET }}
       />
-      {children}
+      {expansionCopy.text(children)}
     </span>
   );
 }
@@ -467,12 +472,13 @@ function SectionTitle({
   center?: boolean;
   inverse?: boolean;
 }) {
+ const expansionCopy = useExpansionCopy();
   return (
     <h2
       className={`${center ? "mx-auto text-center" : ""} mt-3 max-w-[860px] text-[1.85rem] font-semibold leading-[1.12] tracking-[-0.025em] md:text-[2.35rem]`}
       style={{ color: inverse ? "#F8FAFC" : NAVY_INK }}
     >
-      {children}
+      {expansionCopy.text(children)}
     </h2>
   );
 }
@@ -486,12 +492,13 @@ function SectionLede({
   center?: boolean;
   inverse?: boolean;
 }) {
+ const expansionCopy = useExpansionCopy();
   return (
     <p
       className={`${center ? "mx-auto text-center" : ""} mt-4 max-w-[820px] text-[15.5px] leading-[1.78]`}
       style={{ color: inverse ? "#CBD5E1" : SLATE_BODY }}
     >
-      {children}
+      {expansionCopy.text(children)}
     </p>
   );
 }
@@ -523,6 +530,7 @@ function IconBadge({
 // =========================================================================
 
 function Hero() {
+  const expansionCopy = useExpansionCopy();
   const HERO_CHIPS = [
     "Verification boundaries",
     "Security documentation",
@@ -531,7 +539,7 @@ function Hero() {
     "Enterprise review",
   ];
   return (
-    <section className="relative min-h-[720px] overflow-hidden bg-white">
+    <section data-assurance-ui={expansionCopy.locale === "de" ? "de" : undefined} className="relative min-h-[720px] overflow-hidden bg-white">
       <div
         aria-hidden="true"
         className="absolute inset-0"
@@ -546,30 +554,23 @@ function Hero() {
         <MarketingHeader />
         <div className="mx-auto max-w-[1320px] px-6 pb-24 pt-20 md:px-8 lg:pb-28 lg:pt-28">
           <div className="max-w-[760px]">
-            <Eyebrow>Trust Center</Eyebrow>
+            <Eyebrow>{expansionCopy.text("Trust Center")}</Eyebrow>
             <h1
               className="mt-4 max-w-[700px] text-[2rem] font-semibold leading-[1.06] tracking-[-0.025em] md:text-[2.6rem] lg:text-[3rem]"
               style={{ color: NAVY_INK }}
-            >
-              Trust, security, privacy, and{" "}
+            >{expansionCopy.text("Trust, security, privacy, and")}{expansionCopy.text(" ")}
               <span
                 className="bg-clip-text text-transparent"
                 style={{ backgroundImage: TRUST_GRADIENT }}
-              >
-                verification documentation.
-              </span>
+              >{expansionCopy.text("verification documentation.")}</span>
             </h1>
             <p
               className="mt-5 max-w-[640px] text-[15.5px] leading-[1.78]"
               style={{ color: SLATE_BODY }}
-            >
-              Understand how PROOVRA records evidence integrity, custody context, verification
-              materials, AI boundaries, security posture, privacy controls, and governance
-              documentation — and where to review the policies behind each area.
-            </p>
+            >{expansionCopy.text("Understand how PROOVRA records evidence integrity, custody context, verification materials, AI boundaries, security posture, privacy controls, and governance documentation — and where to review the policies behind each area.")}</p>
 
             <div className="mt-6 flex flex-wrap gap-2">
-              {HERO_CHIPS.map((chip) => (
+              {expansionCopy.text(HERO_CHIPS.map((chip) => (
                 <span
                   key={chip}
                   className="inline-flex items-center gap-1.5 rounded-full border bg-white/90 px-3 py-1.5 text-[12.5px] font-medium"
@@ -580,9 +581,9 @@ function Hero() {
                     className="block h-1.5 w-1.5 rounded-full"
                     style={{ background: ACCENT_VIOLET }}
                   />
-                  {chip}
+                  {expansionCopy.text(chip)}
                 </span>
-              ))}
+              )))}
             </div>
 
             <div className="mt-8 flex flex-wrap gap-3">
@@ -590,16 +591,12 @@ function Hero() {
                 href="#documentation"
                 className="inline-flex items-center gap-2 rounded-full px-6 py-3 text-sm font-semibold text-white shadow-lg transition-opacity hover:opacity-95"
                 style={{ background: NAVY, boxShadow: `0 8px 22px ${NAVY}33` }}
-              >
-                Review documentation
-                <ArrowRight size={16} strokeWidth={2.2} />
+              >{expansionCopy.text("Review documentation")}<ArrowRight size={16} strokeWidth={2.2} />
               </Link>
               <Link
                 href="/contact-sales"
                 className={MARKETING_BTN.heroSecondary}
-              >
-                Contact sales
-              </Link>
+              >{expansionCopy.text("Contact sales")}</Link>
             </div>
           </div>
         </div>
@@ -613,19 +610,15 @@ function Hero() {
 // =========================================================================
 
 function BoundarySection() {
+  const expansionCopy = useExpansionCopy();
   return (
     <RevealSection direction="up">
       <section className="bg-white">
         <div className="mx-auto max-w-[1320px] px-6 py-20 md:px-8 md:py-24">
           <div className="mx-auto flex max-w-[820px] flex-col items-center text-center">
-            <Eyebrow>Trust boundary</Eyebrow>
-            <SectionTitle center>What PROOVRA records — and what it does not decide.</SectionTitle>
-            <SectionLede center>
-              PROOVRA is a digital evidence operations platform designed to help organizations
-              capture, preserve, review, verify, govern, and share digital evidence through
-              structured Evidence Records, custody visibility, verification materials, and
-              reviewer-ready outputs.
-            </SectionLede>
+            <Eyebrow>{expansionCopy.text("Trust boundary")}</Eyebrow>
+            <SectionTitle center>{expansionCopy.text("What PROOVRA records — and what it does not decide.")}</SectionTitle>
+            <SectionLede center>{expansionCopy.text("PROOVRA is a digital evidence operations platform designed to help organizations capture, preserve, review, verify, govern, and share digital evidence through structured Evidence Records, custody visibility, verification materials, and reviewer-ready outputs.")}</SectionLede>
           </div>
 
           <div className="mt-12 grid gap-6 md:grid-cols-2">
@@ -637,13 +630,11 @@ function BoundarySection() {
               <div className="flex items-start gap-3">
                 <IconBadge Icon={Database} accent={ACCENT_BLUE} />
                 <div>
-                  <h3 className="text-[1.1rem] font-semibold" style={{ color: NAVY_INK }}>
-                    What PROOVRA records
-                  </h3>
+                  <h3 className="text-[1.1rem] font-semibold" style={{ color: NAVY_INK }}>{expansionCopy.text("What PROOVRA records")}</h3>
                 </div>
               </div>
               <ul className="mt-5 space-y-3 text-[15px] leading-[1.7]" style={{ color: SLATE_BODY }}>
-                {WHAT_RECORDS.map((item) => (
+                {expansionCopy.text(WHAT_RECORDS.map((item) => (
                   <li key={item} className="flex gap-2.5">
                     <CheckCircle2
                       size={18}
@@ -651,9 +642,9 @@ function BoundarySection() {
                       className="mt-[2px] shrink-0"
                       style={{ color: ACCENT_BLUE }}
                     />
-                    <span>{item}</span>
+                    <span>{expansionCopy.text(item)}</span>
                   </li>
-                ))}
+                )))}
               </ul>
             </article>
 
@@ -665,25 +656,23 @@ function BoundarySection() {
               <div className="flex items-start gap-3">
                 <IconBadge Icon={XCircle} accent={ACCENT_VIOLET} />
                 <div>
-                  <h3 className="text-[1.1rem] font-semibold" style={{ color: NAVY_INK }}>
-                    What PROOVRA does not decide
-                  </h3>
+                  <h3 className="text-[1.1rem] font-semibold" style={{ color: NAVY_INK }}>{expansionCopy.text("What PROOVRA does not decide")}</h3>
                 </div>
               </div>
               <ul
                 className="mt-5 grid grid-cols-2 gap-x-4 gap-y-2.5 text-[14.5px] leading-[1.6]"
                 style={{ color: SLATE_BODY }}
               >
-                {WHAT_NOT_DECIDED.map((item) => (
+                {expansionCopy.text(WHAT_NOT_DECIDED.map((item) => (
                   <li key={item} className="flex gap-2">
                     <span
                       aria-hidden="true"
                       className="mt-[7px] block h-1.5 w-1.5 shrink-0 rounded-full"
                       style={{ background: ACCENT_VIOLET }}
                     />
-                    <span>{item}</span>
+                    <span>{expansionCopy.text(item)}</span>
                   </li>
-                ))}
+                )))}
               </ul>
             </article>
           </div>
@@ -707,17 +696,11 @@ function BoundarySection() {
                 <div
                   className="text-[11px] font-semibold uppercase tracking-[0.18em]"
                   style={{ color: "#A5B4FC" }}
-                >
-                  Trust boundary
-                </div>
+                >{expansionCopy.text("Trust boundary")}</div>
                 <p
                   className="mt-2 max-w-[920px] text-[15.5px] leading-[1.78]"
                   style={{ color: "#E2E8F0" }}
-                >
-                  PROOVRA exposes recorded technical and operational context for review. Courts,
-                  regulators, investigators, insurers, employers, experts, reviewers, and customers
-                  remain responsible for factual, legal, procedural, and expert determinations.
-                </p>
+                >{expansionCopy.text("PROOVRA exposes recorded technical and operational context for review. Courts, regulators, investigators, insurers, employers, experts, reviewers, and customers remain responsible for factual, legal, procedural, and expert determinations.")}</p>
               </div>
             </div>
           </div>
@@ -732,21 +715,19 @@ function BoundarySection() {
 // =========================================================================
 
 function FoundationsSection() {
+  const expansionCopy = useExpansionCopy();
   return (
     <RevealSection direction="up">
       <section style={{ background: SOFT_SLATE }}>
         <div className="mx-auto max-w-[1320px] px-6 py-20 md:px-8 md:py-24">
           <div className="mx-auto flex max-w-[820px] flex-col items-center text-center">
-            <Eyebrow>Trust foundations</Eyebrow>
-            <SectionTitle center>The trust areas behind PROOVRA.</SectionTitle>
-            <SectionLede center>
-              PROOVRA&apos;s Trust Center organizes the platform&apos;s public documentation around
-              the areas security, legal, procurement, and review teams usually need to evaluate.
-            </SectionLede>
+            <Eyebrow>{expansionCopy.text("Trust foundations")}</Eyebrow>
+            <SectionTitle center>{expansionCopy.text("The trust areas behind PROOVRA.")}</SectionTitle>
+            <SectionLede center>{expansionCopy.text("PROOVRA's Trust Center organizes the platform's public documentation around the areas security, legal, procurement, and review teams usually need to evaluate.")}</SectionLede>
           </div>
 
           <div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {FOUNDATIONS.map((f) => (
+            {expansionCopy.text(FOUNDATIONS.map((f) => (
               <article
                 key={f.title}
                 className="relative flex h-full flex-col overflow-hidden rounded-[18px] border bg-white p-6 shadow-[0_2px_10px_rgba(8,18,22,0.04)]"
@@ -762,23 +743,23 @@ function FoundationsSection() {
                   className="mt-4 text-[1.05rem] font-semibold tracking-[-0.01em]"
                   style={{ color: NAVY_INK }}
                 >
-                  {f.title}
+                  {expansionCopy.text(f.title)}
                 </h3>
                 <p
                   className="mt-3 text-[14.5px] leading-[1.7]"
                   style={{ color: SLATE_BODY }}
                 >
-                  {f.body}
+                  {expansionCopy.text(f.body)}
                 </p>
                 <ul className="mt-5 space-y-2 border-t pt-4" style={{ borderColor: SLATE_BORDER }}>
-                  {f.links.map((l) => (
+                  {expansionCopy.text(f.links.map((l) => (
                     <li key={l.href}>
                       <Link
                         href={l.href}
                         className="group inline-flex items-center gap-1.5 text-[13.5px] font-semibold transition-colors"
                         style={{ color: f.accent }}
                       >
-                        {l.label}
+                        {expansionCopy.text(l.label)}
                         <ArrowRight
                           size={13}
                           strokeWidth={2.2}
@@ -786,10 +767,10 @@ function FoundationsSection() {
                         />
                       </Link>
                     </li>
-                  ))}
+                  )))}
                 </ul>
               </article>
-            ))}
+            )))}
           </div>
         </div>
       </section>
@@ -814,6 +795,7 @@ const TRUST_FLOW_STEP_ACCENTS = [
 ] as const;
 
 function TrustFlowSection() {
+  const expansionCopy = useExpansionCopy();
   return (
     <RevealSection direction="up">
       <section
@@ -846,19 +828,12 @@ function TrustFlowSection() {
                 aria-hidden="true"
                 className="h-1.5 w-1.5 rounded-full"
                 style={{ background: "#C4B5FD" }}
-              />
-              Trust flow
-            </span>
-            <SectionTitle center inverse>
-              How trust context travels through the evidence workflow.
-            </SectionTitle>
+              />{expansionCopy.text("Trust flow")}</span>
+            <SectionTitle center inverse>{expansionCopy.text("How trust context travels through the evidence workflow.")}</SectionTitle>
             <p
               className="mx-auto mt-4 max-w-[820px] text-center text-[15.5px] leading-[1.78]"
               style={{ color: "rgba(241,245,249,0.82)" }}
-            >
-              Trust in PROOVRA is not a single claim. It is a set of recorded context that follows
-              evidence from intake to review, reporting, governance, and external inspection.
-            </p>
+            >{expansionCopy.text("Trust in PROOVRA is not a single claim. It is a set of recorded context that follows evidence from intake to review, reporting, governance, and external inspection.")}</p>
           </div>
 
           <div className="relative mt-14">
@@ -873,7 +848,7 @@ function TrustFlowSection() {
             />
 
             <ol className="grid gap-5 md:grid-cols-7">
-              {TRUST_FLOW.map((node, i) => {
+              {expansionCopy.text(TRUST_FLOW.map((node, i) => {
                 const accent = TRUST_FLOW_STEP_ACCENTS[i] ?? ACCENT_BLUE;
                 return (
                   <li
@@ -900,24 +875,23 @@ function TrustFlowSection() {
                     <div
                       className="mt-3 text-[10.5px] font-semibold uppercase tracking-[0.16em]"
                       style={{ color: accent }}
-                    >
-                      Step {String(i + 1).padStart(2, "0")}
+                    >{expansionCopy.text("Step ")}{expansionCopy.text(String(i + 1).padStart(2, "0"))}
                     </div>
                     <h3
                       className="mt-1 text-[14.5px] font-semibold tracking-[-0.01em]"
                       style={{ color: "#FFFFFF" }}
                     >
-                      {node.title}
+                      {expansionCopy.text(node.title)}
                     </h3>
                     <p
                       className="mt-2 text-[13px] leading-[1.6]"
                       style={{ color: "rgba(226,232,240,0.82)" }}
                     >
-                      {node.body}
+                      {expansionCopy.text(node.body)}
                     </p>
                   </li>
                 );
-              })}
+              }))}
             </ol>
           </div>
         </div>
@@ -931,22 +905,19 @@ function TrustFlowSection() {
 // =========================================================================
 
 function DocumentationHub() {
+  const expansionCopy = useExpansionCopy();
   return (
     <RevealSection direction="up">
       <section id="documentation" className="scroll-mt-24" style={{ background: SOFT_SLATE }}>
         <div className="mx-auto max-w-[1320px] px-6 py-20 md:px-8 md:py-24">
           <div className="mx-auto flex max-w-[860px] flex-col items-center text-center">
-            <Eyebrow>Documentation hub</Eyebrow>
-            <SectionTitle center>The documents behind PROOVRA&apos;s trust posture.</SectionTitle>
-            <SectionLede center>
-              Use this hub to review PROOVRA&apos;s privacy, security, evidence, governance,
-              support, and legal documentation. These documents are written for customers,
-              reviewers, legal teams, procurement teams, and security evaluators.
-            </SectionLede>
+            <Eyebrow>{expansionCopy.text("Documentation hub")}</Eyebrow>
+            <SectionTitle center>{expansionCopy.text("The documents behind PROOVRA's trust posture.")}</SectionTitle>
+            <SectionLede center>{expansionCopy.text("Use this hub to review PROOVRA's privacy, security, evidence, governance, support, and legal documentation. These documents are written for customers, reviewers, legal teams, procurement teams, and security evaluators.")}</SectionLede>
           </div>
 
           <div className="mt-12 grid gap-6 lg:grid-cols-2">
-            {DOCUMENTATION_GROUPS.map((group) => (
+            {expansionCopy.text(DOCUMENTATION_GROUPS.map((group) => (
               <article
                 key={group.title}
                 className="relative flex h-full flex-col overflow-hidden rounded-[20px] border bg-white p-7 shadow-[0_2px_10px_rgba(8,18,22,0.04)] md:p-8"
@@ -964,13 +935,13 @@ function DocumentationHub() {
                       className="text-[1.1rem] font-semibold tracking-[-0.01em]"
                       style={{ color: NAVY_INK }}
                     >
-                      {group.title}
+                      {expansionCopy.text(group.title)}
                     </h3>
                     <p
                       className="mt-2 text-[14.5px] leading-[1.7]"
                       style={{ color: SLATE_BODY }}
                     >
-                      {group.body}
+                      {expansionCopy.text(group.body)}
                     </p>
                   </div>
                 </div>
@@ -979,14 +950,14 @@ function DocumentationHub() {
                   className="mt-6 space-y-1 border-t pt-4"
                   style={{ borderColor: SLATE_BORDER }}
                 >
-                  {group.links.map((l) => (
+                  {expansionCopy.text(group.links.map((l) => (
                     <li key={l.href}>
                       <Link
                         href={l.href}
                         className="group flex items-center justify-between gap-4 rounded-lg px-3 py-2.5 text-[14px] font-medium transition-colors hover:bg-slate-50"
                         style={{ color: NAVY_INK }}
                       >
-                        <span>{l.label}</span>
+                        <span>{expansionCopy.text(l.label)}</span>
                         <ArrowRight
                           size={14}
                           strokeWidth={2.2}
@@ -995,10 +966,10 @@ function DocumentationHub() {
                         />
                       </Link>
                     </li>
-                  ))}
+                  )))}
                 </ul>
               </article>
-            ))}
+            )))}
           </div>
         </div>
       </section>
@@ -1011,6 +982,7 @@ function DocumentationHub() {
 // =========================================================================
 
 function EnterpriseEvaluation() {
+  const expansionCopy = useExpansionCopy();
   return (
     <RevealSection direction="up">
       <section className="bg-white">
@@ -1039,32 +1011,22 @@ function EnterpriseEvaluation() {
                 <div
                   className="text-[11px] font-semibold uppercase tracking-[0.18em]"
                   style={{ color: "rgba(255,255,255,0.74)" }}
-                >
-                  Enterprise evaluation
-                </div>
+                >{expansionCopy.text("Enterprise evaluation")}</div>
                 <h2
                   className="mt-3 text-[1.7rem] font-semibold leading-[1.12] tracking-[-0.025em]"
                   style={{ color: "#FFFFFF" }}
-                >
-                  Built for security, legal, and procurement review.
-                </h2>
+                >{expansionCopy.text("Built for security, legal, and procurement review.")}</h2>
                 <p
                   className="mt-4 text-[15px] leading-[1.78]"
                   style={{ color: "rgba(241,245,249,0.85)" }}
-                >
-                  Enterprise buyers often need to review more than product features. PROOVRA&apos;s
-                  public Trust Center helps security, privacy, legal, procurement, and operational
-                  stakeholders evaluate the platform&apos;s posture before and during adoption.
-                </p>
+                >{expansionCopy.text("Enterprise buyers often need to review more than product features. PROOVRA's public Trust Center helps security, privacy, legal, procurement, and operational stakeholders evaluate the platform's posture before and during adoption.")}</p>
 
                 <div className="mt-7 flex flex-col gap-2.5">
                   <Link
                     href="/contact-sales"
                     className="inline-flex items-center justify-center gap-2 rounded-full bg-white px-5 py-3 text-sm font-semibold transition-opacity hover:opacity-95"
                     style={{ color: NAVY }}
-                  >
-                    Start enterprise review
-                    <ArrowRight size={16} strokeWidth={2.2} />
+                  >{expansionCopy.text("Start enterprise review")}<ArrowRight size={16} strokeWidth={2.2} />
                   </Link>
                   <Link
                     href="/support"
@@ -1073,9 +1035,7 @@ function EnterpriseEvaluation() {
                       borderColor: "rgba(255,255,255,0.4)",
                       color: "#FFFFFF",
                     }}
-                  >
-                    Open Support Center
-                  </Link>
+                  >{expansionCopy.text("Open Support Center")}</Link>
                 </div>
               </div>
             </aside>
@@ -1099,14 +1059,14 @@ function EnterpriseEvaluation() {
                       className="text-[1rem] font-semibold tracking-[-0.01em]"
                       style={{ color: NAVY_INK }}
                     >
-                      {r.title}
+                      {expansionCopy.text(r.title)}
                     </h3>
                   </div>
                   <p
                     className="mt-3 text-[14px] leading-[1.7]"
                     style={{ color: SLATE_BODY }}
                   >
-                    {r.body}
+                    {expansionCopy.text(r.body)}
                   </p>
                 </article>
               ))}
@@ -1123,6 +1083,7 @@ function EnterpriseEvaluation() {
 // =========================================================================
 
 function TransparencyCommitments() {
+  const expansionCopy = useExpansionCopy();
   return (
     <RevealSection direction="up">
       <section
@@ -1154,12 +1115,8 @@ function TransparencyCommitments() {
                 aria-hidden="true"
                 className="h-1.5 w-1.5 rounded-full"
                 style={{ background: "#C4B5FD" }}
-              />
-              Transparency commitments
-            </span>
-            <SectionTitle center inverse>
-              What we publish — and what we avoid.
-            </SectionTitle>
+              />{expansionCopy.text("Transparency commitments")}</span>
+            <SectionTitle center inverse>{expansionCopy.text("What we publish — and what we avoid.")}</SectionTitle>
           </div>
 
           <div className="mt-12 grid gap-6 md:grid-cols-2">
@@ -1184,12 +1141,10 @@ function TransparencyCommitments() {
                 >
                   <Eye size={20} strokeWidth={1.9} />
                 </span>
-                <h3 className="text-[1.1rem] font-semibold" style={{ color: "#F8FAFC" }}>
-                  What PROOVRA publishes
-                </h3>
+                <h3 className="text-[1.1rem] font-semibold" style={{ color: "#F8FAFC" }}>{expansionCopy.text("What PROOVRA publishes")}</h3>
               </div>
               <ul className="mt-5 space-y-2.5 text-[14.5px] leading-[1.7]" style={{ color: "rgba(241,245,249,0.92)" }}>
-                {PUBLISHES.map((item) => (
+                {expansionCopy.text(PUBLISHES.map((item) => (
                   <li key={item} className="flex gap-2.5">
                     <CheckCircle2
                       size={16}
@@ -1197,9 +1152,9 @@ function TransparencyCommitments() {
                       className="mt-[3px] shrink-0"
                       style={{ color: ACCENT_EMERALD }}
                     />
-                    <span>{item}</span>
+                    <span>{expansionCopy.text(item)}</span>
                   </li>
-                ))}
+                )))}
               </ul>
             </article>
 
@@ -1224,21 +1179,19 @@ function TransparencyCommitments() {
                 >
                   <XCircle size={20} strokeWidth={1.9} />
                 </span>
-                <h3 className="text-[1.1rem] font-semibold" style={{ color: "#F8FAFC" }}>
-                  What PROOVRA avoids
-                </h3>
+                <h3 className="text-[1.1rem] font-semibold" style={{ color: "#F8FAFC" }}>{expansionCopy.text("What PROOVRA avoids")}</h3>
               </div>
               <ul className="mt-5 space-y-2.5 text-[14.5px] leading-[1.7]" style={{ color: "rgba(241,245,249,0.92)" }}>
-                {AVOIDS.map((item) => (
+                {expansionCopy.text(AVOIDS.map((item) => (
                   <li key={item} className="flex gap-2.5">
                     <span
                       aria-hidden="true"
                       className="mt-[8px] block h-1.5 w-1.5 shrink-0 rounded-full"
                       style={{ background: ACCENT_ROSE }}
                     />
-                    <span>{item}</span>
+                    <span>{expansionCopy.text(item)}</span>
                   </li>
-                ))}
+                )))}
               </ul>
             </article>
           </div>
@@ -1253,21 +1206,19 @@ function TransparencyCommitments() {
 // =========================================================================
 
 function RequestPaths() {
+  const expansionCopy = useExpansionCopy();
   return (
     <RevealSection direction="up">
       <section className="bg-white">
         <div className="mx-auto max-w-[1320px] px-6 py-20 md:px-8 md:py-24">
           <div className="mx-auto flex max-w-[820px] flex-col items-center text-center">
-            <Eyebrow>Request paths</Eyebrow>
-            <SectionTitle center>Use the right path for sensitive requests.</SectionTitle>
-            <SectionLede center>
-              These routes exist so privacy, abuse, legal, and procurement requests reach the
-              right team with the right context.
-            </SectionLede>
+            <Eyebrow>{expansionCopy.text("Request paths")}</Eyebrow>
+            <SectionTitle center>{expansionCopy.text("Use the right path for sensitive requests.")}</SectionTitle>
+            <SectionLede center>{expansionCopy.text("These routes exist so privacy, abuse, legal, and procurement requests reach the right team with the right context.")}</SectionLede>
           </div>
 
           <div className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-            {REQUEST_PATHS.map((p, i) => {
+            {expansionCopy.text(REQUEST_PATHS.map((p, i) => {
               // Light per-card accent rotation so the row stays varied.
               const accents = [
                 ACCENT_BLUE,
@@ -1289,20 +1240,18 @@ function RequestPaths() {
                     className="mt-4 text-[1rem] font-semibold tracking-[-0.01em]"
                     style={{ color: NAVY_INK }}
                   >
-                    {p.title}
+                    {expansionCopy.text(p.title)}
                   </h3>
                   <p
                     className="mt-2 text-[14px] leading-[1.65]"
                     style={{ color: SLATE_BODY }}
                   >
-                    {p.body}
+                    {expansionCopy.text(p.body)}
                   </p>
                   <span
                     className="mt-auto inline-flex items-center gap-1.5 pt-4 text-[13.5px] font-semibold"
                     style={{ color: accent }}
-                  >
-                    Open path
-                    <ArrowRight
+                  >{expansionCopy.text("Open path")}<ArrowRight
                       size={13}
                       strokeWidth={2.2}
                       className="transition-transform group-hover:translate-x-0.5"
@@ -1310,7 +1259,7 @@ function RequestPaths() {
                   </span>
                 </Link>
               );
-            })}
+            }))}
           </div>
         </div>
       </section>
@@ -1323,6 +1272,7 @@ function RequestPaths() {
 // =========================================================================
 
 function FinalCTA() {
+  const expansionCopy = useExpansionCopy();
   // Style cloned from the Solutions FinalCTA (see
   // apps/web/components/use-case-page.tsx ~L1844). Navy → indigo → wine
   // → violet gradient, rounded-[28px], compact p-7/md:p-9, navy chip
@@ -1346,39 +1296,27 @@ function FinalCTA() {
                   className="inline-flex items-center gap-2 rounded-full border border-white/15 px-3 py-1 text-[10.5px] font-semibold uppercase tracking-[0.18em]"
                   style={{ background: "rgba(11,31,91,0.35)", color: "#FFFFFF" }}
                 >
-                  <span className="h-1.5 w-1.5 rounded-full bg-white/90" />
-                  Trust Center
-                </div>
+                  <span className="h-1.5 w-1.5 rounded-full bg-white/90" />{expansionCopy.text("Trust Center")}</div>
                 <h2
                   className="mt-3 max-w-[560px] text-[1.55rem] font-semibold leading-[1.18] tracking-[-0.02em] md:text-[1.85rem]"
                   style={{ color: "#FFFFFF" }}
-                >
-                  Need to review PROOVRA for your organization?
-                </h2>
+                >{expansionCopy.text("Need to review PROOVRA for your organization?")}</h2>
                 <p
                   className="mt-2.5 max-w-[560px] text-[13.5px] leading-[1.6]"
                   style={{ color: "rgba(255,255,255,0.88)" }}
-                >
-                  Use the Trust Center to review privacy, security, verification, AI, governance,
-                  legal, and support documentation. For enterprise security review, procurement,
-                  deployment, or legal evaluation, contact the PROOVRA team.
-                </p>
+                >{expansionCopy.text("Use the Trust Center to review privacy, security, verification, AI, governance, legal, and support documentation. For enterprise security review, procurement, deployment, or legal evaluation, contact the PROOVRA team.")}</p>
               </div>
               <div className="flex flex-col gap-3 md:flex-row md:justify-end">
                 <Link
                   href="/contact-sales"
                   className="inline-flex h-11 items-center justify-center gap-2 rounded-[14px] bg-white px-5 text-[13.5px] font-semibold transition-all duration-200 hover:-translate-y-0.5 hover:text-[#5A2CC0]"
                   style={{ color: "#6A35C9", fontWeight: 600 }}
-                >
-                  Contact sales
-                  <ArrowRight size={14} />
+                >{expansionCopy.text("Contact sales")}<ArrowRight size={14} />
                 </Link>
                 <Link
                   href="/support"
                   className="inline-flex h-11 items-center justify-center gap-2 rounded-[14px] border border-white/40 px-5 text-[13.5px] font-semibold text-white transition-all duration-200 hover:-translate-y-0.5 hover:bg-white/10"
-                >
-                  Support Center
-                </Link>
+                >{expansionCopy.text("Support Center")}</Link>
               </div>
             </div>
 
@@ -1387,9 +1325,7 @@ function FinalCTA() {
                 href="/legal/verification-methodology"
                 className="inline-flex items-center gap-1.5 text-[13px] font-semibold underline-offset-4 hover:underline"
                 style={{ color: "rgba(255,255,255,0.88)" }}
-              >
-                View Verification Methodology
-                <ArrowRight size={13} strokeWidth={2.2} />
+              >{expansionCopy.text("View Verification Methodology")}<ArrowRight size={13} strokeWidth={2.2} />
               </Link>
             </div>
           </div>
@@ -1443,8 +1379,11 @@ function TrustContentAuditAnchor() {
 // =========================================================================
 
 export default function TrustCenterPage() {
+ const expansionCopy = useExpansionCopy();
+ const assuranceLocale = expansionCopy.locale;
+ useEffect(()=>{document.title=assuranceText("Trust Center",assuranceLocale)+" | PROOVRA";},[assuranceLocale]);
   return (
-    <div data-trust-center-page>
+    <div data-trust-center-page data-assurance-ui={assuranceLocale === "de" ? "de" : undefined}>
       <Hero />
       <BoundarySection />
       <FoundationsSection />

@@ -1,4 +1,5 @@
 "use client";
+import { useBusinessCopy as useExpansionCopy } from "../../../../lib/business-copy/use-business-copy";
 
 /**
  * SETTINGS → WORKSPACE LIFECYCLE (members audit LIFE-01, LIFE-02, LIFE-07).
@@ -64,6 +65,7 @@ export function WorkspaceLifecycleSection({
    */
   onPersonalWorkspaceOwner?: () => void;
 }) {
+  const expansionCopy = useExpansionCopy();
   const [state, setState] = useState<LoadState>({ status: "loading" });
   const [notice, setNotice] = useState<string | null>(null);
 
@@ -108,27 +110,23 @@ export function WorkspaceLifecycleSection({
 
   if (state.status === "loading" || redirectsPersonalOwner) {
     return (
-      <p role="status" className="app-table__muted" data-workspace-lifecycle-loading>
-        Loading this workspace&rsquo;s lifecycle…
-      </p>
+      <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} role="status" className="app-table__muted" data-workspace-lifecycle-loading>{expansionCopy.text("Loading this workspace’s lifecycle…")}</p>
     );
   }
 
   if (state.status === "error") {
     return (
       <div role="alert" data-workspace-lifecycle-error>
-        <p style={{ margin: "0 0 4px", fontWeight: 600 }}>{state.title}</p>
-        <p className="app-table__muted" style={{ margin: "0 0 8px" }}>
-          {state.message}
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ margin: "0 0 4px", fontWeight: 600 }}>{expansionCopy.text(state.title)}</p>
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-table__muted" style={{ margin: "0 0 8px" }}>
+          {expansionCopy.text(state.message)}
         </p>
         <ProovraSupportReference reference={state.reference} compact />
-        <button
+        <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
           type="button"
           className="app-secondary-action"
           onClick={() => void load()}
-        >
-          Try again
-        </button>
+        >{expansionCopy.text("Try again")}</button>
         {/* PRO-T1-01 — a closed workspace answers this read with not-found;
             its owner of record still gets the Reopen door. */}
         <ClosedOwnedWorkspaces />
@@ -140,49 +138,45 @@ export function WorkspaceLifecycleSection({
   const policy = workspace.lifecycle;
   if (!policy) {
     return (
-      <p className="app-table__muted" data-workspace-lifecycle-unknown>
-        This workspace&rsquo;s lifecycle isn&rsquo;t available right now.
-      </p>
+      <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-table__muted" data-workspace-lifecycle-unknown>{expansionCopy.text("This workspace’s lifecycle isn’t available right now.")}</p>
     );
   }
   const isOwner = workspace.canManageWorkspace === true;
   const copy = describeWorkspaceLifecycle(policy, { isOwner });
 
   return (
-    <div
+    <div data-business-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       className="app-section-stack"
       data-workspace-lifecycle
       data-workspace-lifecycle-kind={policy.kind}
     >
-      {notice ? (
+      {expansionCopy.text(notice ? (
         // The transfer outcome lives OUTSIDE the owner-gated cards: a transfer
         // demotes the caller, the re-read flips `canManageWorkspace`, and the
         // card that produced the sentence unmounts (NEW-049).
         <div role="status" aria-live="polite" data-workspace-ownership-notice>
-          {notice}
+          {expansionCopy.text(notice)}
         </div>
-      ) : null}
+      ) : null)}
 
       <div className="app-panel">
         <div className="app-panel__head">
-          <h3 className="app-panel__title">{copy.title}</h3>
+          <h3 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-panel__title">{expansionCopy.text(copy.title)}</h3>
         </div>
         <div className="app-panel__body">
-          <p className="app-table__muted" style={{ margin: "0 0 10px" }}>
-            {copy.explanation}
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-table__muted" style={{ margin: "0 0 10px" }}>
+            {expansionCopy.text(copy.explanation)}
           </p>
           {/* Only the owner closes the account a Personal Workspace ends with;
               a collaborator is never offered their OWN account's closure. */}
-          {policy.nextAction === "CLOSE_ACCOUNT" && isOwner ? (
-            <button
+          {expansionCopy.text(policy.nextAction === "CLOSE_ACCOUNT" && isOwner ? (
+            <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
               type="button"
               className="app-secondary-action"
               onClick={onOpenPrivacy}
               data-action="open-account-closure"
-            >
-              Go to Close account
-            </button>
-          ) : null}
+            >{expansionCopy.text("Go to Close account")}</button>
+          ) : null)}
         </div>
       </div>
 

@@ -1,4 +1,4 @@
-"use client";
+"use client"; import { useOwnedPresentationCopy } from "../../lib/owned-presentation-copy";
 
 /**
  * PROOVRA Phase 1 — Reviewer Workspace OCR / TRANSCRIPT side-pane.
@@ -34,7 +34,7 @@ export function SidePaneExtractedTexts({
     | { phase: "LOADING" }
     | { phase: "READY"; result: ExtractedTextsResult };
   onRetry: () => void;
-}) {
+}) { const ownedCopy = useOwnedPresentationCopy();
   if (state.phase === "LOADING") {
     return (
       <PaneFrame mode={mode}>
@@ -42,7 +42,7 @@ export function SidePaneExtractedTexts({
           data-side-pane-loading={mode}
           style={{ margin: 0, color: "#475569" }}
         >
-          Loading…
+          {ownedCopy.text("Loading…")}
         </p>
       </PaneFrame>
     );
@@ -51,12 +51,12 @@ export function SidePaneExtractedTexts({
   if (!result.ok) {
     const message =
       result.reason === "NO_TEAM"
-        ? `${mode} projection is only available for workspaces.`
+        ? ownedCopy.locale === "de" ? `${mode === "OCR" ? "OCR" : "Transkript"}-Ansichten sind nur in Arbeitsbereichen verfügbar.` : `${mode} projection is only available for workspaces.`
         : result.reason === "FORBIDDEN"
-          ? `${mode} projection is not available — you do not have access.`
+          ? ownedCopy.locale === "de" ? `${mode === "OCR" ? "OCR" : "Transkript"}-Ansicht nicht verfügbar – Sie haben keinen Zugriff.` : `${mode} projection is not available — you do not have access.`
           : result.reason === "NOT_FOUND"
-            ? `${mode} projection is not available for this evidence.`
-            : `Could not load ${mode.toLowerCase()} projection — please retry.`;
+            ? ownedCopy.locale === "de" ? `Für dieses Beweismittel ist keine ${mode === "OCR" ? "OCR" : "Transkript"}-Ansicht verfügbar.` : `${mode} projection is not available for this evidence.`
+            : ownedCopy.locale === "de" ? `Die ${mode === "OCR" ? "OCR" : "Transkript"}-Ansicht konnte nicht geladen werden. Versuchen Sie es erneut.` : `Could not load ${mode.toLowerCase()} projection — please retry.`;
     return (
       <PaneFrame mode={mode}>
         <p
@@ -72,7 +72,7 @@ export function SidePaneExtractedTexts({
             onClick={onRetry}
             style={retryBtnStyle}
           >
-            Retry
+            {ownedCopy.text("Retry")}
           </button>
         ) : null}
       </PaneFrame>
@@ -82,8 +82,8 @@ export function SidePaneExtractedTexts({
   if (filtered.length === 0) {
     const copy =
       mode === "OCR"
-        ? "No OCR records for this evidence yet."
-        : "No transcript segments for this evidence yet.";
+        ? ownedCopy.text("No OCR records for this evidence yet.")
+        : ownedCopy.text("No transcript segments for this evidence yet.");
     return (
       <PaneFrame mode={mode}>
         <p
@@ -101,7 +101,7 @@ export function SidePaneExtractedTexts({
         data-side-pane-count={mode}
         style={{ margin: 0, color: "#475569", fontSize: 11 }}
       >
-        {filtered.length} record{filtered.length === 1 ? "" : "s"}
+        {filtered.length}{ownedCopy.locale === "de" ? (filtered.length === 1 ? " Datensatz" : " Datensätze") : ` record${filtered.length === 1 ? "" : "s"}`}
       </p>
       <ul
         data-side-pane-rows={mode}
@@ -122,7 +122,7 @@ export function SidePaneExtractedTexts({
   );
 }
 
-function Row({ row }: { row: ExtractedTextSummaryRow }) {
+function Row({ row }: { row: ExtractedTextSummaryRow }) { const ownedCopy = useOwnedPresentationCopy();
   const when = row.extractedAtUtc
     ? formatUserDateTime(row.extractedAtUtc)
     : null;
@@ -146,10 +146,10 @@ function Row({ row }: { row: ExtractedTextSummaryRow }) {
       <div style={{ display: "flex", gap: 8, color: "#475569", fontSize: 11 }}>
         {row.language ? <span>{row.language}</span> : null}
         {typeof row.wordCount === "number" ? (
-          <span>{row.wordCount} words</span>
+          <span>{row.wordCount}{ownedCopy.locale === "de" ? (row.wordCount === 1 ? " Wort" : " Wörter") : " words"}</span>
         ) : null}
         {typeof row.confidence === "number" ? (
-          <span>conf {row.confidence.toFixed(2)}</span>
+          <span>{ownedCopy.locale === "de" ? "Konfidenz " : "conf "}{row.confidence.toFixed(2)}</span>
         ) : null}
       </div>
       {when ? (
@@ -165,7 +165,7 @@ function PaneFrame({
 }: {
   mode: "OCR" | "TRANSCRIPT";
   children: React.ReactNode;
-}) {
+}) { const ownedCopy = useOwnedPresentationCopy();
   return (
     <section
       data-side-pane={mode}
@@ -182,7 +182,7 @@ function PaneFrame({
         gap: 8,
       }}
     >
-      <strong style={{ fontSize: 12, color: "#0f172a" }}>{mode}</strong>
+      <strong style={{ fontSize: 12, color: "#0f172a" }}>{ownedCopy.locale === "de" && mode === "TRANSCRIPT" ? "TRANSKRIPT" : mode}</strong>
       {children}
     </section>
   );

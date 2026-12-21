@@ -1,3 +1,5 @@
+"use client";
+import { useExpansionCopy } from "../../lib/expansion-copy/use-expansion-copy";
 import type { RefObject } from "react";
 
 import type { CameraMode, FacingMode } from "../../app/(app)/capture/_lib/types";
@@ -43,10 +45,11 @@ export function CaptureCameraOverlay({
   stopVideoRecording,
   formatRecordingTime,
 }: Props) {
+  const expansionCopy = useExpansionCopy();
   if (!cameraOpen) return null;
 
   return (
-    <div className={`camera-overlay ${flashEnabled ? "camera-overlay-flash" : ""}`}>
+    <div data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} className={`camera-overlay ${flashEnabled ? "camera-overlay-flash" : ""}`}>
       <video
         ref={videoPreviewRef as RefObject<HTMLVideoElement>}
         autoPlay
@@ -56,105 +59,87 @@ export function CaptureCameraOverlay({
       />
 
       <div className="camera-topbar">
-        <button
+        <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
           type="button"
           className="camera-icon-btn"
           onClick={closeCamera}
           disabled={busy || cameraStarting}
-        >
-          Close
-        </button>
+        >{expansionCopy.text("Close")}</button>
 
         <div className="camera-topbar-title-group">
           <div className="camera-title">
-            {cameraMode === "PHOTO" ? "Capture Photo" : "Record Video"}
+            {expansionCopy.text(cameraMode === "PHOTO" ? "Capture Photo" : "Record Video")}
           </div>
 
-          {cameraMode === "VIDEO" && isRecording ? (
+          {expansionCopy.text(cameraMode === "VIDEO" && isRecording ? (
             <div className="camera-recording-indicator">
-              <span className="camera-recording-dot" />
-              REC {formatRecordingTime(recordingSeconds)}
+              <span className="camera-recording-dot" />{expansionCopy.text("REC ")}{expansionCopy.text(formatRecordingTime(recordingSeconds))}
             </div>
           ) : (
             <div className="camera-subtitle">
-              {facingMode === "environment" ? "Rear camera" : "Front camera"}
+              {expansionCopy.text(facingMode === "environment" ? "Rear camera" : "Front camera")}
             </div>
-          )}
+          ))}
         </div>
 
         <div className="camera-topbar-group camera-topbar-group-right">
-          {cameraMode === "PHOTO" ? (
-            <button
+          {expansionCopy.text(cameraMode === "PHOTO" ? (
+            <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
               type="button"
               className={`camera-icon-btn ${flashEnabled ? "active" : ""}`}
               onClick={handleToggleFlash}
               disabled={busy || cameraStarting}
-            >
-              Flash
-            </button>
-          ) : null}
+            >{expansionCopy.text("Flash")}</button>
+          ) : null)}
 
-          <button
+          <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
             type="button"
             className="camera-icon-btn"
             onClick={handleFlipCamera}
             disabled={busy || cameraStarting || isRecording}
-          >
-            Flip
-          </button>
+          >{expansionCopy.text("Flip")}</button>
         </div>
       </div>
 
-      <div className="camera-added-pill">{sessionItemsCount} added</div>
+      <div className="camera-added-pill">{sessionItemsCount}{expansionCopy.text(" added")}</div>
 
       <div className="camera-bottombar">
         <div className="camera-bottombar-meta">
-          {cameraError ? (
-            <div className="camera-inline-error">{cameraError}</div>
+          {expansionCopy.text(cameraError ? (
+            <div className="camera-inline-error">{expansionCopy.text(cameraError)}</div>
           ) : cameraMode === "PHOTO" ? (
-            <div className="camera-helper-text">
-              Capture repeatedly to add multiple photos into one evidence record.
-            </div>
+            <div className="camera-helper-text">{expansionCopy.text("Capture repeatedly to add multiple photos into one evidence record.")}</div>
           ) : !isRecording ? (
-            <div className="camera-helper-text">
-              Record a clip, it will be auto-added to the same evidence session.
-            </div>
+            <div className="camera-helper-text">{expansionCopy.text("Record a clip, it will be auto-added to the same evidence session.")}</div>
           ) : (
-            <div className="camera-helper-text">
-              Recording… {formatRecordingTime(recordingSeconds)}
+            <div className="camera-helper-text">{expansionCopy.text("Recording… ")}{expansionCopy.text(formatRecordingTime(recordingSeconds))}
             </div>
-          )}
+          ))}
         </div>
 
         <div className="camera-bottombar-actions">
-          {cameraMode === "PHOTO" ? (
-            <button
+          {expansionCopy.text(cameraMode === "PHOTO" ? (
+            <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
               type="button"
               className="camera-capture-btn"
               onClick={capturePhotoFromCamera}
               disabled={busy || cameraStarting}
-            >
-              Add to Evidence Session
-            </button>
+            >{expansionCopy.text("Add to Evidence Session")}</button>
           ) : !isRecording ? (
-            <button
+            <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
               type="button"
               className="camera-capture-btn"
               onClick={startVideoRecording}
               disabled={busy || cameraStarting}
-            >
-              Record
-            </button>
+            >{expansionCopy.text("Record")}</button>
           ) : (
-            <button
+            <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
               type="button"
               className="camera-capture-btn danger"
               onClick={stopVideoRecording}
               disabled={busy}
-            >
-              Stop & Add
-            </button>
-          )}
+            >{expansionCopy.text("Stop & Add")}</button>
+          ))}
         </div>
       </div>
     </div>

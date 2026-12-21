@@ -1,4 +1,5 @@
 "use client";
+import { useAssuranceCopy as useExpansionCopy } from "../../../../../lib/assurance-copy/use-assurance-copy";
 
 /**
  * PHASE 12B — shared state primitives for the Security Center and the
@@ -161,9 +162,10 @@ export function planGateMessage(err: unknown): string | null {
 }
 
 export function SectionLoading({ label }: { label: string }) {
+  const expansionCopy = useExpansionCopy();
   return (
     <Card padding="comfortable" data-section-state="loading">
-      <p style={{ margin: 0, fontSize: 13, color: MUTED }}>{label}</p>
+      <p style={{ margin: 0, fontSize: 13, color: MUTED }}>{expansionCopy.text(label)}</p>
     </Card>
   );
 }
@@ -175,15 +177,14 @@ export function SectionDenied({
   message: string;
   hint?: ReactNode;
 }) {
+  const expansionCopy = useExpansionCopy();
   return (
     <Card variant="status" tone="neutral" data-section-state="denied">
-      <p style={{ margin: 0, fontSize: 13, fontWeight: 600 }}>
-        You do not have access to this
-      </p>
-      <p style={{ margin: "6px 0 0", fontSize: 13, color: MUTED }}>{message}</p>
+      <p style={{ margin: 0, fontSize: 13, fontWeight: 600 }}>{expansionCopy.text("You do not have access to this")}</p>
+      <p style={{ margin: "6px 0 0", fontSize: 13, color: MUTED }}>{expansionCopy.text(message)}</p>
       <p style={{ margin: "6px 0 0", fontSize: 12.5, color: MUTED }}>
-        {hint ??
-          "This is a refusal, not an empty result. Ask a workspace owner or admin for security-operations access."}
+        {expansionCopy.text(hint ??
+          "This is a refusal, not an empty result. Ask a workspace owner or admin for security-operations access.")}
       </p>
     </Card>
   );
@@ -210,26 +211,19 @@ export function SectionPlanGated({
   feature?: string | null;
   upgradeCta?: string | null;
 }) {
+  const expansionCopy = useExpansionCopy();
   return (
     <Card variant="status" tone="neutral" data-section-state="plan-gated">
-      <p style={{ margin: 0, fontSize: 13, fontWeight: 600 }}>
-        Not included in this workspace&apos;s plan
-      </p>
-      <p style={{ margin: "6px 0 0", fontSize: 13, color: MUTED }}>{message}</p>
-      {feature ? (
-        <p style={{ margin: "6px 0 0", fontSize: 12.5, color: MUTED }}>
-          The plan gate the server named is <code>{feature}</code>.
-        </p>
-      ) : null}
-      <p style={{ margin: "6px 0 0", fontSize: 12.5, color: MUTED }}>
-        Your access is not the limit here, so there is nothing to retry — the
-        workspace needs a plan that includes it.
-        {upgradeCta ? (
+      <p style={{ margin: 0, fontSize: 13, fontWeight: 600 }}>{expansionCopy.text("Not included in this workspace's plan")}</p>
+      <p style={{ margin: "6px 0 0", fontSize: 13, color: MUTED }}>{expansionCopy.text(message)}</p>
+      {expansionCopy.text(feature ? (
+        <p style={{ margin: "6px 0 0", fontSize: 12.5, color: MUTED }}>{expansionCopy.text("The plan gate the server named is ")}<code>{feature}</code>{expansionCopy.text(".")}</p>
+      ) : null)}
+      <p style={{ margin: "6px 0 0", fontSize: 12.5, color: MUTED }}>{expansionCopy.text("Your access is not the limit here, so there is nothing to retry — the workspace needs a plan that includes it.")}{expansionCopy.text(upgradeCta ? (
           <>
-            {" "}
-            <a href={upgradeCta}>Talk to sales</a>.
-          </>
-        ) : null}
+            {expansionCopy.text(" ")}
+            <a href={upgradeCta}>{expansionCopy.text("Talk to sales")}</a>{expansionCopy.text(".")}</>
+        ) : null)}
       </p>
     </Card>
   );
@@ -242,13 +236,12 @@ export function SectionError({
   message: string;
   onRetry: () => void;
 }) {
+  const expansionCopy = useExpansionCopy();
   return (
     <Card variant="status" tone="risk" data-section-state="error">
-      <p style={{ margin: 0, fontSize: 13, color: MUTED }}>{message}</p>
+      <p style={{ margin: 0, fontSize: 13, color: MUTED }}>{expansionCopy.text(message)}</p>
       <div style={{ marginTop: 10 }}>
-        <Button variant="secondary" onClick={onRetry}>
-          Try again
-        </Button>
+        <Button variant="secondary" onClick={onRetry}>{expansionCopy.text("Try again")}</Button>
       </div>
     </Card>
   );
@@ -279,6 +272,7 @@ export const sectionMuted = { fontSize: 12.5, color: MUTED } as const;
  * `<details>` there would be invalid HTML.
  */
 export function SectionDescription({ text }: { text: string }) {
+  const expansionCopy = useExpansionCopy();
   const [open, setOpen] = useState(false);
   const restId = useId();
   const match = /^(.*?[.!?])\s+(\S[\s\S]*)$/.exec(text.trim());
@@ -286,12 +280,12 @@ export function SectionDescription({ text }: { text: string }) {
   const [, first, rest] = match;
   return (
     <>
-      {first}{" "}
-      {open ? (
+      {first}{expansionCopy.text(" ")}
+      {expansionCopy.text(open ? (
         <span id={restId} data-section-description-rest>
-          {rest}{" "}
+          {rest}{expansionCopy.text(" ")}
         </span>
-      ) : null}
+      ) : null)}
       <button
         type="button"
         aria-expanded={open}
@@ -312,7 +306,7 @@ export function SectionDescription({ text }: { text: string }) {
           minHeight: 0,
         }}
       >
-        {open ? "Show less" : "Read more"}
+        {expansionCopy.text(open ? "Show less" : "Read more")}
       </button>
     </>
   );

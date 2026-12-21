@@ -1,4 +1,5 @@
 "use client";
+import { useBusinessCopy as useExpansionCopy } from "../../../../../lib/business-copy/use-business-copy";
 
 /**
  * Phase 2.6B — Reusable destructive confirmation modal.
@@ -77,6 +78,7 @@ export function DangerConfirmModal({
   onCancel,
   onConfirm,
 }: DangerConfirmModalProps) {
+  const expansionCopy = useExpansionCopy();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -101,7 +103,7 @@ export function DangerConfirmModal({
         if (!pending) onCancel();
       }}
       title={title}
-      description={description}
+      description={expansionCopy.text(description)}
       testid={testid}
       dismissDisabled={pending}
       footer={
@@ -137,20 +139,20 @@ export function DangerConfirmModal({
           >
             {cancelLabel}
           </button>
-          <button
+          <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
             type="button"
             className="app-danger-action"
             onClick={() => void handleConfirm()}
             disabled={pending}
             data-danger-confirm-submit
           >
-            {pending ? "Working…" : confirmLabel}
+            {expansionCopy.text(pending ? "Working…" : confirmLabel)}
           </button>
         </>
       }
     >
       <div data-danger-confirm-body>
-        <p
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
           style={{
             margin: 0,
             fontSize: 14,
@@ -158,9 +160,9 @@ export function DangerConfirmModal({
           }}
           data-danger-confirm-description
         >
-          {description}
+          {expansionCopy.text(description)}
         </p>
-        {caveat ? (
+        {expansionCopy.text(caveat ? (
           <p
             style={{
               margin: "10px 0 0",
@@ -172,9 +174,9 @@ export function DangerConfirmModal({
           >
             {caveat}
           </p>
-        ) : null}
-        {error ? (
-          <p
+        ) : null)}
+        {expansionCopy.text(error ? (
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
             data-danger-confirm-error
             style={{
               margin: "12px 0 0",
@@ -185,9 +187,9 @@ export function DangerConfirmModal({
               fontSize: 13,
             }}
           >
-            {error}
+            {expansionCopy.text(error)}
           </p>
-        ) : null}
+        ) : null)}
       </div>
     </Modal>
   );

@@ -1,4 +1,5 @@
 "use client";
+import { useExpansionCopy } from "../../../../lib/expansion-copy/use-expansion-copy";
 
 /**
  * Capture — what a resumed draft actually restored, and what it could not.
@@ -42,6 +43,7 @@ export function CaptureDraftReattachNotice({
   plan: CollectionPlanTemplate | undefined;
   onDismiss: () => void;
 }) {
+  const expansionCopy = useExpansionCopy();
   const items = detail.items ?? [];
   if (items.length === 0) return null;
 
@@ -51,34 +53,26 @@ export function CaptureDraftReattachNotice({
   };
 
   return (
-    <section
+    <section data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       className="capture-reattach"
       data-capture-reattach
       data-capture-reattach-count={items.length}
-      aria-label="Materials to re-attach from the resumed draft"
+      aria-label={expansionCopy.text("Materials to re-attach from the resumed draft")}
     >
       <header className="capture-reattach__head">
         <span className="capture-reattach__icon" aria-hidden="true">
           <Paperclip size={16} strokeWidth={2.1} />
         </span>
         <div>
-          <strong>
-            {items.length} material{items.length === 1 ? "" : "s"} to re-attach
-          </strong>
-          <p>
-            This draft kept each file&apos;s name, type and requirement mapping.
-            File contents are never stored before Review &amp; Sign, so the
-            files themselves have to be added again — mappings below are for
-            reference.
-          </p>
+          <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>
+            {items.length}{expansionCopy.text(" ")}{expansionCopy.plural("material", items.length === 1)}{expansionCopy.text(" to re-attach")}</strong>
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("This draft kept each file's name, type and requirement mapping. File contents are never stored before Review & Sign, so the files themselves have to be added again — mappings below are for reference.")}</p>
         </div>
-        <button
+        <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
           type="button"
           className="capture-reattach__dismiss"
           onClick={onDismiss}
-        >
-          Dismiss
-        </button>
+        >{expansionCopy.text("Dismiss")}</button>
       </header>
 
       <ul className="capture-reattach__list">
@@ -89,8 +83,8 @@ export function CaptureDraftReattachNotice({
               <span className="capture-reattach__name">
                 {item.fileName ?? "Untitled material"}
               </span>
-              <span className="capture-reattach__meta">
-                {mapped ? mapped : "Not mapped to a requirement"}
+              <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="capture-reattach__meta">
+                {expansionCopy.text(mapped ? mapped : "Not mapped to a requirement")}
               </span>
             </li>
           );

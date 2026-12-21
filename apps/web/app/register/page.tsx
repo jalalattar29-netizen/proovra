@@ -1,4 +1,5 @@
 "use client";
+import { useAccountCopy } from "../../lib/account-copy/use-account-copy";
 import { toSafeUserError } from "../../lib/feedback/toSafeUserError";
 import { PasswordVisibilityToggle } from "../../components/auth/PasswordVisibilityToggle";
 
@@ -254,7 +255,8 @@ export default function RegisterPage() {
 }
 
 function RegisterPageContent() {
-  const { t } = useLocale();
+  const accountCopy = useAccountCopy();
+  const { t, locale } = useLocale();
   const { setToken } = useAuth();
   const { addToast } = useToast();
   const router = useRouter();
@@ -484,7 +486,7 @@ function RegisterPageContent() {
       const msg =
         "You must accept the Terms of Service, Privacy Policy, and Cookie Policy to create an account.";
       setError(msg);
-      addToast(msg, "error");
+      addToast(accountCopy.text(msg), "error");
       return;
     }
 
@@ -527,6 +529,7 @@ function RegisterPageContent() {
       // OA-02 — every body that can create an account says where it is being
       // created (web, or the extension's connect flow). Attribution only.
       const payload = withClientChannel(extraBody ?? (idToken ? { idToken } : code ? { code } : {}));
+      if (isEmailRegisterFlow && locale === "de") Object.assign(payload, { locale: "de" });
       const data = await apiFetch(
         path,
         { method: "POST", body: JSON.stringify(payload) },
@@ -589,7 +592,7 @@ function RegisterPageContent() {
         clearPendingOAuthLegalAcceptance();
       } catch {
         addToast(
-          "Account created, but legal acceptance logging could not be saved.",
+          accountCopy.text("Account created, but legal acceptance logging could not be saved."),
           "warning"
         );
       }
@@ -640,7 +643,7 @@ function RegisterPageContent() {
       }
       setStatus("Sign in failed.");
       // Request id goes to a copyable support reference — never inline.
-      addToast(msg, "error", 6000, requestId ? { supportReference: requestId } : undefined);
+      addToast(accountCopy.text(msg), "error", 6000, requestId ? { supportReference: requestId } : undefined);
       if (isEmailRegisterFlow) {
         setRegisterStep(0);
         setRegisterSuccess(false);
@@ -671,7 +674,7 @@ function RegisterPageContent() {
       shape: "pill",
       logo_alignment: "left",
       width: Math.round(width),
-      locale: "en",
+      locale: accountCopy.locale === "de" ? "de" : "en",
     });
   };
 
@@ -684,6 +687,7 @@ function RegisterPageContent() {
   handleAuthRef.current = handleAuth;
   const renderGoogleButtonRef = useRef(renderGoogleButton);
   renderGoogleButtonRef.current = renderGoogleButton;
+  useEffect(() => { renderGoogleButtonRef.current(); }, [accountCopy.locale]);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -772,7 +776,7 @@ function RegisterPageContent() {
       const msg =
         "You must accept the Terms of Service, Privacy Policy, and Cookie Policy to create an account.";
       setError(msg);
-      addToast(msg, "error");
+      addToast(accountCopy.text(msg), "error");
       return;
     }
 
@@ -786,7 +790,7 @@ function RegisterPageContent() {
     if (!appleReady || !auth?.signIn) {
       const msg = "Apple sign-up is not ready yet.";
       setError(msg);
-      addToast(msg, "error");
+      addToast(accountCopy.text(msg), "error");
       return;
     }
 
@@ -809,7 +813,7 @@ function RegisterPageContent() {
       if (!idToken && !code) {
         const msg = "Apple sign-up failed: No token received.";
         setError(msg);
-        addToast(msg, "error");
+        addToast(accountCopy.text(msg), "error");
         return;
       }
 
@@ -817,7 +821,7 @@ function RegisterPageContent() {
     } catch (err) {
       const msg = toSafeUserError(err, { message: "Apple sign-up failed" }).message;
       setError(msg);
-      addToast(msg, "error");
+      addToast(accountCopy.text(msg), "error");
     }
   };
 
@@ -938,7 +942,7 @@ function RegisterPageContent() {
   const STATUS_LIVE_ID = "register-status-live";
 
   return (
-    <div className="page landing-page">
+    <div data-german-flow={accountCopy.locale === "de" ? "de" : undefined} className="page landing-page">
       <style jsx global>{`
         @keyframes auth-spin {
           to {
@@ -950,7 +954,7 @@ function RegisterPageContent() {
         <div className="absolute inset-0">
           <img
             src="/assets/hero/register-logo...png"
-            alt=""
+            alt={accountCopy.text("")}
             className="h-full w-full object-cover object-center"
           />
         </div>
@@ -962,7 +966,7 @@ function RegisterPageContent() {
         <div className="relative z-10 flex min-h-screen flex-col">
           <MarketingHeader />
 
-          <main className="flex flex-1 items-center px-6 pb-14 pt-24 md:px-8 md:pb-20 md:pt-28">
+          <main data-german-flow={accountCopy.locale === "de" ? "de" : undefined} className="flex flex-1 items-center px-6 pb-14 pt-24 md:px-8 md:pb-20 md:pt-28">
             <div className="mx-auto w-full max-w-7xl">
               <div className="grid gap-10 lg:grid-cols-[0.92fr_0.88fr] lg:items-start">
                 {/* Left column is offset down on desktop only so its
@@ -976,12 +980,9 @@ function RegisterPageContent() {
                     <div className="inline-flex items-center gap-2.5 rounded-full border border-[rgba(230,72,128,0.22)] bg-white/70 px-4 py-2 text-[0.74rem] font-semibold uppercase tracking-[0.2em] text-[#21162D] shadow-[0_10px_24px_rgba(33,22,45,0.10)] backdrop-blur-md">
                       <span style={{ color: "#E64880" }}>
                         <ShieldIcon />
-                      </span>
-                      Create Account
-                    </div>
+                      </span>{accountCopy.text("Create Account")}</div>
 
-                    <h1 className="mt-5 max-w-[760px] text-[2rem] font-medium leading-[0.98] tracking-[-0.045em] text-[#1B1230] md:text-[2.7rem] xl:text-[3.25rem]">
-                      Create your secure{" "}
+                    <h1 className="mt-5 max-w-[760px] text-[2rem] font-medium leading-[0.98] tracking-[-0.045em] text-[#1B1230] md:text-[2.7rem] xl:text-[3.25rem]">{accountCopy.text("Create your secure")}{accountCopy.text(" ")}
                       <span
                         style={{
                           background:
@@ -991,19 +992,12 @@ function RegisterPageContent() {
                           backgroundClip: "text",
                           color: "transparent",
                         }}
-                      >
-                        PROOVRA
-                      </span>{" "}
-                      account.
-                    </h1>
+                      >{accountCopy.text("PROOVRA")}</span>{accountCopy.locale === "de" ? "-" : " "}{accountCopy.text("account.")}</h1>
 
-                    <p className="mt-5 max-w-[760px] text-[1rem] leading-[1.82] tracking-[-0.006em] text-[#4B3B4F]">
-                      Register to manage evidence records, verification pages, reports, and
-                      protected review workflows from one place.
-                    </p>
+                    <p className="mt-5 max-w-[760px] text-[1rem] leading-[1.82] tracking-[-0.006em] text-[#4B3B4F]">{accountCopy.text("Register to manage evidence records, verification pages, reports, and protected review workflows from one place.")}</p>
 
                     <div className="mt-6 flex flex-wrap gap-2.5">
-                      {[
+                      {accountCopy.text([
                         "Evidence Operations Platform",
                         "Verification-First Architecture",
                         "Trusted Workflows for Legal, Compliance & Review Workspaces",
@@ -1018,10 +1012,10 @@ function RegisterPageContent() {
                             WebkitBackdropFilter: "blur(10px)",
                           }}
                         >
-                          <span className="mr-2" style={{ color: "#E64880" }}>✓</span>
-                          {label}
+                          <span className="mr-2" style={{ color: "#E64880" }}>{accountCopy.text("✓")}</span>
+                          {accountCopy.text(label)}
                         </div>
-                      ))}
+                      )))}
                     </div>
                   </div>
                 </section>
@@ -1041,7 +1035,7 @@ function RegisterPageContent() {
                     <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_12%_8%,rgba(255,255,255,0.55),transparent_30%)]" />
 
                     <div className="relative z-10 p-8 lg:p-9">
-                      {registerSuccess ? (
+                      {accountCopy.text(registerSuccess ? (
                         <div role="status" aria-live="polite" aria-atomic="true">
                           <div
                             className="inline-flex items-center gap-2.5 rounded-full px-4 py-2.5 text-[0.74rem] font-semibold uppercase tracking-[0.18em]"
@@ -1053,58 +1047,38 @@ function RegisterPageContent() {
                           >
                             <span style={{ color: "#E64880" }}>
                               <ShieldIcon />
-                            </span>
-                            Verify your email
-                          </div>
+                            </span>{accountCopy.text("Verify your email")}</div>
 
-                          <h2 className="mt-4 text-[1.9rem] font-semibold tracking-[-0.04em] text-[#1B1230] md:text-[2.15rem]">
-                            Verify your email address
-                          </h2>
+                          <h2 className="mt-4 text-[1.9rem] font-semibold tracking-[-0.04em] text-[#1B1230] md:text-[2.15rem]">{accountCopy.text("Verify your email address")}</h2>
 
-                          {verificationDelivery === "failed" ? (
+                          {accountCopy.text(verificationDelivery === "failed" ? (
                             <p
                               role="alert"
                               data-testid="register-verification-failed"
                               className="mt-3 text-[0.96rem] leading-[1.78] text-[#4B3B4F]"
-                            >
-                              Your account was created, but we couldn&rsquo;t send the
-                              verification email to{" "}
+                            >{accountCopy.text("Your account was created, but we couldn’t send the verification email to")}{accountCopy.text(" ")}
                               <strong style={{ color: "#1B1230", wordBreak: "break-all" }}>
                                 {registeredEmail ?? email}
-                              </strong>{" "}
-                              just now. Use &ldquo;Resend email&rdquo; to try again.
-                            </p>
+                              </strong>{accountCopy.text(" ")}{accountCopy.text("just now. Use “Resend email” to try again.")}</p>
                           ) : verificationDelivery === "sent" ? (
                             <p
                               data-testid="register-verification-sent"
                               className="mt-3 text-[0.96rem] leading-[1.78] text-[#4B3B4F]"
-                            >
-                              We&rsquo;ve sent a verification email to{" "}
+                            >{accountCopy.text("We’ve sent a verification email to")}{accountCopy.text(" ")}
                               <strong style={{ color: "#1B1230", wordBreak: "break-all" }}>
                                 {registeredEmail ?? email}
-                              </strong>
-                              . Please open the email and click the verification link to
-                              activate your PROOVRA account.
-                            </p>
+                              </strong>{accountCopy.text(". Please open the email and click the verification link to activate your PROOVRA account.")}</p>
                           ) : (
                             <p
                               data-testid="register-verification-unconfirmed"
                               className="mt-3 text-[0.96rem] leading-[1.78] text-[#4B3B4F]"
-                            >
-                              We asked for a verification email to be sent to{" "}
+                            >{accountCopy.text("We asked for a verification email to be sent to")}{accountCopy.text(" ")}
                               <strong style={{ color: "#1B1230", wordBreak: "break-all" }}>
                                 {registeredEmail ?? email}
-                              </strong>
-                              , but couldn&rsquo;t confirm it was accepted. Check your inbox
-                              in a few minutes; if nothing arrives, resend it when the
-                              button below is available.
-                            </p>
-                          )}
+                              </strong>{accountCopy.text(", but couldn’t confirm it was accepted. Check your inbox in a few minutes; if nothing arrives, resend it when the button below is available.")}</p>
+                          ))}
 
-                          <p className="mt-3 text-[0.86rem] leading-[1.68] text-[#7A687D]">
-                            If you don&rsquo;t see the email within a minute, check your
-                            spam folder. Verification links expire after 24&nbsp;hours.
-                          </p>
+                          <p className="mt-3 text-[0.86rem] leading-[1.68] text-[#7A687D]">{accountCopy.text("If you don’t see the email within a minute, check your spam folder. Verification links expire after 24 hours.")}</p>
 
                           <div className="mt-6 flex flex-wrap items-center gap-3">
                             <button
@@ -1126,11 +1100,11 @@ function RegisterPageContent() {
                                 cursor: resendBusy || resendWaitSec > 0 ? "not-allowed" : "pointer",
                               }}
                             >
-                              {resendBusy
+                              {accountCopy.text(resendBusy
                                 ? "Requesting…"
                                 : resendWaitSec > 0
                                   ? `Resend available in ${resendWaitSec}s`
-                                  : "Resend email"}
+                                  : "Resend email")}
                             </button>
                             <button
                               type="button"
@@ -1145,19 +1119,15 @@ function RegisterPageContent() {
                                 fontWeight: 500,
                                 fontSize: 14,
                               }}
-                            >
-                              Change email
-                            </button>
+                            >{accountCopy.text("Change email")}</button>
                             <Link
                               href={returnUrl === "/home" ? "/login" : `/login?next=${encodeURIComponent(returnUrl)}`}
                               className="auth-link"
                               style={{ color: "#D63E76", fontWeight: 600, fontSize: 14 }}
-                            >
-                              Back to sign in
-                            </Link>
+                            >{accountCopy.text("Back to sign in")}</Link>
                           </div>
 
-                          {resendStatus ? (
+                          {accountCopy.text(resendStatus ? (
                             <div
                               role="status"
                               aria-live="polite"
@@ -1170,9 +1140,9 @@ function RegisterPageContent() {
                                 padding: "10px 12px",
                               }}
                             >
-                              {resendStatus}
+                              {accountCopy.text(resendStatus)}
                             </div>
-                          ) : null}
+                          ) : null)}
                         </div>
                       ) : (
                         <>
@@ -1187,25 +1157,18 @@ function RegisterPageContent() {
                             >
                               <span style={{ color: "#E64880" }}>
                                 <ShieldIcon />
-                              </span>
-                              Account setup
-                            </div>
+                              </span>{accountCopy.text("Account setup")}</div>
 
-                            <h2 className="mt-4 text-[1.9rem] font-semibold tracking-[-0.04em] text-[#1B1230] md:text-[2.15rem]">
-                              Create your account
-                            </h2>
+                            <h2 className="mt-4 text-[1.9rem] font-semibold tracking-[-0.04em] text-[#1B1230] md:text-[2.15rem]">{accountCopy.text("Create your account")}</h2>
 
-                            <p className="mt-3 text-[0.96rem] leading-[1.78] text-[#4B3B4F]">
-                              Create your account using Google, Apple, or email and continue
-                              directly into your PROOVRA workspace.
-                            </p>
+                            <p className="mt-3 text-[0.96rem] leading-[1.78] text-[#4B3B4F]">{accountCopy.text("Create your account using Google, Apple, or email and continue directly into your PROOVRA workspace.")}</p>
                           </div>
 
                           <div className="auth-actions" style={{ display: "grid", gap: 12 }}>
                             <div
                               ref={googleBtnHostRef}
                               style={SocialHostStyle}
-                              aria-label="Continue with Google"
+                              aria-label={accountCopy.text("Continue with Google")}
                             >
                               <div
                                 ref={googleBtnWrapRef}
@@ -1222,7 +1185,7 @@ function RegisterPageContent() {
                             <div style={SocialHostStyle}>
                               <button
                                 type="button"
-                                aria-label="Continue with Apple"
+                                aria-label={accountCopy.text("Continue with Apple")}
                                 disabled={busy}
                                 onClick={() => void startApple()}
                                 className="auth-social-btn"
@@ -1237,9 +1200,7 @@ function RegisterPageContent() {
                               >
                                 <span className="auth-social-icon" aria-hidden="true">
                                   <AppleIcon />
-                                </span>
-                                Continue with Apple
-                              </button>
+                                </span>{accountCopy.text("Continue with Apple")}</button>
                             </div>
 
                             <div
@@ -1248,7 +1209,7 @@ function RegisterPageContent() {
                                 color: "var(--silver-ink)",
                               }}
                             >
-                              {t("orDivider")}
+                              {accountCopy.text(t("orDivider"))}
                             </div>
 
                             <form onSubmit={onEmailRegister} style={{ display: "grid", gap: 10 }} noValidate>
@@ -1256,9 +1217,7 @@ function RegisterPageContent() {
                               <label
                                 htmlFor={EMAIL_FIELD_ID}
                                 className="app-visually-hidden"
-                              >
-                                Email address
-                              </label>
+                              >{accountCopy.text("Email address")}</label>
                               <div className="auth-input-wrap">
                                 <span
                                   className="auth-input-icon"
@@ -1271,7 +1230,7 @@ function RegisterPageContent() {
                                   id={EMAIL_FIELD_ID}
                                   name="email"
                                   className="auth-input"
-                                  placeholder="Email"
+                                  placeholder={accountCopy.text("Email")}
                                   type="email"
                                   autoComplete="email"
                                   inputMode="email"
@@ -1313,10 +1272,8 @@ function RegisterPageContent() {
                                   transition: "min-height 120ms ease",
                                 }}
                               >
-                                {showEmailInvalid || emailAvailability === "invalid-format" ? (
-                                  <span style={{ color: "#B42318" }}>
-                                    Enter a valid email address.
-                                  </span>
+                                {accountCopy.text(showEmailInvalid || emailAvailability === "invalid-format" ? (
+                                  <span style={{ color: "#B42318" }}>{accountCopy.text("Enter a valid email address.")}</span>
                                 ) : emailAvailability === "checking" ? (
                                   <span
                                     style={{
@@ -1326,11 +1283,9 @@ function RegisterPageContent() {
                                       gap: 6,
                                     }}
                                   >
-                                    <SpinnerIcon />
-                                    Checking email…
-                                  </span>
+                                    <SpinnerIcon />{accountCopy.text("Checking email…")}</span>
                                 ) : emailAvailability === "available" ? (
-                                  <span style={{ color: "#0F8A5F" }}>Email is available.</span>
+                                  <span style={{ color: "#0F8A5F" }}>{accountCopy.text("Email is available.")}</span>
                                 ) : emailAvailability === "exists" ? (
                                   <span
                                     style={{
@@ -1340,38 +1295,28 @@ function RegisterPageContent() {
                                       gap: 8,
                                       flexWrap: "wrap",
                                     }}
-                                  >
-                                    An account already exists for this email.
-                                    <Link
+                                  >{accountCopy.text("An account already exists for this email.")}<Link
                                       href={returnUrl !== DEFAULT_RETURN_PATH ? `/login?next=${encodeURIComponent(returnUrl)}` : "/login"} /* PRO-A1-12 — no address in the URL; the destination is kept */
                                       className="auth-link"
                                       style={{ color: "#D63E76", fontWeight: 600 }}
-                                    >
-                                      Sign in
-                                    </Link>
-                                    <span style={{ color: "#5c6a6e" }}>·</span>
+                                    >{accountCopy.text("Sign in")}</Link>
+                                    <span style={{ color: "#5c6a6e" }}>{accountCopy.text("·")}</span>
                                     <Link
                                       href="/forgot-password" /* PRO-A1-12 — the address is not put in the URL (nothing reads it) */
                                       className="auth-link"
                                       style={{ color: "#D63E76", fontWeight: 600 }}
-                                    >
-                                      Forgot password?
-                                    </Link>
+                                    >{accountCopy.text("Forgot password?")}</Link>
                                   </span>
                                 ) : emailAvailability === "error" ? (
-                                  <span style={{ color: "#B45309" }}>
-                                    Could not verify email — you can still try to register.
-                                  </span>
-                                ) : null}
+                                  <span style={{ color: "#B45309" }}>{accountCopy.text("Could not verify email — you can still try to register.")}</span>
+                                ) : null)}
                               </div>
 
                               {/* PASSWORD with show/hide */}
                               <label
                                 htmlFor={PASSWORD_FIELD_ID}
                                 className="app-visually-hidden"
-                              >
-                                Password
-                              </label>
+                              >{accountCopy.text("Password")}</label>
                               <div
                                 className="auth-input-wrap"
                                 style={{ position: "relative" }}
@@ -1387,7 +1332,7 @@ function RegisterPageContent() {
                                   id={PASSWORD_FIELD_ID}
                                   name="new-password"
                                   className="auth-input auth-input--with-trailing-action"
-                                  placeholder="Password"
+                                  placeholder={accountCopy.text("Password")}
                                   type={showPwd ? "text" : "password"}
                                   autoComplete="new-password"
                                   required
@@ -1439,7 +1384,7 @@ function RegisterPageContent() {
                               </div>
 
                               {/* Caps Lock + strength meter + rules panel */}
-                              {capsLockOn ? (
+                              {accountCopy.text(capsLockOn ? (
                                 <div
                                   role="status"
                                   aria-live="polite"
@@ -1456,11 +1401,10 @@ function RegisterPageContent() {
                                     width: "fit-content",
                                   }}
                                 >
-                                  <AlertTriangleIcon /> Caps Lock is enabled
-                                </div>
-                              ) : null}
+                                  <AlertTriangleIcon />{accountCopy.text(" Caps Lock is enabled")}</div>
+                              ) : null)}
 
-                              {showPasswordRules ? (
+                              {accountCopy.text(showPasswordRules ? (
                                 <>
                                   {/* Strength bar */}
                                   <div
@@ -1501,7 +1445,7 @@ function RegisterPageContent() {
                                       marginTop: -2,
                                     }}
                                   >
-                                    <span>Password strength</span>
+                                    <span>{accountCopy.text("Password strength")}</span>
                                     <span
                                       style={{
                                         color:
@@ -1511,14 +1455,14 @@ function RegisterPageContent() {
                                         fontWeight: 600,
                                       }}
                                     >
-                                      {password.length === 0 ? "—" : passwordEval.label}
+                                      {accountCopy.text(password.length === 0 ? "—" : passwordEval.label)}
                                     </span>
                                   </div>
 
                                   {/* Rules checklist */}
                                   <ul
                                     id={PASSWORD_RULES_DESC_ID}
-                                    aria-label="Password requirements"
+                                    aria-label={accountCopy.text("Password requirements")}
                                     style={{
                                       listStyle: "none",
                                       padding: 0,
@@ -1529,7 +1473,7 @@ function RegisterPageContent() {
                                       lineHeight: "18px",
                                     }}
                                   >
-                                    {passwordEval.ruleResults.map((r) => {
+                                    {accountCopy.text(passwordEval.ruleResults.map((r) => {
                                       const interactedFail = passwordTouched && !r.met;
                                       const color = r.met
                                         ? "#0F8A5F"
@@ -1554,22 +1498,20 @@ function RegisterPageContent() {
                                             transition: "color 200ms ease",
                                           }}
                                         >
-                                          <span aria-hidden="true">{icon}</span>
-                                          <span>{r.label}</span>
+                                          <span aria-hidden="true">{accountCopy.text(icon)}</span>
+                                          <span>{accountCopy.text(r.label)}</span>
                                         </li>
                                       );
-                                    })}
+                                    }))}
                                   </ul>
                                 </>
-                              ) : null}
+                              ) : null)}
 
                               {/* CONFIRM PASSWORD with separate show/hide */}
                               <label
                                 htmlFor={PASSWORD_CONFIRM_FIELD_ID}
                                 className="app-visually-hidden"
-                              >
-                                Confirm password
-                              </label>
+                              >{accountCopy.text("Confirm password")}</label>
                               <div
                                 className="auth-input-wrap"
                                 style={{ position: "relative" }}
@@ -1585,7 +1527,7 @@ function RegisterPageContent() {
                                   id={PASSWORD_CONFIRM_FIELD_ID}
                                   name="new-password-confirm"
                                   className="auth-input auth-input--with-trailing-action"
-                                  placeholder="Confirm password"
+                                  placeholder={accountCopy.text("Confirm password")}
                                   type={showPwd2 ? "text" : "password"}
                                   autoComplete="new-password"
                                   required
@@ -1612,7 +1554,7 @@ function RegisterPageContent() {
                                   disabled={busy}
                                 />
                               </div>
-                              {passwordsMismatch ? (
+                              {accountCopy.text(passwordsMismatch ? (
                                 <div
                                   role="status"
                                   aria-live="polite"
@@ -1621,10 +1563,8 @@ function RegisterPageContent() {
                                     color: "#B42318",
                                     paddingLeft: 4,
                                   }}
-                                >
-                                  Passwords do not match.
-                                </div>
-                              ) : null}
+                                >{accountCopy.text("Passwords do not match.")}</div>
+                              ) : null)}
 
                               <label
                                 className="auth-legal-check"
@@ -1650,33 +1590,24 @@ function RegisterPageContent() {
                                   className="auth-legal-checkbox"
                                   style={{ accentColor: "#E64880" }}
                                 />
-                                <span style={{ display: "block", paddingTop: 1 }}>
-                                  I agree to the{" "}
+                                <span style={{ display: "block", paddingTop: 1 }}>{accountCopy.text("I agree to the")}{accountCopy.text(" ")}
                                   <Link
                                     href="/legal/terms"
                                     className="auth-link"
                                     style={{ color: "#D63E76", fontWeight: 600 }}
-                                  >
-                                    Terms of Service
-                                  </Link>
-                                  {", "}
+                                  >{accountCopy.text("Terms of Service")}</Link>
+                                  {accountCopy.text(", ")}
                                   <Link
                                     href="/legal/privacy"
                                     className="auth-link"
                                     style={{ color: "#D63E76", fontWeight: 600 }}
-                                  >
-                                    Privacy Policy
-                                  </Link>
-                                  {" and "}
+                                  >{accountCopy.text("Privacy Policy")}</Link>
+                                  {accountCopy.text(" and ")}
                                   <Link
                                     href="/legal/cookies"
                                     className="auth-link"
                                     style={{ color: "#D63E76", fontWeight: 600 }}
-                                  >
-                                    Cookie Policy
-                                  </Link>
-                                  .
-                                </span>
+                                  >{accountCopy.text("Cookie Policy")}</Link>{accountCopy.text(".")}</span>
                               </label>
                               <button
                                 className="auth-social-btn auth-email-cta"
@@ -1685,18 +1616,16 @@ function RegisterPageContent() {
                                 aria-busy={busy}
                                 data-auth-email-cta="REGISTER"
                               >
-                                {busy && registerStep > 0 ? (
+                                {accountCopy.text(busy && registerStep > 0 ? (
                                   <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
-                                    <SpinnerIcon />
-                                    Creating account…
-                                  </span>
+                                    <SpinnerIcon />{accountCopy.text("Creating account…")}</span>
                                 ) : (
                                   "Create account with Email"
-                                )}
+                                ))}
                               </button>
                             </form>
 
-                            {error && (
+                            {accountCopy.text(error && (
                               <div
                                 className="error-text"
                                 role="alert"
@@ -1708,12 +1637,12 @@ function RegisterPageContent() {
                                   padding: "10px 12px",
                                 }}
                               >
-                                {error}
+                                {accountCopy.text(error)}
                               </div>
-                            )}
+                            ))}
 
                             {/* 4-step progress for email-register; for OAuth this falls back to the existing status string. */}
-                            {registerStep > 0 ? (
+                            {accountCopy.text(registerStep > 0 ? (
                               <div
                                 id={STATUS_LIVE_ID}
                                 role="status"
@@ -1737,7 +1666,7 @@ function RegisterPageContent() {
                                   }}
                                 >
                                   <SpinnerIcon />
-                                  {REGISTER_STEP_LABELS[registerStep as 1 | 2 | 3 | 4]}
+                                  {accountCopy.text(REGISTER_STEP_LABELS[registerStep as 1 | 2 | 3 | 4])}
                                 </div>
                                 <div
                                   aria-hidden="true"
@@ -1748,7 +1677,7 @@ function RegisterPageContent() {
                                     marginTop: 8,
                                   }}
                                 >
-                                  {[1, 2, 3, 4].map((s) => (
+                                  {accountCopy.text([1, 2, 3, 4].map((s) => (
                                     <span
                                       key={s}
                                       style={{
@@ -1761,7 +1690,7 @@ function RegisterPageContent() {
                                         transition: "background 240ms ease",
                                       }}
                                     />
-                                  ))}
+                                  )))}
                                 </div>
                               </div>
                             ) : status ? (
@@ -1778,9 +1707,9 @@ function RegisterPageContent() {
                                   padding: "10px 12px",
                                 }}
                               >
-                                {status}
+                                {accountCopy.text(status)}
                               </div>
-                            ) : null}
+                            ) : null)}
                           </div>
 
                           <div
@@ -1790,22 +1719,22 @@ function RegisterPageContent() {
                               color: "#617074",
                             }}
                           >
-                            <span>{t("login")}? </span>
+                            <span>{accountCopy.text(t("login"))}{accountCopy.text("? ")}</span>
                             <Link
                               href={returnUrl === "/home" ? "/login" : `/login?next=${encodeURIComponent(returnUrl)}`}
                               style={{ color: "#D63E76", fontWeight: 600 }}
                             >
-                              {t("login")}
+                              {accountCopy.text(t("login"))}
                             </Link>
                           </div>
                         </>
-                      )}
+                      ))}
                     </div>
                   </div>
 
                   {/* Security signals row — factual only, no marketing claims. */}
                   <ul
-                    aria-label="Security and privacy commitments"
+                    aria-label={accountCopy.text("Security and privacy commitments")}
                     style={{
                       listStyle: "none",
                       padding: 0,
@@ -1819,7 +1748,7 @@ function RegisterPageContent() {
                       color: "#1B1230",
                     }}
                   >
-                    {[
+                    {accountCopy.text([
                       "TLS Protected",
                       "Privacy-First Design",
                       "GDPR-Aware Data Handling",
@@ -1842,9 +1771,9 @@ function RegisterPageContent() {
                         <span style={{ color: "#E64880" }}>
                           <ShieldCheckIcon />
                         </span>
-                        {label}
+                        {accountCopy.text(label)}
                       </li>
-                    ))}
+                    )))}
                   </ul>
                 </section>
               </div>

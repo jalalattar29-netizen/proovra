@@ -1,4 +1,5 @@
 "use client";
+import {useClosureCopy} from "../../lib/closure-copy/use-closure-copy";
 
 /**
  * TEAM-SPEC §3 — THE REVIEW HUB'S LOCAL TABS (one navigation level).
@@ -115,14 +116,13 @@ export function useReviewTools(): ReadonlyArray<ReviewTool> {
 
 /** The bottom "Review tools" panel on the Inbox; nothing when no tool opens. */
 export function ReviewToolsPanel() {
+  const closureCopy = useClosureCopy();
   const tools = useReviewTools();
   if (tools.length === 0) return null;
   return (
-    <section className="app-panel review-tools-panel" data-review-tools-panel aria-labelledby="review-tools-title">
+    <section data-closure-ui={closureCopy.locale} className="app-panel review-tools-panel" data-review-tools-panel aria-labelledby="review-tools-title">
       <div className="app-panel__head">
-        <h2 className="app-panel__title" id="review-tools-title">
-          Review tools
-        </h2>
+        <h2 className="app-panel__title" id="review-tools-title">{closureCopy.text("Review tools")}</h2>
       </div>
       {/* Team experience 2026-11-29 — each tool is ONE navigation tile: the
           whole tile is the link (icon badge, title, purpose and an explicit
@@ -133,7 +133,7 @@ export function ReviewToolsPanel() {
         {tools.map((t) => {
           const Icon = t.icon;
           return (
-            <li key={t.href} className="review-tool-grid__item" data-review-tool={t.href}>
+            <li data-closure-ui={closureCopy.locale} key={t.href} className="review-tool-grid__item" data-review-tool={t.href}>
               <Link href={t.href} className="review-tool-tile" data-review-tool-link={t.href}>
                 <span className="app-title-icon review-tool-tile__icon" aria-hidden="true">
                   <Icon focusable="false" />
@@ -154,12 +154,13 @@ export function ReviewToolsPanel() {
 }
 
 export function ReviewHubNav({ active }: { active: ReviewHubTabId }) {
+  const closureCopy = useClosureCopy();
   const { tabs } = useReviewHubTabs();
   // A single tab is not navigation: render nothing rather than a lone pill.
   if (tabs.length < 2) return null;
   return (
-    <div className="review-hub-nav" data-review-hub-nav data-review-hub-active={active}>
-      <nav className="app-tabs review-hub-tabs" aria-label="Review" data-review-hub-tabs-scroll>
+    <div data-closure-ui={closureCopy.locale} className="review-hub-nav" data-review-hub-nav data-review-hub-active={active}>
+      <nav className="app-tabs review-hub-tabs" aria-label={closureCopy.text("Review")} data-review-hub-tabs-scroll>
         {tabs.map((tab) => {
           const isActive = tab.id === active;
           return (

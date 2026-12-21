@@ -1,4 +1,5 @@
 "use client";
+import { useEvidenceCopy as useExpansionCopy } from "../../../../lib/evidence-copy/use-evidence-copy";
 import { toSafeUserError } from "../../../../lib/feedback/toSafeUserError";
 
 /**
@@ -94,31 +95,33 @@ function humaniseType(
 }
 
 function MatchReasonsRow({ match }: { match: EvidenceDuplicateGroupedMatch }) {
+  const expansionCopy = useExpansionCopy();
   return (
-    <div
+    <div data-evidence-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       data-evidence-duplicate-match-reasons
       className="evd-actions evd-block--tight"
     >
-      {match.matchReasons.map((reason) => (
-        <span
+      {expansionCopy.text(match.matchReasons.map((reason) => (
+        <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
           key={reason}
           data-evidence-duplicate-match-reason={reason}
           className="evidence-detail-pill neutral"
         >
-          {MATCH_REASON_LABELS[reason] ?? reason}
-          {reason === "part_hash" && match.matchedPartsCount > 1
+          {expansionCopy.text(MATCH_REASON_LABELS[reason] ?? reason)}
+          {expansionCopy.text(reason === "part_hash" && match.matchedPartsCount > 1
             ? ` × ${match.matchedPartsCount}`
-            : ""}
+            : "")}
         </span>
-      ))}
+      )))}
     </div>
   );
 }
 
 function DuplicateRecordCard({ match }: { match: EvidenceDuplicateGroupedMatch }) {
+  const expansionCopy = useExpansionCopy();
   const title = chooseDisplayTitle(match);
   return (
-    <article
+    <article data-evidence-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       data-evidence-duplicate-record={match.evidenceId}
       className="evidence-library-result-row evd-card"
     >
@@ -130,30 +133,29 @@ function DuplicateRecordCard({ match }: { match: EvidenceDuplicateGroupedMatch }
         >
           {shortId(match.evidenceId)}
         </span>
-        <span
+        <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
           className="evidence-detail-muted evd-muted--small evd-push-end"
           data-evidence-duplicate-record-created-at
         >
-          {match.createdAt ? formatUserDateTime(match.createdAt) : ""}
+          {expansionCopy.text(match.createdAt ? formatUserDateTime(match.createdAt) : "")}
         </span>
       </div>
       <MatchReasonsRow match={match} />
       <div className="evd-actions evd-actions--end evd-block--tight">
-        <a
+        <a data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
           href={`/evidence/${encodeURIComponent(match.evidenceId)}`}
           target="_blank"
           rel="noreferrer"
           data-evidence-duplicate-open
           className="evd-link"
-        >
-          Open record →
-        </a>
+        >{expansionCopy.text("Open record →")}</a>
       </div>
     </article>
   );
 }
 
 export function DuplicateDetectionPanel({ evidenceId }: { evidenceId: string }) {
+  const expansionCopy = useExpansionCopy();
   const [open, setOpen] = useState(false);
   const panelId = useId();
   const [loading, setLoading] = useState(false);
@@ -194,7 +196,7 @@ export function DuplicateDetectionPanel({ evidenceId }: { evidenceId: string }) 
   const totalRecords = data?.totalRecords ?? groupedMatches.length;
 
   return (
-    <section className="evidence-detail-tool" data-evidence-tool="duplicate-detection">
+    <section data-evidence-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} className="evidence-detail-tool" data-evidence-tool="duplicate-detection">
       <details
         open={open}
         onToggle={(event) => setOpen((event.target as HTMLDetailsElement).open)}
@@ -210,7 +212,7 @@ export function DuplicateDetectionPanel({ evidenceId }: { evidenceId: string }) 
             aria-hidden="true"
             className="evidence-detail-tool__icon"
           />
-          <span className="evidence-detail-tool__title">Duplicate detection</span>
+          <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-detail-tool__title">{expansionCopy.text("Duplicate detection")}</span>
           <ChevronDown
             size={18}
             strokeWidth={2}
@@ -221,39 +223,32 @@ export function DuplicateDetectionPanel({ evidenceId }: { evidenceId: string }) 
         <div
           id={panelId}
           role="region"
-          aria-label="Duplicate detection"
+          aria-label={expansionCopy.text("Duplicate detection")}
           className="evidence-detail-tool__panel"
         >
-        <p className="evidence-library-muted">
-          Duplicate detection is limited to accessible records and recorded
-          hashes or metadata.
-        </p>
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-library-muted">{expansionCopy.text("Duplicate detection is limited to accessible records and recorded hashes or metadata.")}</p>
 
-        {loading ? (
-          <p className="evidence-library-muted">
-            Checking accessible duplicates...
-          </p>
-        ) : null}
-        {error ? <p className="evidence-library-muted">{error}</p> : null}
+        {expansionCopy.text(loading ? (
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-library-muted">{expansionCopy.text("Checking accessible duplicates...")}</p>
+        ) : null)}
+        {expansionCopy.text(error ? <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-library-muted">{expansionCopy.text(error)}</p> : null)}
 
-        {!loading && !error && data && totalRecords === 0 ? (
-          <p
+        {expansionCopy.text(!loading && !error && data && totalRecords === 0 ? (
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
             className="evidence-library-muted"
             data-evidence-duplicate-empty
-          >
-            No accessible duplicate or related records found.
-          </p>
-        ) : null}
+          >{expansionCopy.text("No accessible duplicate or related records found.")}</p>
+        ) : null)}
 
         {!loading && !error && data && totalRecords > 0 ? (
           <>
-            <p
+            <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
               className="evidence-detail-muted"
               data-evidence-duplicate-summary
             >
-              {totalRecords === 1
+              {expansionCopy.text(totalRecords === 1
                 ? "1 record shares one or more file hashes or metadata."
-                : `${totalRecords} records share one or more file hashes or metadata.`}
+                : `${totalRecords} records share one or more file hashes or metadata.`)}
             </p>
             <div
               data-evidence-duplicate-records

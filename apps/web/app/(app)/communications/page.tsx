@@ -1,4 +1,5 @@
 "use client";
+import {useCollaborationCopy as useExpansionCopy} from "../../../lib/collaboration-copy/use-collaboration-copy";
 
 /**
  * Phase 18 — Enterprise communications operations console.
@@ -124,6 +125,7 @@ export default function CommunicationsPage() {
 }
 
 function CommunicationsPageInner() {
+  const expansionCopy = useExpansionCopy();
   const teamId = useTeamId();
   const [health, setHealth] = useState<ProviderHealth | null>(null);
   const [messages, setMessages] = useState<Message[] | null>(null);
@@ -228,62 +230,53 @@ function CommunicationsPageInner() {
   return (
     <div style={pageStyle}>
       <header>
-        <h1 style={titleStyle}>Communications</h1>
-        <p style={mutedStyle}>
-          Workspace-internal operations view for SMS, WhatsApp, and
-          Twilio Verify activity. Delivery state is reported by the
-          provider via webhook; the platform never asserts authenticity
-          or admissibility about outbound messages.
-        </p>
+        <h1 style={titleStyle}>{expansionCopy.text("Communications")}</h1>
+        <p style={mutedStyle}>{expansionCopy.text("Workspace-internal operations view for SMS, WhatsApp, and Twilio Verify activity. Delivery state is reported by the provider via webhook; the platform never asserts authenticity or admissibility about outbound messages.")}</p>
       </header>
 
-      {error ? <div style={errorBoxStyle}>{error}</div> : null}
+      {error ? <div style={errorBoxStyle}>{expansionCopy.text(error)}</div> : null}
 
       {!teamId ? (
-        <p style={mutedStyle}>Switch to a workspace to use communications.</p>
+        <p style={mutedStyle}>{expansionCopy.text("Switch to a workspace to use communications.")}</p>
       ) : (
         <>
           <section style={cardStyle}>
-            <h2 style={sectionTitleStyle}>Provider health</h2>
+            <h2 style={sectionTitleStyle}>{expansionCopy.text("Provider health")}</h2>
             {!health ? (
-              <p style={mutedStyle}>Loading…</p>
+              <p style={mutedStyle}>{expansionCopy.text("Loading…")}</p>
             ) : (
               <div style={healthGridStyle}>
                 <Stat
-                  label="Feature flag"
+                  label={expansionCopy.text("Feature flag")}
                   value={health.communicationsEnabled ? "Enabled" : "Disabled"}
                 />
-                <Stat label="Provider" value={identifierLabel(health.provider)} />
+                <Stat label={expansionCopy.text("Provider")} value={identifierLabel(health.provider)} />
                 <Stat
-                  label="Configured"
+                  label={expansionCopy.text("Configured")}
                   value={health.configured ? "Yes" : "No"}
                 />
-                <Stat label="SMS" value={health.capabilities.sms ? "Ready" : "—"} />
+                <Stat label={expansionCopy.text("SMS")} value={health.capabilities.sms ? "Ready" : "—"} />
                 <Stat
-                  label="WhatsApp"
+                  label={expansionCopy.text("WhatsApp")}
                   value={health.capabilities.whatsapp ? "Ready" : "—"}
                 />
                 <Stat
-                  label="Verify (OTP)"
+                  label={expansionCopy.text("Verify (OTP)")}
                   value={health.capabilities.verify ? "Ready" : "—"}
                 />
               </div>
             )}
             {health && !health.configured ? (
-              <p style={warnBoxStyle}>
-                Provider unconfigured: {health.unconfiguredReason ?? "unknown"}.
-                Outbound sends will be cancelled and audited until the
-                provider is configured.
-              </p>
+              <p style={warnBoxStyle}>{expansionCopy.text("Provider unconfigured: ")}{health.unconfiguredReason ?? expansionCopy.text("unknown")}{expansionCopy.text(". Outbound sends will be cancelled and audited until the provider is configured.")}</p>
             ) : null}
           </section>
 
           <section style={cardStyle}>
             <div style={cardHeaderStyle}>
-              <h2 style={sectionTitleStyle}>Messages</h2>
+              <h2 style={sectionTitleStyle}>{expansionCopy.text("Messages")}</h2>
               <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", minWidth: 0 }}>
                 <AppListbox
-                  ariaLabel="Channel"
+                  ariaLabel={expansionCopy.text("Channel")}
                   value={channel}
                   options={[
                     { value: "", label: "All channels" },
@@ -292,7 +285,7 @@ function CommunicationsPageInner() {
                   onChange={(next) => setChannel(next as Channel | "")}
                 />
                 <AppListbox
-                  ariaLabel="Purpose"
+                  ariaLabel={expansionCopy.text("Purpose")}
                   value={purpose}
                   options={[
                     { value: "", label: "All purposes" },
@@ -301,7 +294,7 @@ function CommunicationsPageInner() {
                   onChange={(next) => setPurpose(next as Purpose | "")}
                 />
                 <AppListbox
-                  ariaLabel="Status"
+                  ariaLabel={expansionCopy.text("Status")}
                   value={status}
                   options={[
                     { value: "", label: "All statuses" },
@@ -314,16 +307,14 @@ function CommunicationsPageInner() {
             {counts ? (
               <div style={summaryRowStyle}>
                 <small style={mutedStyle}>
-                  {counts.total} total · {counts.delivered} delivered ·{" "}
-                  {counts.retryScheduled} retry scheduled · {counts.failed}{" "}
-                  failed · {counts.cancelled} cancelled
-                </small>
+                  {counts.total}{expansionCopy.text(" total · ")}{counts.delivered}{expansionCopy.text(" delivered ·")}{" "}
+                  {counts.retryScheduled}{expansionCopy.text(" retry scheduled · ")}{counts.failed}{" "}{expansionCopy.text("failed · ")}{counts.cancelled}{expansionCopy.text(" cancelled")}</small>
               </div>
             ) : null}
             {messages === null ? (
-              <p style={mutedStyle}>Loading…</p>
+              <p style={mutedStyle}>{expansionCopy.text("Loading…")}</p>
             ) : messages.length === 0 ? (
-              <p style={mutedStyle}>No messages match the current filters.</p>
+              <p style={mutedStyle}>{expansionCopy.text("No messages match the current filters.")}</p>
             ) : (
               <ul style={listStyle}>
                 {messages.map((m) => (
@@ -339,28 +330,24 @@ function CommunicationsPageInner() {
                         <span style={chipStyle}>{m.channel}</span>{" "}
                         <span style={chipStyle}>{m.direction}</span>
                       </div>
-                      <div style={mutedStyle}>
-                        to {m.recipientPreview} · {m.attemptCount} attempt
-                        {m.attemptCount === 1 ? "" : "s"}
-                        {m.errorCode ? ` · err ${m.errorCode}` : ""}
+                      <div style={mutedStyle}>{expansionCopy.text("to ")}{m.recipientPreview}{expansionCopy.text(" · ")}{m.attemptCount}{expansionCopy.text(" attempt")}{m.attemptCount === 1 ? "" : expansionCopy.text("s")}
+                        {m.errorCode ? expansionCopy.text(` · err ${m.errorCode}`) : ""}
                         {m.nextAttemptAtUtc
-                          ? ` · next ${formatUserDateTime(m.nextAttemptAtUtc)}`
+                          ? expansionCopy.text(` · next ${formatUserDateTime(m.nextAttemptAtUtc)}`)
                           : ""}
                       </div>
                       {m.bodyPreview ? (
                         <div style={previewStyle}>{m.bodyPreview}</div>
                       ) : null}
                     </div>
-                    <span style={statusBadgeStyle(m.status)}>{identifierLabel(m.status)}</span>
+                    <span style={statusBadgeStyle(m.status)}>{expansionCopy.text(identifierLabel(m.status))}</span>
                     {m.status === "RETRY_SCHEDULED" ? (
                       <button
                         type="button"
                         style={secondaryButtonStyle}
                         disabled={busy}
                         onClick={() => void cancelRetry(m.id)}
-                      >
-                        Cancel retry
-                      </button>
+                      >{expansionCopy.text("Cancel retry")}</button>
                     ) : null}
                     {/* PRO-I1-05 — Retry only where a retry can succeed; a
                         token-bearing intake message is reissued, not retried. */}
@@ -370,23 +357,17 @@ function CommunicationsPageInner() {
                         style={primaryButtonStyle}
                         disabled={busy}
                         onClick={() => void retryNow(m.id)}
-                      >
-                        Retry
-                      </button>
+                      >{expansionCopy.text("Retry")}</button>
                     ) : null}
                     {m.reissueRequired === true ? (
-                      <small style={mutedStyle} data-communication-reissue={m.id}>
-                        Carried a secure link: disable the link and create a new one to resend.
-                      </small>
+                      <small style={mutedStyle} data-communication-reissue={m.id}>{expansionCopy.text("Carried a secure link: disable the link and create a new one to resend.")}</small>
                     ) : null}
                   </li>
                 ))}
               </ul>
             )}
             {messages !== null && linked.messageId && !messages.some((m) => m.id === linked.messageId) ? (
-              <p style={mutedStyle} data-linked-message-missing="true">
-                The message this notification pointed to is not in this list. It may have been retried, or it belongs to another workspace.
-              </p>
+              <p style={mutedStyle} data-linked-message-missing="true">{expansionCopy.text("The message this notification pointed to is not in this list. It may have been retried, or it belongs to another workspace.")}</p>
             ) : null}
           </section>
         </>

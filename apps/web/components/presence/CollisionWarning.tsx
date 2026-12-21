@@ -1,4 +1,5 @@
 "use client";
+import {useClosureCopy} from "../../lib/closure-copy/use-closure-copy";
 
 /**
  * Phase G3.1 — Collision warning.
@@ -38,6 +39,7 @@ export function CollisionWarning({
   entityLabel?: string;
   onReload?: () => void;
 }) {
+  const closureCopy = useClosureCopy();
   const stale = useMemo(() => {
     if (!initialUpdatedAtUtc || !currentUpdatedAtUtc) return false;
     return initialUpdatedAtUtc !== currentUpdatedAtUtc;
@@ -46,7 +48,7 @@ export function CollisionWarning({
   if (!stale) return null;
 
   return (
-    <div
+    <div data-closure-ui={closureCopy.locale}
       role="alert"
       data-collision-warning
       data-collision-entity={entityLabel}
@@ -69,13 +71,8 @@ export function CollisionWarning({
     >
       <div>
         <strong style={{ display: "block", marginBottom: 2 }}>
-          {entityLabel} changed since you opened it
-        </strong>
-        <span style={{ fontSize: 12.5, lineHeight: 1.4 }}>
-          Another operator updated this {entityLabel.toLowerCase()} while you
-          were working. Reload to see the latest state before continuing — the
-          server will reject conflicting writes.
-        </span>
+          {entityLabel}{closureCopy.text(" changed since you opened it")}</strong>
+        <span style={{ fontSize: 12.5, lineHeight: 1.4 }}>{closureCopy.text("Another operator updated this ")}{entityLabel.toLowerCase()}{closureCopy.text(" while you were working. Reload to see the latest state before continuing — the server will reject conflicting writes.")}</span>
       </div>
       {onReload ? (
         <button
@@ -92,9 +89,7 @@ export function CollisionWarning({
             borderRadius: 6,
             cursor: "pointer",
           }}
-        >
-          Reload
-        </button>
+        >{closureCopy.text("Reload")}</button>
       ) : null}
     </div>
   );

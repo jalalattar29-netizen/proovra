@@ -1,4 +1,5 @@
 "use client";
+import { useBusinessCopy as useExpansionCopy } from "../../../../lib/business-copy/use-business-copy";
 
 /**
  * AI & ASSISTANCE, FOR A MEMBER WHO CANNOT CHANGE IT.
@@ -131,6 +132,7 @@ export function AiReadOnlyView({
    */
   canManage: boolean | null;
 }) {
+  const expansionCopy = useExpansionCopy();
   const copy = aiStatusCopy(data.status, {
     reason: data.reason ?? null,
     allowanceResetsAtUtc: data.allowanceResetsAtUtc ?? null,
@@ -143,23 +145,20 @@ export function AiReadOnlyView({
   });
 
   return (
-    <div className="set-stack" data-cc-ai-readonly style={{ minInlineSize: 0 }}>
+    <div data-business-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} className="set-stack" data-cc-ai-readonly style={{ minInlineSize: 0 }}>
       {/* ---------------------------------------------------------------
           A — AI ASSISTANCE
           --------------------------------------------------------------- */}
       <section className="set-card" style={{ minInlineSize: 0 }} data-cc-ai-card="assistance">
         <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", gap: 8 }}>
-          <span style={label}>AI assistance</span>
+          <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={label}>{expansionCopy.text("AI assistance")}</span>
           <AppStatusText tone={copy.tone} size="sm" data-cc-ai-status-label={copy.label}>
-            {copy.label}
+            {expansionCopy.text(copy.label)}
           </AppStatusText>
         </div>
-        <p style={helper}>
-          AI-assisted features in PROOVRA are advisory only and do not determine
-          factual truth, authenticity, or legal admissibility.
-        </p>
-        <p style={helper} data-cc-ai-status-detail>
-          {copy.detail}
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={helper}>{expansionCopy.text("AI-assisted features in PROOVRA are advisory only and do not determine factual truth, authenticity, or legal admissibility.")}</p>
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={helper} data-cc-ai-status-detail>
+          {expansionCopy.text(copy.detail)}
         </p>
       </section>
 
@@ -168,9 +167,9 @@ export function AiReadOnlyView({
           Effective state, not theoretical capability.
           --------------------------------------------------------------- */}
       <section className="set-card" style={{ minInlineSize: 0 }} data-cc-ai-card="features">
-        <span style={label}>AI features</span>
+        <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={label}>{expansionCopy.text("AI features")}</span>
         <div style={{ marginTop: 6 }}>
-          {data.features.map((f) => {
+          {expansionCopy.text(data.features.map((f) => {
             const s = FEATURE_STATE[f.state];
             return (
               <div
@@ -192,15 +191,15 @@ export function AiReadOnlyView({
                     minInlineSize: 0,
                   }}
                 >
-                  <span style={{ ...label, fontWeight: 500, minInlineSize: 0 }}>{f.label}</span>
+                  <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ ...label, fontWeight: 500, minInlineSize: 0 }}>{expansionCopy.text(f.label)}</span>
                   <AppStatusText tone={s.tone} size="sm" data-cc-ai-feature-state={f.state}>
-                    {s.label}
+                    {expansionCopy.text(s.label)}
                   </AppStatusText>
                 </div>
-                <p style={{ ...helper, marginTop: 2 }}>{f.description}</p>
+                <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ ...helper, marginTop: 2 }}>{expansionCopy.text(f.description)}</p>
               </div>
             );
-          })}
+          }))}
         </div>
       </section>
 
@@ -212,25 +211,19 @@ export function AiReadOnlyView({
           contract-dependent and belongs where it is qualified.
           --------------------------------------------------------------- */}
       <section className="set-card" style={{ minInlineSize: 0 }} data-cc-ai-card="data">
-        <span style={label}>How AI uses your data</span>
+        <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={label}>{expansionCopy.text("How AI uses your data")}</span>
         <div style={{ marginTop: 4 }}>
           <Row name="Processing mode">
-            <span style={{ fontSize: 12.5, color: "var(--ink-primary, #0f172a)" }}>
-              Metadata first
-            </span>
+            <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ fontSize: 12.5, color: "var(--ink-primary, #0f172a)" }}>{expansionCopy.text("Metadata first")}</span>
           </Row>
           <Row name="Raw evidence content">
-            <span style={{ fontSize: 12.5, color: "var(--ink-primary, #0f172a)" }}>
-              Not sent to the AI provider by default
-            </span>
+            <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ fontSize: 12.5, color: "var(--ink-primary, #0f172a)" }}>{expansionCopy.text("Not sent to the AI provider by default")}</span>
           </Row>
           <Row name="AI decisions">
-            <span style={{ fontSize: 12.5, color: "var(--ink-primary, #0f172a)" }}>
-              Advisory only
-            </span>
+            <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ fontSize: 12.5, color: "var(--ink-primary, #0f172a)" }}>{expansionCopy.text("Advisory only")}</span>
           </Row>
         </div>
-        <Link
+        <Link data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
           href="/settings/legal/ai-use-policy"
           style={{
             display: "inline-block",
@@ -240,9 +233,7 @@ export function AiReadOnlyView({
             color: "var(--info, #2563eb)",
           }}
           data-cc-ai-policy-link
-        >
-          View AI Use Policy →
-        </Link>
+        >{expansionCopy.text("View AI Use Policy →")}</Link>
       </section>
 
       {/* ---------------------------------------------------------------
@@ -252,26 +243,23 @@ export function AiReadOnlyView({
           ORGANIZATION workspace's row IS that organization's policy.
           --------------------------------------------------------------- */}
       <section className="set-card" style={{ minInlineSize: 0 }} data-cc-ai-card="governance">
-        <span style={label}>Workspace AI policy</span>
+        <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={label}>{expansionCopy.text("Workspace AI policy")}</span>
         <div style={{ marginTop: 4 }}>
           <Row name="Effective state">
             <AppStatusText tone={copy.tone} size="sm">
-              {copy.label}
+              {expansionCopy.text(copy.label)}
             </AppStatusText>
           </Row>
           <Row name="Managed by">
-            <span
+            <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
               style={{ fontSize: 12.5, color: "var(--ink-primary, #0f172a)" }}
               data-cc-ai-managed-by={managedBy}
             >
-              {managedByCopy(managedBy)}
+              {expansionCopy.text(managedByCopy(managedBy))}
             </span>
           </Row>
         </div>
-        <p style={helper}>
-          You can see this policy but cannot change it. Ask a workspace
-          administrator if it needs to be different.
-        </p>
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={helper}>{expansionCopy.text("You can see this policy but cannot change it. Ask a workspace administrator if it needs to be different.")}</p>
       </section>
     </div>
   );

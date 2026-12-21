@@ -1,4 +1,5 @@
 "use client";
+import { useEvidenceCopy as useExpansionCopy } from "../../lib/evidence-copy/use-evidence-copy";
 
 /**
  * PHASE 13 — Video frame registration + track grouping.
@@ -123,6 +124,7 @@ export function VideoFrameBatchPanel({
   versionLocked: boolean;
   onRegistered: () => Promise<void> | void;
 }) {
+  const expansionCopy = useExpansionCopy();
   const baseId = useId();
   const [extractor, setExtractor] = useState<string>("FFMPEG_SAMPLE");
   const [preset, setPreset] = useState<string>("EVERY_1S");
@@ -227,24 +229,19 @@ export function VideoFrameBatchPanel({
   ]);
 
   return (
-    <section
+    <section data-evidence-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       data-redaction-video-frame-batch
       aria-labelledby={`${baseId}-heading`}
       aria-busy={busy}
       style={panelStyle}
     >
-      <h4 id={`${baseId}-heading`} style={headingStyle}>
-        Register extracted frames
-      </h4>
-      <p style={mutedStyle}>
-        Records the sampling grid this video was decoded on. Tracks are drawn
-        against these frames — without them there is nothing to group.
-      </p>
+      <h4 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} id={`${baseId}-heading`} style={headingStyle}>{expansionCopy.text("Register extracted frames")}</h4>
+      <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={mutedStyle}>{expansionCopy.text("Records the sampling grid this video was decoded on. Tracks are drawn against these frames — without them there is nothing to group.")}</p>
 
       <div style={gridStyle}>
         <Field
           id={`${baseId}-extractor`}
-          label="Extractor"
+          label={expansionCopy.text("Extractor")}
           error={errors["extractor"]}
         >
           <AppListbox
@@ -259,7 +256,7 @@ export function VideoFrameBatchPanel({
           />
         </Field>
 
-        <Field id={`${baseId}-preset`} label="Sample preset">
+        <Field id={`${baseId}-preset`} label={expansionCopy.text("Sample preset")}>
           <AppListbox
             value={preset}
             options={[
@@ -274,7 +271,7 @@ export function VideoFrameBatchPanel({
 
         <Field
           id={`${baseId}-interval`}
-          label="Spacing (ms)"
+          label={expansionCopy.text("Spacing (ms)")}
           error={errors["intervalMs"]}
         >
           <input
@@ -291,7 +288,7 @@ export function VideoFrameBatchPanel({
 
         <Field
           id={`${baseId}-start`}
-          label="First frame index"
+          label={expansionCopy.text("First frame index")}
           error={errors["startIndex"]}
         >
           <input
@@ -308,7 +305,7 @@ export function VideoFrameBatchPanel({
 
         <Field
           id={`${baseId}-count`}
-          label={`Frame count (1–${MAX_BATCH})`}
+          label={expansionCopy.text(`Frame count (1–${MAX_BATCH})`)}
           error={errors["frameCount"]}
         >
           <input
@@ -325,7 +322,7 @@ export function VideoFrameBatchPanel({
         </Field>
       </div>
 
-      <button
+      <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
         type="button"
         data-redaction-video-frame-batch-submit
         onClick={() => void submit()}
@@ -336,13 +333,11 @@ export function VideoFrameBatchPanel({
           cursor: busy || versionLocked ? "not-allowed" : "pointer",
         }}
       >
-        {busy ? "Registering…" : "Register frames"}
+        {expansionCopy.text(busy ? "Registering…" : "Register frames")}
       </button>
-      {versionLocked ? (
-        <p data-redaction-video-frame-locked style={hintStyle}>
-          This version is no longer a draft, so its frame set is fixed.
-        </p>
-      ) : null}
+      {expansionCopy.text(versionLocked ? (
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} data-redaction-video-frame-locked style={hintStyle}>{expansionCopy.text("This version is no longer a draft, so its frame set is fixed.")}</p>
+      ) : null)}
 
       <div
         role="status"
@@ -350,9 +345,9 @@ export function VideoFrameBatchPanel({
         data-redaction-video-frame-status
         style={notice || problem ? statusStyle : srOnlyStyle}
       >
-        {busy ? "Registering frames…" : null}
-        {!busy && problem ? problem : null}
-        {!busy && !problem && notice ? notice : null}
+        {expansionCopy.text(busy ? "Registering frames…" : null)}
+        {expansionCopy.text(!busy && problem ? problem : null)}
+        {expansionCopy.text(!busy && !problem && notice ? notice : null)}
       </div>
     </section>
   );
@@ -376,6 +371,7 @@ export function VideoTrackGroupingPanel({
   /** Bumped by the parent when frames may have changed. */
   reloadToken?: number;
 }) {
+  const expansionCopy = useExpansionCopy();
   const baseId = useId();
   const [frames, setFrames] = useState<ReadonlyArray<VideoFrameRow>>([]);
   const [framesLoaded, setFramesLoaded] = useState(false);
@@ -564,23 +560,17 @@ export function VideoTrackGroupingPanel({
   ]);
 
   return (
-    <section
+    <section data-evidence-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       data-redaction-video-track-grouping
       aria-labelledby={`${baseId}-heading`}
       aria-busy={busy}
       style={panelStyle}
     >
-      <h4 id={`${baseId}-heading`} style={headingStyle}>
-        Author a track
-      </h4>
-      <p style={mutedStyle}>
-        Draw one region across a range of registered frames. The server groups
-        the resulting detections into tracks you can then approve, reject,
-        merge, or split below.
-      </p>
+      <h4 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} id={`${baseId}-heading`} style={headingStyle}>{expansionCopy.text("Author a track")}</h4>
+      <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={mutedStyle}>{expansionCopy.text("Draw one region across a range of registered frames. The server groups the resulting detections into tracks you can then approve, reject, merge, or split below.")}</p>
 
       <div style={gridStyle}>
-        <Field id={`${baseId}-kind`} label="Covers" error={errors["kind"]}>
+        <Field id={`${baseId}-kind`} label={expansionCopy.text("Covers")} error={errors["kind"]}>
           <AppListbox
             value={kind}
             options={[
@@ -593,7 +583,7 @@ export function VideoTrackGroupingPanel({
           />
         </Field>
 
-        <Field id={`${baseId}-label`} label="Label (optional)" error={errors["label"]}>
+        <Field id={`${baseId}-label`} label={expansionCopy.text("Label (optional)")} error={errors["label"]}>
           <input
             id={`${baseId}-label`}
             data-redaction-video-track-label
@@ -606,7 +596,7 @@ export function VideoTrackGroupingPanel({
           />
         </Field>
 
-        <Field id={`${baseId}-from`} label="From frame" error={errors["startFrame"]}>
+        <Field id={`${baseId}-from`} label={expansionCopy.text("From frame")} error={errors["startFrame"]}>
           <input
             id={`${baseId}-from`}
             data-redaction-video-track-from
@@ -619,7 +609,7 @@ export function VideoTrackGroupingPanel({
           />
         </Field>
 
-        <Field id={`${baseId}-to`} label="To frame" error={errors["endFrame"]}>
+        <Field id={`${baseId}-to`} label={expansionCopy.text("To frame")} error={errors["endFrame"]}>
           <input
             id={`${baseId}-to`}
             data-redaction-video-track-to
@@ -632,7 +622,7 @@ export function VideoTrackGroupingPanel({
           />
         </Field>
 
-        <Field id={`${baseId}-x`} label="Box x (0–1)" error={errors["x"]}>
+        <Field id={`${baseId}-x`} label={expansionCopy.text("Box x (0–1)")} error={errors["x"]}>
           <input
             id={`${baseId}-x`}
             data-redaction-video-track-bbox-x
@@ -647,7 +637,7 @@ export function VideoTrackGroupingPanel({
           />
         </Field>
 
-        <Field id={`${baseId}-y`} label="Box y (0–1)" error={errors["y"]}>
+        <Field id={`${baseId}-y`} label={expansionCopy.text("Box y (0–1)")} error={errors["y"]}>
           <input
             id={`${baseId}-y`}
             data-redaction-video-track-bbox-y
@@ -662,7 +652,7 @@ export function VideoTrackGroupingPanel({
           />
         </Field>
 
-        <Field id={`${baseId}-w`} label="Box width (0–1)" error={errors["width"]}>
+        <Field id={`${baseId}-w`} label={expansionCopy.text("Box width (0–1)")} error={errors["width"]}>
           <input
             id={`${baseId}-w`}
             data-redaction-video-track-bbox-width
@@ -677,7 +667,7 @@ export function VideoTrackGroupingPanel({
           />
         </Field>
 
-        <Field id={`${baseId}-h`} label="Box height (0–1)" error={errors["height"]}>
+        <Field id={`${baseId}-h`} label={expansionCopy.text("Box height (0–1)")} error={errors["height"]}>
           <input
             id={`${baseId}-h`}
             data-redaction-video-track-bbox-height
@@ -694,7 +684,7 @@ export function VideoTrackGroupingPanel({
 
         <Field
           id={`${baseId}-conf`}
-          label="Confidence (0–1)"
+          label={expansionCopy.text("Confidence (0–1)")}
           error={errors["confidence"]}
         >
           <input
@@ -711,7 +701,7 @@ export function VideoTrackGroupingPanel({
           />
         </Field>
 
-        <Field id={`${baseId}-iou`} label="Overlap threshold" error={errors["iou"]}>
+        <Field id={`${baseId}-iou`} label={expansionCopy.text("Overlap threshold")} error={errors["iou"]}>
           <input
             id={`${baseId}-iou`}
             data-redaction-video-track-iou
@@ -727,7 +717,7 @@ export function VideoTrackGroupingPanel({
         </Field>
       </div>
 
-      <button
+      <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
         type="button"
         data-redaction-video-track-group-submit
         onClick={() => void submit()}
@@ -738,17 +728,17 @@ export function VideoTrackGroupingPanel({
           cursor: busy || !permitted ? "not-allowed" : "pointer",
         }}
       >
-        {busy
+        {expansionCopy.text(busy
           ? "Grouping…"
           : `Group ${selectedFrames.length} frame${
               selectedFrames.length === 1 ? "" : "s"
-            } into tracks`}
+            } into tracks`)}
       </button>
-      {blocked ? (
-        <p data-redaction-video-track-blocked style={hintStyle}>
-          {blocked}
+      {expansionCopy.text(blocked ? (
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} data-redaction-video-track-blocked style={hintStyle}>
+          {expansionCopy.text(blocked)}
         </p>
-      ) : null}
+      ) : null)}
 
       <div
         role="status"
@@ -756,9 +746,9 @@ export function VideoTrackGroupingPanel({
         data-redaction-video-track-status
         style={notice || problem ? statusStyle : srOnlyStyle}
       >
-        {busy ? "Grouping detections into tracks…" : null}
-        {!busy && problem ? problem : null}
-        {!busy && !problem && notice ? notice : null}
+        {expansionCopy.text(busy ? "Grouping detections into tracks…" : null)}
+        {expansionCopy.text(!busy && problem ? problem : null)}
+        {expansionCopy.text(!busy && !problem && notice ? notice : null)}
       </div>
     </section>
   );
@@ -777,17 +767,18 @@ function Field({
   error?: string | undefined;
   children: React.ReactNode;
 }) {
+  const expansionCopy = useExpansionCopy();
   return (
-    <div>
+    <div data-evidence-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}>
       <label htmlFor={id} style={labelStyle}>
         {label}
       </label>
       {children}
-      {error ? (
-        <p role="alert" data-redaction-field-error style={errorTextStyle}>
-          {error}
+      {expansionCopy.text(error ? (
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} role="alert" data-redaction-field-error style={errorTextStyle}>
+          {expansionCopy.text(error)}
         </p>
-      ) : null}
+      ) : null)}
     </div>
   );
 }

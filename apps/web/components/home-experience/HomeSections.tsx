@@ -11,6 +11,7 @@
  */
 
 "use client";
+import { useExpansionCopy } from "../../lib/expansion-copy/use-expansion-copy";
 
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
@@ -194,9 +195,10 @@ function SectionCard({
    * and lays its body out as a growing flex column so siblings align. */
   fill?: boolean;
 }) {
+  const expansionCopy = useExpansionCopy();
   const t = useT();
   return (
-    <section
+    <section data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       className="home-card"
       data-self-serve-section={testId}
       style={fill ? { ...outerCardStyle, ...opsCardFillStyle } : outerCardStyle}
@@ -204,13 +206,13 @@ function SectionCard({
       <header style={cardHeaderStyle}>
         <div style={{ minWidth: 0 }}>
           <h2 style={cardTitleStyle}>{title}</h2>
-          {subtitle ? <p style={cardSubtitleStyle}>{subtitle}</p> : null}
+          {expansionCopy.text(subtitle ? <p style={cardSubtitleStyle}>{subtitle}</p> : null)}
         </div>
-        {cta ? (
+        {expansionCopy.text(cta ? (
           <Link href={cta.href} style={cardCtaStyle}>
-            {cta.label} {t("homeArrowForward")}
+            {cta.label} {expansionCopy.text(t("homeArrowForward"))}
           </Link>
-        ) : null}
+        ) : null)}
       </header>
       <div style={fill ? { ...cardBodyStyle, flex: 1, display: "flex", flexDirection: "column" } : cardBodyStyle}>
         {children}
@@ -261,6 +263,7 @@ function formatRelative(iso: string | null, t: HomeT): string {
 // ============================================================================
 
 export function HeroNextAction({ action }: { action: HeroAction }) {
+  const expansionCopy = useExpansionCopy();
   const t = useT();
   const caughtUp = action.kind === "caught_up";
   const bg = caughtUp
@@ -278,12 +281,12 @@ export function HeroNextAction({ action }: { action: HeroAction }) {
         ? "rgba(79,70,229,0.22)"
         : HOME_COLORS.cardBorder;
   return (
-    <div
+    <div data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       data-hero-kind={action.kind}
       style={{ background: bg, border: `1px solid ${border}`, borderRadius: 14, padding: 20 }}
     >
       <div style={{ fontSize: 11, fontWeight: 750, letterSpacing: 0.6, color: caughtUp ? HOME_COLORS.okDeep : HOME_COLORS.slate, textTransform: "uppercase" }}>
-        {caughtUp ? t("homeAllClear") : t("homeNextStep")}
+        {expansionCopy.text(caughtUp ? t("homeAllClear") : t("homeNextStep"))}
       </div>
       <h1 style={{ margin: "8px 0 6px 0", fontSize: 20, fontWeight: 720, color: HOME_COLORS.ink }}>
         {action.title}
@@ -331,6 +334,7 @@ function RetryDeliveryButton({
   fallbackHref: string;
   onRetried?: () => void;
 }) {
+  const expansionCopy = useExpansionCopy();
   const t = useT();
   const [state, setState] = useState<"idle" | "pending" | "done" | "error">("idle");
 
@@ -350,11 +354,11 @@ function RetryDeliveryButton({
   }
 
   if (state === "done") {
-    return <span data-delivery-retry="done" style={{ ...chipStyle, background: "#dcfce7", color: "#166534" }}>{t("homeRetryScheduled")}</span>;
+    return <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} data-delivery-retry="done" style={{ ...chipStyle, background: "#dcfce7", color: "#166534" }}>{expansionCopy.text(t("homeRetryScheduled"))}</span>;
   }
   return (
-    <span style={{ display: "inline-flex", gap: 6, alignItems: "center" }}>
-      <button
+    <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} style={{ display: "inline-flex", gap: 6, alignItems: "center" }}>
+      <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
         type="button"
         onClick={retry}
         disabled={state === "pending"}
@@ -367,13 +371,13 @@ function RetryDeliveryButton({
           color: "#991b1b",
         }}
       >
-        {state === "pending" ? t("homeRetrying") : t("homeRetryDelivery")}
+        {expansionCopy.text(state === "pending" ? t("homeRetrying") : t("homeRetryDelivery"))}
       </button>
-      {state === "error" ? (
+      {expansionCopy.text(state === "error" ? (
         <Link href={fallbackHref} style={{ ...listItemTimeStyle, color: "#6D28D9", fontWeight: 600 }} data-delivery-retry-fallback>
-          {t("homeOpenDelivery")}
+          {expansionCopy.text(t("homeOpenDelivery"))}
         </Link>
-      ) : null}
+      ) : null)}
     </span>
   );
 }
@@ -389,6 +393,7 @@ export function ActiveMatters({
   rows: ActiveMatterRow[];
   summary: CaseHealthSummary;
 }) {
+  const expansionCopy = useExpansionCopy();
   const t = useT();
   const showBadges =
     summary.gapsCount > 0 ||
@@ -396,48 +401,48 @@ export function ActiveMatters({
     summary.unlinkedCount > 0 ||
     summary.unreviewedCount > 0;
   return (
-    <SectionCard title={t("homeActiveMatters")} testId="active-matters">
-      {showBadges ? (
+    <SectionCard title={expansionCopy.text(t("homeActiveMatters"))} testId="active-matters">
+      {expansionCopy.text(showBadges ? (
         <div data-case-health-summary style={{ display: "flex", gap: 6, marginBottom: 10, flexWrap: "wrap" }}>
-          {summary.gapsCount > 0 ? (
-            <span data-case-gaps={summary.gapsCount} style={{ ...chipStyle, background: "#fef3c7", color: "#92400e" }}>
-              {fillCopy(t("homeWithGaps"), { count: summary.gapsCount })}
+          {expansionCopy.text(summary.gapsCount > 0 ? (
+            <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} data-case-gaps={summary.gapsCount} style={{ ...chipStyle, background: "#fef3c7", color: "#92400e" }}>
+              {expansionCopy.text(fillCopy(t("homeWithGaps"), { count: summary.gapsCount }))}
             </span>
-          ) : null}
-          {summary.blockersCount > 0 ? (
-            <span data-case-blockers={summary.blockersCount} style={{ ...chipStyle, background: "#fee2e2", color: "#991b1b" }}>
-              {fillCopy(t("homeBlocked"), { count: summary.blockersCount })}
+          ) : null)}
+          {expansionCopy.text(summary.blockersCount > 0 ? (
+            <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} data-case-blockers={summary.blockersCount} style={{ ...chipStyle, background: "#fee2e2", color: "#991b1b" }}>
+              {expansionCopy.text(fillCopy(t("homeBlocked"), { count: summary.blockersCount }))}
             </span>
-          ) : null}
+          ) : null)}
           {/* Ticket 3A — workspace-level record counters (hidden at 0). */}
-          {summary.unlinkedCount > 0 ? (
-            <span data-case-unlinked={summary.unlinkedCount} style={{ ...chipStyle, background: "rgba(79,70,229,0.08)", color: "#4338ca" }}>
-              {fillCopy(t(summary.unlinkedCount === 1 ? "homeUnlinkedOne" : "homeUnlinkedOther"), { count: summary.unlinkedCount })}
+          {expansionCopy.text(summary.unlinkedCount > 0 ? (
+            <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} data-case-unlinked={summary.unlinkedCount} style={{ ...chipStyle, background: "rgba(79,70,229,0.08)", color: "#4338ca" }}>
+              {expansionCopy.text(fillCopy(t(summary.unlinkedCount === 1 ? "homeUnlinkedOne" : "homeUnlinkedOther"), { count: summary.unlinkedCount }))}
             </span>
-          ) : null}
-          {summary.unreviewedCount > 0 ? (
-            <span data-case-unreviewed={summary.unreviewedCount} style={{ ...chipStyle, background: "#fef3c7", color: "#92400e" }}>
-              {fillCopy(t("homeNotReviewed"), { count: summary.unreviewedCount })}
+          ) : null)}
+          {expansionCopy.text(summary.unreviewedCount > 0 ? (
+            <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} data-case-unreviewed={summary.unreviewedCount} style={{ ...chipStyle, background: "#fef3c7", color: "#92400e" }}>
+              {expansionCopy.text(fillCopy(t("homeNotReviewed"), { count: summary.unreviewedCount }))}
             </span>
-          ) : null}
+          ) : null)}
         </div>
-      ) : null}
-      {rows.length === 0 ? (
+      ) : null)}
+      {expansionCopy.text(rows.length === 0 ? (
         <div>
-          <p style={{ margin: 0, fontSize: 13, color: "#475569", lineHeight: 1.6 }}>
-            {t("homeNoMatters")}
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ margin: 0, fontSize: 13, color: "#475569", lineHeight: 1.6 }}>
+            {expansionCopy.text(t("homeNoMatters"))}
           </p>
           <Link
             href="/cases"
             data-case-cta="create-case"
             style={{ ...secondaryButtonStyle, marginTop: 12, background: "var(--btn-primary-bg)", color: "var(--btn-primary-color)", border: "1px solid var(--btn-primary-border)" }}
           >
-            {t("homeCreateCase")}
+            {expansionCopy.text(t("homeCreateCase"))}
           </Link>
         </div>
       ) : (
         <ul style={listStyle}>
-          {rows.slice(0, HOME_PREVIEW_LIMIT).map((r) => {
+          {expansionCopy.text(rows.slice(0, HOME_PREVIEW_LIMIT).map((r) => {
             // Phase HOME-INTELLIGENCE — verdict chip: Action required /
             // Needs work / Healthy, plus a report-readiness chip from
             // /v1/reports caseIds.
@@ -452,42 +457,41 @@ export function ActiveMatters({
                 <Link href={r.href} style={{ ...listItemLinkStyle, ...innerRowSurfaceStyle }}>
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8 }}>
                     <span style={listItemTitleStyle}>{r.caseName}</span>
-                    <span style={listItemTimeStyle}>{formatRelative(r.lastActivityAtUtc, t)}</span>
+                    <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={listItemTimeStyle}>{expansionCopy.text(formatRelative(r.lastActivityAtUtc, t))}</span>
                   </div>
-                  <span style={listItemMetaStyle}>
+                  <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={listItemMetaStyle}>
                     <span style={{ ...chipStyle, background: verdictChip.bg, color: verdictChip.fg }}>
                       {verdictChip.label}
                     </span>
-                    {r.statusLabel !== "On track" ? (
+                    {expansionCopy.text(r.statusLabel !== "On track" ? (
                       <span style={{ ...chipStyle, background: "rgba(15,23,42,0.04)", color: HOME_COLORS.slate }}>
                         {r.statusLabel}
                       </span>
-                    ) : null}
+                    ) : null)}
                     {/* Phase HOME-DECISIONS — deliverable chain: records
                         with reports / packages / live verify pages. */}
-                    {r.evidenceCount > 0 ? (
-                      <span
+                    {expansionCopy.text(r.evidenceCount > 0 ? (
+                      <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                         data-matter-chain
                         data-matter-verification-status={r.verificationStatus}
                         {...(r.hasReport ? { "data-matter-has-report": true } : {})}
                         style={{ ...chipStyle, background: HOME_TINTS.teal, color: HOME_COLORS.teal, fontVariantNumeric: "tabular-nums" }}
-                        title={fillCopy(t("homeChainTitle"), {
+                        title={expansionCopy.text(fillCopy(t("homeChainTitle"), {
                           records: r.evidenceCount,
                           reports: r.reportsReadyCount,
                           without: Math.max(0, r.evidenceCount - r.reportsReadyCount),
                           packages: r.packagesReadyCount,
                           verifiable: r.verifyLiveCount,
-                        })}
-                      >
-                        E {r.evidenceCount} · R {r.reportsReadyCount} · P {r.packagesReadyCount} · V {r.verifyLiveCount}
+                        }))}
+                      >{expansionCopy.text("E ")}{r.evidenceCount}{expansionCopy.text(" · R ")}{r.reportsReadyCount}{expansionCopy.text(" · P ")}{r.packagesReadyCount}{expansionCopy.text(" · V ")}{r.verifyLiveCount}
                       </span>
-                    ) : null}
-                    {r.hasActiveLegalHold ? <span style={chipStyle}>{t("homeLegalHold")}</span> : null}
-                    <span style={listItemTimeStyle}>
-                      {fillCopy(t(r.evidenceCount === 1 ? "homeRecordCountOne" : "homeRecordCountOther"), { count: r.evidenceCount })}
+                    ) : null)}
+                    {expansionCopy.text(r.hasActiveLegalHold ? <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={chipStyle}>{expansionCopy.text(t("homeLegalHold"))}</span> : null)}
+                    <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={listItemTimeStyle}>
+                      {expansionCopy.text(fillCopy(t(r.evidenceCount === 1 ? "homeRecordCountOne" : "homeRecordCountOther"), { count: r.evidenceCount }))}
                     </span>
                   </span>
-                  <span
+                  <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                     style={{
                       marginTop: 8,
                       display: "inline-flex",
@@ -496,25 +500,25 @@ export function ActiveMatters({
                       color: HOME_COLORS.action,
                     }}
                   >
-                    {t("homeOpenMatter")}
+                    {expansionCopy.text(t("homeOpenMatter"))}
                   </span>
                 </Link>
               </li>
             );
-          })}
-          {rows.length > HOME_PREVIEW_LIMIT ? (
+          }))}
+          {expansionCopy.text(rows.length > HOME_PREVIEW_LIMIT ? (
             <li style={listItemStyle}>
               <Link
                 href="/cases"
                 data-matter-view-all={rows.length}
                 style={{ display: "inline-block", marginTop: 4, fontSize: 12, fontWeight: 600, color: HOME_COLORS.action, textDecoration: "none" }}
               >
-                {fillCopy(t("homeViewAllCount"), { count: rows.length })}
+                {expansionCopy.text(fillCopy(t("homeViewAllCount"), { count: rows.length }))}
               </Link>
             </li>
-          ) : null}
+          ) : null)}
         </ul>
-      )}
+      ))}
     </SectionCard>
   );
 }
@@ -592,20 +596,21 @@ export function IntakePipelineCard({
   onChanged?: () => void;
   locked?: boolean;
 }) {
+  const expansionCopy = useExpansionCopy();
   const t = useT();
   if (locked) {
     return (
-      <SectionCard title={t("homeIntakeStatus")} testId="intake-pipeline" fill>
+      <SectionCard title={expansionCopy.text(t("homeIntakeStatus"))} testId="intake-pipeline" fill>
         <div data-intake-locked>
-          <p style={{ margin: 0, fontSize: 13, color: "#475569", lineHeight: 1.6 }}>
-            {t("homeIntakeLocked")}
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ margin: 0, fontSize: 13, color: "#475569", lineHeight: 1.6 }}>
+            {expansionCopy.text(t("homeIntakeLocked"))}
           </p>
           <Link
             href="/billing"
             data-intake-upgrade
             style={{ ...secondaryButtonStyle, marginTop: 12, background: "var(--btn-primary-bg)", color: "var(--btn-primary-color)", border: "1px solid var(--btn-primary-border)" }}
           >
-            {t("homeSeePlans")}
+            {expansionCopy.text(t("homeSeePlans"))}
           </Link>
         </div>
       </SectionCard>
@@ -613,22 +618,22 @@ export function IntakePipelineCard({
   }
   if (pipeline.empty) {
     return (
-      <SectionCard title={t("homeIntakeStatus")} testId="intake-pipeline" fill>
-        <p style={{ margin: 0, fontSize: 13, color: "#475569", lineHeight: 1.6 }}>
-          {t("homeIntakeEmpty")}
+      <SectionCard title={expansionCopy.text(t("homeIntakeStatus"))} testId="intake-pipeline" fill>
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ margin: 0, fontSize: 13, color: "#475569", lineHeight: 1.6 }}>
+          {expansionCopy.text(t("homeIntakeEmpty"))}
         </p>
         <Link
           href="/intake-links?new=1"
           data-collection-cta="create-intake-link"
           style={{ ...secondaryButtonStyle, marginTop: 12, background: "var(--btn-primary-bg)", color: "var(--btn-primary-color)", border: "1px solid var(--btn-primary-border)" }}
         >
-          {t("homeCreateIntakeLink")}
+          {expansionCopy.text(t("homeCreateIntakeLink"))}
         </Link>
       </SectionCard>
     );
   }
   return (
-    <SectionCard title={t("homeIntakeStatus")} testId="intake-pipeline" fill>
+    <SectionCard title={expansionCopy.text(t("homeIntakeStatus"))} testId="intake-pipeline" fill>
       {/* Lifecycle visual — every count a real number. A 3-column × 2-row
           tile grid so every stage label stays FULLY readable (no clipping);
           colour is driven by count only (see StageTile). */}
@@ -641,7 +646,7 @@ export function IntakePipelineCard({
           marginBottom: 12,
         }}
       >
-        {pipeline.stages.map((st) => (
+        {expansionCopy.text(pipeline.stages.map((st) => (
           <StageTile
             key={st.key}
             label={st.label}
@@ -649,7 +654,7 @@ export function IntakePipelineCard({
             count={st.count}
             tone={st.tone}
           />
-        ))}
+        )))}
       </div>
       {pipeline.links.length > 0 ? (
         <ul style={{ ...listStyle, marginTop: "auto" }}>
@@ -661,20 +666,20 @@ export function IntakePipelineCard({
               <li key={r.id} data-collection-id={r.id} style={{ ...listItemStyle, ...listItemLinkStyle, ...homeOpsRowStyle }}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8 }}>
                   <span style={{ ...listItemTitleStyle, minWidth: 0 }} title={r.label}>{r.label}</span>
-                  <span style={{ ...listItemTimeStyle, whiteSpace: "nowrap", flexShrink: 0 }}>
-                    {r.maxUses != null
+                  <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ ...listItemTimeStyle, whiteSpace: "nowrap", flexShrink: 0 }}>
+                    {expansionCopy.text(r.maxUses != null
                       ? fillCopy(t("homeUsedOfMax"), { used: r.usedCount, max: r.maxUses })
-                      : fillCopy(t("homeUsed"), { used: r.usedCount })}
+                      : fillCopy(t("homeUsed"), { used: r.usedCount }))}
                     {/* Ticket 4 — expiresAtUtc was mapped but never
                         rendered; useful intake metadata. */}
-                    {r.expiresAtUtc ? (
-                      <span data-link-expires={r.expiresAtUtc}> · {fillCopy(t("homeExpires"), { when: formatRelativeFuture(r.expiresAtUtc, t) })}</span>
-                    ) : null}
+                    {expansionCopy.text(r.expiresAtUtc ? (
+                      <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} data-link-expires={r.expiresAtUtc}>{expansionCopy.text(" · ")}{expansionCopy.text(fillCopy(t("homeExpires"), { when: formatRelativeFuture(r.expiresAtUtc, t) }))}</span>
+                    ) : null)}
                   </span>
                 </div>
                 <div style={{ display: "flex", gap: 6, alignItems: "center", marginTop: 6, flexWrap: "wrap" }}>
-                  {r.delivery ? (
-                    <span
+                  {expansionCopy.text(r.delivery ? (
+                    <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                       data-delivery-status={r.delivery.status}
                       style={
                         failed
@@ -684,14 +689,14 @@ export function IntakePipelineCard({
                             : { ...homeChipStyle, background: HOME_SEMANTIC.info.softBg, color: HOME_SEMANTIC.info.strong, border: `1px solid ${HOME_SEMANTIC.info.border}` }
                       }
                     >
-                      {r.delivery.channel} · {r.delivery.statusLabel}
+                      {r.delivery.channel}{expansionCopy.text(" · ")}{r.delivery.statusLabel}
                       {/* Ticket 4 — delivery.at was mapped but never
                           rendered; shows when the last attempt happened. */}
-                      {r.delivery.at ? ` · ${formatRelative(r.delivery.at, t)}` : ""}
+                      {expansionCopy.text(r.delivery.at ? ` · ${formatRelative(r.delivery.at, t)}` : "")}
                     </span>
                   ) : (
-                    <span style={{ ...homeChipStyle, background: HOME_SEMANTIC.neutral.softBg, color: HOME_SEMANTIC.neutral.secondary, border: `1px solid ${HOME_SEMANTIC.neutral.border}` }}>{t("homeNotYetSent")}</span>
-                  )}
+                    <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ ...homeChipStyle, background: HOME_SEMANTIC.neutral.softBg, color: HOME_SEMANTIC.neutral.secondary, border: `1px solid ${HOME_SEMANTIC.neutral.border}` }}>{expansionCopy.text(t("homeNotYetSent"))}</span>
+                  ))}
                   {failed && r.delivery ? (
                     <RetryDeliveryButton
                       messageId={r.delivery.messageId}
@@ -701,24 +706,24 @@ export function IntakePipelineCard({
                     />
                   ) : (
                     <OpsActionLink href={r.href} style={{ marginInlineStart: "auto" }}>
-                      {t("homeOpenLink")}
+                      {expansionCopy.text(t("homeOpenLink"))}
                     </OpsActionLink>
                   )}
                 </div>
               </li>
             );
           })}
-          {pipeline.links.length > INTAKE_PREVIEW_LIMIT ? (
+          {expansionCopy.text(pipeline.links.length > INTAKE_PREVIEW_LIMIT ? (
             <li style={listItemStyle}>
               <OpsActionLink
                 href="/intake-links"
                 extraProps={{ "data-collection-view-all": pipeline.links.length }}
                 style={{ display: "inline-block", marginTop: 4 }}
               >
-                {t("homeViewIntake")}
+                {expansionCopy.text(t("homeViewIntake"))}
               </OpsActionLink>
             </li>
-          ) : null}
+          ) : null)}
         </ul>
       ) : null}
     </SectionCard>
@@ -769,6 +774,7 @@ export function ReportProductionCard({
   production: ReportProduction;
   isFreePlan: boolean;
 }) {
+  const expansionCopy = useExpansionCopy();
   const t = useT();
   // FREE THREE-RECORD CONTRACT (owner decision 2026-10-14) — every FREE
   // record (up to three) gets its report automatically; nothing to upsell here.
@@ -781,36 +787,35 @@ export function ReportProductionCard({
   // sidebar. Report actions remain available contextually (row/stat level)
   // and via the sidebar.
   return (
-    <SectionCard title={t("homeReportProduction")} testId="report-production" fill>
+    <SectionCard title={expansionCopy.text(t("homeReportProduction"))} testId="report-production" fill>
       <div data-report-production-stats style={{ display: "flex", gap: 6, marginBottom: 10 }}>
-        <ProductionStat label="Reports ready" display={t("homeReportsReady")} value={production.reportsReady} tone="ok" />
-        <ProductionStat label="Packages ready" display={t("homePackagesReady")} value={production.packagesReady} tone="ok" />
-        <ProductionStat label="Pending" display={t("homePending")} value={production.reportsPending + production.packagesPending} tone="warn" />
-        <ProductionStat label="Failed" display={t("homeFailed")} value={production.reportsFailed + production.packagesFailed} tone="danger" />
+        <ProductionStat label={expansionCopy.text("Reports ready")} display={t("homeReportsReady")} value={production.reportsReady} tone="ok" />
+        <ProductionStat label={expansionCopy.text("Packages ready")} display={t("homePackagesReady")} value={production.packagesReady} tone="ok" />
+        <ProductionStat label={expansionCopy.text("Pending")} display={t("homePending")} value={production.reportsPending + production.packagesPending} tone="warn" />
+        <ProductionStat label={expansionCopy.text("Failed")} display={t("homeFailed")} value={production.reportsFailed + production.packagesFailed} tone="danger" />
       </div>
       {/* Phase HOME-INTELLIGENCE — deliverable issues that need the
           user (failures, package gaps). */}
-      {production.needsAction.length > 0 ? (
+      {expansionCopy.text(production.needsAction.length > 0 ? (
         <ul data-report-needs-action style={{ ...listStyle, marginBottom: 10, gap: 5 }}>
-          {production.needsAction.map((i) => {
+          {expansionCopy.text(production.needsAction.map((i) => {
             const c = toneColor(i.tone === "action" ? "neutral" : i.tone);
             return (
               <li key={i.key} data-report-issue={i.key} style={{ ...listItemStyle, display: "flex", alignItems: "center", gap: 8, padding: "7px 10px", borderRadius: 8, background: c.bg }}>
-                <span style={{ flex: 1, fontSize: 12.5, color: c.fg, fontWeight: 600 }}>
-                  {i.count} · {i.label}
+                <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ flex: 1, fontSize: 12.5, color: c.fg, fontWeight: 600 }}>
+                  {i.count}{expansionCopy.text(" · ")}{i.label}
                 </span>
                 <Link href={i.href} style={{ fontSize: 12, fontWeight: 650, color: HOME_COLORS.action, textDecoration: "none" }}>
-                  {i.actionLabel} →
-                </Link>
+                  {i.actionLabel}{expansionCopy.text(" →")}</Link>
               </li>
             );
-          })}
+          }))}
         </ul>
-      ) : null}
+      ) : null)}
       {!hasAny ? (
         <EmptyState>{emptyCopy}</EmptyState>
       ) : production.recent.length === 0 ? (
-        <EmptyState>{t("homeNoReportsYet")}</EmptyState>
+        <EmptyState>{expansionCopy.text(t("homeNoReportsYet"))}</EmptyState>
       ) : (
         <>
           {/* Phase HOME-DENSITY — cap to 3 preview items; the counts above
@@ -829,33 +834,33 @@ export function ReportProductionCard({
                   >
                     {displayLabel}
                   </Link>
-                  <span style={listItemMetaStyle}>
-                    <span style={infoTextStyle}>
-                      {r.version != null ? fillCopy(t("homeReportVersion"), { version: r.version }) : t("homeReport")}
+                  <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={listItemMetaStyle}>
+                    <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={infoTextStyle}>
+                      {expansionCopy.text(r.version != null ? fillCopy(t("homeReportVersion"), { version: r.version }) : t("homeReport"))}
                     </span>
-                    {r.packageReady ? (
-                      <span style={successTextStyle}>{t("homePackageReady")}</span>
+                    {expansionCopy.text(r.packageReady ? (
+                      <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={successTextStyle}>{expansionCopy.text(t("homePackageReady"))}</span>
                     ) : (
-                      <span style={{ ...homeChipStyle, background: HOME_SEMANTIC.neutral.softBg, color: HOME_SEMANTIC.neutral.secondary, border: `1px solid ${HOME_SEMANTIC.neutral.border}` }}>
-                        {t("homeNoPackage")}
+                      <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ ...homeChipStyle, background: HOME_SEMANTIC.neutral.softBg, color: HOME_SEMANTIC.neutral.secondary, border: `1px solid ${HOME_SEMANTIC.neutral.border}` }}>
+                        {expansionCopy.text(t("homeNoPackage"))}
                       </span>
-                    )}
-                    <span style={listItemTimeStyle}>{formatRelative(r.generatedAtUtc, t)}</span>
+                    ))}
+                    <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={listItemTimeStyle}>{expansionCopy.text(formatRelative(r.generatedAtUtc, t))}</span>
                   </span>
                   <ReportRowActions row={r} />
                 </li>
               );
             })}
           </ul>
-          {production.recent.length > HOME_PREVIEW_LIMIT ? (
+          {expansionCopy.text(production.recent.length > HOME_PREVIEW_LIMIT ? (
             <OpsActionLink
               href="/reports"
               extraProps={{ "data-report-view-all": production.recent.length }}
               style={{ display: "inline-block", marginTop: 8 }}
             >
-              {t("homeOpenReports")}
+              {expansionCopy.text(t("homeOpenReports"))}
             </OpsActionLink>
-          ) : null}
+          ) : null)}
         </>
       )}
     </SectionCard>
@@ -874,6 +879,7 @@ export function ReportProductionCard({
  * authoritative download path.
  */
 function ReportRowActions({ row }: { row: import("./home-view-model").RecentReportRow }) {
+  const expansionCopy = useExpansionCopy();
   const t = useT();
   const [busy, setBusy] = useState<"pdf" | "package" | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -945,13 +951,13 @@ function ReportRowActions({ row }: { row: import("./home-view-model").RecentRepo
           style={{ ...secondaryButtonStyle, color: HOME_COLORS.action }}
           data-report-action="open-evidence"
         >
-          {t("homeOpen")}
+          {expansionCopy.text(t("homeOpen"))}
         </Link>
-        {hasOverflow ? (
-          <span style={{ position: "relative", display: "inline-flex" }}>
-            <button
+        {expansionCopy.text(hasOverflow ? (
+          <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ position: "relative", display: "inline-flex" }}>
+            <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
               type="button"
-              aria-label={t("homeMoreActions")}
+              aria-label={expansionCopy.text(t("homeMoreActions"))}
               aria-haspopup="menu"
               aria-expanded={menuOpen}
               onClick={() => setMenuOpen((v) => !v)}
@@ -964,10 +970,8 @@ function ReportRowActions({ row }: { row: import("./home-view-model").RecentRepo
                 fontSize: 16,
                 cursor: "pointer",
               }}
-            >
-              ⋯
-            </button>
-            {menuOpen ? (
+            >{expansionCopy.text("⋯")}</button>
+            {expansionCopy.text(menuOpen ? (
               <div
                 role="menu"
                 data-report-overflow-menu
@@ -985,8 +989,8 @@ function ReportRowActions({ row }: { row: import("./home-view-model").RecentRepo
                   overflow: "hidden",
                 }}
               >
-                {pdfPath ? (
-                  <button
+                {expansionCopy.text(pdfPath ? (
+                  <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                     type="button"
                     role="menuitem"
                     onMouseDown={(e) => e.preventDefault()}
@@ -999,11 +1003,11 @@ function ReportRowActions({ row }: { row: import("./home-view-model").RecentRepo
                     style={{ ...overflowItemStyle, cursor: busy ? "wait" : "pointer" }}
                     data-report-action="download-pdf"
                   >
-                    {busy === "pdf" ? t("homeOpening") : t("homeDownloadPdf")}
+                    {expansionCopy.text(busy === "pdf" ? t("homeOpening") : t("homeDownloadPdf"))}
                   </button>
-                ) : null}
-                {pkgPath ? (
-                  <button
+                ) : null)}
+                {expansionCopy.text(pkgPath ? (
+                  <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                     type="button"
                     role="menuitem"
                     onMouseDown={(e) => e.preventDefault()}
@@ -1016,11 +1020,11 @@ function ReportRowActions({ row }: { row: import("./home-view-model").RecentRepo
                     style={{ ...overflowItemStyle, cursor: busy ? "wait" : "pointer" }}
                     data-report-action="download-package"
                   >
-                    {busy === "package" ? t("homeOpening") : t("homeDownloadPackage")}
+                    {expansionCopy.text(busy === "package" ? t("homeOpening") : t("homeDownloadPackage"))}
                   </button>
-                ) : null}
-                {row.actions.verify ? (
-                  <a
+                ) : null)}
+                {expansionCopy.text(row.actions.verify ? (
+                  <a data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                     href={row.actions.verify}
                     role="menuitem"
                     onMouseDown={(e) => e.preventDefault()}
@@ -1028,19 +1032,19 @@ function ReportRowActions({ row }: { row: import("./home-view-model").RecentRepo
                     className="home-menu-item" style={overflowItemStyle}
                     data-report-action="manage-verify-links"
                   >
-                    {t("homeVerificationLinks")}
+                    {expansionCopy.text(t("homeVerificationLinks"))}
                   </a>
-                ) : null}
+                ) : null)}
               </div>
-            ) : null}
+            ) : null)}
           </span>
-        ) : null}
+        ) : null)}
       </div>
-      {error ? (
+      {expansionCopy.text(error ? (
         <div data-report-action-error style={{ marginTop: 6, fontSize: 12, color: "#991b1b" }}>
           {error}
         </div>
-      ) : null}
+      ) : null)}
     </>
   );
 }
@@ -1073,16 +1077,17 @@ function VerifyStat({ label, display, value }: { label: string; display: string;
 }
 
 export function VerificationHealthCard({ health }: { health: VerificationHealth }) {
+  const expansionCopy = useExpansionCopy();
   const t = useT();
   const available = health.contentPreview + health.verificationOnly;
   const liveActive = available > 0;
   return (
-    <SectionCard title={t("homeVerificationPages")} testId="verification-health" fill>
-      {health.empty ? (
-        <p data-verify-empty style={{ margin: "0 0 10px 0", fontSize: 13, color: "#475569", lineHeight: 1.6 }}>
-          {t("homeVerifyEmpty")}
+    <SectionCard title={expansionCopy.text(t("homeVerificationPages"))} testId="verification-health" fill>
+      {expansionCopy.text(health.empty ? (
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} data-verify-empty style={{ margin: "0 0 10px 0", fontSize: 13, color: "#475569", lineHeight: 1.6 }}>
+          {expansionCopy.text(t("homeVerifyEmpty"))}
         </p>
-      ) : null}
+      ) : null)}
       {/* Available pages get the hero treatment in the UNIFIED success green
           (only when > 0; a zero count stays neutral, never green). Every
           finalized record has a page: the split is what they disclose. */}
@@ -1102,30 +1107,30 @@ export function VerificationHealthCard({ health }: { health: VerificationHealth 
             {available}
           </div>
           <div style={{ fontSize: 11, color: "#526071", marginTop: 4 }}>
-            {t(available === 1 ? "homePagesAvailableOne" : "homePagesAvailableOther")}
+            {expansionCopy.text(t(available === 1 ? "homePagesAvailableOne" : "homePagesAvailableOther"))}
           </div>
         </div>
-        <VerifyStat label="Content preview" display={t("homeContentPreview")} value={health.contentPreview} />
-        <VerifyStat label="Verification only" display={t("homeVerificationOnly")} value={health.verificationOnly} />
-        <VerifyStat label="Unavailable" display={t("homeUnavailable")} value={health.unavailable} />
+        <VerifyStat label={expansionCopy.text("Content preview")} display={t("homeContentPreview")} value={health.contentPreview} />
+        <VerifyStat label={expansionCopy.text("Verification only")} display={t("homeVerificationOnly")} value={health.verificationOnly} />
+        <VerifyStat label={expansionCopy.text("Unavailable")} display={t("homeUnavailable")} value={health.unavailable} />
       </div>
-      {health.recentDisclosureChanges.length > 0 ? (
+      {expansionCopy.text(health.recentDisclosureChanges.length > 0 ? (
         <div data-verify-recent-disclosure-changes style={{ marginTop: 10 }}>
           <div style={{ fontSize: 11, fontWeight: 700, color: HOME_COLORS.muted, textTransform: "uppercase", letterSpacing: 0.4, marginBottom: 4 }}>
-            {t("homeRecentlyChanged")}
+            {expansionCopy.text(t("homeRecentlyChanged"))}
           </div>
           <ul style={{ ...listStyle, gap: 4 }}>
-            {health.recentDisclosureChanges.map((change) => (
+            {expansionCopy.text(health.recentDisclosureChanges.map((change) => (
               <li key={change.href + change.occurredAt} style={{ ...listItemStyle, display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, padding: "6px 8px", borderRadius: 6, background: HOME_SEMANTIC.neutral.softBg }}>
                 <Link href={change.href} style={{ ...listItemTitleStyle, minWidth: 0, textDecoration: "none", fontSize: 12.5 }} title={change.label}>
                   {change.label}
                 </Link>
-                <span style={{ ...listItemTimeStyle, flexShrink: 0 }}>{formatRelative(change.occurredAt, t)}</span>
+                <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ ...listItemTimeStyle, flexShrink: 0 }}>{expansionCopy.text(formatRelative(change.occurredAt, t))}</span>
               </li>
-            ))}
+            )))}
           </ul>
         </div>
-      ) : null}
+      ) : null)}
       {/* Phase HOME-DENSITY — cap to 3 verify rows; each row is a compact
           shortened id + status + "Open verify →" instead of a wall of raw
           UUIDs. The full list stays one click away via "View all". */}
@@ -1157,24 +1162,24 @@ export function VerificationHealthCard({ health }: { health: VerificationHealth 
                     >
                       {displayLabel}
                     </span>
-                    <span style={{ ...successTextStyle, flexShrink: 0 }}>{t("homeLive")}</span>
+                    <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ ...successTextStyle, flexShrink: 0 }}>{expansionCopy.text(t("homeLive"))}</span>
                   </span>
                   <OpsActionLink href={v.verifyHref} extraProps={{ "data-verify-links": true }} style={{ flexShrink: 0 }}>
-                    {t("homeVerificationLinksLink")}
+                    {expansionCopy.text(t("homeVerificationLinksLink"))}
                   </OpsActionLink>
                 </li>
               );
             })}
           </ul>
-          {health.verifiable.length > HOME_PREVIEW_LIMIT ? (
+          {expansionCopy.text(health.verifiable.length > HOME_PREVIEW_LIMIT ? (
             <OpsActionLink
               href="/evidence"
               extraProps={{ "data-verify-view-all": health.verifiable.length }}
               style={{ display: "inline-block", marginTop: 8 }}
             >
-              {t("homeViewAllLinks")}
+              {expansionCopy.text(t("homeViewAllLinks"))}
             </OpsActionLink>
-          ) : null}
+          ) : null)}
         </div>
       ) : null}
     </SectionCard>
@@ -1231,10 +1236,11 @@ export function WorkspaceHealthCard({
   metrics: WorkspaceHealthMetric[];
   overall: "healthy" | "needs_attention" | "action_required" | "unknown";
 }) {
+  const expansionCopy = useExpansionCopy();
   const t = useT();
   const verdict = HEALTH_OVERALL[overall];
   return (
-    <SectionCard title={t("homeWorkspaceHealth")} testId="workspace-health" fill>
+    <SectionCard title={expansionCopy.text(t("homeWorkspaceHealth"))} testId="workspace-health" fill>
       <div
         className="home-verdict"
         data-health-overall={overall}
@@ -1244,11 +1250,11 @@ export function WorkspaceHealthCard({
           aria-hidden
           style={{ width: 9, height: 9, borderRadius: 999, background: "currentColor" }}
         />
-        <span>{t(verdict.labelKey)}</span>
+        <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text(t(verdict.labelKey))}</span>
       </div>
 
       <div className="home-rows">
-        {metrics.map((m) => (
+        {expansionCopy.text(metrics.map((m) => (
           <div
             key={m.key}
             className="home-row"
@@ -1261,7 +1267,7 @@ export function WorkspaceHealthCard({
                had to pair them up itself. */
             data-tone={HEALTH_ROW_TONE[m.tone] ?? "neutral"}
           >
-            <span className="home-row__label">{fixedLabel(t, HEALTH_METRIC_LABEL_KEY[m.key], m.label)}</span>
+            <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="home-row__label">{expansionCopy.text(fixedLabel(t, HEALTH_METRIC_LABEL_KEY[m.key], m.label))}</span>
             <span
               className="home-row__value"
               data-tone={HEALTH_ROW_TONE[m.tone] ?? "neutral"}
@@ -1269,7 +1275,7 @@ export function WorkspaceHealthCard({
               {m.value}
             </span>
           </div>
-        ))}
+        )))}
       </div>
     </SectionCard>
   );
@@ -1418,15 +1424,16 @@ function trustToneStyle(tone: "ok" | "warn" | "danger" | "neutral"): { bg: strin
 }
 
 export function TrustStateCard({ trust }: { trust: TrustState }) {
+  const expansionCopy = useExpansionCopy();
   const t = useT();
   const rows = trustRows(trust, t);
   return (
-    <SectionCard title={t("homeVerificationSummary")} testId="trust-state" fill>
-      {trust.empty ? (
-        <p data-trust-empty style={{ margin: "0 0 10px 0", fontSize: 13, color: "#475569", lineHeight: 1.6 }}>
-          {t("homeTrustEmpty")}
+    <SectionCard title={expansionCopy.text(t("homeVerificationSummary"))} testId="trust-state" fill>
+      {expansionCopy.text(trust.empty ? (
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} data-trust-empty style={{ margin: "0 0 10px 0", fontSize: 13, color: "#475569", lineHeight: 1.6 }}>
+          {expansionCopy.text(t("homeTrustEmpty"))}
         </p>
-      ) : null}
+      ) : null)}
       {/*
         A TABLE OF ROWS, and the colour is in the VALUE.
 
@@ -1461,13 +1468,13 @@ export function TrustStateCard({ trust }: { trust: TrustState }) {
               style={listItemStyle}
             >
               <span className="home-row__label">{r.label}</span>
-              <span className="home-row__value" style={{ color: ts.value }}>
-                {r.segments
+              <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="home-row__value" style={{ color: ts.value }}>
+                {expansionCopy.text(r.segments
                   ? r.segments.map((seg, i) => (
-                      <span key={seg.text}>
-                        {i > 0 ? (
-                          <span style={{ color: HOME_SEMANTIC.neutral.secondary }}> · </span>
-                        ) : null}
+                      <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} key={seg.text}>
+                        {expansionCopy.text(i > 0 ? (
+                          <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ color: HOME_SEMANTIC.neutral.secondary }}>{expansionCopy.text(" · ")}</span>
+                        ) : null)}
                         <span
                           data-trust-segment={seg.tone}
                           style={{ color: trustToneStyle(seg.tone).value }}
@@ -1476,25 +1483,25 @@ export function TrustStateCard({ trust }: { trust: TrustState }) {
                         </span>
                       </span>
                     ))
-                  : r.value}
+                  : r.value)}
               </span>
             </li>
           );
         })}
       </ul>
-      {trust.empty ? (
+      {expansionCopy.text(trust.empty ? (
         <Link
           href="/capture"
           data-trust-cta="capture-first"
           style={{ ...secondaryButtonStyle, marginTop: 12, background: "var(--btn-primary-bg)", color: "var(--btn-primary-color)", border: "1px solid var(--btn-primary-border)" }}
         >
-          {t("homeCaptureFirstEvidence")}
+          {expansionCopy.text(t("homeCaptureFirstEvidence"))}
         </Link>
-      ) : null}
+      ) : null)}
       {/* The legal boundary, in the quiet cool strip it belongs in — the
           wording is untouched and is never dressed up as a finding. */}
-      <p className="home-note" style={{ marginTop: "auto" }}>
-        {t("homeTrustBoundary")}
+      <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="home-note" style={{ marginTop: "auto" }}>
+        {expansionCopy.text(t("homeTrustBoundary"))}
       </p>
     </SectionCard>
   );
@@ -1582,17 +1589,18 @@ const ACTIVITY_GROUP_LABEL_KEY: Record<string, TranslationKey> = {
 };
 
 export function ActivityFeed({ groups }: { groups: ActivityGroup[] }) {
+  const expansionCopy = useExpansionCopy();
   const t = useT();
   if (groups.length === 0) {
     return (
-      <SectionCard title={t("homeRecentActivity")} testId="activity">
-        <EmptyState>{t("homeActivityFeedEmpty")}</EmptyState>
+      <SectionCard title={expansionCopy.text(t("homeRecentActivity"))} testId="activity">
+        <EmptyState>{expansionCopy.text(t("homeActivityFeedEmpty"))}</EmptyState>
       </SectionCard>
     );
   }
   return (
     <SectionCard
-      title={t("homeRecentActivity")}
+      title={expansionCopy.text(t("homeRecentActivity"))}
       subtitle={t("homeActivityFeedSub")}
       testId="activity"
     >
@@ -1609,11 +1617,11 @@ export function ActivityFeed({ groups }: { groups: ActivityGroup[] }) {
         change meaning between renders. The circle is an outline, not a filled
         badge: fifteen filled discs down a card is a column of buttons.
       */}
-      {groups.map((g) => (
+      {expansionCopy.text(groups.map((g) => (
         <div key={g.key} className="home-act__group" data-activity-group={g.key}>
-          <div className="home-act__label">{fixedLabel(t, ACTIVITY_GROUP_LABEL_KEY[g.key], g.label)}</div>
+          <div className="home-act__label">{expansionCopy.text(fixedLabel(t, ACTIVITY_GROUP_LABEL_KEY[g.key], g.label))}</div>
           <ul style={{ ...listStyle, gap: 0 }}>
-            {g.events.map((e) => {
+            {expansionCopy.text(g.events.map((e) => {
               const tone = activityDot(e.kind);
               const glyph = activityGlyph(e.kind);
               // The projection already writes "<event> — <record>"; splitting on
@@ -1627,13 +1635,13 @@ export function ActivityFeed({ groups }: { groups: ActivityGroup[] }) {
                     href={e.href}
                     style={{ display: "contents", textDecoration: "none", color: "inherit" }}
                   >
-                    <span
+                    <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                       className="home-act__icon"
                       aria-hidden
                       style={{ color: tone }}
                       data-activity-glyph={glyph ? e.kind : "dot"}
                     >
-                      {glyph ? (
+                      {expansionCopy.text(glyph ? (
                         <svg
                           width="15"
                           height="15"
@@ -1655,35 +1663,34 @@ export function ActivityFeed({ groups }: { groups: ActivityGroup[] }) {
                             background: "currentColor",
                           }}
                         />
-                      )}
+                      ))}
                     </span>
-                    <span className="home-act__text">
+                    <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="home-act__text">
                       {/* "Evidence reported — <file>". The prefix is the event
                           type and stays quiet; the record's name is the thing
                           the reader is scanning for, so it takes the ink. */}
-                      {prefix ? (
+                      {expansionCopy.text(prefix ? (
                         <>
                           <span className="home-act__kind">{prefix}</span>
                           <span className="home-act__name">{name}</span>
                         </>
                       ) : (
                         e.label
-                      )}
+                      ))}
                       {/* Phase HOME-INTELLIGENCE — collapsed repeats. */}
-                      {e.repeatCount && e.repeatCount > 1 ? (
-                        <span className="home-act__count" data-activity-repeat={e.repeatCount}>
-                          ×{e.repeatCount}
+                      {expansionCopy.text(e.repeatCount && e.repeatCount > 1 ? (
+                        <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="home-act__count" data-activity-repeat={e.repeatCount}>{expansionCopy.text("×")}{e.repeatCount}
                         </span>
-                      ) : null}
+                      ) : null)}
                     </span>
-                    <span className="home-act__time">{formatRelative(e.occurredAt, t)}</span>
+                    <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="home-act__time">{expansionCopy.text(formatRelative(e.occurredAt, t))}</span>
                   </Link>
                 </li>
               );
-            })}
+            }))}
           </ul>
         </div>
-      ))}
+      )))}
     </SectionCard>
   );
 }
@@ -1693,11 +1700,12 @@ export function ActivityFeed({ groups }: { groups: ActivityGroup[] }) {
 // ============================================================================
 
 export function StorageUsageCard({ usage }: { usage: StorageUsage | null }) {
+  const expansionCopy = useExpansionCopy();
   const t = useT();
   return (
-    <SectionCard title={t("homeStorage")} testId="storage-usage">
-      {!usage ? (
-        <EmptyState>{t("homeStorageEmpty")}</EmptyState>
+    <SectionCard title={expansionCopy.text(t("homeStorage"))} testId="storage-usage">
+      {expansionCopy.text(!usage ? (
+        <EmptyState>{expansionCopy.text(t("homeStorageEmpty"))}</EmptyState>
       ) : (
         // Phase HOME-POLISH (#10/#11) — this card now sits in a FULL-WIDTH
         // row, so its content is distributed horizontally instead of hugging
@@ -1715,14 +1723,14 @@ export function StorageUsageCard({ usage }: { usage: StorageUsage | null }) {
           {/* LEFT — headline usage + percentage. */}
           <div style={{ flex: "0 0 auto", minWidth: 160 }}>
             <div style={{ display: "flex", alignItems: "baseline", gap: 8 }}>
-              <span style={{ fontSize: 24, fontWeight: 700, color: "#0f172a", fontVariantNumeric: "tabular-nums" }}>{usage.usedLabel ?? "—"}</span>
-              <span style={{ fontSize: 13, color: "#5d6d71" }}>{fillCopy(t("homeStorageOf"), { limit: usage.limitLabel ?? "—" })}</span>
+              <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ fontSize: 24, fontWeight: 700, color: "#0f172a", fontVariantNumeric: "tabular-nums" }}>{expansionCopy.text(usage.usedLabel ?? "—")}</span>
+              <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ fontSize: 13, color: "#5d6d71" }}>{expansionCopy.text(fillCopy(t("homeStorageOf"), { limit: usage.limitLabel ?? "—" }))}</span>
             </div>
-            {usage.usagePercent != null ? (
+            {expansionCopy.text(usage.usagePercent != null ? (
               <div style={{ marginTop: 4, fontSize: 12.5, fontWeight: 600, color: "#64748b", fontVariantNumeric: "tabular-nums" }}>
-                {fillCopy(t("homeStoragePercentUsed"), { percent: usage.usagePercent })}
+                {expansionCopy.text(fillCopy(t("homeStoragePercentUsed"), { percent: usage.usagePercent }))}
               </div>
-            ) : null}
+            ) : null)}
           </div>
 
           {/* CENTER — long usage progress bar, grows to fill the wide card. */}
@@ -1751,30 +1759,30 @@ export function StorageUsageCard({ usage }: { usage: StorageUsage | null }) {
 
           {/* RIGHT — capacity forecast / limit status + the manage action. */}
           <div style={{ flex: "1 1 200px", minWidth: 180 }}>
-            {usage.forecastRecords != null && !usage.limitReached ? (
-              <p data-storage-forecast={usage.forecastRecords} style={{ margin: 0, fontSize: 12.5, color: "#5d6d71", lineHeight: 1.5 }}>
-                {fillCopy(t(usage.forecastRecords === 1 ? "homeStorageForecastOne" : "homeStorageForecastOther"), {
+            {expansionCopy.text(usage.forecastRecords != null && !usage.limitReached ? (
+              <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} data-storage-forecast={usage.forecastRecords} style={{ margin: 0, fontSize: 12.5, color: "#5d6d71", lineHeight: 1.5 }}>
+                {expansionCopy.text(fillCopy(t(usage.forecastRecords === 1 ? "homeStorageForecastOne" : "homeStorageForecastOther"), {
                   count: usage.forecastRecords.toLocaleString(),
-                })}
+                }))}
               </p>
-            ) : null}
-            {usage.nearLimit || usage.limitReached ? (
-              <p style={{ margin: usage.forecastRecords != null && !usage.limitReached ? "8px 0 0 0" : 0, fontSize: 13, color: usage.limitReached ? HOME_SEMANTIC.critical.strong : "#9a3412", lineHeight: 1.5 }}>
-                {usage.limitReached ? t("homeStorageLimitReached") : t("homeStorageApproaching")}{" "}
+            ) : null)}
+            {expansionCopy.text(usage.nearLimit || usage.limitReached ? (
+              <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ margin: usage.forecastRecords != null && !usage.limitReached ? "8px 0 0 0" : 0, fontSize: 13, color: usage.limitReached ? HOME_SEMANTIC.critical.strong : "#9a3412", lineHeight: 1.5 }}>
+                {expansionCopy.text(usage.limitReached ? t("homeStorageLimitReached") : t("homeStorageApproaching"))}{expansionCopy.text(" ")}
                 <Link href={usage.upgradeHref} data-storage-upgrade style={{ color: usage.limitReached ? HOME_SEMANTIC.critical.strong : "#9a3412", fontWeight: 600 }}>
-                  {t("homeManagePlan")}
+                  {expansionCopy.text(t("homeManagePlan"))}
                 </Link>
               </p>
             ) : (
               <div style={{ marginTop: usage.forecastRecords != null ? 8 : 0 }}>
                 <Link href={usage.upgradeHref} data-storage-upgrade style={{ ...homeSecondaryButtonStyle }}>
-                  {t("homeViewStorage")}
+                  {expansionCopy.text(t("homeViewStorage"))}
                 </Link>
               </div>
-            )}
+            ))}
           </div>
         </div>
-      )}
+      ))}
     </SectionCard>
   );
 }
@@ -1784,6 +1792,7 @@ export function StorageUsageCard({ usage }: { usage: StorageUsage | null }) {
 // ============================================================================
 
 export function TeamWorkCard({ team }: { team: TeamWork | null }) {
+  const expansionCopy = useExpansionCopy();
   const t = useT();
   if (!team) return null;
   return (
@@ -1791,17 +1800,17 @@ export function TeamWorkCard({ team }: { team: TeamWork | null }) {
     // drives the card CTA (the /teams landing is a verified-working
     // self-serve surface).
     <SectionCard
-      title={t("homeTeamWork")}
+      title={expansionCopy.text(t("homeTeamWork"))}
       testId="team-work"
       cta={{ label: t("homeManageTeam"), href: team.manageHref }}
     >
       <div style={{ display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gap: 8 }}>
-        <Stat label={t("homeAwaitingReview")} value={team.submissionsAwaitingReview} />
-        <Stat label={t("homeReportsToday")} value={team.reportsToday} />
-        <Stat label={t("homeMembers")} value={team.members} />
-        {team.pendingInvites !== null ? (
-          <Stat label={t("homePendingInvites")} value={team.pendingInvites} />
-        ) : null}
+        <Stat label={expansionCopy.text(t("homeAwaitingReview"))} value={team.submissionsAwaitingReview} />
+        <Stat label={expansionCopy.text(t("homeReportsToday"))} value={team.reportsToday} />
+        <Stat label={expansionCopy.text(t("homeMembers"))} value={team.members} />
+        {expansionCopy.text(team.pendingInvites !== null ? (
+          <Stat label={expansionCopy.text(t("homePendingInvites"))} value={team.pendingInvites} />
+        ) : null)}
       </div>
     </SectionCard>
   );
@@ -1827,6 +1836,7 @@ export function GettingStartedChecklist({
   steps: ChecklistStep[];
   complete: boolean;
 }) {
+  const expansionCopy = useExpansionCopy();
   const t = useT();
   const visible = steps.filter((s) => s.visible);
   if (visible.length === 0) return null;
@@ -1855,12 +1865,12 @@ export function GettingStartedChecklist({
   const createCase = visible.find((s) => s.key === "create_first_case");
 
   return (
-    <SectionCard title={t("homeStartFirstWorkflow")} testId="getting-started">
-      <p className="home-onboard__lead">
-        {createCase ? t("homeOnboardLeadWithCase") : t("homeOnboardLead")}
+    <SectionCard title={expansionCopy.text(t("homeStartFirstWorkflow"))} testId="getting-started">
+      <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="home-onboard__lead">
+        {expansionCopy.text(createCase ? t("homeOnboardLeadWithCase") : t("homeOnboardLead"))}
       </p>
       <div className="home-onboard__actions">
-        {capture ? (
+        {expansionCopy.text(capture ? (
           <Link
             href={capture.href}
             className="app-primary-action"
@@ -1869,8 +1879,8 @@ export function GettingStartedChecklist({
           >
             {capture.label}
           </Link>
-        ) : null}
-        {createCase ? (
+        ) : null)}
+        {expansionCopy.text(createCase ? (
           <Link
             href={createCase.href}
             className="app-secondary-action"
@@ -1879,7 +1889,7 @@ export function GettingStartedChecklist({
           >
             {createCase.label}
           </Link>
-        ) : null}
+        ) : null)}
       </div>
     </SectionCard>
   );

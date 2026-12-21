@@ -1,4 +1,5 @@
 "use client";
+import { useEvidenceCopy as useExpansionCopy } from "../../../../lib/evidence-copy/use-evidence-copy";
 import { toSafeUserError } from "../../../../lib/feedback/toSafeUserError";
 
 import { ChevronDown, Sparkles } from "lucide-react";
@@ -10,6 +11,7 @@ import type {
 } from "../lib/evidence-library-types";
 
 export function AiCategorizationPanel({ evidenceId }: { evidenceId: string }) {
+  const expansionCopy = useExpansionCopy();
   const [open, setOpen] = useState(false);
   const panelId = useId();
   const [loading, setLoading] = useState(false);
@@ -65,7 +67,7 @@ export function AiCategorizationPanel({ evidenceId }: { evidenceId: string }) {
   };
 
   return (
-    <section className="evidence-detail-tool" data-evidence-tool="ai-categorization">
+    <section data-evidence-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} className="evidence-detail-tool" data-evidence-tool="ai-categorization">
       <details open={open} onToggle={(event) => setOpen((event.target as HTMLDetailsElement).open)}>
         <summary
           className="evidence-detail-tool__summary"
@@ -78,7 +80,7 @@ export function AiCategorizationPanel({ evidenceId }: { evidenceId: string }) {
             aria-hidden="true"
             className="evidence-detail-tool__icon"
           />
-          <span className="evidence-detail-tool__title">AI categorization</span>
+          <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-detail-tool__title">{expansionCopy.text("AI categorization")}</span>
           <ChevronDown
             size={18}
             strokeWidth={2}
@@ -89,16 +91,13 @@ export function AiCategorizationPanel({ evidenceId }: { evidenceId: string }) {
         <div
           id={panelId}
           role="region"
-          aria-label="AI categorization"
+          aria-label={expansionCopy.text("AI categorization")}
           className="evidence-detail-tool__panel"
         >
-        <p className="evidence-library-muted">
-          AI categorization is advisory and metadata-only. It does not determine factual truth, authorship,
-          integrity, or legal outcome.
-        </p>
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-library-muted">{expansionCopy.text("AI categorization is advisory and metadata-only. It does not determine factual truth, authorship, integrity, or legal outcome.")}</p>
 
-        {loading ? <p className="evidence-library-muted">Loading AI categorization...</p> : null}
-        {error ? <p className="evidence-library-muted">{error}</p> : null}
+        {expansionCopy.text(loading ? <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-library-muted">{expansionCopy.text("Loading AI categorization...")}</p> : null)}
+        {expansionCopy.text(error ? <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-library-muted">{expansionCopy.text(error)}</p> : null)}
 
         {!loading && data?.status === "DISABLED" ? (
           // Phase EVIDENCE-LIBRARY-AI-DEDUPE (FIX 5) — the canonical
@@ -107,22 +106,22 @@ export function AiCategorizationPanel({ evidenceId }: { evidenceId: string }) {
           // here too, which made the user read the same caveat twice.
           // The single inline disclaimer carries the legal floor.
           <div className="evidence-library-disabled-placeholder">
-            <strong>AI categorization is not active for this record.</strong>
+            <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("AI categorization is not active for this record.")}</strong>
           </div>
         ) : null}
 
-        {!loading && (!data || data.status === "FAILED") ? (
+        {expansionCopy.text(!loading && (!data || data.status === "FAILED") ? (
           <div className="evidence-detail-tool__actions">
-            <button
+            <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
               type="button"
               className="app-secondary-action"
               onClick={() => void runCategorization()}
               disabled={running}
             >
-              {running ? "Running..." : "Run metadata-only AI categorization"}
+              {expansionCopy.text(running ? "Running..." : "Run metadata-only AI categorization")}
             </button>
           </div>
-        ) : null}
+        ) : null)}
 
         {data && data.status === "COMPLETED" ? (
           <>
@@ -139,48 +138,48 @@ export function AiCategorizationPanel({ evidenceId }: { evidenceId: string }) {
               className="evidence-detail-tool__actions"
               data-ai-categorization-rerun
             >
-              <button
+              <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                 type="button"
                 className="app-secondary-action"
                 onClick={() => void runCategorization()}
                 disabled={running}
                 data-ai-categorization-rerun-button
               >
-                {running ? "Refreshing…" : "Re-run AI advisory review"}
+                {expansionCopy.text(running ? "Refreshing…" : "Re-run AI advisory review")}
               </button>
             </div>
           <div className="evidence-library-note-grid">
             <div className="evidence-library-note-card">
-              <strong>Summary</strong>
-              <p>{data.summary ?? "No summary recorded."}</p>
+              <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Summary")}</strong>
+              <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text(data.summary ?? "No summary recorded.")}</p>
             </div>
             <div className="evidence-library-note-card">
-              <strong>Suggested categories</strong>
-              <p>{data.categories.length ? data.categories.join(", ") : "No categories recorded."}</p>
+              <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Suggested categories")}</strong>
+              <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text(data.categories.length ? data.categories.join(", ") : "No categories recorded.")}</p>
             </div>
             <div className="evidence-library-note-card">
-              <strong>Suggested tags</strong>
-              <p>{data.suggestedTags.length ? data.suggestedTags.join(", ") : "No suggested tags recorded."}</p>
+              <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Suggested tags")}</strong>
+              <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text(data.suggestedTags.length ? data.suggestedTags.join(", ") : "No suggested tags recorded.")}</p>
             </div>
             <div className="evidence-library-note-card">
-              <strong>Risk flags</strong>
-              {data.riskFlags.length ? (
+              <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Risk flags")}</strong>
+              {expansionCopy.text(data.riskFlags.length ? (
                 <div className="evidence-library-result-list">
-                  {data.riskFlags.map((flag) => (
+                  {expansionCopy.text(data.riskFlags.map((flag) => (
                     <div key={`${flag.severity}-${flag.title}`} className="evidence-library-result-row">
                       <strong>{flag.title}</strong>
                       <span>{flag.detail}</span>
                     </div>
-                  ))}
+                  )))}
                 </div>
               ) : (
-                <p>No AI risk flags recorded.</p>
-              )}
+                <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("No AI risk flags recorded.")}</p>
+              ))}
             </div>
             <div className="evidence-library-note-card">
-              <strong>Model and timing</strong>
-              <p>
-                {data.model ?? "Model not recorded"} • {data.updatedAt ?? "No update timestamp"}
+              <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Model and timing")}</strong>
+              <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>
+                {expansionCopy.text(data.model ?? "Model not recorded")}{expansionCopy.text(" • ")}{expansionCopy.text(data.updatedAt ?? "No update timestamp")}
               </p>
             </div>
             {/* Phase EVIDENCE-LIBRARY-AI-DEDUPE (FIX 5) — the

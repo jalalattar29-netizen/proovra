@@ -1,4 +1,5 @@
 "use client";
+import { useBusinessCopy as useExpansionCopy } from "../../../../lib/business-copy/use-business-copy";
 
 /**
  * Notifications section (Settings IA refactor 2026-07-17) — former
@@ -19,11 +20,10 @@ import {
 import { ContactChannelVerificationCard } from "../../../../components/notifications/ContactChannelVerificationCard";
 
 export function NotificationsSection() {
+  const expansionCopy = useExpansionCopy();
   const teamId = useActiveWorkspaceId();
   return !teamId ? (
-    <p style={{ opacity: 0.65, fontSize: 14, margin: 0 }}>
-      Select a workspace to manage its notification preferences.
-    </p>
+    <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ opacity: 0.65, fontSize: 14, margin: 0 }}>{expansionCopy.text("Select a workspace to manage its notification preferences.")}</p>
   ) : (
     <div style={{ display: "grid", gap: 16 }}>
       <NotificationPreferencesPanel teamId={teamId} />

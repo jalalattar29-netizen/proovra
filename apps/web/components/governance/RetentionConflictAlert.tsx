@@ -1,4 +1,5 @@
 "use client";
+import {useAdvancedCopy as useExpansionCopy} from "../../lib/advanced-copy/use-advanced-copy";
 
 /**
  * Phase G1 (F.4) — Retention conflict alert.
@@ -29,6 +30,7 @@ type DashboardResponse = {
 };
 
 export function RetentionConflictAlert({ teamId }: { teamId: string | null }) {
+  const expansionCopy = useExpansionCopy();
   const [count, setCount] = useState<number | null>(null);
   const [errored, setErrored] = useState(false);
 
@@ -71,15 +73,8 @@ export function RetentionConflictAlert({ teamId }: { teamId: string | null }) {
         fontSize: 13,
       }}
     >
-      <strong style={{ display: "block", marginBottom: 4 }}>
-        Retention policy conflict ({count})
-      </strong>
-      <p style={{ margin: 0, lineHeight: 1.4 }}>
-        Two or more ACTIVE retention policies overlap at the same scope.
-        The resolver picks one deterministically, but the conflict is a
-        governance configuration issue. Resolve it by pausing or
-        superseding the policies that should not coexist.
-      </p>
+      <strong style={{ display: "block", marginBottom: 4 }}>{expansionCopy.text("Retention policy conflict (")}{count}{expansionCopy.text(")")}</strong>
+      <p style={{ margin: 0, lineHeight: 1.4 }}>{expansionCopy.text("Two or more ACTIVE retention policies overlap at the same scope. The resolver picks one deterministically, but the conflict is a governance configuration issue. Resolve it by pausing or superseding the policies that should not coexist.")}</p>
     </section>
   );
 }

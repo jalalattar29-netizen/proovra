@@ -1,4 +1,6 @@
 "use client";
+import {useClosureCopy} from "../../../../lib/closure-copy/use-closure-copy";
+import { useEvidenceCopy as useExpansionCopy } from "../../../../lib/evidence-copy/use-evidence-copy";
 
 /**
  * Retention Policies — operator mutation surface.
@@ -194,9 +196,10 @@ async function loadRetention(): Promise<RetentionPayload> {
 }
 
 export default function RetentionPage() {
+  const expansionCopy = useExpansionCopy();
   return (
     <PageRouteGate routeId="workspace.evidence_lifecycle">
-      <LifecycleSectionBoundary label="Retention Policies">
+      <LifecycleSectionBoundary label={expansionCopy.text("Retention Policies")}>
         <Shell />
       </LifecycleSectionBoundary>
     </PageRouteGate>
@@ -204,6 +207,8 @@ export default function RetentionPage() {
 }
 
 function Shell() {
+  const closureCopy = useClosureCopy();
+  const expansionCopy = useExpansionCopy();
   const { data, loading, busy, denial, refresh } =
     useLifecycleFetch<RetentionPayload>(loadRetention, []);
   const teamId = useTeamId();
@@ -296,10 +301,10 @@ function Shell() {
       setReleaseNotice(null);
       setReleaseError(null);
       const confirmed = await confirmAction({
-        title: `Release retention policy "${policy.name}"?`,
+        title: closureCopy.text(`Release retention policy "${policy.name}"?`),
         description:
-          "The policy is archived and stops applying. Evidence it governed falls back to the inherited or default retention for its scope, which may be shorter. This cannot be undone; create a new policy to restore it.",
-        confirmLabel: "Release policy",
+          closureCopy.text("The policy is archived and stops applying. Evidence it governed falls back to the inherited or default retention for its scope, which may be shorter. This cannot be undone; create a new policy to restore it."),
+        confirmLabel: closureCopy.text("Release policy"),
         tone: "danger",
         testId: "lifecycle-retention-release",
       });
@@ -346,7 +351,7 @@ function Shell() {
         if (alive.current) setReleasingId(null);
       }
     },
-    [confirmAction, refresh, releasingId, stepUp],
+    [confirmAction, refresh, releasingId, stepUp, closureCopy],
   );
 
   const policies = data?.policies ?? null;
@@ -355,24 +360,24 @@ function Shell() {
     ...POLICY_COLUMNS,
     {
       key: "actions",
-      header: "Actions",
+      header: closureCopy.text("Actions"),
       render: (p) => (
-        <Button
+        <Button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
           type="button"
           variant="destructive"
           size="sm"
           data-retention-release={p.id}
-          aria-label={`Release retention policy ${p.name}`}
+          aria-label={expansionCopy.text(`Release retention policy ${p.name}`)}
           loading={releasingId === p.id}
           disabled={releasingId !== null}
           disabledReason={
             releasingId !== null && releasingId !== p.id
-              ? "Another policy is being released. Wait for it to finish."
+              ? closureCopy.text("Another policy is being released. Wait for it to finish.")
               : undefined
           }
           onClick={() => void release(p)}
         >
-          {releasingId === p.id ? "Releasing…" : "Release policy"}
+          {expansionCopy.text(releasingId === p.id ? "Releasing…" : "Release policy")}
         </Button>
       ),
     },
@@ -383,22 +388,22 @@ function Shell() {
       data-retention-page
       header={
         <PageHeader
-          eyebrow="Evidence Lifecycle"
-          title="Retention Policies"
-          subtitle="Define how long evidence is retained and what happens when it expires."
+          eyebrow={expansionCopy.text("Evidence Lifecycle")}
+          title={expansionCopy.text("Retention Policies")}
+          subtitle={closureCopy.text("Define how long evidence is retained and what happens when it expires.")}
           primaryAction={
-            <Button
+            <Button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
               type="button"
               variant="primary"
               loading={busy}
               disabled={busy}
               onClick={() => void refresh()}
             >
-              {busy ? "Loading…" : "Refresh"}
+              {expansionCopy.text(busy ? "Loading…" : "Refresh")}
             </Button>
           }
           contextStrip={
-            <a
+            <a data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
               href="/evidence-lifecycle"
               style={{
                 fontSize: 12,
@@ -406,14 +411,12 @@ function Shell() {
                 fontWeight: 600,
                 textDecoration: "none",
               }}
-            >
-              ← Back to Lifecycle Operations
-            </a>
+            >{expansionCopy.text("← Back to Lifecycle Operations")}</a>
           }
         />
       }
     >
-      {denial ? <DenialBanner denial={denial} /> : null}
+      {expansionCopy.text(denial ? <DenialBanner denial={denial} /> : null)}
 
       {/* PHASE 7 §10.5 — retention governs custody; show owning context. */}
       <WorkspaceContextBanner action="This retention policy will apply in" />
@@ -422,28 +425,18 @@ function Shell() {
       <Card
         variant="admin"
         data-retention-create
-        title="Create retention policy"
+        title={expansionCopy.text("Create retention policy")}
       >
-        <p style={{ margin: 0, fontSize: 12, color: "#475569", marginBottom: 10 }}>
-          Policies apply to the chosen scope: the workspace, or one case. A policy
-          binds records created after it, and a record's retention only ever gets
-          longer. Use <strong>{retentionTemplateLabel("CORPORATE_5Y")}</strong> for
-          most workspaces, or <strong>{retentionTemplateLabel("CUSTOM")}</strong> with
-          an explicit number of years for a bespoke retention window.
-        </p>
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ margin: 0, fontSize: 12, color: "#475569", marginBottom: 10 }}>{expansionCopy.text("Policies apply to the chosen scope: the workspace, or one case. A policy binds records created after it, and a record's retention only ever gets longer. Use ")}<strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text(retentionTemplateLabel("CORPORATE_5Y"))}</strong>{expansionCopy.text(" for most workspaces, or ")}<strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text(retentionTemplateLabel("CUSTOM"))}</strong>{expansionCopy.text(" with an explicit number of years for a bespoke retention window.")}</p>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "flex-end" }}>
-          <label style={labelStyle}>
-            Name
-            <input
+          <label data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={labelStyle}>{expansionCopy.text("Name")}<input
               style={inputStyle}
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="e.g. Default 3-year retention"
+              placeholder={expansionCopy.text("e.g. Default 3-year retention")}
             />
           </label>
-          <label style={labelStyle}>
-            Template
-            <AppListbox
+          <label data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={labelStyle}>{expansionCopy.text("Template")}<AppListbox
               value={template}
               options={[
                 ...RETENTION_TEMPLATES.map((t) => ({ value: t, label: retentionTemplateLabel(t) })),
@@ -451,23 +444,19 @@ function Shell() {
               onChange={(next) => setTemplate(next)}
             />
           </label>
-          {template === "CUSTOM" ? (
-            <label style={labelStyle}>
-              Years
-              <input
+          {expansionCopy.text(template === "CUSTOM" ? (
+            <label data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={labelStyle}>{expansionCopy.text("Years")}<input
                 type="number"
                 min={1}
                 max={100}
                 style={inputStyle}
                 value={years}
                 onChange={(e) => setYears(e.target.value)}
-                placeholder="e.g. 4"
+                placeholder={expansionCopy.text("e.g. 4")}
               />
             </label>
-          ) : null}
-          <label style={labelStyle}>
-            Scope kind
-            <AppListbox
+          ) : null)}
+          <label data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={labelStyle}>{expansionCopy.text("Scope kind")}<AppListbox
               value={scopeKind}
               options={[
                 { value: "WORKSPACE", label: "Workspace" },
@@ -476,33 +465,31 @@ function Shell() {
               onChange={(next) => setScopeKind(next)}
             />
           </label>
-          <label style={labelStyle}>
-            Scope target ID
-            <input
+          <label data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={labelStyle}>{expansionCopy.text("Scope target ID")}<input
               style={inputStyle}
               value={scopeTargetId}
               onChange={(e) => setScopeTargetId(e.target.value)}
-              placeholder="optional UUID"
+              placeholder={expansionCopy.text("optional UUID")}
             />
           </label>
-          <Button
+          <Button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
             type="button"
             variant="primary"
             loading={creating}
             disabled={creating || !name || (template === "CUSTOM" && !years)}
             onClick={() => void create()}
             title={
-              !name
+              expansionCopy.text(!name
                 ? "Enter a policy name first"
                 : template === "CUSTOM" && !years
                   ? "Enter the number of years for a CUSTOM policy"
-                  : "Create retention policy"
+                  : "Create retention policy")
             }
           >
-            {creating ? "Creating…" : "Create policy"}
+            {expansionCopy.text(creating ? "Creating…" : "Create policy")}
           </Button>
         </div>
-        {createError ? (
+        {expansionCopy.text(createError ? (
           <div
             role="alert"
             style={{
@@ -515,72 +502,70 @@ function Shell() {
               fontSize: 12,
             }}
           >
-            <strong>Could not create policy:</strong> {createError}
+            <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Could not create policy:")}</strong> {createError}
           </div>
-        ) : null}
+        ) : null)}
       </Card>
 
       {/* Policies table */}
       <PageSection
         data-retention-policies
-        title="Policies"
+        title={expansionCopy.text("Policies")}
         action={
           policies ? (
-            <small style={{ color: "#64748b", fontSize: 11 }}>
-              {policies.length} active
-            </small>
+            <small data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ color: "#64748b", fontSize: 11 }}>
+              {policies.length}{expansionCopy.text(" active")}</small>
           ) : null
         }
       >
-        {data && data.governancePolicyCount > 0 ? (
-          <p data-retention-other-table style={{ margin: "0 0 8px", fontSize: 13 }}>
-            {data.governancePolicyCount} more in force in{" "}
-            <a href="/governance/retention">Governance → Retention</a>.
-          </p>
-        ) : null}
-        {releaseNotice ? (
+        {expansionCopy.text(data && data.governancePolicyCount > 0 ? (
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} data-retention-other-table style={{ margin: "0 0 8px", fontSize: 13 }}>
+            {data.governancePolicyCount}{expansionCopy.text(" more in force in")}{expansionCopy.text(" ")}
+            <a data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} href="/governance/retention">{expansionCopy.text("Governance → Retention")}</a>{expansionCopy.text(".")}</p>
+        ) : null)}
+        {expansionCopy.text(releaseNotice ? (
           <p role="status" data-retention-release-notice style={{ margin: "0 0 8px", fontSize: 13 }}>
             {releaseNotice}
           </p>
-        ) : null}
-        {releaseError ? (
+        ) : null)}
+        {expansionCopy.text(releaseError ? (
           <p role="alert" data-retention-release-error style={{ margin: "0 0 8px", fontSize: 13 }}>
             {releaseError}
           </p>
-        ) : null}
-        {loading && !data ? (
+        ) : null)}
+        {expansionCopy.text(loading && !data ? (
           <Card padding="compact">
             <SectionLoadingSkeleton rows={3} />
           </Card>
         ) : policies === null ? (
-          <p role="alert" data-retention-policies-unreadable style={{ margin: 0, fontSize: 13 }}>
-            {data?.policiesError ??
-              "Retention policies could not be loaded, so this is not an empty list. Refresh to try again."}
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} role="alert" data-retention-policies-unreadable style={{ margin: 0, fontSize: 13 }}>
+            {expansionCopy.text(data?.policiesError ??
+              "Retention policies could not be loaded, so this is not an empty list. Refresh to try again.")}
           </p>
         ) : (
           <DataTable<RetentionPolicy>
-            ariaLabel="Retention policies"
-            columns={policyColumns}
+            ariaLabel={expansionCopy.text("Retention policies")}
+            columns={closureCopy.columns(policyColumns)}
             rows={policies}
             getRowId={(p) => p.id}
             emptyState={
               <EmptyState
-                title="No retention policy configured"
+                title={expansionCopy.text("No retention policy configured")}
                 purpose="Create a policy above to start applying retention windows to evidence in this workspace."
               />
             }
           />
-        )}
+        ))}
       </PageSection>
 
       {/* Upcoming expirations */}
       <PageSection
         data-retention-expirations
-        title="Upcoming expirations (30 days)"
+        title={expansionCopy.text("Upcoming expirations (30 days)")}
         action={
           expirations ? (
-            <small style={{ color: "#64748b", fontSize: 11 }}>
-              {expirations.count} evidence item{expirations.count === 1 ? "" : "s"}
+            <small data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ color: "#64748b", fontSize: 11 }}>
+              {expirations.count}{expansionCopy.text(" ")}{expansionCopy.plural("evidence item", expirations.count === 1)}
             </small>
           ) : null
         }
@@ -590,28 +575,26 @@ function Shell() {
             <SectionLoadingSkeleton rows={2} />
           </Card>
         ) : expirations === null ? (
-          <p role="alert" data-retention-expirations-unreadable style={{ margin: 0, fontSize: 13 }}>
-            {data?.expirationsError ??
-              "Upcoming expirations could not be loaded. Refresh to try again."}
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} role="alert" data-retention-expirations-unreadable style={{ margin: 0, fontSize: 13 }}>
+            {expansionCopy.text(data?.expirationsError ??
+              "Upcoming expirations could not be loaded. Refresh to try again.")}
           </p>
         ) : expirations.count === 0 ? (
           <EmptyState
-            title="No evidence expiring in the next 30 days"
+            title={expansionCopy.text("No evidence expiring in the next 30 days")}
             purpose="Nothing in scope will hit its retention boundary in the near term."
           />
         ) : (
           <div>
-            <p style={{ margin: "0 0 8px", fontSize: 13 }}>
-              {expirations.count} evidence item{expirations.count === 1 ? "" : "s"} reach
-              {expirations.count === 1 ? "es" : ""} the end of retention in the next 30 days.
-              {expirations.sampleEvidenceIds.length < expirations.count
+            <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ margin: "0 0 8px", fontSize: 13 }}>
+              {expirations.count}{expansionCopy.text(" ")}{expansionCopy.plural("evidence item", expirations.count === 1)}{expansionCopy.text(" reach")}{expansionCopy.text(expirations.count === 1 ? "es" : "")}{expansionCopy.text(" the end of retention in the next 30 days.")}{expansionCopy.text(expirations.sampleEvidenceIds.length < expirations.count
                 ? ` The first ${expirations.sampleEvidenceIds.length} are listed.`
-                : ""}
+                : "")}
             </p>
             <ul style={{ margin: 0, paddingInlineStart: 20, overflowWrap: "anywhere" }}>
               {expirations.sampleEvidenceIds.map((evidenceId) => (
                 <li key={evidenceId}>
-                  <a href={`/evidence/${encodeURIComponent(evidenceId)}`}>Open evidence</a>{" "}
+                  <a data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} href={`/evidence/${encodeURIComponent(evidenceId)}`}>{expansionCopy.text("Open evidence")}</a>{expansionCopy.text(" ")}
                   <code data-identifier>{evidenceId}</code>
                 </li>
               ))}

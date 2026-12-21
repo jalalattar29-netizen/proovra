@@ -1,4 +1,5 @@
 "use client";
+import {useClosureCopy} from "../../lib/closure-copy/use-closure-copy";
 
 /**
  * PRO-A2-02 (owner decision A) — the owner withdraws an Organization's
@@ -119,6 +120,7 @@ export function OrganizationLinkConsentsCard({
 }: {
   StepUpPrompt: ComponentType<OrganizationLinkStepUpPromptProps>;
 }) {
+  const closureCopy = useClosureCopy();
   const [consents, setConsents] = useState<ConsentView[] | null>(null);
   const [target, setTarget] = useState<{ organizationId: string; name: string } | null>(null);
   const [stepUp, setStepUp] = useState<{ methods: OrganizationLinkStepUpMethods; message: string } | null>(
@@ -183,15 +185,10 @@ export function OrganizationLinkConsentsCard({
 
   return (
     <Card variant="admin" style={{ marginBottom: 14 }} data-cc-organization-link-consents>
-      <h2 style={titleStyle}>Organization sign-in links</h2>
-      <p style={textStyle}>
-        These organizations&apos; single sign-on can open this account because you approved it. Withdrawing
-        stops that until you approve again. Your membership stays, and nobody is signed out.
-      </p>
+      <h2 style={titleStyle}>{closureCopy.text("Organization sign-in links")}</h2>
+      <p style={textStyle}>{closureCopy.text("These organizations' single sign-on can open this account because you approved it. Withdrawing stops that until you approve again. Your membership stays, and nobody is signed out.")}</p>
       {withdrawnName ? (
-        <div style={okBox} role="status">
-          Withdrawn. {withdrawnName}&apos;s sign-in no longer opens this account.
-        </div>
+        <div style={okBox} role="status">{closureCopy.text("Withdrawn. ")}{withdrawnName}{closureCopy.text("'s sign-in no longer opens this account.")}</div>
       ) : null}
       <div style={{ marginTop: 8 }}>
         {live.map((org) => (
@@ -204,15 +201,13 @@ export function OrganizationLinkConsentsCard({
               disabled={busy}
               onClick={() => void withdraw(org)}
               data-cc-organization-link-withdraw
-            >
-              Withdraw
-            </Button>
+            >{closureCopy.text("Withdraw")}</Button>
           </div>
         ))}
       </div>
       {stepUp && target ? (
         <StepUpPrompt
-          title={`Confirm withdrawing ${target.name}'s sign-in link.`}
+          title={closureCopy.text(`Confirm withdrawing ${target.name}'s sign-in link.`)}
           methods={stepUp.methods}
           initialError={stepUp.message}
           busy={busy}
@@ -225,7 +220,7 @@ export function OrganizationLinkConsentsCard({
       ) : null}
       {error ? (
         <div style={errorBox} role="alert">
-          {error}
+          {closureCopy.text(error)}
         </div>
       ) : null}
     </Card>

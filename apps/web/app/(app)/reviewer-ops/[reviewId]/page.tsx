@@ -1,4 +1,5 @@
 "use client";
+import {usePublicCompletionCopy as useExpansionCopy} from "../../../../lib/public-completion-copy/use-public-completion-copy";
 import { PLAN_REFUSAL_COPY, isPlanRefusal } from "../../../../lib/feedback/plan-refusal";
 import { AppListbox } from "../../../../components/app-primitives/AppListbox";
 import { toSafeUserError } from "../../../../lib/feedback/toSafeUserError";
@@ -273,6 +274,7 @@ type InspectorDialog =
   | null;
 
 function ReviewWorkspacePageInner() {
+  const expansionCopy = useExpansionCopy();
   const params = useParams<{ reviewId: string }>();
   const workflowId = params?.reviewId ?? "";
   const router = useRouter();
@@ -953,7 +955,7 @@ function ReviewWorkspacePageInner() {
         width="full"
         data-review-workspace-loading
         header={
-          <ReviewPageHeader back={back} title="Review" subtitle="Loading workspace…" />
+          <ReviewPageHeader back={back} title={expansionCopy.text("Review")} subtitle={expansionCopy.text("Loading workspace…")} />
         }
       />
     );
@@ -964,16 +966,14 @@ function ReviewWorkspacePageInner() {
       <PageShell
         width="full"
         header={
-          <ReviewPageHeader back={back} title="Review" />
+          <ReviewPageHeader back={back} title={expansionCopy.text("Review")} />
         }
       >
         {loadError && locationOffer ? (
           /* Closure 2026-11-29 (CTX-3) — the review is in another workspace the
              viewer belongs to: say where, and offer the switch they choose. */
           <div role="alert" className="app-alert app-alert--warn" data-review-location-offer={locationOffer.workspaceId}>
-            <p style={{ margin: 0 }}>
-              This review is in {locationOffer.name}, not in the workspace you have open. Switch to it to continue.
-            </p>
+            <p style={{ margin: 0 }}>{expansionCopy.text("This review is in ")}{locationOffer.name}{expansionCopy.text(", not in the workspace you have open. Switch to it to continue.")}</p>
             <button
               type="button"
               className="app-primary-action"
@@ -985,18 +985,16 @@ function ReviewWorkspacePageInner() {
                 void Promise.resolve(platform?.switchWorkspace(locationOffer.workspaceId)).finally(() => setSwitchingTo(false));
               }}
             >
-              {switchingTo ? "Switching…" : `Switch to ${locationOffer.name}`}
+              {switchingTo ? expansionCopy.text("Switching…") : expansionCopy.text(`Switch to ${locationOffer.name}`)}
             </button>
           </div>
         ) : loadError ? (
           <p role="alert" className="app-alert app-alert--danger" data-reviewer-load-error>
             {loadError}{" "}
-            <button type="button" className="app-secondary-action" onClick={() => load()} data-reviewer-load-retry>
-              Retry
-            </button>
+            <button type="button" className="app-secondary-action" onClick={() => load()} data-reviewer-load-retry>{expansionCopy.text("Retry")}</button>
           </p>
         ) : (
-          <EmptyState variant="inline" title="Loading the review…" />
+          <EmptyState variant="inline" title={expansionCopy.text("Loading the review…")} />
         )}
       </PageShell>
     );
@@ -1125,30 +1123,20 @@ function ReviewWorkspacePageInner() {
         data-review-previous-item
         disabled={moveState === "loading"}
         onClick={() => guardedLeave(() => void moveInView(-1))}
-      >
-        Previous
-      </button>
+      >{expansionCopy.text("Previous")}</button>
       <button
         type="button"
         className="app-secondary-action"
         data-review-next-item
         disabled={moveState === "loading"}
         onClick={() => guardedLeave(() => void moveInView(1))}
-      >
-        Next item
-      </button>
+      >{expansionCopy.text("Next item")}</button>
       {moveState === "end" ? (
-        <span className="app-field-help" role="status" data-review-view-end>
-          No more reviews in this view.
-        </span>
+        <span className="app-field-help" role="status" data-review-view-end>{expansionCopy.text("No more reviews in this view.")}</span>
       ) : moveState === "not_in_view" ? (
-        <span className="app-field-help" role="status" data-review-view-not-in-view>
-          This review is no longer in that Inbox view, so there is no previous or next item. Go back to the Inbox to continue.
-        </span>
+        <span className="app-field-help" role="status" data-review-view-not-in-view>{expansionCopy.text("This review is no longer in that Inbox view, so there is no previous or next item. Go back to the Inbox to continue.")}</span>
       ) : moveState === "failed" ? (
-        <span className="app-field-error" role="alert">
-          The next review could not be found. Try again.
-        </span>
+        <span className="app-field-error" role="alert">{expansionCopy.text("The next review could not be found. Try again.")}</span>
       ) : null}
     </div>
   ) : null;
@@ -1178,7 +1166,7 @@ function ReviewWorkspacePageInner() {
             <div className="review-header-facts" data-review-header>
               <span className="app-status-text-row">
                 <AppStatusText tone={reviewLifecycleTone(p.lifecycleState)} data-reviewer-lifecycle-badge>
-                  {lifecycleLabel(p.lifecycleState)}
+                  {expansionCopy.text(lifecycleLabel(p.lifecycleState))}
                 </AppStatusText>
                 {/* T-043 / T-045 (stage C) — the governing deadline, never
                     "SLA overdue" because an escalation is open. */}
@@ -1187,18 +1175,16 @@ function ReviewWorkspacePageInner() {
                 </AppStatusText>
                 {isNotablePriority(p.priority) ? (
                   <AppStatusText tone={priorityTone(p.priority)} data-review-header-priority>
-                    {priorityLabel(p.priority)}
+                    {expansionCopy.text(priorityLabel(p.priority))}
                   </AppStatusText>
                 ) : null}
                 {p.slaPausedAtUtc ? (
-                  <AppStatusText tone="slate" data-review-header-paused>
-                    Paused{p.pausedReason?.trim() ? `: ${p.pausedReason.trim()}` : ""}
+                  <AppStatusText tone="slate" data-review-header-paused>{expansionCopy.text("Paused")}{p.pausedReason?.trim() ? `: ${p.pausedReason.trim()}` : ""}
                   </AppStatusText>
                 ) : null}
               </span>
               <span className="review-header-facts__line">
-                <span data-review-header-assignee>
-                  Assignee: <strong>{assignee}</strong>
+                <span data-review-header-assignee>{expansionCopy.text("Assignee: ")}<strong>{assignee}</strong>
                 </span>
                 {escalationText && escalationHref && data.openEscalation ? (
                   <Link
@@ -1215,19 +1201,17 @@ function ReviewWorkspacePageInner() {
                   className="app-ghost-action"
                   data-reviewer-link="open-evidence"
                   data-review-header-open-evidence
-                >
-                  Open evidence
-                </Link>
-                <CopyIdButton value={p.evidenceId} label="Evidence" />
+                >{expansionCopy.text("Open evidence")}</Link>
+                <CopyIdButton value={p.evidenceId} label={expansionCopy.text("Evidence")} />
                 <button
                   type="button"
                   className="app-ghost-action"
                   aria-pressed={focusMode}
                   data-review-focus-toggle
                   onClick={toggleFocus}
-                  title="Focus mode (F)"
+                  title={expansionCopy.text("Focus mode (F)")}
                 >
-                  {focusMode ? "Leave focus mode" : "Focus mode"}
+                  {focusMode ? expansionCopy.text("Leave focus mode") : expansionCopy.text("Focus mode")}
                 </button>
               </span>
               {/* T-043 / T-045 / T-046 (stage C) — each of the review's own
@@ -1235,7 +1219,7 @@ function ReviewWorkspacePageInner() {
                   instead of a card ("Met" carries the completion date). */}
               {deadlineRows.length > 0 ? (
                 <details className="review-header-deadlines" data-review-header-deadlines>
-                  <summary>All deadlines</summary>
+                  <summary>{expansionCopy.text("All deadlines")}</summary>
                   <ul data-reviewer-sla-clocks>
                     {deadlineRows.map((d) => (
                       <li key={d.dimension} data-reviewer-sla-dimension={d.dimension}>
@@ -1262,7 +1246,7 @@ function ReviewWorkspacePageInner() {
       ) : null}
       {error ? (
         <p role="alert" className="app-alert app-alert--danger" data-reviewer-action-error style={{ marginTop: 0 }}>
-          {error}
+          {expansionCopy.text(error)}
         </p>
       ) : null}
 
@@ -1307,11 +1291,8 @@ function ReviewWorkspacePageInner() {
                   onFiled={reloadAcknowledged}
                 />
               ) : null}
-              <p className="app-field-help" data-review-focus-notes-hint>
-                Reviewer notes are in the full view.{" "}
-                <button type="button" className="app-ghost-action" onClick={toggleFocus} data-review-focus-leave>
-                  Leave focus mode
-                </button>
+              <p className="app-field-help" data-review-focus-notes-hint>{expansionCopy.text("Reviewer notes are in the full view.")}{" "}
+                <button type="button" className="app-ghost-action" onClick={toggleFocus} data-review-focus-leave>{expansionCopy.text("Leave focus mode")}</button>
               </p>
             </div>
           </div>
@@ -1344,29 +1325,22 @@ function ReviewWorkspacePageInner() {
                 aria-labelledby="review-governance-title"
                 style={{ marginBottom: 12, display: "grid", gap: 6, minWidth: 0 }}
               >
-                <h2 id="review-governance-title" className="app-panel__title" style={{ margin: 0 }}>
-                  Governance signals
-                </h2>
+                <h2 id="review-governance-title" className="app-panel__title" style={{ margin: 0 }}>{expansionCopy.text("Governance signals")}</h2>
                 <span className="app-status-text-row">
                   {data.governance.legalHold.activeCount > 0 && (
-                    <AppStatusText tone="amber" data-reviewer-governance-chip="legal-hold">
-                      Legal hold active ({data.governance.legalHold.activeCount})
-                      {data.governance.legalHold.mostRecent ? ` — “${data.governance.legalHold.mostRecent.title}”` : ""}
+                    <AppStatusText tone="amber" data-reviewer-governance-chip="legal-hold">{expansionCopy.text("Legal hold active (")}{data.governance.legalHold.activeCount}{expansionCopy.text(")")}{data.governance.legalHold.mostRecent ? ` — “${data.governance.legalHold.mostRecent.title}”` : ""}
                     </AppStatusText>
                   )}
                   {data.governance.requiresRedaction && (
-                    <AppStatusText tone="amber" data-reviewer-governance-chip="requires-redaction">
-                      Redaction required ({data.governance.requiresRedactionFieldCount} field
-                      {data.governance.requiresRedactionFieldCount === 1 ? "" : "s"})
-                    </AppStatusText>
+                    <AppStatusText tone="amber" data-reviewer-governance-chip="requires-redaction">{expansionCopy.text("Redaction required (")}{data.governance.requiresRedactionFieldCount}{expansionCopy.text(data.governance.requiresRedactionFieldCount === 1 ? " field" : " fields")}{expansionCopy.text(")")}</AppStatusText>
                   )}
                 </span>
                 <p className="app-field-help" style={{ margin: 0 }}>
                   {data.governance.legalHold.activeCount > 0
-                    ? "Evidence under legal hold cannot be deleted or purged. Export gating applies; package downloads remain subject to workspace policy. See Governance → Lifecycle for the full hold history. "
+                    ? expansionCopy.text("Evidence under legal hold cannot be deleted or purged. Export gating applies; package downloads remain subject to workspace policy. See Governance → Lifecycle for the full hold history. ")
                     : ""}
                   {data.governance.requiresRedaction
-                    ? "One or more visibility decisions for this evidence flag fields that need redaction before a report or package is exported. The export gate enforces this on the server."
+                    ? expansionCopy.text("One or more visibility decisions for this evidence flag fields that need redaction before a report or package is exported. The export gate enforces this on the server.")
                     : ""}
                 </p>
               </section>
@@ -1604,6 +1578,7 @@ function ReviewerNotesPanel({
   /** Bumped by the page after any action, so the notes reread. */
   refreshKey?: number;
 }) {
+  const expansionCopy = useExpansionCopy();
   const [state, setState] = useState<
     | { kind: "loading" }
     | { kind: "ready"; data: NotesEnvelope }
@@ -1743,27 +1718,17 @@ function ReviewerNotesPanel({
       }
     >
       <div className="app-panel__head">
-        <h2 id={`${formId}-title`} className="app-panel__title">
-          Reviewer notes
-          {state.kind === "ready" ? (
-            <span className="app-field-help" style={{ margin: "0 0 0 6px", display: "inline" }}>
-              · {state.data.summary.total} total
-            </span>
+        <h2 id={`${formId}-title`} className="app-panel__title">{expansionCopy.text("Reviewer notes")}{state.kind === "ready" ? (
+            <span className="app-field-help" style={{ margin: "0 0 0 6px", display: "inline" }}>{expansionCopy.text("· ")}{state.data.summary.total}{expansionCopy.text(" total")}</span>
           ) : null}
         </h2>
       </div>
       <div className="app-panel__body" style={{ minWidth: 0 }}>
-      <p className="app-field-help" style={{ marginTop: 0, marginBottom: 8 }}>
-        Structured notes attached to the evidence under this review.
-        Every note is recorded in the workspace activity feed. Notes
-        persist across reviewers and survive workflow transitions.
-      </p>
+      <p className="app-field-help" style={{ marginTop: 0, marginBottom: 8 }}>{expansionCopy.text("Structured notes attached to the evidence under this review. Every note is recorded in the workspace activity feed. Notes persist across reviewers and survive workflow transitions.")}</p>
 
       {/* ---- compose ---- (only for viewers the POST would accept) */}
       {!mayAdd ? (
-        <p className="app-field-help" data-reviewer-notes-read-only style={{ marginTop: 0 }}>
-          You can read these notes. Adding a note needs review permission in this workspace.
-        </p>
+        <p className="app-field-help" data-reviewer-notes-read-only style={{ marginTop: 0 }}>{expansionCopy.text("You can read these notes. Adding a note needs review permission in this workspace.")}</p>
       ) : null}
       {mayAdd ? (
       <form
@@ -1774,9 +1739,7 @@ function ReviewerNotesPanel({
         }}
         style={{ display: "grid", gap: 6, marginBottom: 10, minWidth: 0 }}
       >
-        <label className="app-field-label" htmlFor={`${formId}-type`}>
-          Type
-        </label>
+        <label className="app-field-label" htmlFor={`${formId}-type`}>{expansionCopy.text("Type")}</label>
         <AppListbox
           id={`${formId}-type`}
           value={composeType}
@@ -1788,9 +1751,7 @@ function ReviewerNotesPanel({
           style={{ maxWidth: "100%" }}
           triggerProps={{ "data-reviewer-notes-compose-type": "" }}
         />
-        <label className="app-field-label" htmlFor={`${formId}-body`}>
-          Note
-        </label>
+        <label className="app-field-label" htmlFor={`${formId}-body`}>{expansionCopy.text("Note")}</label>
         <textarea
           id={`${formId}-body`}
           className="app-input app-textarea"
@@ -1799,7 +1760,7 @@ function ReviewerNotesPanel({
           disabled={submitting}
           maxLength={4000}
           rows={3}
-          placeholder="Write a structured reviewer note (1–4000 chars). Every note is audited."
+          placeholder={expansionCopy.text("Write a structured reviewer note (1–4000 chars). Every note is audited.")}
           data-reviewer-notes-compose-body
           style={{ boxSizing: "border-box" }}
         />
@@ -1818,12 +1779,9 @@ function ReviewerNotesPanel({
           }}
         >
           <span className="app-field-help" style={{ margin: 0 }}>
-            {composeBody.length}/4000
-          </span>
+            {composeBody.length}{expansionCopy.text("/4000")}</span>
           {!submitting && composeBody.trim().length === 0 ? (
-            <span id={`${formId}-add-reason`} className="app-visually-hidden">
-              Write the note first.
-            </span>
+            <span id={`${formId}-add-reason`} className="app-visually-hidden">{expansionCopy.text("Write the note first.")}</span>
           ) : null}
           {/* As Evidence notes: the filled secondary, never a page primary. */}
           <button
@@ -1831,11 +1789,11 @@ function ReviewerNotesPanel({
             disabled={submitting || composeBody.trim().length === 0}
             aria-busy={submitting || undefined}
             aria-describedby={!submitting && composeBody.trim().length === 0 ? `${formId}-add-reason` : undefined}
-            title={!submitting && composeBody.trim().length === 0 ? "Write the note first." : undefined}
+            title={!submitting && composeBody.trim().length === 0 ? expansionCopy.text("Write the note first.") : undefined}
             data-reviewer-notes-compose-submit
             className="app-secondary-action app-secondary-action--filled"
           >
-            {submitting ? "Adding…" : "Add note"}
+            {submitting ? expansionCopy.text("Adding…") : expansionCopy.text("Add note")}
           </button>
         </div>
       </form>
@@ -1845,13 +1803,13 @@ function ReviewerNotesPanel({
       {state.kind === "ready" && state.data.summary.total > 0 ? (
         <div
           role="group"
-          aria-label="Filter notes by type"
+          aria-label={expansionCopy.text("Filter notes by type")}
           className="app-tabs"
           data-reviewer-notes-filter
           style={{ flexWrap: "wrap", height: "auto", marginBottom: 8, minWidth: 0 }}
         >
           <FilterChip
-            label="All"
+            label={expansionCopy.text("All")}
             active={filterType === "all"}
             onClick={() => setFilterType("all")}
             count={state.data.summary.total}
@@ -1863,7 +1821,7 @@ function ReviewerNotesPanel({
             return (
               <FilterChip
                 key={t}
-                label={NOTE_TYPE_LABELS[t]}
+                label={expansionCopy.text(NOTE_TYPE_LABELS[t])}
                 active={filterType === t}
                 onClick={() => setFilterType(t)}
                 count={c}
@@ -1873,7 +1831,7 @@ function ReviewerNotesPanel({
           })}
           {state.data.items.some((n) => n.type === "general") ? (
             <FilterChip
-              label="Legacy"
+              label={expansionCopy.text("Legacy")}
               active={filterType === "general"}
               onClick={() => setFilterType("general")}
               count={state.data.items.filter((n) => n.type === "general").length}
@@ -1885,9 +1843,7 @@ function ReviewerNotesPanel({
 
       {/* ---- list ---- */}
       {state.kind === "loading" ? (
-        <div data-reviewer-notes-state="loading" className="app-field-help">
-          Loading notes…
-        </div>
+        <div data-reviewer-notes-state="loading" className="app-field-help">{expansionCopy.text("Loading notes…")}</div>
       ) : null}
       {state.kind === "error" ? (
         <div
@@ -1897,38 +1853,33 @@ function ReviewerNotesPanel({
         >
           {/* raw-identifier-ok: state.status here is the HTTP status number of a failed read */}
           {state.status === 403
-            ? "You don't have permission to view notes for this workflow."
+            ? expansionCopy.text("You don't have permission to view notes for this workflow.")
             : state.status === 404
-              ? "Workflow not found in this workspace."
-              : "Could not load notes."}
+              ? expansionCopy.text("Workflow not found in this workspace.")
+              : expansionCopy.text("Could not load notes.")}
           <button
             type="button"
             onClick={() => void load()}
             data-reviewer-notes-retry
             className="app-secondary-action"
-          >
-            Retry
-          </button>
+          >{expansionCopy.text("Retry")}</button>
         </div>
       ) : null}
       {state.kind === "ready" && state.data.summary.total === 0 ? (
         <div data-reviewer-notes-state="empty" className="app-field-help" style={{ margin: 0 }}>
           {mayAdd
-            ? "No notes yet. Add the first structured note above to anchor this review's context for future reviewers."
-            : "No notes yet."}
+            ? expansionCopy.text("No notes yet. Add the first structured note above to anchor this review's context for future reviewers.")
+            : expansionCopy.text("No notes yet.")}
         </div>
       ) : null}
       {state.kind === "ready" && visibleNotes.length === 0 && state.data.summary.total > 0 ? (
-        <div data-reviewer-notes-state="filter-empty" style={{ fontSize: 13 }}>
-          No notes of type{" "}
-          <strong>{NOTE_TYPE_LABELS[filterType] ?? filterType}</strong>. {" "}
+        <div data-reviewer-notes-state="filter-empty" style={{ fontSize: 13 }}>{expansionCopy.text("No notes of type")}{" "}
+          <strong>{NOTE_TYPE_LABELS[filterType] ?? filterType}</strong>{expansionCopy.text(". ")}{" "}
           <button
             type="button"
             onClick={() => setFilterType("all")}
             className="app-ghost-action"
-          >
-            Show all
-          </button>
+          >{expansionCopy.text("Show all")}</button>
         </div>
       ) : null}
       {state.kind === "ready" && visibleNotes.length > 0 ? (
@@ -1962,7 +1913,7 @@ function ReviewerNotesPanel({
                       data-reviewer-note-type-chip={n.type}
                       tone={n.type === "concern" || n.type === "escalation_context" || n.type === "legal_hold_context" || n.type === "redaction_context" ? "amber" : "slate"}
                     >
-                      {NOTE_TYPE_LABELS[n.type] ?? identifierLabel(n.type)}
+                      {NOTE_TYPE_LABELS[n.type] ?? expansionCopy.text(identifierLabel(n.type))}
                     </AppStatusText>
                     <span style={{ fontWeight: 600, overflowWrap: "anywhere" }}>
                       {reviewerIdentityLabel({ userId: n.author.userId, displayName: n.author.displayName, maskedEmail: n.author.email })}
@@ -1984,13 +1935,10 @@ function ReviewerNotesPanel({
                   {n.body}
                 </div>
                 {n.isLegacyPlainText ? (
-                  <div data-reviewer-note-legacy-banner className="app-field-help" style={{ marginTop: 4 }}>
-                    An older note, written before notes had a type.
-                  </div>
+                  <div data-reviewer-note-legacy-banner className="app-field-help" style={{ marginTop: 4 }}>{expansionCopy.text("An older note, written before notes had a type.")}</div>
                 ) : null}
                 {n.resolvedAt ? (
-                  <div data-reviewer-note-resolved className="app-field-help" style={{ marginTop: 4 }}>
-                    Resolved {formatUserDateTime(n.resolvedAt)}
+                  <div data-reviewer-note-resolved className="app-field-help" style={{ marginTop: 4 }}>{expansionCopy.text("Resolved ")}{formatUserDateTime(n.resolvedAt)}
                   </div>
                 ) : null}
               </li>
@@ -2001,7 +1949,7 @@ function ReviewerNotesPanel({
       {state.kind === "ready" && state.data.nextCursor ? (
         <div className="review-toolbar" data-reviewer-notes-more>
           <button type="button" className="app-secondary-action" onClick={() => void loadOlder()} disabled={moreBusy} aria-busy={moreBusy || undefined}>
-            {moreBusy ? "Loading…" : moreError ? "Retry loading older notes" : `Load older notes (${state.data.items.length} of ${state.data.summary.total} shown)`}
+            {moreBusy ? expansionCopy.text("Loading…") : moreError ? expansionCopy.text("Retry loading older notes") : expansionCopy.text(`Load older notes (${state.data.items.length} of ${state.data.summary.total} shown)`)}
           </button>
           {moreError ? <span role="alert" className="app-field-error">{moreError}</span> : null}
         </div>

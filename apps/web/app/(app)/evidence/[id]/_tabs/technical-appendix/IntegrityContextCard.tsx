@@ -9,6 +9,8 @@
  */
 
 "use client";
+import {useClosureCopy} from "../../../../../../lib/closure-copy/use-closure-copy";
+import { useEvidenceCopy as useExpansionCopy } from "../../../../../../lib/evidence-copy/use-evidence-copy";
 
 import { ShieldCheck } from "lucide-react";
 import { TechnicalAppendixCard } from "./TechnicalAppendixCard";
@@ -28,23 +30,21 @@ export function IntegrityContextCard({
   evidence: IntegrityEvidenceInput;
   multipart: boolean;
 }) {
+  const closureCopy = useClosureCopy();
+  const expansionCopy = useExpansionCopy();
   const bodyRows = buildIntegrityRows({ preservation, evidence, multipart });
   return (
     <TechnicalAppendixCard
       icon={ShieldCheck}
-      title="Security & Integrity"
-      subtitle="Cryptographic, timestamp, anchoring and storage state"
+      title={expansionCopy.text("Security & Integrity")}
+      subtitle={closureCopy.text("Cryptographic, timestamp, anchoring and storage state")}
       testId="ta-section-integrity"
     >
       <MetadataRows
         rows={bodyRows}
         empty="No integrity materials were recorded for this evidence."
       />
-      <AdvisoryNote>
-        These values summarize the recorded integrity state. Full signature,
-        RFC 3161 timestamp token, and OpenTimestamps proofs are preserved in
-        the Verification Package and the verification endpoint.
-      </AdvisoryNote>
+      <AdvisoryNote>{expansionCopy.text("These values summarize the recorded integrity state. Full signature, RFC 3161 timestamp token, and OpenTimestamps proofs are preserved in the Verification Package and the verification endpoint.")}</AdvisoryNote>
     </TechnicalAppendixCard>
   );
 }

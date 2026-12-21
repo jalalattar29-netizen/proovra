@@ -1,4 +1,5 @@
 "use client";
+import { useAccountCopy } from "../../../lib/account-copy/use-account-copy";
 
 /**
  * The passkey handoff ceremony (see page.tsx for why this page is public).
@@ -175,6 +176,7 @@ const primaryButton: React.CSSProperties = {
 };
 
 export function PasskeyHandoff({ flow = "step-up" }: { flow?: HandoffFlow } = {}) {
+  const accountCopy = useAccountCopy();
   const config = FLOWS[flow];
   const [phase, setPhase] = useState<Phase>({ kind: "loading" });
   const handoff = useRef<{ challengeId: string; token: string } | null>(null);
@@ -276,73 +278,61 @@ export function PasskeyHandoff({ flow = "step-up" }: { flow?: HandoffFlow } = {}
   const signIn = flow === "sign-in";
 
   return (
-    <main style={shell}>
+    <main data-german-flow={accountCopy.locale === "de" ? "de" : undefined} style={shell}>
       <div style={card} data-step-up-passkey-phase={phase.kind}>
         <h1 style={{ margin: 0, fontSize: 20, fontWeight: 700 }}>
-          {phase.kind === "done" ? "You're confirmed" : signIn ? "Sign in with your passkey" : "Confirm with your passkey"}
+          {accountCopy.text(phase.kind === "done" ? "You're confirmed" : signIn ? "Sign in with your passkey" : "Confirm with your passkey")}
         </h1>
 
         <div aria-live="polite">
-          {phase.kind === "loading" ? <p style={muted}>Getting things ready…</p> : null}
+          {accountCopy.text(phase.kind === "loading" ? <p style={muted}>{accountCopy.text("Getting things ready…")}</p> : null)}
 
-          {phase.kind === "ready" ? (
+          {accountCopy.text(phase.kind === "ready" ? (
             <p style={muted}>
-              {signIn
+              {accountCopy.text(signIn
                 ? "The PROOVRA app is signing you in. Use your passkey or security key to continue."
-                : "The PROOVRA app asked you to confirm a sensitive action. Use your passkey or security key to continue."}
+                : "The PROOVRA app asked you to confirm a sensitive action. Use your passkey or security key to continue.")}
             </p>
-          ) : null}
+          ) : null)}
 
-          {phase.kind === "working" ? <p style={muted}>Waiting for your passkey…</p> : null}
+          {accountCopy.text(phase.kind === "working" ? <p style={muted}>{accountCopy.text("Waiting for your passkey…")}</p> : null)}
 
-          {phase.kind === "cancelled" ? (
+          {accountCopy.text(phase.kind === "cancelled" ? (
+            <p style={muted}>{accountCopy.text("No problem — nothing was confirmed. You can try again, or go back to the app.")}</p>
+          ) : null)}
+
+          {accountCopy.text(phase.kind === "unsupported" ? (
+            <p style={muted}>{accountCopy.text("This browser can't use passkeys. Open this link in Safari or Chrome, or go back to the app and choose another way to confirm.")}</p>
+          ) : null)}
+
+          {accountCopy.text(phase.kind === "done" ? (
             <p style={muted}>
-              No problem — nothing was confirmed. You can try again, or go back
-              to the app.
-            </p>
-          ) : null}
-
-          {phase.kind === "unsupported" ? (
-            <p style={muted}>
-              This browser can&apos;t use passkeys. Open this link in Safari or
-              Chrome, or go back to the app and choose another way to confirm.
-            </p>
-          ) : null}
-
-          {phase.kind === "done" ? (
-            <p style={muted}>
-              {signIn
+              {accountCopy.text(signIn
                 ? "Your passkey confirmed it's you. Return to the PROOVRA app to finish signing in."
-                : "Your passkey confirmed the request. Return to the PROOVRA app to finish."}
+                : "Your passkey confirmed the request. Return to the PROOVRA app to finish.")}
             </p>
-          ) : null}
+          ) : null)}
 
-          {phase.kind === "expired" ? (
-            <p style={muted}>
-              This confirmation link has expired or was already used. Go back to
-              the app and start again.
-            </p>
-          ) : null}
+          {accountCopy.text(phase.kind === "expired" ? (
+            <p style={muted}>{accountCopy.text("This confirmation link has expired or was already used. Go back to the app and start again.")}</p>
+          ) : null)}
 
-          {phase.kind === "refused" ? (
-            <p style={muted}>
-              We couldn&apos;t confirm with that passkey. Go back to the app and
-              start again — nothing was changed.
-            </p>
-          ) : null}
+          {accountCopy.text(phase.kind === "refused" ? (
+            <p style={muted}>{accountCopy.text("We couldn't confirm with that passkey. Go back to the app and start again — nothing was changed.")}</p>
+          ) : null)}
 
-          {phase.kind === "busy" ? (
-            <p style={muted}>Too many attempts for now. Wait a few minutes, then start again in the app.</p>
-          ) : null}
+          {accountCopy.text(phase.kind === "busy" ? (
+            <p style={muted}>{accountCopy.text("Too many attempts for now. Wait a few minutes, then start again in the app.")}</p>
+          ) : null)}
         </div>
 
-        {phase.kind === "ready" || phase.kind === "cancelled" ? (
+        {accountCopy.text(phase.kind === "ready" || phase.kind === "cancelled" ? (
           <button type="button" style={primaryButton} onClick={() => void confirmWithPasskey()}>
-            {phase.kind === "cancelled" ? "Try again" : "Continue with passkey"}
+            {accountCopy.text(phase.kind === "cancelled" ? "Try again" : "Continue with passkey")}
           </button>
-        ) : null}
+        ) : null)}
 
-        {phase.kind === "working" || phase.kind === "loading" ? null : (
+        {accountCopy.text(phase.kind === "working" || phase.kind === "loading" ? null : (
           <p style={{ margin: "20px 0 0" }}>
             <a
               href={
@@ -351,11 +341,9 @@ export function PasskeyHandoff({ flow = "step-up" }: { flow?: HandoffFlow } = {}
                   : config.returnUrl
               }
               style={phase.kind === "done" ? primaryButton : { ...muted, textDecoration: "underline" }}
-            >
-              Return to the PROOVRA app
-            </a>
+            >{accountCopy.text("Return to the PROOVRA app")}</a>
           </p>
-        )}
+        ))}
       </div>
     </main>
   );

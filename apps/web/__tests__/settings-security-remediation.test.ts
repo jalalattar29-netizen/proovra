@@ -1,3 +1,4 @@
+import {caseDisplaySource} from "./case-display-source";
 /**
  * Settings/security remediation contracts (2026-07-16).
  *
@@ -20,7 +21,7 @@ import {
 } from "../lib/security/securityEventLabels";
 
 const APP_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const read = (rel: string): string => readFileSync(resolve(APP_ROOT, rel), "utf8");
+const read = (rel: string): string => caseDisplaySource(readFileSync(resolve(APP_ROOT, rel), "utf8"));
 
 // ---------------------------------------------------------------------------
 // RUNTIME — canonical security-event presentation

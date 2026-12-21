@@ -1,3 +1,4 @@
+import {caseDisplaySource} from "./case-display-source";
 /**
  * ATTENTION ARCHITECTURE — PHASE 6 (2026-08-22).
  * NOTIFICATIONS / OPERATIONS / HOME UI.
@@ -24,7 +25,7 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const APP_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const read = (rel: string) => readFileSync(resolve(APP_ROOT, rel), "utf8");
+const read = (rel: string) => caseDisplaySource(readFileSync(resolve(APP_ROOT, rel), "utf8"));
 
 const NOTIFICATIONS = read("app/(app)/inbox/page.tsx");
 const OPERATIONS = read("app/(app)/operations/page.tsx");

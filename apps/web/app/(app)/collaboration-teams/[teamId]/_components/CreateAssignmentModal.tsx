@@ -1,4 +1,5 @@
 "use client";
+import {useCollaborationCopy as useExpansionCopy} from "../../../../../lib/collaboration-copy/use-collaboration-copy";
 
 /**
  * CREATE ASSIGNMENT — the team's ONE assignment-creation implementation.
@@ -65,6 +66,7 @@ export function CreateAssignmentModal({
   onClose: () => void;
   onCreated: () => void | Promise<void>;
 }) {
+  const expansionCopy = useExpansionCopy();
   const { addToast } = useToast();
   const [targetType, setTargetType] =
     useState<CollaborationTeamAssignmentTarget>("CASE");
@@ -213,21 +215,14 @@ export function CreateAssignmentModal({
       >
         <div className="app-dialog__head">
           <div>
-            <h2 id="create-assignment-title" className="app-dialog__title">
-              Create assignment
-            </h2>
-            <p className="app-dialog__subtitle">
-              Delegate a case, evidence item, or evidence review to a teammate
-              or to the team.
-            </p>
+            <h2 id="create-assignment-title" className="app-dialog__title">{expansionCopy.text("Create assignment")}</h2>
+            <p className="app-dialog__subtitle">{expansionCopy.text("Delegate a case, evidence item, or evidence review to a teammate or to the team.")}</p>
           </div>
         </div>
 
         <div className="app-dialog__body">
           <div data-testid="assignment-target-type">
-            <label className="app-field-label" id="assignment-target-type-label">
-              Target type
-            </label>
+            <label className="app-field-label" id="assignment-target-type-label">{expansionCopy.text("Target type")}</label>
             <AppListbox
               value={targetType}
               options={targetTypeOptions}
@@ -270,21 +265,18 @@ export function CreateAssignmentModal({
               onSearchChange={setTargetSearch}
               options={targetOptions}
               loading={targetsLoading}
-              placeholder={`Search ${kind.toLowerCase()}s in this workspace`}
+              placeholder={expansionCopy.text(`Search ${kind.toLowerCase()}s in this workspace`)}
               emptyLabel={`No ${kind.toLowerCase()}s in this workspace match that.`}
-              ariaLabel={`${kind} to assign`}
+              ariaLabel={expansionCopy.text(`${kind} to assign`)}
             />
             <p className="app-field-help">
               {selectedTarget ? (
-                <>
-                  Assigning{" "}
+                <>{expansionCopy.text("Assigning")}{" "}
                   <strong data-testid="assignment-target-selected">
                     {selectedTarget.label}
-                  </strong>
-                  . Search again to choose a different {kind.toLowerCase()}.
-                </>
+                  </strong>{expansionCopy.text(". Search again to choose a different ")}{kind.toLowerCase()}{expansionCopy.text(".")}</>
               ) : (
-                `Choose the ${kind.toLowerCase()} this team becomes responsible for.`
+                expansionCopy.text(`Choose the ${kind.toLowerCase()} this team becomes responsible for.`)
               )}
             </p>
             {/*
@@ -301,9 +293,7 @@ export function CreateAssignmentModal({
           </div>
 
           <div data-testid="assignment-assignee">
-            <label className="app-field-label" id="assignment-assignee-label">
-              Assignee
-            </label>
+            <label className="app-field-label" id="assignment-assignee-label">{expansionCopy.text("Assignee")}</label>
             <AppListbox
               value={assigneeUserId}
               options={assigneeOptions}
@@ -315,9 +305,7 @@ export function CreateAssignmentModal({
           </div>
 
           <div data-testid="assignment-priority">
-            <label className="app-field-label" id="assignment-priority-label">
-              Priority
-            </label>
+            <label className="app-field-label" id="assignment-priority-label">{expansionCopy.text("Priority")}</label>
             <AppListbox
               value={priority}
               options={priorityOptions}
@@ -330,8 +318,7 @@ export function CreateAssignmentModal({
           </div>
 
           <div>
-            <label className="app-field-label" htmlFor="assignment-due">
-              Due date <span className="app-field-optional">(optional)</span>
+            <label className="app-field-label" htmlFor="assignment-due">{expansionCopy.text("Due date ")}<span className="app-field-optional">{expansionCopy.text("(optional)")}</span>
             </label>
             <input
               id="assignment-due"
@@ -344,8 +331,7 @@ export function CreateAssignmentModal({
           </div>
 
           <div>
-            <label className="app-field-label" htmlFor="assignment-note">
-              Description <span className="app-field-optional">(optional)</span>
+            <label className="app-field-label" htmlFor="assignment-note">{expansionCopy.text("Description ")}<span className="app-field-optional">{expansionCopy.text("(optional)")}</span>
             </label>
             <textarea
               id="assignment-note"
@@ -355,7 +341,7 @@ export function CreateAssignmentModal({
               rows={3}
               data-testid="assignment-note"
               className="app-form-input"
-              placeholder="Add context so the assignee knows what's expected."
+              placeholder={expansionCopy.text("Add context so the assignee knows what's expected.")}
             />
           </div>
         </div>
@@ -366,16 +352,14 @@ export function CreateAssignmentModal({
             onClick={onClose}
             disabled={busy}
             className="app-secondary-action"
-          >
-            Cancel
-          </button>
+          >{expansionCopy.text("Cancel")}</button>
           <button
             type="submit"
             disabled={!targetId || busy}
             className="app-primary-action"
             data-testid="assignment-submit"
           >
-            {busy ? "Creating…" : "Create assignment"}
+            {busy ? expansionCopy.text("Creating…") : expansionCopy.text("Create assignment")}
           </button>
         </div>
       </form>

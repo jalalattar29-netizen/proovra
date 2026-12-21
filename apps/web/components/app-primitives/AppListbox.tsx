@@ -23,6 +23,7 @@
  */
 
 import * as React from "react";
+import { useSharedUiCopy } from "../../lib/use-shared-ui-copy";
 
 import { AppAnchoredOverlay } from "./AppAnchoredOverlay";
 
@@ -82,7 +83,7 @@ export function AppListbox<T extends string = string>({
   value,
   options,
   onChange,
-  placeholder = "Select…",
+  placeholder,
   disabled = false,
   ariaLabel,
   ariaLabelledby,
@@ -95,6 +96,7 @@ export function AppListbox<T extends string = string>({
   triggerRef: forwardedTriggerRef,
   style,
 }: AppListboxProps<T>) {
+  const sharedCopy = useSharedUiCopy();
   const [open, setOpen] = React.useState(false);
   const [activeIndex, setActiveIndex] = React.useState<number>(-1);
   const rootRef = React.useRef<HTMLDivElement | null>(null);
@@ -259,7 +261,7 @@ export function AppListbox<T extends string = string>({
     ? renderValue(selected)
     : selected
       ? selected.label
-      : placeholder;
+      : (placeholder ?? sharedCopy.select);
 
   return (
     <div

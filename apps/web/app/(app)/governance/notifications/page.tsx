@@ -1,4 +1,5 @@
 "use client";
+import {useAdvancedCopy as useExpansionCopy} from "../../../../lib/advanced-copy/use-advanced-copy";
 
 /**
  * Phase 27.5 — Governance notifications surface.
@@ -67,6 +68,7 @@ export default function GovernanceNotificationsPage() {
 }
 
 function GovernanceNotificationsPageInner() {
+  const expansionCopy = useExpansionCopy();
   // PRO-G2Z-02 (WS-ENT) — acknowledging is governance.policy.manage on the
   // server; a role without it (VIEWER, REVIEWER) is not offered the button.
   const permissionAccess = useWorkspacePermissionAccess();
@@ -138,21 +140,21 @@ function GovernanceNotificationsPageInner() {
   const columns: DataTableColumn<Notification>[] = [
     {
       key: "severity",
-      header: "Severity",
+      header: expansionCopy.text("Severity"),
       render: (n) => (
         <Badge tone={severityTone(n.severity)} subtle>
-          {identifierLabel(n.severity)}
+          {expansionCopy.text(identifierLabel(n.severity))}
         </Badge>
       ),
     },
     {
       key: "kind",
-      header: "Kind",
-      render: (n) => <span style={codeStyle}>{identifierLabel(n.kind)}</span>,
+      header: expansionCopy.text("Kind"),
+      render: (n) => <span style={codeStyle}>{expansionCopy.text(identifierLabel(n.kind))}</span>,
     },
     {
       key: "summary",
-      header: "Summary",
+      header: expansionCopy.text("Summary"),
       render: (n) => (
         <div>
           <div style={{ fontWeight: 600 }}>{n.title}</div>
@@ -162,13 +164,13 @@ function GovernanceNotificationsPageInner() {
     },
     {
       key: "occurrences",
-      header: "Occurrences",
+      header: expansionCopy.text("Occurrences"),
       align: "right",
       render: (n) => n.occurrenceCount.toLocaleString(),
     },
     {
       key: "delivery",
-      header: "Delivery",
+      header: expansionCopy.text("Delivery"),
       render: (n) => (
         <div>
           <span style={deliveryBadgeStyle(n.deliveryStatus)}>
@@ -176,8 +178,7 @@ function GovernanceNotificationsPageInner() {
           </span>
           {n.deliveryAttempts > 0 ? (
             <div style={mutedStyle}>
-              {n.deliveryAttempts} attempt
-              {n.deliveryAttempts === 1 ? "" : "s"}
+              {n.deliveryAttempts}{expansionCopy.text(n.deliveryAttempts === 1 ? " attempt" : " attempts")}
             </div>
           ) : null}
         </div>
@@ -185,7 +186,7 @@ function GovernanceNotificationsPageInner() {
     },
     {
       key: "lastSeen",
-      header: "Last seen",
+      header: expansionCopy.text("Last seen"),
       nowrap: true,
       render: (n) => formatUserDateTime(n.lastSeenAtUtc),
     },
@@ -195,15 +196,14 @@ function GovernanceNotificationsPageInner() {
     <PageShell
       header={
         <PageHeader
-          eyebrow="Governance"
-          title="Governance notifications"
-          subtitle="Deduped operator alerts for governance events. Same-key emissions collapse into a single row with a live occurrence count."
+          eyebrow={expansionCopy.text("Governance")}
+          title={expansionCopy.text("Governance notifications")}
+          subtitle={expansionCopy.text("Deduped operator alerts for governance events. Same-key emissions collapse into a single row with a live occurrence count.")}
           contextStrip={
             counts ? (
               <>
-                <Badge tone="neutral">Pending {counts.pending}</Badge>
-                <Badge tone={counts.failed > 0 ? "risk" : "neutral"}>
-                  Failed delivery {counts.failed}
+                <Badge tone="neutral">{expansionCopy.text("Pending ")}{counts.pending}</Badge>
+                <Badge tone={counts.failed > 0 ? "risk" : "neutral"}>{expansionCopy.text("Failed delivery ")}{counts.failed}
                 </Badge>
               </>
             ) : null
@@ -212,20 +212,16 @@ function GovernanceNotificationsPageInner() {
       }
     >
       <nav style={navStyle}>
-        <Link href="/governance/lifecycle" style={navLinkStyle}>
-          ← Governance operations
-        </Link>
-        <Link href="/governance/analytics" style={navLinkStyle}>
-          Analytics →
-        </Link>
+        <Link href="/governance/lifecycle" style={navLinkStyle}>{expansionCopy.text("← Governance operations")}</Link>
+        <Link href="/governance/analytics" style={navLinkStyle}>{expansionCopy.text("Analytics →")}</Link>
       </nav>
 
       <PageSection
-        title="Notifications"
+        title={expansionCopy.text("Notifications")}
         action={
           <FilterBar>
             <FilterBar.Select
-              label="View"
+              label={expansionCopy.text("View")}
               showLabel
               value={filter}
               onChange={(v) => setFilter(v as "unacknowledged" | "all")}
@@ -235,7 +231,7 @@ function GovernanceNotificationsPageInner() {
               ]}
             />
             <FilterBar.Select
-              label="Severity"
+              label={expansionCopy.text("Severity")}
               showLabel
               value={severityFilter}
               onChange={(v) => setSeverityFilter(v as Severity | "ALL")}
@@ -250,37 +246,35 @@ function GovernanceNotificationsPageInner() {
           </FilterBar>
         }
       >
-        {error ? <div style={errorBoxStyle}>{error}</div> : null}
+        {error ? <div style={errorBoxStyle}>{expansionCopy.text(error)}</div> : null}
 
         {!teamId ? (
           <EmptyState
             framed
-            title="No workspace selected"
+            title={expansionCopy.text("No workspace selected")}
             purpose="Switch to an organization workspace to view its governance notifications."
           />
         ) : (
           <DataTable
-            ariaLabel="Governance notifications"
-            columns={columns}
+            ariaLabel={expansionCopy.text("Governance notifications")}
+            columns={expansionCopy.columns(columns)}
             rows={notifications ?? []}
             getRowId={(n) => n.id}
             loading={!notifications}
             rowActions={(n) =>
               n.acknowledgedAtUtc ? (
-                <Badge tone="verified">Acknowledged</Badge>
+                <Badge tone="verified">{expansionCopy.text("Acknowledged")}</Badge>
               ) : permissionAccess.allows("governance.policy.manage") ? (
                 <Button
                   variant="secondary"
                   size="sm"
                   onClick={() => acknowledge(n)}
-                >
-                  Acknowledge
-                </Button>
+                >{expansionCopy.text("Acknowledge")}</Button>
               ) : null
             }
             emptyState={
               <EmptyState
-                title="No notifications"
+                title={expansionCopy.text("No notifications")}
                 purpose="No notifications match the current filter. Deduped governance alerts will appear here as events occur."
               />
             }

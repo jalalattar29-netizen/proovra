@@ -1,4 +1,5 @@
 "use client";
+import { useEvidenceCopy as useExpansionCopy } from "../../../../../lib/evidence-copy/use-evidence-copy";
 
 /**
  * Wire contract D (2026-10-29) — where the ONE screen-recording item plays on
@@ -29,6 +30,7 @@ export type EvidenceRecordingMountProps = {
 };
 
 export function EvidenceRecordingMount(props: EvidenceRecordingMountProps) {
+  const expansionCopy = useExpansionCopy();
   if (props.layout === "SEGMENTED") {
     return (
       <div data-evidence-recording-mount="segmented">
@@ -45,25 +47,21 @@ export function EvidenceRecordingMount(props: EvidenceRecordingMountProps) {
     return (
       <div className="evidence-detail-preview-placeholder" data-evidence-recording-mount="single-file">
         <strong>{props.label}</strong>
-        <p>Playback is not available in the current response. Use Download to save the recording.</p>
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Playback is not available in the current response. Use Download to save the recording.")}</p>
       </div>
     );
   }
   // The one recording file: its own download, beside the player.
   return (
-    <div data-evidence-recording-mount="single-file">
+    <div data-evidence-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} data-evidence-recording-mount="single-file">
       <video
         key={props.singleFileUrl}
         controls
         preload="metadata"
         className="evidence-detail-preview-media"
         src={props.singleFileUrl}
-      >
-        Your browser could not load this recording.
-      </video>
-      <button type="button" className="app-secondary-action" onClick={props.onDownloadRecording}>
-        Download recording
-      </button>
+      >{expansionCopy.text("Your browser could not load this recording.")}</video>
+      <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} type="button" className="app-secondary-action" onClick={props.onDownloadRecording}>{expansionCopy.text("Download recording")}</button>
     </div>
   );
 }

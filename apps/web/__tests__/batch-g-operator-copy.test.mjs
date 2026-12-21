@@ -1,3 +1,4 @@
+import {caseDisplaySource} from "./case-display-source.ts";
 /**
  * Batch G — three small operator-language findings, each held by one case.
  *
@@ -16,7 +17,7 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
 const WEB_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const read = (rel) => readFileSync(resolve(WEB_ROOT, rel), "utf8");
+const read = (rel) => caseDisplaySource(readFileSync(resolve(WEB_ROOT, rel), "utf8"));
 
 test("PV-I18N-001 — the Google Identity script is requested in English", () => {
   const src = read("lib/oauth.ts");

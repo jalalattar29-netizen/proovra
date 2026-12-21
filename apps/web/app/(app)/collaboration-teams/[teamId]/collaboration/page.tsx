@@ -1,4 +1,5 @@
 "use client";
+import {useCollaborationCopy as useExpansionCopy} from "../../../../../lib/collaboration-copy/use-collaboration-copy";
 
 /**
  * RETIRED DESTINATION — redirects into the team it belonged to.
@@ -26,6 +27,7 @@ import { useParams, useRouter } from "next/navigation";
 import { useEffect } from "react";
 
 export default function RetiredCollaborationHubPage() {
+  const expansionCopy = useExpansionCopy();
   const params = useParams<{ teamId: string }>();
   const router = useRouter();
   const teamId = params?.teamId ?? "";
@@ -37,7 +39,7 @@ export default function RetiredCollaborationHubPage() {
 
   return (
     <div className="cc-page" data-testid="collaboration-hub-retired">
-      <p className="app-empty__body">Opening the team discussion…</p>
+      <p className="app-empty__body">{expansionCopy.text("Opening the team discussion…")}</p>
     </div>
   );
 }

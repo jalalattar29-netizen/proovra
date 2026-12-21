@@ -1,4 +1,5 @@
 "use client";
+import { useEvidenceCopy as useExpansionCopy } from "../../../../lib/evidence-copy/use-evidence-copy";
 
 /**
  * PROOVRA Phase 3A Elite Closure — Policy Management Console.
@@ -102,6 +103,7 @@ export default function PolicyManagementConsolePage() {
 }
 
 function PolicyManagementConsole() {
+  const expansionCopy = useExpansionCopy();
   const activeWorkspaceId = useOptionalPlatformContext()?.activeWorkspaceId ?? null;
   const [policies, setPolicies] = useState<PolicyRow[] | null>(null);
   const [selectedPolicyId, setSelectedPolicyId] = useState<string | null>(null);
@@ -366,7 +368,7 @@ function PolicyManagementConsole() {
   }, [archiveBusy, confirm, refreshPolicies, refreshVersionsAndAudit, selectedPolicy]);
 
   return (
-    <div
+    <div data-evidence-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       data-redaction-policy-console
       style={{
         padding: 20,
@@ -377,17 +379,11 @@ function PolicyManagementConsole() {
       }}
     >
       <header style={{ marginBottom: 14 }}>
-        <h1 style={{ fontSize: 22, marginBottom: 4, marginTop: 0 }}>
-          Redaction Policy Management Console
-        </h1>
-        <p style={{ color: "#475569", fontSize: 13, marginTop: 0 }}>
-          Versioned, audited, scope-aware detection policy. Higher
-          scopes (PROJECT → CASE → WORKSPACE → GLOBAL) override
-          lower; missing keys mean enabled by default.
-        </p>
+        <h1 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ fontSize: 22, marginBottom: 4, marginTop: 0 }}>{expansionCopy.text("Redaction Policy Management Console")}</h1>
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ color: "#475569", fontSize: 13, marginTop: 0 }}>{expansionCopy.text("Versioned, audited, scope-aware detection policy. Higher scopes (PROJECT → CASE → WORKSPACE → GLOBAL) override lower; missing keys mean enabled by default.")}</p>
       </header>
 
-      {banner ? (
+      {expansionCopy.text(banner ? (
         <div
           data-redaction-policy-banner
           style={{
@@ -400,7 +396,7 @@ function PolicyManagementConsole() {
         >
           {banner}
         </div>
-      ) : null}
+      ) : null)}
 
       <section
         data-redaction-policy-create
@@ -415,7 +411,7 @@ function PolicyManagementConsole() {
           data-redaction-policy-create-name
           value={newName}
           onChange={(e) => setNewName(e.target.value)}
-          placeholder="New policy name"
+          placeholder={expansionCopy.text("New policy name")}
           style={{
             flex: 1,
             padding: "7px 10px",
@@ -424,16 +420,14 @@ function PolicyManagementConsole() {
             fontSize: 12,
           }}
         />
-        <button
+        <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
           type="button"
           data-redaction-policy-create-submit
           onClick={onCreatePolicy}
           disabled={!newName.trim()}
-          title={!newName.trim() ? "Enter a name for the policy." : undefined}
+          title={expansionCopy.text(!newName.trim() ? "Enter a name for the policy." : undefined)}
           style={primaryButton}
-        >
-          New policy
-        </button>
+        >{expansionCopy.text("New policy")}</button>
       </section>
 
       <div
@@ -457,7 +451,7 @@ function PolicyManagementConsole() {
             <>
               <section
                 data-redaction-policy-archive
-                aria-label="Selected policy"
+                aria-label={expansionCopy.text("Selected policy")}
                 style={{
                   background: "var(--surface)",
                   border: "1px solid var(--border)",
@@ -470,16 +464,15 @@ function PolicyManagementConsole() {
                   overflowWrap: "anywhere",
                 }}
               >
-                <strong style={{ fontSize: 13 }}>
-                  {selectedPolicy?.name ?? "Selected policy"}
+                <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ fontSize: 13 }}>
+                  {expansionCopy.text(selectedPolicy?.name ?? "Selected policy")}
                 </strong>
-                {selectedArchived && selectedPolicy?.archivedAt ? (
-                  <span data-redaction-policy-archived-badge style={{ fontSize: 11 }}>
-                    Archived {formatUserDate(selectedPolicy.archivedAt)}
+                {expansionCopy.text(selectedArchived && selectedPolicy?.archivedAt ? (
+                  <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} data-redaction-policy-archived-badge style={{ fontSize: 11 }}>{expansionCopy.text("Archived ")}{formatUserDate(selectedPolicy.archivedAt)}
                   </span>
-                ) : null}
+                ) : null)}
                 <span style={{ flex: "1 1 auto" }} />
-                <Button
+                <Button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                   size="sm"
                   variant="destructive"
                   loading={archiveBusy}
@@ -493,14 +486,9 @@ function PolicyManagementConsole() {
                   }
                   onClick={() => void onArchivePolicy()}
                   data-redaction-policy-archive-submit
-                >
-                  Archive policy
-                </Button>
-                <p style={{ fontSize: 11, margin: 0, flexBasis: "100%" }}>
-                  Only redaction administrators can archive a policy. An archived
-                  policy keeps its versions and audit timeline but accepts no new drafts.
-                </p>
-                {archiveResult ? (
+                >{expansionCopy.text("Archive policy")}</Button>
+                <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ fontSize: 11, margin: 0, flexBasis: "100%" }}>{expansionCopy.text("Only redaction administrators can archive a policy. An archived policy keeps its versions and audit timeline but accepts no new drafts.")}</p>
+                {expansionCopy.text(archiveResult ? (
                   <p
                     role={archiveResult.tone}
                     data-redaction-policy-archive-result={archiveResult.tone}
@@ -508,9 +496,9 @@ function PolicyManagementConsole() {
                   >
                     {archiveResult.text}
                   </p>
-                ) : null}
+                ) : null)}
               </section>
-              {!selectedArchived ? (
+              {expansionCopy.text(!selectedArchived ? (
                 <details
                   data-redaction-policy-draft-editor
                   style={{
@@ -521,16 +509,9 @@ function PolicyManagementConsole() {
                     fontSize: 12,
                   }}
                 >
-                  <summary style={{ cursor: "pointer", fontWeight: 600 }}>
-                    Contents of the next draft version
-                  </summary>
-                  <p style={{ color: "#475569", margin: "6px 0" }}>
-                    A policy turns detection providers and detection kinds off, and can stop a
-                    version from being submitted or published while a suggestion of a chosen kind is
-                    still undecided. It applies where it is assigned: everywhere, this workspace, or
-                    one project. Tick what this version should do, then choose Draft new version.
-                  </p>
-                  {(
+                  <summary style={{ cursor: "pointer", fontWeight: 600 }}>{expansionCopy.text("Contents of the next draft version")}</summary>
+                  <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ color: "#475569", margin: "6px 0" }}>{expansionCopy.text("A policy turns detection providers and detection kinds off, and can stop a version from being submitted or published while a suggestion of a chosen kind is still undecided. It applies where it is assigned: everywhere, this workspace, or one project. Tick what this version should do, then choose Draft new version.")}</p>
+                  {expansionCopy.text((
                     [
                       ["Providers turned off", REDACTION_DETECTION_PROVIDERS, draftOffProviders, setDraftOffProviders, "provider-off"],
                       ["Detection kinds turned off", REDACTION_DETECTION_KINDS, draftOffKinds, setDraftOffKinds, "kind-off"],
@@ -540,22 +521,22 @@ function PolicyManagementConsole() {
                     <fieldset key={name} style={{ border: 0, padding: 0, margin: "6px 0" }}>
                       <legend style={{ fontWeight: 600, padding: 0 }}>{legend}</legend>
                       <div style={{ display: "flex", flexWrap: "wrap", gap: "4px 12px" }}>
-                        {values.map((v) => (
-                          <label key={v} style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
+                        {expansionCopy.text(values.map((v) => (
+                          <label data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} key={v} style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
                             <input
                               type="checkbox"
                               data-redaction-policy-draft={`${name}:${v}`}
                               checked={chosen.has(v)}
                               onChange={() => setChosen(toggleIn(chosen, v))}
                             />
-                            {identifierLabel(v)}
+                            {expansionCopy.text(identifierLabel(v))}
                           </label>
-                        ))}
+                        )))}
                       </div>
                     </fieldset>
-                  ))}
+                  )))}
                 </details>
-              ) : null}
+              ) : null)}
               <PolicyVersionsPanel
                 policyId={selectedPolicyId}
                 archived={selectedArchived}
@@ -598,9 +579,7 @@ function PolicyManagementConsole() {
                 color: "#475569",
                 fontSize: 13,
               }}
-            >
-              Create a policy to begin.
-            </div>
+            >{expansionCopy.text("Create a policy to begin.")}</div>
           )}
         </div>
       </div>
@@ -619,8 +598,9 @@ function PolicyList({
   selectedId: string | null;
   onSelect: (id: string) => void;
 }) {
+  const expansionCopy = useExpansionCopy();
   return (
-    <section
+    <section data-evidence-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       data-redaction-policy-list
       style={{
         background: "#fff",
@@ -629,19 +609,19 @@ function PolicyList({
         padding: 10,
       }}
     >
-      <strong style={{ fontSize: 13 }}>Policies</strong>
-      {error ? (
-        <p role="alert" data-redaction-policy-list-error style={{ fontSize: 12 }}>
-          {error}
+      <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ fontSize: 13 }}>{expansionCopy.text("Policies")}</strong>
+      {expansionCopy.text(error ? (
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} role="alert" data-redaction-policy-list-error style={{ fontSize: 12 }}>
+          {expansionCopy.text(error)}
         </p>
-      ) : null}
-      {policies === null ? (
-        error ? null : <p style={{ color: "#475569", fontSize: 12 }}>Loading…</p>
+      ) : null)}
+      {expansionCopy.text(policies === null ? (
+        error ? null : <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ color: "#475569", fontSize: 12 }}>{expansionCopy.text("Loading…")}</p>
       ) : policies.length === 0 ? (
-        <p style={{ color: "#475569", fontSize: 12 }}>No policies yet.</p>
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ color: "#475569", fontSize: 12 }}>{expansionCopy.text("No policies yet.")}</p>
       ) : (
         <ul style={{ margin: 0, padding: 0, listStyle: "none" }}>
-          {policies.map((p) => (
+          {expansionCopy.text(policies.map((p) => (
             <li
               key={p.id}
               data-redaction-policy-row={p.id}
@@ -668,12 +648,12 @@ function PolicyList({
               <strong>{p.name}</strong>
               <div style={{ color: "#475569", fontSize: 11 }}>
                 {formatUserDate(p.createdAt)}
-                {p.archivedAt ? " · Archived" : ""}
+                {expansionCopy.text(p.archivedAt ? " · Archived" : "")}
               </div>
             </li>
-          ))}
+          )))}
         </ul>
-      )}
+      ))}
     </section>
   );
 }
@@ -714,9 +694,10 @@ function PolicyVersionsPanel({
   ) => void;
   onCompare: (left: string | null, right: string | null) => void;
 }) {
+  const expansionCopy = useExpansionCopy();
   void policyId;
   return (
-    <section
+    <section data-evidence-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       data-redaction-policy-versions
       style={{
         background: "#fff",
@@ -726,9 +707,9 @@ function PolicyVersionsPanel({
       }}
     >
       <header style={{ display: "flex", alignItems: "baseline", gap: 8 }}>
-        <strong style={{ fontSize: 13 }}>Versions</strong>
+        <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ fontSize: 13 }}>{expansionCopy.text("Versions")}</strong>
         <span style={{ flex: 1 }} />
-        <Button
+        <Button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
           size="sm"
           variant="primary"
           data-redaction-policy-version-new
@@ -737,16 +718,14 @@ function PolicyVersionsPanel({
           disabledReason={
             archived ? "This policy is archived, so no new versions can be drafted." : undefined
           }
-        >
-          + Draft new version
-        </Button>
+        >{expansionCopy.text("+ Draft new version")}</Button>
       </header>
       {error ? (
-        <p role="alert" data-redaction-policy-versions-error style={{ fontSize: 12 }}>
-          {error}
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} role="alert" data-redaction-policy-versions-error style={{ fontSize: 12 }}>
+          {expansionCopy.text(error)}
         </p>
       ) : versions.length === 0 ? (
-        <p style={{ color: "#475569", fontSize: 12 }}>No versions yet.</p>
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ color: "#475569", fontSize: 12 }}>{expansionCopy.text("No versions yet.")}</p>
       ) : (
         <table
           data-redaction-policy-versions-table
@@ -754,14 +733,14 @@ function PolicyVersionsPanel({
         >
           <thead>
             <tr style={{ textAlign: "left", color: "#475569" }}>
-              <th style={th}>Ord.</th>
-              <th style={th}>State</th>
-              <th style={th}>Author</th>
-              <th style={th}>Approver</th>
-              <th style={th}>Published</th>
-              <th style={th}>Actions</th>
-              <th style={th}>Assign</th>
-              <th style={th}>Compare</th>
+              <th style={th}>{expansionCopy.text("Ord.")}</th>
+              <th style={th}>{expansionCopy.text("State")}</th>
+              <th style={th}>{expansionCopy.text("Author")}</th>
+              <th style={th}>{expansionCopy.text("Approver")}</th>
+              <th style={th}>{expansionCopy.text("Published")}</th>
+              <th style={th}>{expansionCopy.text("Actions")}</th>
+              <th style={th}>{expansionCopy.text("Assign")}</th>
+              <th style={th}>{expansionCopy.text("Compare")}</th>
             </tr>
           </thead>
           <tbody>
@@ -771,89 +750,79 @@ function PolicyVersionsPanel({
                 data-redaction-policy-version-row={v.id}
                 data-redaction-policy-version-state={v.state}
               >
-                <td style={td}>v{v.versionOrdinal}</td>
+                <td style={td}>{expansionCopy.text("v")}{v.versionOrdinal}</td>
                 <td style={td}>
-                  <Chip label={identifierLabel(v.state)} tone={stateTone(v.state)} />
+                  <Chip label={expansionCopy.text(identifierLabel(v.state))} tone={stateTone(v.state)} />
                 </td>
                 <td style={td}>
-                  <code>{v.authoredByUserId.slice(0, 8)}…</code>
+                  <code>{expansionCopy.text(v.authoredByUserId.slice(0, 8))}{expansionCopy.text("…")}</code>
                 </td>
                 <td style={td}>
-                  {v.approvedByUserId ? (
-                    <code>{v.approvedByUserId.slice(0, 8)}…</code>
+                  {expansionCopy.text(v.approvedByUserId ? (
+                    <code>{expansionCopy.text(v.approvedByUserId.slice(0, 8))}{expansionCopy.text("…")}</code>
                   ) : (
                     "—"
-                  )}
+                  ))}
                 </td>
                 <td style={td}>
-                  {v.publishedAtUtc
+                  {expansionCopy.text(v.publishedAtUtc
                     ? formatUserDate(v.publishedAtUtc)
-                    : "—"}
+                    : "—")}
                 </td>
                 <td style={td}>
                   <div style={{ display: "flex", gap: 4, flexWrap: "wrap" }}>
-                    {v.state === "DRAFT" ? (
-                      <button
+                    {expansionCopy.text(v.state === "DRAFT" ? (
+                      <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                         type="button"
                         data-redaction-policy-submit={v.id}
                         onClick={() => onTransition(v.id, "IN_REVIEW")}
                         style={smallActionBlue}
-                      >
-                        Submit
-                      </button>
-                    ) : null}
-                    {v.state === "IN_REVIEW" ? (
+                      >{expansionCopy.text("Submit")}</button>
+                    ) : null)}
+                    {expansionCopy.text(v.state === "IN_REVIEW" ? (
                       <>
-                        <button
+                        <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                           type="button"
                           data-redaction-policy-approve={v.id}
                           onClick={() => onTransition(v.id, "APPROVED")}
                           style={smallActionGreen}
-                        >
-                          Approve
-                        </button>
-                        <button
+                        >{expansionCopy.text("Approve")}</button>
+                        <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                           type="button"
                           data-redaction-policy-reject={v.id}
                           onClick={() =>
                             onTransition(v.id, "REJECTED", "Operator reject")
                           }
                           style={smallActionRed}
-                        >
-                          Reject
-                        </button>
+                        >{expansionCopy.text("Reject")}</button>
                       </>
-                    ) : null}
-                    {v.state === "APPROVED" ? (
-                      <button
+                    ) : null)}
+                    {expansionCopy.text(v.state === "APPROVED" ? (
+                      <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                         type="button"
                         data-redaction-policy-publish={v.id}
                         onClick={() => onTransition(v.id, "PUBLISHED")}
                         style={smallActionBlue}
-                      >
-                        Publish
-                      </button>
-                    ) : null}
-                    {v.state === "PUBLISHED" ? (
-                      <button
+                      >{expansionCopy.text("Publish")}</button>
+                    ) : null)}
+                    {expansionCopy.text(v.state === "PUBLISHED" ? (
+                      <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                         type="button"
                         data-redaction-policy-rollback={v.id}
                         onClick={() =>
                           onTransition(v.id, "ROLLED_BACK", "Operator rollback")
                         }
                         style={smallActionRed}
-                      >
-                        Roll back
-                      </button>
-                    ) : null}
+                      >{expansionCopy.text("Roll back")}</button>
+                    ) : null)}
                   </div>
                 </td>
                 <td style={td}>
                   {v.state === "PUBLISHED" ? (
                     <AppListbox
                       value={null}
-                      placeholder="Assign to…"
-                      ariaLabel="Assign this policy version"
+                      placeholder={expansionCopy.text("Assign to…")}
+                      ariaLabel={expansionCopy.text("Assign this policy version")}
                       // B5B-F-202 — every scope offered is bound: GLOBAL takes no
                       // target, WORKSPACE the active workspace. CASE and PROJECT
                       // need a chosen id, which the scope panel below collects;
@@ -871,22 +840,18 @@ function PolicyVersionsPanel({
                   )}
                 </td>
                 <td style={td}>
-                  <button
+                  <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                     type="button"
                     data-redaction-policy-compare-left={v.id}
                     onClick={() => onCompare(v.id, null)}
                     style={subtleButton}
-                  >
-                    L
-                  </button>
-                  <button
+                  >{expansionCopy.text("L")}</button>
+                  <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                     type="button"
                     data-redaction-policy-compare-right={v.id}
                     onClick={() => onCompare(null, v.id)}
                     style={subtleButton}
-                  >
-                    R
-                  </button>
+                  >{expansionCopy.text("R")}</button>
                 </td>
               </tr>
             ))}
@@ -906,6 +871,7 @@ function PolicyComparisonPanel({
   leftId: string | null;
   rightId: string | null;
 }) {
+  const expansionCopy = useExpansionCopy();
   const left = useMemo(
     () => versions.find((v) => v.id === leftId) ?? null,
     [versions, leftId],
@@ -915,7 +881,7 @@ function PolicyComparisonPanel({
     [versions, rightId],
   );
   return (
-    <section
+    <section data-evidence-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       data-redaction-policy-compare
       style={{
         background: "#fff",
@@ -924,7 +890,7 @@ function PolicyComparisonPanel({
         padding: 10,
       }}
     >
-      <strong style={{ fontSize: 13 }}>Version comparison</strong>
+      <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ fontSize: 13 }}>{expansionCopy.text("Version comparison")}</strong>
       <div
         style={{
           display: "grid",
@@ -933,8 +899,8 @@ function PolicyComparisonPanel({
           marginTop: 8,
         }}
       >
-        <CompareColumn label="Left" version={left} />
-        <CompareColumn label="Right" version={right} />
+        <CompareColumn label={expansionCopy.text("Left")} version={left} />
+        <CompareColumn label={expansionCopy.text("Right")} version={right} />
       </div>
     </section>
   );
@@ -947,6 +913,7 @@ function CompareColumn({
   label: string;
   version: PolicyVersionRow | null;
 }) {
+  const expansionCopy = useExpansionCopy();
   if (!version) {
     return (
       <div
@@ -958,9 +925,7 @@ function CompareColumn({
           color: "#475569",
           fontSize: 11,
         }}
-      >
-        Pick a version using the {label} button to compare.
-      </div>
+      >{expansionCopy.text("Pick a version using the ")}{label}{expansionCopy.text(" button to compare.")}</div>
     );
   }
   const providersDisabled = Object.entries(version.document.providers ?? {})
@@ -970,7 +935,7 @@ function CompareColumn({
     .filter(([, v]) => v === false)
     .map(([k]) => k);
   return (
-    <div
+    <div data-evidence-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       data-redaction-policy-compare-col={label}
       data-redaction-policy-compare-version={version.id}
       style={{
@@ -981,19 +946,15 @@ function CompareColumn({
       }}
     >
       <div>
-        <strong>v{version.versionOrdinal}</strong> · {identifierLabel(version.state)}
+        <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("v")}{version.versionOrdinal}</strong>{expansionCopy.text(" · ")}{expansionCopy.text(identifierLabel(version.state))}
       </div>
-      <div style={{ color: "#475569" }}>
-        Providers disabled: {providersDisabled.join(", ") || "—"}
+      <div style={{ color: "#475569" }}>{expansionCopy.text("Providers disabled: ")}{expansionCopy.text(providersDisabled.join(", ") || "—")}
       </div>
-      <div style={{ color: "#475569" }}>
-        Kinds disabled: {kindsDisabled.join(", ") || "—"}
+      <div style={{ color: "#475569" }}>{expansionCopy.text("Kinds disabled: ")}{expansionCopy.text(kindsDisabled.join(", ") || "—")}
       </div>
-      <div style={{ color: "#475569" }}>
-        Custom rules: {version.document.customRules.length}
+      <div style={{ color: "#475569" }}>{expansionCopy.text("Custom rules: ")}{version.document.customRules.length}
       </div>
-      <div style={{ color: "#475569" }}>
-        Schema: {version.document.schemaVersion}
+      <div style={{ color: "#475569" }}>{expansionCopy.text("Schema: ")}{version.document.schemaVersion}
       </div>
     </div>
   );
@@ -1006,8 +967,9 @@ function PolicyAuditPanel({
   audit: ReadonlyArray<AuditRow>;
   error: string | null;
 }) {
+  const expansionCopy = useExpansionCopy();
   return (
-    <section
+    <section data-evidence-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       data-redaction-policy-audit
       style={{
         background: "#fff",
@@ -1016,19 +978,19 @@ function PolicyAuditPanel({
         padding: 10,
       }}
     >
-      <strong style={{ fontSize: 13 }}>Audit timeline</strong>
-      {error ? (
-        <p role="alert" data-redaction-policy-audit-error style={{ fontSize: 12 }}>
-          {error}
+      <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ fontSize: 13 }}>{expansionCopy.text("Audit timeline")}</strong>
+      {expansionCopy.text(error ? (
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} role="alert" data-redaction-policy-audit-error style={{ fontSize: 12 }}>
+          {expansionCopy.text(error)}
         </p>
       ) : audit.length === 0 ? (
-        <p style={{ color: "#475569", fontSize: 12 }}>No activity yet.</p>
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ color: "#475569", fontSize: 12 }}>{expansionCopy.text("No activity yet.")}</p>
       ) : (
         <ul
           data-redaction-policy-audit-list
           style={{ margin: "6px 0 0", padding: 0, listStyle: "none" }}
         >
-          {audit.map((a) => (
+          {expansionCopy.text(audit.map((a) => (
             <li
               key={a.id}
               data-redaction-policy-audit-row={a.code}
@@ -1040,21 +1002,19 @@ function PolicyAuditPanel({
                 gap: 8,
               }}
             >
-              <span style={{ minWidth: 220 }}>
-                {identifierLabel(a.code)} <code data-identifier>{a.code}</code>
+              <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ minWidth: 220 }}>
+                {expansionCopy.text(identifierLabel(a.code))} <code data-identifier>{a.code}</code>
               </span>
               <span style={{ color: "#475569" }}>
                 {formatUserDateTime(a.occurredAtUtc)}
               </span>
-              {a.policyVersionId ? (
-                <code style={{ color: "#475569" }}>
-                  v:{a.policyVersionId.slice(0, 8)}…
-                </code>
-              ) : null}
+              {expansionCopy.text(a.policyVersionId ? (
+                <code style={{ color: "#475569" }}>{expansionCopy.text("v:")}{expansionCopy.text(a.policyVersionId.slice(0, 8))}{expansionCopy.text("…")}</code>
+              ) : null)}
             </li>
-          ))}
+          )))}
         </ul>
-      )}
+      ))}
     </section>
   );
 }
@@ -1070,6 +1030,7 @@ function Chip({
   label: string;
   tone: "ok" | "info" | "muted" | "warn";
 }) {
+  const expansionCopy = useExpansionCopy();
   const palette = {
     ok: { bg: "rgba(34, 197, 94, 0.12)", fg: "#166534" },
     info: { bg: "rgba(59, 130, 246, 0.1)", fg: "#1e3a8a" },
@@ -1077,7 +1038,7 @@ function Chip({
     warn: { bg: "rgba(239, 68, 68, 0.1)", fg: "#7f1d1d" },
   }[tone];
   return (
-    <span
+    <span data-evidence-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       style={{
         padding: "1px 6px",
         borderRadius: 999,

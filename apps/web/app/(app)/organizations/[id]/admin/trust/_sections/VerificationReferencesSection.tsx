@@ -1,4 +1,5 @@
 "use client";
+import {useCollaborationCopy as useExpansionCopy} from "../../../../../../../lib/collaboration-copy/use-collaboration-copy";
 
 /**
  * PHASE 12 VERTICAL C — Verification references + package preview.
@@ -67,6 +68,7 @@ const GROUPS: Array<{ key: keyof References; label: string }> = [
 ];
 
 export function VerificationReferencesSection() {
+  const expansionCopy = useExpansionCopy();
   const { stamp, isStale } = useTenantGuard();
   const [phase, setPhase] = useState<Phase>({ kind: "loading" });
   const [previewKind, setPreviewKind] =
@@ -140,20 +142,13 @@ export function VerificationReferencesSection() {
     <Card
       variant="admin"
       padding="comfortable"
-      title="What a verifier can check"
+      title={expansionCopy.text("What a verifier can check")}
       data-testid="trust-verify-references"
     >
-      <p style={{ ...mutedStyle, marginTop: 0, maxWidth: 720 }}>
-        The published documents and vendor list that anyone verifying your
-        evidence can cite, at the exact versions currently live. Article text
-        stays out of this list on purpose — a verifier cites a version, not a
-        copy.
-      </p>
+      <p style={{ ...mutedStyle, marginTop: 0, maxWidth: 720 }}>{expansionCopy.text("The published documents and vendor list that anyone verifying your evidence can cite, at the exact versions currently live. Article text stays out of this list on purpose — a verifier cites a version, not a copy.")}</p>
 
       {phase.kind === "loading" ? (
-        <p style={mutedStyle} data-testid="trust-verify-references-loading">
-          Reading published references…
-        </p>
+        <p style={mutedStyle} data-testid="trust-verify-references-loading">{expansionCopy.text("Reading published references…")}</p>
       ) : null}
 
       {phase.kind === "denied" ? (
@@ -177,11 +172,9 @@ export function VerificationReferencesSection() {
           padding="comfortable"
           data-testid="trust-verify-references-error"
         >
-          <strong style={{ fontSize: 14 }}>That didn&apos;t load</strong>
+          <strong style={{ fontSize: 14 }}>{expansionCopy.text("That didn't load")}</strong>
           <p style={{ ...mutedStyle, marginTop: 6, marginBottom: 10 }}>{phase.detail}</p>
-          <Button variant="secondary" size="sm" onClick={() => void load()}>
-            Try again
-          </Button>
+          <Button variant="secondary" size="sm" onClick={() => void load()}>{expansionCopy.text("Try again")}</Button>
         </Card>
       ) : null}
 
@@ -192,7 +185,7 @@ export function VerificationReferencesSection() {
             <EmptyState
               compact
               framed
-              title="Nothing is published yet"
+              title={expansionCopy.text("Nothing is published yet")}
               purpose="Publish your trust documents and vendor list so anyone verifying your evidence has something citable."
             />
           ) : (
@@ -219,16 +212,15 @@ export function VerificationReferencesSection() {
                     <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
                       <strong style={{ fontSize: 13 }}>{g.label}</strong>
                       <Badge tone={rows.length > 0 ? "verified" : "neutral"} subtle>
-                        {rows.length} published
-                      </Badge>
+                        {rows.length}{expansionCopy.text(" published")}</Badge>
                     </div>
                     <ul style={{ ...mutedStyle, margin: "6px 0 0", paddingLeft: 18 }}>
                       {rows.slice(0, 8).map((r) => (
                         <li key={r.slug}>
-                          {r.title} <span style={{ opacity: 0.7 }}>v{r.version}</span>
+                          {r.title} <span style={{ opacity: 0.7 }}>{expansionCopy.text("v")}{r.version}</span>
                         </li>
                       ))}
-                      {rows.length === 0 ? <li>Nothing published</li> : null}
+                      {rows.length === 0 ? <li>{expansionCopy.text("Nothing published")}</li> : null}
                     </ul>
                   </div>
                 );
@@ -242,22 +234,21 @@ export function VerificationReferencesSection() {
                 }}
               >
                 <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-                  <strong style={{ fontSize: 13 }}>Vendors in use</strong>
+                  <strong style={{ fontSize: 13 }}>{expansionCopy.text("Vendors in use")}</strong>
                   <Badge
                     tone={phase.references.subprocessors.length > 0 ? "verified" : "neutral"}
                     subtle
                   >
-                    {phase.references.subprocessors.length} active
-                  </Badge>
+                    {phase.references.subprocessors.length}{expansionCopy.text(" active")}</Badge>
                 </div>
                 <ul style={{ ...mutedStyle, margin: "6px 0 0", paddingLeft: 18 }}>
                   {phase.references.subprocessors.slice(0, 8).map((s) => (
                     <li key={s.slug}>
-                      {s.name} <span style={{ opacity: 0.7 }}>· {s.vendor}</span>
+                      {s.name} <span style={{ opacity: 0.7 }}>{expansionCopy.text("· ")}{s.vendor}</span>
                     </li>
                   ))}
                   {phase.references.subprocessors.length === 0 ? (
-                    <li>None listed</li>
+                    <li>{expansionCopy.text("None listed")}</li>
                   ) : null}
                 </ul>
               </div>
@@ -266,18 +257,12 @@ export function VerificationReferencesSection() {
         </>
       ) : null}
 
-      <h3 style={{ fontSize: 13.5, margin: "18px 0 6px" }}>
-        Preview what ships in a verification package
-      </h3>
-      <p style={{ ...mutedStyle, margin: "0 0 8px", maxWidth: 720 }}>
-        This is the exact manifest the platform writes into an offline
-        verification package, produced by the same builder that writes the real
-        one. Previewing it records nothing and delivers nothing.
-      </p>
+      <h3 style={{ fontSize: 13.5, margin: "18px 0 6px" }}>{expansionCopy.text("Preview what ships in a verification package")}</h3>
+      <p style={{ ...mutedStyle, margin: "0 0 8px", maxWidth: 720 }}>{expansionCopy.text("This is the exact manifest the platform writes into an offline verification package, produced by the same builder that writes the real one. Previewing it records nothing and delivers nothing.")}</p>
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
         <div style={{ width: 200, maxWidth: "100%" }}>
           <AppListbox<(typeof PREVIEW_KINDS)[number]["key"]>
-            ariaLabel="Package to preview"
+            ariaLabel={expansionCopy.text("Package to preview")}
             value={previewKind}
             onChange={setPreviewKind}
             options={PREVIEW_KINDS.map((k) => ({ value: k.key, label: k.label }))}
@@ -291,9 +276,7 @@ export function VerificationReferencesSection() {
           disabled={previewBusy}
           onClick={() => void loadPreview()}
           data-testid="trust-package-preview-load"
-        >
-          Show manifest
-        </Button>
+        >{expansionCopy.text("Show manifest")}</Button>
       </div>
 
       {previewNote ? (

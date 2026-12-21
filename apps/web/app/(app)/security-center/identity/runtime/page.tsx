@@ -1,4 +1,6 @@
 "use client";
+import {useClosureCopy} from "../../../../../lib/closure-copy/use-closure-copy";
+import { useAssuranceCopy as useExpansionCopy } from "../../../../../lib/assurance-copy/use-assurance-copy";
 
 /**
  * Phase 26.75 — Identity Runtime Monitor admin page.
@@ -186,6 +188,8 @@ function sessionQuery(
 }
 
 export default function IdentityRuntimePage() {
+  const closureCopy = useClosureCopy();
+  const expansionCopy = useExpansionCopy();
   const teamId = useTeamId();
   const { stamp, isStale } = useTenantGuard();
   const [sessions, setSessions] = useState<SessionRow[] | null>(null);
@@ -377,24 +381,18 @@ export default function IdentityRuntimePage() {
       }
       const who = session ? describeSessionSubject(session) : "this session";
       const ok = await confirm({
-        title: "Quarantine this session?",
+        title: expansionCopy.text("Quarantine this session?"),
         tone: "warning",
-        confirmLabel: "Quarantine session",
+        confirmLabel: expansionCopy.text("Quarantine session"),
         testId: "confirm-quarantine-session",
-        description: (
+        description: expansionCopy.text((
           <>
             <p>
-              {who} will be blocked from using this session for{" "}
-              <strong>{QUARANTINE_RELEASE_HOURS} hours</strong>, after which it
-              is released automatically. It affects this one session, not the
-              person&rsquo;s other sessions and not their account.
-            </p>
-            <p>
-              Recorded reason: <strong>{reason}</strong>. You can release the
-              session sooner from the quarantine list below.
-            </p>
+              {who}{expansionCopy.text(" will be blocked from using this session for")}{expansionCopy.text(" ")}
+              <strong>{QUARANTINE_RELEASE_HOURS}{expansionCopy.text(" hours")}</strong>{expansionCopy.text(", after which it is released automatically. It affects this one session, not the person’s other sessions and not their account.")}</p>
+            <p>{expansionCopy.text("Recorded reason: ")}<strong>{reason}</strong>{expansionCopy.text(". You can release the session sooner from the quarantine list below.")}</p>
           </>
-        ),
+        )),
       });
       if (!ok) return;
       setBusy(sessionId);
@@ -425,7 +423,7 @@ export default function IdentityRuntimePage() {
         setBusy(null);
       }
     },
-    [teamId, load, confirm, quarantineReason, sessions, stepUp],
+    [teamId, load, confirm, quarantineReason, sessions, stepUp, expansionCopy],
   );
 
   const release = useCallback(
@@ -499,10 +497,10 @@ export default function IdentityRuntimePage() {
       return;
     }
     const ok = await confirm({
-      title: "Emergency org-wide session revoke?",
-      description: `Every session this workspace governs will be terminated: sessions started here or through this organization's single sign-on, and every session of identities the organization manages. This action is logged with the incident reason "${reason.trim()}" and cannot be undone.`,
-      confirmLabel: "Revoke ALL sessions",
-      cancelLabel: "Cancel emergency",
+      title: expansionCopy.text("Emergency org-wide session revoke?"),
+      description: expansionCopy.text(`Every session this workspace governs will be terminated: sessions started here or through this organization's single sign-on, and every session of identities the organization manages. This action is logged with the incident reason "${reason.trim()}" and cannot be undone.`),
+      confirmLabel: expansionCopy.text("Revoke ALL sessions"),
+      cancelLabel: expansionCopy.text("Cancel emergency"),
       tone: "danger",
       requireConfirmText: "REVOKE ALL",
       testId: "identity-runtime-emergency-revoke",
@@ -540,7 +538,7 @@ export default function IdentityRuntimePage() {
     // `confirm` comes from the globally-mounted ConfirmActionProvider and is
     // memoised there with an empty dep array, so listing it is stable — it
     // cannot re-create this callback on every render.
-  }, [teamId, load, confirm, busy, emergencyReason, stepUp]);
+  }, [teamId, load, confirm, busy, emergencyReason, stepUp, expansionCopy]);
 
   /**
    * PHASE 12B — operator-triggered identity-security reconcile.
@@ -557,10 +555,10 @@ export default function IdentityRuntimePage() {
   const runReconcile = useCallback(async () => {
     if (!teamId) return;
     const ok = await confirm({
-      title: "Reconcile this workspace's identity runtime?",
+      title: expansionCopy.text("Reconcile this workspace's identity runtime?"),
       description:
-        "Expires step-up challenges that are past their deadline and removes device trust that has run out. Nothing that is still valid is touched, and no one is signed out.",
-      confirmLabel: "Run reconcile",
+        expansionCopy.text("Expires step-up challenges that are past their deadline and removes device trust that has run out. Nothing that is still valid is touched, and no one is signed out."),
+      confirmLabel: expansionCopy.text("Run reconcile"),
       testId: "identity-runtime-reconcile",
     });
     if (!ok) return;
@@ -597,14 +595,14 @@ export default function IdentityRuntimePage() {
     } finally {
       setBusy(null);
     }
-  }, [teamId, confirm, stepUp, stamp, isStale, load]);
+  }, [teamId, confirm, stepUp, stamp, isStale, load, expansionCopy]);
 
   if (!teamId) {
     return (
-      <PageShell header={<PageHeader eyebrow="Identity operations" title="Identity Runtime Monitor" />}>
+      <PageShell header={expansionCopy.text(<PageHeader eyebrow={expansionCopy.text("Identity operations")} title={expansionCopy.text("Identity Runtime Monitor")} />)}>
         <EmptyState variant="inline"
           framed
-          title="No workspace selected"
+          title={expansionCopy.text("No workspace selected")}
           purpose="Switch to a workspace to monitor its live sessions and quarantine posture."
         />
       </PageShell>
@@ -618,34 +616,34 @@ export default function IdentityRuntimePage() {
   const quarantineColumns: DataTableColumn<QuarantineRow>[] = [
     {
       key: "user",
-      header: "User",
+      header: expansionCopy.text("User"),
       render: (q) => (
         <code className="adm-mono" title={q.userId}>
-          {shortId(q.userId)}
+          {expansionCopy.text(shortId(q.userId))}
         </code>
       ),
     },
     {
       key: "reason",
-      header: "Reason",
+      header: expansionCopy.text("Reason"),
       render: (q) => (
         <span className="adm-help" style={{ fontSize: 11 }}>{q.quarantineReason}</span>
       ),
     },
     {
       key: "quarantined",
-      header: "Quarantined",
+      header: expansionCopy.text("Quarantined"),
       nowrap: true,
       render: (q) => (
-        <span className="adm-help">{formatCellDateTime(q.quarantinedAtUtc)}</span>
+        <span className="adm-help">{expansionCopy.text(formatCellDateTime(q.quarantinedAtUtc))}</span>
       ),
     },
     {
       key: "autorelease",
-      header: "Auto-release",
+      header: expansionCopy.text("Auto-release"),
       nowrap: true,
       render: (q) => (
-        <span className="adm-help">{formatCellDateTime(q.quarantineReleaseAtUtc)}</span>
+        <span className="adm-help">{expansionCopy.text(formatCellDateTime(q.quarantineReleaseAtUtc))}</span>
       ),
     },
   ];
@@ -653,42 +651,42 @@ export default function IdentityRuntimePage() {
   const sessionColumns: DataTableColumn<SessionRow>[] = [
     {
       key: "user",
-      header: "User",
+      header: expansionCopy.text("User"),
       render: (s) => (
         <code className="adm-mono" title={s.userId}>
-          {shortId(s.userId)}
+          {expansionCopy.text(shortId(s.userId))}
         </code>
       ),
     },
     {
       key: "idp",
-      header: "IdP",
+      header: expansionCopy.text("IdP"),
       render: (s) => (
         <span className="adm-help" style={{ fontSize: 11 }}>
-          {s.ssoConnectionId ? s.ssoConnectionId.slice(0, 8) + "…" : "—"}
+          {expansionCopy.text(s.ssoConnectionId ? s.ssoConnectionId.slice(0, 8) + "…" : "—")}
         </span>
       ),
     },
     {
       key: "lastseen",
-      header: "Last seen",
+      header: expansionCopy.text("Last seen"),
       nowrap: true,
       render: (s) => (
-        <span className="adm-help">{formatCellDateTime(s.lastSeenAtUtc)}</span>
+        <span className="adm-help">{expansionCopy.text(formatCellDateTime(s.lastSeenAtUtc))}</span>
       ),
     },
     {
       key: "device",
-      header: "Device",
+      header: expansionCopy.text("Device"),
       // The same raw user-agent that made /admin/identity/sessions 205px per
       // row. Here it was 109px over 78 rows. A descriptor answers the only
       // question this column is asked — is that plausibly the same person —
       // and the stored preview stays on hover for the cases that need it.
       render: (s) => (
-        <div style={{ fontSize: 11 }} title={s.uaPreview ?? undefined}>
-          <div>{s.ipPreview ?? "—"}</div>
+        <div style={{ fontSize: 11 }} title={expansionCopy.text(s.uaPreview ?? undefined)}>
+          <div>{expansionCopy.text(s.ipPreview ?? "—")}</div>
           <div className="adm-help">
-            {describeClient(s.uaPreview) ?? "Unrecognised client"}
+            {expansionCopy.text(describeClient(s.uaPreview) ?? "Unrecognised client")}
           </div>
         </div>
       ),
@@ -698,22 +696,22 @@ export default function IdentityRuntimePage() {
   return (
     <PageShell
       header={
-        <PageHeader
-          eyebrow="Identity operations"
-          title="Identity Runtime Monitor"
-          subtitle="SOC console for live session governance. Inspect active sessions, quarantine privileged actions, release safe sessions, and (in genuine emergencies) revoke every active session at once. Every action is audited."
+        expansionCopy.text(<PageHeader
+          eyebrow={expansionCopy.text("Identity operations")}
+          title={expansionCopy.text("Identity Runtime Monitor")}
+          subtitle={closureCopy.text("SOC console for live session governance. Inspect active sessions, quarantine privileged actions, release safe sessions, and (in genuine emergencies) revoke every active session at once. Every action is audited.")}
           primaryAction={
             <span style={{ display: "inline-flex", gap: 8, alignItems: "center" }}>
               {/* The incident reason used to be collected by window.prompt —
                   unstyled, unlabelled, and invisible to the accessibility
                   tree. It is a field now, and the dialog repeats it. */}
               <label style={{ fontSize: 12 }}>
-                <span className="app-visually-hidden">Incident reason for emergency revoke</span>
+                <span className="app-visually-hidden">{expansionCopy.text("Incident reason for emergency revoke")}</span>
                 <input
                   className="input"
                   value={emergencyReason}
                   onChange={(e) => setEmergencyReason(e.target.value)}
-                  placeholder="Incident reason (audited, 8+ chars)"
+                  placeholder={expansionCopy.text("Incident reason (audited, 8+ chars)")}
                   maxLength={400}
                   style={{ minWidth: 220 }}
                   data-testid="identity-runtime-emergency-reason"
@@ -725,24 +723,19 @@ export default function IdentityRuntimePage() {
                 disabled={busy !== null}
                 loading={busy === "emergency"}
                 data-testid="identity-runtime-emergency-revoke-button"
-              >
-                Emergency org revoke
-              </Button>
+              >{expansionCopy.text("Emergency org revoke")}</Button>
             </span>
           }
-        />
+        />)
       }
       >
-      {error ? <AdmInline state="error">{error}</AdmInline> : null}
-      {notice ? <AdmInline state="done">{notice}</AdmInline> : null}
-      {refreshing && sessions !== null ? (
+      {expansionCopy.text(error ? <AdmInline state="error">{expansionCopy.text(error)}</AdmInline> : null)}
+      {expansionCopy.text(notice ? <AdmInline state="done">{notice}</AdmInline> : null)}
+      {expansionCopy.text(refreshing && sessions !== null ? (
         <div data-identity-runtime-refreshing>
-          <AdmInline state="loading" label="Refreshing">
-            Re-reading both session lists. The rows below are the previous
-            answer until it arrives.
-          </AdmInline>
+          <AdmInline state="loading" label={expansionCopy.text("Refreshing")}>{expansionCopy.text("Re-reading both session lists. The rows below are the previous answer until it arrives.")}</AdmInline>
         </div>
-      ) : null}
+      ) : null)}
 
       {/*
         THE RE-SCORE RESULT, SHOWN RATHER THAN SUMMARISED AWAY.
@@ -752,44 +745,40 @@ export default function IdentityRuntimePage() {
         bands, when the evaluation actually ran, and the signals that produced
         it. Without the signals a changed score is a verdict with no reasons.
       */}
-      {scoreResult ? (
+      {expansionCopy.text(scoreResult ? (
         <Card padding="comfortable" data-rescore-result>
           <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center" }}>
             <Badge tone={scoreResult.changed ? "pending" : "neutral"} dot>
-              {scoreResult.changed ? "Score changed" : "No change"}
+              {expansionCopy.text(scoreResult.changed ? "Score changed" : "No change")}
             </Badge>
             <span style={{ fontSize: 13 }}>
-              {scoreResult.previousRiskScore === null
+              {expansionCopy.text(scoreResult.previousRiskScore === null
                 ? "No previous score"
-                : `${scoreResult.previousRiskScore} (${scoreResult.previousLevel})`}
-              {" → "}
+                : `${scoreResult.previousRiskScore} (${scoreResult.previousLevel})`)}
+              {expansionCopy.text(" → ")}
               <strong>
-                {scoreResult.riskScore} ({identifierLabel(scoreResult.level)})
-              </strong>
+                {scoreResult.riskScore}{expansionCopy.text(" (")}{expansionCopy.text(identifierLabel(scoreResult.level))}{expansionCopy.text(")")}</strong>
             </span>
-            <span className="adm-help" style={{ fontSize: 12 }}>
-              evaluated {formatCellDateTime(scoreResult.evaluatedAtUtc)}
+            <span className="adm-help" style={{ fontSize: 12 }}>{expansionCopy.text("evaluated ")}{expansionCopy.text(formatCellDateTime(scoreResult.evaluatedAtUtc))}
             </span>
           </div>
-          {scoreResult.signals && scoreResult.signals.length > 0 ? (
+          {expansionCopy.text(scoreResult.signals && scoreResult.signals.length > 0 ? (
             <ul style={{ margin: "10px 0 0", paddingInlineStart: 18, fontSize: 12.5 }}>
-              {scoreResult.signals.map((sig) => (
+              {expansionCopy.text(scoreResult.signals.map((sig) => (
                 <li key={sig.kind}>
-                  <strong>{sig.kind.replace(/_/g, " ").toLowerCase()}</strong> (+{sig.weight}) — {sig.reason}
+                  <strong>{expansionCopy.text(sig.kind.replace(/_/g, " ").toLowerCase())}</strong>{expansionCopy.text(" (+")}{sig.weight}{expansionCopy.text(") — ")}{sig.reason}
                 </li>
-              ))}
+              )))}
             </ul>
           ) : (
-            <p className="adm-help" style={{ fontSize: 12.5, margin: "10px 0 0" }}>
-              No risk signals fired for this session.
-            </p>
-          )}
+            <p className="adm-help" style={{ fontSize: 12.5, margin: "10px 0 0" }}>{expansionCopy.text("No risk signals fired for this session.")}</p>
+          ))}
         </Card>
-      ) : null}
+      ) : null)}
 
       <PageSection
-        title="Runtime reconcile"
-        description="Clears identity state that has already run out: step-up challenges past their deadline and device trust past its lifetime. This is scoped to the workspace you are in, runs as one transaction, requires step-up verification, and is recorded in the audit log. It never signs anyone out and never touches state that is still valid."
+        title={expansionCopy.text("Runtime reconcile")}
+        description={expansionCopy.text("Clears identity state that has already run out: step-up challenges past their deadline and device trust past its lifetime. This is scoped to the workspace you are in, runs as one transaction, requires step-up verification, and is recorded in the audit log. It never signs anyone out and never touches state that is still valid.")}
         data-identity-runtime-reconcile
         action={
           <Button
@@ -797,37 +786,27 @@ export default function IdentityRuntimePage() {
             onClick={() => void runReconcile()}
             loading={busy === "reconcile"}
             disabled={busy !== null}
-          >
-            Run reconcile
-          </Button>
+          >{expansionCopy.text("Run reconcile")}</Button>
         }
         >
         <Card padding="comfortable">
-          {reconcile === null ? (
-            <p className="adm-help" style={{ margin: 0 }}>
-              Not run in this session. The scheduled sweep also does this
-              automatically — running it here only makes it happen now.
-            </p>
+          {expansionCopy.text(reconcile === null ? (
+            <p className="adm-help" style={{ margin: 0 }}>{expansionCopy.text("Not run in this session. The scheduled sweep also does this automatically — running it here only makes it happen now.")}</p>
           ) : (
             <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
               <Badge tone="verified">
-                {reconcile.expiredStepUps} step-up challenge
-                {reconcile.expiredStepUps === 1 ? "" : "s"} expired
-              </Badge>
+                {reconcile.expiredStepUps}{expansionCopy.text(" step-up challenge")}{expansionCopy.text(reconcile.expiredStepUps === 1 ? "" : "s")}{expansionCopy.text(" expired")}</Badge>
               <Badge tone="verified">
-                {reconcile.expiredDevices} device trust
-                {reconcile.expiredDevices === 1 ? "" : "s"} withdrawn
+                {reconcile.expiredDevices}{expansionCopy.text(" device trust")}{expansionCopy.text(reconcile.expiredDevices === 1 ? "" : "s")}{expansionCopy.text(" withdrawn")}</Badge>
+              <Badge tone="neutral">{expansionCopy.text("scope: ")}{expansionCopy.text(reconcile.scope === "workspace" ? "this workspace" : "platform")}
               </Badge>
-              <Badge tone="neutral">
-                scope: {reconcile.scope === "workspace" ? "this workspace" : "platform"}
-              </Badge>
-              <Badge tone="neutral">ran {formatCellDateTime(reconcile.ranAt)}</Badge>
+              <Badge tone="neutral">{expansionCopy.text("ran ")}{expansionCopy.text(formatCellDateTime(reconcile.ranAt))}</Badge>
             </div>
-          )}
+          ))}
         </Card>
       </PageSection>
 
-      <PageSection title="Quarantined sessions">
+      <PageSection title={expansionCopy.text("Quarantined sessions")}>
         {/*
           A REFUSAL IS NOT AN EMPTY QUARANTINE LIST.
           When this read fails the rows are `null`, so nothing below claims a
@@ -840,11 +819,11 @@ export default function IdentityRuntimePage() {
             <AdmInline
               state={quarantineFailure.kind === "error" ? "error" : "unavailable"}
               label={
-                quarantineFailure.kind === "denied"
+                expansionCopy.text(quarantineFailure.kind === "denied"
                   ? "Not permitted"
                   : quarantineFailure.kind === "blocked"
                     ? "Not available here"
-                    : "Could not load"
+                    : "Could not load")
               }
             >
               {quarantineFailure.message}
@@ -853,14 +832,14 @@ export default function IdentityRuntimePage() {
         ) : (
         <>
         <DataTable
-          columns={quarantineColumns}
+          columns={closureCopy.columns(quarantineColumns)}
           rows={quarantined ?? []}
           getRowId={(q) => q.sessionId}
           loading={quarantined === null}
-          ariaLabel="Quarantined sessions"
+          ariaLabel={expansionCopy.text("Quarantined sessions")}
           emptyState={
             <EmptyState variant="inline"
-              title="No quarantined sessions"
+              title={expansionCopy.text("No quarantined sessions")}
               purpose="Sessions held for review appear here with their reason and auto-release time."
             />
           }
@@ -870,9 +849,7 @@ export default function IdentityRuntimePage() {
               size="sm"
               onClick={() => release(q.sessionId)}
               disabled={busy === q.sessionId}
-            >
-              Release
-            </Button>
+            >{expansionCopy.text("Release")}</Button>
           )}
         />
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
@@ -895,7 +872,7 @@ export default function IdentityRuntimePage() {
         )}
       </PageSection>
 
-      <PageSection title="Active sessions">
+      <PageSection title={expansionCopy.text("Active sessions")}>
         {/*
           THE ONE THAT MATTERS MOST. During an incident an operator reads this
           list to decide who is still signed in; a failed read that renders as
@@ -903,22 +880,22 @@ export default function IdentityRuntimePage() {
           filters stay mounted so the operator can narrow and try again, but
           no table and no count is drawn from data that never arrived.
         */}
-        {sessionsFailure ? (
+        {expansionCopy.text(sessionsFailure ? (
           <div data-identity-runtime-sessions-failure={sessionsFailure.kind}>
             <AdmInline
               state={sessionsFailure.kind === "error" ? "error" : "unavailable"}
               label={
-                sessionsFailure.kind === "denied"
+                expansionCopy.text(sessionsFailure.kind === "denied"
                   ? "Not permitted"
                   : sessionsFailure.kind === "blocked"
                     ? "Not available here"
-                    : "Could not load"
+                    : "Could not load")
               }
             >
               {sessionsFailure.message}
             </AdmInline>
           </div>
-        ) : null}
+        ) : null)}
         {/* Server-side. Every control here goes into the request, so the
             500-row cap applies to the NARROWED set rather than to an
             arbitrary first page that is then filtered in the browser. */}
@@ -932,13 +909,13 @@ export default function IdentityRuntimePage() {
           }}
         >
           <FilterBar.Search
-            label="User ID"
-            placeholder="Full user ID"
+            label={expansionCopy.text("User ID")}
+            placeholder={expansionCopy.text("Full user ID")}
             value={userFilter}
             onChange={setUserFilter}
           />
           <FilterBar.Select
-            label="Revoked"
+            label={expansionCopy.text("Revoked")}
             value={includeRevoked ? "include" : "exclude"}
             onChange={(v) => setIncludeRevoked(v === "include")}
             options={[
@@ -947,7 +924,7 @@ export default function IdentityRuntimePage() {
             ]}
           />
           <FilterBar.Select
-            label="Expired"
+            label={expansionCopy.text("Expired")}
             value={includeExpired ? "include" : "exclude"}
             onChange={(v) => setIncludeExpired(v === "include")}
             options={[
@@ -962,7 +939,7 @@ export default function IdentityRuntimePage() {
             box was asking the operator to guess one of eight strings.
           */}
           <FilterBar.Select
-            label="Quarantine reason"
+            label={expansionCopy.text("Quarantine reason")}
             value={quarantineReason}
             onChange={(v) =>
               setQuarantineReason(v as (typeof QUARANTINE_REASONS)[number])
@@ -976,14 +953,14 @@ export default function IdentityRuntimePage() {
         {sessionsFailure ? null : (
         <>
         <DataTable
-          columns={sessionColumns}
+          columns={closureCopy.columns(sessionColumns)}
           rows={activeSessions}
           getRowId={(s) => s.id}
           loading={sessions === null}
-          ariaLabel="Active sessions"
+          ariaLabel={expansionCopy.text("Active sessions")}
           emptyState={
             <EmptyState variant="inline"
-              title={userFilter.trim() !== "" || !includeRevoked || includeExpired ? "No sessions match these filters" : "No active sessions"}
+              title={expansionCopy.text(userFilter.trim() !== "" || !includeRevoked || includeExpired ? "No sessions match these filters" : "No active sessions")}
               purpose={userFilter.trim() !== "" || !includeRevoked || includeExpired
                 ? "No session matches the current user, revoked or expired filters. Clearing them shows every live session in this workspace."
                 : "Live sessions across this workspace appear here for re-scoring and quarantine."}
@@ -1007,17 +984,13 @@ export default function IdentityRuntimePage() {
                 size="sm"
                 disabled={busy === s.id}
                 onClick={() => scoreNow(s.id)}
-              >
-                Re-score
-              </Button>
+              >{expansionCopy.text("Re-score")}</Button>
               <Button
                 variant="secondary"
                 size="sm"
                 disabled={busy === s.id}
                 onClick={() => quarantine(s.id)}
-              >
-                Quarantine
-              </Button>
+              >{expansionCopy.text("Quarantine")}</Button>
             </div>
           )}
         />

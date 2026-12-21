@@ -1,4 +1,6 @@
 "use client";
+import {PublicCompletionSurface} from "../../lib/public-completion-copy/PublicCompletionSurface";
+import {usePublicCompletionCopy as useExpansionCopy} from "../../lib/public-completion-copy/use-public-completion-copy";
 
 import { Suspense, type ReactNode } from "react";
 import Link from "next/link";
@@ -58,6 +60,7 @@ function SectionSubheading({ children }: { children: ReactNode }) {
 /* ─── Hero ────────────────────────────────────────────────────────────── */
 
 function HeroSection({ isEnterpriseTrack }: { isEnterpriseTrack: boolean }) {
+  const expansionCopy = useExpansionCopy();
   // Each chip's icon badge uses a filled circular gradient that matches the
   // brand's PROOVRA hero-scene workflow icons — light-to-dark gradient inside,
   // white glyph, soft outer glow tied to the brand color.
@@ -141,27 +144,20 @@ function HeroSection({ isEnterpriseTrack }: { isEnterpriseTrack: boolean }) {
         <div className="lg:pt-3">
           <div className="inline-flex items-center gap-2 rounded-full border border-[#E0E7FF] bg-white/95 px-4 py-1.5 text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#2563EB] shadow-[0_2px_8px_rgba(37,99,235,0.06)]">
             <span className="h-1.5 w-1.5 rounded-full bg-[#7C3AED]" />
-            {isEnterpriseTrack ? "Enterprise Inquiry" : "Request a Demo"}
+            {isEnterpriseTrack ? expansionCopy.text("Enterprise Inquiry") : expansionCopy.text("Request a Demo")}
           </div>
 
-          <h1 className="mt-5 max-w-[620px] text-[2rem] font-bold leading-[1.06] tracking-[-0.03em] text-[#07132B] md:text-[2.4rem] lg:text-[2.7rem]">
-            See the complete PROOVRA platform{" "}
+          <h1 className="mt-5 max-w-[620px] text-[2rem] font-bold leading-[1.06] tracking-[-0.03em] text-[#07132B] md:text-[2.4rem] lg:text-[2.7rem]">{expansionCopy.text("See the complete PROOVRA platform")}{" "}
             <span
               className="bg-clip-text text-transparent"
               style={{
                 backgroundImage:
                   "linear-gradient(90deg,#2563EB 0%,#4F46E5 50%,#7C3AED 100%)",
               }}
-            >
-              in action.
-            </span>
+            >{expansionCopy.text("in action.")}</span>
           </h1>
 
-          <p className="mt-5 max-w-[600px] text-[0.96rem] leading-[1.7] text-[#475569] md:text-[1rem]">
-            Book a personalized walkthrough of PROOVRA&apos;s evidence operations
-            platform — from secure intake and capture to verification, review,
-            reporting, governance, and enterprise deployment.
-          </p>
+          <p className="mt-5 max-w-[600px] text-[0.96rem] leading-[1.7] text-[#475569] md:text-[1rem]">{expansionCopy.text("Book a personalized walkthrough of PROOVRA's evidence operations platform — from secure intake and capture to verification, review, reporting, governance, and enterprise deployment.")}</p>
 
           {/* Platform coverage chips — filled-gradient icon badges.
               Fixed 3 × 2 grid at all breakpoints so the row stays balanced:
@@ -181,7 +177,7 @@ function HeroSection({ isEnterpriseTrack }: { isEnterpriseTrack: boolean }) {
                 >
                   <Icon size={12} strokeWidth={2.4} className="text-white" />
                 </span>
-                {label}
+                {expansionCopy.text(label)}
               </span>
             ))}
           </div>
@@ -197,7 +193,7 @@ function HeroSection({ isEnterpriseTrack }: { isEnterpriseTrack: boolean }) {
                   className="mt-[1px] shrink-0 text-[#15803D]"
                   strokeWidth={2.4}
                 />
-                {b}
+                {expansionCopy.text(b)}
               </div>
             ))}
           </div>
@@ -212,25 +208,19 @@ function HeroSection({ isEnterpriseTrack }: { isEnterpriseTrack: boolean }) {
 }
 
 function RequestDemoFormCard({ sourcePath }: { sourcePath: string }) {
+  const expansionCopy = useExpansionCopy();
   return (
     <div
       id="request-demo-form"
       className="request-demo-card overflow-hidden rounded-[22px] border border-white/50 bg-white/[0.86] p-5 shadow-[0_20px_60px_rgba(15,23,42,0.08)] backdrop-blur-lg md:p-6"
     >
-      <div className="text-[1.15rem] font-bold tracking-[-0.02em] text-[#07132B] md:text-[1.25rem]">
-        Request a Demo
-      </div>
-      <p className="mt-1.5 text-[13px] leading-[1.55] text-[#475569]">
-        Tell us what you want to evaluate and our team will prepare a relevant
-        walkthrough.
-      </p>
+      <div className="text-[1.15rem] font-bold tracking-[-0.02em] text-[#07132B] md:text-[1.25rem]">{expansionCopy.text("Request a Demo")}</div>
+      <p className="mt-1.5 text-[13px] leading-[1.55] text-[#475569]">{expansionCopy.text("Tell us what you want to evaluate and our team will prepare a relevant walkthrough.")}</p>
 
       <RequestDemoForm sourcePath={sourcePath} submitLabelKey="leadDemoRequestSubmit" />
 
       <p className="mt-3 inline-flex items-center gap-2 text-[11.5px] text-[#64748B]">
-        <Lock size={12} />
-        Your information is secure and will never be shared.
-      </p>
+        <Lock size={12} />{expansionCopy.text("Your information is secure and will never be shared.")}</p>
 
       <style jsx>{`
         .request-demo-card :global(.input),
@@ -374,17 +364,13 @@ const EVALUATE_CARDS: EvaluateCard[] = [
 ];
 
 function WhatYouCanEvaluate() {
+  const expansionCopy = useExpansionCopy();
   return (
     <section className="bg-[var(--proovra-page-bg)] py-16 md:py-20">
       <div className="mx-auto max-w-7xl px-6 md:px-8">
-        <SectionBadge>Platform Areas Available For Demo</SectionBadge>
-        <SectionHeading>
-          Choose the workflows that matter to your team.
-        </SectionHeading>
-        <SectionSubheading>
-          PROOVRA demos are tailored around the evidence workflows, review needs,
-          governance requirements, and enterprise systems your organization uses.
-        </SectionSubheading>
+        <SectionBadge>{expansionCopy.text("Platform Areas Available For Demo")}</SectionBadge>
+        <SectionHeading>{expansionCopy.text("Choose the workflows that matter to your team.")}</SectionHeading>
+        <SectionSubheading>{expansionCopy.text("PROOVRA demos are tailored around the evidence workflows, review needs, governance requirements, and enterprise systems your organization uses.")}</SectionSubheading>
 
         <div className="mt-12 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
           {EVALUATE_CARDS.map((c) => {
@@ -402,18 +388,16 @@ function WhatYouCanEvaluate() {
                     <Icon size={20} strokeWidth={2} />
                   </span>
                   <h3 className="text-[17px] font-extrabold tracking-[-0.005em] text-[#07132B]">
-                    {c.title}
+                    {expansionCopy.text(c.title)}
                   </h3>
                 </div>
 
                 <p className="mt-4 text-[13.5px] leading-[1.6] text-[#475569]">
-                  {c.body}
+                  {expansionCopy.text(c.body)}
                 </p>
 
                 <div className="mt-5">
-                  <div className="text-[10.5px] font-extrabold uppercase tracking-[0.16em] text-[#64748B]">
-                    What we can show
-                  </div>
+                  <div className="text-[10.5px] font-extrabold uppercase tracking-[0.16em] text-[#64748B]">{expansionCopy.text("What we can show")}</div>
                   <ul className="mt-2.5 space-y-1.5 pl-0">
                     {c.shows.map((s) => (
                       <li
@@ -425,7 +409,7 @@ function WhatYouCanEvaluate() {
                           className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full"
                           style={{ background: c.accent }}
                         />
-                        {s}
+                        {expansionCopy.text(s)}
                       </li>
                     ))}
                   </ul>
@@ -433,7 +417,7 @@ function WhatYouCanEvaluate() {
 
                 {c.disclaimer ? (
                   <div className="mt-5 rounded-[10px] border border-[#E5E7EB] bg-[#F8FAFC] px-3 py-2 text-[11px] leading-[1.5] text-[#64748B]">
-                    {c.disclaimer}
+                    {expansionCopy.text(c.disclaimer)}
                   </div>
                 ) : null}
 
@@ -558,23 +542,14 @@ const DEMO_SCENARIOS: DemoScenario[] = [
 ];
 
 function DemoScenarios() {
+  const expansionCopy = useExpansionCopy();
   return (
     <section className="bg-white py-16 md:py-20">
       <div className="mx-auto max-w-7xl px-6 md:px-8">
-        <SectionBadge>Real-World Workflows</SectionBadge>
-        <SectionHeading>
-          See PROOVRA through the workflow that matches your organization.
-        </SectionHeading>
-        <SectionSubheading>
-          Most organizations do not evaluate software by feature lists alone.
-          They evaluate whether the platform fits real operational workflows,
-          review processes, governance requirements, and evidence-handling
-          responsibilities.
-        </SectionSubheading>
-        <p className="mx-auto mt-3 max-w-[760px] text-center text-[14px] leading-[1.65] text-[#475569]">
-          PROOVRA demonstrations are tailored around the scenarios that matter
-          most to your team.
-        </p>
+        <SectionBadge>{expansionCopy.text("Real-World Workflows")}</SectionBadge>
+        <SectionHeading>{expansionCopy.text("See PROOVRA through the workflow that matches your organization.")}</SectionHeading>
+        <SectionSubheading>{expansionCopy.text("Most organizations do not evaluate software by feature lists alone. They evaluate whether the platform fits real operational workflows, review processes, governance requirements, and evidence-handling responsibilities.")}</SectionSubheading>
+        <p className="mx-auto mt-3 max-w-[760px] text-center text-[14px] leading-[1.65] text-[#475569]">{expansionCopy.text("PROOVRA demonstrations are tailored around the scenarios that matter most to your team.")}</p>
 
         <div className="mt-12 grid gap-5 md:grid-cols-2 lg:gap-6">
           {DEMO_SCENARIOS.map((s, i) => (
@@ -603,29 +578,24 @@ function DemoScenarios() {
               <div className="relative p-6 md:p-7">
                 <div className="flex items-start justify-between gap-3">
                   <h3 className="text-[18px] font-extrabold tracking-[-0.005em] text-[#07132B]">
-                    {s.name}
+                    {expansionCopy.text(s.name)}
                   </h3>
                   <span
                     className="inline-flex items-center rounded-full px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-[0.16em]"
                     style={{ background: s.accentSoft, color: s.accent }}
-                  >
-                    Scenario {String(i + 1).padStart(2, "0")}
+                  >{expansionCopy.text("Scenario ")}{String(i + 1).padStart(2, "0")}
                   </span>
                 </div>
 
                 <div className="mt-5">
-                  <div className="text-[10.5px] font-extrabold uppercase tracking-[0.16em] text-[#64748B]">
-                    Demo focus
-                  </div>
+                  <div className="text-[10.5px] font-extrabold uppercase tracking-[0.16em] text-[#64748B]">{expansionCopy.text("Demo focus")}</div>
                   <p className="mt-1.5 text-[13.5px] leading-[1.6] text-[#0F172A]">
-                    {s.focus}
+                    {expansionCopy.text(s.focus)}
                   </p>
                 </div>
 
                 <div className="mt-5">
-                  <div className="text-[10.5px] font-extrabold uppercase tracking-[0.16em] text-[#64748B]">
-                    Teams involved
-                  </div>
+                  <div className="text-[10.5px] font-extrabold uppercase tracking-[0.16em] text-[#64748B]">{expansionCopy.text("Teams involved")}</div>
                   <ul className="mt-2 flex flex-wrap gap-1.5 pl-0">
                     {s.teams.map((t) => (
                       <li key={t} style={{ listStyle: "none" }}>
@@ -633,7 +603,7 @@ function DemoScenarios() {
                           className="inline-flex items-center rounded-full border bg-white px-2.5 py-1 text-[11.5px] font-semibold text-[#0F172A]"
                           style={{ borderColor: s.accentBorder }}
                         >
-                          {t}
+                          {expansionCopy.text(t)}
                         </span>
                       </li>
                     ))}
@@ -641,9 +611,7 @@ function DemoScenarios() {
                 </div>
 
                 <div className="mt-5">
-                  <div className="text-[10.5px] font-extrabold uppercase tracking-[0.16em] text-[#64748B]">
-                    Key capabilities demonstrated
-                  </div>
+                  <div className="text-[10.5px] font-extrabold uppercase tracking-[0.16em] text-[#64748B]">{expansionCopy.text("Key capabilities demonstrated")}</div>
                   <ul className="mt-2 flex flex-wrap gap-1.5 pl-0">
                     {s.capabilities.map((c) => (
                       <li key={c} style={{ listStyle: "none" }}>
@@ -659,7 +627,7 @@ function DemoScenarios() {
                             className="block h-1 w-1 rounded-full"
                             style={{ background: s.accent }}
                           />
-                          {c}
+                          {expansionCopy.text(c)}
                         </span>
                       </li>
                     ))}
@@ -704,13 +672,12 @@ const NEXT_STEPS: { Icon: LucideIcon; title: string; body: string; color: string
 ];
 
 function WhatHappensNext() {
+  const expansionCopy = useExpansionCopy();
   return (
     <section className="bg-[var(--proovra-page-bg)] py-16 md:py-20">
       <div className="mx-auto max-w-7xl px-6 md:px-8">
-        <SectionBadge>What Happens Next</SectionBadge>
-        <SectionHeading>
-          From request to relevant demo in four steps.
-        </SectionHeading>
+        <SectionBadge>{expansionCopy.text("What Happens Next")}</SectionBadge>
+        <SectionHeading>{expansionCopy.text("From request to relevant demo in four steps.")}</SectionHeading>
 
         <div className="relative mt-12">
           <div
@@ -732,10 +699,10 @@ function WhatHappensNext() {
                     <Icon size={26} strokeWidth={2.2} />
                   </span>
                   <div className="mt-5 text-[13.5px] font-extrabold text-[#07132B]">
-                    {i + 1}. {s.title}
+                    {i + 1}{expansionCopy.text(". ")}{expansionCopy.text(s.title)}
                   </div>
                   <p className="mt-1.5 max-w-[220px] text-[12.5px] leading-[1.55] text-[#475569]">
-                    {s.body}
+                    {expansionCopy.text(s.body)}
                   </p>
                 </div>
               );
@@ -750,6 +717,7 @@ function WhatHappensNext() {
 /* ─── Section 7 — Bottom CTA ──────────────────────────────────────────── */
 
 function BottomCTA() {
+  const expansionCopy = useExpansionCopy();
   return (
     <section className="bg-[var(--proovra-page-bg)] pb-16 md:pb-20">
       <div className="mx-auto max-w-7xl px-6 md:px-8">
@@ -773,13 +741,8 @@ function BottomCTA() {
           />
           <div className="relative grid gap-5 md:grid-cols-[1.1fr_0.9fr] md:items-center">
             <div>
-              <h2 className="text-[1.5rem] font-bold tracking-[-0.02em] md:text-[1.85rem]" style={{ color: "#FFFFFF" }}>
-                Modernize how your organization handles evidence.
-              </h2>
-              <p className="mt-2.5 max-w-[520px] text-[13.5px] leading-[1.65]" style={{ color: "#E2E8F0" }}>
-                See how PROOVRA connects intake, verification, review, reporting,
-                governance, and enterprise operations in one secure platform.
-              </p>
+              <h2 className="text-[1.5rem] font-bold tracking-[-0.02em] md:text-[1.85rem]" style={{ color: "#FFFFFF" }}>{expansionCopy.text("Modernize how your organization handles evidence.")}</h2>
+              <p className="mt-2.5 max-w-[520px] text-[13.5px] leading-[1.65]" style={{ color: "#E2E8F0" }}>{expansionCopy.text("See how PROOVRA connects intake, verification, review, reporting, governance, and enterprise operations in one secure platform.")}</p>
             </div>
             <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-end">
               {/* CTA cleanup: removed duplicate "Request demo" button — the
@@ -789,9 +752,7 @@ function BottomCTA() {
               <Link
                 href={SALES_ASSETS.contactSalesUrl}
                 className={MARKETING_BTN.purpleSecondary}
-              >
-                Talk to sales
-                <ArrowRight size={14} />
+              >{expansionCopy.text("Talk to sales")}<ArrowRight size={14} />
               </Link>
             </div>
           </div>
@@ -821,7 +782,7 @@ function RequestDemoPageContent() {
 }
 
 export default function RequestDemoPage() {
-  return (
+  return (<PublicCompletionSurface>(
     <Suspense
       fallback={
         <div className="page landing-page bg-[var(--proovra-page-bg)]">
@@ -836,6 +797,6 @@ export default function RequestDemoPage() {
     >
       <RequestDemoPageContent />
     </Suspense>
-  );
+  )</PublicCompletionSurface>);
 }
 

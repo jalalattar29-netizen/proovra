@@ -1,4 +1,5 @@
 "use client";
+import { useEvidenceCopy as useExpansionCopy } from "../../../../../lib/evidence-copy/use-evidence-copy";
 
 /**
  * Workspace member picker — the ACTIVE members of one workspace, read from the
@@ -155,6 +156,7 @@ export function WorkspaceMemberSelect({
   /** R1-F-05 — offer only members whose role holds this permission. */
   requiredPermission?: Permission;
 }) {
+  const expansionCopy = useExpansionCopy();
   const labelId = useId();
   const searchId = useId();
   const [draft, setDraft] = useState("");
@@ -166,10 +168,8 @@ export function WorkspaceMemberSelect({
     : listed;
 
   return (
-    <div className="evidence-lifecycle__field" data-workspace-member-select>
-      <label className="evidence-detail-dialog-field__label" htmlFor={searchId}>
-        Search members
-      </label>
+    <div data-evidence-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} className="evidence-lifecycle__field" data-workspace-member-select>
+      <label data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-detail-dialog-field__label" htmlFor={searchId}>{expansionCopy.text("Search members")}</label>
       <div className="evidence-lifecycle__actions">
         <input
           id={searchId}
@@ -185,40 +185,36 @@ export function WorkspaceMemberSelect({
             }
           }}
         />
-        <button
+        <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
           type="button"
           className="app-secondary-action"
           disabled={disabled}
           onClick={() => setSearch(draft.trim())}
-        >
-          Search
-        </button>
+        >{expansionCopy.text("Search")}</button>
       </div>
       <span id={labelId} className="evidence-detail-dialog-field__label">
         {label}
       </span>
-      {state.status === "loading" ? (
-        <p className="app-hint" role="status">
-          Loading workspace members…
-        </p>
+      {expansionCopy.text(state.status === "loading" ? (
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-hint" role="status">{expansionCopy.text("Loading workspace members…")}</p>
       ) : state.status === "failed" ? (
-        <p className="app-field-error" role="alert" data-workspace-member-select-error>
-          {state.message}
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-field-error" role="alert" data-workspace-member-select-error>
+          {expansionCopy.text(state.message)}
         </p>
       ) : members.length === 0 ? (
-        <p className="app-hint" data-workspace-member-select-empty>
-          {listed.length > 0
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-hint" data-workspace-member-select-empty>
+          {expansionCopy.text(listed.length > 0
             ? "No listed member's role can take this assignment."
             : search
               ? "No active workspace member matches this search."
-              : "This workspace has no active members to choose from."}
+              : "This workspace has no active members to choose from.")}
         </p>
       ) : (
         <AppListbox
           id={id}
           ariaLabelledby={labelId}
           value={value}
-          placeholder="Choose a member"
+          placeholder={expansionCopy.text("Choose a member")}
           disabled={disabled}
           options={members.map((m) => ({
             value: m.userId,
@@ -230,17 +226,17 @@ export function WorkspaceMemberSelect({
             if (member) onChange(member);
           }}
         />
-      )}
-      {state.status === "ready" && state.nextCursor ? (
-        <button
+      ))}
+      {expansionCopy.text(state.status === "ready" && state.nextCursor ? (
+        <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
           type="button"
           className="app-ghost-action"
           disabled={disabled || loadingMore}
           onClick={loadMore}
         >
-          {loadingMore ? "Loading more members…" : "Show more members"}
+          {expansionCopy.text(loadingMore ? "Loading more members…" : "Show more members")}
         </button>
-      ) : null}
+      ) : null)}
     </div>
   );
 }

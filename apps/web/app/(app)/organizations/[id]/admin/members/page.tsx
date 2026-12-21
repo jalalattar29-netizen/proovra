@@ -1,4 +1,5 @@
 "use client";
+import {useCollaborationCopy as useExpansionCopy} from "../../../../../../lib/collaboration-copy/use-collaboration-copy";
 import { toSafeUserError } from "../../../../../../lib/feedback/toSafeUserError";
 
 /**
@@ -215,6 +216,7 @@ export default function OrganizationAdminMembersPage() {
 }
 
 function MembersTab() {
+  const expansionCopy = useExpansionCopy();
   const params = useParams<{ id: string }>();
   const orgId = params?.id ?? "";
   const { confirm } = useConfirmAction();
@@ -414,17 +416,13 @@ function MembersTab() {
   const removeMember = useCallback(
     async (m: MemberRow) => {
       const ok = await confirm({
-        title: "Remove organization member?",
+        title: expansionCopy.text("Remove organization member?"),
         description: (
           <span>
-            <strong>{m.displayName ?? m.email ?? "this member"}</strong>{" "}
-            will be removed from the organization. Their access to its
-            workspaces ends now, their seat is freed, and the record stays on
-            this list as revoked.
-          </span>
+            <strong>{m.displayName ?? m.email ?? expansionCopy.text("this member")}</strong>{" "}{expansionCopy.text("will be removed from the organization. Their access to its workspaces ends now, their seat is freed, and the record stays on this list as revoked.")}</span>
         ),
-        confirmLabel: "Remove member",
-        cancelLabel: "Keep",
+        confirmLabel: expansionCopy.text("Remove member"),
+        cancelLabel: expansionCopy.text("Keep"),
         tone: "danger",
         testId: `confirm-remove-member-${m.membershipId}`,
       });
@@ -445,7 +443,7 @@ function MembersTab() {
         setMemberBusy((s) => ({ ...s, [m.membershipId]: false }));
       }
     },
-    [orgId, refresh, confirm],
+    [orgId, refresh, confirm, expansionCopy],
   );
 
   const resendInvite = useCallback(
@@ -472,15 +470,12 @@ function MembersTab() {
   const revokeInvite = useCallback(
     async (i: InviteRow) => {
       const ok = await confirm({
-        title: "Revoke pending invite?",
+        title: expansionCopy.text("Revoke pending invite?"),
         description: (
-          <span>
-            The invite for <strong>{i.email}</strong> will be immediately
-            revoked. The invite token will stop being accepted.
-          </span>
+          <span>{expansionCopy.text("The invite for ")}<strong>{i.email}</strong>{expansionCopy.text(" will be immediately revoked. The invite token will stop being accepted.")}</span>
         ),
-        confirmLabel: "Revoke invite",
-        cancelLabel: "Keep invite",
+        confirmLabel: expansionCopy.text("Revoke invite"),
+        cancelLabel: expansionCopy.text("Keep invite"),
         tone: "warning",
         testId: `confirm-revoke-invite-${i.inviteId}`,
       });
@@ -501,7 +496,7 @@ function MembersTab() {
         setInviteBusy((s) => ({ ...s, [i.inviteId]: false }));
       }
     },
-    [orgId, refresh, confirm],
+    [orgId, refresh, confirm, expansionCopy],
   );
 
   return (
@@ -520,18 +515,17 @@ function MembersTab() {
       >
         <div style={{ fontSize: 13, color: "var(--ink-secondary, #475569)", flex: "1 1 auto", minWidth: 0 }}>
           {org.kind === "ready" ? (
-            <>
-              Your access:{" "}
+            <>{expansionCopy.text("Your access:")}{" "}
               <strong data-testid="members-caller-role">
-                {ROLE_LABEL[org.data.callerRole]}
+                {expansionCopy.text(ROLE_LABEL[org.data.callerRole])}
               </strong>
               {" — "}
               {canMutate
-                ? "you can invite members and change org roles."
-                : "read-only. Ask an organization admin to make changes."}
+                ? expansionCopy.text("you can invite members and change org roles.")
+                : expansionCopy.text("read-only. Ask an organization admin to make changes.")}
             </>
           ) : (
-            "Org-level governance roles. Workspace access is workspace-scoped."
+            expansionCopy.text("Org-level governance roles. Workspace access is workspace-scoped.")
           )}
         </div>
         <Link
@@ -539,9 +533,7 @@ function MembersTab() {
           data-testid="members-roles-reference-link"
           style={{ textDecoration: "none", flexShrink: 0 }}
         >
-          <Button variant="secondary" size="sm">
-            Roles &amp; permissions reference →
-          </Button>
+          <Button variant="secondary" size="sm">{expansionCopy.text("Roles & permissions reference →")}</Button>
         </Link>
       </Card>
 
@@ -552,14 +544,11 @@ function MembersTab() {
       <Card
         variant="summary"
         data-section="invite-form"
-        title="Invite a member"
-        subtitle="Available to Admins and Owners. You get a link to share with the invitee, who uses it to accept."
+        title={expansionCopy.text("Invite a member")}
+        subtitle={expansionCopy.text("Available to Admins and Owners. You get a link to share with the invitee, who uses it to accept.")}
       >
         {!canMutate ? (
-          <p data-state="forbidden" style={{ fontSize: 13, color: "var(--ink-secondary, #475569)", margin: 0 }}>
-            You don't have permission to issue invites. Ask an organization
-            admin.
-          </p>
+          <p data-state="forbidden" style={{ fontSize: 13, color: "var(--ink-secondary, #475569)", margin: 0 }}>{expansionCopy.text("You don't have permission to issue invites. Ask an organization admin.")}</p>
         ) : (
           <form
             onSubmit={(e) => {
@@ -573,9 +562,7 @@ function MembersTab() {
               alignItems: "end",
             }}
           >
-            <label style={{ fontSize: 13, fontWeight: 600, color: "var(--ink-secondary, #475569)" }}>
-              Email
-              <input
+            <label style={{ fontSize: 13, fontWeight: 600, color: "var(--ink-secondary, #475569)" }}>{expansionCopy.text("Email")}<input
                 type="email"
                 value={inviteEmail}
                 onChange={(e) => setInviteEmail(e.target.value)}
@@ -585,10 +572,8 @@ function MembersTab() {
                 style={fieldInput}
               />
             </label>
-            <label style={{ fontSize: 13, fontWeight: 600, color: "var(--ink-secondary, #475569)" }}>
-              Role
-              <AppListbox<OrgRole>
-                ariaLabel="Role"
+            <label style={{ fontSize: 13, fontWeight: 600, color: "var(--ink-secondary, #475569)" }}>{expansionCopy.text("Role")}<AppListbox<OrgRole>
+                ariaLabel={expansionCopy.text("Role")}
                 value={inviteRole}
                 onChange={setInviteRole}
                 disabled={inviteFormBusy}
@@ -603,14 +588,13 @@ function MembersTab() {
                 triggerProps={{ "data-testid": "invite-role-select" }}
               />
             </label>
-            <label style={{ fontSize: 13, fontWeight: 600, color: "var(--ink-secondary, #475569)" }}>
-              Access to {primaryWorkspace?.name ?? "the workspace"}
+            <label style={{ fontSize: 13, fontWeight: 600, color: "var(--ink-secondary, #475569)" }}>{expansionCopy.text("Access to ")}{primaryWorkspace?.name ?? expansionCopy.text("the workspace")}
               <InviteWorkspaceAccess
-                label="Workspace access"
+                label={expansionCopy.text("Workspace access")}
                 value={primaryWorkspace ? inviteAccess : "NONE"}
                 onChange={setInviteAccess}
                 disabled={inviteFormBusy || !primaryWorkspace}
-                disabledReason={!primaryWorkspace ? "This organization has no workspace yet." : undefined}
+                disabledReason={!primaryWorkspace ? expansionCopy.text("This organization has no workspace yet.") : undefined}
               />
             </label>
             <Button
@@ -621,7 +605,7 @@ function MembersTab() {
               aria-describedby="invite-submit-hint"
               data-testid="invite-submit"
             >
-              {inviteFormBusy ? "Sending…" : "Send invite"}
+              {inviteFormBusy ? expansionCopy.text("Sending…") : expansionCopy.text("Send invite")}
             </Button>
             {/* PV-DIS-003 — the button's prerequisites, stated where it is
                 disabled rather than discovered by trying. */}
@@ -629,15 +613,12 @@ function MembersTab() {
               id="invite-submit-hint"
               data-testid="invite-submit-hint"
               style={{ gridColumn: "1 / -1", margin: 0, fontSize: 12, color: "var(--ink-secondary, #475569)" }}
-            >
-              Enter the invitee&apos;s email address to send an invite. You
-              can invite at your own role or below.
-            </p>
+            >{expansionCopy.text("Enter the invitee's email address to send an invite. You can invite at your own role or below.")}</p>
           </form>
         )}
         {inviteStepUp ? (
           <StepUpVerify
-            title="Confirm inviting a new organization owner."
+            title={expansionCopy.text("Confirm inviting a new organization owner.")}
             methods={inviteStepUp.methods}
             initialError={inviteStepUp.message}
             busy={inviteFormBusy}
@@ -664,8 +645,8 @@ function MembersTab() {
               color: "var(--ink-secondary, #475569)",
             }}
           >
-            <strong>Invitation link</strong>: share it with the invitee:{" "}
-            <code>/org-invites/{issuedInviteToken}/accept</code>
+            <strong>{expansionCopy.text("Invitation link")}</strong>{expansionCopy.text(": share it with the invitee:")}{" "}
+            <code>{expansionCopy.text("/org-invites/")}{issuedInviteToken}{expansionCopy.text("/accept")}</code>
           </div>
         ) : null}
       </Card>
@@ -674,17 +655,15 @@ function MembersTab() {
       <Card
         variant="summary"
         data-section="members-list"
-        title="Members"
-        subtitle="Org-level governance roles. Workspace-level access is workspace-scoped. SSO / SCIM source, MFA state, and last-login are managed per-workspace in Identity and are not exposed on the org member list."
+        title={expansionCopy.text("Members")}
+        subtitle={expansionCopy.text("Org-level governance roles. Workspace-level access is workspace-scoped. SSO / SCIM source, MFA state, and last-login are managed per-workspace in Identity and are not exposed on the org member list.")}
       >
         {members.kind === "loading" ? (
-          <div data-state="loading" style={subtleText}>
-            Loading…
-          </div>
+          <div data-state="loading" style={subtleText}>{expansionCopy.text("Loading…")}</div>
         ) : members.kind === "error" ? (
           <div data-state="error" role="alert" style={{ fontSize: 13, color: "var(--ink-secondary, #475569)" }}>
             {members.status === 403
-              ? "You don't have access to the member list."
+              ? expansionCopy.text("You don't have access to the member list.")
               : members.message}
           </div>
         ) : (
@@ -694,9 +673,7 @@ function MembersTab() {
             style={{ listStyle: "none", padding: 0, margin: 0 }}
           >
             {members.data.members.length === 0 ? (
-              <li style={{ padding: "8px 0", ...subtleText }}>
-                No members yet.
-              </li>
+              <li style={{ padding: "8px 0", ...subtleText }}>{expansionCopy.text("No members yet.")}</li>
             ) : null}
             {members.data.members.map((m) => {
               const busy = !!memberBusy[m.membershipId];
@@ -710,7 +687,7 @@ function MembersTab() {
                 >
                   <div style={{ minWidth: 0, flex: "1 1 auto" }}>
                     <div style={{ fontWeight: 600 }}>
-                      {m.displayName ?? m.email ?? "(unnamed user)"}
+                      {m.displayName ?? m.email ?? expansionCopy.text("(unnamed user)")}
                     </div>
                     {m.email ? (
                       <div style={subtleText}>{m.email}</div>
@@ -722,7 +699,7 @@ function MembersTab() {
                     ) : null}
                     {roleStepUp && roleStepUp.membershipId === m.membershipId ? (
                       <StepUpVerify
-                        title="Confirm making this member an organization owner."
+                        title={expansionCopy.text("Confirm making this member an organization owner.")}
                         methods={roleStepUp.methods}
                         initialError={roleStepUp.message}
                         busy={busy}
@@ -735,7 +712,7 @@ function MembersTab() {
                     {canMutate ? (
                       <div style={{ width: 200, maxWidth: "100%" }}>
                         <AppListbox<OrgRole>
-                          ariaLabel={`Role for ${m.displayName ?? m.email ?? "this member"}`}
+                          ariaLabel={expansionCopy.text(`Role for ${m.displayName ?? m.email ?? "this member"}`)}
                           value={m.role}
                           disabled={busy}
                           onChange={(next) => void changeRole(m, next)}
@@ -753,11 +730,10 @@ function MembersTab() {
                       </div>
                     ) : (
                       <Badge tone="neutral" subtle>
-                        {ROLE_LABEL[m.role]}
+                        {expansionCopy.text(ROLE_LABEL[m.role])}
                       </Badge>
                     )}
-                    <span style={subtleText}>
-                      since {formatUserDate(m.memberSince)}
+                    <span style={subtleText}>{expansionCopy.text("since ")}{formatUserDate(m.memberSince)}
                     </span>
                     {/* The membership's own lifecycle state, rendered as text
                         (never colour alone) so it is legible to a screen
@@ -774,7 +750,7 @@ function MembersTab() {
                       data-testid={`member-status-${m.membershipId}`}
                       data-member-status={m.status}
                     >
-                      {MEMBER_STATUS_LABEL[m.status]}
+                      {expansionCopy.text(MEMBER_STATUS_LABEL[m.status])}
                     </Badge>
                     {/* PRO-T2-02 — a removed (REVOKED) row is history: the server
                         refuses to remove it again, so no Remove is offered. */}
@@ -786,9 +762,7 @@ function MembersTab() {
                         data-testid={`member-remove-${m.membershipId}`}
                         disabled={busy}
                         onClick={() => void removeMember(m)}
-                      >
-                        Remove
-                      </Button>
+                      >{expansionCopy.text("Remove")}</Button>
                     ) : null}
                     {/* Phase 13 — the reversible half: suspend / restore.
                         The row's real status decides which leg is offered. */}
@@ -813,9 +787,7 @@ function MembersTab() {
             })}
             {members.data.nextCursor ? (
               <li style={{ padding: "8px 0", display: "flex", alignItems: "center", gap: 12 }}>
-                <span style={subtleText}>
-                  Showing {members.data.members.length} of {members.data.summary.totalMembers} members
-                </span>
+                <span style={subtleText}>{expansionCopy.text("Showing ")}{members.data.members.length}{expansionCopy.text(" of ")}{members.data.summary.totalMembers}{expansionCopy.text(" members")}</span>
                 <Button
                   variant="secondary"
                   size="sm"
@@ -823,7 +795,7 @@ function MembersTab() {
                   disabled={loadingMore}
                   onClick={() => void loadMore()}
                 >
-                  {loadingMore ? "Loading…" : "Load more"}
+                  {loadingMore ? expansionCopy.text("Loading…") : expansionCopy.text("Load more")}
                 </Button>
               </li>
             ) : null}
@@ -835,15 +807,15 @@ function MembersTab() {
       <Card
         variant="summary"
         data-section="pending-invites"
-        title="Pending invites"
-        subtitle="Invites issued but not yet accepted, revoked, or expired."
+        title={expansionCopy.text("Pending invites")}
+        subtitle={expansionCopy.text("Invites issued but not yet accepted, revoked, or expired.")}
       >
         {invites.kind === "loading" ? (
-          <div style={subtleText}>Loading…</div>
+          <div style={subtleText}>{expansionCopy.text("Loading…")}</div>
         ) : invites.kind === "error" ? (
           <div data-state="error" role="alert" style={{ fontSize: 13, color: "var(--ink-secondary, #475569)" }}>
             {invites.status === 403
-              ? "Admin access required to view pending invites."
+              ? expansionCopy.text("Admin access required to view pending invites.")
               : invites.message}
           </div>
         ) : (
@@ -856,9 +828,7 @@ function MembersTab() {
               <li
                 data-empty-state="no-pending-invites"
                 style={{ padding: "8px 0", ...subtleText }}
-              >
-                No pending invites.
-              </li>
+              >{expansionCopy.text("No pending invites.")}</li>
             ) : null}
             {invites.data.invites.map((i) => {
               const busy = !!inviteBusy[i.inviteId];
@@ -873,9 +843,9 @@ function MembersTab() {
                   <div style={{ minWidth: 0, flex: "1 1 auto" }}>
                     <div style={{ fontWeight: 600 }}>{i.email}</div>
                     <div style={subtleText}>
-                      {ROLE_LABEL[i.role]} · expires{" "}
+                      {expansionCopy.text(ROLE_LABEL[i.role])}{expansionCopy.text(" · expires")}{" "}
                       {formatUserDateTime(i.expiresAt)}
-                      {i.resendCount > 0 ? ` · resent ${i.resendCount}×` : ""}
+                      {i.resendCount > 0 ? expansionCopy.text(` · resent ${i.resendCount}×`) : ""}
                     </div>
                     {i.delivery ? (
                       <div
@@ -888,10 +858,10 @@ function MembersTab() {
                       >
                         {DELIVERY_LABEL[i.delivery.status].label}
                         {i.delivery.attempts > 1
-                          ? ` · ${i.delivery.attempts} attempts`
+                          ? expansionCopy.text(` · ${i.delivery.attempts} attempts`)
                           : ""}
                         {i.delivery.status === "FAILED"
-                          ? " — use Resend to retry with a fresh link"
+                          ? expansionCopy.text(" — use Resend to retry with a fresh link")
                           : ""}
                       </div>
                     ) : null}
@@ -910,9 +880,7 @@ function MembersTab() {
                         data-testid={`invite-resend-${i.inviteId}`}
                         disabled={busy}
                         onClick={() => void resendInvite(i)}
-                      >
-                        Resend
-                      </Button>
+                      >{expansionCopy.text("Resend")}</Button>
                       <Button
                         type="button"
                         variant="destructive"
@@ -920,9 +888,7 @@ function MembersTab() {
                         data-testid={`invite-revoke-${i.inviteId}`}
                         disabled={busy}
                         onClick={() => void revokeInvite(i)}
-                      >
-                        Revoke
-                      </Button>
+                      >{expansionCopy.text("Revoke")}</Button>
                     </div>
                   ) : null}
                 </li>

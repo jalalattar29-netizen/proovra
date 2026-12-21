@@ -71,6 +71,7 @@ export async function readReportGeometry(pdf: Uint8Array | Buffer): Promise<Page
 }
 
 export type GeometryExpectation = {
+  reportLocale?: "en" | "de";
   /** Statements the report must carry in full (whitespace-insensitive). */
   /** A statement the PDF must carry in full; with `anyOf`, one of those. */
   requiredStatements: ReadonlyArray<{ name: string; text: string; anyOf?: readonly string[] }>;
@@ -82,15 +83,15 @@ const SIDE_MARGIN = (8 / 25.4) * 72;
 /** Section titles print at 18.5 px (≈ 13.9 pt); nothing else in the body is that large. */
 const SECTION_TITLE_MIN_SIZE = 13;
 /** The kicker every section prints above its title (letter-spaced in the PDF). */
-const SECTION_KICKER = /^PROOVRAVERIFICATIONREPORT$/i;
+const SECTION_KICKER = /^PROOVRA(?:VERIFICATIONREPORT|-?VERIFIZIERUNGSBERICHT)$/i;
 
 // A line break after a hyphen is layout, not text ("pre-\nPROOVRA").
 const norm = (s: string) => s.replace(/­/g, "").replace(/(?<=\w)-\s+(?=\w)/g, "-").replace(/\s+/g, " ").trim().toLowerCase();
 const clip = (s: string) => (s.length > 48 ? `${s.slice(0, 48)}…` : s);
 
 /** The footer row of a page: the runs on the baseline of its "Page n/N". */
-function footerRow(page: PageGeometry, total: number): { baseline: number } | null {
-  const marker = page.items.find((it) => it.str.trim() === `Page ${page.number}/${total}`);
+function footerRow(page: PageGeometry, total: number, locale: "en" | "de"): { baseline: number } | null {
+  const marker = page.items.find((it) => it.str.trim() === `${locale === "de" ? "Seite" : "Page"} ${page.number}/${total}`);
   return marker ? { baseline: marker.baseline } : null;
 }
 
@@ -106,7 +107,7 @@ export function checkReportGeometry(pages: ReadonlyArray<PageGeometry>, expect: 
       out.push({ check: "PAGE_SIZE", detail: `${at} is ${page.width.toFixed(1)}×${page.height.toFixed(1)} pt, not A4` });
     }
     const zoneTop = page.height - REPORT_PAGE_PT.footerZone;
-    const footer = footerRow(page, total);
+    const footer = footerRow(page, total, expect.reportLocale ?? "en");
     if (!footer) {
       out.push({ check: "PAGE_FOOTER", detail: `${at} does not carry its footer "Page ${page.number}/${total}"` });
     } else if (footer.baseline < zoneTop) {

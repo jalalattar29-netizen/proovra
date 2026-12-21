@@ -1,4 +1,5 @@
 "use client";
+import { useAccountCopy } from "../../lib/account-copy/use-account-copy";
 import { toSafeUserError } from "../../lib/feedback/toSafeUserError";
 import {
   fieldErrorsFromApiError,
@@ -163,9 +164,10 @@ function renderCopy(template: string, parts: Record<string, ReactNode>): ReactNo
  * control — and no secrets or client state.
  */
 function LoginShell() {
+  const accountCopy = useAccountCopy();
   const { t } = useLocale();
   return (
-    <main
+    <main data-german-flow={accountCopy.locale === "de" ? "de" : undefined}
       style={{
         minHeight: "60vh",
         display: "flex",
@@ -177,10 +179,10 @@ function LoginShell() {
       }}
     >
       <h1 style={{ fontSize: "22px", fontWeight: 700, margin: 0 }}>
-        {t("loginShellTitle")}
+        {accountCopy.text(t("loginShellTitle"))}
       </h1>
       <p role="status" aria-live="polite" style={{ margin: 0, opacity: 0.75 }}>
-        {t("loginShellPreparing")}
+        {accountCopy.text(t("loginShellPreparing"))}
       </p>
     </main>
   );
@@ -195,6 +197,7 @@ export default function LoginPage() {
 }
 
 function LoginPageContent() {
+  const accountCopy = useAccountCopy();
   const { t, locale } = useLocale();
   const { setToken } = useAuth();
   const { addToast } = useToast();
@@ -497,7 +500,7 @@ function LoginPageContent() {
       setError(displayMsg);
       setStatus(t("loginStatusFailed"));
       // Request id goes to a copyable support reference — never inline.
-      addToast(displayMsg, "error", 6000, requestId ? { supportReference: requestId } : undefined);
+      addToast(accountCopy.text(displayMsg), "error", 6000, requestId ? { supportReference: requestId } : undefined);
     } finally {
       if (isMountedRef.current) setBusy(false);
       inFlightRef.current = false;
@@ -650,7 +653,7 @@ function LoginPageContent() {
     if (!appleReady || !auth?.signIn) {
       const msg = t("loginErrorAppleNotReady");
       setError(msg);
-      addToast(msg, "error");
+      addToast(accountCopy.text(msg), "error");
       return;
     }
 
@@ -675,7 +678,7 @@ function LoginPageContent() {
       if (!idToken && !code) {
         const msg = t("loginErrorAppleNoToken");
         setError(msg);
-        addToast(msg, "error");
+        addToast(accountCopy.text(msg), "error");
         return;
       }
 
@@ -683,7 +686,7 @@ function LoginPageContent() {
     } catch (err) {
       const msg = toSafeUserError(err, { message: t("loginErrorAppleFailed") }).message;
       setError(msg);
-      addToast(msg, "error");
+      addToast(accountCopy.text(msg), "error");
     }
   };
 
@@ -722,12 +725,12 @@ function LoginPageContent() {
   };
 
   return (
-    <div className="page landing-page">
+    <div data-german-flow={accountCopy.locale === "de" ? "de" : undefined} className="page landing-page">
       <div className="relative min-h-screen overflow-hidden">
         <div className="absolute inset-0">
           <img
             src="/assets/hero/register-logo...png"
-            alt=""
+            alt={accountCopy.text("")}
             className="h-full w-full object-cover object-center"
           />
         </div>
@@ -740,7 +743,7 @@ function LoginPageContent() {
         <div className="relative z-10 flex min-h-screen flex-col">
           <MarketingHeader />
 
-          <main className="flex flex-1 items-center px-6 pb-14 pt-24 md:px-8 md:pb-20 md:pt-28">
+          <main data-german-flow={accountCopy.locale === "de" ? "de" : undefined} className="flex flex-1 items-center px-6 pb-14 pt-24 md:px-8 md:pb-20 md:pt-28">
             <div className="mx-auto w-full max-w-7xl">
               <div className="grid gap-10 lg:grid-cols-[0.92fr_0.88fr] lg:items-start">
                 {/* Left column is offset down on desktop only so its
@@ -755,11 +758,11 @@ function LoginPageContent() {
       <span style={{ color: "#E64880" }}>
         <ShieldIcon />
       </span>
-      {t("loginEyebrow")}
+      {accountCopy.text(t("loginEyebrow"))}
     </div>
 
     <h1 className="mt-5 max-w-[760px] text-[2rem] font-medium leading-[0.98] tracking-[-0.045em] text-[#1B1230] md:text-[2.7rem] xl:text-[3.25rem]">
-      {renderCopy(t("loginHeroTitle"), {
+      {accountCopy.text(renderCopy(t("loginHeroTitle"), {
         brand: (
           <span
             style={{
@@ -769,19 +772,17 @@ function LoginPageContent() {
               backgroundClip: "text",
               color: "transparent",
             }}
-          >
-            PROOVRA
-          </span>
+          >{accountCopy.text("PROOVRA")}</span>
         ),
-      })}
+      }))}
     </h1>
 
     <p className="mt-5 max-w-[760px] text-[1rem] leading-[1.82] tracking-[-0.006em] text-[#4B3B4F]">
-      {t("loginHeroLead")}
+      {accountCopy.text(t("loginHeroLead"))}
     </p>
 
     <div className="mt-6 flex flex-wrap gap-2.5">
-      {(
+      {accountCopy.text((
         ["loginChipWorkspace", "loginChipSecureAccess", "loginChipMaterials"] as const
       ).map((key) => (
         <div
@@ -794,10 +795,10 @@ function LoginPageContent() {
             WebkitBackdropFilter: "blur(10px)",
           }}
         >
-          <span className="mr-2" style={{ color: "#C92C63" }}>✓</span>
-          {t(key)}
+          <span className="mr-2" style={{ color: "#C92C63" }}>{accountCopy.text("✓")}</span>
+          {accountCopy.text(t(key))}
         </div>
-      ))}
+      )))}
     </div>
   </div>
 </section>
@@ -830,20 +831,20 @@ function LoginPageContent() {
                           <span style={{ color: "#E64880" }}>
                             <ShieldIcon />
                           </span>
-                          {t("loginCardEyebrow")}
+                          {accountCopy.text(t("loginCardEyebrow"))}
                         </div>
 
                         <h2 className="mt-4 text-[1.9rem] font-semibold tracking-[-0.04em] text-[#1B1230] md:text-[2.15rem]">
-                          {t("signInTitle")}
+                          {accountCopy.text(t("signInTitle"))}
                         </h2>
 
                         <p className="mt-3 text-[0.96rem] leading-[1.78] text-[#4B3B4F]">
-                          {t("loginCardLead")}
+                          {accountCopy.text(t("loginCardLead"))}
                         </p>
                       </div>
 
                       <div className="auth-actions" style={{ display: "grid", gap: 12 }}>
-                        <div ref={googleBtnHostRef} style={SocialHostStyle} aria-label={t("signInGoogle")}>
+                        <div ref={googleBtnHostRef} style={SocialHostStyle} aria-label={accountCopy.text(t("signInGoogle"))}>
                           <div
                             ref={googleBtnWrapRef}
                             style={{
@@ -859,7 +860,7 @@ function LoginPageContent() {
                         <div style={SocialHostStyle}>
                           <button
                             type="button"
-                            aria-label={t("signInApple")}
+                            aria-label={accountCopy.text(t("signInApple"))}
                             disabled={busy}
                             onClick={() => void startApple()}
                             className="auth-social-btn"
@@ -874,7 +875,7 @@ function LoginPageContent() {
                             <span className="auth-social-icon" aria-hidden="true">
                               <AppleIcon />
                             </span>
-                            {t("signInApple")}
+                            {accountCopy.text(t("signInApple"))}
                           </button>
                         </div>
 
@@ -884,13 +885,13 @@ function LoginPageContent() {
                             color: "var(--silver-ink)",
                           }}
                         >
-                          {t("orDivider")}
+                          {accountCopy.text(t("orDivider"))}
                         </div>
 
                         <form onSubmit={onEmailLogin} style={{ display: "grid", gap: 10 }}>
                           {/* PRO-076: the field is named by a label, not only its placeholder. */}
                           <label htmlFor="login-email" className="app-visually-hidden">
-                            {t("loginEmailLabel")}
+                            {accountCopy.text(t("loginEmailLabel"))}
                           </label>
                           <div className="auth-input-wrap">
                             <span className="auth-input-icon" aria-hidden="true" style={{ color: "var(--silver-ink)" }}>
@@ -899,7 +900,7 @@ function LoginPageContent() {
                             <input
                               id="login-email"
                               className="auth-input"
-                              placeholder={t("loginEmailLabel")}
+                              placeholder={accountCopy.text(t("loginEmailLabel"))}
                               type="email"
                               autoComplete="email"
                               value={email}
@@ -919,7 +920,7 @@ function LoginPageContent() {
                               }}
                             />
                           </div>
-                          {fieldErrors.email ? (
+                          {accountCopy.text(fieldErrors.email ? (
                             <div
                               id="login-email-error"
                               className="error-text"
@@ -928,11 +929,11 @@ function LoginPageContent() {
                             >
                               {fieldErrors.email}
                             </div>
-                          ) : null}
+                          ) : null)}
 
                           <div style={{ display: "grid", gap: 6 }}>
                             <label htmlFor="login-password" className="app-visually-hidden">
-                              {t("loginPasswordLabel")}
+                              {accountCopy.text(t("loginPasswordLabel"))}
                             </label>
                             <div className="auth-input-wrap">
                               <span className="auth-input-icon" aria-hidden="true" style={{ color: "var(--silver-ink)" }}>
@@ -947,7 +948,7 @@ function LoginPageContent() {
                               <input
                                 id="login-password"
                                 className="auth-input auth-input--with-trailing-action"
-                                placeholder={t("loginPasswordLabel")}
+                                placeholder={accountCopy.text(t("loginPasswordLabel"))}
                                 type={showPassword ? "text" : "password"}
                                 autoComplete="current-password"
                                 value={password}
@@ -975,7 +976,7 @@ function LoginPageContent() {
                                 disabled={busy}
                               />
                             </div>
-                            {fieldErrors.password ? (
+                            {accountCopy.text(fieldErrors.password ? (
                               <div
                                 id="login-password-error"
                                 className="error-text"
@@ -984,7 +985,7 @@ function LoginPageContent() {
                               >
                                 {fieldErrors.password}
                               </div>
-                            ) : null}
+                            ) : null)}
 
                             <div style={{ display: "flex", justifyContent: "space-between", gap: 12 }}>
                               <button
@@ -1001,7 +1002,7 @@ function LoginPageContent() {
                                   font: "inherit",
                                 }}
                               >
-                                {t("loginUseSso")}
+                                {accountCopy.text(t("loginUseSso"))}
                               </button>
                               <button
                                 ref={forgotTriggerRef}
@@ -1018,29 +1019,29 @@ function LoginPageContent() {
                                   font: "inherit",
                                 }}
                               >
-                                {t("loginForgotPassword")}
+                                {accountCopy.text(t("loginForgotPassword"))}
                               </button>
                             </div>
                           </div>
 
 <p data-auth-legal-notice style={{ margin: 0, fontSize: 13, lineHeight: 1.6, color: "#4B3B4F" }}>
-  {renderCopy(t("loginLegalNotice"), {
+  {accountCopy.text(renderCopy(t("loginLegalNotice"), {
     terms: (
       <Link href="/legal/terms" className="auth-link" style={{ color: "#D63E76", fontWeight: 600 }}>
-        {t("loginLegalTerms")}
+        {accountCopy.text(t("loginLegalTerms"))}
       </Link>
     ),
     privacy: (
       <Link href="/legal/privacy" className="auth-link" style={{ color: "#D63E76", fontWeight: 600 }}>
-        {t("loginLegalPrivacy")}
+        {accountCopy.text(t("loginLegalPrivacy"))}
       </Link>
     ),
     cookies: (
       <Link href="/legal/cookies" className="auth-link" style={{ color: "#D63E76", fontWeight: 600 }}>
-        {t("loginLegalCookies")}
+        {accountCopy.text(t("loginLegalCookies"))}
       </Link>
     ),
-  })}
+  }))}
 </p>
                           {/*
                             The Auth CTA, not the application primary. Its
@@ -1056,7 +1057,7 @@ function LoginPageContent() {
                             aria-busy={busy}
                             data-auth-email-cta="SIGN_IN"
                           >
-                            {t("loginSubmitEmail")}
+                            {accountCopy.text(t("loginSubmitEmail"))}
                           </button>
                         </form>
 
@@ -1079,10 +1080,10 @@ function LoginPageContent() {
                             }}
                           >
                             <div style={{ fontWeight: 600 }}>
-                              {t("loginVerifyTitle")}
+                              {accountCopy.text(t("loginVerifyTitle"))}
                             </div>
                             <div style={{ color: "#4B3B4F", fontSize: 14, lineHeight: 1.6 }}>
-                              {t("loginVerifyBody")}
+                              {accountCopy.text(t("loginVerifyBody"))}
                             </div>
                             <div className="flex flex-wrap items-center gap-3">
                               <button
@@ -1131,7 +1132,7 @@ function LoginPageContent() {
                                     verifyResendBusy || !email ? "not-allowed" : "pointer",
                                 }}
                               >
-                                {verifyResendBusy ? t("loginVerifyResendPending") : t("loginVerifyResend")}
+                                {accountCopy.text(verifyResendBusy ? t("loginVerifyResendPending") : t("loginVerifyResend"))}
                               </button>
                               <button
                                 type="button"
@@ -1149,18 +1150,18 @@ function LoginPageContent() {
                                   cursor: "pointer",
                                 }}
                               >
-                                {t("loginVerifyUseDifferent")}
+                                {accountCopy.text(t("loginVerifyUseDifferent"))}
                               </button>
                             </div>
-                            {verifyResendStatus ? (
+                            {accountCopy.text(verifyResendStatus ? (
                               <div style={{ color: "#4B3B4F", fontSize: 13 }}>
-                                {verifyResendStatus}
+                                {accountCopy.text(verifyResendStatus)}
                               </div>
-                            ) : null}
+                            ) : null)}
                           </div>
                         )}
 
-                        {error && (
+                        {accountCopy.text(error && (
                           <div
                             className="error-text"
                             role="alert"
@@ -1172,11 +1173,11 @@ function LoginPageContent() {
                               padding: "10px 12px",
                             }}
                           >
-                            {error}
+                            {accountCopy.text(error)}
                           </div>
-                        )}
+                        ))}
 
-                        {status && (
+                        {accountCopy.text(status && (
                           <div
                             className="auth-status"
                             style={{
@@ -1187,11 +1188,11 @@ function LoginPageContent() {
                               padding: "10px 12px",
                             }}
                           >
-                            {status}
+                            {accountCopy.text(status)}
                           </div>
-                        )}
+                        ))}
 
-                        {DEBUG_AUTH && (
+                        {accountCopy.text(DEBUG_AUTH && (
                           <div
                             className="auth-debug-panel"
                             style={{
@@ -1202,11 +1203,11 @@ function LoginPageContent() {
                               color: "#4f5f63",
                             }}
                           >
-                            <div style={{ fontWeight: 700, marginBottom: 6 }}>Auth Debug</div>
-                            <div>Apple: {appleReady ? "ready" : "missing"}</div>
-                            <div>nextUrl: {nextUrl}</div>
+                            <div style={{ fontWeight: 700, marginBottom: 6 }}>{accountCopy.text("Auth Debug")}</div>
+                            <div>{accountCopy.text("Apple: ")}{accountCopy.text(appleReady ? "ready" : "missing")}</div>
+                            <div>{accountCopy.text("nextUrl: ")}{accountCopy.text(nextUrl)}</div>
                           </div>
-                        )}
+                        ))}
                       </div>
 
                       <div
@@ -1216,10 +1217,10 @@ function LoginPageContent() {
                           color: "#4B3B4F",
                         }}
                       >
-                        <span>{t("loginNoAccount")} </span>
+                        <span>{accountCopy.text(t("loginNoAccount"))} </span>
                         {/* PRO-A1-12 — the intended destination survives the switch to Register. */}
                         <Link href={nextUrl !== DEFAULT_RETURN_PATH ? `/register?next=${encodeURIComponent(nextUrl)}` : "/register"} style={{ color: "#D63E76", fontWeight: 600 }}>
-                          {t("register")}
+                          {accountCopy.text(t("register"))}
                         </Link>
                       </div>
                     </div>

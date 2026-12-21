@@ -1,4 +1,5 @@
 "use client";
+import {useCollaborationCopy as useExpansionCopy} from "../../../../lib/collaboration-copy/use-collaboration-copy";
 
 /**
  * Phase 23 — Workflow instance detail page.
@@ -161,6 +162,7 @@ export default function WorkflowInstancePage() {
 }
 
 function WorkflowInstancePageInner() {
+  const expansionCopy = useExpansionCopy();
   const teamId = useTeamId();
   const params = useParams<{ id: string }>();
   const instanceId = params?.id ?? "";
@@ -233,9 +235,9 @@ function WorkflowInstancePageInner() {
     if (!teamId) return;
     if (confirmMessage) {
       const ok = await confirm({
-        title: "Confirm workflow action",
+        title: expansionCopy.text("Confirm workflow action"),
         description: confirmMessage,
-        confirmLabel: "Confirm",
+        confirmLabel: expansionCopy.text("Confirm"),
         tone: "warning",
         testId: "workflow-action",
       });
@@ -331,11 +333,8 @@ function WorkflowInstancePageInner() {
     <div style={pageStyle}>
       <StepUpModal control={stepUp} />
       <header>
-        <h1 style={titleStyle}>Workflow</h1>
-        <p style={mutedStyle}>
-          The current state of this workflow. Every action is checked and
-          recorded in the audit log.
-        </p>
+        <h1 style={titleStyle}>{expansionCopy.text("Workflow")}</h1>
+        <p style={mutedStyle}>{expansionCopy.text("The current state of this workflow. Every action is checked and recorded in the audit log.")}</p>
       </header>
 
       <div
@@ -356,12 +355,12 @@ function WorkflowInstancePageInner() {
         </div>
       </div>
 
-      {error ? <div style={errorBoxStyle}>{error}</div> : null}
+      {error ? <div style={errorBoxStyle}>{expansionCopy.text(error)}</div> : null}
 
       {!teamId ? (
-        <p style={mutedStyle}>Switch to a workspace to view workflows.</p>
+        <p style={mutedStyle}>{expansionCopy.text("Switch to a workspace to view workflows.")}</p>
       ) : !instance ? (
-        error ? null : <p style={mutedStyle}>Loading…</p>
+        error ? null : <p style={mutedStyle}>{expansionCopy.text("Loading…")}</p>
       ) : (
         <>
           {/* Header card — status + identity */}
@@ -369,48 +368,43 @@ function WorkflowInstancePageInner() {
             <div style={cardHeaderStyle}>
               <div style={{ minWidth: 0 }}>
                 <div style={{ fontSize: 18, fontWeight: 700 }}>
-                  {instance.title ?? "Untitled workflow"}
+                  {instance.title ?? expansionCopy.text("Untitled workflow")}
                 </div>
-                <div style={mutedStyle}>
-                  template {instance.templateSlug ?? "—"}{" "}
-                  {instance.templateVersion ? `v${instance.templateVersion}` : ""}{" "}
-                  · intake {instance.intakeMode} · actor {instance.actorRole}
+                <div style={mutedStyle}>{expansionCopy.text("template ")}{instance.templateSlug ?? "—"}{" "}
+                  {instance.templateVersion ? `v${instance.templateVersion}` : ""}{" "}{expansionCopy.text("· intake ")}{instance.intakeMode}{expansionCopy.text(" · actor ")}{instance.actorRole}
                 </div>
-                <div style={mutedStyle}>
-                  created{" "}
+                <div style={mutedStyle}>{expansionCopy.text("created")}{" "}
                   {formatUserDateTime(instance.createdAt)}
                   {instance.submittedAtUtc
-                    ? ` · submitted ${formatUserDateTime(instance.submittedAtUtc)}`
+                    ? expansionCopy.text(` · submitted ${formatUserDateTime(instance.submittedAtUtc)}`)
                     : ""}
                   {instance.approvedAtUtc
-                    ? ` · approved ${formatUserDateTime(instance.approvedAtUtc)}`
+                    ? expansionCopy.text(` · approved ${formatUserDateTime(instance.approvedAtUtc)}`)
                     : ""}
                 </div>
               </div>
               <span style={statusBadgeStyle(instance.status)}>
-                {identifierLabel(instance.status)}
+                {expansionCopy.text(identifierLabel(instance.status))}
               </span>
             </div>
             {counts ? (
               <div style={mutedStyle}>
-                {counts.reqSatisfied}/{counts.req} required steps satisfied
-                {counts.waived ? ` · ${counts.waived} waived` : ""} ·{" "}
-                {counts.total} total
-              </div>
+                {counts.reqSatisfied}{expansionCopy.text("/")}{counts.req}{expansionCopy.text(" required steps satisfied")}{counts.waived ? expansionCopy.text(` · ${counts.waived} waived`) : ""}{expansionCopy.text(" ·")}{" "}
+                {counts.total}{expansionCopy.text(" total")}</div>
             ) : null}
           </section>
 
           {/* Export policy summary */}
           {exportSummary ? (
             <section style={cardStyle}>
-              <h2 style={sectionTitleStyle}>Export policy</h2>
+              <h2 style={sectionTitleStyle}>{expansionCopy.text("Export policy")}</h2>
               <div style={healthGridStyle}>
                 <Stat
-                  label="Report"
+                  label={expansionCopy.text("Report")}
                   value={exportSummary.canExportToReport ? "allowed" : "blocked"}
                 />
                 <Stat
-                  label="Package"
+                  label={expansionCopy.text("Package")}
                   value={
                     exportSummary.canExportToVerificationPackage
                       ? "allowed"
@@ -418,11 +412,11 @@ function WorkflowInstancePageInner() {
                   }
                 />
                 <Stat
-                  label="Public verify"
+                  label={expansionCopy.text("Public verify")}
                   value={exportSummary.canShareToPublicVerify ? "allowed" : "blocked"}
                 />
                 <Stat
-                  label="Original download"
+                  label={expansionCopy.text("Original download")}
                   value={
                     exportSummary.canDownloadOriginal ? "allowed" : "blocked"
                   }
@@ -445,15 +439,9 @@ function WorkflowInstancePageInner() {
               unique and live behind the legacy-step-controls toggle in
               the Steps section below. */}
           <section style={cardStyle}>
-            <h2 style={sectionTitleStyle}>Actions</h2>
-            <p style={mutedStyle}>
-              Workflow lifecycle actions (submission, assignment, approval,
-              request changes, cancellation) live in{" "}
-              <Link href="/review" style={inlineLinkStyle}>
-                Reviewer Operations
-              </Link>
-              . This page is read-only.
-            </p>
+            <h2 style={sectionTitleStyle}>{expansionCopy.text("Actions")}</h2>
+            <p style={mutedStyle}>{expansionCopy.text("Workflow lifecycle actions (submission, assignment, approval, request changes, cancellation) live in")}{" "}
+              <Link href="/review" style={inlineLinkStyle}>{expansionCopy.text("Reviewer Operations")}</Link>{expansionCopy.text(". This page is read-only.")}</p>
             <div style={{ marginTop: 8 }}>
               <label
                 style={legacyToggleLabelStyle}
@@ -464,22 +452,16 @@ function WorkflowInstancePageInner() {
                   checked={showLegacyStepControls}
                   onChange={(e) => setShowLegacyStepControls(e.target.checked)}
                   style={{ marginRight: 8 }}
-                />
-                Show legacy step controls
-              </label>
-              <div style={mutedStyle}>
-                Step-level waivers and evidence mappings are kept for
-                workflows already in progress. Turn this on only when closing
-                out outstanding steps.
-              </div>
+                />{expansionCopy.text("Show legacy step controls")}</label>
+              <div style={mutedStyle}>{expansionCopy.text("Step-level waivers and evidence mappings are kept for workflows already in progress. Turn this on only when closing out outstanding steps.")}</div>
             </div>
           </section>
 
           {/* Step checklist */}
           <section style={cardStyle}>
-            <h2 style={sectionTitleStyle}>Steps</h2>
+            <h2 style={sectionTitleStyle}>{expansionCopy.text("Steps")}</h2>
             {steps.length === 0 ? (
-              <p style={mutedStyle}>No steps recorded.</p>
+              <p style={mutedStyle}>{expansionCopy.text("No steps recorded.")}</p>
             ) : (
               <ul style={listStyle}>
                 {steps.map((s) => (
@@ -488,21 +470,19 @@ function WorkflowInstancePageInner() {
                       <div style={{ fontWeight: 600 }}>
                         {s.title}{" "}
                         {s.required ? (
-                          <span style={chipStyle}>required</span>
+                          <span style={chipStyle}>{expansionCopy.text("required")}</span>
                         ) : null}
                       </div>
-                      <div style={mutedStyle}>
-                        step key {s.stepKey}
+                      <div style={mutedStyle}>{expansionCopy.text("step key ")}{s.stepKey}
                         {s.mappedEvidenceId
-                          ? ` · mapped evidence ${s.mappedEvidenceId.slice(0, 8)}…`
+                          ? expansionCopy.text(` · mapped evidence ${s.mappedEvidenceId.slice(0, 8)}…`)
                           : ""}
                         {s.completedAtUtc
-                          ? ` · completed ${formatUserDateTime(s.completedAtUtc)}`
+                          ? expansionCopy.text(` · completed ${formatUserDateTime(s.completedAtUtc)}`)
                           : ""}
                       </div>
                       {s.waiverReason ? (
-                        <div style={mutedStyle}>
-                          waiver: {s.waiverReason}
+                        <div style={mutedStyle}>{expansionCopy.text("waiver: ")}{s.waiverReason}
                         </div>
                       ) : null}
                       {/* The privateReviewerNote is present in the
@@ -511,12 +491,12 @@ function WorkflowInstancePageInner() {
                           and mark it operator-visible-only. */}
                       {s.privateReviewerNote ? (
                         <div style={privateNoteStyle}>
-                          <strong>Reviewer-only:</strong> {s.privateReviewerNote}
+                          <strong>{expansionCopy.text("Reviewer-only:")}</strong> {s.privateReviewerNote}
                         </div>
                       ) : null}
                     </div>
                     <span style={stepStatusBadgeStyle(s.status)}>
-                      {identifierLabel(s.status)}
+                      {expansionCopy.text(identifierLabel(s.status))}
                     </span>
                     {showLegacyStepControls &&
                     s.status !== "SATISFIED" &&
@@ -529,10 +509,10 @@ function WorkflowInstancePageInner() {
                         data-testid="workflow-instance-legacy-step-waive"
                         onClick={async () => {
                           const reason = await askReason({
-                            title: "Waive this required step?",
-                            description: "The reason is visible to operators only.",
+                            title: expansionCopy.text("Waive this required step?"),
+                            description: expansionCopy.text("The reason is visible to operators only."),
                             reasonLabel: "Reason for waiving",
-                            confirmLabel: "Waive",
+                            confirmLabel: expansionCopy.text("Waive"),
                             testId: "workflow-step-waive",
                           });
                           if (!reason) return;
@@ -541,9 +521,7 @@ function WorkflowInstancePageInner() {
                             { reason },
                           );
                         }}
-                      >
-                        Waive
-                      </button>
+                      >{expansionCopy.text("Waive")}</button>
                     ) : null}
                   </li>
                 ))}
@@ -553,19 +531,16 @@ function WorkflowInstancePageInner() {
 
           {/* Mapped evidence */}
           <section style={cardStyle}>
-            <h2 style={sectionTitleStyle}>Mapped evidence</h2>
+            <h2 style={sectionTitleStyle}>{expansionCopy.text("Mapped evidence")}</h2>
             {mapped.length === 0 ? (
-              <p style={mutedStyle}>No evidence is mapped to this workflow yet.</p>
+              <p style={mutedStyle}>{expansionCopy.text("No evidence is mapped to this workflow yet.")}</p>
             ) : (
               <ul style={listStyle}>
                 {mapped.map((m) => (
                   <li key={`${m.evidenceId}:${m.stepInstanceId ?? "_"}`} style={rowStyle}>
                     <div style={{ flex: 1, minWidth: 0 }}>
-                      <div style={{ fontWeight: 600 }}>
-                        evidence {m.evidenceId.slice(0, 8)}…
-                      </div>
-                      <div style={mutedStyle}>
-                        mapped {formatUserDateTime(m.mappedAtUtc)}
+                      <div style={{ fontWeight: 600 }}>{expansionCopy.text("evidence ")}{m.evidenceId.slice(0, 8)}{expansionCopy.text("…")}</div>
+                      <div style={mutedStyle}>{expansionCopy.text("mapped ")}{formatUserDateTime(m.mappedAtUtc)}
                       </div>
                     </div>
                   </li>
@@ -576,24 +551,23 @@ function WorkflowInstancePageInner() {
 
           {/* Timeline */}
           <section style={cardStyle}>
-            <h2 style={sectionTitleStyle}>Activity</h2>
+            <h2 style={sectionTitleStyle}>{expansionCopy.text("Activity")}</h2>
             {timeline.length === 0 ? (
-              <p style={mutedStyle}>No activity recorded.</p>
+              <p style={mutedStyle}>{expansionCopy.text("No activity recorded.")}</p>
             ) : (
               <ul style={listStyle}>
                 {timeline.map((e) => (
                   <li key={e.id} style={timelineRowStyle}>
                     <div style={{ flex: 1, minWidth: 0 }}>
                       <div style={{ fontWeight: 600 }}>{e.summary}</div>
-                      <div style={mutedStyle}>
-                        actor {identifierLabel(e.actorType)}
+                      <div style={mutedStyle}>{expansionCopy.text("actor ")}{expansionCopy.text(identifierLabel(e.actorType))}
                         {e.actorUserId ? ` (${e.actorUserId.slice(0, 8)}…)` : ""}
                         {" · "}
                         {formatUserDateTime(e.occurredAtUtc)}
                       </div>
                     </div>
                     <span style={timelineKindBadge}>
-                      {TIMELINE_KIND_LABEL[e.kind] ?? identifierLabel(e.kind)}
+                      {TIMELINE_KIND_LABEL[e.kind] ?? expansionCopy.text(identifierLabel(e.kind))}
                     </span>
                   </li>
                 ))}

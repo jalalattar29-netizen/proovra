@@ -1,4 +1,5 @@
 "use client";
+import {useClosureCopy} from "../../lib/closure-copy/use-closure-copy";
 
 /**
  * ProovraAlert — in-flow / page-section feedback. Use for degraded
@@ -41,9 +42,10 @@ export function ProovraAlert({
   onDismiss?: () => void;
   variant?: "card" | "inline";
 }) {
+  const closureCopy = useClosureCopy();
   const tone = SEVERITY[severity];
   return (
-    <div
+    <div data-closure-ui={closureCopy.locale}
       data-proovra-alert
       data-severity={severity}
       role={feedbackRole(severity)}
@@ -81,7 +83,7 @@ export function ProovraAlert({
         ) : null}
       </div>
       {onDismiss ? (
-        <button type="button" onClick={onDismiss} aria-label="Dismiss" style={dismissStyle}>
+        <button type="button" onClick={onDismiss} aria-label={closureCopy.text("Dismiss")} style={dismissStyle}>
           <svg width={14} height={14} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" aria-hidden>
             <path d="M6 6l12 12M18 6 6 18" />
           </svg>

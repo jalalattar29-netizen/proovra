@@ -1,4 +1,5 @@
 "use client";
+import { useEvidenceCopy as useExpansionCopy } from "../../../lib/evidence-copy/use-evidence-copy";
 
 import { useCallback, useEffect, useState } from "react";
 
@@ -77,6 +78,7 @@ function applyDenial(err: unknown, setDenial: (v: PermissionDenialState) => void
  * action here, and exceptions are an operator's, on the customer's admin page.
  */
 function Shell() {
+  const expansionCopy = useExpansionCopy();
   const [entitlements, setEntitlements] = useState<Entitlement[]>([]);
   const [busy, setBusy] = useState(false);
   const [denial, setDenial] = useState<PermissionDenialState>(null);
@@ -105,7 +107,7 @@ function Shell() {
   }, [refresh]);
 
   return (
-    <div
+    <div data-evidence-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       data-packaging-page
       style={{
         padding: 20,
@@ -116,13 +118,11 @@ function Shell() {
       }}
     >
       <header style={{ marginBottom: 14 }}>
-        <h1 style={{ fontSize: 22, marginTop: 0 }}>Packaging &amp; Entitlements</h1>
-        <p style={{ color: "#475569", fontSize: 13, marginTop: 0 }}>
-          What this workspace holds. Your contract decides it: contact your account manager to change it.
-        </p>
+        <h1 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ fontSize: 22, marginTop: 0 }}>{expansionCopy.text("Packaging & Entitlements")}</h1>
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ color: "#475569", fontSize: 13, marginTop: 0 }}>{expansionCopy.text("What this workspace holds. Your contract decides it: contact your account manager to change it.")}</p>
       </header>
 
-      {denial ? (
+      {expansionCopy.text(denial ? (
         <div
           data-permission-denied={denial.denial}
           style={{
@@ -135,23 +135,23 @@ function Shell() {
             marginBottom: 10,
           }}
         >
-          <strong>{permissionDenialCopy(denial.denial, denial.permission).title}</strong>{" "}
+          <strong>{permissionDenialCopy(denial.denial, denial.permission).title}</strong>{expansionCopy.text(" ")}
           {permissionDenialCopy(denial.denial, denial.permission).detail}
         </div>
-      ) : null}
+      ) : null)}
 
-      <button
+      <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
         type="button"
         disabled={busy}
         onClick={() => void refresh()}
         style={primaryButton}
       >
-        {busy ? "Loading…" : "Refresh"}
+        {expansionCopy.text(busy ? "Loading…" : "Refresh")}
       </button>
 
       {/* Plan cards */}
       <section style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 12, marginTop: 16 }}>
-        {PLAN_LINES.map(({ line, label, color, border }) => (
+        {expansionCopy.text(PLAN_LINES.map(({ line, label, color, border }) => (
           <div
             key={line}
             data-plan-card={line}
@@ -163,11 +163,10 @@ function Shell() {
             }}
           >
             <strong style={{ fontSize: 15, display: "block", marginBottom: 8 }}>{label}</strong>
-            <p style={{ fontSize: 12, color: "#475569", margin: "0 0 12px" }}>
-              Product line: <code>{line}</code>
+            <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ fontSize: 12, color: "#475569", margin: "0 0 12px" }}>{expansionCopy.text("Product line: ")}<code>{line}</code>
             </p>
           </div>
-        ))}
+        )))}
       </section>
 
       {/* Entitlement table */}
@@ -181,22 +180,22 @@ function Shell() {
           overflowX: "auto",
         }}
       >
-        <strong style={{ fontSize: 14, display: "block", marginBottom: 8 }}>Entitlements</strong>
+        <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ fontSize: 14, display: "block", marginBottom: 8 }}>{expansionCopy.text("Entitlements")}</strong>
         <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 12 }}>
           <thead>
             <tr style={{ textAlign: "left", color: "#475569" }}>
-              <th style={th}>Key</th>
-              <th style={th}>Kind</th>
-              <th style={th}>Value</th>
-              <th style={th}>Source</th>
-              <th style={th}>Expires</th>
+              <th style={th}>{expansionCopy.text("Key")}</th>
+              <th style={th}>{expansionCopy.text("Kind")}</th>
+              <th style={th}>{expansionCopy.text("Value")}</th>
+              <th style={th}>{expansionCopy.text("Source")}</th>
+              <th style={th}>{expansionCopy.text("Expires")}</th>
             </tr>
           </thead>
           <tbody>
-            {entitlements.length === 0 ? (
+            {expansionCopy.text(entitlements.length === 0 ? (
               <tr>
                 <td colSpan={5} style={{ ...td, color: "#475569" }}>
-                  {loadFailed ? "Entitlements could not be loaded. Refresh to try again." : "No entitlements."}
+                  {expansionCopy.text(loadFailed ? "Entitlements could not be loaded. Refresh to try again." : "No entitlements.")}
                 </td>
               </tr>
             ) : (
@@ -205,17 +204,17 @@ function Shell() {
                   <td style={td}>
                     <code>{e.key}</code>
                   </td>
-                  <td style={td}>{identifierLabel(e.kind)}</td>
+                  <td style={td}>{expansionCopy.text(identifierLabel(e.kind))}</td>
                   <td style={td}>{String(e.value)}</td>
                   <td style={td}>{e.source}</td>
                   <td style={td}>
-                    {e.expiresAtUtc
+                    {expansionCopy.text(e.expiresAtUtc
                       ? formatUserDate(e.expiresAtUtc)
-                      : "—"}
+                      : "—")}
                   </td>
                 </tr>
               ))
-            )}
+            ))}
           </tbody>
         </table>
       </section>

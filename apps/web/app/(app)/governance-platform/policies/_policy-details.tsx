@@ -1,4 +1,5 @@
 "use client";
+import {useAdvancedCopy as useExpansionCopy} from "../../../../lib/advanced-copy/use-advanced-copy";
 
 /**
  * Policy details — where a governance policy is applied, how to apply it,
@@ -109,6 +110,7 @@ export function PolicyDetailsPanel({
   onAssigned: () => void | Promise<void>;
   onClose: () => void;
 }) {
+  const expansionCopy = useExpansionCopy();
   const { confirm } = useConfirmAction();
   const base = `/v1/governance/policies/${encodeURIComponent(policy.id)}`;
   const headingId = useId();
@@ -236,8 +238,8 @@ export function PolicyDetailsPanel({
     setFailure(null);
     const where = targetLabel(assignScope, target);
     const confirmed = await confirm({
-      title: `Assign ${policy.name}?`,
-      description: `${policy.name} will apply to ${where}${
+      title: expansionCopy.text(`Assign ${policy.name}?`),
+      description: expansionCopy.text(`${policy.name} will apply to ${where}${
         policy.state === "ACTIVE"
           ? ""
           : ". It is not active yet, so nothing is enforced until it is activated"
@@ -245,8 +247,8 @@ export function PolicyDetailsPanel({
         override
           ? "It overrides a broader policy of the same kind."
           : "It does not override a broader policy of the same kind."
-      } ${inherit ? "Narrower scopes inherit it." : "Narrower scopes do not inherit it."}`,
-      confirmLabel: "Assign policy",
+      } ${inherit ? "Narrower scopes inherit it." : "Narrower scopes do not inherit it."}`),
+      confirmLabel: expansionCopy.text("Assign policy"),
       tone: "warning",
       testId: "governance-policy-assign",
     });
@@ -306,44 +308,37 @@ export function PolicyDetailsPanel({
       <section aria-labelledby={headingId} style={{ display: "grid", gap: 16, minWidth: 0, overflowWrap: "anywhere" }}>
         <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center", justifyContent: "space-between" }}>
           <h3 id={headingId} style={{ margin: 0 }}>
-            {policy.name} — {identifierLabel(policy.state)}
+            {policy.name}{expansionCopy.text(" — ")}{expansionCopy.text(identifierLabel(policy.state))}
           </h3>
-          <Button variant="secondary" size="sm" onClick={onClose}>
-            Close details
-          </Button>
+          <Button variant="secondary" size="sm" onClick={onClose}>{expansionCopy.text("Close details")}</Button>
         </div>
 
         <div style={{ display: "grid", gap: 8 }}>
-          <h4 style={{ margin: 0 }}>Where this policy applies</h4>
+          <h4 style={{ margin: 0 }}>{expansionCopy.text("Where this policy applies")}</h4>
           {assignments.status === "loading" ? (
-            <p role="status">Loading assignments…</p>
+            <p role="status">{expansionCopy.text("Loading assignments…")}</p>
           ) : assignments.status === "failed" ? (
             <div role="alert" style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
               <span>{assignments.message}</span>
-              <Button size="sm" variant="secondary" onClick={() => setAssignmentsRevision((v) => v + 1)}>
-                Retry assignments
-              </Button>
+              <Button size="sm" variant="secondary" onClick={() => setAssignmentsRevision((v) => v + 1)}>{expansionCopy.text("Retry assignments")}</Button>
             </div>
           ) : assignments.value.length === 0 ? (
-            <p data-governance-policy-unassigned>
-              Not assigned. This policy is not enforced anywhere until it is assigned.
-            </p>
+            <p data-governance-policy-unassigned>{expansionCopy.text("Not assigned. This policy is not enforced anywhere until it is assigned.")}</p>
           ) : (
-            <ul aria-label="Policy assignments" style={{ display: "grid", gap: 8, margin: 0, paddingInlineStart: 20 }}>
+            <ul aria-label={expansionCopy.text("Policy assignments")} style={{ display: "grid", gap: 8, margin: 0, paddingInlineStart: 20 }}>
               {assignments.value.map((a) => (
                 <li key={a.id} data-governance-policy-assignment={a.id}>
-                  <strong>{SCOPE_LABEL[a.scope] ?? identifierLabel(a.scope)}</strong>
+                  <strong>{SCOPE_LABEL[a.scope] ?? expansionCopy.text(identifierLabel(a.scope))}</strong>
                   {a.scope === "DEPARTMENT" ? ` — ${targetLabel(a.scope, a.scopeTargetId)}` : null}
                   {" · "}
-                  {a.isOverride ? "Overrides broader policies" : "Adds to broader policies"}
+                  {a.isOverride ? expansionCopy.text("Overrides broader policies") : expansionCopy.text("Adds to broader policies")}
                   {" · "}
-                  {a.inheritFromParent ? "Inherited by narrower scopes" : "Not inherited"}
+                  {a.inheritFromParent ? expansionCopy.text("Inherited by narrower scopes") : expansionCopy.text("Not inherited")}
                   <br />
-                  <small>
-                    Assigned {formatUserDateTime(a.assignedAtUtc)}
+                  <small>{expansionCopy.text("Assigned ")}{formatUserDateTime(a.assignedAtUtc)}
                     {a.assignedByUserId ? (
                       <>
-                        {" "}by user <code data-identifier>{a.assignedByUserId}</code>
+                        {" "}{expansionCopy.text("by user ")}<code data-identifier>{a.assignedByUserId}</code>
                       </>
                     ) : null}
                   </small>
@@ -362,21 +357,17 @@ export function PolicyDetailsPanel({
               aria-expanded={formOpen}
               aria-controls={formId}
               onClick={() => (formOpen ? closeForm() : setFormOpen(true))}
-            >
-              Assign policy
-            </Button>
+            >{expansionCopy.text("Assign policy")}</Button>
           </div>
           <form
             id={formId}
             hidden={!formOpen}
             onSubmit={(e) => void submit(e)}
-            aria-label={`Assign ${policy.name}`}
+            aria-label={expansionCopy.text(`Assign ${policy.name}`)}
             style={{ display: formOpen ? "grid" : "none", gap: 10 }}
           >
             <div style={{ display: "flex", flexWrap: "wrap", gap: 12, alignItems: "end" }}>
-              <label style={{ display: "grid", gap: 4, flex: "1 1 180px", minWidth: 0 }}>
-                Apply to
-                <AppListbox
+              <label style={{ display: "grid", gap: 4, flex: "1 1 180px", minWidth: 0 }}>{expansionCopy.text("Apply to")}<AppListbox
                   value={assignScope}
                   options={[
                     { value: "ORGANIZATION", label: SCOPE_LABEL.ORGANIZATION },
@@ -388,9 +379,7 @@ export function PolicyDetailsPanel({
                 />
               </label>
               {assignScope === "DEPARTMENT" ? (
-                <label style={{ display: "grid", gap: 4, flex: "1 1 180px", minWidth: 0 }}>
-                  Target department
-                  <AppListbox
+                <label style={{ display: "grid", gap: 4, flex: "1 1 180px", minWidth: 0 }}>{expansionCopy.text("Target department")}<AppListbox
                     value={departmentId}
                     options={[
                       { value: "", label: "Choose a department" },
@@ -402,13 +391,9 @@ export function PolicyDetailsPanel({
               ) : null}
             </div>
             <label style={{ display: "flex", gap: 8, alignItems: "center" }}>
-              <input type="checkbox" checked={inherit} onChange={(e) => setInherit(e.target.checked)} />
-              Narrower scopes inherit this assignment
-            </label>
+              <input type="checkbox" checked={inherit} onChange={(e) => setInherit(e.target.checked)} />{expansionCopy.text("Narrower scopes inherit this assignment")}</label>
             <label style={{ display: "flex", gap: 8, alignItems: "center" }}>
-              <input type="checkbox" checked={override} onChange={(e) => setOverride(e.target.checked)} />
-              Override a broader policy of the same kind
-            </label>
+              <input type="checkbox" checked={override} onChange={(e) => setOverride(e.target.checked)} />{expansionCopy.text("Override a broader policy of the same kind")}</label>
             <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
               <Button
                 type="submit"
@@ -417,47 +402,40 @@ export function PolicyDetailsPanel({
                 loading={busy}
                 disabled={Boolean(disabledReason)}
                 disabledReason={disabledReason}
-              >
-                Save assignment
-              </Button>
-              <Button type="button" variant="secondary" size="sm" onClick={closeForm} disabled={busy}>
-                Cancel
-              </Button>
+              >{expansionCopy.text("Save assignment")}</Button>
+              <Button type="button" variant="secondary" size="sm" onClick={closeForm} disabled={busy}>{expansionCopy.text("Cancel")}</Button>
             </div>
             {disabledReason ? <p>{disabledReason}</p> : null}
           </form>
         </div>
 
         <div style={{ display: "grid", gap: 8 }}>
-          <h4 style={{ margin: 0 }}>Audit trail</h4>
+          <h4 style={{ margin: 0 }}>{expansionCopy.text("Audit trail")}</h4>
           {audit.status === "loading" ? (
-            <p role="status">Loading audit trail…</p>
+            <p role="status">{expansionCopy.text("Loading audit trail…")}</p>
           ) : audit.status === "failed" ? (
             <div role="alert" style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
               <span>{audit.message}</span>
-              <Button size="sm" variant="secondary" onClick={() => setAuditLocalRevision((v) => v + 1)}>
-                Retry audit trail
-              </Button>
+              <Button size="sm" variant="secondary" onClick={() => setAuditLocalRevision((v) => v + 1)}>{expansionCopy.text("Retry audit trail")}</Button>
             </div>
           ) : audit.value.length === 0 ? (
-            <p>No audit events are recorded for this policy.</p>
+            <p>{expansionCopy.text("No audit events are recorded for this policy.")}</p>
           ) : (
-            <ol aria-label="Policy audit trail" style={{ display: "grid", gap: 8, margin: 0, paddingInlineStart: 20 }}>
+            <ol aria-label={expansionCopy.text("Policy audit trail")} style={{ display: "grid", gap: 8, margin: 0, paddingInlineStart: 20 }}>
               {audit.value.map((row) => (
                 <li key={row.id} data-governance-policy-audit={row.id}>
-                  <strong>{identifierLabel(row.code)}</strong> · {formatUserDateTime(row.occurredAtUtc)}
+                  <strong>{expansionCopy.text(identifierLabel(row.code))}</strong>{expansionCopy.text(" · ")}{formatUserDateTime(row.occurredAtUtc)}
                   <br />
                   <small>
                     {row.actorUserId ? (
-                      <>
-                        By user <code data-identifier>{row.actorUserId}</code>
+                      <>{expansionCopy.text("By user ")}<code data-identifier>{row.actorUserId}</code>
                       </>
                     ) : (
-                      "Actor not recorded"
+                      expansionCopy.text("Actor not recorded")
                     )}
                     {row.reason ? (
                       <>
-                        {" · Recorded detail: "}
+                        {expansionCopy.text(" · Recorded detail: ")}
                         <code data-identifier>{row.reason}</code>
                       </>
                     ) : null}

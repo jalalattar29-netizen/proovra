@@ -1,4 +1,5 @@
 "use client";
+import { useEvidenceCopy as useExpansionCopy } from "../../../../../lib/evidence-copy/use-evidence-copy";
 
 /**
  * Phase 9.5 — Governance indicators panel.
@@ -54,6 +55,7 @@ export default function GovernanceIndicators({
   evidenceId: string;
   teamId: string | null;
 }) {
+  const expansionCopy = useExpansionCopy();
   const [status, setStatus] = useState<Status | null | undefined>(undefined);
 
   useEffect(() => {
@@ -136,20 +138,16 @@ export default function GovernanceIndicators({
   if (items.length === 0) return null;
 
   return (
-    <section className="evd-panel" aria-label="Governance indicators">
-      <p className="evd-muted">Governance</p>
+    <section data-evidence-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} className="evd-panel" aria-label={expansionCopy.text("Governance indicators")}>
+      <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evd-muted">{expansionCopy.text("Governance")}</p>
       <ul className="evd-list">
-        {items.map((it, i) => (
+        {expansionCopy.text(items.map((it, i) => (
           <li key={i} className="app-status-badge" data-tone={toneFor(it.tone)}>
-            {it.label}
+            {expansionCopy.text(it.label)}
           </li>
-        ))}
+        )))}
       </ul>
-      <p className="evd-muted">
-        Governance indicators reflect internal preservation and workflow
-        controls. They do not assert authenticity, legal admissibility, or
-        evidentiary truth.
-      </p>
+      <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evd-muted">{expansionCopy.text("Governance indicators reflect internal preservation and workflow controls. They do not assert authenticity, legal admissibility, or evidentiary truth.")}</p>
     </section>
   );
 }

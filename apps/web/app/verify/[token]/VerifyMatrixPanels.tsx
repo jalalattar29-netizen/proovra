@@ -1,4 +1,5 @@
 "use client";
+import { useIntakeVerifyCopy as useExpansionCopy } from "../../../lib/intake-verify-copy/use-intake-verify-copy";
 
 /**
  * THE VERIFICATION MATRIX on the Public Verify page (2026-10-08; converged
@@ -97,6 +98,7 @@ export function VerificationSummaryCard({
   matrix: VerificationMatrix | null;
   decision: VerifyTrustDecision | null;
 }) {
+  const expansionCopy = useExpansionCopy();
   // The rail is the tone of the result the summary STATES (2026-12-04),
   // read from the server's rows by the shared rule beside the sentence itself
   // (verificationSummaryTone): danger when any row FAILED (package rows
@@ -109,7 +111,7 @@ export function VerificationSummaryCard({
   const rail = tone === "success" ? VERIFY_BRAND.success : tone === "danger" ? VERIFY_BRAND.danger : VERIFY_BRAND.warning;
 
   return (
-    <section
+    <section data-intake-verify-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       aria-labelledby="verify-summary-heading"
       data-testid="verify-matrix-summary-card"
       data-summary-tone={tone ?? "none"}
@@ -127,10 +129,8 @@ export function VerificationSummaryCard({
       }}
     >
       <div>
-        <h2 id="verify-summary-heading" style={{ ...VERIFY_TYPO.kicker, margin: "0 0 8px" }}>
-          Verification Summary
-        </h2>
-        {matrix ? (
+        <h2 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} id="verify-summary-heading" style={{ ...VERIFY_TYPO.kicker, margin: "0 0 8px" }}>{expansionCopy.text("Verification Summary")}</h2>
+        {expansionCopy.text(matrix ? (
           <>
             <div
               data-testid="verify-matrix-summary"
@@ -144,24 +144,24 @@ export function VerificationSummaryCard({
                 maxWidth: 960,
               }}
             >
-              {matrixSummarySentence(matrix)}
+              {expansionCopy.text(matrixSummarySentence(matrix))}
             </div>
             <div
               data-testid="verify-matrix-limitation"
               data-verify-legal-boundary
               style={{ ...VERIFY_TYPO.body, fontSize: 14.5, color: VERIFY_BRAND.ink, maxWidth: 900 }}
             >
-              {matrix.limitation}
+              {expansionCopy.text(matrix.limitation)}
             </div>
           </>
         ) : (
           <div data-testid="verify-matrix-unavailable" style={{ ...VERIFY_TYPO.value, fontSize: 16 }}>
-            {VERIFY_MATRIX_UNAVAILABLE}
+            {expansionCopy.text(VERIFY_MATRIX_UNAVAILABLE)}
           </div>
-        )}
+        ))}
       </div>
 
-      {decision?.reviewerAction ? (
+      {expansionCopy.text(decision?.reviewerAction ? (
         <div
           style={{
             border: `1px solid ${VERIFY_BRAND.softLine}`,
@@ -172,10 +172,10 @@ export function VerificationSummaryCard({
             gap: 8,
           }}
         >
-          <div style={{ ...VERIFY_TYPO.kicker, fontSize: 10.5 }}>Reviewer Action</div>
-          <div style={{ ...VERIFY_TYPO.small, color: VERIFY_BRAND.ink, fontWeight: 850 }}>{decision.reviewerAction}</div>
+          <div style={{ ...VERIFY_TYPO.kicker, fontSize: 10.5 }}>{expansionCopy.text("Reviewer Action")}</div>
+          <div style={{ ...VERIFY_TYPO.small, color: VERIFY_BRAND.ink, fontWeight: 850 }}>{expansionCopy.text(decision.reviewerAction)}</div>
         </div>
-      ) : null}
+      ) : null)}
     </section>
   );
 }
@@ -191,8 +191,9 @@ export function VerificationMatrixGrid({
 }: {
   rows: ReadonlyArray<VerificationMatrixRow>;
 }) {
+  const expansionCopy = useExpansionCopy();
   return (
-    <div
+    <div data-intake-verify-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       data-testid="verify-matrix"
       role="list"
       style={{
@@ -225,17 +226,16 @@ export function VerificationMatrixGrid({
           >
             <div style={{ display: "flex", justifyContent: "space-between", gap: 12, alignItems: "flex-start", flexWrap: "wrap" }}>
               <div data-verify-label style={{ ...VERIFY_TYPO.kicker, fontSize: 10.5, minWidth: 0 }}>
-                {row.label}
+                {expansionCopy.text(row.label)}
               </div>
-              <StatusMark status={row.status} label={row.statusLabel ?? null} testId={`verify-matrix-status-${row.key}`} />
+              <StatusMark status={row.status} label={expansionCopy.text(row.statusLabel ?? null)} testId={`verify-matrix-status-${row.key}`} />
             </div>
             <QualifierList qualifiers={qualifiers} />
-            <div style={{ ...VERIFY_TYPO.small, fontSize: 13, color: VERIFY_BRAND.ink, overflowWrap: "anywhere" }}>{row.statement}</div>
-            {validatedLater ? (
-              <div data-verify-tsa-validated-at style={{ ...VERIFY_TYPO.small, fontSize: 12.5, color: VERIFY_BRAND.ink }}>
-                Validated: {formatDateTime(row.measuredAtUtc)}
+            <div style={{ ...VERIFY_TYPO.small, fontSize: 13, color: VERIFY_BRAND.ink, overflowWrap: "anywhere" }}>{expansionCopy.text(row.statement)}</div>
+            {expansionCopy.text(validatedLater ? (
+              <div data-verify-tsa-validated-at style={{ ...VERIFY_TYPO.small, fontSize: 12.5, color: VERIFY_BRAND.ink }}>{expansionCopy.text("Validated: ")}{formatDateTime(row.measuredAtUtc)}
               </div>
-            ) : null}
+            ) : null)}
           </div>
         );
       })}

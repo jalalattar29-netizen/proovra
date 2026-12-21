@@ -1,4 +1,5 @@
 "use client";
+import { useAssuranceCopy as useExpansionCopy } from "../../../../../../lib/assurance-copy/use-assurance-copy";
 
 /**
  * PHASE 12B — Concurrent-session policy impact. Product surface for
@@ -69,6 +70,7 @@ function seconds(value: number | null): string {
 }
 
 export function SessionPolicyImpactSection() {
+  const expansionCopy = useExpansionCopy();
   const teamId = useTeamId();
   const { stamp, isStale } = useTenantGuard();
   const [state, setState] = useState<SectionState<ImpactEnvelope>>({ kind: "loading" });
@@ -111,15 +113,15 @@ export function SessionPolicyImpactSection() {
 
   if (!teamId) {
     return (
-      <PageSection title="Session policy impact" description={description}>
+      <PageSection title={expansionCopy.text("Session policy impact")} description={description}>
         <NoWorkspaceSelected purpose="Switch to a workspace to see how its session limits apply." />
       </PageSection>
     );
   }
   if (state.kind === "loading") {
     return (
-      <PageSection title="Session policy impact" description={description}>
-        <SectionLoading label="Comparing live sessions against the policy…" />
+      <PageSection title={expansionCopy.text("Session policy impact")} description={description}>
+        <SectionLoading label={expansionCopy.text("Comparing live sessions against the policy…")} />
       </PageSection>
     );
   }
@@ -131,7 +133,7 @@ export function SessionPolicyImpactSection() {
   }
   if (state.kind === "plan_gated") {
     return (
-      <PageSection title="Session policy impact" description={description}>
+      <PageSection title={expansionCopy.text("Session policy impact")} description={description}>
         <SectionPlanGated
             message={state.message}
             feature={state.feature}
@@ -142,7 +144,7 @@ export function SessionPolicyImpactSection() {
   }
   if (state.kind === "error") {
     return (
-      <PageSection title="Session policy impact" description={description}>
+      <PageSection title={expansionCopy.text("Session policy impact")} description={description}>
         <SectionError message={state.message} onRetry={() => void load()} />
       </PageSection>
     );
@@ -153,96 +155,80 @@ export function SessionPolicyImpactSection() {
   const columns: DataTableColumn<ImpactRow>[] = [
     {
       key: "user",
-      header: "Member",
+      header: expansionCopy.text("Member"),
       render: (r) => (
         <span title={r.userId} style={{ whiteSpace: "nowrap" }}>
-          {recordReference("Member", r.userId)}
+          {expansionCopy.text(recordReference("Member", r.userId))}
         </span>
       ),
     },
-    { key: "role", header: "Role", render: (r) => <Badge tone="neutral">{identifierLabel(r.role)}</Badge> },
+    { key: "role", header: expansionCopy.text("Role"), render: (r) => <Badge tone="neutral">{expansionCopy.text(identifierLabel(r.role))}</Badge> },
     {
       key: "count",
-      header: "Live sessions",
+      header: expansionCopy.text("Live sessions"),
       nowrap: true,
       render: (r) => <span style={{ fontSize: 13 }}>{r.activeSessionCount}</span>,
     },
     {
       key: "verdict",
-      header: "Against the limit",
+      header: expansionCopy.text("Against the limit"),
       render: (r) =>
         r.overLimit ? (
           <Badge tone="risk">
-            {r.excessSessionCount} over the limit
-          </Badge>
+            {r.excessSessionCount}{expansionCopy.text(" over the limit")}</Badge>
         ) : (
-          <Badge tone="verified">within the limit</Badge>
+          <Badge tone="verified">{expansionCopy.text("within the limit")}</Badge>
         ),
     },
   ];
 
   return (
     <PageSection
-      title="Session policy impact"
+      title={expansionCopy.text("Session policy impact")}
       description={description}
       data-session-policy-impact
       action={
-        <Button variant="secondary" onClick={() => void load()}>
-          Refresh
-        </Button>
+        <Button variant="secondary" onClick={() => void load()}>{expansionCopy.text("Refresh")}</Button>
       }
     >
       <Card padding="comfortable" style={{ marginBottom: 12 }}>
-        {!policy.policyProvisioned ? (
-          <p style={{ margin: 0, fontSize: 13 }}>
-            This organization has no security-policy row yet, so no session limits
-            apply. Provision one from the security policy editor to start
-            constraining sessions.
-          </p>
+        {expansionCopy.text(!policy.policyProvisioned ? (
+          <p style={{ margin: 0, fontSize: 13 }}>{expansionCopy.text("This organization has no security-policy row yet, so no session limits apply. Provision one from the security policy editor to start constraining sessions.")}</p>
         ) : (
           <>
             <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-              <Badge tone="neutral">policy version {policy.policyVersion}</Badge>
+              <Badge tone="neutral">{expansionCopy.text("policy version ")}{policy.policyVersion}</Badge>
               <Badge
                 tone={policy.concurrentSessionLimit === null ? "neutral" : "info"}
-              >
-                Concurrent limit:{" "}
-                {policy.concurrentSessionLimit === null
+              >{expansionCopy.text("Concurrent limit:")}{expansionCopy.text(" ")}
+                {expansionCopy.text(policy.concurrentSessionLimit === null
                   ? "not set"
-                  : policy.concurrentSessionLimit}
+                  : policy.concurrentSessionLimit)}
               </Badge>
-              <Badge tone="neutral">
-                Max session age: {seconds(policy.maxSessionAgeSeconds)}
+              <Badge tone="neutral">{expansionCopy.text("Max session age: ")}{expansionCopy.text(seconds(policy.maxSessionAgeSeconds))}
               </Badge>
-              <Badge tone="neutral">
-                Idle timeout: {seconds(policy.idleTimeoutSeconds)}
+              <Badge tone="neutral">{expansionCopy.text("Idle timeout: ")}{expansionCopy.text(seconds(policy.idleTimeoutSeconds))}
               </Badge>
-              <Badge tone="neutral">
-                Step-up interval: {seconds(policy.stepUpIntervalSeconds)}
+              <Badge tone="neutral">{expansionCopy.text("Step-up interval: ")}{expansionCopy.text(seconds(policy.stepUpIntervalSeconds))}
               </Badge>
               <Badge tone={membersOverLimit > 0 ? "risk" : "verified"}>
-                {membersOverLimit} member{membersOverLimit === 1 ? "" : "s"} over the
-                limit
-              </Badge>
+                {membersOverLimit}{expansionCopy.text(" ")}{expansionCopy.plural("member", membersOverLimit === 1)}{expansionCopy.text(" over the limit")}</Badge>
             </div>
-            {policy.concurrentSessionLimit === null ? (
-              <p style={{ ...sectionMuted, margin: "8px 0 0" }}>
-                No concurrent-session limit is configured, so no member can be over
-                it. The counts below are still the live inventory.
-              </p>
-            ) : null}
+            {expansionCopy.text(policy.concurrentSessionLimit === null ? (
+              <p style={{ ...sectionMuted, margin: "8px 0 0" }}>{expansionCopy.text("No concurrent-session limit is configured, so no member can be over it. The counts below are still the live inventory.")}</p>
+            ) : null)}
           </>
-        )}
+        ))}
       </Card>
 
       <DataTable
         columns={columns}
         rows={impact}
         getRowId={(r) => r.userId}
-        ariaLabel="Session policy impact per member"
+        ariaLabel={expansionCopy.text("Session policy impact per member")}
         emptyState={
           <EmptyState variant="inline"
-            title="No active members"
+            title={expansionCopy.text("No active members")}
             purpose="This workspace has no active members, so there is nothing for the session limits to apply to."
           />
         }

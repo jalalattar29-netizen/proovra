@@ -1,4 +1,5 @@
 "use client";
+import {useAdvancedCopy as useExpansionCopy} from "../../../../lib/advanced-copy/use-advanced-copy";
 /**
  * Phase 31.18 — Reviewer Intelligence Console.
  *
@@ -201,6 +202,7 @@ export default function ReviewerIntelligenceConsolePage() {
 }
 
 function ReviewerIntelligenceConsolePageInner() {
+  const expansionCopy = useExpansionCopy();
   const teamId = useTeamId();
   // Wave 2 Phase 4 — diagnostics + admin-action gate.
   // ADM-013 PHASE 1 — `useHealthDestination()` is the ONE authority for where
@@ -325,27 +327,20 @@ useEffect(() => {
     <div style={pageStyle}>
       <header style={headerStyle}>
         <div>
-          <h1 style={titleStyle}>Reviewer intelligence console</h1>
-          <p style={subtitleStyle}>
-            Workspace-scoped reviewer activity overview. Surfaces in-flight
-            review workflows, open escalations, and active external-reviewer
-            grants. All projections are operator-safe; reviewer-private
-            text is intentionally excluded from this surface.
-          </p>
+          <h1 style={titleStyle}>{expansionCopy.text("Reviewer intelligence console")}</h1>
+          <p style={subtitleStyle}>{expansionCopy.text("Workspace-scoped reviewer activity overview. Surfaces in-flight review workflows, open escalations, and active external-reviewer grants. All projections are operator-safe; reviewer-private text is intentionally excluded from this surface.")}</p>
         </div>
         <div style={headerRightStyle}>
           <span style={freshnessPillStyle(error, ageSeconds, teamId)}>
             {error
-              ? "Reviewer activity unavailable — retrying"
+              ? expansionCopy.text("Reviewer activity unavailable — retrying")
               : !teamId
-                ? "loading workspace…"
+                ? expansionCopy.text("loading workspace…")
                 : ageSeconds == null
-                  ? "loading…"
-                  : `updated ${ageSeconds}s ago`}
+                  ? expansionCopy.text("loading…")
+                  : expansionCopy.text(`updated ${ageSeconds}s ago`)}
           </span>
-          <Link href="/investigation" style={pivotLinkStyle}>
-            ← Investigation overview
-          </Link>
+          <Link href="/investigation" style={pivotLinkStyle}>{expansionCopy.text("← Investigation overview")}</Link>
         </div>
       </header>
 
@@ -353,7 +348,7 @@ useEffect(() => {
           counts, so its tile shows a dash beside the banner below. */}
       <section style={tilesRowStyle}>
         <TotalsTile
-          title="Review workflows"
+          title={expansionCopy.text("Review workflows")}
           total={failedBlocks.has("workflow_totals") ? null : (data?.workflowTotals?.total ?? null)}
           breakdown={
             data?.workflowTotals && !failedBlocks.has("workflow_totals")
@@ -369,7 +364,7 @@ useEffect(() => {
           }
         />
         <TotalsTile
-          title="Escalations"
+          title={expansionCopy.text("Escalations")}
           total={failedBlocks.has("escalation_totals") ? null : (data?.escalationTotals?.total ?? null)}
           breakdown={
             data?.escalationTotals && !failedBlocks.has("escalation_totals")
@@ -384,7 +379,7 @@ useEffect(() => {
           }
         />
         <TotalsTile
-          title="External-reviewer grants"
+          title={expansionCopy.text("External-reviewer grants")}
           total={failedBlocks.has("external_review_totals") ? null : (data?.externalReviewTotals?.total ?? null)}
           breakdown={
             data?.externalReviewTotals && !failedBlocks.has("external_review_totals")
@@ -400,11 +395,8 @@ useEffect(() => {
       </section>
 
       {data?.dataQuality?.state === "degraded" ? (
-        <div style={dataQualityBannerStyle}>
-          Some reviewer console counters could not be loaded for this request.
-          Tiles showing a dash are the ones affected:{" "}
-          {data.dataQuality.degradedBlocks.map(humaniseCode).join(", ")}.
-        </div>
+        <div style={dataQualityBannerStyle}>{expansionCopy.text("Some reviewer console counters could not be loaded for this request. Tiles showing a dash are the ones affected:")}{" "}
+          {data.dataQuality.degradedBlocks.map(humaniseCode).join(", ")}{expansionCopy.text(".")}</div>
       ) : null}
 
       {data?.producerModeStatuses && data.producerModeStatuses.length > 0 ? (
@@ -425,31 +417,21 @@ useEffect(() => {
           {data.producerModeStatuses
             .filter((s) => s.kind === "ocr" || s.kind === "transcript")
             .some((s) => !s.automatic) ? (
-            <span style={producerModesHintStyle}>
-              Automatic extraction is not currently active for one or more
-              kinds. Pre-existing content remains searchable. The chip caption
-              describes the exact reason — contact your workspace administrator
-              if vendor cloud is selected but the chip reports a
-              credentials-not-ready state.
-            </span>
+            <span style={producerModesHintStyle}>{expansionCopy.text("Automatic extraction is not currently active for one or more kinds. Pre-existing content remains searchable. The chip caption describes the exact reason — contact your workspace administrator if vendor cloud is selected but the chip reports a credentials-not-ready state.")}</span>
           ) : null}
         </section>
       ) : data?.producerModes ? (
         <section style={producerModesRowStyle}>
           <ProducerModeChip
-            label="OCR"
+            label={expansionCopy.text("OCR")}
             mode={data.producerModes.ocr}
           />
           <ProducerModeChip
-            label="Transcript"
+            label={expansionCopy.text("Transcript")}
             mode={data.producerModes.transcript}
           />
           {!data.producerModes.producesNewContent ? (
-            <span style={producerModesHintStyle}>
-              Automatic extraction is off — pre-existing OCR and transcript
-              content is still searchable. Configuration required — contact
-              your workspace administrator to enable automatic extraction.
-            </span>
+            <span style={producerModesHintStyle}>{expansionCopy.text("Automatic extraction is off — pre-existing OCR and transcript content is still searchable. Configuration required — contact your workspace administrator to enable automatic extraction.")}</span>
           ) : null}
         </section>
       ) : null}
@@ -457,12 +439,12 @@ useEffect(() => {
       {data?.indexingTotals ? (
         <section style={tilesRowStyle}>
           <IndexingTile
-            label="OCR records available"
+            label={expansionCopy.text("OCR records available")}
             indexed={data.indexingTotals.ocrIndexed}
             available={data.indexingTotals.ocrAvailable}
           />
           <IndexingTile
-            label="Transcript records available"
+            label={expansionCopy.text("Transcript records available")}
             indexed={data.indexingTotals.transcriptIndexed}
             available={data.indexingTotals.transcriptAvailable}
           />
@@ -476,14 +458,13 @@ useEffect(() => {
 
       <section style={sectionStyle}>
         <div style={sectionHeaderStyle}>
-          <h2 style={sectionTitleStyle}>Pending media signals</h2>
+          <h2 style={sectionTitleStyle}>{expansionCopy.text("Pending media signals")}</h2>
           <span style={sectionCountStyle}>
-            {data?.pendingSignals?.length ?? 0} pending
-          </span>
+            {data?.pendingSignals?.length ?? 0}{expansionCopy.text(" pending")}</span>
         </div>
         <div style={sectionBodyStyle}>
           {data == null ? (
-            <p style={emptyStyle}>Loading…</p>
+            <p style={emptyStyle}>{expansionCopy.text("Loading…")}</p>
           ) : data.pendingSignals.length === 0 ? (
             // Wave 2 Phase 4 — classifier-driven empty state.
             (() => {
@@ -535,17 +516,15 @@ useEffect(() => {
           {/* PRO-K1C-07 — the success note lives outside the row the action
               removed, so it is actually seen. */}
           {lastAction?.outcome === "ok" ? (
-            <p role="status" style={emptyStyle} data-investigation-reviewers-action-ok>
-              Recorded {lastAction.action === "ACKNOWLEDGED" ? "acknowledged" : "dismissed"}.
-            </p>
+            <p role="status" style={emptyStyle} data-investigation-reviewers-action-ok>{expansionCopy.text("Recorded ")}{lastAction.action === "ACKNOWLEDGED" ? expansionCopy.text("acknowledged") : expansionCopy.text("dismissed")}{expansionCopy.text(".")}</p>
           ) : null}
         </div>
       </section>
 
       <section style={twoColumnStyle}>
-        <ListSection title="Open escalations">
+        <ListSection title={expansionCopy.text("Open escalations")}>
           {data == null ? (
-            <p style={emptyStyle}>Loading…</p>
+            <p style={emptyStyle}>{expansionCopy.text("Loading…")}</p>
           ) : data.recentEscalations.length === 0 ? (
             // Wave 2 Phase 4 — classifier-driven empty state.
             (() => {
@@ -586,9 +565,9 @@ useEffect(() => {
             </ul>
           )}
         </ListSection>
-        <ListSection title="Active external-reviewer grants">
+        <ListSection title={expansionCopy.text("Active external-reviewer grants")}>
           {data == null ? (
-            <p style={emptyStyle}>Loading…</p>
+            <p style={emptyStyle}>{expansionCopy.text("Loading…")}</p>
           ) : data.recentGrants.length === 0 ? (
             // Wave 2 Phase 4 — classifier-driven empty state.
             (() => {
@@ -645,6 +624,7 @@ function TotalsTile({
   total: number | null;
   breakdown: Array<{ label: string; value: number }> | null;
 }) {
+const expansionCopy = useExpansionCopy();
   return (
     <div style={tileStyle}>
       <div style={tileTitleStyle}>{title}</div>
@@ -652,8 +632,8 @@ function TotalsTile({
       {breakdown ? (
         <ul style={tileBreakdownStyle}>
           {breakdown.map((b) => (
-            <li key={b.label} style={tileBreakdownRowStyle}>
-              <span style={tileBreakdownLabelStyle}>{b.label}</span>
+            <li key={expansionCopy.text(b.label)} style={tileBreakdownRowStyle}>
+              <span style={tileBreakdownLabelStyle}>{expansionCopy.text(b.label)}</span>
               <span style={tileBreakdownValueStyle}>{b.value}</span>
             </li>
           ))}
@@ -689,6 +669,7 @@ function IndexingTile({
   indexed: number;
   available: number;
 }) {
+  const expansionCopy = useExpansionCopy();
   // Phase Repair — `allIndexed` MUST require at least one available
   // row. The previous expression `available === 0 || indexed ===
   // available` rendered the green "all indexed" pill on an empty
@@ -703,13 +684,13 @@ function IndexingTile({
       <div style={tileTitleStyle}>{label}</div>
       <div style={tileTotalStyle}>{available}</div>
       <div style={indexingProgressRowStyle}>
-        <span style={mutedSmallStyle}>{indexed} indexed</span>
+        <span style={mutedSmallStyle}>{indexed}{expansionCopy.text(" indexed")}</span>
         <span style={statusPillStyle(allIndexed && !empty)}>
           {empty
-            ? "No records yet"
+            ? expansionCopy.text("No records yet")
             : allIndexed
-              ? "all indexed"
-              : "indexing pending"}
+              ? expansionCopy.text("all indexed")
+              : expansionCopy.text("indexing pending")}
         </span>
       </div>
     </div>
@@ -721,6 +702,7 @@ function LocalExtractorCapabilityTile({
 }: {
   cap: LocalExtractorCapability;
 }) {
+  const expansionCopy = useExpansionCopy();
   // Phase Repair — local runtimes are SECONDARY. The cloud provider
   // chip above is the authoritative producer status. AUD-019 — the
   // Tesseract row is what the worker REPORTED (binary + language
@@ -731,20 +713,20 @@ function LocalExtractorCapabilityTile({
   const summary = cap.summary ?? "Local OCR state unknown — not reported by the worker.";
   return (
     <div style={secondaryTileStyle}>
-      <div style={secondaryTileBadgeStyle}>Secondary</div>
-      <div style={tileTitleStyle}>Local extractor runtimes</div>
+      <div style={secondaryTileBadgeStyle}>{expansionCopy.text("Secondary")}</div>
+      <div style={tileTitleStyle}>{expansionCopy.text("Local extractor runtimes")}</div>
       <p style={secondaryTileSummaryStyle}>{summary}</p>
       <ul style={tileBreakdownStyle}>
         <li style={tileBreakdownRowStyle}>
-          <span style={tileBreakdownLabelStyle}>Local OCR (Tesseract)</span>
+          <span style={tileBreakdownLabelStyle}>{expansionCopy.text("Local OCR (Tesseract)")}</span>
           <span style={statusPillStyle(tesseractEnabled)}>
-            {tesseractPillLabel(cap.tesseract)}
+            {expansionCopy.text(tesseractPillLabel(cap.tesseract))}
           </span>
         </li>
         <li style={tileBreakdownRowStyle}>
-          <span style={tileBreakdownLabelStyle}>Local transcript (Whisper)</span>
+          <span style={tileBreakdownLabelStyle}>{expansionCopy.text("Local transcript (Whisper)")}</span>
           <span style={statusPillStyle(whisperEnabled)}>
-            {whisperEnabled ? "enabled" : "not enabled"}
+            {whisperEnabled ? expansionCopy.text("enabled") : expansionCopy.text("not enabled")}
           </span>
         </li>
       </ul>
@@ -753,11 +735,12 @@ function LocalExtractorCapabilityTile({
 }
 
 function ProducerModeChip({ label, mode }: { label: string; mode: string }) {
+  const expansionCopy = useExpansionCopy();
   const isConfigured =
     mode !== "NOT_CONFIGURED" && mode !== "INDEX_EXISTING_ONLY";
   return (
     <span style={producerModeChipStyle(isConfigured)}>
-      {label}: {formatModeLabel(mode)}
+      {label}{expansionCopy.text(": ")}{expansionCopy.text(formatModeLabel(mode))}
     </span>
   );
 }
@@ -780,11 +763,11 @@ function ProbeAwareProducerModeChip({
   label: string;
   status: ProducerModeStatus | undefined;
 }) {
+  const expansionCopy = useExpansionCopy();
   if (!status) {
     return (
       <span style={producerModeChipStyle(false)}>
-        {label}: status unavailable
-      </span>
+        {label}{expansionCopy.text(": status unavailable")}</span>
     );
   }
   const active = status.automatic === true;
@@ -801,7 +784,7 @@ function ProbeAwareProducerModeChip({
       data-automatic={active ? "true" : "false"}
       data-provider={status.provider}
     >
-      {label}: {caption}
+      {label}{expansionCopy.text(": ")}{caption}
     </span>
   );
 }
@@ -838,16 +821,16 @@ function PendingSignalRow({
   onAck: () => void;
   onDismiss: () => void;
 }) {
+  const expansionCopy = useExpansionCopy();
   return (
     <li style={rowStyle}>
       <div style={rowHeaderStyle}>
         <Badge tone={severityTone(signal.severity)} subtle>
           {signal.severity.toLowerCase()}
         </Badge>
-        <span style={reasonChipStyle}>{identifierLabel(signal.signalType)}</span>
+        <span style={reasonChipStyle}>{expansionCopy.text(identifierLabel(signal.signalType))}</span>
         <span style={statusBadgeStyle(signal.confidence)}>
-          {signal.confidence.toLowerCase()} confidence
-        </span>
+          {signal.confidence.toLowerCase()}{expansionCopy.text(" confidence")}</span>
         <span style={timestampStyle}>{formatDateTime(signal.createdAtUtc)}</span>
       </div>
       <div style={summaryStyle}>{signal.safeSummary}</div>
@@ -855,16 +838,14 @@ function PendingSignalRow({
         <Link
           href={`/evidence/${signal.evidenceId}`}
           style={pivotLinkSmallStyle}
-        >
-          Open evidence
-        </Link>
+        >{expansionCopy.text("Open evidence")}</Link>
         <button
           type="button"
           onClick={onAck}
           disabled={pending}
           style={actionButtonStyle(pending, "ack")}
         >
-          {pending ? "Working…" : "Acknowledge"}
+          {pending ? expansionCopy.text("Working…") : expansionCopy.text("Acknowledge")}
         </button>
         <button
           type="button"
@@ -872,16 +853,16 @@ function PendingSignalRow({
           disabled={pending}
           style={actionButtonStyle(pending, "dismiss")}
         >
-          {pending ? "Working…" : "Dismiss"}
+          {pending ? expansionCopy.text("Working…") : expansionCopy.text("Dismiss")}
         </button>
       </div>
       {lastAction ? (
         <div style={actionResultStyle(lastAction.outcome)}>
           {lastAction.outcome === "ok"
-            ? `Recorded ${lastAction.action.toLowerCase()}.`
+            ? expansionCopy.text(`Recorded ${lastAction.action.toLowerCase()}.`)
             : lastAction.outcome === "denied"
-              ? "Action not permitted for this signal."
-              : "Action could not be recorded — try again."}
+              ? expansionCopy.text("Action not permitted for this signal.")
+              : expansionCopy.text("Action could not be recorded — try again.")}
         </div>
       ) : null}
     </li>
@@ -889,6 +870,7 @@ function PendingSignalRow({
 }
 
 function EscalationRow({ esc }: { esc: RecentEscalation }) {
+  const expansionCopy = useExpansionCopy();
   return (
     <li style={rowStyle}>
       <div style={rowHeaderStyle}>
@@ -902,9 +884,7 @@ function EscalationRow({ esc }: { esc: RecentEscalation }) {
       <div style={summaryStyle}>{esc.safeSummary}</div>
       <div style={pivotsRowStyle}>
         {esc.evidenceId ? (
-          <Link href={`/evidence/${esc.evidenceId}`} style={pivotLinkSmallStyle}>
-            Open evidence
-          </Link>
+          <Link href={`/evidence/${esc.evidenceId}`} style={pivotLinkSmallStyle}>{expansionCopy.text("Open evidence")}</Link>
         ) : null}
         {/* PRO-K1C-06 — an escalation id is not a graph node; the record's
             own neighbourhood is the pivot (Open evidence above). */}
@@ -914,6 +894,7 @@ function EscalationRow({ esc }: { esc: RecentEscalation }) {
 }
 
 function GrantRow({ grant }: { grant: RecentGrant }) {
+  const expansionCopy = useExpansionCopy();
   return (
     <li style={rowStyle}>
       <div style={rowHeaderStyle}>
@@ -921,32 +902,26 @@ function GrantRow({ grant }: { grant: RecentGrant }) {
           {grant.scopeKind.toLowerCase()}
         </span>
         <span style={statusBadgeStyle(grant.state)}>{grant.state.toLowerCase()}</span>
-        <span style={timestampStyle}>
-          expires {formatDateTime(grant.expiresAtUtc)}
+        <span style={timestampStyle}>{expansionCopy.text("expires ")}{formatDateTime(grant.expiresAtUtc)}
         </span>
       </div>
-      <div style={summaryStyle}>
-        Created {formatDateTime(grant.createdAtUtc)} ·{" "}
+      <div style={summaryStyle}>{expansionCopy.text("Created ")}{formatDateTime(grant.createdAtUtc)}{expansionCopy.text(" ·")}{" "}
         {grant.accessCount === 0
-          ? "not yet accessed"
-          : `${grant.accessCount} access${grant.accessCount === 1 ? "" : "es"}`}
+          ? expansionCopy.text("not yet accessed")
+          : expansionCopy.text(`${grant.accessCount} access${grant.accessCount === 1 ? "" : "es"}`)}
       </div>
       <div style={pivotsRowStyle}>
         {grant.evidenceId ? (
           <Link
             href={`/evidence/${grant.evidenceId}`}
             style={pivotLinkSmallStyle}
-          >
-            Open evidence
-          </Link>
+          >{expansionCopy.text("Open evidence")}</Link>
         ) : null}
         {grant.caseId ? (
           <Link
             href={`/investigation/cases/${grant.caseId}/graph`}
             style={pivotLinkSmallStyle}
-          >
-            Open case graph
-          </Link>
+          >{expansionCopy.text("Open case graph")}</Link>
         ) : null}
       </div>
     </li>

@@ -1,4 +1,5 @@
-"use client";
+"use client"; import { ownedPresentationText } from "../../lib/owned-presentation-copy";
+import { useBusinessCopy as useExpansionCopy } from "../../lib/business-copy/use-business-copy";
 
 /**
  * Phase G3.1 — Notification preferences panel.
@@ -191,6 +192,7 @@ export function NotificationPreferencesPanel({
 }: {
   teamId: string | null;
 }) {
+  const expansionCopy = useExpansionCopy();
   const [data, setData] = useState<Response | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -306,11 +308,8 @@ export function NotificationPreferencesPanel({
         data-notification-preferences-empty="no-workspace"
         className="ops-panel"
       >
-        <strong>Notification preferences</strong>
-        <p className="ops-muted" style={{ margin: "2px 0 0" }}>
-          Notification preferences are workspace-scoped. Switch to a workspace
-          to manage your operational notifications.
-        </p>
+        <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Notification preferences")}</strong>
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="ops-muted" style={{ margin: "2px 0 0" }}>{expansionCopy.text("Notification preferences are workspace-scoped. Switch to a workspace to manage your operational notifications.")}</p>
       </section>
     );
   }
@@ -318,8 +317,8 @@ export function NotificationPreferencesPanel({
   if (loading || !data) {
     return (
       <section data-notification-preferences-loading className="ops-panel">
-        <strong>Notification preferences</strong>
-        <p className="ops-muted" style={{ margin: "2px 0 0" }}>Loading…</p>
+        <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Notification preferences")}</strong>
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="ops-muted" style={{ margin: "2px 0 0" }}>{expansionCopy.text("Loading…")}</p>
       </section>
     );
   }
@@ -382,13 +381,10 @@ export function NotificationPreferencesPanel({
   }
 
   return (
-    <section data-notification-preferences-panel className="ops-panel">
+    <section data-business-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} data-notification-preferences-panel className="ops-panel">
       <header style={{ marginBottom: 12 }}>
-        <strong className="ops-panel__title">Notification preferences</strong>
-        <p className="ops-muted" style={{ margin: "2px 0 0" }}>
-          Operational notifications for this workspace. In-app delivery is enabled by
-          default; email is opt-in. Toggling here is audited.
-        </p>
+        <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="ops-panel__title">{expansionCopy.text("Notification preferences")}</strong>
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="ops-muted" style={{ margin: "2px 0 0" }}>{expansionCopy.text("Operational notifications for this workspace. In-app delivery is enabled by default; email is opt-in. Toggling here is audited.")}</p>
       </header>
 
       <div
@@ -396,42 +392,34 @@ export function NotificationPreferencesPanel({
         className="ops-legend"
         style={{ marginBottom: 12 }}
       >
-        <p>
-          <strong>In-app</strong> — what appears in your bell and Operations
-          Center.
-        </p>
-        <p>
-          <strong>Email</strong> — choose immediate delivery or an hourly,
-          daily, or weekly digest per category.
-        </p>
-        <p>
-          Critical evidence-integrity alerts always remain enabled in-app.
-        </p>
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>
+          <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("In-app")}</strong>{expansionCopy.text(" — what appears in your bell and Operations Center.")}</p>
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>
+          <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Email")}</strong>{expansionCopy.text(" — choose immediate delivery or an hourly, daily, or weekly digest per category.")}</p>
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Critical evidence-integrity alerts always remain enabled in-app.")}</p>
         {/* §8.2 — organization-policy explanation renders ONLY when a real
             organization policy actually locks something here. Personal
             workspaces never see organization-governance terminology. */}
-        {!responseData.isPersonalWorkspace && hasOrgPolicyLocks ? (
-          <p data-notification-org-policy-legend>
-            <strong>&ldquo;Managed by your organization&rdquo;</strong> means
-            your organization&rsquo;s policy controls that setting.
-          </p>
-        ) : null}
+        {expansionCopy.text(!responseData.isPersonalWorkspace && hasOrgPolicyLocks ? (
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} data-notification-org-policy-legend>
+            <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("“Managed by your organization”")}</strong>{expansionCopy.text(" means your organization’s policy controls that setting.")}</p>
+        ) : null)}
       </div>
 
-      {error ? (
+      {expansionCopy.text(error ? (
         <div role="alert" className="ops-error-box" style={{ marginBottom: 12 }}>
-          {error}
+          {expansionCopy.text(error)}
         </div>
-      ) : null}
+      ) : null)}
 
       <table data-notification-preferences-table className="ops-table">
         <thead>
           <tr>
-            <th>Preference</th>
+            <th>{expansionCopy.text("Preference")}</th>
             {/* §8.4 — channel headers render on ONE line; the narrow
                 column must not hyphen-break the label. */}
-            <th style={{ textAlign: "center", whiteSpace: "nowrap" }}>In-app</th>
-            <th style={{ textAlign: "center", whiteSpace: "nowrap" }}>Email</th>
+            <th style={{ textAlign: "center", whiteSpace: "nowrap" }}>{expansionCopy.text("In-app")}</th>
+            <th style={{ textAlign: "center", whiteSpace: "nowrap" }}>{expansionCopy.text("Email")}</th>
           </tr>
         </thead>
         <tbody>
@@ -443,26 +431,26 @@ export function NotificationPreferencesPanel({
               data-preference-group={g.title}
               className="ops-table__group-row"
             >
-              <td colSpan={3}>{g.title}</td>
+              <td colSpan={3}>{expansionCopy.text(g.title)}</td>
             </tr>,
             ...g.types
               .filter((t) => data.catalog.preferenceTypes.includes(t))
               .map((type) => (
             <tr key={type} data-notification-preference-type={type}>
               <td>
-                <strong>{TYPE_LABEL[type]}</strong>
+                <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text(TYPE_LABEL[type])}</strong>
                 <div className="ops-muted" style={{ marginTop: 2 }}>
-                  {TYPE_HELP[type]}
+                  {expansionCopy.text(TYPE_HELP[type])}
                 </div>
-                {lockedTypes.has(type) ? (
+                {expansionCopy.text(lockedTypes.has(type) ? (
                   <div
                     data-notification-preference-locked={type}
                     className="ops-muted ops-muted--strong"
                     style={{ marginTop: 4 }}
                   >
-                    {inAppLockReason(type)}
+                    {expansionCopy.text(inAppLockReason(type))}
                   </div>
-                ) : null}
+                ) : null)}
               </td>
               {(["IN_APP", "EMAIL"] as Channel[]).map((channel) => {
                 const enabled = isEnabled(type, channel);
@@ -486,7 +474,7 @@ export function NotificationPreferencesPanel({
                         locked
                           ? channel === "IN_APP"
                             ? inAppLockReason(type)
-                            : "Managed by your organization — email delivery is required."
+                            : ownedPresentationText("Managed by your organization — email delivery is required.", expansionCopy.locale)
                           : undefined
                       }
                     >
@@ -494,7 +482,7 @@ export function NotificationPreferencesPanel({
                         type="checkbox"
                         checked={locked ? true : enabled}
                         disabled={busy || locked}
-                        aria-label={`${TYPE_LABEL[type]} — ${channel === "IN_APP" ? "in-app" : "email"}`}
+                        aria-label={expansionCopy.text(`${TYPE_LABEL[type]} — ${channel === "IN_APP" ? "in-app" : "email"}`)}
                         onChange={(e) =>
                           void toggle(type, channel, e.target.checked)
                         }
@@ -522,7 +510,7 @@ export function NotificationPreferencesPanel({
                             onChange={(next) =>
                               void setFrequency(type, next as Frequency)
                             }
-                            ariaLabel={`${TYPE_LABEL[type]} email frequency`}
+                            ariaLabel={expansionCopy.text(`${TYPE_LABEL[type]} email frequency`)} wrapValue={expansionCopy.locale === "de"}
                           />
                         </div>
                       </div>
@@ -535,11 +523,11 @@ export function NotificationPreferencesPanel({
           ])}
         </tbody>
       </table>
-      {responseData.canManageOrgPolicy && responseData.organizationId ? (
+      {expansionCopy.text(responseData.canManageOrgPolicy && responseData.organizationId ? (
         <div style={{ marginTop: 16 }}>
           <OrgNotificationPolicyManager orgId={responseData.organizationId} />
         </div>
-      ) : null}
+      ) : null)}
     </section>
   );
 }
@@ -560,6 +548,7 @@ type OrgPolicyRow = {
  * Members and personal workspaces never see this card.
  */
 function OrgNotificationPolicyManager({ orgId }: { orgId: string }) {
+  const expansionCopy = useExpansionCopy();
   const [rows, setRows] = useState<OrgPolicyRow[] | null>(null);
   const [catalog, setCatalog] = useState<ReadonlyArray<PreferenceType>>([]);
   const [error, setError] = useState<string | null>(null);
@@ -618,8 +607,8 @@ function OrgNotificationPolicyManager({ orgId }: { orgId: string }) {
   if (rows === null && !error) {
     return (
       <section data-org-notification-policy-loading className="ops-panel">
-        <strong>Organization notification policy</strong>
-        <p className="ops-muted" style={{ margin: "2px 0 0" }} aria-live="polite">Loading…</p>
+        <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Organization notification policy")}</strong>
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="ops-muted" style={{ margin: "2px 0 0" }} aria-live="polite">{expansionCopy.text("Loading…")}</p>
       </section>
     );
   }
@@ -635,27 +624,23 @@ function OrgNotificationPolicyManager({ orgId }: { orgId: string }) {
     };
 
   return (
-    <section data-org-notification-policy-card className="ops-panel">
+    <section data-business-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} data-org-notification-policy-card className="ops-panel">
       <header style={{ marginBottom: 12 }}>
-        <strong className="ops-panel__title">Organization notification policy</strong>
-        <p className="ops-muted" style={{ margin: "2px 0 0" }}>
-          Enterprise controls for evidence-operations categories. Mandatory
-          categories cannot be disabled by members; minimum frequency caps how
-          far members may defer email delivery. Every change is audited.
-        </p>
+        <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="ops-panel__title">{expansionCopy.text("Organization notification policy")}</strong>
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="ops-muted" style={{ margin: "2px 0 0" }}>{expansionCopy.text("Enterprise controls for evidence-operations categories. Mandatory categories cannot be disabled by members; minimum frequency caps how far members may defer email delivery. Every change is audited.")}</p>
       </header>
-      {error ? (
+      {expansionCopy.text(error ? (
         <div role="alert" className="ops-error-box" style={{ marginBottom: 12 }}>
-          {error}
+          {expansionCopy.text(error)}
         </div>
-      ) : null}
+      ) : null)}
       <table className="ops-table">
         <thead>
           <tr>
-            <th>Category</th>
-            <th style={{ textAlign: "center" }}>Mandatory in-app</th>
-            <th style={{ textAlign: "center" }}>Mandatory email</th>
-            <th>Minimum frequency</th>
+            <th>{expansionCopy.text("Category")}</th>
+            <th style={{ textAlign: "center" }}>{expansionCopy.text("Mandatory in-app")}</th>
+            <th style={{ textAlign: "center" }}>{expansionCopy.text("Mandatory email")}</th>
+            <th>{expansionCopy.text("Minimum frequency")}</th>
           </tr>
         </thead>
         <tbody>
@@ -664,13 +649,13 @@ function OrgNotificationPolicyManager({ orgId }: { orgId: string }) {
             const busy = savingCat === cat;
             return (
               <tr key={cat} data-org-policy-category={cat}>
-                <td>{TYPE_LABEL[cat]}</td>
+                <td>{expansionCopy.text(TYPE_LABEL[cat])}</td>
                 <td style={{ textAlign: "center" }}>
                   <input
                     type="checkbox"
                     checked={row.mandatoryInApp}
                     disabled={busy}
-                    aria-label={`${TYPE_LABEL[cat]} mandatory in-app`}
+                    aria-label={expansionCopy.text(`${TYPE_LABEL[cat]} mandatory in-app`)}
                     onChange={(e) => void save({ ...row, mandatoryInApp: e.target.checked })}
                   />
                 </td>
@@ -679,7 +664,7 @@ function OrgNotificationPolicyManager({ orgId }: { orgId: string }) {
                     type="checkbox"
                     checked={row.mandatoryEmail}
                     disabled={busy}
-                    aria-label={`${TYPE_LABEL[cat]} mandatory email`}
+                    aria-label={expansionCopy.text(`${TYPE_LABEL[cat]} mandatory email`)}
                     onChange={(e) => void save({ ...row, mandatoryEmail: e.target.checked })}
                   />
                 </td>
@@ -699,7 +684,7 @@ function OrgNotificationPolicyManager({ orgId }: { orgId: string }) {
                         minimumFrequency: (next || null) as Frequency | null,
                       })
                     }
-                    ariaLabel={`${TYPE_LABEL[cat]} minimum frequency`}
+                    ariaLabel={expansionCopy.text(`${TYPE_LABEL[cat]} minimum frequency`)} wrapValue={expansionCopy.locale === "de"}
                   />
                 </td>
               </tr>
@@ -761,6 +746,7 @@ function supportedTimezones(): string[] {
  * scheduler server-side — this card only edits the settings.
  */
 export function NotificationScheduleCard({ teamId }: { teamId: string | null }) {
+  const expansionCopy = useExpansionCopy();
   const [schedule, setSchedule] = useState<ScheduleResponse["schedule"] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -840,22 +826,17 @@ export function NotificationScheduleCard({ teamId }: { teamId: string | null }) 
     return (
       <section data-notification-schedule-unavailable className="ops-panel">
         <header style={{ marginBottom: 8 }}>
-          <strong className="ops-panel__title">Quiet hours &amp; timezone</strong>
+          <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="ops-panel__title">{expansionCopy.text("Quiet hours & timezone")}</strong>
         </header>
-        <div className="ops-note">
-          Quiet hours and digest scheduling aren&rsquo;t provisioned in this
-          environment yet. Your other preferences still work.
-        </div>
+        <div className="ops-note">{expansionCopy.text("Quiet hours and digest scheduling aren’t provisioned in this environment yet. Your other preferences still work.")}</div>
         <div style={{ marginTop: 8 }}>
-          <button
+          <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
             type="button"
             className="ops-retry-btn"
             disabled
             aria-disabled="true"
-            title="Scheduling is not provisioned in this environment."
-          >
-            Save schedule
-          </button>
+            title={expansionCopy.text("Scheduling is not provisioned in this environment.")}
+          >{expansionCopy.text("Save schedule")}</button>
         </div>
       </section>
     );
@@ -863,27 +844,23 @@ export function NotificationScheduleCard({ teamId }: { teamId: string | null }) 
   if (!schedule) {
     return (
       <section data-notification-schedule-loading className="ops-panel">
-        <strong>Quiet hours &amp; timezone</strong>
-        <p className="ops-muted" style={{ margin: "2px 0 0" }} aria-live="polite">Loading…</p>
+        <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Quiet hours & timezone")}</strong>
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="ops-muted" style={{ margin: "2px 0 0" }} aria-live="polite">{expansionCopy.text("Loading…")}</p>
       </section>
     );
   }
 
   return (
-    <section data-notification-schedule-card className="ops-panel">
+    <section data-business-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} data-notification-schedule-card className="ops-panel">
       <header style={{ marginBottom: 12 }}>
-        <strong className="ops-panel__title">Quiet hours &amp; timezone</strong>
-        <p className="ops-muted" style={{ margin: "2px 0 0" }}>
-          Digest emails respect your quiet hours in your local timezone.
-          Critical items may still deliver during quiet hours when the
-          override is on.
-        </p>
+        <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="ops-panel__title">{expansionCopy.text("Quiet hours & timezone")}</strong>
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="ops-muted" style={{ margin: "2px 0 0" }}>{expansionCopy.text("Digest emails respect your quiet hours in your local timezone. Critical items may still deliver during quiet hours when the override is on.")}</p>
       </header>
-      {error ? (
+      {expansionCopy.text(error ? (
         <div role="alert" className="ops-error-box" style={{ marginBottom: 12 }}>
-          {error}
+          {expansionCopy.text(error)}
         </div>
-      ) : null}
+      ) : null)}
       <div className="ops-form">
         {/* §6.2 — EXPLICIT timezone inheritance. Two states, never a
             silently-diverging second timezone value:
@@ -893,9 +870,7 @@ export function NotificationScheduleCard({ teamId }: { teamId: string | null }) 
           data-notification-schedule-timezone-mode
           style={{ border: 0, margin: 0, padding: 0 }}
         >
-          <legend className="ops-field-label" style={{ padding: 0 }}>
-            Notification timezone
-          </legend>
+          <legend className="ops-field-label" style={{ padding: 0 }}>{expansionCopy.text("Notification timezone")}</legend>
           <label style={{ display: "flex", gap: 8, alignItems: "center" }}>
             <input
               type="radio"
@@ -905,11 +880,10 @@ export function NotificationScheduleCard({ teamId }: { teamId: string | null }) 
               onChange={() => void save({ ...schedule, timezone: null })}
               data-notification-schedule-tz-inherit
             />
-            <span className="ops-muted">
-              Use account timezone —{" "}
-              {accountTimezone
+            <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="ops-muted">{expansionCopy.text("Use account timezone —")}{expansionCopy.text(" ")}
+              {expansionCopy.text(accountTimezone
                 ? accountTimezone
-                : "not set, so UTC fallback applies"}
+                : "not set, so UTC fallback applies")}
             </span>
           </label>
           <label style={{ display: "flex", gap: 8, alignItems: "center", marginTop: 4 }}>
@@ -927,15 +901,13 @@ export function NotificationScheduleCard({ teamId }: { teamId: string | null }) 
               }
               data-notification-schedule-tz-override
             />
-            <span className="ops-muted">Override for this workspace</span>
+            <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="ops-muted">{expansionCopy.text("Override for this workspace")}</span>
           </label>
-          {schedule.timezone !== null ? (
+          {expansionCopy.text(schedule.timezone !== null ? (
             <div
               style={{ display: "flex", gap: 8, alignItems: "center", marginTop: 6 }}
             >
-              <span className="ops-field-label" id="notification-workspace-tz-label">
-                Workspace timezone
-              </span>
+              <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="ops-field-label" id="notification-workspace-tz-label">{expansionCopy.text("Workspace timezone")}</span>
               <div
                 data-notification-schedule-timezone
                 style={{ maxWidth: 320, flex: "1 1 auto", minWidth: 0 }}
@@ -950,45 +922,44 @@ export function NotificationScheduleCard({ teamId }: { teamId: string | null }) 
                   ]}
                   disabled={saving}
                   onChange={(next) => void save({ ...schedule, timezone: next })}
-                  ariaLabelledby="notification-workspace-tz-label"
+                  ariaLabelledby="notification-workspace-tz-label" wrapValue={expansionCopy.locale === "de"}
                 />
               </div>
             </div>
-          ) : null}
-          <p
+          ) : null)}
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
             className="ops-muted"
             style={{ margin: "6px 0 0" }}
             data-notification-schedule-effective-tz
-          >
-            Digests and quiet hours use:{" "}
-            <strong>
-              {resolveEffectiveTimezone(schedule.timezone, accountTimezone)}
+          >{expansionCopy.text("Digests and quiet hours use:")}{expansionCopy.text(" ")}
+            <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>
+              {expansionCopy.text(resolveEffectiveTimezone(schedule.timezone, accountTimezone))}
             </strong>
           </p>
         </fieldset>
         <label style={{ display: "flex", gap: 8, alignItems: "center" }}>
-          <span className="ops-field-label">Quiet hours</span>
+          <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="ops-field-label">{expansionCopy.text("Quiet hours")}</span>
           <input
             type="checkbox"
             data-notification-schedule-quiet-enabled
             checked={schedule.quietHoursEnabled}
             disabled={saving}
-            aria-label="Enable quiet hours"
+            aria-label={expansionCopy.text("Enable quiet hours")}
             onChange={(e) =>
               void save({ ...schedule, quietHoursEnabled: e.target.checked })
             }
           />
-          <span className="ops-muted">Pause digest delivery during the window below.</span>
+          <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="ops-muted">{expansionCopy.text("Pause digest delivery during the window below.")}</span>
         </label>
-        {schedule.quietHoursEnabled ? (
+        {expansionCopy.text(schedule.quietHoursEnabled ? (
           <>
             <label style={{ display: "flex", gap: 8, alignItems: "center" }}>
-              <span className="ops-field-label">From</span>
+              <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="ops-field-label">{expansionCopy.text("From")}</span>
               <input
                 type="time"
                 value={minutesToTime(schedule.quietStartMinute)}
                 disabled={saving}
-                aria-label="Quiet hours start"
+                aria-label={expansionCopy.text("Quiet hours start")}
                 onChange={(e) =>
                   void save({
                     ...schedule,
@@ -996,12 +967,12 @@ export function NotificationScheduleCard({ teamId }: { teamId: string | null }) 
                   })
                 }
               />
-              <span className="ops-field-label" style={{ minWidth: 24 }}>to</span>
+              <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="ops-field-label" style={{ minWidth: 24 }}>{expansionCopy.text("to")}</span>
               <input
                 type="time"
                 value={minutesToTime(schedule.quietEndMinute)}
                 disabled={saving}
-                aria-label="Quiet hours end"
+                aria-label={expansionCopy.text("Quiet hours end")}
                 onChange={(e) =>
                   void save({
                     ...schedule,
@@ -1011,12 +982,12 @@ export function NotificationScheduleCard({ teamId }: { teamId: string | null }) 
               />
             </label>
             <label style={{ display: "flex", gap: 8, alignItems: "center" }}>
-              <span className="ops-field-label">Critical override</span>
+              <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="ops-field-label">{expansionCopy.text("Critical override")}</span>
               <input
                 type="checkbox"
                 checked={schedule.quietCriticalOverride}
                 disabled={saving}
-                aria-label="Allow critical notifications during quiet hours"
+                aria-label={expansionCopy.text("Allow critical notifications during quiet hours")}
                 onChange={(e) =>
                   void save({
                     ...schedule,
@@ -1024,12 +995,10 @@ export function NotificationScheduleCard({ teamId }: { teamId: string | null }) 
                   })
                 }
               />
-              <span className="ops-muted">
-                Critical operational items may bypass quiet hours.
-              </span>
+              <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="ops-muted">{expansionCopy.text("Critical operational items may bypass quiet hours.")}</span>
             </label>
           </>
-        ) : null}
+        ) : null)}
       </div>
     </section>
   );

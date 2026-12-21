@@ -37,6 +37,7 @@
  */
 
 import * as React from "react";
+import { useSharedUiCopy } from "../../lib/use-shared-ui-copy";
 
 import { AppAnchoredOverlay } from "./AppAnchoredOverlay";
 
@@ -87,8 +88,9 @@ export function AppRowMenu({
   triggerLabelClassName,
   icon,
   pendingIcon,
-  pendingLabel = "Working…",
+  pendingLabel,
 }: AppRowMenuProps) {
+  const sharedCopy = useSharedUiCopy();
   const [open, setOpen] = React.useState(false);
   const triggerRef = React.useRef<HTMLButtonElement | null>(null);
   const itemRefs = React.useRef<Array<HTMLButtonElement | null>>([]);
@@ -246,13 +248,13 @@ export function AppRowMenu({
                   {action.pending ? pendingIcon : null}
                   {action.description ? (
                     <span className="app-menu__item-text">
-                      <span>{action.pending ? pendingLabel : action.label}</span>
+                      <span>{action.pending ? (pendingLabel ?? sharedCopy.working) : action.label}</span>
                       <span id={`${menuId}-desc-${i}`} className="app-menu__item-desc">
                         {action.description}
                       </span>
                     </span>
                   ) : (
-                    <span>{action.pending ? pendingLabel : action.label}</span>
+                    <span>{action.pending ? (pendingLabel ?? sharedCopy.working) : action.label}</span>
                   )}
                 </button>
               </li>

@@ -1,4 +1,5 @@
-"use client";
+"use client"; import { ownedPresentationText } from "../../../../../lib/owned-presentation-copy";
+import { useAssuranceCopy as useExpansionCopy } from "../../../../../lib/assurance-copy/use-assurance-copy";
 
 /**
  * Phase 26 + Phase P1.1 — SCIM Operations Center.
@@ -250,6 +251,7 @@ function syncFailureQuery(
 }
 
 export default function ScimPage() {
+  const expansionCopy = useExpansionCopy();
   const teamId = useTeamId();
 
   /**
@@ -323,10 +325,10 @@ export default function ScimPage() {
 
   if (!teamId) {
     return (
-      <PageShell header={<PageHeader eyebrow="Identity operations" title="SCIM Operations" />}>
+      <PageShell header={expansionCopy.text(<PageHeader eyebrow={expansionCopy.text("Identity operations")} title={expansionCopy.text("SCIM Operations")} />)}>
         <EmptyState variant="inline"
           framed
-          title="No SCIM directory connected"
+          title={expansionCopy.text("No SCIM directory connected")}
           purpose="Open a workspace of your organization to manage its SCIM provisioning tokens, directory groups, drift reconciliation, and sync replay."
         />
       </PageShell>
@@ -336,26 +338,19 @@ export default function ScimPage() {
   return (
     <PageShell
       header={
-        <PageHeader
-          eyebrow="Identity operations"
-          title="SCIM Operations"
+        expansionCopy.text(<PageHeader
+          eyebrow={expansionCopy.text("Identity operations")}
+          title={expansionCopy.text("SCIM Operations")}
           subtitle={
-            <>
-              Your organization's directory provisioning: tokens, directory
-              groups, drift reconciliation against IdP state, and replay of
-              transient sync failures. The endpoint base is{" "}
-              <code style={{ fontFamily: "monospace", fontSize: 12 }}>
-                /v2/scim
-              </code>
-              . Destructive reconcile actions require step-up.
-            </>
+            <>{expansionCopy.text("Your organization's directory provisioning: tokens, directory groups, drift reconciliation against IdP state, and replay of transient sync failures. The endpoint base is")}{expansionCopy.text(" ")}
+              <code style={{ fontFamily: "monospace", fontSize: 12 }}>{expansionCopy.text("/v2/scim")}</code>{expansionCopy.text(". Destructive reconcile actions require step-up.")}</>
           }
-        />
+        />)
       }
       >
       <OrganizationIdentityScopeNote subject="SCIM tokens, directory groups and linked identities" />
       <AdmTabs
-        label="SCIM operations"
+        label={expansionCopy.text("SCIM operations")}
         tabs={(Object.keys(TAB_LABELS) as TabKey[]).map((k) => ({
           id: k,
           label: TAB_LABELS[k],
@@ -372,19 +367,19 @@ export default function ScimPage() {
         each one's own effect is keyed on its visibility via `teamId`.
       */}
       <AdmTabPanel id="tokens" active={tab}>
-        {tab === "tokens" ? <TokensTab teamId={teamId} /> : null}
+        {expansionCopy.text(tab === "tokens" ? <TokensTab teamId={teamId} /> : null)}
       </AdmTabPanel>
       <AdmTabPanel id="groups" active={tab}>
-        {tab === "groups" ? <DirectoryGroupsSection teamId={teamId} /> : null}
+        {expansionCopy.text(tab === "groups" ? <DirectoryGroupsSection teamId={teamId} /> : null)}
       </AdmTabPanel>
       <AdmTabPanel id="ownership" active={tab}>
-        {tab === "ownership" ? <ManagedMembershipSection teamId={teamId} /> : null}
+        {expansionCopy.text(tab === "ownership" ? <ManagedMembershipSection teamId={teamId} /> : null)}
       </AdmTabPanel>
       <AdmTabPanel id="drift" active={tab}>
-        {tab === "drift" ? <DriftTab teamId={teamId} /> : null}
+        {expansionCopy.text(tab === "drift" ? <DriftTab teamId={teamId} /> : null)}
       </AdmTabPanel>
       <AdmTabPanel id="replay" active={tab}>
-        {tab === "replay" ? <ReplayTab teamId={teamId} /> : null}
+        {expansionCopy.text(tab === "replay" ? <ReplayTab teamId={teamId} /> : null)}
       </AdmTabPanel>
     </PageShell>
   );
@@ -395,6 +390,7 @@ export default function ScimPage() {
 // ============================================================================
 
 function TokensTab({ teamId }: { teamId: string }) {
+  const expansionCopy = useExpansionCopy();
   const stepUp = useStepUpAction({ teamId });
   const { confirm } = useConfirmAction();
   const { stamp, isStale } = useTenantGuard();
@@ -511,10 +507,10 @@ function TokensTab({ teamId }: { teamId: string }) {
   const rotate = useCallback(
     async (token: ScimToken) => {
       const ok = await confirm({
-        title: "Rotate this SCIM token?",
+        title: expansionCopy.text("Rotate this SCIM token?"),
         description:
-          "A replacement token is issued and this one stops working immediately — in the same step, so there is never a moment with two live tokens. Your identity provider will fail to sync until you paste the new token into it. The new value is shown once.",
-        confirmLabel: "Rotate token",
+          expansionCopy.text("A replacement token is issued and this one stops working immediately — in the same step, so there is never a moment with two live tokens. Your identity provider will fail to sync until you paste the new token into it. The new value is shown once."),
+        confirmLabel: expansionCopy.text("Rotate token"),
         tone: "danger",
         testId: "scim-token-rotate",
       });
@@ -558,16 +554,16 @@ function TokensTab({ teamId }: { teamId: string }) {
         setBusy(null);
       }
     },
-    [teamId, load, stepUp, confirm, stamp, isStale],
+    [teamId, load, stepUp, confirm, stamp, isStale, expansionCopy],
   );
 
   const revoke = useCallback(
     async (id: string) => {
       const ok = await confirm({
-        title: "Revoke this SCIM token?",
+        title: expansionCopy.text("Revoke this SCIM token?"),
         description:
-          "Provisioning requests using this token will fail immediately. This is irreversible — rotate instead if the identity provider still needs to sync.",
-        confirmLabel: "Revoke token",
+          expansionCopy.text("Provisioning requests using this token will fail immediately. This is irreversible — rotate instead if the identity provider still needs to sync."),
+        confirmLabel: expansionCopy.text("Revoke token"),
         tone: "danger",
         testId: "scim-token-revoke",
       });
@@ -608,18 +604,18 @@ function TokensTab({ teamId }: { teamId: string }) {
         setBusy(null);
       }
     },
-    [teamId, load, stepUp, confirm, stamp, isStale],
+    [teamId, load, stepUp, confirm, stamp, isStale, expansionCopy],
   );
 
   const tokenColumns: DataTableColumn<ScimToken>[] = [
     {
       key: "name",
-      header: "Name",
+      header: expansionCopy.text("Name"),
       render: (t) => <span style={{ fontWeight: 600 }}>{t.name}</span>,
     },
     {
       key: "prefix",
-      header: "Prefix",
+      header: expansionCopy.text("Prefix"),
       render: (t) => (
         <code
           style={{
@@ -628,35 +624,34 @@ function TokensTab({ teamId }: { teamId: string }) {
             fontSize: 12,
           }}
         >
-          {t.tokenPrefix}…
-        </code>
+          {t.tokenPrefix}{expansionCopy.text("…")}</code>
       ),
     },
     {
       key: "status",
-      header: "Status",
+      header: expansionCopy.text("Status"),
       render: (t) => (
-        <Badge tone={statusTone(t.status)}>{identifierLabel(t.status)}</Badge>
+        <Badge tone={statusTone(t.status)}>{expansionCopy.text(identifierLabel(t.status))}</Badge>
       ),
     },
     {
       key: "scopes",
-      header: "Scopes",
+      header: expansionCopy.text("Scopes"),
       render: (t) => (
-        <span className="adm-help" style={{ fontSize: 11 }}>{t.scopes.join(", ")}</span>
+        <span className="adm-help" style={{ fontSize: 11 }}>{expansionCopy.text(t.scopes.join(", "))}</span>
       ),
     },
     {
       key: "lastused",
-      header: "Last used",
+      header: expansionCopy.text("Last used"),
       nowrap: true,
-      render: (t) => <span className="adm-help">{formatCellDateTime(t.lastUsedAtUtc)}</span>,
+      render: (t) => <span className="adm-help">{expansionCopy.text(formatCellDateTime(t.lastUsedAtUtc))}</span>,
     },
     {
       key: "created",
-      header: "Created",
+      header: expansionCopy.text("Created"),
       nowrap: true,
-      render: (t) => <span className="adm-help">{formatCellDateTime(t.createdAt)}</span>,
+      render: (t) => <span className="adm-help">{expansionCopy.text(formatCellDateTime(t.createdAt))}</span>,
     },
   ];
 
@@ -670,44 +665,35 @@ function TokensTab({ teamId }: { teamId: string }) {
           marginBottom: 8,
         }}
       >
-        <p className="adm-help">
-          Bearer tokens for SCIM v2 provisioning, shared by every workspace of
-          your organization. Tokens are scope-bounded and hashed at rest; raw
-          values are shown exactly once at creation.
-        </p>
+        <p className="adm-help">{expansionCopy.text("Bearer tokens for SCIM v2 provisioning, shared by every workspace of your organization. Tokens are scope-bounded and hashed at rest; raw values are shown exactly once at creation.")}</p>
         <Button
           variant="enterprise"
           disabled={!canProvision}
           title={
             canProvision
               ? undefined
-              : "Issuing a token is part of the Enterprise plan. Existing tokens can still be revoked."
+              : ownedPresentationText("Issuing a token is part of the Enterprise plan. Existing tokens can still be revoked.", expansionCopy.locale)
           }
           onClick={() => {
             setShowCreate(true);
             setRevealedToken(null);
           }}
-        >
-          New token
-        </Button>
+        >{expansionCopy.text("New token")}</Button>
       </div>
 
-      {denial ? <ScimDenialPanel denial={denial} /> : null}
-      {error ? <AdmInline state="error">{error}</AdmInline> : null}
-      {revealedToken ? (
+      {expansionCopy.text(denial ? <ScimDenialPanel denial={denial} /> : null)}
+      {expansionCopy.text(error ? <AdmInline state="error">{expansionCopy.text(error)}</AdmInline> : null)}
+      {expansionCopy.text(revealedToken ? (
         <Card variant="status" tone="verified" padding="compact">
-          <strong>Token issued.</strong> Copy now — this is the only time it
-          will be shown:{" "}
+          <strong>{expansionCopy.text("Token issued.")}</strong>{expansionCopy.text(" Copy now — this is the only time it will be shown:")}{expansionCopy.text(" ")}
           <code style={{ fontFamily: "monospace" }}>{revealedToken}</code>
           <Button variant="secondary" size="sm" style={{ marginInlineStart: 12 }}
             onClick={() => setRevealedToken(null)}
-          >
-            Dismiss
-          </Button>
+          >{expansionCopy.text("Dismiss")}</Button>
         </Card>
-      ) : null}
+      ) : null)}
 
-      {denial || canProvision ? null : (
+      {expansionCopy.text(denial || canProvision ? null : (
         <div
           data-scim-provisioning-gated="true"
           style={{
@@ -720,14 +706,8 @@ function TokensTab({ teamId }: { teamId: string }) {
             lineHeight: 1.5,
           }}
         >
-          <strong style={{ display: "block", marginBottom: 2 }}>
-            Directory provisioning is not included in this plan
-          </strong>
-          New tokens cannot be issued and existing tokens cannot be rotated or used
-          to synchronize. Tokens already issued stay listed here and can still be
-          revoked.
-        </div>
-      )}
+          <strong style={{ display: "block", marginBottom: 2 }}>{expansionCopy.text("Directory provisioning is not included in this plan")}</strong>{expansionCopy.text("New tokens cannot be issued and existing tokens cannot be rotated or used to synchronize. Tokens already issued stay listed here and can still be revoked.")}</div>
+      ))}
 
       {denial ? null : (
         <div style={{ marginTop: 16 }}>
@@ -736,10 +716,10 @@ function TokensTab({ teamId }: { teamId: string }) {
             rows={tokens ?? []}
             getRowId={(t) => t.id}
             loading={tokens === null}
-            ariaLabel="SCIM provisioning tokens"
+            ariaLabel={expansionCopy.text("SCIM provisioning tokens")}
             emptyState={
               <EmptyState variant="inline"
-                title="No SCIM directory connected"
+                title={expansionCopy.text("No SCIM directory connected")}
                 purpose="Issue a scope-bounded SCIM v2 provisioning token so your identity provider can create, update, and deactivate users automatically."
                 action={
                   /* SECONDARY: the section head above already carries "New
@@ -753,15 +733,13 @@ function TokensTab({ teamId }: { teamId: string }) {
                     title={
                       canProvision
                         ? undefined
-                        : "Issuing a token is part of the Enterprise plan. Existing tokens can still be revoked."
+                        : ownedPresentationText("Issuing a token is part of the Enterprise plan. Existing tokens can still be revoked.", expansionCopy.locale)
                     }
                     onClick={() => {
                       setShowCreate(true);
                       setRevealedToken(null);
                     }}
-                  >
-                    New token
-                  </Button>
+                  >{expansionCopy.text("New token")}</Button>
                 }
               />
             }
@@ -775,12 +753,10 @@ function TokensTab({ teamId }: { teamId: string }) {
                     title={
                       canProvision
                         ? undefined
-                        : "Rotating a token is part of the Enterprise plan. You can still revoke this token."
+                        : ownedPresentationText("Rotating a token is part of the Enterprise plan. You can still revoke this token.", expansionCopy.locale)
                     }
                     onClick={() => rotate(t)}
-                  >
-                    Rotate
-                  </Button>
+                  >{expansionCopy.text("Rotate")}</Button>
                   {/*
                     Revoke stays available on every plan. A customer who has
                     downgraded still holds a live directory credential, and
@@ -792,9 +768,7 @@ function TokensTab({ teamId }: { teamId: string }) {
                     size="sm"
                     disabled={busy === t.id}
                     onClick={() => revoke(t.id)}
-                  >
-                    Revoke
-                  </Button>
+                  >{expansionCopy.text("Revoke")}</Button>
                 </div>
               ) : null
             }
@@ -804,7 +778,7 @@ function TokensTab({ teamId }: { teamId: string }) {
 
       {showCreate ? (
         <section className="adm-card" style={{ marginTop: 16 }}>
-          <h3 className="adm-subhead">New SCIM token</h3>
+          <h3 className="adm-subhead">{expansionCopy.text("New SCIM token")}</h3>
           <label
             style={{
               display: "flex",
@@ -815,12 +789,12 @@ function TokensTab({ teamId }: { teamId: string }) {
               maxWidth: 360,
             }}
           >
-            <span>Token name</span>
+            <span>{expansionCopy.text("Token name")}</span>
             <input
               className="adm-input"
               value={createName}
               onChange={(e) => setCreateName(e.target.value)}
-              placeholder="Acme Okta provisioning"
+              placeholder={expansionCopy.text("Acme Okta provisioning")}
             />
           </label>
           <div style={{ marginTop: 12 }}>
@@ -830,11 +804,9 @@ function TokensTab({ teamId }: { teamId: string }) {
                 fontSize: 11,
                 marginBottom: 4,
               }}
-            >
-              Scopes
-            </div>
+            >{expansionCopy.text("Scopes")}</div>
             <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-              {SCIM_SCOPE_OPTIONS.map((s) => {
+              {expansionCopy.text(SCIM_SCOPE_OPTIONS.map((s) => {
                 const active = createScopes.has(s);
                 return (
                   <button
@@ -862,7 +834,7 @@ function TokensTab({ teamId }: { teamId: string }) {
                     {s}
                   </button>
                 );
-              })}
+              }))}
             </div>
           </div>
           <div style={{ display: "flex", gap: 8, marginTop: 12 }}>
@@ -872,14 +844,12 @@ function TokensTab({ teamId }: { teamId: string }) {
               disabled={busy === "create" || createScopes.size === 0}
               onClick={submitCreate}
             >
-              {busy === "create" ? "Creating…" : "Create token"}
+              {busy === "create" ? ownedPresentationText("Creating…", expansionCopy.locale) : ownedPresentationText("Create token", expansionCopy.locale)}
             </Button>
             <Button
               variant="ghost"
               onClick={() => setShowCreate(false)}
-            >
-              Cancel
-            </Button>
+            >{expansionCopy.text("Cancel")}</Button>
           </div>
         </section>
       ) : null}
@@ -903,6 +873,7 @@ function riskBadge(level: ScimDriftRiskLevel): BadgeTone {
 }
 
 function DriftTab({ teamId }: { teamId: string }) {
+  const expansionCopy = useExpansionCopy();
   const stepUp = useStepUpAction({ teamId });
   const { confirm } = useConfirmAction();
   const { stamp, isStale } = useTenantGuard();
@@ -964,10 +935,10 @@ function DriftTab({ teamId }: { teamId: string }) {
       return;
     }
     const ok = await confirm({
-      title: `Reconcile ${selected.size} drift row(s)?`,
+      title: expansionCopy.text(`Reconcile ${selected.size} drift row(s)?`),
       description:
-        "Destructive rows demote memberships, archive tokens, or archive groups. Step-up authentication is required on the next request.",
-      confirmLabel: "Reconcile selected",
+        expansionCopy.text("Destructive rows demote memberships, archive tokens, or archive groups. Step-up authentication is required on the next request."),
+      confirmLabel: expansionCopy.text("Reconcile selected"),
       tone: "danger",
       testId: "scim-drift-reconcile",
     });
@@ -1010,7 +981,7 @@ function DriftTab({ teamId }: { teamId: string }) {
     } finally {
       setExecuting(false);
     }
-  }, [report, selected, stepUp, teamId, scan, confirm, stamp, isStale]);
+  }, [report, selected, stepUp, teamId, scan, confirm, stamp, isStale, expansionCopy]);
 
   return (
     <>
@@ -1024,35 +995,30 @@ function DriftTab({ teamId }: { teamId: string }) {
           flexWrap: "wrap",
         }}
       >
-        <p className="adm-help" style={{ maxWidth: 720 }}>
-          Detect drift between PROOVRA workspace state and IdP source of truth:
-          orphan memberships, unlinked-but-active users, stale tokens, orphan
-          SCIM groups, duplicate external subjects. Scan runs locally — no IdP
-          calls. Preview is valid for 5 minutes.
-        </p>
+        <p className="adm-help" style={{ maxWidth: 720 }}>{expansionCopy.text("Detect drift between PROOVRA workspace state and IdP source of truth: orphan memberships, unlinked-but-active users, stale tokens, orphan SCIM groups, duplicate external subjects. Scan runs locally — no IdP calls. Preview is valid for 5 minutes.")}</p>
         <Button
           variant="secondary"
           onClick={scan}
           loading={scanning}
           disabled={scanning}
         >
-          {scanning ? "Scanning…" : "Re-scan"}
+          {expansionCopy.text(scanning ? "Scanning…" : "Re-scan")}
         </Button>
       </div>
 
-      {denial ? <ScimDenialPanel denial={denial} /> : null}
-      {error ? <AdmInline state="error">{error}</AdmInline> : null}
-      {result ? (
+      {expansionCopy.text(denial ? <ScimDenialPanel denial={denial} /> : null)}
+      {expansionCopy.text(error ? <AdmInline state="error">{expansionCopy.text(error)}</AdmInline> : null)}
+      {expansionCopy.text(result ? (
         <Card variant="status" tone="verified" padding="compact">
-          <strong>Reconciliation complete.</strong> Applied{" "}
-          {result.appliedCount}, skipped {result.skippedCount}.{" "}
-          {result.details.some((d) => d.outcome === "FAILED")
+          <strong>{expansionCopy.text("Reconciliation complete.")}</strong>{expansionCopy.text(" Applied")}{expansionCopy.text(" ")}
+          {result.appliedCount}{expansionCopy.text(", skipped ")}{result.skippedCount}{expansionCopy.text(".")}{expansionCopy.text(" ")}
+          {expansionCopy.text(result.details.some((d) => d.outcome === "FAILED")
             ? "Some rows failed — see audit center for details."
-            : null}
+            : null)}
         </Card>
-      ) : null}
+      ) : null)}
 
-      {denial ? null : report ? (
+      {expansionCopy.text(denial ? null : report ? (
         <>
           <Card
             variant="status"
@@ -1062,13 +1028,13 @@ function DriftTab({ teamId }: { teamId: string }) {
           >
             <div style={{ display: "flex", gap: 24, flexWrap: "wrap", alignItems: "center" }}>
             <div>
-              <div className="adm-help">Drift items</div>
+              <div className="adm-help">{expansionCopy.text("Drift items")}</div>
               <div style={{ fontSize: 22, fontWeight: 700 }}>
                 {report.summary.total}
               </div>
             </div>
             <div>
-              <div className="adm-help">High risk</div>
+              <div className="adm-help">{expansionCopy.text("High risk")}</div>
               <div
                 style={{
                   fontSize: 22,
@@ -1076,19 +1042,19 @@ function DriftTab({ teamId }: { teamId: string }) {
                   color: report.summary.byRisk.HIGH > 0 ? "var(--danger-strong)" : undefined,
                 }}
               >
-                {report.summary.byRisk.HIGH ?? 0}
+                {expansionCopy.text(report.summary.byRisk.HIGH ?? 0)}
               </div>
             </div>
             <div>
-              <div className="adm-help">Destructive</div>
+              <div className="adm-help">{expansionCopy.text("Destructive")}</div>
               <div style={{ fontSize: 22, fontWeight: 700 }}>
                 {report.summary.destructiveCount}
               </div>
             </div>
             <div>
-              <div className="adm-help">Preview generated</div>
+              <div className="adm-help">{expansionCopy.text("Preview generated")}</div>
               <div style={{ fontSize: 13, fontWeight: 500 }}>
-                {formatCellDateTime(report.generatedAtUtc)}
+                {expansionCopy.text(formatCellDateTime(report.generatedAtUtc))}
               </div>
             </div>
             <div style={{ marginInlineStart: "auto" }}>
@@ -1098,25 +1064,22 @@ function DriftTab({ teamId }: { teamId: string }) {
                 loading={executing}
                 onClick={execute}
               >
-                {executing
+                {expansionCopy.text(executing
                   ? "Reconciling…"
-                  : `Reconcile selected (${selected.size})`}
+                  : `Reconcile selected (${selected.size})`)}
               </Button>
             </div>
             </div>
           </Card>
 
-          {report.truncated ? (
-            <p className="adm-help" style={{ marginTop: 8 }}>
-              ⚠ Result truncated to 200 rows. Resolve high-risk items first,
-              then re-scan.
-            </p>
-          ) : null}
+          {expansionCopy.text(report.truncated ? (
+            <p className="adm-help" style={{ marginTop: 8 }}>{expansionCopy.text("⚠ Result truncated to 200 rows. Resolve high-risk items first, then re-scan.")}</p>
+          ) : null)}
 
           <section className="adm-card" style={{ marginTop: 12, padding: 0 }}>
-            {report.items.length === 0 ? (
+            {expansionCopy.text(report.items.length === 0 ? (
               <EmptyState variant="inline"
-                title="No drift detected"
+                title={expansionCopy.text("No drift detected")}
                 purpose="Workspace state matches IdP expectations. Re-scan after IdP changes to surface new drift."
               />
             ) : (
@@ -1127,16 +1090,16 @@ function DriftTab({ teamId }: { teamId: string }) {
               <table className="adm-table">
                 <thead>
                   <tr>
-                    <th>{" "}</th>
-                    <th>Category</th>
-                    <th>Risk</th>
-                    <th>Subject</th>
-                    <th>Summary</th>
-                    <th>Action</th>
+                    <th>{expansionCopy.text(" ")}</th>
+                    <th>{expansionCopy.text("Category")}</th>
+                    <th>{expansionCopy.text("Risk")}</th>
+                    <th>{expansionCopy.text("Subject")}</th>
+                    <th>{expansionCopy.text("Summary")}</th>
+                    <th>{expansionCopy.text("Action")}</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {report.items.map((i) => (
+                  {expansionCopy.text(report.items.map((i) => (
                     <tr key={i.id}>
                       <td>
                         <input
@@ -1144,17 +1107,17 @@ function DriftTab({ teamId }: { teamId: string }) {
                           checked={selected.has(i.id)}
                           onChange={() => toggle(i.id)}
                           disabled={i.proposedAction === "REVIEW_ONLY"}
-                          aria-label={`Select drift item ${i.id}`}
+                          aria-label={expansionCopy.text(`Select drift item ${i.id}`)}
                         />
                       </td>
                       <td>
                         <span className="adm-help" style={{ fontSize: 11 }}>
-                          {scimDriftCategoryLabel(i.category)}
+                          {expansionCopy.text(scimDriftCategoryLabel(i.category))}
                         </span>
                       </td>
                       <td>
                         <Badge tone={riskBadge(i.riskLevel)}>
-                          {identifierLabel(i.riskLevel)}
+                          {expansionCopy.text(identifierLabel(i.riskLevel))}
                         </Badge>
                       </td>
                       <td>
@@ -1163,9 +1126,8 @@ function DriftTab({ teamId }: { teamId: string }) {
                             {i.subject.label ?? "—"}
                           </div>
                           <div className="adm-help">
-                            {identifierLabel(i.subject.kind)} ·{" "}
-                            {i.subject.id.slice(0, 12)}…
-                          </div>
+                            {expansionCopy.text(identifierLabel(i.subject.kind))}{expansionCopy.text(" ·")}{expansionCopy.text(" ")}
+                            {expansionCopy.text(i.subject.id.slice(0, 12))}{expansionCopy.text("…")}</div>
                         </div>
                       </td>
                       <td>
@@ -1177,16 +1139,16 @@ function DriftTab({ teamId }: { teamId: string }) {
                         </Badge>
                       </td>
                     </tr>
-                  ))}
+                  )))}
                 </tbody>
               </table>
               </div>
-            )}
+            ))}
           </section>
         </>
       ) : scanning ? (
-        <p className="adm-help" style={{ padding: 16 }}>Running drift scan…</p>
-      ) : null}
+        <p className="adm-help" style={{ padding: 16 }}>{expansionCopy.text("Running drift scan…")}</p>
+      ) : null)}
 
       <StepUpModal control={stepUp} />
     </>
@@ -1198,6 +1160,7 @@ function DriftTab({ teamId }: { teamId: string }) {
 // ============================================================================
 
 function ReplayTab({ teamId }: { teamId: string }) {
+  const expansionCopy = useExpansionCopy();
   const { stamp, isStale } = useTenantGuard();
   const { confirm } = useConfirmAction();
   const [failures, setFailures] = useState<ScimSyncFailure[] | null>(null);
@@ -1260,11 +1223,11 @@ function ReplayTab({ teamId }: { teamId: string }) {
       // Clears the entry so the identity provider's next push is accepted
       // again: the provisioning change it carried takes effect on that push.
       const ok = await confirm({
-        title: "Replay this SCIM sync failure?",
-        description: `Failure ${id.slice(0, 8)}…${
+        title: expansionCopy.text("Replay this SCIM sync failure?"),
+        description: expansionCopy.text(`Failure ${id.slice(0, 8)}…${
           failure ? ` (${failure.eventType}, ${failure.severity})` : ""
-        } is cleared from this workspace's queue and the identity provider's original push is accepted on its next retry. The provisioning change it carries — a user or group create, update or deactivate — is then applied.`,
-        confirmLabel: "Replay",
+        } is cleared from this workspace's queue and the identity provider's original push is accepted on its next retry. The provisioning change it carries — a user or group create, update or deactivate — is then applied.`),
+        confirmLabel: expansionCopy.text("Replay"),
         tone: "warning",
         testId: "scim-replay-failure",
       });
@@ -1299,22 +1262,22 @@ function ReplayTab({ teamId }: { teamId: string }) {
         setBusy(null);
       }
     },
-    [teamId, load, stamp, isStale, busy, failures, confirm],
+    [teamId, load, stamp, isStale, busy, failures, confirm, expansionCopy],
   );
 
   const failureColumns: DataTableColumn<ScimSyncFailure>[] = [
     {
       key: "occurred",
-      header: "Occurred",
+      header: expansionCopy.text("Occurred"),
       nowrap: true,
-      render: (f) => <span className="adm-help">{formatCellDateTime(f.occurredAtUtc)}</span>,
+      render: (f) => <span className="adm-help">{expansionCopy.text(formatCellDateTime(f.occurredAtUtc))}</span>,
     },
     {
       key: "type",
-      header: "Type",
+      header: expansionCopy.text("Type"),
       render: (f) => (
         <span style={{ display: "grid", gap: 1 }}>
-          <span style={{ fontSize: 12 }}>{scimFailureLabel(f.eventType)}</span>
+          <span style={{ fontSize: 12 }}>{expansionCopy.text(scimFailureLabel(f.eventType))}</span>
           <code data-identifier className="adm-help" style={{ fontSize: 11 }}>
             {f.eventType}
           </code>
@@ -1323,38 +1286,32 @@ function ReplayTab({ teamId }: { teamId: string }) {
     },
     {
       key: "severity",
-      header: "Severity",
+      header: expansionCopy.text("Severity"),
       render: (f) => (
         <Badge tone={f.severity === "HIGH"
               ? "risk"
               : f.severity === "WARNING"
                 ? "pending"
                 : "neutral"}>
-          {identifierLabel(f.severity)}
+          {expansionCopy.text(identifierLabel(f.severity))}
         </Badge>
       ),
     },
     {
       key: "summary",
-      header: "Summary",
+      header: expansionCopy.text("Summary"),
       render: (f) => <span style={{ fontSize: 12 }}>{f.summary}</span>,
     },
     {
       key: "status",
-      header: "Status",
+      header: expansionCopy.text("Status"),
       render: (f) =>
         f.terminal ? (
-          <Badge tone="risk">
-            TERMINAL
-          </Badge>
+          <Badge tone="risk">{expansionCopy.text("TERMINAL")}</Badge>
         ) : f.retryEligible ? (
-          <Badge tone="info">
-            REPLAYABLE
-          </Badge>
+          <Badge tone="info">{expansionCopy.text("REPLAYABLE")}</Badge>
         ) : (
-          <Badge tone="neutral">
-            MANUAL
-          </Badge>
+          <Badge tone="neutral">{expansionCopy.text("MANUAL")}</Badge>
         ),
     },
   ];
@@ -1369,26 +1326,20 @@ function ReplayTab({ teamId }: { teamId: string }) {
           marginBottom: 8,
         }}
       >
-        <p className="adm-help" style={{ maxWidth: 720 }}>
-          Recent SCIM sync failures. Transient failures (e.g. failed user
-          creation) can be replayed; terminal failures (bad token) require
-          issuing a new token in the Tokens tab.
-        </p>
-        <Button variant="secondary" onClick={load}>
-          Refresh
-        </Button>
+        <p className="adm-help" style={{ maxWidth: 720 }}>{expansionCopy.text("Recent SCIM sync failures. Transient failures (e.g. failed user creation) can be replayed; terminal failures (bad token) require issuing a new token in the Tokens tab.")}</p>
+        <Button variant="secondary" onClick={load}>{expansionCopy.text("Refresh")}</Button>
       </div>
 
-      {denial ? <ScimDenialPanel denial={denial} /> : null}
-      {error ? <AdmInline state="error">{error}</AdmInline> : null}
-      {success ? <AdmInline state="done">{success}</AdmInline> : null}
+      {expansionCopy.text(denial ? <ScimDenialPanel denial={denial} /> : null)}
+      {expansionCopy.text(error ? <AdmInline state="error">{expansionCopy.text(error)}</AdmInline> : null)}
+      {expansionCopy.text(success ? <AdmInline state="done">{success}</AdmInline> : null)}
 
       {/* Server-side. Both go into the request, so the 100-row cap applies
           to the NARROWED set — a browser-side filter would keep the cap over
           an unfiltered window and hide rows rather than find them. */}
       <FilterBar style={{ marginTop: 12 }}>
         <FilterBar.Select
-          label="Failure type"
+          label={expansionCopy.text("Failure type")}
           value={eventTypeFilter}
           onChange={setEventTypeFilter}
           options={[
@@ -1403,7 +1354,7 @@ function ReplayTab({ teamId }: { teamId: string }) {
           ]}
         />
         <FilterBar.Select
-          label="Severity"
+          label={expansionCopy.text("Severity")}
           value={severityFilter}
           onChange={setSeverityFilter}
           options={[
@@ -1420,10 +1371,10 @@ function ReplayTab({ teamId }: { teamId: string }) {
           rows={failures ?? []}
           getRowId={(f) => f.id}
           loading={failures === null}
-          ariaLabel="SCIM sync failures"
+          ariaLabel={expansionCopy.text("SCIM sync failures")}
           emptyState={
             <EmptyState variant="inline"
-              title={eventTypeFilter !== "" || severityFilter !== "" ? "No failures match these filters" : "No sync failures"}
+              title={expansionCopy.text(eventTypeFilter !== "" || severityFilter !== "" ? "No failures match these filters" : "No sync failures")}
               purpose={eventTypeFilter !== "" || severityFilter !== ""
                 ? "No SCIM failure matches the selected type and severity. Clearing them shows every recorded failure."
                 : "No SCIM sync failures recorded. Transient failures that can be replayed will appear here."}
@@ -1437,10 +1388,10 @@ function ReplayTab({ teamId }: { teamId: string }) {
                 disabled={busy === f.id}
                 onClick={() => replay(f.id)}
               >
-                {busy === f.id ? "Replaying…" : "Replay"}
+                {expansionCopy.text(busy === f.id ? "Replaying…" : "Replay")}
               </Button>
             ) : (
-              <span className="adm-help" style={{ fontSize: 11 }}>Not replayable</span>
+              <span className="adm-help" style={{ fontSize: 11 }}>{expansionCopy.text("Not replayable")}</span>
             )
           }
         />

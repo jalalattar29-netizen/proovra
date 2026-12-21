@@ -1,4 +1,5 @@
 "use client";
+import {useAdvancedCopy as useExpansionCopy} from "../../../../../lib/advanced-copy/use-advanced-copy";
 
 /**
  * Phase 4A Enterprise Closure — Access Review per-item decision UI.
@@ -60,6 +61,7 @@ export default function AccessReviewCampaignDetailPage() {
 }
 
 function Shell() {
+  const expansionCopy = useExpansionCopy();
   const params = useParams<{ campaignId: string }>();
   const campaignId = params?.campaignId ?? "";
 
@@ -100,9 +102,9 @@ function Shell() {
       if (
         decision === "REVOKED" &&
         !(await confirm({
-          title: "Revoke this access?",
-          description: "The member loses this grant immediately.",
-          confirmLabel: "Revoke access",
+          title: expansionCopy.text("Revoke this access?"),
+          description: expansionCopy.text("The member loses this grant immediately."),
+          confirmLabel: expansionCopy.text("Revoke access"),
           tone: "danger",
           testId: "access-review-revoke",
         }))
@@ -130,7 +132,7 @@ function Shell() {
         setBusy(false);
       }
     },
-    [refresh, stepUp, confirm],
+    [refresh, stepUp, confirm, expansionCopy],
   );
 
   useEffect(() => {
@@ -140,7 +142,7 @@ function Shell() {
   const columns: DataTableColumn<AccessReviewItemProjection>[] = [
     {
       key: "subject",
-      header: "Subject",
+      header: expansionCopy.text("Subject"),
       render: (item) => (
         <span
           data-access-review-item-row={item.id}
@@ -151,21 +153,21 @@ function Shell() {
         </span>
       ),
     },
-    { key: "grant", header: "Grant", render: (item) => <code>{item.grantRef}</code> },
+    { key: "grant", header: expansionCopy.text("Grant"), render: (item) => <code>{item.grantRef}</code> },
     {
       key: "decision",
-      header: "Decision",
+      header: expansionCopy.text("Decision"),
       render: (item) => <DecisionBadge decision={item.decision} />,
     },
     {
       key: "reviewed",
-      header: "Reviewed",
+      header: expansionCopy.text("Reviewed"),
       render: (item) =>
         item.reviewedAtUtc ? formatUserDateTime(item.reviewedAtUtc) : "—",
     },
     {
       key: "decide",
-      header: "Decide",
+      header: expansionCopy.text("Decide"),
       render: (item) => (
         <div
           style={{ display: "flex", gap: 6, flexWrap: "wrap" }}
@@ -178,9 +180,7 @@ function Shell() {
             onClick={() => void decide(item.id, "APPROVED")}
             data-access-review-item-decision-button="APPROVED"
             disabledReason={!permissionAccess.allows("governance.access_review.decide") ? ROLE_REFUSAL_NOTE : undefined}
-          >
-            Approve
-          </Button>
+          >{expansionCopy.text("Approve")}</Button>
           <Button
             variant="destructive"
             size="sm"
@@ -188,9 +188,7 @@ function Shell() {
             onClick={() => void decide(item.id, "REVOKED")}
             data-access-review-item-decision-button="REVOKED"
             disabledReason={!permissionAccess.allows("governance.access_review.decide") ? ROLE_REFUSAL_NOTE : undefined}
-          >
-            Revoke
-          </Button>
+          >{expansionCopy.text("Revoke")}</Button>
           <Button
             variant="secondary"
             size="sm"
@@ -198,9 +196,7 @@ function Shell() {
             onClick={() => void decide(item.id, "ESCALATED")}
             data-access-review-item-decision-button="ESCALATED"
             disabledReason={!permissionAccess.allows("governance.access_review.decide") ? ROLE_REFUSAL_NOTE : undefined}
-          >
-            Escalate
-          </Button>
+          >{expansionCopy.text("Escalate")}</Button>
         </div>
       ),
     },
@@ -211,15 +207,12 @@ function Shell() {
       data-access-review-items-page
       header={
         <PageHeader
-          eyebrow="Governance"
-          title="Access Review · Items"
-          subtitle="Per-item review decisions. Decisions are append-only. REVOKED additionally triggers grant revocation server-side."
+          eyebrow={expansionCopy.text("Governance")}
+          title={expansionCopy.text("Access Review · Items")}
+          subtitle={expansionCopy.text("Per-item review decisions. Decisions are append-only. REVOKED additionally triggers grant revocation server-side.")}
           contextStrip={
             <span style={{ fontSize: 12 }}>
-              <a href="/governance-platform/access-reviews" style={{ fontSize: 12 }}>
-                ← Back to Access Reviews
-              </a>{" "}
-              · <code style={{ fontSize: 11 }}>campaign={campaignId}</code>
+              <a href="/governance-platform/access-reviews" style={{ fontSize: 12 }}>{expansionCopy.text("← Back to Access Reviews")}</a>{" "}{expansionCopy.text("· ")}<code style={{ fontSize: 11 }}>{expansionCopy.text("campaign=")}{campaignId}</code>
             </span>
           }
           primaryAction={
@@ -230,7 +223,7 @@ function Shell() {
               loading={busy}
               onClick={() => void refresh()}
             >
-              {busy ? "Loading…" : "Refresh"}
+              {busy ? expansionCopy.text("Loading…") : expansionCopy.text("Refresh")}
             </Button>
           }
         />
@@ -243,21 +236,21 @@ function Shell() {
           padding="compact"
           data-access-review-items-denial={denial.denial}
         >
-          {denial.denial === "PERMISSION_REQUIRED" ? <strong>Permission required: </strong> : null}
+          {denial.denial === "PERMISSION_REQUIRED" ? <strong>{expansionCopy.text("Permission required: ")}</strong> : null}
           {denial.message}
         </Card>
       ) : null}
 
       <div data-access-review-items-table hidden={denied && rows.length === 0}>
         <DataTable<AccessReviewItemProjection>
-          ariaLabel="Access review items"
-          columns={columns}
+          ariaLabel={expansionCopy.text("Access review items")}
+          columns={expansionCopy.columns(columns)}
           rows={rows as AccessReviewItemProjection[]}
           getRowId={(item) => item.id}
           loading={busy && rows.length === 0}
           emptyState={
             <EmptyState
-              title="No access-review items in this campaign"
+              title={expansionCopy.text("No access-review items in this campaign")}
               purpose="Every access grant in scope for this campaign appears here for an approve / revoke / escalate decision."
             />
           }

@@ -1,4 +1,5 @@
 "use client";
+import {useCollaborationCopy as useExpansionCopy} from "../../../../../lib/collaboration-copy/use-collaboration-copy";
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
@@ -113,6 +114,7 @@ function MembersTab({
   canManage: boolean;
   canInvite: boolean;
 }) {
+  const expansionCopy = useExpansionCopy();
   const { addToast } = useToast();
   const [addingMember, setAddingMember] = useState(false);
   const teamTasksIncluded = usePlanFeature("reviewQueuesIncluded");
@@ -276,7 +278,7 @@ function MembersTab({
     <section data-testid="tab-members-content" className="app-panel">
       <div className="app-panel__head" style={{ flexWrap: "wrap" }}>
         <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-          <h2 className="app-panel__title">Members ({activeMemberCount})</h2>
+          <h2 className="app-panel__title">{expansionCopy.text("Members (")}{activeMemberCount}{expansionCopy.text(")")}</h2>
           {capacityKnown ? (
             <MemberCapacityBadge
               memberCount={capacityMemberCount}
@@ -297,8 +299,8 @@ function MembersTab({
               atCapacity
                 ? // PRO-K2-18 — the reason is the team's member limit, not
                   // that the workspace has nobody left to add.
-                  "This team has reached its member limit."
-                : "Add someone from this workspace"
+                  expansionCopy.text("This team has reached its member limit.")
+                : expansionCopy.text("Add someone from this workspace")
             }
             data-testid="members-invite-button"
             data-at-capacity={atCapacity ? "true" : "false"}
@@ -311,9 +313,7 @@ function MembersTab({
               and put them on this team" — a different operation entirely, and
               the one that never sends an invitation. Naming the source of the
               choices removes the ambiguity without a tooltip.
-            */}
-            Add workspace members
-          </button>
+            */}{expansionCopy.text("Add workspace members")}</button>
         ) : null}
       </div>
 
@@ -345,10 +345,7 @@ function MembersTab({
               flexWrap: "wrap",
             }}
           >
-            <span>
-              This Collaboration Team is at capacity for your plan
-              {planLabel ? ` (${planLabel})` : ""}.
-              {entitlement?.upgradeHref ? " Upgrade to add more." : ""}
+            <span>{expansionCopy.text("This Collaboration Team is at capacity for your plan")}{planLabel ? ` (${planLabel})` : ""}{expansionCopy.text(".")}{entitlement?.upgradeHref ? expansionCopy.text(" Upgrade to add more.") : ""}
             </span>
             {/* PRO-K2-18 — only when the projection says upgrading is the
                 remedy (it is not for a billing-restricted workspace). */}
@@ -357,9 +354,7 @@ function MembersTab({
                 href={entitlement.upgradeHref}
                 className="app-secondary-action"
                 data-testid="members-at-capacity-upgrade"
-              >
-                Upgrade
-              </Link>
+              >{expansionCopy.text("Upgrade")}</Link>
             ) : null}
           </div>
         ) : null}
@@ -373,15 +368,13 @@ function MembersTab({
           */}
         {(team.activeMemberCount ?? 0) > (team.memberPreviewLimit ?? 25) ? (
           <div className="cases-search-field" style={{ marginBottom: "0.9rem" }}>
-            <label className="app-visually-hidden" htmlFor="members-search">
-              Search this team&rsquo;s members
-            </label>
+            <label className="app-visually-hidden" htmlFor="members-search">{expansionCopy.text("Search this team’s members")}</label>
             <input
               id="members-search"
               type="search"
               value={rosterSearch}
               onChange={(e) => setRosterSearch(e.target.value)}
-              placeholder="Search members by name or email"
+              placeholder={expansionCopy.text("Search members by name or email")}
               data-testid="members-search"
             />
           </div>
@@ -391,21 +384,17 @@ function MembersTab({
             control anywhere; a manager can withdraw them here. */}
         {canManage && pendingLegacyInvites.length > 0 ? (
           <div data-testid="members-legacy-invites" style={{ marginBottom: "0.9rem" }}>
-            <p className="app-table__muted" style={{ margin: "0 0 6px" }}>
-              Pending invitation links (older invitations)
-            </p>
+            <p className="app-table__muted" style={{ margin: "0 0 6px" }}>{expansionCopy.text("Pending invitation links (older invitations)")}</p>
             <ul style={{ listStyle: "none", padding: 0, margin: 0 }}>
               {pendingLegacyInvites.map((inv) => (
                 <li key={inv.id} style={{ display: "flex", gap: 8, alignItems: "center" }}>
-                  <span className="app-table__muted app-identity">{inv.email ?? "Invitation"}</span>
+                  <span className="app-table__muted app-identity">{inv.email ?? expansionCopy.text("Invitation")}</span>
                   <button
                     type="button"
                     className="app-danger-link"
                     data-testid={`legacy-invite-revoke-${inv.id}`}
                     onClick={() => void withdrawLegacyInvite(inv.id)}
-                  >
-                    Revoke
-                  </button>
+                  >{expansionCopy.text("Revoke")}</button>
                 </li>
               ))}
             </ul>
@@ -423,15 +412,13 @@ function MembersTab({
                 { value: "SUSPENDED", label: "Suspended members" },
               ]}
               onChange={(next) => setRosterStatus(next === "SUSPENDED" ? "SUSPENDED" : "CURRENT")}
-              ariaLabel="Show members"
+              ariaLabel={expansionCopy.text("Show members")}
             />
           </div>
         ) : null}
 
         {visibleMembers.length === 0 && rosterStatus === "SUSPENDED" ? (
-          <p className="app-table__muted" data-testid="members-suspended-empty">
-            No suspended members.
-          </p>
+          <p className="app-table__muted" data-testid="members-suspended-empty">{expansionCopy.text("No suspended members.")}</p>
         ) : visibleMembers.length === 0 ? (
           <div className="app-empty">
             <span className="app-empty__icon" aria-hidden>
@@ -451,7 +438,7 @@ function MembersTab({
                 <path d="M16 3.13a4 4 0 0 1 0 7.75" />
               </svg>
             </span>
-            <strong>No members yet</strong>
+            <strong>{expansionCopy.text("No members yet")}</strong>
             <p>
               {/*
                 §15.9 — the empty state teaches the architecture rather than
@@ -463,8 +450,8 @@ function MembersTab({
               */}
               {/* PRO-K2-10 — assigning work to a team is Team plan and above. */}
               {teamTasksIncluded === true
-                ? "Add existing workspace members to this team, then assign cases, evidence and review work to the group."
-                : "Add existing workspace members to this team to work and discuss together."}
+                ? expansionCopy.text("Add existing workspace members to this team, then assign cases, evidence and review work to the group.")
+                : expansionCopy.text("Add existing workspace members to this team to work and discuss together.")}
             </p>
           </div>
         ) : (
@@ -472,14 +459,12 @@ function MembersTab({
             <table className="app-table" data-responsive>
               <thead>
                 <tr>
-                  <th scope="col">Member</th>
-                  <th scope="col">Email</th>
-                  <th scope="col">Role</th>
-                  <th scope="col">Status</th>
-                  <th scope="col">Joined</th>
-                  <th scope="col" style={{ textAlign: "right" }}>
-                    Actions
-                  </th>
+                  <th scope="col">{expansionCopy.text("Member")}</th>
+                  <th scope="col">{expansionCopy.text("Email")}</th>
+                  <th scope="col">{expansionCopy.text("Role")}</th>
+                  <th scope="col">{expansionCopy.text("Status")}</th>
+                  <th scope="col">{expansionCopy.text("Joined")}</th>
+                  <th scope="col" style={{ textAlign: "right" }}>{expansionCopy.text("Actions")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -512,7 +497,7 @@ function MembersTab({
                     void loadRoster({ cursor: rosterCursor, append: true })
                   }
                 >
-                  {rosterLoading ? "Loading…" : "Load more members"}
+                  {rosterLoading ? expansionCopy.text("Loading…") : expansionCopy.text("Load more members")}
                 </button>
               </div>
             ) : null}
@@ -546,6 +531,7 @@ function MemberCapacityBadge({
   atCapacity: boolean;
   plan: WorkspacePlan | null;
 }) {
+  const expansionCopy = useExpansionCopy();
   const label = `${memberCount} of ${maxMembersPerTeam} members`;
   const planLabel = plan ? ` on plan ${plan}` : "";
   return (
@@ -553,8 +539,8 @@ function MemberCapacityBadge({
       tone={atCapacity ? "red" : "green"}
       title={
         atCapacity
-          ? "This Collaboration Team is at capacity for your plan. Upgrade to add more."
-          : `Collaboration Team member capacity${planLabel}.`
+          ? expansionCopy.text("This Collaboration Team is at capacity for your plan. Upgrade to add more.")
+          : expansionCopy.text(`Collaboration Team member capacity${planLabel}.`)
       }
       className="cc-member-capacity-badge"
     >
@@ -562,7 +548,7 @@ function MemberCapacityBadge({
         role="status"
         aria-label={
           atCapacity
-            ? `This Collaboration Team is at capacity${planLabel}: ${label}. Upgrade to add more.`
+            ? expansionCopy.text(`This Collaboration Team is at capacity${planLabel}: ${label}. Upgrade to add more.`)
             : `${label}${planLabel}.`
         }
         data-testid="member-capacity-badge"
@@ -640,6 +626,7 @@ function MemberRow({
    */
   onError: (err: unknown, fallback?: SafeErrorFallback) => void;
 }) {
+  const expansionCopy = useExpansionCopy();
   const displayName =
     member.user.displayName ||
     [member.user.firstName, member.user.lastName].filter(Boolean).join(" ") ||
@@ -704,12 +691,12 @@ function MemberRow({
      * removal stays where it belongs — a Members & Access governance action.
      */
     const ok = await confirm({
-      title: `Remove ${displayName} from this team?`,
+      title: expansionCopy.text(`Remove ${displayName} from this team?`),
       description:
-        "They stop being responsible for this team's assignments, work and activity. " +
-        "Their workspace access, role and evidence are unaffected — this only removes " +
-        "them from this Collaboration Team.",
-      confirmLabel: "Remove from Collaboration Team",
+        expansionCopy.text("They stop being responsible for this team's assignments, work and activity. ") +
+        expansionCopy.text("Their workspace access, role and evidence are unaffected — this only removes ") +
+        expansionCopy.text("them from this Collaboration Team."),
+      confirmLabel: expansionCopy.text("Remove from Collaboration Team"),
       tone: "danger",
     });
     if (!ok) return;
@@ -754,7 +741,7 @@ function MemberRow({
       <td data-label="Email">
         {/* An address is technical identity: LTR whatever the document direction. */}
         <span className="app-table__muted app-identity">
-          {member.user.email ?? "Not shown"}
+          {member.user.email ?? expansionCopy.text("Not shown")}
         </span>
       </td>
       <td data-label="Role">
@@ -767,8 +754,8 @@ function MemberRow({
               disabled={busy || isLastLead}
               ariaLabel={
                 isLastLead
-                  ? "Cannot demote the last Lead. Transfer leadership first."
-                  : `Change role for ${displayName}`
+                  ? expansionCopy.text("Cannot demote the last Lead. Transfer leadership first.")
+                  : expansionCopy.text(`Change role for ${displayName}`)
               }
             />
             {/* Hidden mirror preserves the pre-existing testid + value so
@@ -782,12 +769,12 @@ function MemberRow({
             />
           </div>
         ) : (
-          <AppStatusText tone="slate">{roleLabel(member.role)}</AppStatusText>
+          <AppStatusText tone="slate">{expansionCopy.text(roleLabel(member.role))}</AppStatusText>
         )}
       </td>
       <td data-label="Status">
         <AppStatusText tone={memberStatusTone(member.status)}>
-          {identifierLabel(member.status)}
+          {expansionCopy.text(identifierLabel(member.status))}
         </AppStatusText>
       </td>
       <td data-label="Joined">
@@ -820,12 +807,10 @@ function MemberRow({
                 data-testid={`member-suspend-${member.id}`}
                 title={
                   isLastLead
-                    ? "Transfer leadership before suspending the last Lead."
-                    : "Suspend participation in this Collaboration Team (workspace access is unaffected)"
+                    ? expansionCopy.text("Transfer leadership before suspending the last Lead.")
+                    : expansionCopy.text("Suspend participation in this Collaboration Team (workspace access is unaffected)")
                 }
-              >
-                Suspend
-              </button>
+              >{expansionCopy.text("Suspend")}</button>
               ) : null}
               {controls.remove ? (
               <button
@@ -836,14 +821,12 @@ function MemberRow({
                 data-testid={`member-remove-${member.id}`}
                 title={
                   isLastLead
-                    ? "Transfer leadership before removing the last Lead."
+                    ? expansionCopy.text("Transfer leadership before removing the last Lead.")
                     // Scope, not object. Workspace removal is a Members &
                     // Access governance action and never happens from here.
-                    : "Remove from this Collaboration Team (workspace access is unaffected)"
+                    : expansionCopy.text("Remove from this Collaboration Team (workspace access is unaffected)")
                 }
-              >
-                Remove from Collaboration Team
-              </button>
+              >{expansionCopy.text("Remove from Collaboration Team")}</button>
               ) : null}
             </>
           ) : canManage && !isArchived && member.status === "SUSPENDED" ? (
@@ -853,10 +836,8 @@ function MemberRow({
               disabled={busy}
               className="app-ghost-action"
               data-testid={`member-reinstate-${member.id}`}
-              title="Restore this member's participation in this Collaboration Team"
-            >
-              Reinstate
-            </button>
+              title={expansionCopy.text("Restore this member's participation in this Collaboration Team")}
+            >{expansionCopy.text("Reinstate")}</button>
           ) : isArchived ? (
             /*
               WHY, NOT JUST NOTHING (§F).
@@ -875,15 +856,13 @@ function MemberRow({
               no explanation on a phone or a keyboard. `AppStatusText` keeps it
               a label rather than reinstating a capsule.
             */
-            <AppStatusText tone="slate" size="sm" data-member-actions-blocked="archived">
-              Read-only while archived
-            </AppStatusText>
+            <AppStatusText tone="slate" size="sm" data-member-actions-blocked="archived">{expansionCopy.text("Read-only while archived")}</AppStatusText>
           ) : (
             /* Role, or a member who is not ACTIVE. Deliberately unexplained:
                the Status column already says the latter, and spelling out an
                authority the viewer does not hold discloses the shape of a
                permission model they cannot use. */
-            <span className="app-table__muted">—</span>
+            <span className="app-table__muted">{expansionCopy.text("—")}</span>
           )}
         </div>
       </td>
@@ -916,6 +895,7 @@ function AddMemberPanel({
   onRefresh: () => Promise<void>;
   onClose: () => void;
 }) {
+  const expansionCopy = useExpansionCopy();
   const { addToast } = useToast();
   // The workspace this group belongs to — the subject of the canonical
   // invitation flow this panel hands off to. It names a destination and
@@ -1039,30 +1019,22 @@ function AddMemberPanel({
         canonical workspace invitation flow. That is a LINK, not a second
         writer.
       */}
-      <p className="app-table__muted" style={{ marginTop: 0 }}>
-        People who already have access to this workspace. To bring someone new
-        into the workspace, invite them in{" "}
-        <Link href={buildWorkspacePeopleHref(activeWorkspaceId)}>
-          workspace people
-        </Link>{" "}
-        first.
-      </p>
+      <p className="app-table__muted" style={{ marginTop: 0 }}>{expansionCopy.text("People who already have access to this workspace. To bring someone new into the workspace, invite them in")}{" "}
+        <Link href={buildWorkspacePeopleHref(activeWorkspaceId)}>{expansionCopy.text("workspace people")}</Link>{" "}{expansionCopy.text("first.")}</p>
 
       <input
         type="search"
         value={search}
         onChange={(e) => setSearch(e.target.value)}
-        placeholder="Search this workspace"
-        aria-label="Search workspace members"
+        placeholder={expansionCopy.text("Search this workspace")}
+        aria-label={expansionCopy.text("Search workspace members")}
         data-testid="add-member-search"
         className="cases-filter-search"
         style={{ width: "100%", marginBottom: "0.7rem" }}
       />
 
       {loading ? (
-        <p className="app-table__muted" data-testid="add-member-loading">
-          Loading…
-        </p>
+        <p className="app-table__muted" data-testid="add-member-loading">{expansionCopy.text("Loading…")}</p>
       ) : eligible.length === 0 ? (
         /*
           A DEAD END NEEDS A DOOR.
@@ -1080,17 +1052,15 @@ function AddMemberPanel({
         <div data-testid="add-member-empty">
           <p className="app-table__muted" style={{ marginTop: 0 }}>
             {search.trim()
-              ? "Nobody in this workspace matches that."
-              : "Everyone in this workspace is already in this team."}
+              ? expansionCopy.text("Nobody in this workspace matches that.")
+              : expansionCopy.text("Everyone in this workspace is already in this team.")}
           </p>
           {search.trim() ? null : (
             <Link
               href={buildWorkspaceInviteHref(activeWorkspaceId)}
               className="app-secondary-action"
               data-testid="add-member-invite-to-workspace"
-            >
-              Invite someone to the workspace
-            </Link>
+            >{expansionCopy.text("Invite someone to the workspace")}</Link>
           )}
         </div>
       ) : (
@@ -1171,7 +1141,7 @@ function AddMemberPanel({
           flexWrap: "wrap",
         }}
       >
-        <span className="app-table__muted">Role in this Collaboration Team</span>
+        <span className="app-table__muted">{expansionCopy.text("Role in this Collaboration Team")}</span>
         <div style={{ minWidth: 148 }}>
           <AppListbox<CollaborationTeamRole>
             value={role}
@@ -1182,7 +1152,7 @@ function AddMemberPanel({
             }))}
             onChange={setRole}
             disabled={busy}
-            ariaLabel="Role in this Collaboration Team"
+            ariaLabel={expansionCopy.text("Role in this Collaboration Team")}
           />
         </div>
         <input
@@ -1199,8 +1169,8 @@ function AddMemberPanel({
           data-testid="add-member-submit"
         >
           {selectedUserIds.size > 1
-            ? `Add ${selectedUserIds.size} to Collaboration Team`
-            : "Add to Collaboration Team"}
+            ? expansionCopy.text(`Add ${selectedUserIds.size} to Collaboration Team`)
+            : expansionCopy.text("Add to Collaboration Team")}
         </button>
         <button
           type="button"
@@ -1208,9 +1178,7 @@ function AddMemberPanel({
           onClick={onClose}
           disabled={busy}
           data-testid="add-member-cancel"
-        >
-          Cancel
-        </button>
+        >{expansionCopy.text("Cancel")}</button>
       </div>
     </div>
   );

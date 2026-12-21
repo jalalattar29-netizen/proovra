@@ -1,4 +1,5 @@
 "use client";
+import {useClosureCopy} from "../../lib/closure-copy/use-closure-copy";
 
 /**
  * ONE PAGE AT A TIME, WITH A WAY BACK.
@@ -145,6 +146,7 @@ export function CursorPager({
   style,
   "data-testid": testId,
 }: CursorPagerProps) {
+  const closureCopy = useClosureCopy();
   const canNext = hasMore && nextCursor !== null && !loading;
   const canPrevious = pager.hasPrevious && !loading;
 
@@ -164,7 +166,7 @@ export function CursorPager({
   if (!canNext && !pager.hasPrevious && !loading && pager.page === 1) return null;
 
   return (
-    <div
+    <div data-closure-ui={closureCopy.locale}
       style={{ ...rowStyle, ...style }}
       data-testid={testId}
       data-ui-cursor-pager
@@ -176,11 +178,8 @@ export function CursorPager({
         onClick={pager.previous}
         disabled={!canPrevious}
         data-testid={testId ? `${testId}-previous` : undefined}
-      >
-        Previous
-      </Button>
-      <span style={{ minWidth: 56, textAlign: "center" }} aria-live="polite">
-        Page {pager.page}
+      >{closureCopy.text("Previous")}</Button>
+      <span style={{ minWidth: 56, textAlign: "center" }} aria-live="polite">{closureCopy.text("Page ")}{pager.page}
       </span>
       <Button
         variant="secondary"
@@ -188,9 +187,7 @@ export function CursorPager({
         onClick={() => pager.next(nextCursor)}
         disabled={!canNext}
         data-testid={testId ? `${testId}-next` : undefined}
-      >
-        Next
-      </Button>
+      >{closureCopy.text("Next")}</Button>
     </div>
   );
 }

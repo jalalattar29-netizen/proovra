@@ -1,4 +1,6 @@
 "use client";
+import {useClosureCopy} from "../../lib/closure-copy/use-closure-copy";
+import { useBusinessCopy as useExpansionCopy } from "../../lib/business-copy/use-business-copy";
 
 /**
  * Phase 12 STEP-3 — Organization Security Policy editor (component).
@@ -169,6 +171,8 @@ function textToList(value: string): string[] {
 }
 
 export function OrganizationSecurityPolicyEditor({ orgId }: { orgId: string }) {
+  const closureCopy = useClosureCopy();
+  const expansionCopy = useExpansionCopy();
   // organizationId is the AUTHORITATIVE policy key. teamId (the active workspace)
   // is used ONLY to bind the step-up SMS challenge — never a policy decision.
   const teamId = useTeamId();
@@ -333,16 +337,13 @@ export function OrganizationSecurityPolicyEditor({ orgId }: { orgId: string }) {
   }, [orgId, stepUp]);
 
   if (load.kind === "loading") {
-    return <Card variant="summary" title="Organization security policy">Loading…</Card>;
+    return <Card variant="summary" title={expansionCopy.text("Organization security policy")}>{expansionCopy.text("Loading…")}</Card>;
   }
   if (load.kind === "not_provisioned") {
     return (
-      <Card variant="empty" title="Organization security policy" data-state="not-provisioned">
-        <p>
-          This organization has no provisioned security policy yet. Server
-          enforcement fails closed until a baseline is provisioned.
-        </p>
-        <Button
+      <Card variant="empty" title={expansionCopy.text("Organization security policy")} data-state="not-provisioned">
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("This organization has no provisioned security policy yet. Server enforcement fails closed until a baseline is provisioned.")}</p>
+        <Button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
           variant="primary"
           size="sm"
           loading={saving}
@@ -370,73 +371,66 @@ export function OrganizationSecurityPolicyEditor({ orgId }: { orgId: string }) {
               setSaving(false);
             }
           }}
-        >
-          Provision baseline policy
-        </Button>
-        {error ? (
-          <Card variant="status" tone="risk" role="alert" padding="compact">{error}</Card>
-        ) : null}
+        >{expansionCopy.text("Provision baseline policy")}</Button>
+        {expansionCopy.text(error ? (
+          <Card variant="status" tone="risk" role="alert" padding="compact">{expansionCopy.text(error)}</Card>
+        ) : null)}
         <StepUpModal control={stepUp} />
       </Card>
     );
   }
   if (load.kind === "not_applicable") {
     return (
-      <Card variant="empty" title="Organization security policy" data-state="not-applicable">
-        <p>
-          This workspace is not part of an organization, so an organization-wide
-          security policy does not apply{load.reason ? ` (${load.reason})` : ""}.
-        </p>
+      <Card variant="empty" title={expansionCopy.text("Organization security policy")} data-state="not-applicable">
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("This workspace is not part of an organization, so an organization-wide security policy does not apply")}{expansionCopy.text(load.reason ? ` (${load.reason})` : "")}{expansionCopy.text(".")}</p>
       </Card>
     );
   }
   if (load.kind === "error") {
     return (
-      <Card variant="status" tone="risk" role="alert" title="Organization security policy" data-state="error">
-        <p>{load.message}</p>
-        {load.requestId ? <p style={{ opacity: 0.7 }}>Reference: {load.requestId}</p> : null}
+      <Card variant="status" tone="risk" role="alert" title={expansionCopy.text("Organization security policy")} data-state="error">
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text(load.message)}</p>
+        {load.requestId ? <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ opacity: 0.7 }}>{expansionCopy.text("Reference: ")}{load.requestId}</p> : null}
       </Card>
     );
   }
 
   const f = form as SecurityPolicy;
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }} data-state="ready">
+    <div data-closure-ui={closureCopy.locale} data-business-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} style={{ display: "flex", flexDirection: "column", gap: "1rem" }} data-state="ready">
       <Card
         variant="admin"
-        title="Organization security policy"
-        subtitle="Applies to every workspace in this organization. Server-authoritative; changes require step-up."
+        title={expansionCopy.text("Organization security policy")}
+        subtitle={closureCopy.text("Applies to every workspace in this organization. Server-authoritative; changes require step-up.")}
       >
-        {f.policyVersion != null ? <Badge tone="info" subtle>Version {f.policyVersion}</Badge> : null}
-        {f.highSecurityMode ? <Badge tone="verified" subtle>High-security mode active</Badge> : null}
+        {expansionCopy.text(f.policyVersion != null ? <Badge tone="info" subtle>{expansionCopy.text("Version ")}{f.policyVersion}</Badge> : null)}
+        {expansionCopy.text(f.highSecurityMode ? <Badge tone="verified" subtle>{expansionCopy.text("High-security mode active")}</Badge> : null)}
 
         <div style={{ display: "flex", flexDirection: "column", gap: "0.75rem", marginTop: "0.75rem" }}>
           <div data-field="mfaPolicyLevel" data-mfa-level={mfaLevel ?? "UNKNOWN"}>
-            <div style={{ fontWeight: 600 }}>MFA requirement</div>
-            <div style={{ opacity: 0.75, fontSize: "0.85rem" }}>
-              Who must hold an active second factor to sign in. Change it in{" "}
-              <a href="/security-center/posture#mfa-policy">Security Center → Posture</a>.
-            </div>
+            <div style={{ fontWeight: 600 }}>{expansionCopy.text("MFA requirement")}</div>
+            <div style={{ opacity: 0.75, fontSize: "0.85rem" }}>{expansionCopy.text("Who must hold an active second factor to sign in. Change it in")}{expansionCopy.text(" ")}
+              <a data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} href="/security-center/posture#mfa-policy">{expansionCopy.text("Security Center → Posture")}</a>{expansionCopy.text(".")}</div>
             <div style={{ marginTop: "0.25rem" }} data-testid="sec-mfa-level">
-              {mfaLevel ? (MFA_LEVEL_LABEL[mfaLevel] ?? mfaLevel) : "Not available"}
+              {expansionCopy.text(mfaLevel ? (MFA_LEVEL_LABEL[mfaLevel] ?? mfaLevel) : "Not available")}
             </div>
           </div>
 
-          {BOOLEAN_FIELDS.map((bf) => (
+          {expansionCopy.text(BOOLEAN_FIELDS.map((bf) => (
             <div key={String(bf.key)} data-field={String(bf.key)}>
-              <div style={{ fontWeight: 600 }}>{bf.label}</div>
-              <div style={{ opacity: 0.75, fontSize: "0.85rem" }}>{bf.hint}</div>
+              <div style={{ fontWeight: 600 }}>{expansionCopy.text(bf.label)}</div>
+              <div style={{ opacity: 0.75, fontSize: "0.85rem" }}>{closureCopy.text(bf.hint)}</div>
               <div style={{ display: "flex", gap: "0.5rem", marginTop: "0.25rem" }}>
-                <Button size="sm" variant={f[bf.key] ? "primary" : "secondary"} disabled={saving} onClick={() => setField(bf.key, true as never)} data-testid={`sec-${String(bf.key)}-on`}>Required</Button>
-                <Button size="sm" variant={!f[bf.key] ? "primary" : "secondary"} disabled={saving} onClick={() => setField(bf.key, false as never)} data-testid={`sec-${String(bf.key)}-off`}>Off</Button>
+                <Button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} size="sm" variant={f[bf.key] ? "primary" : "secondary"} disabled={saving} onClick={() => setField(bf.key, true as never)} data-testid={`sec-${String(bf.key)}-on`}>{expansionCopy.text("Required")}</Button>
+                <Button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} size="sm" variant={!f[bf.key] ? "primary" : "secondary"} disabled={saving} onClick={() => setField(bf.key, false as never)} data-testid={`sec-${String(bf.key)}-off`}>{expansionCopy.text("Off")}</Button>
               </div>
             </div>
-          ))}
+          )))}
 
-          {NUMERIC_FIELDS.map((nf) => (
+          {expansionCopy.text(NUMERIC_FIELDS.map((nf) => (
             <label key={String(nf.key)} data-field={String(nf.key)} style={{ display: "block" }}>
-              <div style={{ fontWeight: 600 }}>{nf.label}</div>
-              <div style={{ opacity: 0.75, fontSize: "0.85rem" }}>{nf.hint}</div>
+              <div style={{ fontWeight: 600 }}>{expansionCopy.text(nf.label)}</div>
+              <div style={{ opacity: 0.75, fontSize: "0.85rem" }}>{closureCopy.text(nf.hint)}</div>
               <input
                 className="app-form-input"
                 type="number"
@@ -448,20 +442,20 @@ export function OrganizationSecurityPolicyEditor({ orgId }: { orgId: string }) {
                 data-testid={`sec-${String(nf.key)}`}
               />
             </label>
-          ))}
+          )))}
 
           {/* PHASE 12B C1 — the two list constraints in the canonical
               aggregate. Server-validated; the UI never rewrites an entry. */}
-          {LIST_FIELDS.map((lf) => (
+          {expansionCopy.text(LIST_FIELDS.map((lf) => (
             <label key={lf.key} data-field={lf.key} style={{ display: "block" }}>
-              <div style={{ fontWeight: 600 }}>{lf.label}</div>
-              <div style={{ opacity: 0.75, fontSize: "0.85rem" }}>{lf.hint}</div>
+              <div style={{ fontWeight: 600 }}>{expansionCopy.text(lf.label)}</div>
+              <div style={{ opacity: 0.75, fontSize: "0.85rem" }}>{closureCopy.text(lf.hint)}</div>
               <textarea
                 className="app-form-input"
                 rows={3}
                 spellCheck={false}
                 disabled={saving}
-                placeholder={lf.placeholder}
+                placeholder={closureCopy.text(lf.placeholder)}
                 value={listToText(f[lf.key])}
                 onChange={(e) =>
                   setField(lf.key, textToList(e.target.value) as never)
@@ -469,17 +463,13 @@ export function OrganizationSecurityPolicyEditor({ orgId }: { orgId: string }) {
                 data-testid={`sec-${lf.key}`}
               />
             </label>
-          ))}
+          )))}
 
           {/* PHASE 12B C1 — operator notes. Operator-readable only; never a
               place for privileged legal text or secret material. */}
           <label data-field="notes" style={{ display: "block" }}>
-            <div style={{ fontWeight: 600 }}>Operator notes</div>
-            <div style={{ opacity: 0.75, fontSize: "0.85rem" }}>
-              Why this posture is configured the way it is. Visible to every
-              organization administrator — never store secrets or privileged
-              legal text here.
-            </div>
+            <div style={{ fontWeight: 600 }}>{expansionCopy.text("Operator notes")}</div>
+            <div style={{ opacity: 0.75, fontSize: "0.85rem" }}>{expansionCopy.text("Why this posture is configured the way it is. Visible to every organization administrator — never store secrets or privileged legal text here.")}</div>
             <textarea
               className="app-form-input"
               rows={3}
@@ -495,13 +485,11 @@ export function OrganizationSecurityPolicyEditor({ orgId }: { orgId: string }) {
 
           {/* 2026-10-28 — step-up assurance. */}
           <fieldset data-field="stepUpAssurance" style={{ border: 0, padding: 0, margin: 0 }}>
-            <legend style={{ fontWeight: 600 }}>Step-up assurance</legend>
-            <div style={{ opacity: 0.75, fontSize: "0.85rem" }}>
-              What a member must use to confirm a sensitive action.
-            </div>
+            <legend style={{ fontWeight: 600 }}>{expansionCopy.text("Step-up assurance")}</legend>
+            <div style={{ opacity: 0.75, fontSize: "0.85rem" }}>{expansionCopy.text("What a member must use to confirm a sensitive action.")}</div>
             <div style={{ display: "flex", gap: "0.5rem", marginTop: "0.25rem", flexWrap: "wrap" }}>
-              {STEP_UP_ASSURANCE_OPTIONS.map((o) => (
-                <Button
+              {expansionCopy.text(STEP_UP_ASSURANCE_OPTIONS.map((o) => (
+                <Button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                   key={o.value}
                   size="sm"
                   variant={(f.stepUpAssurance ?? "STANDARD") === o.value ? "primary" : "secondary"}
@@ -510,9 +498,9 @@ export function OrganizationSecurityPolicyEditor({ orgId }: { orgId: string }) {
                   onClick={() => setField("stepUpAssurance", o.value)}
                   data-testid={`sec-stepUpAssurance-${o.value}`}
                 >
-                  {o.label}
+                  {expansionCopy.text(o.label)}
                 </Button>
-              ))}
+              )))}
             </div>
             <div style={{ opacity: 0.75, fontSize: "0.85rem", marginTop: "0.25rem" }}>
               {STEP_UP_ASSURANCE_OPTIONS.find((o) => o.value === (f.stepUpAssurance ?? "STANDARD"))?.hint}
@@ -520,27 +508,23 @@ export function OrganizationSecurityPolicyEditor({ orgId }: { orgId: string }) {
           </fieldset>
 
           <div data-field="stepUpSmsAllowed">
-            <div style={{ fontWeight: 600 }}>Allow SMS codes for step-up</div>
-            <div style={{ opacity: 0.75, fontSize: "0.85rem" }}>
-              When off, codes sent by SMS or WhatsApp no longer confirm sensitive actions. Never applies under phishing-resistant assurance.
-            </div>
+            <div style={{ fontWeight: 600 }}>{expansionCopy.text("Allow SMS codes for step-up")}</div>
+            <div style={{ opacity: 0.75, fontSize: "0.85rem" }}>{expansionCopy.text("When off, codes sent by SMS or WhatsApp no longer confirm sensitive actions. Never applies under phishing-resistant assurance.")}</div>
             <div style={{ display: "flex", gap: "0.5rem", marginTop: "0.25rem" }}>
-              <Button size="sm" variant={f.stepUpSmsAllowed !== false ? "primary" : "secondary"} disabled={saving} aria-pressed={f.stepUpSmsAllowed !== false} onClick={() => setField("stepUpSmsAllowed", true)} data-testid="sec-stepUpSmsAllowed-on">Allowed</Button>
-              <Button size="sm" variant={f.stepUpSmsAllowed === false ? "primary" : "secondary"} disabled={saving} aria-pressed={f.stepUpSmsAllowed === false} onClick={() => setField("stepUpSmsAllowed", false)} data-testid="sec-stepUpSmsAllowed-off">Not allowed</Button>
+              <Button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} size="sm" variant={f.stepUpSmsAllowed !== false ? "primary" : "secondary"} disabled={saving} aria-pressed={f.stepUpSmsAllowed !== false} onClick={() => setField("stepUpSmsAllowed", true)} data-testid="sec-stepUpSmsAllowed-on">{expansionCopy.text("Allowed")}</Button>
+              <Button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} size="sm" variant={f.stepUpSmsAllowed === false ? "primary" : "secondary"} disabled={saving} aria-pressed={f.stepUpSmsAllowed === false} onClick={() => setField("stepUpSmsAllowed", false)} data-testid="sec-stepUpSmsAllowed-off">{expansionCopy.text("Not allowed")}</Button>
             </div>
           </div>
 
           <label data-field="idpStepUpAcceptedContexts" style={{ display: "block" }}>
-            <div style={{ fontWeight: 600 }}>Accepted IdP authentication contexts</div>
-            <div style={{ opacity: 0.75, fontSize: "0.85rem" }}>
-              One per line (SAML AuthnContextClassRef or OIDC acr value, up to 16). A recent organization sign-in with one of these confirms a sensitive action; empty means a fresh sign-in is always required, and phishing-resistant assurance then cannot use organization sign-in.
-            </div>
+            <div style={{ fontWeight: 600 }}>{expansionCopy.text("Accepted IdP authentication contexts")}</div>
+            <div style={{ opacity: 0.75, fontSize: "0.85rem" }}>{expansionCopy.text("One per line (SAML AuthnContextClassRef or OIDC acr value, up to 16). A recent organization sign-in with one of these confirms a sensitive action; empty means a fresh sign-in is always required, and phishing-resistant assurance then cannot use organization sign-in.")}</div>
             <textarea
               className="app-form-input"
               rows={3}
               spellCheck={false}
               disabled={saving}
-              placeholder={"urn:oasis:names:tc:SAML:2.0:ac:classes:X509\nphr"}
+              placeholder={expansionCopy.text("urn:oasis:names:tc:SAML:2.0:ac:classes:X509\nphr")}
               value={listToText(f.idpStepUpAcceptedContexts)}
               onChange={(e) => setField("idpStepUpAcceptedContexts", textToList(e.target.value))}
               data-testid="sec-idpStepUpAcceptedContexts"
@@ -548,10 +532,8 @@ export function OrganizationSecurityPolicyEditor({ orgId }: { orgId: string }) {
           </label>
 
           <label data-field="idpStepUpMaxAgeSeconds" style={{ display: "block" }}>
-            <div style={{ fontWeight: 600 }}>Maximum IdP sign-in age (seconds)</div>
-            <div style={{ opacity: 0.75, fontSize: "0.85rem" }}>
-              How recent the organization sign-in must be to confirm an action (30–3600).
-            </div>
+            <div style={{ fontWeight: 600 }}>{expansionCopy.text("Maximum IdP sign-in age (seconds)")}</div>
+            <div style={{ opacity: 0.75, fontSize: "0.85rem" }}>{expansionCopy.text("How recent the organization sign-in must be to confirm an action (30–3600).")}</div>
             <input
               className="app-form-input"
               type="number"
@@ -571,9 +553,9 @@ export function OrganizationSecurityPolicyEditor({ orgId }: { orgId: string }) {
           </label>
 
           <div data-field="allowedAuthMethods">
-            <div style={{ fontWeight: 600 }}>Allowed authentication methods</div>
+            <div style={{ fontWeight: 600 }}>{expansionCopy.text("Allowed authentication methods")}</div>
             <div style={{ display: "flex", gap: "0.5rem", marginTop: "0.25rem" }}>
-              {AUTH_METHODS.map((m) => {
+              {expansionCopy.text(AUTH_METHODS.map((m) => {
                 const on = (f.allowedAuthMethods ?? []).includes(m);
                 return (
                   <Button
@@ -592,49 +574,47 @@ export function OrganizationSecurityPolicyEditor({ orgId }: { orgId: string }) {
                     {m}
                   </Button>
                 );
-              })}
+              }))}
             </div>
           </div>
         </div>
 
         <div style={{ display: "flex", gap: "0.5rem", marginTop: "1rem" }}>
-          <Button variant="primary" loading={saving} disabled={!dirty || saving} onClick={onSave} data-testid="sec-save">Save policy</Button>
-          {dirty ? <span style={{ alignSelf: "center", opacity: 0.75 }}>Unsaved changes</span> : null}
+          <Button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} variant="primary" loading={saving} disabled={!dirty || saving} onClick={onSave} data-testid="sec-save">{expansionCopy.text("Save policy")}</Button>
+          {expansionCopy.text(dirty ? <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ alignSelf: "center", opacity: 0.75 }}>{expansionCopy.text("Unsaved changes")}</span> : null)}
         </div>
 
-        {error ? <Card variant="status" tone="risk" role="alert" padding="compact" data-state="save-error">{error}</Card> : null}
-        {notice ? (
+        {expansionCopy.text(error ? <Card variant="status" tone="risk" role="alert" padding="compact" data-state="save-error">{expansionCopy.text(error)}</Card> : null)}
+        {expansionCopy.text(notice ? (
           <Card variant="status" tone="verified" padding="compact" data-state="save-notice">
-            {notice}
-            {affected != null ? ` ${affected} member session(s) were revoked.` : ""}
+            {expansionCopy.text(notice)}
+            {expansionCopy.text(affected != null ? ` ${affected} member session(s) were revoked.` : "")}
           </Card>
-        ) : null}
+        ) : null)}
       </Card>
 
-      <Card variant="admin" title="High-security mode" subtitle="Atomic activation. Fails closed if prerequisites are unmet — never partially applied.">
-        {readiness ? (
+      <Card variant="admin" title={expansionCopy.text("High-security mode")} subtitle={closureCopy.text("Atomic activation. Fails closed if prerequisites are unmet — never partially applied.")}>
+        {expansionCopy.text(readiness ? (
           <ul data-testid="sec-readiness">
-            {(readiness.checks ?? []).map((c) => (
-              <li key={c.code} data-met={c.met}>{c.met ? "✓" : "✗"} {c.label ?? identifierLabel(c.code)}</li>
-            ))}
-            {readiness.checks == null && Array.isArray(readiness.missing)
+            {expansionCopy.text((readiness.checks ?? []).map((c) => (
+              <li key={c.code} data-met={c.met}>{expansionCopy.text(c.met ? "✓" : "✗")} {expansionCopy.text(c.label ?? identifierLabel(c.code))}</li>
+            )))}
+            {expansionCopy.text(readiness.checks == null && Array.isArray(readiness.missing)
               ? readiness.missing.length === 0
-                ? <li data-met="true">✓ All prerequisites met</li>
-                : readiness.missing.map((m) => <li key={m} data-met="false">✗ {m}</li>)
-              : null}
+                ? <li data-met="true">{expansionCopy.text("✓ All prerequisites met")}</li>
+                : readiness.missing.map((m) => <li key={m} data-met="false">{expansionCopy.text("✗ ")}{m}</li>)
+              : null)}
           </ul>
         ) : (
-          <p style={{ opacity: 0.75 }}>Readiness check unavailable.</p>
-        )}
-        {missing ? (
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ opacity: 0.75 }}>{expansionCopy.text("Readiness check unavailable.")}</p>
+        ))}
+        {expansionCopy.text(missing ? (
           <Card variant="status" tone="risk" role="alert" padding="compact" data-testid="sec-activate-missing">
-            <p>Cannot activate — missing prerequisites:</p>
-            <ul>{missing.map((m) => <li key={m}>{m}</li>)}</ul>
+            <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Cannot activate — missing prerequisites:")}</p>
+            <ul>{expansionCopy.text(missing.map((m) => <li key={m}>{m}</li>))}</ul>
           </Card>
-        ) : null}
-        <Button variant="destructive" size="sm" loading={saving} disabled={saving} onClick={onActivateHighSecurity} data-testid="sec-activate">
-          Activate high-security mode
-        </Button>
+        ) : null)}
+        <Button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} variant="destructive" size="sm" loading={saving} disabled={saving} onClick={onActivateHighSecurity} data-testid="sec-activate">{expansionCopy.text("Activate high-security mode")}</Button>
       </Card>
 
       <StepUpModal control={stepUp} />

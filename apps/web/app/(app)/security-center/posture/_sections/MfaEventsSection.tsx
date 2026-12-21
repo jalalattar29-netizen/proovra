@@ -1,4 +1,5 @@
 "use client";
+import { useAssuranceCopy as useExpansionCopy } from "../../../../../lib/assurance-copy/use-assurance-copy";
 
 /**
  * PHASE 12B — MFA event surfaces. Product surface for
@@ -92,6 +93,7 @@ function severityTone(severity: string): BadgeTone {
 }
 
 export function MfaEventsSection() {
+  const expansionCopy = useExpansionCopy();
   const teamId = useTeamId();
   const { stamp, isStale } = useTenantGuard();
 
@@ -199,33 +201,33 @@ export function MfaEventsSection() {
   }, [loadEvents, loadRecovery]);
 
   const description = (
-    <SectionDescription text="What actually happened to second factors in this workspace, and what has happened across the recovery queues you administer. Event context is allow-list projected on the server: no authenticator seeds, recovery codes, tokens or device fingerprints appear here." />
+    <SectionDescription text={expansionCopy.text("What actually happened to second factors in this workspace, and what has happened across the recovery queues you administer. Event context is allow-list projected on the server: no authenticator seeds, recovery codes, tokens or device fingerprints appear here.")} />
   );
 
   if (!teamId) {
     return (
-      <PageSection title="MFA activity" description={description}>
+      <PageSection title={expansionCopy.text("MFA activity")} description={description}>
         <NoWorkspaceSelected purpose="Switch to a workspace to read its MFA activity." />
       </PageSection>
     );
   }
   if (eventsState.kind === "loading") {
     return (
-      <PageSection title="MFA activity" description={description}>
-        <SectionLoading label="Reading MFA and recovery activity…" />
+      <PageSection title={expansionCopy.text("MFA activity")} description={description}>
+        <SectionLoading label={expansionCopy.text("Reading MFA and recovery activity…")} />
       </PageSection>
     );
   }
   if (eventsState.kind === "denied") {
     return (
-      <PageSection title="MFA activity" description={description}>
+      <PageSection title={expansionCopy.text("MFA activity")} description={description}>
         <SectionDenied message={eventsState.message} />
       </PageSection>
     );
   }
   if (eventsState.kind === "plan_gated") {
     return (
-      <PageSection title="MFA activity" description={description}>
+      <PageSection title={expansionCopy.text("MFA activity")} description={description}>
         <SectionPlanGated
             message={eventsState.message}
             feature={eventsState.feature}
@@ -236,7 +238,7 @@ export function MfaEventsSection() {
   }
   if (eventsState.kind === "error") {
     return (
-      <PageSection title="MFA activity" description={description}>
+      <PageSection title={expansionCopy.text("MFA activity")} description={description}>
         <SectionError message={eventsState.message} onRetry={() => void reload()} />
       </PageSection>
     );
@@ -245,25 +247,25 @@ export function MfaEventsSection() {
   const eventColumns: DataTableColumn<MfaEvent>[] = [
     {
       key: "eventType",
-      header: "Event",
+      header: expansionCopy.text("Event"),
       render: (r) => (
         // PV-LANG-001 — the label first; the stored identifier is the detail.
         <span style={{ display: "grid", gap: 1, overflowWrap: "anywhere" }}>
           <span style={{ fontSize: 12.5, fontWeight: 600 }}>
-            {securityEventLabel(r.eventType)}
+            {expansionCopy.text(securityEventLabel(r.eventType))}
           </span>
-          <span style={{ fontSize: 11, color: "var(--ink-muted)" }}>{identifierLabel(r.eventType)}</span>
+          <span style={{ fontSize: 11, color: "var(--ink-muted)" }}>{expansionCopy.text(identifierLabel(r.eventType))}</span>
         </span>
       ),
     },
     {
       key: "severity",
-      header: "Severity",
-      render: (r) => <Badge tone={severityTone(r.severity)}>{identifierLabel(r.severity)}</Badge>,
+      header: expansionCopy.text("Severity"),
+      render: (r) => <Badge tone={severityTone(r.severity)}>{expansionCopy.text(identifierLabel(r.severity))}</Badge>,
     },
     {
       key: "actor",
-      header: "Actor",
+      header: expansionCopy.text("Actor"),
       /*
        * PHASE 5 §6 — THE SECURITY CONSOLE HAD NO ACTOR COLUMN.
        *
@@ -287,59 +289,59 @@ export function MfaEventsSection() {
             <span>
               {actor.name}
             </span>
-            {actor.reference ? (
+            {expansionCopy.text(actor.reference ? (
               <span style={sectionMuted}>{actor.reference}</span>
-            ) : null}
+            ) : null)}
           </span>
         );
       },
     },
     {
       key: "details",
-      header: "Context",
+      header: expansionCopy.text("Context"),
       render: (r) => {
         const keys = Object.keys(r.details ?? {}).filter((k) => k !== "redacted");
         return (
           <span style={sectionMuted}>
-            {keys.length === 0 ? "no additional context" : keys.join(", ")}
-            {r.details?.redacted ? " · some fields withheld" : ""}
+            {expansionCopy.text(keys.length === 0 ? "no additional context" : keys.join(", "))}
+            {expansionCopy.text(r.details?.redacted ? " · some fields withheld" : "")}
           </span>
         );
       },
     },
     {
       key: "createdAt",
-      header: "When",
+      header: expansionCopy.text("When"),
       nowrap: true,
-      render: (r) => <span style={sectionMuted}>{formatUserDateTime(r.createdAt)}</span>,
+      render: (r) => <span style={sectionMuted}>{expansionCopy.text(formatUserDateTime(r.createdAt))}</span>,
     },
   ];
 
   const recoveryColumns: DataTableColumn<RecoveryEvent>[] = [
     {
       key: "summary",
-      header: "What happened",
+      header: expansionCopy.text("What happened"),
       render: (r) => (
         <div style={{ minWidth: 0 }}>
           <div style={{ fontSize: 12.5, overflowWrap: "anywhere" }}>{r.summary}</div>
           <div style={sectionMuted}>
-            {identifierLabel(r.eventType)}
-            {r.teamName ? ` · ${r.teamName}` : ""}
+            {expansionCopy.text(identifierLabel(r.eventType))}
+            {expansionCopy.text(r.teamName ? ` · ${r.teamName}` : "")}
           </div>
         </div>
       ),
     },
     {
       key: "severity",
-      header: "Severity",
-      render: (r) => <Badge tone={severityTone(r.severity)}>{identifierLabel(r.severity)}</Badge>,
+      header: expansionCopy.text("Severity"),
+      render: (r) => <Badge tone={severityTone(r.severity)}>{expansionCopy.text(identifierLabel(r.severity))}</Badge>,
     },
     {
       key: "when",
-      header: "When",
+      header: expansionCopy.text("When"),
       nowrap: true,
       render: (r) => (
-        <span style={sectionMuted}>{formatUserDateTime(r.createdAt)}</span>
+        <span style={sectionMuted}>{expansionCopy.text(formatUserDateTime(r.createdAt))}</span>
       ),
     },
   ];
@@ -351,27 +353,23 @@ export function MfaEventsSection() {
 
   return (
     <PageSection
-      title="MFA activity"
+      title={expansionCopy.text("MFA activity")}
       description={description}
       data-mfa-events-section
       action={
-        <Button variant="secondary" onClick={() => void reload()}>
-          Refresh
-        </Button>
+        <Button variant="secondary" onClick={() => void reload()}>{expansionCopy.text("Refresh")}</Button>
       }
     >
-      <h3 style={{ fontSize: 13, fontWeight: 700, margin: "0 0 8px" }}>
-        Workspace MFA events
-      </h3>
+      <h3 style={{ fontSize: 13, fontWeight: 700, margin: "0 0 8px" }}>{expansionCopy.text("Workspace MFA events")}</h3>
       <DataTable
         columns={eventColumns}
         rows={eventsState.data.events}
         getRowId={(r) => r.id}
         loading={eventsBusy}
-        ariaLabel="Workspace MFA events"
+        ariaLabel={expansionCopy.text("Workspace MFA events")}
         emptyState={
           <EmptyState variant="inline"
-            title="No MFA events recorded"
+            title={expansionCopy.text("No MFA events recorded")}
             purpose="Nothing has happened to a second factor in this workspace yet. Enrollments, verification failures, admin revocations and trusted-device changes all appear here."
           />
         }
@@ -396,11 +394,9 @@ export function MfaEventsSection() {
         data-testid="admin-security-mfa-events-count"
       />
 
-      <h3 style={{ fontSize: 13, fontWeight: 700, margin: "20px 0 8px" }}>
-        Lost-factor recovery activity (last {recoveryWindowDays} days)
-      </h3>
-      {recoveryState.kind === "loading" ? (
-        <SectionLoading label="Reading recovery activity…" />
+      <h3 style={{ fontSize: 13, fontWeight: 700, margin: "20px 0 8px" }}>{expansionCopy.text("Lost-factor recovery activity (last ")}{recoveryWindowDays}{expansionCopy.text(" days)")}</h3>
+      {expansionCopy.text(recoveryState.kind === "loading" ? (
+        <SectionLoading label={expansionCopy.text("Reading recovery activity…")} />
       ) : recoveryState.kind === "denied" ? (
         <SectionDenied
           message={recoveryState.message}
@@ -424,10 +420,10 @@ export function MfaEventsSection() {
             rows={recoveryState.data.events}
             getRowId={(r) => r.id}
             loading={recoveryBusy}
-            ariaLabel="Lost-factor recovery activity"
+            ariaLabel={expansionCopy.text("Lost-factor recovery activity")}
             emptyState={
               <EmptyState variant="inline"
-                title="No recovery activity"
+                title={expansionCopy.text("No recovery activity")}
                 purpose="No lost-factor recovery has been requested, approved, rejected or cancelled across the workspaces you administer in this window."
               />
             }
@@ -449,7 +445,7 @@ export function MfaEventsSection() {
             data-testid="admin-security-recovery-events-count"
           />
         </>
-      )}
+      ))}
     </PageSection>
   );
 }

@@ -1,0 +1,8 @@
+/* Only translated interface copy wraps. Opaque file names, digests and
+   canonical consent keep their existing presentation and underlying bytes. */
+[data-intake-verify-ui="de"] .grid > * { min-width: 0; }
+[data-intake-verify-ui="de"] [data-scroll-region] { min-width: 0; max-width: 100%; }
+[data-intake-verify-ui="de"] [data-owned-german-copy="true"] {
+  max-width: 100%;
+  box-sizing: border-box;
+}

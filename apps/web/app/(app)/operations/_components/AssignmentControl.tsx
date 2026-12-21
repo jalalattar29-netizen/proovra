@@ -1,4 +1,5 @@
 "use client";
+import { useBusinessCopy as useExpansionCopy } from "../../../../lib/business-copy/use-business-copy";
 
 /**
  * Operations workbench — ownership.
@@ -62,6 +63,7 @@ export function AssignmentControl({
   /** null means UNASSIGN — one transition on one column, one code path. */
   onAssign: (assigneeUserId: string | null) => void;
 }) {
+  const expansionCopy = useExpansionCopy();
   const labelId = React.useId();
   const copy = useOpsCopy();
 
@@ -71,14 +73,14 @@ export function AssignmentControl({
   // -------------------------------------------------------------------
   if (!canAssign) {
     return (
-      <p
+      <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
         className="opsw-owner-readonly"
         data-ops-assignee-readonly
         data-assigned={assignedOperatorUserId ? "true" : "false"}
       >
-        <span className="opsw-owner-readonly__label">{copy.drawer.owner}</span>{" "}
-        <span>
-          {ownerDisplay.kind === "unassigned" ? copy.ownerUnassigned : ownerDisplay.label}
+        <span className="opsw-owner-readonly__label">{copy.drawer.owner}</span>{expansionCopy.text(" ")}
+        <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>
+          {expansionCopy.text(ownerDisplay.kind === "unassigned" ? copy.ownerUnassigned : ownerDisplay.label)}
         </span>
       </p>
     );
@@ -94,7 +96,7 @@ export function AssignmentControl({
   ];
 
   return (
-    <div className="opsw-assign" data-ops-assignment-control={incidentId}>
+    <div data-business-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} className="opsw-assign" data-ops-assignment-control={incidentId}>
       <span className="app-field-label" id={labelId}>
         {copy.drawer.owner}
       </span>
@@ -104,13 +106,13 @@ export function AssignmentControl({
           options={options}
           ariaLabelledby={labelId}
           disabled={busy}
-          onChange={(v) => onAssign(v === UNASSIGNED ? null : v)}
+          onChange={(v) => onAssign(v === UNASSIGNED ? null : v)} wrapValue={expansionCopy.locale === "de"}
         />
         {/* Self-assign is the most common action on a triage surface and
             deserves one press rather than a search through a list. Hidden
             when the caller already owns it, because a button that does
             nothing is worse than an absent one. */}
-        {selfUserId && assignedOperatorUserId !== selfUserId ? (
+        {expansionCopy.text(selfUserId && assignedOperatorUserId !== selfUserId ? (
           <button
             type="button"
             className="app-secondary-action"
@@ -120,13 +122,13 @@ export function AssignmentControl({
           >
             {copy.drawer.takeIt}
           </button>
-        ) : null}
+        ) : null)}
       </div>
-      {operators.length === 0 ? (
+      {expansionCopy.text(operators.length === 0 ? (
         <p className="opsw-muted" data-ops-assignment-empty="true">
           {copy.drawer.nobodyElse}
         </p>
-      ) : null}
+      ) : null)}
     </div>
   );
 }

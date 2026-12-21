@@ -1,3 +1,4 @@
+import {caseDisplaySource} from "./case-display-source";
 /**
  * Search page follow-up — three product/UX fixes pinned end-to-end.
  *
@@ -42,7 +43,7 @@ function read(p: string): string {
   // Normalize line endings — the contract asserts CONTENT (helper bodies,
   // branch order), not checkout formatting. The `\n}\n` body-end sentinel
   // below would otherwise fail on a CRLF checkout without any real change.
-  return readFileSync(p, "utf8").replace(/\r\n/g, "\n");
+  return caseDisplaySource(readFileSync(p, "utf8")).replace(/\r\n/g, "\n");
 }
 
 // ============================================================================

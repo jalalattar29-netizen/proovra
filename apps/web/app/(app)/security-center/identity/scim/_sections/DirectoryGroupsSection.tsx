@@ -1,4 +1,5 @@
-"use client";
+"use client"; import { ownedPresentationText } from "../../../../../../lib/owned-presentation-copy";
+import { useAssuranceCopy as useExpansionCopy } from "../../../../../../lib/assurance-copy/use-assurance-copy";
 
 /**
  * Members audit DOM-13 — the Organization's DIRECTORY GROUPS and where each
@@ -90,6 +91,7 @@ function workspaceLabel(name: string | null): string {
 }
 
 export function DirectoryGroupsSection({ teamId }: { teamId: string }) {
+  const expansionCopy = useExpansionCopy();
   const organizationId = useActiveCustomerOrganizationId();
   const stepUp = useStepUpAction({ teamId });
   const { confirm } = useConfirmAction();
@@ -228,11 +230,11 @@ export function DirectoryGroupsSection({ teamId }: { teamId: string }) {
   const endProjection = useCallback(
     async (group: ScimDirectoryGroup, projection: ScimGroupProjection) => {
       const ok = await confirm({
-        title: "Stop applying this group to the workspace?",
-        description: `${group.displayName} stops granting a role in ${workspaceLabel(
+        title: expansionCopy.text("Stop applying this group to the workspace?"),
+        description: expansionCopy.text(`${group.displayName} stops granting a role in ${workspaceLabel(
           projection.workspaceName,
-        )}. Members who hold that role only through this group lose it there; their accounts and evidence are kept.`,
-        confirmLabel: "End projection",
+        )}. Members who hold that role only through this group lose it there; their accounts and evidence are kept.`),
+        confirmLabel: expansionCopy.text("End projection"),
         tone: "danger",
         testId: "scim-group-projection-end",
       });
@@ -272,11 +274,11 @@ export function DirectoryGroupsSection({ teamId }: { teamId: string }) {
         setBusy(null);
       }
     },
-    [teamId, confirm, stepUp, loadGroups, stamp, isStale],
+    [teamId, confirm, stepUp, loadGroups, stamp, isStale, expansionCopy],
   );
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 12 }} data-testid="scim-groups">
+    <div data-assurance-ui={expansionCopy.locale === "de" ? "de" : undefined} style={{ display: "flex", flexDirection: "column", gap: 12 }} data-testid="scim-groups">
       <div
         style={{
           display: "flex",
@@ -286,34 +288,28 @@ export function DirectoryGroupsSection({ teamId }: { teamId: string }) {
           flexWrap: "wrap",
         }}
       >
-        <p className="adm-help" style={{ maxWidth: 720, margin: 0 }}>
-          Groups your identity provider pushes belong to your organization. Each
-          one applies to the workspaces listed under it, with the role it grants
-          there.
-        </p>
-        <Button variant="secondary" onClick={() => void loadGroups()}>
-          Refresh
-        </Button>
+        <p className="adm-help" style={{ maxWidth: 720, margin: 0 }}>{expansionCopy.text("Groups your identity provider pushes belong to your organization. Each one applies to the workspaces listed under it, with the role it grants there.")}</p>
+        <Button variant="secondary" onClick={() => void loadGroups()}>{expansionCopy.text("Refresh")}</Button>
       </div>
 
-      {manageReason && management.kind === "denied" ? (
+      {expansionCopy.text(manageReason && management.kind === "denied" ? (
         <p className="adm-help" data-testid="scim-groups-manage-reason" style={{ margin: 0 }}>
           {manageReason}
         </p>
-      ) : null}
-      {error ? <AdmInline state="error">{error}</AdmInline> : null}
-      {notice ? <AdmInline state="done">{notice}</AdmInline> : null}
-      {loadError ? <AdmInline state="error">{loadError}</AdmInline> : null}
+      ) : null)}
+      {expansionCopy.text(error ? <AdmInline state="error">{expansionCopy.text(error)}</AdmInline> : null)}
+      {expansionCopy.text(notice ? <AdmInline state="done">{notice}</AdmInline> : null)}
+      {expansionCopy.text(loadError ? <AdmInline state="error">{loadError}</AdmInline> : null)}
 
       {groups === null ? (
         <Card variant="summary" padding="comfortable">
-          <p className="adm-help">Loading directory groups…</p>
+          <p className="adm-help">{expansionCopy.text("Loading directory groups…")}</p>
         </Card>
       ) : groups.length === 0 && !loadError ? (
         <EmptyState
           variant="inline"
           framed
-          title="No directory groups yet"
+          title={expansionCopy.text("No directory groups yet")}
           purpose="Once your identity provider pushes groups over SCIM, each one appears here with the workspaces it applies to."
         />
       ) : (
@@ -329,7 +325,7 @@ export function DirectoryGroupsSection({ teamId }: { teamId: string }) {
           const addDisabledReason = !canManage
             ? manageReason
             : !groupActive
-              ? "This group has been archived by your identity provider."
+              ? ownedPresentationText("This group has been archived by your identity provider.", expansionCopy.locale)
               : null;
           const formId = `scim-group-add-${g.id}`;
           return (
@@ -351,78 +347,72 @@ export function DirectoryGroupsSection({ teamId }: { teamId: string }) {
               >
                 <strong style={{ fontSize: 14 }}>{g.displayName}</strong>
                 <Badge tone={groupActive ? "governance" : "neutral"} subtle>
-                  {groupActive ? "Active" : "Archived"}
+                  {expansionCopy.text(groupActive ? "Active" : "Archived")}
                 </Badge>
-                <span className="adm-help">
-                  grants {workspaceRoleLabel(g.mappedRole).toLowerCase()} by default
-                </span>
+                <span className="adm-help">{expansionCopy.text("grants ")}{expansionCopy.text(workspaceRoleLabel(g.mappedRole).toLowerCase())}{expansionCopy.text(" by default")}</span>
                 <span style={{ marginInlineStart: "auto" }}>
                   <Button
                     variant="secondary"
                     size="sm"
                     disabled={addDisabledReason !== null}
-                    title={addDisabledReason ?? undefined}
+                    title={expansionCopy.text(addDisabledReason ?? undefined)}
                     aria-expanded={addingTo === g.id}
                     aria-controls={formId}
                     onClick={() => (addingTo === g.id ? setAddingTo(null) : openAdd(g.id))}
-                  >
-                    Apply to a workspace
-                  </Button>
+                  >{expansionCopy.text("Apply to a workspace")}</Button>
                 </span>
               </div>
 
-              {g.projections.length === 0 ? (
-                <p className="adm-help" style={{ margin: 0 }}>
-                  This group does not apply to any workspace yet.
-                </p>
+              {expansionCopy.text(g.projections.length === 0 ? (
+                <p className="adm-help" style={{ margin: 0 }}>{expansionCopy.text("This group does not apply to any workspace yet.")}</p>
               ) : (
                 <div style={{ overflowX: "auto" }}>
-                  <table className="adm-table" aria-label={`Workspaces for ${g.displayName}`}>
+                  <table className="adm-table" aria-label={expansionCopy.text(`Workspaces for ${g.displayName}`)}>
                     <thead>
                       <tr>
-                        <th>Workspace</th>
-                        <th>Role granted</th>
-                        <th>Status</th>
-                        <th>{" "}</th>
+                        <th>{expansionCopy.text("Workspace")}</th>
+                        <th>{expansionCopy.text("Role granted")}</th>
+                        <th>{expansionCopy.text("Status")}</th>
+                        <th>{expansionCopy.text(" ")}</th>
                       </tr>
                     </thead>
                     <tbody>
-                      {g.projections.map((p) => {
+                      {expansionCopy.text(g.projections.map((p) => {
                         const live = p.status === "ACTIVE";
                         return (
                           <tr key={p.id} data-projection-id={p.id}>
-                            <td>{workspaceLabel(p.workspaceName)}</td>
-                            <td>{workspaceRoleLabel(p.mappedRole)}</td>
+                            <td>{expansionCopy.text(workspaceLabel(p.workspaceName))}</td>
+                            <td>{expansionCopy.text(workspaceRoleLabel(p.mappedRole))}</td>
                             <td>
                               <Badge tone={live ? "verified" : "neutral"} subtle>
-                                {live ? "Applied" : "Ended"}
+                                {expansionCopy.text(live ? "Applied" : "Ended")}
                               </Badge>
                             </td>
                             <td>
-                              {live ? (
+                              {expansionCopy.text(live ? (
                                 <Button
                                   variant="destructive"
                                   size="sm"
                                   disabled={!canManage || busy === p.id}
-                                  title={canManage ? undefined : manageReason ?? undefined}
+                                  title={expansionCopy.text(canManage ? undefined : manageReason ?? undefined)}
                                   onClick={() => void endProjection(g, p)}
                                 >
-                                  {busy === p.id ? "Ending…" : "End"}
+                                  {expansionCopy.text(busy === p.id ? "Ending…" : "End")}
                                 </Button>
-                              ) : null}
+                              ) : null)}
                             </td>
                           </tr>
                         );
-                      })}
+                      }))}
                     </tbody>
                   </table>
                 </div>
-              )}
+              ))}
 
               {addingTo === g.id && canManage ? (
                 <section
                   id={formId}
-                  aria-label={`Apply ${g.displayName} to a workspace`}
+                  aria-label={expansionCopy.text(`Apply ${g.displayName} to a workspace`)}
                   style={{
                     marginTop: 12,
                     display: "flex",
@@ -432,7 +422,7 @@ export function DirectoryGroupsSection({ teamId }: { teamId: string }) {
                   }}
                 >
                   <label style={{ display: "flex", flexDirection: "column", gap: 4, fontSize: 12 }}>
-                    <span>Workspace</span>
+                    <span>{expansionCopy.text("Workspace")}</span>
                     <AppListbox
                       value={draftWorkspace}
                       options={[
@@ -443,7 +433,7 @@ export function DirectoryGroupsSection({ teamId }: { teamId: string }) {
                     />
                   </label>
                   <label style={{ display: "flex", flexDirection: "column", gap: 4, fontSize: 12 }}>
-                    <span>Role it grants there</span>
+                    <span>{expansionCopy.text("Role it grants there")}</span>
                     <AppListbox
                       value={draftRole}
                       options={[
@@ -457,19 +447,13 @@ export function DirectoryGroupsSection({ teamId }: { teamId: string }) {
                     size="sm"
                     loading={busy === `add:${g.id}`}
                     disabled={!draftWorkspace || busy === `add:${g.id}`}
-                    title={draftWorkspace ? undefined : "Choose a workspace first."}
+                    title={expansionCopy.text(draftWorkspace ? undefined : "Choose a workspace first.")}
                     onClick={() => void addProjection(g)}
-                  >
-                    Apply group
-                  </Button>
-                  <Button variant="ghost" size="sm" onClick={() => setAddingTo(null)}>
-                    Cancel
-                  </Button>
-                  {options.length === 0 ? (
-                    <p className="adm-help" style={{ margin: 0, flexBasis: "100%" }}>
-                      This group already applies to every workspace of your organization.
-                    </p>
-                  ) : null}
+                  >{expansionCopy.text("Apply group")}</Button>
+                  <Button variant="ghost" size="sm" onClick={() => setAddingTo(null)}>{expansionCopy.text("Cancel")}</Button>
+                  {expansionCopy.text(options.length === 0 ? (
+                    <p className="adm-help" style={{ margin: 0, flexBasis: "100%" }}>{expansionCopy.text("This group already applies to every workspace of your organization.")}</p>
+                  ) : null)}
                 </section>
               ) : null}
             </Card>

@@ -46,7 +46,10 @@ test("toast: has correct ARIA roles + accessible close", () => {
   const src = read("components/feedback/ProovraToast.tsx");
   assert.ok(src.includes("role={feedbackRole(toast.severity)}"), "role is severity-driven");
   assert.ok(src.includes("aria-live={feedbackAriaLive(toast.severity)}"), "aria-live present");
-  assert.ok(src.includes('aria-label="Dismiss notification"'), "close button is labelled");
+  assert.ok(src.includes('aria-label={sharedCopy.dismissNotification}'), "close button reads its localized accessible name");
+  const copy = read("lib/shared-ui-copy.ts");
+  assert.ok(copy.includes('dismissNotification: "Dismiss notification"'), "English close name is preserved");
+  assert.ok(copy.includes('dismissNotification: "Benachrichtigung schließen"'), "German close name exists");
   assert.ok(src.includes("data-severity={toast.severity}"), "severity is exposed for styling/tests");
 });
 

@@ -32,6 +32,7 @@
  */
 
 "use client";
+import { useEvidenceCopy as useExpansionCopy } from "../../../../../lib/evidence-copy/use-evidence-copy";
 
 import type { ReactNode } from "react";
 import { Camera, FileSignature, History, MapPin, ShieldCheck, type LucideIcon } from "lucide-react";
@@ -183,8 +184,9 @@ function IntegritySection({
   actions?: ReactNode;
   children: ReactNode;
 } & Record<`data-${string}`, string | undefined>) {
+  const expansionCopy = useExpansionCopy();
   return (
-    <section className="evidence-detail-integrity-section" {...rest}>
+    <section data-evidence-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} className="evidence-detail-integrity-section" {...rest}>
       <div className="evidence-detail-integrity-section__head">
         <span className="evidence-detail-integrity-section__icon" aria-hidden="true">
           <Icon size={18} strokeWidth={2} />
@@ -193,9 +195,9 @@ function IntegritySection({
           <h2 className="evidence-detail-integrity-section__title">{title}</h2>
           <p className="evidence-detail-integrity-section__description">{description}</p>
         </div>
-        {actions ? (
+        {expansionCopy.text(actions ? (
           <div className="evidence-detail-integrity-section__actions">{actions}</div>
-        ) : null}
+        ) : null)}
       </div>
       {children}
     </section>
@@ -203,11 +205,12 @@ function IntegritySection({
 }
 
 function FactsGrid({ items }: { items: Array<{ label: string; value: string }> }) {
+ const expansionCopy = useExpansionCopy();
   return (
     <div className="evidence-detail-facts-grid" data-evidence-facts-grid>
       {items.map((item) => (
         <div key={item.label} className="evidence-detail-fact">
-          <span className="evidence-detail-fact__label">{item.label}</span>
+          <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-detail-fact__label">{expansionCopy.text(item.label)}</span>
           <span className="evidence-detail-fact__value">{item.value}</span>
         </div>
       ))}
@@ -216,8 +219,9 @@ function FactsGrid({ items }: { items: Array<{ label: string; value: string }> }
 }
 
 function MatrixGrid({ items }: { items: MatrixItem[] }) {
+  const expansionCopy = useExpansionCopy();
   return (
-    <div className="evidence-detail-matrix" data-evidence-matrix>
+    <div data-evidence-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} className="evidence-detail-matrix" data-evidence-matrix>
       {items.map((item) => {
         const presentation = item.state ? STATE_PRESENTATION[item.state] : null;
         return (
@@ -229,22 +233,22 @@ function MatrixGrid({ items }: { items: MatrixItem[] }) {
             data-wide={item.wide ? "true" : undefined}
           >
             <div className="evidence-detail-matrix-cell__head">
-              <span className="evidence-detail-matrix-cell__label">{item.label}</span>
+              <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-detail-matrix-cell__label">{expansionCopy.text(item.label)}</span>
               {/* The state word, as TEXT. Every cell in this card carries one,
                   so a grid of capsules put a tinted box beside every label on
                   the page — a wall of surfaces competing with the values
                   underneath them, which is what the reader is actually here to
                   read. One render site, so no row can keep the old treatment
                   by being an uncommon state. */}
-              {presentation ? (
-                <span
+              {expansionCopy.text(presentation ? (
+                <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                   className="app-status-text evidence-detail-matrix-cell__state"
                   data-size="md"
                   data-tone={item.tone ?? presentation.tone}
                 >
-                  {item.stateLabel ?? presentation.label}
+                  {expansionCopy.text(item.stateLabel ?? presentation.label)}
                 </span>
-              ) : null}
+              ) : null)}
             </div>
             <span className="evidence-detail-matrix-cell__value">{item.value}</span>
           </div>
@@ -282,6 +286,7 @@ function BoundaryCallout({
 }
 
 export function EvidenceIntegrityTab({ ctx }: { ctx: EvidenceDetailCtx }) {
+  const expansionCopy = useExpansionCopy();
   const {
     workspace,
     preservation,
@@ -432,11 +437,11 @@ export function EvidenceIntegrityTab({ ctx }: { ctx: EvidenceDetailCtx }) {
 
       <IntegritySection
         icon={Camera}
-        title="Source &amp; Capture Context"
-        description="What PROOVRA recorded about where this material came from and how it reached the platform. Signals that were never collected are not listed."
+        title={expansionCopy.text("Source & Capture Context")}
+        description={expansionCopy.text("What PROOVRA recorded about where this material came from and how it reached the platform. Signals that were never collected are not listed.")}
         data-evidence-section="source-capture-context"
       >
-        {(() => {
+        {expansionCopy.text((() => {
           // Strict-honesty rule: a context fact renders ONLY when
           // PROOVRA has a real collected value. Missing or
           // not-collected signals are HIDDEN entirely — no
@@ -516,10 +521,10 @@ export function EvidenceIntegrityTab({ ctx }: { ctx: EvidenceDetailCtx }) {
           // row), render nothing rather than an empty grid skeleton.
           if (items.length === 0) return null;
           return <FactsGrid items={items} />;
-        })()}
+        })())}
 
-        <BoundaryNote title="Boundary">
-          {workspace.sourceContext.limitations[0]}
+        <BoundaryNote title={expansionCopy.text("Boundary")}>
+          {expansionCopy.text(workspace.sourceContext.limitations[0])}
         </BoundaryNote>
       </IntegritySection>
 
@@ -531,7 +536,7 @@ export function EvidenceIntegrityTab({ ctx }: { ctx: EvidenceDetailCtx }) {
         <IntegritySection
           icon={MapPin}
           title={locationCopy.sectionTitle}
-          description="The position recorded alongside the capture, with its recorded accuracy. This is where the capturing device reported itself to be — not a determination of where the subject matter is."
+          description={expansionCopy.text("The position recorded alongside the capture, with its recorded accuracy. This is where the capturing device reported itself to be — not a determination of where the subject matter is.")}
           data-evidence-section="capture-location"
         >
           <LocationStateNote location={location} />
@@ -544,8 +549,8 @@ export function EvidenceIntegrityTab({ ctx }: { ctx: EvidenceDetailCtx }) {
               sourceLabel={workspace.sourceCaptureLocation.source}
             />
           </div>
-          <BoundaryNote title="Boundary">
-            {workspace.sourceCaptureLocation.legalBoundary}
+          <BoundaryNote title={expansionCopy.text("Boundary")}>
+            {expansionCopy.text(workspace.sourceCaptureLocation.legalBoundary)}
           </BoundaryNote>
         </IntegritySection>
       ) : location.detail || location.requirement?.unmet ? (
@@ -568,18 +573,16 @@ export function EvidenceIntegrityTab({ ctx }: { ctx: EvidenceDetailCtx }) {
           Technical Appendix. */}
       <IntegritySection
         icon={ShieldCheck}
-        title="Verification &amp; Preservation"
-        description="Recorded integrity and preservation materials, each with the state PROOVRA can actually attest to. A state describes the material, not the truthfulness of what the material shows."
+        title={expansionCopy.text("Verification & Preservation")}
+        description={expansionCopy.text("Recorded integrity and preservation materials, each with the state PROOVRA can actually attest to. A state describes the material, not the truthfulness of what the material shows.")}
         data-evidence-section="verification-preservation"
         actions={
           showManualLatestStatusCheck ? (
-            <button
+            <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
               type="button"
               className="app-secondary-action"
               onClick={() => void loadWorkspace()}
-            >
-              Check latest status
-            </button>
+            >{expansionCopy.text("Check latest status")}</button>
           ) : null
         }
       >
@@ -759,8 +762,8 @@ export function EvidenceIntegrityTab({ ctx }: { ctx: EvidenceDetailCtx }) {
           the certification routes; separate from the integrity state above. */}
       <IntegritySection
         icon={FileSignature}
-        title="Declarations"
-        description="Custodian and qualified-person declarations attached to this record. A declaration is a signed human statement recorded in custody history; it does not change the recorded integrity state."
+        title={expansionCopy.text("Declarations")}
+        description={expansionCopy.text("Custodian and qualified-person declarations attached to this record. A declaration is a signed human statement recorded in custody history; it does not change the recorded integrity state.")}
         data-evidence-section="declarations"
       >
         <EvidenceCertificationsPanel evidenceId={evidenceId} />
@@ -774,8 +777,8 @@ export function EvidenceIntegrityTab({ ctx }: { ctx: EvidenceDetailCtx }) {
           Appendix. */}
       <IntegritySection
         icon={History}
-        title="Snapshot timing"
-        description="When the fixed materials were generated, and whether the custody chain recorded since then is continuous."
+        title={expansionCopy.text("Snapshot timing")}
+        description={expansionCopy.text("When the fixed materials were generated, and whether the custody chain recorded since then is continuous.")}
         data-evidence-section="snapshot-timing"
       >
         <FactsGrid
@@ -807,21 +810,21 @@ export function EvidenceIntegrityTab({ ctx }: { ctx: EvidenceDetailCtx }) {
           ]}
         />
 
-        <BoundaryNote title="Record boundary noted">
-          {workspace.snapshot.fixedArtifactNote}
+        <BoundaryNote title={expansionCopy.text("Record boundary noted")}>
+          {expansionCopy.text(workspace.snapshot.fixedArtifactNote)}
         </BoundaryNote>
 
         {/* AUD-26 (2026-10-20): which verdict this page shows — as issued, or
             now — so it never reads as the same claim as Public Verify's. */}
-        {divergence?.basis ? (
-          <p className="evidence-detail-verdict-basis" data-evidence-verdict-basis={divergence.basis.kind}>
-            {verdictBasisSentence(divergence.basis)}
+        {expansionCopy.text(divergence?.basis ? (
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-detail-verdict-basis" data-evidence-verdict-basis={divergence.basis.kind}>
+            {expansionCopy.text(verdictBasisSentence(divergence.basis))}
           </p>
-        ) : null}
+        ) : null)}
 
-        {divergence?.consistentWithSnapshot === false ? (
+        {expansionCopy.text(divergence?.consistentWithSnapshot === false ? (
           <BoundaryCallout
-            title="Boundary updated"
+            title={expansionCopy.text("Boundary updated")}
             role={divergence?.tone === "danger" ? "alert" : "status"}
             data-evidence-snapshot-divergence-summary="true"
             data-evidence-divergence-tone={
@@ -832,13 +835,13 @@ export function EvidenceIntegrityTab({ ctx }: { ctx: EvidenceDetailCtx }) {
                   : "warn"
             }
           >
-            {divergence?.accessOnly
+            {expansionCopy.text(divergence?.accessOnly
               ? "No integrity mismatch detected. Live access activity now differs from the fixed report snapshot, and this is informational activity drift only."
               : divergence?.tone === "danger"
                 ? "A live integrity-relevant divergence was detected between the current state and the fixed report snapshot. Open the Technical Appendix tab for the full reason list."
-                : "Live verification now differs from the fixed report snapshot. Open the Technical Appendix tab for the full reason list."}
+                : "Live verification now differs from the fixed report snapshot. Open the Technical Appendix tab for the full reason list.")}
           </BoundaryCallout>
-        ) : null}
+        ) : null)}
       </IntegritySection>
     </>
   );

@@ -1,3 +1,5 @@
+import {germanLegalPresentation} from "../../../../../lib/legal-presentation/server";
+import {CanonicalLegalTranslation} from "../../../../../components/legal/CanonicalLegalTranslation";
 /**
  * Internal legal document reader (2026-07-19 routing correction).
  *
@@ -77,6 +79,7 @@ export default async function InternalLegalDocumentPage({
     throw new Error("Missing legal content");
   }
 
+  const translation = germanLegalPresentation(slug,content);
   const title = titleFromSlug(slug);
   const hero = legalHeroFor(slug, title);
 
@@ -84,6 +87,7 @@ export default async function InternalLegalDocumentPage({
     <div data-testid="internal-legal-document-page" data-internal-legal-slug={slug}>
       <PageRouteGate routeId="account.legal_document">
         <LegalDocumentShell
+          germanPresentation={translation?.presentation}
           label={hero.label}
           title={hero.title}
           highlight={hero.highlight}
@@ -105,11 +109,14 @@ export default async function InternalLegalDocumentPage({
               externalizePublicExits: body links to the PUBLIC Trust
               Center (/trust) open in a NEW tab so the App Shell stays
               open in the current tab (2026-07-21). */}
-          {renderLegalMarkdown(content, {
+          <CanonicalLegalTranslation slug={slug} lastUpdated={translation?.lastUpdated} sourceSha256={translation?.sourceSha256}
+           original={renderLegalMarkdown(content, {
             mapHref: internalLegalDocumentHref,
             enhance: true,
             externalizePublicExits: true,
-          })}
+          })} german={translation?renderLegalMarkdown(translation.markdown,{
+            mapHref:internalLegalDocumentHref,enhance:true,externalizePublicExits:true,
+          }):undefined}/>
         </LegalDocumentShell>
       </PageRouteGate>
     </div>

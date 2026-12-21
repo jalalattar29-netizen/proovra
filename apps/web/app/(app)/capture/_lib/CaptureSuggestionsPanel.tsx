@@ -1,4 +1,5 @@
 "use client";
+import { useExpansionCopy } from "../../../../lib/expansion-copy/use-expansion-copy";
 
 /**
  * PHASE 38.15 — Capture suggestions panel.
@@ -56,6 +57,7 @@ export function CaptureSuggestionsPanel({
   /** PRO-C1C-03 — the account + workflow the dismissal belongs to. */
   scopeKey?: string;
 }) {
+  const expansionCopy = useExpansionCopy();
   const suggestions = useMemo(
     () => computeCaptureSuggestions({ readiness }),
     [readiness],
@@ -85,9 +87,9 @@ export function CaptureSuggestionsPanel({
   }
 
   return (
-    <section
+    <section data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       role="region"
-      aria-label="Capture suggestions"
+      aria-label={expansionCopy.text("Capture suggestions")}
       data-capture-suggestions
       data-capture-suggestions-count={suggestions.length}
       style={{
@@ -114,13 +116,12 @@ export function CaptureSuggestionsPanel({
             textTransform: "uppercase",
             color: "#475569",
           }}
-        >
-          Suggested next steps · {suggestions.length}
+        >{expansionCopy.text("Suggested next steps · ")}{suggestions.length}
         </div>
-        <button
+        <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
           type="button"
           onClick={dismiss}
-          aria-label="Dismiss capture suggestions panel"
+          aria-label={expansionCopy.text("Dismiss capture suggestions panel")}
           data-capture-suggestions-dismiss
           style={{
             background: "transparent",
@@ -131,9 +132,7 @@ export function CaptureSuggestionsPanel({
             color: "#475569",
             cursor: "pointer",
           }}
-        >
-          Hide
-        </button>
+        >{expansionCopy.text("Hide")}</button>
       </header>
 
       <ul
@@ -144,7 +143,7 @@ export function CaptureSuggestionsPanel({
           listStyle: "none",
         }}
       >
-        {suggestions.map((s) => {
+        {expansionCopy.text(suggestions.map((s) => {
           const tone = TONE_STYLES[s.tone];
           return (
             <li
@@ -172,11 +171,11 @@ export function CaptureSuggestionsPanel({
                 <strong style={{ fontSize: 12, fontWeight: 700 }}>
                   {s.title}
                 </strong>
-                {s.action ? (
+                {expansionCopy.text(s.action ? (
                   <button
                     type="button"
                     onClick={() => onActionClick?.(s.action!.targetId)}
-                    aria-label={`${s.action.label} — ${s.title}`}
+                    aria-label={expansionCopy.text(`${s.action.label} — ${s.title}`)}
                     data-capture-suggestion-action={s.action.targetId}
                     style={{
                       fontSize: 11,
@@ -191,7 +190,7 @@ export function CaptureSuggestionsPanel({
                   >
                     {s.action.label}
                   </button>
-                ) : null}
+                ) : null)}
               </div>
               <p
                 style={{
@@ -205,7 +204,7 @@ export function CaptureSuggestionsPanel({
               </p>
             </li>
           );
-        })}
+        }))}
       </ul>
 
 

@@ -1,4 +1,5 @@
 "use client";
+import {useClosureCopy} from "../../lib/closure-copy/use-closure-copy";
 
 /**
  * PASSKEYS AND SECURITY KEYS (2026-10-28) — the account's WebAuthn factors,
@@ -106,6 +107,7 @@ function kindOf(p: PasskeyRow): string {
 
 
 export function PasskeysCard() {
+  const closureCopy = useClosureCopy();
   const { confirm } = useConfirmAction();
   const [passkeys, setPasskeys] = useState<PasskeyRow[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -230,10 +232,10 @@ export function PasskeysCard() {
     async (passkey: PasskeyRow) => {
       {
         const ok = await confirm({
-          title: `Remove “${passkey.label}”?`,
+          title: closureCopy.text(`Remove “${passkey.label}”?`),
           description:
-            "This passkey will no longer be able to confirm sensitive actions. Any confirmation it already gave that has not been used yet stops working too.",
-          confirmLabel: "Remove passkey",
+            closureCopy.text("This passkey will no longer be able to confirm sensitive actions. Any confirmation it already gave that has not been used yet stops working too."),
+          confirmLabel: closureCopy.text("Remove passkey"),
           tone: "danger",
           testId: "remove-passkey",
         });
@@ -264,34 +266,25 @@ export function PasskeysCard() {
       }
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [confirm, reload, activeWorkspaceId, stepUp],
+    [confirm, reload, activeWorkspaceId, stepUp, closureCopy],
   );
 
   return (
     <Card variant="admin" style={{ marginBottom: 14 }} data-cc-passkeys-card>
       <section aria-labelledby="passkeys-heading">
-        <h2 id="passkeys-heading" style={titleStyle}>
-          Passkeys and security keys
-        </h2>
-        <p style={mutedStyle}>
-          A passkey or hardware security key confirms sensitive actions with
-          your fingerprint, face, device PIN or key — and cannot be phished.
-        </p>
+        <h2 id="passkeys-heading" style={titleStyle}>{closureCopy.text("Passkeys and security keys")}</h2>
+        <p style={mutedStyle}>{closureCopy.text("A passkey or hardware security key confirms sensitive actions with your fingerprint, face, device PIN or key — and cannot be phished.")}</p>
 
         {loadError ? (
           <div role="alert" style={errorBox}>
             {loadError}
           </div>
         ) : passkeys === null ? (
-          <p style={{ ...mutedStyle, marginTop: 10 }} aria-live="polite" data-cc-passkeys-loading>
-            Loading passkeys…
-          </p>
+          <p style={{ ...mutedStyle, marginTop: 10 }} aria-live="polite" data-cc-passkeys-loading>{closureCopy.text("Loading passkeys…")}</p>
         ) : passkeys.length === 0 ? (
-          <p style={{ ...mutedStyle, marginTop: 10 }} data-cc-passkeys-empty>
-            You have no passkeys yet.
-          </p>
+          <p style={{ ...mutedStyle, marginTop: 10 }} data-cc-passkeys-empty>{closureCopy.text("You have no passkeys yet.")}</p>
         ) : (
-          <ul aria-label="Your passkeys" style={{ listStyle: "none", margin: "10px 0 0", padding: 0 }}>
+          <ul aria-label={closureCopy.text("Your passkeys")} style={{ listStyle: "none", margin: "10px 0 0", padding: 0 }}>
             {passkeys.map((p) => (
               <li
                 key={p.id}
@@ -314,9 +307,8 @@ export function PasskeysCard() {
                   <Badge tone="verified" subtle style={{ marginLeft: 6 }}>
                     {kindOf(p)}
                   </Badge>
-                  <span style={{ ...mutedStyle, display: "block", marginTop: 2 }}>
-                    Added {formatUtcAuditDateTime(p.createdAt)}
-                    {p.lastUsedAt ? ` · Last used ${formatUtcAuditDateTime(p.lastUsedAt)}` : " · Not used yet"}
+                  <span style={{ ...mutedStyle, display: "block", marginTop: 2 }}>{closureCopy.text("Added ")}{formatUtcAuditDateTime(p.createdAt)}
+                    {p.lastUsedAt ? closureCopy.text(` · Last used ${formatUtcAuditDateTime(p.lastUsedAt)}`) : closureCopy.text(" · Not used yet")}
                   </span>
                 </span>
                 <Button
@@ -324,11 +316,9 @@ export function PasskeysCard() {
                   size="sm"
                   onClick={() => void removePasskey(p)}
                   disabled={busy}
-                  aria-label={`Remove passkey ${p.label}`}
+                  aria-label={closureCopy.text(`Remove passkey ${p.label}`)}
                   data-cc-passkey-remove={p.id}
-                >
-                  Remove
-                </Button>
+                >{closureCopy.text("Remove")}</Button>
               </li>
             ))}
           </ul>
@@ -341,15 +331,13 @@ export function PasskeysCard() {
             void addPasskey(label);
           }}
         >
-          <label htmlFor="passkey-label" style={{ ...mutedStyle, display: "block", marginBottom: 4 }}>
-            Name for the new passkey
-          </label>
+          <label htmlFor="passkey-label" style={{ ...mutedStyle, display: "block", marginBottom: 4 }}>{closureCopy.text("Name for the new passkey")}</label>
           <input
             id="passkey-label"
             type="text"
             value={label}
             maxLength={LABEL_MAX}
-            placeholder="e.g. Work laptop or YubiKey"
+            placeholder={closureCopy.text("e.g. Work laptop or YubiKey")}
             onChange={(e) => setLabel(e.target.value)}
             disabled={busy}
             style={inputStyle}
@@ -362,11 +350,9 @@ export function PasskeysCard() {
               size="sm"
               loading={busy}
               disabled={busy || label.trim().length === 0}
-              disabledReason={label.trim().length === 0 ? "Name the passkey first." : undefined}
+              disabledReason={label.trim().length === 0 ? closureCopy.text("Name the passkey first.") : undefined}
               data-cc-passkey-add
-            >
-              Add passkey
-            </Button>
+            >{closureCopy.text("Add passkey")}</Button>
           </div>
         </form>
 
@@ -386,7 +372,7 @@ export function PasskeysCard() {
         </div>
         {error ? (
           <div role="alert" style={errorBox} data-cc-passkey-error>
-            {error}
+            {closureCopy.text(error)}
           </div>
         ) : null}
       </section>

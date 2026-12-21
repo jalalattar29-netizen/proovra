@@ -1,4 +1,5 @@
 "use client";
+import {useCollaborationCopy as useExpansionCopy} from "../../../../../lib/collaboration-copy/use-collaboration-copy";
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -165,6 +166,7 @@ function AssignmentsTab({
    */
   reloadToken?: number;
 }) {
+  const expansionCopy = useExpansionCopy();
   const { addToast } = useToast();
   // The signed-in person, from the one platform context the page already
   // reads (the same source the Operations and QC pages use for "mine").
@@ -388,7 +390,7 @@ function AssignmentsTab({
           the toolbar read as four selectors plus an afterthought. Every filter
           here is now an `AppListbox`, which is what makes them line up.
         */}
-        <div className="app-filter-group" role="group" aria-label="Filter work">
+        <div className="app-filter-group" role="group" aria-label={expansionCopy.text("Filter work")}>
           <div style={{ width: 168 }} data-testid="assignment-status-filter">
             <AppListbox
               value={statusFilter ?? ""}
@@ -396,7 +398,7 @@ function AssignmentsTab({
               onChange={(v) =>
                 setStatusFilter((v as CollaborationTeamAssignmentStatus) || null)
               }
-              ariaLabel="Filter by status"
+              ariaLabel={expansionCopy.text("Filter by status")}
               id="assignment-status-filter"
             />
           </div>
@@ -406,7 +408,7 @@ function AssignmentsTab({
               value={assigneeFilter}
               options={assigneeOptions}
               onChange={(v) => setAssigneeFilter(v)}
-              ariaLabel="Filter by assignee"
+              ariaLabel={expansionCopy.text("Filter by assignee")}
               id="assignment-assignee-filter"
             />
           </div>
@@ -416,7 +418,7 @@ function AssignmentsTab({
               value={priorityFilter}
               options={priorityOptions}
               onChange={(v) => setPriorityFilter(v)}
-              ariaLabel="Filter by priority"
+              ariaLabel={expansionCopy.text("Filter by priority")}
               id="assignment-priority-filter"
             />
           </div>
@@ -427,7 +429,7 @@ function AssignmentsTab({
               value={targetTypeFilter}
               options={targetTypeOptions}
               onChange={(v) => setTargetTypeFilter(v)}
-              ariaLabel="Filter by work type"
+              ariaLabel={expansionCopy.text("Filter by work type")}
               id="assignment-target-type-filter"
             />
           </div>
@@ -450,10 +452,10 @@ function AssignmentsTab({
             <input
               type="search"
               className="cases-filter-search"
-              placeholder="Search work"
+              placeholder={expansionCopy.text("Search work")}
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              aria-label="Search work"
+              aria-label={expansionCopy.text("Search work")}
               data-testid="assignment-search"
             />
           </div>
@@ -477,9 +479,7 @@ function AssignmentsTab({
                 aria-hidden
               >
                 <path d="M12 5v14M5 12h14" />
-              </svg>
-              Create assignment
-            </button>
+              </svg>{expansionCopy.text("Create assignment")}</button>
           ) : null}
         </div>
       </div>
@@ -494,9 +494,7 @@ function AssignmentsTab({
               aria-hidden
             />
           ))}
-          <span style={{ position: "absolute", width: 1, height: 1, overflow: "hidden", clip: "rect(0 0 0 0)" }}>
-            Loading work…
-          </span>
+          <span style={{ position: "absolute", width: 1, height: 1, overflow: "hidden", clip: "rect(0 0 0 0)" }}>{expansionCopy.text("Loading work…")}</span>
         </div>
       ) : visibleItems.length === 0 ? (
         <div className="app-empty" data-testid="assignments-empty">
@@ -509,16 +507,16 @@ function AssignmentsTab({
           <strong>
             {items.length === 0
               ? statusFilter
-                ? `No ${statusLabel(statusFilter).toLowerCase()} assignments`
-                : "No assignments yet"
-              : "No matching assignments"}
+                ? expansionCopy.text(`No ${statusLabel(statusFilter).toLowerCase()} assignments`)
+                : expansionCopy.text("No assignments yet")
+              : expansionCopy.text("No matching assignments")}
           </strong>
           <p>
             {items.length === 0
               ? canAssign
-                ? "Create an assignment to delegate a case, evidence item, or access review to a teammate."
-                : "Assignments delegated to this team will appear here."
-              : "Try adjusting your search or filters."}
+                ? expansionCopy.text("Create an assignment to delegate a case, evidence item, or access review to a teammate.")
+                : expansionCopy.text("Assignments delegated to this team will appear here.")
+              : expansionCopy.text("Try adjusting your search or filters.")}
           </p>
         </div>
       ) : (
@@ -537,8 +535,7 @@ function AssignmentsTab({
             className="app-table__muted"
             data-testid="assignments-page-summary"
             style={{ margin: "0 0 0.5rem" }}
-          >
-            Showing {visibleItems.length} of {total}
+          >{expansionCopy.text("Showing ")}{visibleItems.length}{expansionCopy.text(" of ")}{total}
           </p>
           <table className="app-table" data-responsive>
             <thead>
@@ -546,14 +543,14 @@ function AssignmentsTab({
                 {/* "Work" names the record; the old "Assignment"/"Target"
                     pair printed a type in one column and "Open case" in the
                     other, so neither said which record it was. */}
-                <th>Work</th>
-                <th>Review state</th>
-                <th>Assignee</th>
-                <th>Priority</th>
-                <th>Status</th>
-                <th>Due date</th>
-                <th>Last updated</th>
-                <th style={{ textAlign: "right" }}>Actions</th>
+                <th>{expansionCopy.text("Work")}</th>
+                <th>{expansionCopy.text("Review state")}</th>
+                <th>{expansionCopy.text("Assignee")}</th>
+                <th>{expansionCopy.text("Priority")}</th>
+                <th>{expansionCopy.text("Status")}</th>
+                <th>{expansionCopy.text("Due date")}</th>
+                <th>{expansionCopy.text("Last updated")}</th>
+                <th style={{ textAlign: "right" }}>{expansionCopy.text("Actions")}</th>
               </tr>
             </thead>
             <tbody>
@@ -601,7 +598,7 @@ function AssignmentsTab({
                 disabled={loadingMore}
                 data-testid="assignments-load-more"
               >
-                {loadingMore ? "Loading…" : "Load more"}
+                {loadingMore ? expansionCopy.text("Loading…") : expansionCopy.text("Load more")}
               </button>
             </div>
           ) : null}
@@ -634,6 +631,7 @@ function AssignmentRow({
   /** The error itself — see the note on MembersTab's identical prop (§5). */
   onError: (err: unknown, fallback?: SafeErrorFallback) => void;
 }) {
+  const expansionCopy = useExpansionCopy();
   const [busy, setBusy] = useState(false);
   const [editing, setEditing] = useState(false);
   const { confirm } = useConfirmAction();
@@ -654,11 +652,11 @@ function AssignmentRow({
         ? assignment.target.label
         : targetLabel(assignment.targetType).toLowerCase();
     const ok = await confirm({
-      title: "Remove this work from the team?",
-      description: `The team stops being responsible for ${name}. The ${targetLabel(
+      title: expansionCopy.text("Remove this work from the team?"),
+      description: expansionCopy.text(`The team stops being responsible for ${name}. The ${targetLabel(
         assignment.targetType,
-      ).toLowerCase()} itself is not changed, not unlinked and not deleted — it keeps its owner and stays exactly where it is.`,
-      confirmLabel: "Remove from team",
+      ).toLowerCase()} itself is not changed, not unlinked and not deleted — it keeps its owner and stays exactly where it is.`),
+      confirmLabel: expansionCopy.text("Remove from team"),
       tone: "danger",
     });
     if (!ok) return;
@@ -708,7 +706,7 @@ function AssignmentRow({
                 write time. Saying so is the honest answer; inventing a title
                 for a record that may not exist is not.
               */
-              `${targetLabel(assignment.targetType)} (unavailable)`}
+              expansionCopy.text(`${targetLabel(assignment.targetType)} (unavailable)`)}
         </Link>
         <div className="app-table__muted" style={{ marginTop: 2 }}>
           {targetLabel(assignment.targetType)}
@@ -734,13 +732,13 @@ function AssignmentRow({
             className="app-table__muted"
             data-testid={`assignment-review-state-${assignment.id}`}
           >
-            {assignment.target.review.slaStatus ?? "No SLA"}
+            {assignment.target.review.slaStatus ?? expansionCopy.text("No SLA")}
             {assignment.target.review.escalationLevel > 0
-              ? ` · escalated ×${assignment.target.review.escalationLevel}`
+              ? expansionCopy.text(` · escalated ×${assignment.target.review.escalationLevel}`)
               : ""}
           </span>
         ) : (
-          <span className="app-table__muted">—</span>
+          <span className="app-table__muted">{expansionCopy.text("—")}</span>
         )}
       </td>
       <td data-label="Assignee">
@@ -759,12 +757,12 @@ function AssignmentRow({
       </td>
       <td data-label="Priority">
         <AppStatusText tone={priorityTone(assignment.priority)}>
-          {priorityLabel(assignment.priority)}
+          {expansionCopy.text(priorityLabel(assignment.priority))}
         </AppStatusText>
       </td>
       <td data-label="Status">
         <AppStatusText tone={statusTone(assignment.status)}>
-          {statusLabel(assignment.status)}
+          {expansionCopy.text(statusLabel(assignment.status))}
         </AppStatusText>
       </td>
       <td data-label="Due date">
@@ -781,15 +779,14 @@ function AssignmentRow({
             data-testid={`assignment-due-${assignment.id}`}
           >
             {assignment.overdue ? (
-              <AppStatusBadge tone="red">
-                Overdue · {formatUserDate(assignment.dueAtUtc)}
+              <AppStatusBadge tone="red">{expansionCopy.text("Overdue · ")}{formatUserDate(assignment.dueAtUtc)}
               </AppStatusBadge>
             ) : (
               formatUserDate(assignment.dueAtUtc)
             )}
           </span>
         ) : (
-          <span className="app-table__muted">—</span>
+          <span className="app-table__muted">{expansionCopy.text("—")}</span>
         )}
       </td>
       <td data-label="Last updated" className="app-table__muted">
@@ -807,9 +804,7 @@ function AssignmentRow({
                   void update({ status: "IN_PROGRESS" }, "Marked in progress.")
                 }
                 data-testid={`assignment-start-${assignment.id}`}
-              >
-                Start
-              </button>
+              >{expansionCopy.text("Start")}</button>
               <button
                 type="button"
                 disabled={busy}
@@ -819,9 +814,7 @@ function AssignmentRow({
                   void update({ status: "COMPLETED" }, "Assignment completed.")
                 }
                 data-testid={`assignment-complete-${assignment.id}`}
-              >
-                Complete
-              </button>
+              >{expansionCopy.text("Complete")}</button>
             </>
           ) : null}
           {canWork && assignment.status === "IN_PROGRESS" ? (
@@ -836,14 +829,12 @@ function AssignmentRow({
                 type="button"
                 disabled={busy}
                 className="app-ghost-action"
-                title="Return this task to Open so it can be picked up again."
+                title={expansionCopy.text("Return this task to Open so it can be picked up again.")}
                 onClick={() =>
                   void update({ status: "OPEN" }, "Marked open.")
                 }
                 data-testid={`assignment-put-back-${assignment.id}`}
-              >
-                Put back
-              </button>
+              >{expansionCopy.text("Put back")}</button>
               <button
                 type="button"
                 disabled={busy}
@@ -853,9 +844,7 @@ function AssignmentRow({
                   void update({ status: "COMPLETED" }, "Assignment completed.")
                 }
                 data-testid={`assignment-complete-${assignment.id}`}
-              >
-                Complete
-              </button>
+              >{expansionCopy.text("Complete")}</button>
             </>
           ) : null}
           {canAssign &&
@@ -874,9 +863,7 @@ function AssignmentRow({
                 className="app-ghost-action"
                 onClick={() => setEditing(true)}
                 data-testid={`assignment-edit-${assignment.id}`}
-              >
-                Edit
-              </button>
+              >{expansionCopy.text("Edit")}</button>
               {/*
                 REMOVING RESPONSIBILITY IS NOT DELETING ANYTHING.
 
@@ -895,17 +882,13 @@ function AssignmentRow({
                 className="app-danger-link"
                 onClick={() => void removeResponsibility()}
                 data-testid={`assignment-remove-${assignment.id}`}
-              >
-                Remove from team
-              </button>
+              >{expansionCopy.text("Remove from team")}</button>
             </>
           ) : null}
           {!(canAssign || canWork) ||
           (assignment.status !== "OPEN" &&
             assignment.status !== "IN_PROGRESS") ? (
-            <span className="app-table__muted" aria-hidden>
-              —
-            </span>
+            <span className="app-table__muted" aria-hidden>{expansionCopy.text("—")}</span>
           ) : null}
         </span>
         {editing ? (
@@ -955,6 +938,7 @@ function EditAssignmentModal({
   /** The error itself — see the note on MembersTab's identical prop (§5). */
   onError: (err: unknown, fallback?: SafeErrorFallback) => void;
 }) {
+  const expansionCopy = useExpansionCopy();
   const [assigneeUserId, setAssigneeUserId] = useState<string>(
     assignment.assigneeUserId ?? "",
   );
@@ -1006,14 +990,12 @@ function EditAssignmentModal({
     <Modal
       open
       onClose={onClose}
-      title="Edit work"
-      description="Change who is responsible, how urgent it is, and when it is needed. The record itself is not affected."
+      title={expansionCopy.text("Edit work")}
+      description={expansionCopy.text("Change who is responsible, how urgent it is, and when it is needed. The record itself is not affected.")}
       testid="edit-assignment-modal"
       footer={
         <>
-          <button type="button" className="app-secondary-action" onClick={onClose}>
-            Cancel
-          </button>
+          <button type="button" className="app-secondary-action" onClick={onClose}>{expansionCopy.text("Cancel")}</button>
           <button
             type="button"
             className="app-primary-action"
@@ -1021,33 +1003,26 @@ function EditAssignmentModal({
             onClick={() => void submit()}
             data-testid="edit-assignment-submit"
           >
-            {busy ? "Saving…" : "Save changes"}
+            {busy ? expansionCopy.text("Saving…") : expansionCopy.text("Save changes")}
           </button>
         </>
       }
     >
       <div style={{ display: "grid", gap: 14 }}>
         <div data-testid="edit-assignment-assignee">
-          <label className="app-field-label" htmlFor="edit-assignment-assignee-input">
-            Assignee
-          </label>
+          <label className="app-field-label" htmlFor="edit-assignment-assignee-input">{expansionCopy.text("Assignee")}</label>
           <AppListbox
             value={assigneeUserId}
             options={assigneeOptions}
             onChange={setAssigneeUserId}
-            ariaLabel="Assignee"
+            ariaLabel={expansionCopy.text("Assignee")}
             id="edit-assignment-assignee-input"
           />
-          <p className="app-field__help">
-            Team-level work belongs to the whole team and notifies nobody in
-            particular.
-          </p>
+          <p className="app-field__help">{expansionCopy.text("Team-level work belongs to the whole team and notifies nobody in particular.")}</p>
         </div>
 
         <div data-testid="edit-assignment-priority">
-          <label className="app-field-label" htmlFor="edit-assignment-priority-input">
-            Priority
-          </label>
+          <label className="app-field-label" htmlFor="edit-assignment-priority-input">{expansionCopy.text("Priority")}</label>
           <AppListbox
             value={priority}
             options={COLLABORATION_TEAM_ASSIGNMENT_PRIORITIES.map((p) => ({
@@ -1057,15 +1032,13 @@ function EditAssignmentModal({
             onChange={(v) =>
               setPriority(v as CollaborationTeamAssignmentPriority)
             }
-            ariaLabel="Priority"
+            ariaLabel={expansionCopy.text("Priority")}
             id="edit-assignment-priority-input"
           />
         </div>
 
         <div>
-          <label className="app-field-label" htmlFor="edit-assignment-due">
-            Due
-          </label>
+          <label className="app-field-label" htmlFor="edit-assignment-due">{expansionCopy.text("Due")}</label>
           <input
             id="edit-assignment-due"
             type="datetime-local"
@@ -1077,9 +1050,7 @@ function EditAssignmentModal({
         </div>
 
         <div>
-          <label className="app-field-label" htmlFor="edit-assignment-note">
-            Note
-          </label>
+          <label className="app-field-label" htmlFor="edit-assignment-note">{expansionCopy.text("Note")}</label>
           <textarea
             id="edit-assignment-note"
             className="app-form-input"

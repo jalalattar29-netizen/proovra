@@ -1,4 +1,5 @@
 "use client";
+import { useBusinessCopy as useExpansionCopy } from "../../lib/business-copy/use-business-copy";
 
 /**
  * Phase 28-J — Global runtime indicator (topbar pill + dropdown).
@@ -144,6 +145,7 @@ function TeamScopedRuntimeIndicator({
   teamId,
   pollMs,
 }: GlobalRuntimeIndicatorProps & { teamId: string }) {
+  const expansionCopy = useExpansionCopy();
   const state = useGlobalRuntimeState(teamId, pollMs);
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -187,20 +189,20 @@ function TeamScopedRuntimeIndicator({
           : state.counts.degradedSubsystems;
 
   return (
-    <div
+    <div data-business-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       ref={containerRef}
       data-global-runtime-indicator
       data-severity={state.severity}
       style={{ position: "relative" }}
     >
-      <button
+      <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
         ref={buttonRef}
         type="button"
         aria-haspopup="dialog"
         aria-expanded={open}
-        aria-label={`Runtime status: ${label}. ${
+        aria-label={expansionCopy.text(`Runtime status: ${label}. ${
           pillCount > 0 ? `${pillCount} active signal(s).` : "No active signals."
-        }`}
+        }`)}
         onClick={() => setOpen((v) => !v)}
         style={{
           display: "inline-flex",
@@ -236,8 +238,8 @@ function TeamScopedRuntimeIndicator({
               : undefined,
           }}
         />
-        <span>{label}</span>
-        {pillCount > 0 ? (
+        <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text(label)}</span>
+        {expansionCopy.text(pillCount > 0 ? (
           <span
             data-pill-count
             style={{
@@ -252,13 +254,13 @@ function TeamScopedRuntimeIndicator({
           >
             {pillCount}
           </span>
-        ) : null}
+        ) : null)}
       </button>
 
-      {open ? (
+      {expansionCopy.text(open ? (
         <div
           role="dialog"
-          aria-label="Operational runtime summary"
+          aria-label={expansionCopy.text("Operational runtime summary")}
           data-global-runtime-dropdown
           style={{
             position: "absolute",
@@ -279,11 +281,11 @@ function TeamScopedRuntimeIndicator({
               "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
           }}
         >
-          <DropdownHeader state={state} palette={palette} label={label} />
+          <DropdownHeader state={state} palette={palette} label={expansionCopy.text(label)} />
           <DropdownBody state={state} />
           <DropdownFooter onClose={() => setOpen(false)} />
         </div>
-      ) : null}
+      ) : null)}
 
       {/* Keyframes for the CRITICAL pulse. Scoped via a unique selector. */}
       <style>{`
@@ -310,6 +312,7 @@ function DropdownHeader({
   palette: Palette;
   label: string;
 }) {
+  const expansionCopy = useExpansionCopy();
   const IconForSeverity =
     state.severity === "CRITICAL"
       ? AlertOctagon
@@ -321,7 +324,7 @@ function DropdownHeader({
             ? CircleHelp
             : CheckCircle2;
   return (
-    <div
+    <div data-business-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       style={{
         padding: "12px 14px",
         borderBottom: `1px solid ${OPS_SURFACE.border}`,
@@ -334,18 +337,17 @@ function DropdownHeader({
     >
       <IconForSeverity size={18} strokeWidth={2.2} aria-hidden="true" />
       <div style={{ flex: 1, display: "flex", flexDirection: "column" }}>
-        <strong style={{ fontSize: 13, letterSpacing: 0.3 }}>
-          Runtime · {label}
+        <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ fontSize: 13, letterSpacing: 0.3 }}>{expansionCopy.text("Runtime · ")}{expansionCopy.text(label)}
         </strong>
-        <span style={{ fontSize: 11, color: OPS_INK.muted }}>
-          {state.refreshedAtUtc
+        <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ fontSize: 11, color: OPS_INK.muted }}>
+          {expansionCopy.text(state.refreshedAtUtc
             ? `Last refresh: ${formatUserTime(state.refreshedAtUtc)}`
-            : "Loading runtime state…"}
+            : "Loading runtime state…")}
         </span>
       </div>
       <button
         type="button"
-        aria-label="Refresh runtime status"
+        aria-label={expansionCopy.text("Refresh runtime status")}
         onClick={(e) => {
           e.preventDefault();
           state.refresh();
@@ -370,6 +372,7 @@ function DropdownBody({
 }: {
   state: ReturnType<typeof useGlobalRuntimeState>;
 }) {
+  const expansionCopy = useExpansionCopy();
   // What users cannot currently do — the same shared reading the service
   // indicator and the contextual notices use. The subsystem list this group
   // used to render was always empty (the tenant projection carries none) and
@@ -378,7 +381,7 @@ function DropdownBody({
   const impact = serviceSummary.level === "OK" ? [] : serviceSummary.notices;
 
   return (
-    <div
+    <div data-business-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       style={{
         padding: "10px 14px 4px",
         display: "flex",
@@ -389,7 +392,7 @@ function DropdownBody({
       }}
     >
       <RowGroup
-        title="Service impact"
+        title={expansionCopy.text("Service impact")}
         count={impact.length}
         empty={
           state.errors.readiness || !state.service
@@ -398,20 +401,20 @@ function DropdownBody({
         }
         errored={state.errors.readiness}
       >
-        {impact.map((n) => (
+        {expansionCopy.text(impact.map((n) => (
           <li
             key={n.capability}
             data-service-impact={n.capability}
             data-service-impact-status={n.status}
             style={{ padding: "4px 0", fontSize: 12, color: OPS_INK.default }}
           >
-            {n.message}
+            {expansionCopy.text(n.message)}
           </li>
-        ))}
+        )))}
       </RowGroup>
 
       <RowGroup
-        title="Active incidents"
+        title={expansionCopy.text("Active incidents")}
         count={state.counts.incidents}
         empty={
           state.errors.incidents
@@ -420,7 +423,7 @@ function DropdownBody({
         }
         errored={state.errors.incidents}
       >
-        {state.incidents.slice(0, 6).map((i) => (
+        {expansionCopy.text(state.incidents.slice(0, 6).map((i) => (
           <li
             key={i.id}
             style={{
@@ -433,7 +436,7 @@ function DropdownBody({
             }}
           >
             <span style={{ fontWeight: 600 }}>{i.title}</span>
-            <span
+            <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
               data-incident-severity={i.severity}
               style={{
                 fontSize: 10,
@@ -449,14 +452,14 @@ function DropdownBody({
                         : OPS_INK.subtle,
               }}
             >
-              {identifierLabel(i.severity)}
+              {expansionCopy.text(identifierLabel(i.severity))}
             </span>
           </li>
-        ))}
+        )))}
       </RowGroup>
 
       <RowGroup
-        title="Reviewer escalations"
+        title={expansionCopy.text("Reviewer escalations")}
         count={state.counts.escalations}
         empty={
           state.errors.escalations
@@ -465,7 +468,7 @@ function DropdownBody({
         }
         errored={state.errors.escalations}
       >
-        {state.escalations.slice(0, 5).map((e) => (
+        {expansionCopy.text(state.escalations.slice(0, 5).map((e) => (
           <li
             key={e.id}
             style={{
@@ -478,7 +481,7 @@ function DropdownBody({
             }}
           >
             <span style={{ fontWeight: 600 }}>{e.reason}</span>
-            <span
+            <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
               data-escalation-severity={e.severity}
               style={{
                 fontSize: 10,
@@ -492,16 +495,17 @@ function DropdownBody({
                       : OPS_TONES.warning.inkMuted,
               }}
             >
-              {identifierLabel(e.severity)}
+              {expansionCopy.text(identifierLabel(e.severity))}
             </span>
           </li>
-        ))}
+        )))}
       </RowGroup>
     </div>
   );
 }
 
 function DropdownFooter({ onClose }: { onClose: () => void }) {
+  const expansionCopy = useExpansionCopy();
   // STAGE 2 — Each footer link is gated by the capability that the
   // canonical route registry requires for the destination route. Users
   // without ANY of the four capabilities see no footer at all — the
@@ -520,7 +524,7 @@ function DropdownFooter({ onClose }: { onClose: () => void }) {
     return null;
   }
   return (
-    <div
+    <div data-business-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       style={{
         borderTop: `1px solid ${OPS_SURFACE.border}`,
         background: OPS_SURFACE.cardMuted,
@@ -530,38 +534,38 @@ function DropdownFooter({ onClose }: { onClose: () => void }) {
         gap: 6,
       }}
     >
-      {canOpsCenter ? (
+      {expansionCopy.text(canOpsCenter ? (
         <FooterLink
           href="/operations"
           icon={<Radio size={13} strokeWidth={2} />}
-          label="Operations Center"
+          label={expansionCopy.text("Operations Center")}
           onClose={onClose}
         />
-      ) : null}
-      {healthDestination ? (
+      ) : null)}
+      {expansionCopy.text(healthDestination ? (
         <FooterLink
           href={healthDestination.href}
           icon={<Activity size={13} strokeWidth={2} />}
           label={healthDestination.label}
           onClose={onClose}
         />
-      ) : null}
-      {canEscalations ? (
+      ) : null)}
+      {expansionCopy.text(canEscalations ? (
         <FooterLink
           href="/reviewer-ops/escalations"
           icon={<AlertTriangle size={13} strokeWidth={2} />}
-          label="Escalations"
+          label={expansionCopy.text("Escalations")}
           onClose={onClose}
         />
-      ) : null}
-      {canRunbooks ? (
+      ) : null)}
+      {expansionCopy.text(canRunbooks ? (
         <FooterLink
           href="/admin/platform/runbooks"
           icon={<BookOpen size={13} strokeWidth={2} />}
-          label="Runbooks"
+          label={expansionCopy.text("Runbooks")}
           onClose={onClose}
         />
-      ) : null}
+      ) : null)}
     </div>
   );
 }
@@ -577,6 +581,7 @@ function FooterLink({
   label: string;
   onClose: () => void;
 }) {
+ const expansionCopy = useExpansionCopy();
   return (
     <Link
       href={href}
@@ -596,7 +601,7 @@ function FooterLink({
       }}
     >
       {icon}
-      <span>{label}</span>
+      <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text(label)}</span>
     </Link>
   );
 }
@@ -614,8 +619,9 @@ function RowGroup({
   errored: boolean;
   children: React.ReactNode;
 }) {
+  const expansionCopy = useExpansionCopy();
   return (
-    <section data-runtime-row-group={title.toLowerCase().replace(/\s+/g, "_")}>
+    <section data-business-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} data-runtime-row-group={title.toLowerCase().replace(/\s+/g, "_")}>
       <div
         style={{
           display: "flex",
@@ -624,7 +630,7 @@ function RowGroup({
           marginBottom: 4,
         }}
       >
-        <strong
+        <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
           style={{
             fontSize: 11,
             letterSpacing: 0.4,
@@ -633,9 +639,9 @@ function RowGroup({
             fontWeight: 700,
           }}
         >
-          {title}
+          {expansionCopy.text(title)}
         </strong>
-        <span
+        <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
           style={{
             fontSize: 11,
             fontWeight: 700,
@@ -646,10 +652,10 @@ function RowGroup({
                 : OPS_INK.muted,
           }}
         >
-          {errored ? "—" : count}
+          {expansionCopy.text(errored ? "—" : count)}
         </span>
       </div>
-      {count === 0 ? (
+      {expansionCopy.text(count === 0 ? (
         <p
           style={{
             margin: 0,
@@ -663,7 +669,7 @@ function RowGroup({
         <ul style={{ listStyle: "none", margin: 0, padding: 0 }}>
           {children}
         </ul>
-      )}
+      ))}
     </section>
   );
 }

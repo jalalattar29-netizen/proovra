@@ -1,4 +1,5 @@
 "use client";
+import { useAccountCopy } from "../../lib/account-copy/use-account-copy";
 
 /**
  * IDENT-007 — add an authenticator during sign-in.
@@ -28,6 +29,7 @@ function failureOf(err: unknown): { statusCode: number; message: string } {
 }
 
 export function MfaEnrollmentAtSignIn({ onSignedIn }: { onSignedIn: () => void }) {
+  const accountCopy = useAccountCopy();
   const [phase, setPhase] = useState<Phase>({ kind: "starting" });
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
@@ -110,12 +112,8 @@ export function MfaEnrollmentAtSignIn({ onSignedIn }: { onSignedIn: () => void }
   if (phase.kind === "ended") {
     return (
       <>
-        <p role="alert" style={{ color: "#b91c1c", marginBottom: 24 }}>
-          Your sign-in session ended. Please sign in again to continue setup.
-        </p>
-        <Link href="/login" data-cc-mfa-restart-login>
-          Return to sign in
-        </Link>
+        <p role="alert" style={{ color: "#b91c1c", marginBottom: 24 }}>{accountCopy.text("Your sign-in session ended. Please sign in again to continue setup.")}</p>
+        <Link href="/login" data-cc-mfa-restart-login>{accountCopy.text("Return to sign in")}</Link>
       </>
     );
   }
@@ -123,10 +121,7 @@ export function MfaEnrollmentAtSignIn({ onSignedIn }: { onSignedIn: () => void }
   if (phase.kind === "recovery-codes") {
     return (
       <div data-cc-mfa-enroll-step="recovery-codes">
-        <p style={{ color: "#475569", marginBottom: 12 }}>
-          Save these recovery codes somewhere safe. Each one works once, and they will not be
-          shown again.
-        </p>
+        <p style={{ color: "#475569", marginBottom: 12 }}>{accountCopy.text("Save these recovery codes somewhere safe. Each one works once, and they will not be shown again.")}</p>
         <ul
           data-cc-mfa-recovery-codes
           style={{
@@ -138,17 +133,17 @@ export function MfaEnrollmentAtSignIn({ onSignedIn }: { onSignedIn: () => void }
             fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace",
           }}
         >
-          {phase.codes.map((c) => (
+          {accountCopy.text(phase.codes.map((c) => (
             <li key={c}>{c}</li>
-          ))}
+          )))}
         </ul>
-        {error ? (
+        {accountCopy.text(error ? (
           <p role="alert" style={{ color: "#b91c1c", marginBottom: 12 }}>
-            {error}
+            {accountCopy.text(error)}
           </p>
-        ) : null}
+        ) : null)}
         <Button type="button" onClick={() => void finish()} disabled={busy} data-cc-mfa-enroll-finish>
-          {busy ? "Finishing..." : "I saved them, continue"}
+          {accountCopy.text(busy ? "Finishing..." : "I saved them, continue")}
         </Button>
       </div>
     );
@@ -158,22 +153,18 @@ export function MfaEnrollmentAtSignIn({ onSignedIn }: { onSignedIn: () => void }
     return error ? (
       <>
         <p role="alert" style={{ color: "#b91c1c", marginBottom: 12 }}>
-          {error}
+          {accountCopy.text(error)}
         </p>
-        <Button type="button" onClick={() => void start()}>
-          Try again
-        </Button>
+        <Button type="button" onClick={() => void start()}>{accountCopy.text("Try again")}</Button>
       </>
     ) : (
-      <p style={{ color: "#475569" }}>Preparing setup...</p>
+      <p style={{ color: "#475569" }}>{accountCopy.text("Preparing setup...")}</p>
     );
   }
 
   return (
-    <form onSubmit={(e) => void confirmCode(e)} data-cc-mfa-enroll-step="scan" aria-busy={busy}>
-      <p style={{ color: "#475569", marginBottom: 12 }}>
-        Scan this code with your authenticator app, then enter the 6-digit code it shows.
-      </p>
+    <form data-german-flow={accountCopy.locale === "de" ? "de" : undefined} onSubmit={(e) => void confirmCode(e)} data-cc-mfa-enroll-step="scan" aria-busy={busy}>
+      <p style={{ color: "#475569", marginBottom: 12 }}>{accountCopy.text("Scan this code with your authenticator app, then enter the 6-digit code it shows.")}</p>
       <div
         aria-hidden="true"
         style={{
@@ -187,14 +178,12 @@ export function MfaEnrollmentAtSignIn({ onSignedIn }: { onSignedIn: () => void }
       >
         <QRCodeSVG value={phase.otpauthUri} size={148} />
       </div>
-      <p style={{ fontSize: 14, color: "#475569", marginBottom: 4 }}>
-        Can&apos;t scan? Enter this setup key:
-      </p>
+      <p style={{ fontSize: 14, color: "#475569", marginBottom: 4 }}>{accountCopy.text("Can't scan? Enter this setup key:")}</p>
       <code data-cc-mfa-manual-secret style={{ display: "block", wordBreak: "break-all", marginBottom: 16 }}>
         {phase.secretBase32}
       </code>
       <label style={{ display: "block", marginBottom: 16 }}>
-        <span style={{ display: "block", fontSize: 14, marginBottom: 6 }}>Authenticator code</span>
+        <span style={{ display: "block", fontSize: 14, marginBottom: 6 }}>{accountCopy.text("Authenticator code")}</span>
         <input
           name="code"
           type="text"
@@ -203,7 +192,7 @@ export function MfaEnrollmentAtSignIn({ onSignedIn }: { onSignedIn: () => void }
           maxLength={7}
           value={code}
           onChange={(e) => setCode(e.target.value)}
-          aria-label="Six-digit authenticator code"
+          aria-label={accountCopy.text("Six-digit authenticator code")}
           data-cc-mfa-input="enroll-totp"
           disabled={busy}
           style={{
@@ -217,13 +206,13 @@ export function MfaEnrollmentAtSignIn({ onSignedIn }: { onSignedIn: () => void }
           }}
         />
       </label>
-      {error ? (
+      {accountCopy.text(error ? (
         <p role="alert" data-cc-mfa-error style={{ color: "#b91c1c", marginBottom: 12 }}>
-          {error}
+          {accountCopy.text(error)}
         </p>
-      ) : null}
+      ) : null)}
       <Button type="submit" disabled={busy}>
-        {busy ? "Verifying..." : "Verify and continue"}
+        {accountCopy.text(busy ? "Verifying..." : "Verify and continue")}
       </Button>
     </form>
   );

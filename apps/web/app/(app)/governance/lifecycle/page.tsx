@@ -1,4 +1,5 @@
 "use client";
+import {useAdvancedCopy as useExpansionCopy} from "../../../../lib/advanced-copy/use-advanced-copy";
 
 /**
  * Phase 27 — Governance Operations dashboard.
@@ -81,6 +82,7 @@ export default function GovernanceLifecycleDashboard() {
 }
 
 function GovernanceLifecycleDashboardInner() {
+  const expansionCopy = useExpansionCopy();
   const teamId = useTeamId();
   const [data, setData] = useState<DashboardResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -116,52 +118,38 @@ function GovernanceLifecycleDashboardInner() {
     <PageShell
       header={
         <PageHeader
-          eyebrow="Governance"
-          title="Governance Posture"
-          subtitle="Read-only lifecycle posture across retention, legal holds, destruction queue, and evidence lifecycle distribution."
+          eyebrow={expansionCopy.text("Governance")}
+          title={expansionCopy.text("Governance Posture")}
+          subtitle={expansionCopy.text("Read-only lifecycle posture across retention, legal holds, destruction queue, and evidence lifecycle distribution.")}
         />
       }
     >
-      <p style={calloutStyle}>
-        This page summarizes lifecycle posture. To configure or execute
-        lifecycle actions, open{" "}
-        <Link href="/evidence-lifecycle" style={calloutLinkStyle}>
-          Lifecycle Operations
-        </Link>
-        .
-      </p>
+      <p style={calloutStyle}>{expansionCopy.text("This page summarizes lifecycle posture. To configure or execute lifecycle actions, open")}{" "}
+        <Link href="/evidence-lifecycle" style={calloutLinkStyle}>{expansionCopy.text("Lifecycle Operations")}</Link>{expansionCopy.text(".")}</p>
 
       <nav style={navStyle}>
-        <Link href="/governance" style={navLinkStyle}>
-          ← Workspace governance
-        </Link>
-        <Link href="/evidence-lifecycle" style={navLinkStyle}>
-          Open Lifecycle Operations →
-        </Link>
-        <Link href="/governance/retention" style={navLinkStyle}>
-          Retention policies →
-        </Link>
-        <Link href="/governance/destruction" style={navLinkStyle}>
-          Destruction queue →
-        </Link>
+        <Link href="/governance" style={navLinkStyle}>{expansionCopy.text("← Workspace governance")}</Link>
+        <Link href="/evidence-lifecycle" style={navLinkStyle}>{expansionCopy.text("Open Lifecycle Operations →")}</Link>
+        <Link href="/governance/retention" style={navLinkStyle}>{expansionCopy.text("Retention policies →")}</Link>
+        <Link href="/governance/destruction" style={navLinkStyle}>{expansionCopy.text("Destruction queue →")}</Link>
       </nav>
 
-      {error ? <div style={errorBoxStyle}>{error}</div> : null}
+      {error ? <div style={errorBoxStyle}>{expansionCopy.text(error)}</div> : null}
 
       {!teamId ? (
         <EmptyState
           framed
-          title="No workspace selected"
+          title={expansionCopy.text("No workspace selected")}
           purpose="Switch to an organization workspace to view its governance posture dashboard."
         />
       ) : !data ? (
-        <p style={mutedStyle}>Loading governance signals…</p>
+        <p style={mutedStyle}>{expansionCopy.text("Loading governance signals…")}</p>
       ) : (
         <>
           <section style={summaryGridStyle}>
             <TileLink href="/evidence-lifecycle/retention">
               <SummaryTile
-                label="Active retention policies"
+                label={expansionCopy.text("Active retention policies")}
                 value={data.retention.activePoliciesCount}
                 accent={
                   data.retention.conflictCount > 0 ? "warning" : "neutral"
@@ -175,7 +163,7 @@ function GovernanceLifecycleDashboardInner() {
             </TileLink>
             <TileLink href="/evidence-lifecycle/legal-holds">
               <SummaryTile
-                label="Active legal holds"
+                label={expansionCopy.text("Active legal holds")}
                 value={data.holds.activeHoldsCount}
                 accent={
                   data.holds.activeHoldsCount > 0 ? "warning" : "neutral"
@@ -185,7 +173,7 @@ function GovernanceLifecycleDashboardInner() {
             </TileLink>
             <TileLink href="/evidence-lifecycle/destruction">
               <SummaryTile
-                label="Destruction queue"
+                label={expansionCopy.text("Destruction queue")}
                 value={data.destruction.activeReviewCount}
                 accent={
                   data.destruction.activeReviewCount > 0
@@ -197,7 +185,7 @@ function GovernanceLifecycleDashboardInner() {
             </TileLink>
             <TileLink href="/evidence-lifecycle/destruction">
               <SummaryTile
-                label="Destroyed evidence"
+                label={expansionCopy.text("Destroyed evidence")}
                 value={data.lifecycle.byState.DESTROYED}
                 accent="critical"
                 footer="Terminal — certificate emitted"
@@ -206,7 +194,7 @@ function GovernanceLifecycleDashboardInner() {
             {typeof data.lifecycle.byState.ARCHIVED === "number" ? (
               <TileLink href="/evidence-lifecycle/archive">
                 <SummaryTile
-                  label="Archived evidence"
+                  label={expansionCopy.text("Archived evidence")}
                   value={data.lifecycle.byState.ARCHIVED}
                   accent="neutral"
                   footer="Tiered storage — archive console"
@@ -216,14 +204,14 @@ function GovernanceLifecycleDashboardInner() {
           </section>
 
           <PageSection
-            title="Lifecycle distribution"
-            description="Counts are point-in-time. The orchestrator is the single writer of lifecycle state; every transition is logged in the evidence lifecycle ledger."
+            title={expansionCopy.text("Lifecycle distribution")}
+            description={expansionCopy.text("Counts are point-in-time. The orchestrator is the single writer of lifecycle state; every transition is logged in the evidence lifecycle ledger.")}
           >
             <Card>
               <ul style={listStyle}>
                 {STATE_ORDER.map((s) => (
                   <li key={s} style={stateRowStyle}>
-                    <span style={stateBadgeStyle(s)}>{STATE_LABEL[s]}</span>
+                    <span style={stateBadgeStyle(s)}>{expansionCopy.text(STATE_LABEL[s])}</span>
                     <span style={stateCountStyle}>
                       {data.lifecycle.byState[s].toLocaleString()}
                     </span>
@@ -238,29 +226,17 @@ function GovernanceLifecycleDashboardInner() {
               lifecycle state and storage bucket pin. Real backend. */}
           <ImmutableStorageDriftSection teamId={teamId} />
 
-          <PageSection title="Operator runbook">
+          <PageSection title={expansionCopy.text("Operator runbook")}>
             <Card>
             <ol style={runbookListStyle}>
               <li>
-                <strong>Retention conflicts</strong> — open Retention policies
-                and resolve same-scope duplicates by superseding or pausing
-                the older policy.
-              </li>
+                <strong>{expansionCopy.text("Retention conflicts")}</strong>{expansionCopy.text(" — open Retention policies and resolve same-scope duplicates by superseding or pausing the older policy.")}</li>
               <li>
-                <strong>Destruction queue depth</strong> — review pending
-                items in the Destruction queue. Approve only after confirming
-                no legal hold or active investigation applies.
-              </li>
+                <strong>{expansionCopy.text("Destruction queue depth")}</strong>{expansionCopy.text(" — review pending items in the Destruction queue. Approve only after confirming no legal hold or active investigation applies.")}</li>
               <li>
-                <strong>Pending destruction count</strong> — these evidence
-                items are awaiting reviewer approval. Destruction does not
-                run until a reviewer EXECUTEs an APPROVED review.
-              </li>
+                <strong>{expansionCopy.text("Pending destruction count")}</strong>{expansionCopy.text(" — these evidence items are awaiting reviewer approval. Destruction does not run until a reviewer EXECUTEs an APPROVED review.")}</li>
               <li>
-                <strong>Active legal holds</strong> — holds block destruction
-                regardless of retention. Release a hold from the workspace
-                governance page before any destruction can proceed.
-              </li>
+                <strong>{expansionCopy.text("Active legal holds")}</strong>{expansionCopy.text(" — holds block destruction regardless of retention. Release a hold from the workspace governance page before any destruction can proceed.")}</li>
             </ol>
             </Card>
           </PageSection>

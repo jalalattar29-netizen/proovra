@@ -1,4 +1,5 @@
 "use client";
+import { useEvidenceCopy as useExpansionCopy } from "../../lib/evidence-copy/use-evidence-copy";
 
 /**
  * PROOVRA — video record notice in the redaction editor.
@@ -18,8 +19,9 @@
  */
 
 export function VideoRedactionViewer() {
+  const expansionCopy = useExpansionCopy();
   return (
-    <section
+    <section data-evidence-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       data-redaction-video-viewer
       data-redaction-authoring="disabled"
       aria-labelledby="redaction-video-viewer-title"
@@ -30,22 +32,13 @@ export function VideoRedactionViewer() {
         padding: 10,
       }}
     >
-      <strong id="redaction-video-viewer-title" style={{ fontSize: 13 }}>
-        Video regions are not supported
-      </strong>
-      <p
+      <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} id="redaction-video-viewer-title" style={{ fontSize: 13 }}>{expansionCopy.text("Video regions are not supported")}</strong>
+      <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
         role="note"
         data-redaction-authoring-blocked="unsupported"
         style={{ margin: "6px 0 0", fontSize: 12, color: "var(--status-warn-fg, #92400e)" }}
-      >
-        Redaction regions are drawn and blacked out on image and PDF records only. For a video
-        record no region can be drawn and no redacted video copy is produced. The original video is
-        never modified.
-      </p>
-      <small style={{ display: "block", marginTop: 6, color: "#475569", fontSize: 11 }}>
-        Track and frame decisions in the review workspace below are a review record only; they do
-        not produce a redacted copy.
-      </small>
+      >{expansionCopy.text("Redaction regions are drawn and blacked out on image and PDF records only. For a video record no region can be drawn and no redacted video copy is produced. The original video is never modified.")}</p>
+      <small data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ display: "block", marginTop: 6, color: "#475569", fontSize: 11 }}>{expansionCopy.text("Track and frame decisions in the review workspace below are a review record only; they do not produce a redacted copy.")}</small>
     </section>
   );
 }

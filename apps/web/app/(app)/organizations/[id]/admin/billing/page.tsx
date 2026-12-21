@@ -1,4 +1,5 @@
 "use client";
+import {useCollaborationCopy as useExpansionCopy} from "../../../../../../lib/collaboration-copy/use-collaboration-copy";
 
 /**
  * Phase 4 (Enterprise Administration) — Org admin / Billing & Seats tab.
@@ -99,6 +100,7 @@ export default function OrganizationAdminBillingPage() {
 }
 
 function BillingTab() {
+  const expansionCopy = useExpansionCopy();
   const params = useParams<{ id: string }>();
   const orgId = params?.id ?? "";
 
@@ -145,17 +147,15 @@ function BillingTab() {
       <Card
         variant="summary"
         data-section="billing-rollup"
-        title="Billing & seats"
-        subtitle="Enterprise plan and seat usage across all workspaces. Available to Billing admins and above."
+        title={expansionCopy.text("Billing & seats")}
+        subtitle={expansionCopy.text("Enterprise plan and seat usage across all workspaces. Available to Billing admins and above.")}
       >
         {state.kind === "loading" ? (
-          <div data-state="loading" style={mutedText}>
-            Loading…
-          </div>
+          <div data-state="loading" style={mutedText}>{expansionCopy.text("Loading…")}</div>
         ) : state.kind === "error" ? (
           <div data-state="error" role="alert" style={{ fontSize: 13 }}>
             {state.status === 403 || state.status === 404
-              ? "You don't have access to billing (requires the Billing admin role or higher)."
+              ? expansionCopy.text("You don't have access to billing (requires the Billing admin role or higher).")
               : state.message}
             {state.requestId ? (
               <div
@@ -165,8 +165,7 @@ function BillingTab() {
                   fontFamily: "monospace",
                   color: "var(--ink-muted, #94a3b8)",
                 }}
-              >
-                Request id: {state.requestId}
+              >{expansionCopy.text("Request id: ")}{state.requestId}
               </div>
             ) : null}
           </div>
@@ -180,7 +179,7 @@ function BillingTab() {
         <Card
           variant="admin"
           data-section="billing-contact"
-          title="Billing contact"
+          title={expansionCopy.text("Billing contact")}
         >
           {state.data.billingOwner ? (
             <div data-testid="billing-owner" style={{ fontSize: 13 }}>
@@ -196,9 +195,7 @@ function BillingTab() {
               ) : null}
             </div>
           ) : (
-            <div data-testid="billing-owner-empty" style={mutedText}>
-              No billing owner is set for this organization.
-            </div>
+            <div data-testid="billing-owner-empty" style={mutedText}>{expansionCopy.text("No billing owner is set for this organization.")}</div>
           )}
         </Card>
       ) : null}
@@ -208,22 +205,15 @@ function BillingTab() {
         variant="status"
         tone="governance"
         data-section="billing-account-manager"
-        title="Contract changes"
+        title={expansionCopy.text("Contract changes")}
       >
-        <p style={{ ...mutedText, lineHeight: 1.6 }}>
-          Enterprise plans and seat counts are set by contract. To change your
-          plan, add seats, or discuss billing, contact your account manager —
-          enterprise contracts are not modified through the self-serve pricing
-          flow.
-        </p>
+        <p style={{ ...mutedText, lineHeight: 1.6 }}>{expansionCopy.text("Enterprise plans and seat counts are set by contract. To change your plan, add seats, or discuss billing, contact your account manager — enterprise contracts are not modified through the self-serve pricing flow.")}</p>
         <a
           href={ACCOUNT_MANAGER_HREF}
           data-testid="billing-contact-account-manager"
           style={{ textDecoration: "none", display: "inline-block", marginTop: 12 }}
         >
-          <Button variant="enterprise" size="sm">
-            Contact your account manager →
-          </Button>
+          <Button variant="enterprise" size="sm">{expansionCopy.text("Contact your account manager →")}</Button>
         </a>
       </Card>
     </section>
@@ -231,6 +221,7 @@ function BillingTab() {
 }
 
 function RollupBody({ data }: { data: BillingRollup }) {
+  const expansionCopy = useExpansionCopy();
   const planLabel =
     Object.keys(data.planCounts).length === 0
       ? "—"
@@ -241,19 +232,19 @@ function RollupBody({ data }: { data: BillingRollup }) {
   const columns: DataTableColumn<RollupWorkspace>[] = [
     {
       key: "name",
-      header: "Workspace",
+      header: expansionCopy.text("Workspace"),
       render: (w) => (
         <div style={{ minWidth: 0 }}>
           <div style={{ fontWeight: 600 }}>{w.name}</div>
           <div style={{ fontSize: 12, color: "var(--ink-muted, #94a3b8)" }}>
-            {w.billingPlan ?? "FREE"} · {w.billingStatus ?? "NONE"}
+            {w.billingPlan ?? expansionCopy.text("FREE")}{expansionCopy.text(" · ")}{w.billingStatus ?? expansionCopy.text("NONE")}
           </div>
         </div>
       ),
     },
     {
       key: "seats",
-      header: "Seats",
+      header: expansionCopy.text("Seats"),
       align: "right",
       nowrap: true,
       render: (w) => (
@@ -265,9 +256,9 @@ function RollupBody({ data }: { data: BillingRollup }) {
           }}
         >
           {w.seatLimit === null
-            ? `${w.usedSeats} ${w.usedSeats === 1 ? "member" : "members"} · no workspace ceiling`
-            : `${w.usedSeats} / ${w.seatLimit ?? w.includedSeats} seats`}
-          {w.overSeat ? " · over" : ""}
+            ? expansionCopy.text(`${w.usedSeats} ${w.usedSeats === 1 ? "member" : "members"} · no workspace ceiling`)
+            : expansionCopy.text(`${w.usedSeats} / ${w.seatLimit ?? w.includedSeats} seats`)}
+          {w.overSeat ? expansionCopy.text(" · over") : ""}
         </span>
       ),
     },
@@ -278,22 +269,22 @@ function RollupBody({ data }: { data: BillingRollup }) {
       <div style={statGridStyle}>
         <Stat
           testId="billing-stat-active-workspaces"
-          label="Active workspaces"
+          label={expansionCopy.text("Active workspaces")}
           value={`${data.activeWorkspaceCount} / ${data.workspaceCount}`}
         />
         <Stat
           testId="billing-stat-included-seats"
-          label="Included seats"
+          label={expansionCopy.text("Included seats")}
           value={String(data.totalIncludedSeats)}
         />
         <Stat
           testId="billing-stat-used-seats"
-          label="Used seats"
+          label={expansionCopy.text("Used seats")}
           value={String(data.totalUsedSeats)}
         />
         <Stat
           testId="billing-stat-over-seat"
-          label="Over-seat workspaces"
+          label={expansionCopy.text("Over-seat workspaces")}
           value={String(data.overSeatWorkspaceCount)}
           tone={data.overSeatWorkspaceCount > 0 ? "warn" : "neutral"}
         />
@@ -309,8 +300,7 @@ function RollupBody({ data }: { data: BillingRollup }) {
           gap: 8,
           flexWrap: "wrap",
         }}
-      >
-        Plans in use: <Badge tone="neutral" subtle>{planLabel}</Badge>
+      >{expansionCopy.text("Plans in use: ")}<Badge tone="neutral" subtle>{planLabel}</Badge>
       </div>
 
       <h3
@@ -319,23 +309,21 @@ function RollupBody({ data }: { data: BillingRollup }) {
           fontSize: 14,
           color: "var(--ink-primary, #0f172a)",
         }}
-      >
-        Per-workspace summary
-      </h3>
+      >{expansionCopy.text("Per-workspace summary")}</h3>
       {data.workspaces.length === 0 ? (
         <div data-testid="billing-workspaces-empty">
           <EmptyState
             compact
             framed
-            title="No workspaces on this plan"
+            title={expansionCopy.text("No workspaces on this plan")}
             purpose="Workspaces bound to this organization appear here with their plan and seat usage."
           />
         </div>
       ) : (
         <div data-testid="billing-workspaces-list">
           <DataTable
-            ariaLabel="Per-workspace seat summary"
-            columns={columns}
+            ariaLabel={expansionCopy.text("Per-workspace seat summary")}
+            columns={expansionCopy.columns(columns)}
             rows={data.workspaces}
             getRowId={(w) => w.id}
           />

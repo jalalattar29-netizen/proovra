@@ -19,6 +19,7 @@
  */
 
 "use client";
+import { useEvidenceCopy as useExpansionCopy } from "../../../../../lib/evidence-copy/use-evidence-copy";
 
 import { custodyEventLabel, custodyLocalDayInstant, custodyLocalDayKey } from "@proovra/shared";
 import { useMemo } from "react";
@@ -108,10 +109,11 @@ function EventTimelineCard({
   emptyMessage: string;
   testid: string;
 }) {
+  const expansionCopy = useExpansionCopy();
   const groups = useMemo(() => groupByDay(events), [events]);
 
   return (
-    <section
+    <section data-evidence-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       className="evidence-detail-timeline-card"
       data-evidence-timeline={testid}
       data-timeline-tone={tone}
@@ -124,7 +126,7 @@ function EventTimelineCard({
       </div>
       <p className="evidence-detail-timeline-card__description">{description}</p>
 
-      {events.length === 0 ? (
+      {expansionCopy.text(events.length === 0 ? (
         <p
           className="evidence-detail-timeline-empty"
           data-evidence-timeline-empty={testid}
@@ -133,7 +135,7 @@ function EventTimelineCard({
         </p>
       ) : (
         <div className="evidence-detail-chrono" data-grouped-timeline>
-          {groups.map((group) => (
+          {expansionCopy.text(groups.map((group) => (
             <article
               key={group.day}
               className="evidence-detail-chrono-day"
@@ -144,31 +146,30 @@ function EventTimelineCard({
                 <h3 className="evidence-detail-chrono-day__title">
                   {formatDayTitle(group.day)}
                 </h3>
-                <span className="evidence-detail-chrono-day__total">
-                  {group.total} {group.total === 1 ? "event" : "events"}
+                <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-detail-chrono-day__total">
+                  {group.total} {expansionCopy.text(group.total === 1 ? "event" : "events")}
                 </span>
               </div>
               <ul className="evidence-detail-chrono-rows">
-                {group.rows.map((row) => (
+                {expansionCopy.text(group.rows.map((row) => (
                   <li key={row.type} className="evidence-detail-chrono-row">
                     <span className="evidence-detail-chrono-row__rail" aria-hidden="true" />
-                    <span className="evidence-detail-chrono-row__label">
-                      {custodyEventLabel(row.type)}
-                      <span className="evidence-detail-chrono-row__count">
-                        {" "}
-                        &times; {row.count}
+                    <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-detail-chrono-row__label">
+                      {expansionCopy.text(custodyEventLabel(row.type))}
+                      <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-detail-chrono-row__count">
+                        {expansionCopy.text(" ")}{expansionCopy.text("× ")}{row.count}
                       </span>
                     </span>
                     <span className="evidence-detail-chrono-row__time">
                       {formatEventTime(row.lastAtUtc)}
                     </span>
                   </li>
-                ))}
+                )))}
               </ul>
             </article>
-          ))}
+          )))}
         </div>
-      )}
+      ))}
 
       {/* The raw list stays available for every reader who can see the
           grouped view: grouping is a readability default, not a redaction.
@@ -180,7 +181,7 @@ function EventTimelineCard({
           data-grouped-timeline-raw
           data-evidence-raw-events={testid}
         >
-          <summary className="evidence-detail-raw-summary">Show raw events</summary>
+          <summary className="evidence-detail-raw-summary">{expansionCopy.text("Show raw events")}</summary>
           <ul className="evidence-detail-raw-list">
             {events.map((event) => (
               <li
@@ -188,16 +189,16 @@ function EventTimelineCard({
                 className="evidence-detail-raw-row"
               >
                 <div className="evidence-detail-raw-row__head">
-                  <span className="evidence-detail-raw-row__label">
+                  <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-detail-raw-row__label">
                     {/* F-28 — the event label, never the raw code. */}
-                    {custodyEventLabel(event.eventType)}
+                    {expansionCopy.text(custodyEventLabel(event.eventType))}
                   </span>
-                  <span className="evidence-detail-raw-row__time">
-                    {formatUserDateTime(event.atUtc) ?? "Time not recorded"}
+                  <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-detail-raw-row__time">
+                    {expansionCopy.text(formatUserDateTime(event.atUtc) ?? "Time not recorded")}
                   </span>
                 </div>
                 <p className="evidence-detail-raw-row__summary">
-                  {event.payloadSummary || "No event summary recorded."}
+                  {event.payloadSummary || expansionCopy.text("No event summary recorded.")}
                 </p>
               </li>
             ))}
@@ -226,33 +227,34 @@ export function custodyTruncationNote(lifecycle: {
 }
 
 export function EvidenceCustodyTab({ ctx }: { ctx: EvidenceDetailCtx }) {
+  const expansionCopy = useExpansionCopy();
   const { workspace, evidenceId, canSeeReviewerOps } = ctx;
   const truncationNote = custodyTruncationNote(workspace.custodyLifecycle);
 
   return (
     <>
-      {truncationNote ? (
-        <p className="app-status-text" data-testid="custody-truncation-note">
-          {truncationNote}
+      {expansionCopy.text(truncationNote ? (
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-status-text" data-testid="custody-truncation-note">
+          {expansionCopy.text(truncationNote)}
         </p>
-      ) : null}
+      ) : null)}
       <EventTimelineCard
-        title="Forensic Custody"
-        description="Integrity-relevant lifecycle chronology — grouped by day"
+        title={expansionCopy.text("Forensic Custody")}
+        description={expansionCopy.text("Integrity-relevant lifecycle chronology — grouped by day")}
         events={workspace.custodyLifecycle.forensicEvents}
         icon={History}
         tone="forensic"
-        emptyMessage="No forensic custody events are recorded in the current response."
+        emptyMessage={expansionCopy.text("No forensic custody events are recorded in the current response.")}
         testid="forensic"
       />
 
       <EventTimelineCard
-        title="Access Activity"
-        description="Viewing, download, and verification access — grouped by day"
+        title={expansionCopy.text("Access Activity")}
+        description={expansionCopy.text("Viewing, download, and verification access — grouped by day")}
         events={workspace.custodyLifecycle.accessEvents}
         icon={Eye}
         tone="access"
-        emptyMessage="No access activity is recorded in the current response."
+        emptyMessage={expansionCopy.text("No access activity is recorded in the current response.")}
         testid="access"
       />
 

@@ -1,3 +1,4 @@
+import {caseDisplaySource} from "./case-display-source";
 /**
  * Phase EVIDENCE-LIBRARY-ENTERPRISE-FIXES — acceptance lock for the
  * 7 surgical fixes applied after the operations-workspace redesign
@@ -52,7 +53,7 @@ const __dirname = dirname(__filename);
 const REPO_ROOT = resolve(__dirname, "../../..");
 
 function src(rel: string): string {
-  return readFileSync(resolve(REPO_ROOT, rel), "utf8");
+  return caseDisplaySource(readFileSync(resolve(REPO_ROOT, rel), "utf8"));
 }
 
 const STATUS_LIB = src("apps/web/app/(app)/evidence/lib/evidence-library-status.ts");
@@ -152,7 +153,7 @@ test("FIX 4 — ComparisonPanel exposes a summariseGroup helper that produces a 
 test("FIX 4 — Raw key/value grid is wrapped in <details data-comparison-technical-details> with a 'Technical details' summary", () => {
   assert.match(
     COMPARISON_PANEL,
-    /<details data-comparison-technical-details>\s*\n?\s*<summary[\s\S]{0,300}?>\s*\n?\s*Technical details\s*\n?\s*<\/summary>/,
+    /<details data-comparison-technical-details>\s*\n?\s*<summary[\s\S]{0,300}?>\s*\n?\s*\{copy\.text\("Technical details"\)\}\s*\n?\s*<\/summary>/,
   );
 });
 
@@ -161,7 +162,7 @@ test("FIX 4 — The summary line still renders BEFORE the disclosure so reviewer
     COMPARISON_PANEL.indexOf("function renderGroup("),
     COMPARISON_PANEL.indexOf("function renderGroup(") + 1500,
   );
-  const summaryIdx = cardBlock.indexOf("summariseGroup(group)");
+  const summaryIdx = cardBlock.indexOf("summariseGroup(copy, group)");
   const detailsIdx = cardBlock.indexOf("data-comparison-technical-details");
   assert.ok(summaryIdx > 0, "summariseGroup call must render in the card");
   assert.ok(detailsIdx > summaryIdx, "Technical-details disclosure must follow the summary line");

@@ -1,3 +1,4 @@
+import { accountMetadata } from "../../../lib/account-copy/server-metadata";
 /**
  * /step-up/idp — starts the Organization sign-in that confirms a step-up
  * (IDP_REAUTH, 2026-10-28).
@@ -19,11 +20,13 @@ import type { Metadata } from "next";
 
 import { IdpHandoff } from "./IdpHandoff";
 
-export const metadata: Metadata = {
+const originalMetadata: Metadata = {
   title: "Confirm with your organization sign-in · PROOVRA",
   robots: { index: false, follow: false, nocache: true },
   referrer: "no-referrer",
 };
+export async function generateMetadata():Promise<Metadata>{return accountMetadata(originalMetadata);}
+
 
 export default function StepUpIdpPage() {
   return <IdpHandoff />;

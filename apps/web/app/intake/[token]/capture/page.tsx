@@ -1,4 +1,5 @@
 "use client";
+import { useIntakeVerifyCopy as useExpansionCopy } from "../../../../lib/intake-verify-copy/use-intake-verify-copy";
 
 /**
  * /intake/[token]/capture — RETIRED citizen capture page (UC-0).
@@ -25,6 +26,7 @@ export default function RetiredCitizenCapturePage({
 }: {
   params: Promise<{ token: string }>;
 }) {
+  const expansionCopy = useExpansionCopy();
   const { token } = use(params);
   const router = useRouter();
   const target = `/intake/${encodeURIComponent(token)}`;
@@ -34,15 +36,13 @@ export default function RetiredCitizenCapturePage({
   }, [router, target]);
 
   return (
-    <main
+    <main data-intake-verify-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       data-citizen-capture-retired
       style={{ maxWidth: 640, margin: "0 auto", padding: "28px 20px", lineHeight: 1.55 }}
     >
-      <h1 style={{ fontSize: 22, margin: 0 }}>Submit files securely</h1>
-      <p style={{ margin: "8px 0 0" }}>
-        Submissions now go through the secure intake page.{" "}
-        <Link href={target}>Continue to the secure intake page</Link>.
-      </p>
+      <h1 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ fontSize: 22, margin: 0 }}>{expansionCopy.text("Submit files securely")}</h1>
+      <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ margin: "8px 0 0" }}>{expansionCopy.text("Submissions now go through the secure intake page.")}{expansionCopy.text(" ")}
+        <Link href={target}>{expansionCopy.text("Continue to the secure intake page")}</Link>{expansionCopy.text(".")}</p>
     </main>
   );
 }

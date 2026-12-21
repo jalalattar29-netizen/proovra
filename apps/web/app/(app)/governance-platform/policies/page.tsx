@@ -1,4 +1,5 @@
 "use client";
+import {useAdvancedCopy as useExpansionCopy} from "../../../../lib/advanced-copy/use-advanced-copy";
 
 import { useCallback, useEffect, useState } from "react";
 
@@ -80,6 +81,7 @@ export default function PoliciesPage() {
 }
 
 function Shell() {
+  const expansionCopy = useExpansionCopy();
   const [rows, setRows] = useState<ReadonlyArray<GovernancePolicyProjection>>([]);
   const [busy, setBusy] = useState(false);
   const permissionAccess = useWorkspacePermissionAccess();
@@ -225,29 +227,29 @@ function Shell() {
   const effectiveColumns: DataTableColumn<GovernancePolicyProjection>[] = [
     {
       key: "name",
-      header: "Name",
+      header: expansionCopy.text("Name"),
       render: (p) => (
         <span data-effective-policy-row={p.id} data-effective-policy-kind={p.kind}>
           {p.name}
         </span>
       ),
     },
-    { key: "kind", header: "Kind", render: (p) => identifierLabel(p.kind) },
-    { key: "slug", header: "Slug", render: (p) => <code>{p.slug}</code> },
+    { key: "kind", header: expansionCopy.text("Kind"), render: (p) => identifierLabel(p.kind) },
+    { key: "slug", header: expansionCopy.text("Slug"), render: (p) => <code>{p.slug}</code> },
     {
       key: "enforcementMode",
-      header: "Enforcement",
+      header: expansionCopy.text("Enforcement"),
       render: (p) => <Badge tone="governance">{p.enforcementMode}</Badge>,
     },
-    { key: "version", header: "Version", render: (p) => `v${p.version}` },
+    { key: "version", header: expansionCopy.text("Version"), render: (p) => `v${p.version}` },
     {
       key: "summary",
-      header: "Summary",
+      header: expansionCopy.text("Summary"),
       render: (p) =>
         p.summary ? (
           <span style={{ fontSize: 12 }}>{p.summary}</span>
         ) : (
-          <span style={mutedStyle}>—</span>
+          <span style={mutedStyle}>{expansionCopy.text("—")}</span>
         ),
     },
   ];
@@ -255,7 +257,7 @@ function Shell() {
   const columns: DataTableColumn<GovernancePolicyProjection>[] = [
     {
       key: "name",
-      header: "Name",
+      header: expansionCopy.text("Name"),
       render: (p) => (
         <span
           data-governance-policy-row={p.id}
@@ -266,16 +268,16 @@ function Shell() {
         </span>
       ),
     },
-    { key: "kind", header: "Kind", render: (p) => identifierLabel(p.kind) },
-    { key: "slug", header: "Slug", render: (p) => <code>{p.slug}</code> },
+    { key: "kind", header: expansionCopy.text("Kind"), render: (p) => identifierLabel(p.kind) },
+    { key: "slug", header: expansionCopy.text("Slug"), render: (p) => <code>{p.slug}</code> },
     {
       key: "state",
-      header: "State",
-      render: (p) => <Badge tone="governance">{identifierLabel(p.state)}</Badge>,
+      header: expansionCopy.text("State"),
+      render: (p) => <Badge tone="governance">{expansionCopy.text(identifierLabel(p.state))}</Badge>,
     },
-    { key: "enforcementMode", header: "Enforcement", render: (p) => p.enforcementMode },
-    { key: "version", header: "Version", render: (p) => `v${p.version}` },
-    { key: "createdAtUtc", header: "Created", render: (p) => formatUserDate(p.createdAtUtc) },
+    { key: "enforcementMode", header: expansionCopy.text("Enforcement"), render: (p) => p.enforcementMode },
+    { key: "version", header: expansionCopy.text("Version"), render: (p) => `v${p.version}` },
+    { key: "createdAtUtc", header: expansionCopy.text("Created"), render: (p) => formatUserDate(p.createdAtUtc) },
   ];
 
   return (
@@ -283,11 +285,11 @@ function Shell() {
       data-governance-policies-page
       header={
         <PageHeader
-          eyebrow="Governance"
-          title="Governance Policies"
-          subtitle={`Policy registry. Kinds: ${GOVERNANCE_POLICY_KINDS.join(", ")}. Inheritance + override + audit. Enforcement: BLOCK / WARN / AUDIT_ONLY.`}
+          eyebrow={expansionCopy.text("Governance")}
+          title={expansionCopy.text("Governance Policies")}
+          subtitle={expansionCopy.text(`Policy registry. Kinds: ${GOVERNANCE_POLICY_KINDS.join(", ")}. Inheritance + override + audit. Enforcement: BLOCK / WARN / AUDIT_ONLY.`)}
           contextStrip={
-            <a href="/governance-platform" style={{ fontSize: 12 }}>← Back to Governance Platform</a>
+            <a href="/governance-platform" style={{ fontSize: 12 }}>{expansionCopy.text("← Back to Governance Platform")}</a>
           }
           primaryAction={
             <Button
@@ -297,7 +299,7 @@ function Shell() {
               loading={busy}
               onClick={() => void refresh()}
             >
-              {busy ? "Loading…" : "Refresh"}
+              {busy ? expansionCopy.text("Loading…") : expansionCopy.text("Refresh")}
             </Button>
           }
         />
@@ -338,14 +340,14 @@ function Shell() {
       {listFailure !== null || denial !== null ? null : (
       <div data-governance-policies-table>
         <DataTable<GovernancePolicyProjection>
-          ariaLabel="Governance policies"
-          columns={columns}
+          ariaLabel={expansionCopy.text("Governance policies")}
+          columns={expansionCopy.columns(columns)}
           rows={rows as GovernancePolicyProjection[]}
           getRowId={(p) => p.id}
           loading={!listLoaded || (busy && rows.length === 0)}
           emptyState={
             <EmptyState
-              title="No governance policies defined"
+              title={expansionCopy.text("No governance policies defined")}
               purpose="Retention, access and compliance policies for this organization appear here once they are created."
             />
           }
@@ -357,11 +359,9 @@ function Shell() {
               data-governance-policy-details-toggle={p.id}
               aria-expanded={selectedPolicyId === p.id}
               aria-controls="governance-policy-details"
-              aria-label={`Details for ${p.name}`}
+              aria-label={expansionCopy.text(`Details for ${p.name}`)}
               onClick={() => setSelectedPolicyId(selectedPolicyId === p.id ? null : p.id)}
-            >
-              Details
-            </Button>
+            >{expansionCopy.text("Details")}</Button>
             {p.state === "DRAFT" ? (
               <Button
                 variant="secondary"
@@ -370,9 +370,7 @@ function Shell() {
                 disabled={!permissionAccess.allows("governance.policy.author")}
                 disabledReason={!permissionAccess.allows("governance.policy.author") ? ROLE_REFUSAL_NOTE : undefined}
                 onClick={() => void activate(p.id)}
-              >
-                Activate
-              </Button>
+              >{expansionCopy.text("Activate")}</Button>
             ) : p.state === "ACTIVE" ? (
               <Button
                 variant="secondary"
@@ -381,9 +379,7 @@ function Shell() {
                 disabled={!permissionAccess.allows("governance.policy.author")}
                 disabledReason={!permissionAccess.allows("governance.policy.author") ? ROLE_REFUSAL_NOTE : undefined}
                 onClick={() => void deprecate(p.id)}
-              >
-                Deprecate
-              </Button>
+              >{expansionCopy.text("Deprecate")}</Button>
             ) : null}
             </div>
           )}
@@ -425,11 +421,11 @@ function Shell() {
           overrides are resolved by the engine. This section reports the
           engine's resolution; it never re-derives precedence client-side. */}
       <PageSection
-        title="Effective policy"
+        title={expansionCopy.text("Effective policy")}
         action={
           <FilterBar>
             <FilterBar.Select
-              label="Kind"
+              label={expansionCopy.text("Kind")}
               showLabel
               value={kindFilter}
               onChange={(v) => setKindFilter(v as GovernancePolicyKind | "ALL")}
@@ -439,7 +435,7 @@ function Shell() {
               ]}
             />
             <FilterBar.Select
-              label="Department"
+              label={expansionCopy.text("Department")}
               showLabel
               value={departmentFilter}
               onChange={setDepartmentFilter}
@@ -474,30 +470,24 @@ function Shell() {
                 data-effective-policy-scope-department={
                   effective.scope.departmentId ?? ""
                 }
-              >
-                Resolved for organization{" "}
-                <code data-identifier>{effective.scope.organizationId.slice(0, 8)}…</code>,
-                workspace <code data-identifier>{effective.scope.workspaceId.slice(0, 8)}…</code>
+              >{expansionCopy.text("Resolved for organization")}{" "}
+                <code data-identifier>{effective.scope.organizationId.slice(0, 8)}{expansionCopy.text("…")}</code>{expansionCopy.text(", workspace ")}<code data-identifier>{effective.scope.workspaceId.slice(0, 8)}{expansionCopy.text("…")}</code>
                 {effective.scope.departmentId ? (
-                  <>
-                    , department{" "}
-                    <code data-identifier>{effective.scope.departmentId.slice(0, 8)}…</code>
+                  <>{expansionCopy.text(", department")}{" "}
+                    <code data-identifier>{effective.scope.departmentId.slice(0, 8)}{expansionCopy.text("…")}</code>
                   </>
-                ) : null}
-                . Organization and workspace are derived server-side from your
-                active session.
-              </p>
+                ) : null}{expansionCopy.text(". Organization and workspace are derived server-side from your active session.")}</p>
             ) : null}
             <div data-effective-policies-table>
               <DataTable<GovernancePolicyProjection>
-                ariaLabel="Effective governance policies"
-                columns={effectiveColumns}
+                ariaLabel={expansionCopy.text("Effective governance policies")}
+                columns={expansionCopy.columns(effectiveColumns)}
                 rows={(effective?.effective ?? []) as GovernancePolicyProjection[]}
                 getRowId={(p) => p.id}
                 loading={!effective}
                 emptyState={
                   <EmptyState
-                    title="No policy applies at this scope"
+                    title={expansionCopy.text("No policy applies at this scope")}
                     purpose="No ACTIVE governance policy is assigned anywhere on this inheritance chain, so nothing is enforced at this scope."
                   />
                 }

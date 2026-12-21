@@ -9,9 +9,22 @@
 import { createHash } from "node:crypto";
 import { Readable } from "node:stream";
 
-import { describe, expect, it, vi } from "vitest";
+import { afterAll, describe, expect, it, vi } from "vitest";
 
 vi.mock("../src/db.js", () => ({ prisma: {} }));
+
+// This unit verifies committed storage versions and digest refusals. Native CPU
+// profiling is outside that boundary; initializing it is an explicit test error.
+const cpuProfilingDouble = vi.hoisted(() => ({
+  nodeProfilingIntegration: vi.fn(() => {
+    throw new Error("Storage-reader unit must not initialize CPU profiling");
+  }),
+}));
+vi.mock("@sentry/profiling-node", () => cpuProfilingDouble);
+afterAll(() => {
+  expect(cpuProfilingDouble.nodeProfilingIntegration).not.toHaveBeenCalled();
+});
+
 
 const { readVerifiedStoredReport } = await import("../src/processor.js");
 

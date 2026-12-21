@@ -1,4 +1,5 @@
 "use client";
+import { useEvidenceCopy as useExpansionCopy } from "../../lib/evidence-copy/use-evidence-copy";
 
 /**
  * B7A-F-006 (free-audit 0ea0) — A SIGNING-KEY COMPROMISE, ON THE RECORD.
@@ -45,6 +46,7 @@ export function KeyCompromiseNotice({
   /** Re-read the record so the state (and the artifact poll) moves on. */
   onRequested?: () => unknown;
 }) {
+  const expansionCopy = useExpansionCopy();
   const [busy, setBusy] = useState(false);
   const [accepted, setAccepted] = useState(false);
   const [error, setError] = useState<SafeUserError | null>(null);
@@ -82,7 +84,7 @@ export function KeyCompromiseNotice({
 
   const headingId = `key-compromise-notice-title-${evidenceId}`;
   return (
-    <section
+    <section data-evidence-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       className="evidence-detail-record-banner evidence-detail-record-banner--split"
       data-banner-tone="warn"
       aria-labelledby={headingId}
@@ -99,12 +101,12 @@ export function KeyCompromiseNotice({
         <p className="evidence-detail-record-banner__body" style={{ margin: 0 }} role="status">
           {d.replacementLine}
         </p>
-        {d.notReplaced.map((line) => (
+        {expansionCopy.text(d.notReplaced.map((line) => (
           <p key={line} className="evidence-detail-record-banner__body" style={{ margin: 0 }}>
             {line}
           </p>
-        ))}
-        {accepted ? (
+        )))}
+        {expansionCopy.text(accepted ? (
           <p
             className="evidence-detail-record-banner__body"
             style={{ margin: 0 }}
@@ -113,21 +115,21 @@ export function KeyCompromiseNotice({
           >
             {ACCEPTED_LINE}
           </p>
-        ) : null}
-        {error ? (
+        ) : null)}
+        {expansionCopy.text(error ? (
           <p
             className="evidence-detail-record-banner__body"
             style={{ margin: 0 }}
             role="alert"
             data-testid="key-compromise-notice-error"
           >
-            <strong>{error.title}.</strong> {error.message}
+            <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{error.title}{expansionCopy.text(".")}</strong> {error.message}
           </p>
-        ) : null}
+        ) : null)}
       </div>
-      {offered && !accepted ? (
+      {expansionCopy.text(offered && !accepted ? (
         <div className="evidence-detail-record-banner__actions">
-          <button
+          <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
             type="button"
             className="app-primary-action"
             onClick={() => void requestReplacement()}
@@ -136,10 +138,10 @@ export function KeyCompromiseNotice({
             aria-busy={busy || undefined}
             data-testid="key-compromise-notice-action"
           >
-            {busy ? BUSY_LABEL : d.actionLabel}
+            {expansionCopy.text(busy ? BUSY_LABEL : d.actionLabel)}
           </button>
         </div>
-      ) : null}
+      ) : null)}
     </section>
   );
 }

@@ -1,4 +1,5 @@
-"use client";
+"use client"; import { reviewActorFallback } from "../../../../../lib/translation-closure-copy";
+import {usePublicCompletionCopy as useExpansionCopy} from "../../../../../lib/public-completion-copy/use-public-completion-copy";
 
 /**
  * THE decision panel of a review: "Record decision" (FIRST / SECOND) and, in
@@ -132,10 +133,11 @@ export type DecisionCodingSnapshotData = {
  * what THIS decision saw, and later edits never change it.
  */
 export function DecisionCodingSnapshot({ snapshot }: { snapshot: DecisionCodingSnapshotData | null | undefined }) {
+  const expansionCopy = useExpansionCopy();
   if (!snapshot || !Array.isArray(snapshot.values) || snapshot.values.length === 0) return null;
   return (
     <details data-decision-coding-snapshot style={{ marginTop: 6, fontSize: 12, minWidth: 0 }}>
-      <summary style={{ cursor: "pointer" }}>Coding when this decision was recorded</summary>
+      <summary style={{ cursor: "pointer" }}>{expansionCopy.text("Coding when this decision was recorded")}</summary>
       <dl style={{ margin: "6px 0 0", display: "grid", gap: 4, minWidth: 0 }}>
         {snapshot.values.map((v) => (
           <div key={v.fieldId} data-decision-coding-snapshot-value={v.slug} style={{ minWidth: 0, overflowWrap: "anywhere" }}>
@@ -375,6 +377,7 @@ function decisionTone(kind: string): AppTone {
 }
 
 function DecisionRowItem({ d, index, setAside = false }: { d: DecisionRow; index: number; setAside?: boolean }) {
+  const expansionCopy = useExpansionCopy();
   return (
     <li
       data-decision-row
@@ -388,22 +391,19 @@ function DecisionRowItem({ d, index, setAside = false }: { d: DecisionRow; index
     >
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 6, flexWrap: "wrap", fontSize: 12 }}>
         <div style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap", minWidth: 0 }}>
-          <AppStatusText tone="slate" data-decision-stage-chip={d.stage}>
-            #{index + 1} · {STAGE_LABELS[d.stage] ?? "Review"}
+          <AppStatusText tone="slate" data-decision-stage-chip={d.stage}>{expansionCopy.text("#")}{index + 1}{expansionCopy.text(" · ")}{expansionCopy.text(STAGE_LABELS[d.stage] ?? expansionCopy.text("Review"))}
           </AppStatusText>
           <AppStatusText tone={decisionTone(d.decision)} data-decision-kind-chip={d.decision}>
-            {DECISION_KIND_LABELS[d.decision] ?? "Decision"}
+            {expansionCopy.text(DECISION_KIND_LABELS[d.decision] ?? expansionCopy.text("Decision"))}
           </AppStatusText>
           {/* Journeys J5 — a FIRST decision a later request for information
               superseded never reads as the outcome. */}
           {setAside ? (
-            <AppStatusText tone="slate" data-decision-set-aside-chip>
-              Set aside — information was requested
-            </AppStatusText>
+            <AppStatusText tone="slate" data-decision-set-aside-chip>{expansionCopy.text("Set aside — information was requested")}</AppStatusText>
           ) : null}
           {d.reasonCode ? (
             <AppStatusText tone="slate" data-decision-reason-chip={d.reasonCode}>
-              {REASON_CODE_LABELS[d.reasonCode] ?? "Other reason"}
+              {expansionCopy.text(REASON_CODE_LABELS[d.reasonCode] ?? expansionCopy.text("Other reason"))}
             </AppStatusText>
           ) : null}
           <span style={{ fontWeight: 600, overflowWrap: "anywhere" }}>{reviewerName(d.reviewer)}</span>
@@ -477,6 +477,7 @@ export function ReviewerDecisionLineagePanel({
   /** F-18 — the coded assessment the chosen verdict is compared with. */
   assessment?: CodedAssessment | null;
 }) {
+  const expansionCopy = useExpansionCopy();
   // F-21 — a refused draft kept even when the refreshed state no longer shows
   // the form (decided in another tab): the text is never lost.
   const [kept, setKept] = useState<{ body: DecisionSubmitBody; failure: DecisionSubmitFailure } | null>(null);
@@ -556,7 +557,7 @@ export function ReviewerDecisionLineagePanel({
   if (state.kind === "loading") {
     return shell(
       "Record decision",
-      <p className="app-field-help" style={{ margin: 0 }}>Loading review state…</p>,
+      <p className="app-field-help" style={{ margin: 0 }}>{expansionCopy.text("Loading review state…")}</p>,
       { "data-decision-state": "loading" },
     );
   }
@@ -568,9 +569,7 @@ export function ReviewerDecisionLineagePanel({
       <p className="app-field-error" data-decision-form-error style={{ margin: 0, overflowWrap: "anywhere" }}>
         {kept.failure.message}
       </p>
-      <label className="app-field-label" htmlFor="review-decision-kept-text">
-        Your text (not recorded)
-      </label>
+      <label className="app-field-label" htmlFor="review-decision-kept-text">{expansionCopy.text("Your text (not recorded)")}</label>
       <textarea
         id="review-decision-kept-text"
         className="app-input app-textarea"
@@ -590,10 +589,10 @@ export function ReviewerDecisionLineagePanel({
         <p role="alert" className="app-field-error" style={{ margin: 0 }}>
           {/* raw-identifier-ok: state.status here is the HTTP status number of a failed read */}
           {state.status === 404
-            ? "Workflow not found in this workspace."
+            ? expansionCopy.text("Workflow not found in this workspace.")
             : state.status === 403
-              ? "You don't have permission to view review decisions."
-              : "Could not load decisions."}
+              ? expansionCopy.text("You don't have permission to view review decisions.")
+              : expansionCopy.text("Could not load decisions.")}
         </p>
         {keptDraft}
       </div>,
@@ -702,40 +701,29 @@ export function ReviewerDecisionLineagePanel({
     >
       <div className="app-panel__head" style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
         <h2 id="review-decision-title" className="app-panel__title" style={{ margin: 0 }}>
-          {conflict ? "Adjudication" : "Record decision"}
+          {conflict ? expansionCopy.text("Adjudication") : expansionCopy.text("Record decision")}
         </h2>
         {closedWithoutDecision ? (
-          <AppStatusText tone="slate" data-decision-state-chip="archived_without_decision">
-            Archived · no decision
-          </AppStatusText>
+          <AppStatusText tone="slate" data-decision-state-chip="archived_without_decision">{expansionCopy.text("Archived · no decision")}</AppStatusText>
         ) : (
           <AppStatusText tone={STATE_TONE[data.state] ?? "slate"} data-decision-state-chip={data.state}>
-            {STATE_LABELS[data.state] ?? "Review in progress"}
+            {STATE_LABELS[data.state] ?? expansionCopy.text("Review in progress")}
           </AppStatusText>
         )}
       </div>
       <div className="app-panel__body" style={{ display: "grid", gap: 12, minWidth: 0 }}>
         {data.continuedFrom === "unresolved_adjudication" && data.state === "first_required" ? (
-          <p className="app-field-help" data-decision-new-round="unresolved_adjudication" style={{ margin: 0 }}>
-            The adjudication was left unresolved, so a new review round has started: the assigned reviewer records
-            the first decision, then a different reviewer confirms it.
-          </p>
+          <p className="app-field-help" data-decision-new-round="unresolved_adjudication" style={{ margin: 0 }}>{expansionCopy.text("The adjudication was left unresolved, so a new review round has started: the assigned reviewer records the first decision, then a different reviewer confirms it.")}</p>
         ) : null}
         {closedWithoutDecision ? (
-          <p className="app-field-help" data-decision-archived-without-decision style={{ margin: 0 }}>
-            This review was archived without a decision: nothing was approved or rejected.
-            {actions.reopen.allowed ? " Reopen it from Next step to record a decision." : ""}
+          <p className="app-field-help" data-decision-archived-without-decision style={{ margin: 0 }}>{expansionCopy.text("This review was archived without a decision: nothing was approved or rejected.")}{actions.reopen.allowed ? expansionCopy.text(" Reopen it from Next step to record a decision.") : ""}
           </p>
         ) : conflict ? (
-          <p className="app-field-help" data-section="reviewer-adjudication" style={{ margin: 0 }}>
-            The first and second reviews disagree. An owner or admin who made neither decision settles it here;
-            an approval or rejection cannot settle a disagreement.
-          </p>
+          <p className="app-field-help" data-section="reviewer-adjudication" style={{ margin: 0 }}>{expansionCopy.text("The first and second reviews disagree. An owner or admin who made neither decision settles it here; an approval or rejection cannot settle a disagreement.")}</p>
         ) : governingSentence || finalDecision ? (
           <>
             {finalDecision ? (
-              <p className="app-field-help" data-decision-outcome style={{ margin: 0, fontWeight: 600 }}>
-                Decision: {finalDecision}
+              <p className="app-field-help" data-decision-outcome style={{ margin: 0, fontWeight: 600 }}>{expansionCopy.text("Decision: ")}{finalDecision}
               </p>
             ) : null}
             {governingSentence ? (
@@ -744,10 +732,7 @@ export function ReviewerDecisionLineagePanel({
               </p>
             ) : null}
             {data.state === "resolved" && data.requirementSinceResolution ? (
-              <p className="app-field-help" data-decision-requirement-since style={{ margin: 0 }}>
-                Since this decision, {secondReviewCauseLabel(data.requirementSinceResolution) ?? "a new requirement"} applies. It
-                does not change this finished decision; if the review is reopened, the next round follows it.
-              </p>
+              <p className="app-field-help" data-decision-requirement-since style={{ margin: 0 }}>{expansionCopy.text("Since this decision, ")}{secondReviewCauseLabel(data.requirementSinceResolution) ?? expansionCopy.text("a new requirement")}{expansionCopy.text(" applies. It does not change this finished decision; if the review is reopened, the next round follows it.")}</p>
             ) : null}
           </>
         ) : pendingIndependent ? (
@@ -758,11 +743,11 @@ export function ReviewerDecisionLineagePanel({
             data-decision-second-review-staffing={second.staffing ?? undefined}
             style={{ margin: 0, display: "grid", gap: 6, minWidth: 0, overflowWrap: "anywhere" }}
           >
-            <p style={{ margin: 0, fontWeight: 600 }}>First review recorded — waiting for an independent reviewer</p>
+            <p style={{ margin: 0, fontWeight: 600 }}>{expansionCopy.text("First review recorded — waiting for an independent reviewer")}</p>
             <p style={{ margin: 0 }} data-decision-pending-cause>
               {pendingCause}
               {!handoffShown && nobodyEligible
-                ? " Nobody else is eligible yet — invite a member with review permission, then assign the second review."
+                ? expansionCopy.text(" Nobody else is eligible yet — invite a member with review permission, then assign the second review.")
                 : ""}
             </p>
             {!handoffShown ? (
@@ -773,9 +758,7 @@ export function ReviewerDecisionLineagePanel({
                     className="app-secondary-action"
                     onClick={onAssignSecondReviewer}
                     data-decision-pending-assign
-                  >
-                    Assign second reviewer
-                  </button>
+                  >{expansionCopy.text("Assign second reviewer")}</button>
                 ) : null}
                 {nobodyEligible ? staffingLink : null}
               </div>
@@ -792,9 +775,7 @@ export function ReviewerDecisionLineagePanel({
             {requirementSentence}
           </p>
         ) : (
-          <p className="app-field-help" style={{ margin: 0 }}>
-            One review decides this review (no policy requires a second review).
-          </p>
+          <p className="app-field-help" style={{ margin: 0 }}>{expansionCopy.text("One review decides this review (no policy requires a second review).")}</p>
         )}
 
         {showDecisionForm ? (
@@ -831,14 +812,14 @@ export function ReviewerDecisionLineagePanel({
                 ? adjudicationBlockedReason ??
                   (nextAction === "blocked_adjudicator_not_independent"
                     ? REVIEW_REFUSAL_MESSAGES.adjudicator_not_independent
-                    : `Only a workspace owner or admin who made neither decision can adjudicate (your role: ${teamRoleLabel(
+                    : expansionCopy.text(`Only a workspace owner or admin who made neither decision can adjudicate (your role: ${teamRoleLabel(
                         data.callerContext.teamRole,
-                      )}).`)
+                      )}).`))
                 : nextAction === "blocked_same_reviewer"
-                  ? "A different reviewer must decide. You made the first decision, so the second review needs another reviewer."
+                  ? expansionCopy.text("A different reviewer must decide. You made the first decision, so the second review needs another reviewer.")
                   : nextAction === "no_action_resolved"
-                    ? "Review resolved. No further decisions are accepted for this round."
-                    : closedReasonShown ?? "No decision is open to you on this review right now."}
+                    ? expansionCopy.text("Review resolved. No further decisions are accepted for this round.")
+                    : closedReasonShown ?? expansionCopy.text("No decision is open to you on this review right now.")}
             </p>
             {/* F-21 — the refused text survives a refresh that closed the form. */}
             {keptDraft}
@@ -848,15 +829,12 @@ export function ReviewerDecisionLineagePanel({
         {/* ---- decision history: every round (T-023) ---- */}
         {totalDecisions > 0 ? (
           <div style={{ minWidth: 0, display: "grid", gap: 10 }} data-decision-history data-decision-round-count={rounds.length}>
-            <p className="app-field-label" style={{ margin: 0 }}>
-              Decision lineage ({totalDecisions})
-            </p>
+            <p className="app-field-label" style={{ margin: 0 }}>{expansionCopy.text("Decision lineage (")}{totalDecisions}{expansionCopy.text(")")}</p>
             {rounds.map((round) => (
               <div key={round.round} data-decision-round={round.round} data-decision-round-settled={round.settledBy ?? "open"} style={{ display: "grid", gap: 6 }}>
                 {rounds.length > 1 ? (
-                  <p className="app-field-help" style={{ margin: 0, fontWeight: 600 }}>
-                    Round {round.round + 1}
-                    {round.settledBy ? ` — ${ROUND_SETTLED_LABELS[round.settledBy] ?? "settled"}` : round.current ? " — current" : ""}
+                  <p className="app-field-help" style={{ margin: 0, fontWeight: 600 }}>{expansionCopy.text("Round ")}{round.round + 1}
+                    {round.settledBy ? ` — ${ROUND_SETTLED_LABELS[round.settledBy] ?? "settled"}` : round.current ? expansionCopy.text(" — current") : ""}
                   </p>
                 ) : null}
                 <ol
@@ -873,27 +851,21 @@ export function ReviewerDecisionLineagePanel({
             ))}
           </div>
         ) : closedWithoutDecision ? null : (
-          <p data-decision-lineage-empty className="app-field-help" style={{ margin: 0 }}>
-            No decisions recorded yet for this workflow.
-          </p>
+          <p data-decision-lineage-empty className="app-field-help" style={{ margin: 0 }}>{expansionCopy.text("No decisions recorded yet for this workflow.")}</p>
         )}
 
         {/* ---- Information requests: workflow actions, not decisions (F-04) ---- */}
         {infoRequests.length > 0 ? (
           <div data-decision-information-requests style={{ minWidth: 0, display: "grid", gap: 6 }}>
-            <p className="app-field-label" style={{ margin: 0 }}>
-              Information requested ({infoRequests.length})
-            </p>
-            <p className="app-field-help" style={{ margin: 0 }}>
-              A request for information pauses the review; it is not a decision.
-            </p>
+            <p className="app-field-label" style={{ margin: 0 }}>{expansionCopy.text("Information requested (")}{infoRequests.length}{expansionCopy.text(")")}</p>
+            <p className="app-field-help" style={{ margin: 0 }}>{expansionCopy.text("A request for information pauses the review; it is not a decision.")}</p>
             <ul style={{ listStyle: "none", padding: 0, margin: 0, display: "grid", gap: 6 }}>
               {infoRequests.map((r) => {
-                const by = r.requestedBy?.displayName?.trim() || "A reviewer";
+                const by = r.requestedBy?.displayName?.trim() || reviewActorFallback("reviewer", expansionCopy.locale);
                 const from =
                   "userId" in r.requestedFrom
-                    ? r.requestedFrom.displayName?.trim() || "a workspace member"
-                    : "the evidence owner";
+                    ? r.requestedFrom.displayName?.trim() || reviewActorFallback("member", expansionCopy.locale)
+                    : reviewActorFallback("owner", expansionCopy.locale);
                 return (
                   <li
                     key={r.id}
@@ -904,7 +876,7 @@ export function ReviewerDecisionLineagePanel({
                   >
                     <div style={{ display: "flex", justifyContent: "space-between", gap: 6, flexWrap: "wrap", fontSize: 12 }}>
                       <span style={{ fontWeight: 600, overflowWrap: "anywhere" }}>
-                        {by} asked {from}
+                        {by}{expansionCopy.text(" asked ")}{from}
                       </span>
                       <time dateTime={r.requestedAtUtc} className="app-field-help" style={{ margin: 0 }}>
                         {formatUserDateTime(r.requestedAtUtc)}
@@ -914,9 +886,7 @@ export function ReviewerDecisionLineagePanel({
                       <div style={{ fontSize: 13, marginTop: 4, whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{r.reason}</div>
                     ) : null}
                     {r.supersededDecisionId ? (
-                      <p className="app-field-help" style={{ margin: "4px 0 0" }}>
-                        The first decision recorded before this request was set aside; the review continues in a new round.
-                      </p>
+                      <p className="app-field-help" style={{ margin: "4px 0 0" }}>{expansionCopy.text("The first decision recorded before this request was set aside; the review continues in a new round.")}</p>
                     ) : null}
                   </li>
                 );
@@ -928,18 +898,14 @@ export function ReviewerDecisionLineagePanel({
         {/* ---- External Review feedback: advisory only (T-024) ---- */}
         {external.length > 0 ? (
           <div data-decision-external-feedback style={{ minWidth: 0, display: "grid", gap: 6 }}>
-            <p className="app-field-label" style={{ margin: 0 }}>
-              External feedback ({external.length})
-            </p>
-            <p className="app-field-help" style={{ margin: 0 }}>
-              Advisory only — external reviewers do not decide this review.
-            </p>
+            <p className="app-field-label" style={{ margin: 0 }}>{expansionCopy.text("External feedback (")}{external.length}{expansionCopy.text(")")}</p>
+            <p className="app-field-help" style={{ margin: 0 }}>{expansionCopy.text("Advisory only — external reviewers do not decide this review.")}</p>
             <ul style={{ listStyle: "none", padding: 0, margin: 0, display: "grid", gap: 6 }}>
               {external.map((x) => (
                 <li key={x.id} data-external-feedback-row data-external-verdict={x.verdict} className="app-inner-surface" style={{ padding: "0.5rem 0.7rem", minWidth: 0 }}>
                   <div style={{ display: "flex", justifyContent: "space-between", gap: 6, flexWrap: "wrap", fontSize: 12 }}>
                     <span style={{ fontWeight: 600, overflowWrap: "anywhere" }}>
-                      {(EXTERNAL_VERDICT_LABELS[x.verdict] ?? identifierLabel(x.verdict))} · {reviewerIdentityLabel({ displayName: x.reviewer.displayName, maskedEmail: maskEmail(x.reviewer.email ?? null) })}
+                      {(EXTERNAL_VERDICT_LABELS[x.verdict] ?? expansionCopy.text(identifierLabel(x.verdict)))}{expansionCopy.text(" · ")}{reviewerIdentityLabel({ displayName: x.reviewer.displayName, maskedEmail: maskEmail(x.reviewer.email ?? null) })}
                     </span>
                     <time dateTime={x.submittedAt} className="app-field-help" style={{ margin: 0 }}>
                       {formatUserDateTime(x.submittedAt)}

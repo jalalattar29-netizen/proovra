@@ -1,3 +1,4 @@
+import {caseDisplaySource} from "./case-display-source";
 /**
  * Phase EVIDENCE-REVIEW-VISIBILITY / EVIDENCE-STALE-BANNER-FIX /
  * EVIDENCE-RISK-TONE — acceptance lock for the three post-refactor
@@ -32,17 +33,17 @@ const __dirname = dirname(__filename);
 const EVIDENCE_DIR = resolve(__dirname, "../app/(app)/evidence/[id]");
 
 function src(rel: string): string {
-  return readFileSync(resolve(EVIDENCE_DIR, rel), "utf8");
+  return caseDisplaySource(readFileSync(resolve(EVIDENCE_DIR, rel), "utf8"));
 }
 
 const PAGE = src("page.tsx");
 // The attention strip lives in its own file; the page renders it.
 const STRIP = src("_tabs/WhatNeedsAttentionStrip.tsx");
 const LIB = src("_tabs/_lib.tsx");
-const ATTENTION = readFileSync(
+const ATTENTION = caseDisplaySource(readFileSync(
   resolve(__dirname, "../../../packages/shared/src/evidence-attention.ts"),
   "utf8",
-);
+));
 const REVIEW = src("_tabs/EvidenceReviewTab.tsx");
 const CSS = src("evidence-detail.css");
 

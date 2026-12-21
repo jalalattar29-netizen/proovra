@@ -1,4 +1,5 @@
 "use client";
+import { useBusinessCopy as useExpansionCopy } from "../../../../lib/business-copy/use-business-copy";
 
 /**
  * Settings → Reviewer criteria.
@@ -26,6 +27,7 @@ export default function ReviewerCriteriaPage() {
 }
 
 function ReviewerCriteriaRoute() {
+  const expansionCopy = useExpansionCopy();
   const router = useRouter();
   const settings = useReviewDestination("review.settings", { label: "Review settings" });
   const forward = settings?.kind === "link";
@@ -34,9 +36,7 @@ function ReviewerCriteriaRoute() {
   }, [forward, router]);
   if (forward) {
     return (
-      <p className="app-field-help" role="status" style={{ padding: 24 }} data-reviewer-criteria-forwarding>
-        Opening Review settings…
-      </p>
+      <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-field-help" role="status" style={{ padding: 24 }} data-reviewer-criteria-forwarding>{expansionCopy.text("Opening Review settings…")}</p>
     );
   }
   return <ReviewerCriteriaPanel />;

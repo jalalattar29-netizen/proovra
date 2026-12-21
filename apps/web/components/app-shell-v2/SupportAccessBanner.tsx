@@ -1,4 +1,5 @@
 "use client";
+import { useBusinessCopy as useExpansionCopy } from "../../lib/business-copy/use-business-copy";
 
 /**
  * PHASE 10 STEP 5 (2026-07-23) — persistent SUPPORT ACCESS banner.
@@ -31,6 +32,7 @@ function formatExpiry(iso: string): string {
 }
 
 export function SupportAccessBanner() {
+  const expansionCopy = useExpansionCopy();
   const ctx = usePlatformContext();
   const support = ctx.envelope?.supportAccess;
   if (!support || !support.active) return null;
@@ -38,17 +40,12 @@ export function SupportAccessBanner() {
   const org = support.organizationName ?? support.organizationId;
 
   return (
-    <div data-support-access-banner data-support-mode={support.mode}>
+    <div data-business-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} data-support-access-banner data-support-mode={support.mode}>
       {/* OA-13 — says what the grant does. It used to read "You are acting as
           support inside <org>", which described an impersonation that does not
           exist: a grant gives no access to the customer's workspace. */}
-      <ProovraBanner severity="warning" title="Support access active">
-        You hold support access to <strong>{org}</strong>. Its record titles
-        and record owners&apos; email addresses are shown to you in platform
-        search and evidence operations, and each disclosure is recorded against
-        you. It gives no access to the customer&apos;s workspace. It ends{" "}
-        {formatExpiry(support.expiresAtUtc)}.
-      </ProovraBanner>
+      <ProovraBanner severity="warning" title={expansionCopy.text("Support access active")}>{expansionCopy.text("You hold support access to ")}<strong>{org}</strong>{expansionCopy.text(". Its record titles and record owners' email addresses are shown to you in platform search and evidence operations, and each disclosure is recorded against you. It gives no access to the customer's workspace. It ends")}{expansionCopy.text(" ")}
+        {formatExpiry(support.expiresAtUtc)}{expansionCopy.text(".")}</ProovraBanner>
     </div>
   );
 }

@@ -1,4 +1,5 @@
 "use client";
+import { useEvidenceCopy as useExpansionCopy } from "../../../../../lib/evidence-copy/use-evidence-copy";
 
 /**
  * The "Record evidence relationship" dialog of the evidence detail page.
@@ -36,6 +37,7 @@ export function EvidenceRelationshipDialog({
   /** Reload the record after a relationship was recorded. */
   onSaved: () => Promise<unknown> | unknown;
 }) {
+  const expansionCopy = useExpansionCopy();
   const [relationshipTargetId, setRelationshipTargetId] = useState("");
   const relationshipTargetIsSelf =
     Boolean(evidenceId) &&
@@ -81,13 +83,11 @@ export function EvidenceRelationshipDialog({
       testid="evidence-relationship"
       dismissDisabled={actionBusy}
       onClose={onClose}
-      title="Record evidence relationship"
+      title={expansionCopy.text("Record evidence relationship")}
       footer={
         <>
-          <button type="button" className="app-secondary-action" onClick={onClose}>
-            Cancel
-          </button>
-          <button
+          <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} type="button" className="app-secondary-action" onClick={onClose}>{expansionCopy.text("Cancel")}</button>
+          <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
             type="button"
             className="app-primary-action"
             onClick={() => void saveRelationship()}
@@ -97,29 +97,24 @@ export function EvidenceRelationshipDialog({
                 ? "evidence-relationship-target-reason"
                 : undefined
             }
-          >
-            Save relationship
-          </button>
+          >{expansionCopy.text("Save relationship")}</button>
         </>
       }
     >
       <div className="evidence-detail-modal-stack">
-        <p className="evidence-detail-muted">
-          Enter the linked evidence record ID. The target must be an accessible
-          evidence record.
-        </p>
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-detail-muted">{expansionCopy.text("Enter the linked evidence record ID. The target must be an accessible evidence record.")}</p>
         <input
           className="evidence-detail-input"
           value={relationshipTargetId}
           onChange={(event) => setRelationshipTargetId(event.target.value)}
-          placeholder="Linked evidence ID"
-          aria-label="Linked evidence record ID"
+          placeholder={expansionCopy.text("Linked evidence ID")}
+          aria-label={expansionCopy.text("Linked evidence record ID")}
           aria-invalid={relationshipTargetIsSelf || undefined}
         />
         {/* PV-DEFECT-001 — the server refuses a self-link (400
             EVIDENCE_RELATIONSHIP_SELF_LINK); saying so before the request is
             the same rule, stated where the operator is typing. */}
-        <p
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
           id="evidence-relationship-target-reason"
           className="evidence-detail-muted"
           role={relationshipTargetIsSelf ? "alert" : undefined}
@@ -127,17 +122,17 @@ export function EvidenceRelationshipDialog({
             relationshipTargetIsSelf ? "self" : !relationshipTargetId.trim() ? "empty" : undefined
           }
         >
-          {relationshipTargetIsSelf
+          {expansionCopy.text(relationshipTargetIsSelf
             ? "A record can't be linked to itself. Enter a different evidence record ID."
             : !relationshipTargetId.trim()
               ? "Enter the ID of the record to link before saving."
-              : null}
+              : null)}
         </p>
         <label className="evidence-detail-field">
-          <span>Relationship type</span>
+          <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Relationship type")}</span>
           <AppListbox
             value={relationshipType}
-            ariaLabel="Relationship type"
+            ariaLabel={expansionCopy.text("Relationship type")}
             onChange={(next) => setRelationshipType(next)}
             options={[
               "RELATED",
@@ -152,7 +147,7 @@ export function EvidenceRelationshipDialog({
           />
         </label>
         <label className="evidence-detail-field">
-          <span>Note</span>
+          <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Note")}</span>
           <textarea
             className="evidence-detail-textarea"
             value={relationshipNote}

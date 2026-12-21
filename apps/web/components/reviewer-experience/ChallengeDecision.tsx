@@ -1,4 +1,5 @@
 "use client";
+import {useClosureCopy} from "../../lib/closure-copy/use-closure-copy";
 
 /**
  * Challenge a recorded decision (filed as a reviewer disagreement).
@@ -62,6 +63,7 @@ export function ChallengeDecision({
   challengeableDecisionIds?: ReadonlyArray<string> | null;
   onFiled?: () => void;
 }) {
+  const closureCopy = useClosureCopy();
   const id = useId();
   const [state, setState] = useState<Phase>({ phase: "CLOSED" });
   const [selectedId, setSelectedId] = useState("");
@@ -124,15 +126,11 @@ export function ChallengeDecision({
                 : null;
 
   return (
-    <section className="app-panel" aria-labelledby={`${id}-title`} data-review-challenge data-review-challenge-phase={state.phase}>
+    <section data-closure-ui={closureCopy.locale} className="app-panel" aria-labelledby={`${id}-title`} data-review-challenge data-review-challenge-phase={state.phase}>
       <div className="app-panel__head">
-        <h2 id={`${id}-title`} className="app-panel__title">
-          Challenge a decision
-        </h2>
+        <h2 id={`${id}-title`} className="app-panel__title">{closureCopy.text("Challenge a decision")}</h2>
         {state.phase === "CLOSED" ? (
-          <button type="button" className="app-secondary-action" data-review-challenge-open onClick={() => void open()}>
-            Challenge…
-          </button>
+          <button type="button" className="app-secondary-action" data-review-challenge-open onClick={() => void open()}>{closureCopy.text("Challenge…")}</button>
         ) : null}
       </div>
       <div className="app-panel__body" style={{ display: "grid", gap: 6, minWidth: 0 }}>
@@ -142,42 +140,30 @@ export function ChallengeDecision({
             {notice.filed ? (
               <>
                 {" "}
-                <Link href="/review/disagreements" data-review-challenge-filed-link>
-                  Open Challenged decisions
-                </Link>
+                <Link href="/review/disagreements" data-review-challenge-filed-link>{closureCopy.text("Open Challenged decisions")}</Link>
               </>
             ) : null}
           </p>
         ) : null}
         {state.phase === "CLOSED" ? (
-          <p className="app-field-help" style={{ margin: 0 }}>
-            Formally challenge a recorded decision. A workspace owner or admin resolves the challenge.
-          </p>
+          <p className="app-field-help" style={{ margin: 0 }}>{closureCopy.text("Formally challenge a recorded decision. A workspace owner or admin resolves the challenge.")}</p>
         ) : null}
         {state.phase === "LOADING" ? (
-          <p role="status" className="app-field-help" style={{ margin: 0 }}>
-            Loading recorded decisions…
-          </p>
+          <p role="status" className="app-field-help" style={{ margin: 0 }}>{closureCopy.text("Loading recorded decisions…")}</p>
         ) : null}
         {state.phase === "EMPTY" ? (
-          <p className="app-field-help" style={{ margin: 0 }} data-review-challenge-empty>
-            There is no recorded decision you can challenge on this review.
-          </p>
+          <p className="app-field-help" style={{ margin: 0 }} data-review-challenge-empty>{closureCopy.text("There is no recorded decision you can challenge on this review.")}</p>
         ) : null}
         {state.phase === "ERROR" ? (
-          <p role="alert" className="app-field-error" style={{ margin: 0 }}>
-            Recorded decisions could not be loaded. Try again.
-          </p>
+          <p role="alert" className="app-field-error" style={{ margin: 0 }}>{closureCopy.text("Recorded decisions could not be loaded. Try again.")}</p>
         ) : null}
         {state.phase === "READY" ? (
           <>
-            <label htmlFor={`${id}-decision`} className="app-field-label">
-              Which decision are you challenging?
-            </label>
+            <label htmlFor={`${id}-decision`} className="app-field-label">{closureCopy.text("Which decision are you challenging?")}</label>
             <AppListbox
               id={`${id}-decision`}
               value={selectedId}
-              placeholder="Choose a recorded decision…"
+              placeholder={closureCopy.text("Choose a recorded decision…")}
               options={state.decisions.map((d) => ({
                 value: d.id,
                 label: `${STAGE_WORDS[d.stage] ?? "Review"} · ${DECISION_KIND_LABELS[d.decision] ?? "Decision"} · ${reviewerIdentityLabel(
@@ -188,9 +174,7 @@ export function ChallengeDecision({
               onChange={setSelectedId}
               triggerProps={{ "data-review-challenge-decision": "" }}
             />
-            <label htmlFor={`${id}-rationale`} className="app-field-label">
-              Rationale (required, up to {MAX} characters)
-            </label>
+            <label htmlFor={`${id}-rationale`} className="app-field-label">{closureCopy.text("Rationale (required, up to ")}{MAX}{closureCopy.text(" characters)")}</label>
             <textarea
               id={`${id}-rationale`}
               className="app-input app-textarea"
@@ -209,9 +193,7 @@ export function ChallengeDecision({
               </span>
             ) : null}
             {/* Cancel collapses the form; the chosen decision and the typed text are kept. */}
-            <button type="button" className="app-ghost-action" onClick={() => setState({ phase: "CLOSED" })} data-review-challenge-cancel>
-              Cancel
-            </button>
+            <button type="button" className="app-ghost-action" onClick={() => setState({ phase: "CLOSED" })} data-review-challenge-cancel>{closureCopy.text("Cancel")}</button>
             <button
               type="button"
               className="app-secondary-action app-secondary-action--filled"
@@ -221,7 +203,7 @@ export function ChallengeDecision({
               onClick={() => void submit()}
               data-review-challenge-submit
             >
-              {busy ? "Filing…" : "File challenge"}
+              {busy ? closureCopy.text("Filing…") : closureCopy.text("File challenge")}
             </button>
           </div>
         ) : null}

@@ -1,4 +1,5 @@
 "use client";
+import { useExpansionCopy } from "../../../../lib/expansion-copy/use-expansion-copy";
 
 /**
  * UC-1 — Direct Web Capture entry on the capture surface.
@@ -59,52 +60,39 @@ function availabilityLine(state: string): string {
  * tab you choose) is available now.
  */
 export function CaptureDirectWebCaptureCard() {
+  const expansionCopy = useExpansionCopy();
   const { directWebCapture } = useCaptureCapabilities();
   const { state, canInstall, installUrl } = directWebCapture;
   if (state !== "AVAILABLE" || !canInstall || !installUrl) return null;
 
   return (
-    <section
+    <section data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       className="capture-direct-web"
       data-capture-direct-web-capture
       data-direct-web-capture-state={state}
       aria-labelledby="direct-web-capture-heading"
     >
-      <h2 id="direct-web-capture-heading" className="capture-direct-web__title">
-        Direct Web Capture
-      </h2>
-      <p className="capture-direct-web__body">
-        The PROOVRA browser extension captures a web page in your browser — screenshots and a
-        sanitized copy of its structure — and uploads it through a capture session for your
-        account. PROOVRA independently checks the bytes it receives and records when it received
-        them, together with the limitations the extension detected.
-      </p>
-      <p className="capture-direct-web__note">
-        PROOVRA records how the page entered the evidence lifecycle. It does not establish
-        that the page&apos;s content is true, who authored it, or that a website is genuine.
-      </p>
-      <p className="capture-direct-web__availability" data-capture-direct-web-availability>
-        {availabilityLine(state)}
+      <h2 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} id="direct-web-capture-heading" className="capture-direct-web__title">{expansionCopy.text("Direct Web Capture")}</h2>
+      <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="capture-direct-web__body">{expansionCopy.text("The PROOVRA browser extension captures a web page in your browser — screenshots and a sanitized copy of its structure — and uploads it through a capture session for your account. PROOVRA independently checks the bytes it receives and records when it received them, together with the limitations the extension detected.")}</p>
+      <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="capture-direct-web__note">{expansionCopy.text("PROOVRA records how the page entered the evidence lifecycle. It does not establish that the page's content is true, who authored it, or that a website is genuine.")}</p>
+      <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="capture-direct-web__availability" data-capture-direct-web-availability>
+        {expansionCopy.text(availabilityLine(state))}
       </p>
       <div className="capture-direct-web__actions">
-        {canInstall && installUrl ? (
-          <a
+        {expansionCopy.text(canInstall && installUrl ? (
+          <a data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
             className="app-secondary-action"
             data-capture-direct-web-install
             href={installUrl}
             target="_blank"
             rel="noopener noreferrer"
-          >
-            Install the PROOVRA extension
-          </a>
-        ) : null}
-        <a
+          >{expansionCopy.text("Install the PROOVRA extension")}</a>
+        ) : null)}
+        <a data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
           className="capture-direct-web__learn-more"
           data-capture-direct-web-learn-more
           href={DIRECT_WEB_CAPTURE_LEARN_MORE_HREF}
-        >
-          Learn how Direct Web Capture works
-        </a>
+        >{expansionCopy.text("Learn how Direct Web Capture works")}</a>
       </div>
     </section>
   );
@@ -116,33 +104,28 @@ export function CaptureDirectWebCaptureCard() {
  * a different capability from extension page capture.
  */
 export function CaptureDirectWebCaptureNote() {
+  const expansionCopy = useExpansionCopy();
   const { directWebCapture } = useCaptureCapabilities();
   const { state, canInstall, installUrl } = directWebCapture;
   if (state === "AVAILABLE" && canInstall && installUrl) return null;
 
   return (
-    <aside
+    <aside data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       className="capture-direct-web capture-direct-web--note"
       data-capture-direct-web-capture
       data-direct-web-capture-state={state}
-      aria-label="Browser extension capture"
+      aria-label={expansionCopy.text("Browser extension capture")}
     >
-      <p className="capture-direct-web__body">
-        <strong>Browser extension page capture</strong> — screenshots of a web page plus a sanitized
-        copy of its structure — runs in the PROOVRA browser extension.{" "}
-        <span data-capture-direct-web-availability>{availabilityLine(state)}</span>
+      <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="capture-direct-web__body">
+        <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Browser extension page capture")}</strong>{expansionCopy.text(" — screenshots of a web page plus a sanitized copy of its structure — runs in the PROOVRA browser extension.")}{expansionCopy.text(" ")}
+        <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} data-capture-direct-web-availability>{expansionCopy.text(availabilityLine(state))}</span>
       </p>
-      <p className="capture-direct-web__note">
-        To record your screen now, use <strong>Screen recording</strong> in Evidence materials: it
-        records the screen, window or tab you choose as a video. It is not the same as extension
-        page capture.{" "}
-        <a
+      <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="capture-direct-web__note">{expansionCopy.text("To record your screen now, use ")}<strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Screen recording")}</strong>{expansionCopy.text(" in Evidence materials: it records the screen, window or tab you choose as a video. It is not the same as extension page capture.")}{expansionCopy.text(" ")}
+        <a data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
           className="capture-direct-web__learn-more"
           data-capture-direct-web-learn-more
           href={DIRECT_WEB_CAPTURE_LEARN_MORE_HREF}
-        >
-          How extension capture works
-        </a>
+        >{expansionCopy.text("How extension capture works")}</a>
       </p>
     </aside>
   );

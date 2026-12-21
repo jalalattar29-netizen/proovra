@@ -1,4 +1,8 @@
 "use client";
+import { useEvidenceCopy as useExpansionCopy } from "../../lib/evidence-copy/use-evidence-copy";
+
+import { useOptionalLocale } from "../../lib/locale-context";
+import { useSharedUiCopy } from "../../lib/use-shared-ui-copy";
 
 /**
  * THE THREE SUMMARIES OF ONE VALUE — the Overview "Evidence outputs" card, the
@@ -65,8 +69,9 @@ function versionText(version: number | null): string {
 }
 
 function Fact({ label, value, testId }: { label: string; value: ReactNode; testId?: string }) {
+  const expansionCopy = useExpansionCopy();
   return (
-    <div className="rga-attention__fact">
+    <div data-evidence-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} className="rga-attention__fact">
       <dt>{label}</dt>
       <dd data-testid={testId}>{value}</dd>
     </div>
@@ -94,6 +99,9 @@ export function EvidenceOutputsCard({
   busy,
   formatDateTime,
 }: EvidenceOutputsCardProps) {
+  const expansionCopy = useExpansionCopy();
+  const locale = useOptionalLocale();
+  const sharedCopy = useSharedUiCopy();
   const p = presentOutputAttention(a);
   let body: ReactNode;
   let actions: ReactNode;
@@ -106,50 +114,46 @@ export function EvidenceOutputsCard({
         <>
           <dl className="rga-attention__facts">
             <Fact
-              label="Report"
+              label={expansionCopy.text("Report")}
               value={versionText(a.latestReportVersion)}
               testId="evidence-outputs-report"
             />
             <Fact
-              label="Verification package"
+              label={expansionCopy.text("Verification package")}
               value={versionText(a.latestPackageVersion)}
               testId="evidence-outputs-package"
             />
-            <Fact label="Trusted timestamp" value={tsa.label} testId="evidence-outputs-tsa" />
+            <Fact label={expansionCopy.text("Trusted timestamp")} value={tsa.label} testId="evidence-outputs-tsa" />
             <Fact
-              label="Bitcoin anchoring"
+              label={expansionCopy.text("Bitcoin anchoring")}
               value={ots.secondaryStatus ? `${ots.label} · ${ots.secondaryStatus}` : ots.label}
               testId="evidence-outputs-ots"
             />
-            {a.updatedAt ? <Fact label="Last generated" value={formatDateTime(a.updatedAt)} /> : null}
+            {expansionCopy.text(a.updatedAt ? <Fact label={expansionCopy.text("Last generated")} value={formatDateTime(a.updatedAt)} /> : null)}
           </dl>
           {/* Said only when the server actually compared the facts. */}
-          {a.factsCompared ? (
-            <p className="rga-attention__text">All generated outputs reflect the latest verified facts.</p>
-          ) : null}
+          {expansionCopy.text(a.factsCompared ? (
+            <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="rga-attention__text">{expansionCopy.text("All generated outputs reflect the latest verified facts.")}</p>
+          ) : null)}
         </>
       );
       actions = (
-        <button type="button" className="app-secondary-action" onClick={() => onOpenArtifacts("status")} data-testid="evidence-outputs-view">
-          View artifacts
-        </button>
+        <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} type="button" className="app-secondary-action" onClick={() => onOpenArtifacts("status")} data-testid="evidence-outputs-view">{expansionCopy.text("View artifacts")}</button>
       );
       break;
     }
     case "NOT_AVAILABLE":
       body = (
-        <p className="rga-attention__text">
-          {a.reason === "NOT_INCLUDED"
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="rga-attention__text">
+          {expansionCopy.text(a.reason === "NOT_INCLUDED"
             ? "Report PDFs and verification packages are not included for this record."
             : a.reason === "ENTITLEMENT_UNAVAILABLE"
               ? "Checking whether reports are included for this record. This page updates on its own."
-              : "A report and verification package become available once this record is finalized."}
+              : "A report and verification package become available once this record is finalized.")}
         </p>
       );
       actions = (
-        <button type="button" className="app-secondary-action" onClick={() => onOpenArtifacts("status")} data-testid="evidence-outputs-view">
-          View artifacts
-        </button>
+        <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} type="button" className="app-secondary-action" onClick={() => onOpenArtifacts("status")} data-testid="evidence-outputs-view">{expansionCopy.text("View artifacts")}</button>
       );
       break;
     case "UPDATE_AVAILABLE": {
@@ -163,19 +167,17 @@ export function EvidenceOutputsCard({
       const next = a.explanation?.nextVersion ?? a.targetVersion ?? null;
       body = (
         <>
-          <p className="rga-attention__lead">Update available</p>
-          <p className="rga-attention__text" data-testid="evidence-outputs-why">
-            {count === 1 ? "1 reportable change" : `${count} reportable changes`}
-            {a.currentVersion != null ? ` since report v${a.currentVersion}` : ""}
-            {a.explanation?.firstAtUtc && a.explanation.latestAtUtc
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="rga-attention__lead">{expansionCopy.text("Update available")}</p>
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="rga-attention__text" data-testid="evidence-outputs-why">
+            {expansionCopy.text(count === 1 ? "1 reportable change" : `${count} reportable changes`)}
+            {expansionCopy.text(a.currentVersion != null ? ` since report v${a.currentVersion}` : "")}
+            {expansionCopy.text(a.explanation?.firstAtUtc && a.explanation.latestAtUtc
               ? a.explanation.firstAtUtc === a.explanation.latestAtUtc
                 ? `, recorded ${formatDateTime(a.explanation.latestAtUtc)}`
                 : `, recorded ${formatDateTime(a.explanation.firstAtUtc)} – ${formatDateTime(a.explanation.latestAtUtc)}`
-              : ""}
-            .
-          </p>
+              : "")}{expansionCopy.text(".")}</p>
           <details className="rga-attention__changes" data-testid="evidence-outputs-changes">
-            <summary>Review changes</summary>
+            <summary>{expansionCopy.text("Review changes")}</summary>
             <ul className="rga-attention__list">
               {reasons.map((r) => (
                 <li key={r.key} data-freshness-code={r.code} data-freshness-reason={r.reason ?? ""}>
@@ -184,34 +186,30 @@ export function EvidenceOutputsCard({
               ))}
             </ul>
           </details>
-          {a.canGenerate ? (
-            <p className="rga-attention__text" data-testid="evidence-outputs-next-version">
-              {next != null ? `Generating creates report v${next} and a matching verification package.` : "Generating creates an updated immutable report and a matching verification package."}
-              {a.currentVersion != null ? ` Report v${a.currentVersion} remains unchanged.` : ""}
+          {expansionCopy.text(a.canGenerate ? (
+            <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="rga-attention__text" data-testid="evidence-outputs-next-version">
+              {expansionCopy.text(next != null ? `Generating creates report v${next} and a matching verification package.` : "Generating creates an updated immutable report and a matching verification package.")}
+              {expansionCopy.text(a.currentVersion != null ? ` Report v${a.currentVersion} remains unchanged.` : "")}
             </p>
           ) : a.unavailable ? (
-            <p className="rga-attention__text" data-testid="evidence-outputs-unavailable">
-              {a.unavailable.title}. {a.unavailable.description}
+            <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="rga-attention__text" data-testid="evidence-outputs-unavailable">
+              {a.unavailable.title}{expansionCopy.text(". ")}{a.unavailable.description}
             </p>
-          ) : null}
+          ) : null)}
         </>
       );
       actions = (
         <>
-          {a.canGenerate ? (
-            <button
+          {expansionCopy.text(a.canGenerate ? (
+            <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
               type="button"
               className="app-primary-action"
               onClick={onGenerateUpdatedReport}
               disabled={busy}
               data-testid="evidence-outputs-generate"
-            >
-              Generate updated report
-            </button>
-          ) : null}
-          <button type="button" className="app-secondary-action" onClick={() => onOpenArtifacts("status")} data-testid="evidence-outputs-review">
-            Review artifacts
-          </button>
+            >{expansionCopy.text("Generate updated report")}</button>
+          ) : null)}
+          <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} type="button" className="app-secondary-action" onClick={() => onOpenArtifacts("status")} data-testid="evidence-outputs-review">{expansionCopy.text("Review artifacts")}</button>
         </>
       );
       break;
@@ -219,46 +217,40 @@ export function EvidenceOutputsCard({
     case "IN_PROGRESS":
       body = (
         <>
-          <p className="rga-attention__lead" data-testid="evidence-outputs-progress">
-            {a.packageOnly
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="rga-attention__lead" data-testid="evidence-outputs-progress">
+            {expansionCopy.text(a.packageOnly
               ? `Recovering verification package${a.targetVersion != null ? ` v${a.targetVersion}` : ""}`
-              : `Generating report${a.targetVersion != null ? ` v${a.targetVersion}` : ""}`}
+              : `Generating report${a.targetVersion != null ? ` v${a.targetVersion}` : ""}`)}
           </p>
-          <p className="rga-attention__text">
-            Current step: {OUTPUT_PROGRESS_STEP_LABEL[a.stage]}.
-            {a.packageOnly
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="rga-attention__text">{expansionCopy.text("Current step: ")}{expansionCopy.text(OUTPUT_PROGRESS_STEP_LABEL[a.stage])}{expansionCopy.text(".")}{expansionCopy.text(a.packageOnly
               ? " The stored report is not changed."
               : REPORT_STEPS.has(a.stage)
                 ? " The matching verification package is built next."
-                : ""}
+                : "")}
           </p>
         </>
       );
       actions = (
-        <button type="button" className="app-secondary-action" onClick={() => onOpenArtifacts("progress")} data-testid="evidence-outputs-view-progress">
-          View progress
-        </button>
+        <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} type="button" className="app-secondary-action" onClick={() => onOpenArtifacts("progress")} data-testid="evidence-outputs-view-progress">{expansionCopy.text("View progress")}</button>
       );
       break;
     case "RECOVERY_AVAILABLE":
       body = (
         <>
-          <p className="rga-attention__lead">{recoverySentence(a)}</p>
-          {a.target === "newVersion" ? (
-            <p className="rga-attention__text">{a.error.title}. Earlier versions are unchanged.</p>
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="rga-attention__lead">{expansionCopy.text(recoverySentence(a))}</p>
+          {expansionCopy.text(a.target === "newVersion" ? (
+            <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="rga-attention__text">{a.error.title}{expansionCopy.text(". Earlier versions are unchanged.")}</p>
           ) : a.target === "verificationPackage" || a.action === "RETRY" ? (
-            <p className="rga-attention__text">{recoveryStandingSentence(a)}</p>
-          ) : null}
+            <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="rga-attention__text">{expansionCopy.text(recoveryStandingSentence(a))}</p>
+          ) : null)}
         </>
       );
       actions = (
         <>
-          {a.target === "newVersion" ? (
-            <button type="button" className="app-primary-action" onClick={onGenerateUpdatedReport} disabled={busy} data-testid="evidence-outputs-recover">
-              Try the updated report again
-            </button>
+          {expansionCopy.text(a.target === "newVersion" ? (
+            <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} type="button" className="app-primary-action" onClick={onGenerateUpdatedReport} disabled={busy} data-testid="evidence-outputs-recover">{expansionCopy.text("Try the updated report again")}</button>
           ) : a.action !== "NEW_VERSION" ? (
-            <button
+            <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
               type="button"
               className="app-primary-action"
               onClick={() => onRecover(a.action as "GENERATE" | "RETRY" | "RECOVER", a.target as "report" | "verificationPackage")}
@@ -266,12 +258,10 @@ export function EvidenceOutputsCard({
               data-testid="evidence-outputs-recover"
               data-evidence-generate-verb={a.action}
             >
-              {busy ? recoveryBusyLabel(a.action) : outputActionLabel(a.target as "report" | "verificationPackage", a.action)}
+              {expansionCopy.text(busy ? (locale === "de" ? (a.action === "RETRY" ? sharedCopy.retrying : sharedCopy.requesting) : recoveryBusyLabel(a.action)) : outputActionLabel(a.target as "report" | "verificationPackage", a.action, "full", undefined, locale))}
             </button>
-          ) : null}
-          <button type="button" className="app-secondary-action" onClick={() => onOpenArtifacts("recovery")} data-testid="evidence-outputs-review">
-            Review details
-          </button>
+          ) : null)}
+          <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} type="button" className="app-secondary-action" onClick={() => onOpenArtifacts("recovery")} data-testid="evidence-outputs-review">{expansionCopy.text("Review details")}</button>
         </>
       );
       break;
@@ -283,15 +273,13 @@ export function EvidenceOutputsCard({
         </>
       );
       actions = (
-        <button type="button" className="app-secondary-action" onClick={() => onOpenArtifacts(a.focus)} data-testid="evidence-outputs-review">
-          Review artifacts
-        </button>
+        <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} type="button" className="app-secondary-action" onClick={() => onOpenArtifacts(a.focus)} data-testid="evidence-outputs-review">{expansionCopy.text("Review artifacts")}</button>
       );
       break;
   }
 
   return (
-    <section
+    <section data-evidence-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       className="rga-attention"
       aria-labelledby="evidence-outputs-title"
       data-testid="evidence-outputs-card"
@@ -299,9 +287,7 @@ export function EvidenceOutputsCard({
       data-tone={p.tone}
     >
       <div className="rga-attention__head">
-        <h2 id="evidence-outputs-title" className="rga-attention__title">
-          Evidence outputs
-        </h2>
+        <h2 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} id="evidence-outputs-title" className="rga-attention__title">{expansionCopy.text("Evidence outputs")}</h2>
         <AttentionBadge text={p.badge} tone={p.tone} />
       </div>
       <div className="rga-attention__body">{body}</div>
@@ -370,6 +356,9 @@ export function EvidenceOutputAttentionBanner({
   onGenerateUpdatedReport?: () => void;
   busy?: boolean;
 }) {
+  const expansionCopy = useExpansionCopy();
+  const locale = useOptionalLocale();
+  const sharedCopy = useSharedUiCopy();
   if (!attention) return null;
   const banner = presentOutputAttention(attention).banner;
   if (!banner) return null;
@@ -378,21 +367,19 @@ export function EvidenceOutputAttentionBanner({
   let primary: ReactNode = null;
   if (recovery && recovery.target === "newVersion" && onGenerateUpdatedReport) {
     primary = (
-      <button
+      <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
         type="button"
         className="app-primary-action"
         onClick={onGenerateUpdatedReport}
         disabled={busy}
         data-testid="output-attention-banner-action"
-      >
-        Try the updated report again
-      </button>
+      >{expansionCopy.text("Try the updated report again")}</button>
     );
   } else if (recovery && recovery.action !== "NEW_VERSION" && recovery.target !== "newVersion" && onRecover) {
     const output = recovery.target;
     const verb = recovery.action;
     primary = (
-      <button
+      <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
         type="button"
         className="app-primary-action"
         onClick={() => onRecover(verb, output)}
@@ -402,12 +389,12 @@ export function EvidenceOutputAttentionBanner({
         data-evidence-generate-verb={verb}
         data-evidence-output={output}
       >
-        {busy ? recoveryBusyLabel(verb) : outputActionLabel(output, verb)}
+        {expansionCopy.text(busy ? (locale === "de" ? (verb === "RETRY" ? sharedCopy.retrying : sharedCopy.requesting) : recoveryBusyLabel(verb)) : outputActionLabel(output, verb, "full", undefined, locale))}
       </button>
     );
   }
   return (
-    <aside
+    <aside data-evidence-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       className="evidence-detail-record-banner evidence-detail-record-banner--split"
       data-banner-tone={critical ? "danger" : "warn"}
       role="status"
@@ -421,23 +408,21 @@ export function EvidenceOutputAttentionBanner({
           {banner.title}
         </strong>
         <span className="evidence-detail-record-banner__body">{banner.body}</span>
-        {recovery && recovery.target !== "newVersion" ? (
-          <span className="evidence-detail-record-banner__body" data-testid="output-attention-banner-detail">
-            {recoveryStandingSentence(recovery)}
-            {recovery.action === "RETRY" ? ` ${recovery.error.title}. ${recovery.error.description.replace(/ with the reference below/g, "")}` : ""}
+        {expansionCopy.text(recovery && recovery.target !== "newVersion" ? (
+          <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-detail-record-banner__body" data-testid="output-attention-banner-detail">
+            {expansionCopy.text(recoveryStandingSentence(recovery))}
+            {expansionCopy.text(recovery.action === "RETRY" ? ` ${recovery.error.title}. ${recovery.error.description.replace(/ with the reference below/g, "")}` : "")}
           </span>
-        ) : null}
+        ) : null)}
       </div>
       <div className="evidence-detail-record-banner__actions">
         {primary}
-        <button
+        <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
           type="button"
           className="app-secondary-action app-secondary-action--filled"
           onClick={() => onReview(banner.focus)}
           data-testid="output-attention-banner-review"
-        >
-          Review artifacts
-        </button>
+        >{expansionCopy.text("Review artifacts")}</button>
       </div>
     </aside>
   );

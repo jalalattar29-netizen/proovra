@@ -1,4 +1,5 @@
 "use client";
+import { useIntakeVerifyCopy as useExpansionCopy } from "../../../../lib/intake-verify-copy/use-intake-verify-copy";
 
 /**
  * Intake links — submissions for one link.
@@ -61,6 +62,7 @@ export function SubmissionsDrawer({
   linkId: string;
   onClose: () => void;
 }) {
+  const expansionCopy = useExpansionCopy();
   const [payload, setPayload] = React.useState<IntakeSubmissionsPayload | null>(
     null,
   );
@@ -101,37 +103,31 @@ export function SubmissionsDrawer({
 
   return (
     <Drawer
-      title="Submissions"
+      title={expansionCopy.text("Submissions")}
       subtitle={payload ? payload.link.workflowTemplateName : undefined}
       onClose={onClose}
       testId="intake-link-submissions-drawer"
     >
-      {error ? (
-        <p className="app-alert app-alert--danger" role="alert">
-          {error}
+      {expansionCopy.text(error ? (
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-alert app-alert--danger" role="alert">
+          {expansionCopy.text(error)}
         </p>
-      ) : null}
+      ) : null)}
 
-      {!payload && !error ? (
-        <p className="ilk-note" aria-busy="true">
-          Loading submissions…
-        </p>
-      ) : null}
+      {expansionCopy.text(!payload && !error ? (
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="ilk-note" aria-busy="true">{expansionCopy.text("Loading submissions…")}</p>
+      ) : null)}
 
       {payload ? (
         <>
-          <p className="ilk-note" data-intake-link-submissions-counts="true">
-            {sessions.length} total · {submitted} submitted · {inProgress} in
-            progress · {withEvidence} evidence record
-            {withEvidence === 1 ? "" : "s"}
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="ilk-note" data-intake-link-submissions-counts="true">
+            {sessions.length}{expansionCopy.text(" total · ")}{submitted}{expansionCopy.text(" submitted · ")}{inProgress}{expansionCopy.text(" in progress · ")}{withEvidence}{expansionCopy.text(" evidence ")}{expansionCopy.plural("record", withEvidence === 1)}
           </p>
 
           {sessions.length === 0 ? (
             <div className="app-empty" data-intake-link-submissions-empty="true">
-              <strong>No submissions yet</strong>
-              <p>
-                The link is ready. Nothing has been uploaded through it so far.
-              </p>
+              <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("No submissions yet")}</strong>
+              <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("The link is ready. Nothing has been uploaded through it so far.")}</p>
             </div>
           ) : (
             <ul className="ilk-submissions">
@@ -150,41 +146,38 @@ export function SubmissionsDrawer({
                     data-intake-link-submission-row={s.id}
                   >
                     <div className="ilk-history__head">
-                      <strong data-intake-link-submission-title={idx + 1}>
-                        Submission #{idx + 1}
+                      <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} data-intake-link-submission-title={idx + 1}>{expansionCopy.text("Submission #")}{expansionCopy.text(idx + 1)}
                       </strong>
                       <AppStatusBadge tone={sessionTone(s.status)} fill="solid">
-                        {sessionLabel(s.status)}
+                        {expansionCopy.text(sessionLabel(s.status))}
                       </AppStatusBadge>
                     </div>
                     <dl className="ilk-card__facts">
-                      <dt>Contributor</dt>
+                      <dt data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Contributor")}</dt>
                       <dd className="ilk-ltr">{contributor}</dd>
-                      <dt>Opened</dt>
+                      <dt data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Opened")}</dt>
                       <dd>
-                        {s.openedAtUtc
+                        {expansionCopy.text(s.openedAtUtc
                           ? describeRelativeTime(s.openedAtUtc)
-                          : "Not opened"}
+                          : "Not opened")}
                       </dd>
-                      <dt>Submitted</dt>
+                      <dt data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Submitted")}</dt>
                       <dd>
-                        {s.submittedAtUtc
+                        {expansionCopy.text(s.submittedAtUtc
                           ? describeRelativeTime(s.submittedAtUtc)
-                          : "—"}
+                          : "—")}
                       </dd>
                     </dl>
                     {openability.canOpen ? (
                       <div>
-                        <a
+                        <a data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                           className="app-secondary-action"
                           href={`/evidence/${encodeURIComponent(s.evidenceId as string)}`}
                           data-intake-link-submission-open-evidence={s.evidenceId}
-                        >
-                          Open evidence
-                        </a>
+                        >{expansionCopy.text("Open evidence")}</a>
                       </div>
                     ) : (
-                      <p
+                      <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                         className="ilk-note"
                         data-intake-link-submission-waiting={
                           openability.reason === "no_evidence_yet"
@@ -197,9 +190,9 @@ export function SubmissionsDrawer({
                             : undefined
                         }
                       >
-                        {openability.reason === "no_evidence_yet"
+                        {expansionCopy.text(openability.reason === "no_evidence_yet"
                           ? "Waiting for files — no evidence record yet."
-                          : "This session is closed; no evidence record was produced."}
+                          : "This session is closed; no evidence record was produced.")}
                       </p>
                     )}
                   </li>

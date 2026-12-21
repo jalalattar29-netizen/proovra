@@ -1,3 +1,4 @@
+import { emailLocaleArgs } from "../services/customer-email-locale.js";
 /**
  * PHASE R8.1.4 — Admin MFA lifecycle + lost-factor recovery routes.
  *
@@ -1576,7 +1577,7 @@ export async function mfaAdminRoutes(app: FastifyInstance) {
       // Look up the admin's email address.
       const user = await prisma.user.findUnique({
         where: { id: actorUserId },
-        select: { email: true },
+        select: { email: true, locale: true },
       });
       if (!user?.email) {
         reply.code(400);
@@ -1617,6 +1618,7 @@ export async function mfaAdminRoutes(app: FastifyInstance) {
             preview.requestCount,
             adminSpaUrl,
             testSnoozeUrl,
+            ...emailLocaleArgs(user.locale),
           );
         }
       } catch (err) {

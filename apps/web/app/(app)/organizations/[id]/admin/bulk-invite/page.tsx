@@ -1,4 +1,5 @@
 "use client";
+import {useCollaborationCopy as useExpansionCopy} from "../../../../../../lib/collaboration-copy/use-collaboration-copy";
 
 /**
  * Phase 8 Enterprise Production Readiness — SCOPE A (Bulk Invite) +
@@ -184,6 +185,8 @@ export default function OrganizationAdminBulkInvitePage() {
 }
 
 function BulkInviteTab() {
+  const expansionCopy = useExpansionCopy();
+ const collaborationDisplayLocale = expansionCopy.locale;
   const params = useParams<{ id: string }>();
   const orgId = params?.id ?? "";
   const { addToast } = useToast();
@@ -362,41 +365,41 @@ function BulkInviteTab() {
   }, []);
 
   const previewColumns: DataTableColumn<ValidateRow>[] = useMemo(
-    () => [
-      { key: "line", header: "Line", render: (r) => r.line ?? "—" },
-      { key: "email", header: "Email", render: (r) => r.email || "(blank)" },
-      { key: "role", header: "Role", render: (r) => ORG_ROLE_LABEL[r.role] ?? r.role },
+    () => (void collaborationDisplayLocale, [
+      { key: "line", header: expansionCopy.text("Line"), render: (r) => r.line ?? "—" },
+      { key: "email", header: expansionCopy.text("Email"), render: (r) => r.email || "(blank)" },
+      { key: "role", header: expansionCopy.text("Role"), render: (r) => ORG_ROLE_LABEL[r.role] ?? r.role },
       {
         key: "outcome",
-        header: "Outcome",
+        header: expansionCopy.text("Outcome"),
         render: (r) => (
           <Badge tone={outcomeTone(r.outcome)} subtle>
-            {identifierLabel(r.outcome)}
+            {expansionCopy.text(identifierLabel(r.outcome))}
           </Badge>
         ),
       },
-      { key: "reason", header: "Detail", render: (r) => r.reason ?? "" },
-    ],
-    [],
+      { key: "reason", header: expansionCopy.text("Detail"), render: (r) => r.reason ?? "" },
+    ]),
+    [expansionCopy, collaborationDisplayLocale],
   );
 
   const resultColumns: DataTableColumn<ExecuteRow>[] = useMemo(
-    () => [
-      { key: "line", header: "Line", render: (r) => r.line ?? "—" },
-      { key: "email", header: "Email", render: (r) => r.email || "(blank)" },
-      { key: "role", header: "Role", render: (r) => ORG_ROLE_LABEL[r.role] ?? r.role },
+    () => (void collaborationDisplayLocale, [
+      { key: "line", header: expansionCopy.text("Line"), render: (r) => r.line ?? "—" },
+      { key: "email", header: expansionCopy.text("Email"), render: (r) => r.email || "(blank)" },
+      { key: "role", header: expansionCopy.text("Role"), render: (r) => ORG_ROLE_LABEL[r.role] ?? r.role },
       {
         key: "outcome",
-        header: "Outcome",
+        header: expansionCopy.text("Outcome"),
         render: (r) => (
           <Badge tone={outcomeTone(r.outcome)} subtle>
-            {identifierLabel(r.outcome)}
+            {expansionCopy.text(identifierLabel(r.outcome))}
           </Badge>
         ),
       },
-      { key: "reason", header: "Detail", render: (r) => r.reason ?? "" },
-    ],
-    [],
+      { key: "reason", header: expansionCopy.text("Detail"), render: (r) => r.reason ?? "" },
+    ]),
+    [expansionCopy, collaborationDisplayLocale],
   );
 
   const active = preview ?? result;
@@ -410,13 +413,11 @@ function BulkInviteTab() {
       {/* ------------------- INPUT ------------------- */}
       <Card
         variant="summary"
-        title="Bulk invite members"
-        subtitle="Paste emails or upload a CSV, choose a default role and a workspace, preview the per-row outcome, then send. With no workspace, invitees join the organization and see no records until someone gives them access."
+        title={expansionCopy.text("Bulk invite members")}
+        subtitle={expansionCopy.text("Paste emails or upload a CSV, choose a default role and a workspace, preview the per-row outcome, then send. With no workspace, invitees join the organization and see no records until someone gives them access.")}
       >
         <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-          <label style={{ fontSize: 13, fontWeight: 600, color: "var(--ink-secondary, #475569)" }}>
-            Paste emails (one per line; optional <code>,ROLE</code>)
-            <textarea
+          <label style={{ fontSize: 13, fontWeight: 600, color: "var(--ink-secondary, #475569)" }}>{expansionCopy.text("Paste emails (one per line; optional ")}<code>{expansionCopy.text(",ROLE")}</code>{expansionCopy.text(")")}<textarea
               value={pasted}
               onChange={(e) => {
                 setPasted(e.target.value);
@@ -427,10 +428,10 @@ function BulkInviteTab() {
               disabled={busy !== null || csvText !== null}
               title={
                 busy === null && csvText !== null
-                  ? "A CSV file is loaded — clear it to paste addresses instead."
+                  ? expansionCopy.text("A CSV file is loaded — clear it to paste addresses instead.")
                   : undefined
               }
-              placeholder={"alice@example.com\nbob@example.com,ORG_AUDITOR"}
+              placeholder={expansionCopy.text("alice@example.com\nbob@example.com,ORG_AUDITOR")}
               data-testid="bulk-invite-paste"
               rows={6}
               style={{ ...inputStyle, minHeight: 120, padding: 12, fontFamily: "monospace" }}
@@ -454,9 +455,7 @@ function BulkInviteTab() {
                   type="button"
                   onClick={clearCsv}
                   style={{ border: "none", background: "none", color: "var(--accent, #2563eb)", cursor: "pointer", fontSize: 12 }}
-                >
-                  clear
-                </button>
+                >{expansionCopy.text("clear")}</button>
               </span>
             ) : null}
             <Button
@@ -465,17 +464,13 @@ function BulkInviteTab() {
               size="sm"
               onClick={() => downloadTemplate()}
               data-testid="bulk-invite-download-template"
-            >
-              Download CSV template
-            </Button>
+            >{expansionCopy.text("Download CSV template")}</Button>
           </div>
 
           <div style={{ display: "flex", alignItems: "end", gap: 12, flexWrap: "wrap" }}>
-            <label style={{ fontSize: 13, fontWeight: 600, color: "var(--ink-secondary, #475569)" }}>
-              Default role
-              <div style={{ width: 220, maxWidth: "100%", marginTop: 4 }}>
+            <label style={{ fontSize: 13, fontWeight: 600, color: "var(--ink-secondary, #475569)" }}>{expansionCopy.text("Default role")}<div style={{ width: 220, maxWidth: "100%", marginTop: 4 }}>
                 <AppListbox<OrgRole>
-                  ariaLabel="Default role"
+                  ariaLabel={expansionCopy.text("Default role")}
                   value={defaultRole}
                   onChange={setDefaultRole}
                   disabled={busy !== null}
@@ -484,15 +479,13 @@ function BulkInviteTab() {
                 />
               </div>
             </label>
-            <label style={{ fontSize: 13, fontWeight: 600, color: "var(--ink-secondary, #475569)" }}>
-              Workspace
-              <div style={{ width: 240, maxWidth: "100%", marginTop: 4 }}>
+            <label style={{ fontSize: 13, fontWeight: 600, color: "var(--ink-secondary, #475569)" }}>{expansionCopy.text("Workspace")}<div style={{ width: 240, maxWidth: "100%", marginTop: 4 }}>
                 <AppListbox
-                  ariaLabel="Workspace"
+                  ariaLabel={expansionCopy.text("Workspace")}
                   value={workspaceId}
                   onChange={setWorkspaceId}
                   disabled={busy !== null || workspaces === null}
-                  disabledReason={workspaces === null ? "Loading the workspaces of this organization." : undefined}
+                  disabledReason={workspaces === null ? expansionCopy.text("Loading the workspaces of this organization.") : undefined}
                   options={[
                     { value: NO_WORKSPACE, label: "No workspace" },
                     ...(workspaces ?? []).map((w) => ({ value: w.workspaceId, label: w.name })),
@@ -502,11 +495,9 @@ function BulkInviteTab() {
               </div>
             </label>
             {workspaceId !== NO_WORKSPACE ? (
-              <label style={{ fontSize: 13, fontWeight: 600, color: "var(--ink-secondary, #475569)" }}>
-                Workspace access
-                <div style={{ width: 160, maxWidth: "100%", marginTop: 4 }}>
+              <label style={{ fontSize: 13, fontWeight: 600, color: "var(--ink-secondary, #475569)" }}>{expansionCopy.text("Workspace access")}<div style={{ width: 160, maxWidth: "100%", marginTop: 4 }}>
                   <AppListbox<WorkspaceRole>
-                    ariaLabel="Workspace access"
+                    ariaLabel={expansionCopy.text("Workspace access")}
                     value={workspaceRole}
                     onChange={setWorkspaceRole}
                     disabled={busy !== null}
@@ -521,28 +512,24 @@ function BulkInviteTab() {
               variant="secondary"
               onClick={() => void runPreview()}
               disabled={busy !== null || !hasInput}
-              disabledReason={!hasInput ? "Paste addresses or load a CSV file first." : undefined}
+              disabledReason={!hasInput ? expansionCopy.text("Paste addresses or load a CSV file first.") : undefined}
               loading={busy === "preview"}
               data-testid="bulk-invite-preview"
-            >
-              Preview
-            </Button>
+            >{expansionCopy.text("Preview")}</Button>
             <Button
               type="button"
               variant="primary"
               onClick={() => void runSend()}
               disabled={busy !== null || !hasInput}
-              disabledReason={!hasInput ? "Paste addresses or load a CSV file first." : undefined}
+              disabledReason={!hasInput ? expansionCopy.text("Paste addresses or load a CSV file first.") : undefined}
               loading={busy === "send"}
               data-testid="bulk-invite-send"
-            >
-              Send invites
-            </Button>
+            >{expansionCopy.text("Send invites")}</Button>
           </div>
 
           {sendStepUp ? (
             <StepUpVerify
-              title="Confirm inviting new organization owners."
+              title={expansionCopy.text("Confirm inviting new organization owners.")}
               methods={sendStepUp.methods}
               initialError={sendStepUp.message}
               busy={busy === "send"}
@@ -564,7 +551,7 @@ function BulkInviteTab() {
                 fontSize: 13,
               }}
             >
-              {error}
+              {expansionCopy.text(error)}
             </div>
           ) : null}
         </div>
@@ -575,18 +562,16 @@ function BulkInviteTab() {
         <Card variant="admin" padding="compact" data-testid="bulk-invite-summary">
           <div style={{ display: "flex", gap: 20, flexWrap: "wrap", alignItems: "center" }}>
             {active.seatPreview.hasSeatCap ? (
-              <div style={{ fontSize: 13, color: "var(--ink-secondary, #475569)" }} data-testid="bulk-invite-seat-preview">
-                Seats: <strong>{active.seatPreview.used}</strong> used /{" "}
-                <strong>{active.seatPreview.included}</strong> included ·{" "}
-                after invite <strong>{active.seatPreview.afterInvite}</strong>
+              <div style={{ fontSize: 13, color: "var(--ink-secondary, #475569)" }} data-testid="bulk-invite-seat-preview">{expansionCopy.text("Seats: ")}<strong>{active.seatPreview.used}</strong>{expansionCopy.text(" used /")}{" "}
+                <strong>{active.seatPreview.included}</strong>{expansionCopy.text(" included ·")}{" "}{expansionCopy.text("after invite ")}<strong>{active.seatPreview.afterInvite}</strong>
               </div>
             ) : (
-              <div style={subtleText}>No seat cap configured for this org.</div>
+              <div style={subtleText}>{expansionCopy.text("No seat cap configured for this org.")}</div>
             )}
             <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
               {Object.entries(active.summary).map(([outcome, count]) => (
                 <Badge key={outcome} tone={outcomeTone(outcome)} subtle>
-                  {outcome}: {count}
+                  {outcome}{expansionCopy.text(": ")}{count}
                 </Badge>
               ))}
             </div>
@@ -602,7 +587,7 @@ function BulkInviteTab() {
           ) : null}
           {result?.batchId ? (
             <div style={{ marginTop: 10, display: "flex", gap: 10, alignItems: "center" }}>
-              <span style={subtleText}>Batch {result.batchId}</span>
+              <span style={subtleText}>{expansionCopy.text("Batch ")}{result.batchId}</span>
               <Button
                 type="button"
                 variant="secondary"
@@ -611,9 +596,7 @@ function BulkInviteTab() {
                 loading={busy === "resend"}
                 disabled={busy !== null}
                 data-testid="bulk-invite-resend-failed"
-              >
-                Resend failed
-              </Button>
+              >{expansionCopy.text("Resend failed")}</Button>
             </div>
           ) : null}
         </Card>
@@ -621,28 +604,28 @@ function BulkInviteTab() {
 
       {/* ------------------- PER-ROW OUTCOMES ------------------- */}
       {preview ? (
-        <PageSection title="Preview (dry run — nothing was created)">
+        <PageSection title={expansionCopy.text("Preview (dry run — nothing was created)")}>
           <div data-testid="bulk-invite-preview-table">
             <DataTable
-              ariaLabel="Bulk invite preview"
-              columns={previewColumns}
+              ariaLabel={expansionCopy.text("Bulk invite preview")}
+              columns={expansionCopy.columns(previewColumns)}
               rows={preview.rows}
               getRowId={(r, i) => `${r.email}-${i}`}
-              emptyState={<EmptyState title="No rows to invite" purpose="Add emails or upload a CSV." />}
+              emptyState={<EmptyState title={expansionCopy.text("No rows to invite")} purpose="Add emails or upload a CSV." />}
             />
           </div>
         </PageSection>
       ) : null}
 
       {result ? (
-        <PageSection title="Results">
+        <PageSection title={expansionCopy.text("Results")}>
           <div data-testid="bulk-invite-result-table">
             <DataTable
-              ariaLabel="Bulk invite results"
-              columns={resultColumns}
+              ariaLabel={expansionCopy.text("Bulk invite results")}
+              columns={expansionCopy.columns(resultColumns)}
               rows={result.rows}
               getRowId={(r, i) => `${r.email}-${i}`}
-              emptyState={<EmptyState title="No rows processed" purpose="Nothing to send." />}
+              emptyState={<EmptyState title={expansionCopy.text("No rows processed")} purpose="Nothing to send." />}
             />
           </div>
         </PageSection>

@@ -1,4 +1,5 @@
 "use client";
+import { useBusinessCopy as useExpansionCopy } from "../../lib/business-copy/use-business-copy";
 
 /**
  * PHASE 12B (Evidence Operations) — messaging contact verification +
@@ -91,6 +92,7 @@ export function ContactChannelVerificationCard({
 }: {
   teamId: string | null;
 }) {
+  const expansionCopy = useExpansionCopy();
   // Stale-context rejection: responses issued under a previous workspace
   // are discarded rather than applied to the new one.
   const activeTeamRef = useRef<string | null>(teamId);
@@ -334,10 +336,8 @@ export function ContactChannelVerificationCard({
   if (!teamId) {
     return (
       <section className="ops-panel" data-contact-verification-card="NO_WORKSPACE">
-        <h3 className="ops-panel__title">Message a contact</h3>
-        <p className="ops-muted" style={{ margin: 0 }}>
-          Select a workspace to manage verified messaging contacts.
-        </p>
+        <h3 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="ops-panel__title">{expansionCopy.text("Message a contact")}</h3>
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="ops-muted" style={{ margin: 0 }}>{expansionCopy.text("Select a workspace to manage verified messaging contacts.")}</p>
       </section>
     );
   }
@@ -346,7 +346,7 @@ export function ContactChannelVerificationCard({
   const verified = stage.kind === "VERIFIED";
 
   return (
-    <section
+    <section data-business-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       className="ops-panel"
       data-contact-verification-card={stage.kind}
       data-contact-verification-channel={channel}
@@ -358,47 +358,37 @@ export function ContactChannelVerificationCard({
           preference. The security device on the Security page is the separate,
           step-up control. Both ask for a phone and both send a code, so the
           heading has to say which one this is. */}
-      <h3 className="ops-panel__title">Messaging contact</h3>
+      <h3 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="ops-panel__title">{expansionCopy.text("Messaging contact")}</h3>
       <div className="ops-muted" style={{ marginBottom: 12 }}>
-        <p style={{ margin: "0 0 4px" }}>
-          Verify a phone number that PROOVRA may use for evidence-request and
-          reminder messages, by text message or WhatsApp. This is a delivery
-          address for notifications — it is not used for signing in or for
-          confirming sensitive actions.
-        </p>
-        <p style={{ margin: 0 }}>
-          Confirmation is decided by the messaging provider and recorded on
-          the server. Turning messaging OFF never requires a code.
-        </p>
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ margin: "0 0 4px" }}>{expansionCopy.text("Verify a phone number that PROOVRA may use for evidence-request and reminder messages, by text message or WhatsApp. This is a delivery address for notifications — it is not used for signing in or for confirming sensitive actions.")}</p>
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ margin: 0 }}>{expansionCopy.text("Confirmation is decided by the messaging provider and recorded on the server. Turning messaging OFF never requires a code.")}</p>
       </div>
 
-      {error ? (
+      {expansionCopy.text(error ? (
         <div
           role="alert"
           className="ops-error-box"
           data-contact-verification-error
           style={{ marginBottom: 12 }}
         >
-          {error}
+          {expansionCopy.text(error)}
         </div>
-      ) : null}
+      ) : null)}
 
-      {notice ? (
+      {expansionCopy.text(notice ? (
         <div
           role="status"
           className="ops-note"
           data-contact-verification-notice
           style={{ marginBottom: 12 }}
         >
-          {notice}
+          {expansionCopy.text(notice)}
         </div>
-      ) : null}
+      ) : null)}
 
       <div className="ops-form">
         <div style={{ display: "grid", gap: 4 }}>
-          <span className="ops-field-label" id="contact-verification-channel-label">
-            Channel
-          </span>
+          <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="ops-field-label" id="contact-verification-channel-label">{expansionCopy.text("Channel")}</span>
           <div data-contact-verification-channel-select>
             <AppListbox
               value={channel}
@@ -408,33 +398,30 @@ export function ContactChannelVerificationCard({
               }))}
               disabled={stage.kind !== "IDLE"}
               onChange={(next) => setChannel(next as Channel)}
-              ariaLabelledby="contact-verification-channel-label"
+              ariaLabelledby="contact-verification-channel-label" wrapValue={expansionCopy.locale === "de"}
             />
           </div>
         </div>
 
         <label style={{ display: "grid", gap: 4 }}>
-          <span className="ops-field-label">Mobile number</span>
+          <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="ops-field-label">{expansionCopy.text("Mobile number")}</span>
           <input
             className="ops-input"
             data-contact-verification-phone
             type="tel"
             inputMode="tel"
             autoComplete="off"
-            placeholder="+44 7700 900000"
+            placeholder={expansionCopy.text("+44 7700 900000")}
             value={phone}
             disabled={stage.kind !== "IDLE"}
             onChange={(e) => setPhone(e.target.value)}
           />
-          <span className="ops-muted">
-            Include the country code. The number is stored only as a
-            one-way hash — it is never shown back to you in full.
-          </span>
+          <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="ops-muted">{expansionCopy.text("Include the country code. The number is stored only as a one-way hash — it is never shown back to you in full.")}</span>
         </label>
 
-        {stage.kind === "IDLE" ? (
+        {expansionCopy.text(stage.kind === "IDLE" ? (
           <div>
-            <button
+            <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
               type="button"
               className="ops-link-btn"
               data-variant="primary"
@@ -442,47 +429,39 @@ export function ContactChannelVerificationCard({
               disabled={busy !== null || !phoneReady}
               onClick={() => void startVerification()}
             >
-              {busy === "START" ? "Sending code…" : "Send verification code"}
+              {expansionCopy.text(busy === "START" ? "Sending code…" : "Send verification code")}
             </button>
           </div>
-        ) : null}
+        ) : null)}
 
-        {stage.kind === "RATE_LIMITED" ? (
+        {expansionCopy.text(stage.kind === "RATE_LIMITED" ? (
           <div className="ops-legend" data-contact-verification-rate-limited>
             <p>
-              <strong>Too many verification attempts for this number.</strong>
+              <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Too many verification attempts for this number.")}</strong>
             </p>
+            <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("The workspace has reached the hourly limit for this recipient. Wait before requesting another code — the limit protects the recipient from being messaged repeatedly.")}</p>
             <p>
-              The workspace has reached the hourly limit for this recipient.
-              Wait before requesting another code — the limit protects the
-              recipient from being messaged repeatedly.
-            </p>
-            <p>
-              <button
+              <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                 type="button"
                 className="ops-retry-btn"
                 data-contact-verification-reset
                 onClick={resetJourney}
-              >
-                Start over
-              </button>
+              >{expansionCopy.text("Start over")}</button>
             </p>
           </div>
-        ) : null}
+        ) : null)}
 
-        {stage.kind === "CODE_SENT" ? (
+        {expansionCopy.text(stage.kind === "CODE_SENT" ? (
           <div className="ops-legend" data-contact-verification-code-sent>
             <p>
-              <strong>Code sent to {stage.attempt.recipientPreview}.</strong>
+              <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Code sent to ")}{stage.attempt.recipientPreview}{expansionCopy.text(".")}</strong>
             </p>
-            <p>
-              {stage.attempt.expiresAtUtc
+            <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>
+              {expansionCopy.text(stage.attempt.expiresAtUtc
                 ? `The code expires ${formatUserDateTime(stage.attempt.expiresAtUtc)}.`
-                : "The code expires shortly."}{" "}
-              Checks used: {stage.attempt.checkAttemptCount}.
-            </p>
+                : "The code expires shortly.")}{expansionCopy.text(" ")}{expansionCopy.text("Checks used: ")}{stage.attempt.checkAttemptCount}{expansionCopy.text(".")}</p>
             <label style={{ display: "grid", gap: 4, marginTop: 4 }}>
-              <span className="ops-field-label">Verification code</span>
+              <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="ops-field-label">{expansionCopy.text("Verification code")}</span>
               <input
                 className="ops-input"
                 data-contact-verification-code
@@ -494,7 +473,7 @@ export function ContactChannelVerificationCard({
               />
             </label>
             <p style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-              <button
+              <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                 type="button"
                 className="ops-link-btn"
                 data-variant="primary"
@@ -502,39 +481,30 @@ export function ContactChannelVerificationCard({
                 disabled={busy !== null || code.trim().length < 3}
                 onClick={() => void checkVerification()}
               >
-                {busy === "CHECK" ? "Checking…" : "Confirm code"}
+                {expansionCopy.text(busy === "CHECK" ? "Checking…" : "Confirm code")}
               </button>
-              <button
+              <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                 type="button"
                 className="ops-retry-btn"
                 data-contact-verification-reset
                 disabled={busy !== null}
                 onClick={resetJourney}
-              >
-                Use a different number
-              </button>
+              >{expansionCopy.text("Use a different number")}</button>
             </p>
           </div>
-        ) : null}
+        ) : null)}
 
-        {verified ? (
+        {expansionCopy.text(verified ? (
           <div className="ops-legend" data-contact-verification-verified>
             <p>
-              <strong>
-                Contact confirmed
-                {stage.kind === "VERIFIED" && stage.recipientPreview
+              <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Contact confirmed")}{expansionCopy.text(stage.kind === "VERIFIED" && stage.recipientPreview
                   ? ` (${stage.recipientPreview})`
-                  : ""}
-                .
-              </strong>
+                  : "")}{expansionCopy.text(".")}</strong>
             </p>
-            <p>
-              Confirmation was recorded by the server. Choose whether this
-              workspace may message the contact on{" "}
-              {CHANNEL_LABEL[channel]}.
-            </p>
+            <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Confirmation was recorded by the server. Choose whether this workspace may message the contact on")}{expansionCopy.text(" ")}
+              {expansionCopy.text(CHANNEL_LABEL[channel])}{expansionCopy.text(".")}</p>
             <p style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-              <button
+              <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                 type="button"
                 className="ops-link-btn"
                 data-variant="primary"
@@ -542,46 +512,40 @@ export function ContactChannelVerificationCard({
                 disabled={busy !== null}
                 onClick={() => void savePreference(true)}
               >
-                {busy === "SAVE_IN" ? "Saving…" : "Allow messages"}
+                {expansionCopy.text(busy === "SAVE_IN" ? "Saving…" : "Allow messages")}
               </button>
-              <button
+              <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                 type="button"
                 className="ops-retry-btn"
                 data-contact-verification-opt-out
                 disabled={busy !== null}
                 onClick={() => void savePreference(false)}
               >
-                {busy === "SAVE_OUT" ? "Saving…" : "Do not message"}
+                {expansionCopy.text(busy === "SAVE_OUT" ? "Saving…" : "Do not message")}
               </button>
-              <button
+              <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                 type="button"
                 className="ops-retry-btn"
                 data-contact-verification-reset
                 disabled={busy !== null}
                 onClick={resetJourney}
-              >
-                Add another number
-              </button>
+              >{expansionCopy.text("Add another number")}</button>
             </p>
           </div>
-        ) : null}
+        ) : null)}
 
-        {savedPreference ? (
+        {expansionCopy.text(savedPreference ? (
           <div className="ops-note" data-contact-verification-preference>
-            <span>
-              Saved preference — SMS:{" "}
-              {savedPreference.smsOptOut ? "blocked" : "allowed"}; WhatsApp:{" "}
-              {savedPreference.whatsappOptOut ? "blocked" : "allowed"}
-              {savedPreference.preferredChannel
+            <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Saved preference — SMS:")}{expansionCopy.text(" ")}
+              {expansionCopy.text(savedPreference.smsOptOut ? "blocked" : "allowed")}{expansionCopy.text("; WhatsApp:")}{expansionCopy.text(" ")}
+              {expansionCopy.text(savedPreference.whatsappOptOut ? "blocked" : "allowed")}
+              {expansionCopy.text(savedPreference.preferredChannel
                 ? `; preferred: ${savedPreference.preferredChannel}`
-                : ""}
-              .
-            </span>
-            <span className="ops-muted">
-              Updated {formatUserDateTime(savedPreference.updatedAt)}
+                : "")}{expansionCopy.text(".")}</span>
+            <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="ops-muted">{expansionCopy.text("Updated ")}{formatUserDateTime(savedPreference.updatedAt)}
             </span>
           </div>
-        ) : null}
+        ) : null)}
       </div>
     </section>
   );

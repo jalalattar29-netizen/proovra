@@ -1,4 +1,5 @@
 "use client";
+import { useBusinessCopy as useExpansionCopy } from "../../../../lib/business-copy/use-business-copy";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useAuth } from "../../../providers";
@@ -97,6 +98,7 @@ export default function QuotasPage() {
 }
 
 function QuotasPageInner() {
+  const expansionCopy = useExpansionCopy();
   const { user } = useAuth();
 
   const [quotas, setQuotas] = useState<Quotas | null>(null);
@@ -243,10 +245,9 @@ function QuotasPageInner() {
     return (
       <div className="dashboard-quotas-bar-row">
         <div className="dashboard-quotas-bar-top">
-          <span className="dashboard-quotas-bar-label">{label}</span>
-          <span className="dashboard-quotas-bar-meta">
-            {used} / {limit} used · {remaining} remaining
-          </span>
+          <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="dashboard-quotas-bar-label">{expansionCopy.text(label)}</span>
+          <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="dashboard-quotas-bar-meta">
+            {used}{expansionCopy.text(" / ")}{limit}{expansionCopy.text(" used · ")}{remaining}{expansionCopy.text(" remaining")}</span>
         </div>
 
         <div
@@ -269,14 +270,14 @@ function QuotasPageInner() {
           />
         </div>
 
-        <div className="dashboard-quotas-bar-percent">{percent}% used</div>
+        <div className="dashboard-quotas-bar-percent">{percent}{expansionCopy.text("% used")}</div>
       </div>
     );
   };
 
   return (
     <DashboardShell
-      eyebrow="Usage & Quotas"
+      eyebrow={expansionCopy.text("Usage & Quotas")}
       /*
         PRA-B-13 — `/v1/quotas` and `/v1/usage-stats` answer for the WORKSPACE
         this request proved (enterprise.routes.ts getRealQuotas /
@@ -286,14 +287,10 @@ function QuotasPageInner() {
         said "your own … this account", which a Team member read as their own
         usage. It is still not a platform-wide view.
       */
-      title="Monitor this workspace's usage and"
-      highlight="current limits."
+      title={expansionCopy.text("Monitor this workspace's usage and")}
+      highlight={expansionCopy.text("current limits.")}
       description={
-        <>
-          Analysis activity, illustrative cost estimates and limits for the workspace you are
-          working in, counting everyone&apos;s activity in it. Batch job figures are your own
-          jobs in this workspace. It is not a platform-wide view.
-        </>
+        expansionCopy.text(<>{expansionCopy.text("Analysis activity, illustrative cost estimates and limits for the workspace you are working in, counting everyone's activity in it. Batch job figures are your own jobs in this workspace. It is not a platform-wide view.")}</>)
       }
     >
       <style jsx global>{`
@@ -432,51 +429,47 @@ function QuotasPageInner() {
         ) : pageState === "not_included" || pageState === "forbidden" || pageState === "failed" ? (
           <Card padding="none">
             <div className="p-6" data-quotas-load-state={pageState}>
-              {pageState === "not_included" ? (
+              {expansionCopy.text(pageState === "not_included" ? (
                 <EmptyState
-                  title="Quotas & usage is not included"
+                  title={expansionCopy.text("Quotas & usage is not included")}
                   purpose="Quotas & usage is not part of this workspace's plan."
                 />
               ) : pageState === "forbidden" ? (
                 <EmptyState
-                  title="Quotas & usage is not available to your role"
+                  title={expansionCopy.text("Quotas & usage is not available to your role")}
                   purpose="Your role in this workspace cannot open quotas and usage. Ask a workspace admin if you need it."
                 />
               ) : (
                 <EmptyState
-                  title="Usage could not be loaded"
+                  title={expansionCopy.text("Usage could not be loaded")}
                   purpose="This is not an empty page — the figures could not be read just now."
                   action={
-                    <Button variant="secondary" onClick={retry}>
-                      Try again
-                    </Button>
+                    <Button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} variant="secondary" onClick={retry}>{expansionCopy.text("Try again")}</Button>
                   }
                 />
-              )}
+              ))}
             </div>
           </Card>
         ) : (
           <>
-            {pageState === "partial" ? (
+            {expansionCopy.text(pageState === "partial" ? (
               <Card padding="none">
                 <div className="p-6" data-quotas-load-state="partial" data-quotas-failed-part={quotasState === "failed" ? "quotas" : "usage"}>
                   <EmptyState
                     variant="inline"
-                    title={quotasState === "failed" ? "Limits could not be loaded" : "Usage activity could not be loaded"}
+                    title={expansionCopy.text(quotasState === "failed" ? "Limits could not be loaded" : "Usage activity could not be loaded")}
                     purpose={
                       quotasState === "failed"
                         ? "The usage activity below loaded; the limits and quota figures could not be read just now."
                         : "The limits below loaded; the usage activity, cost estimate and record types could not be read just now."
                     }
                     action={
-                      <Button variant="secondary" onClick={retry}>
-                        Try again
-                      </Button>
+                      <Button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} variant="secondary" onClick={retry}>{expansionCopy.text("Try again")}</Button>
                     }
                   />
                 </div>
               </Card>
-            ) : null}
+            ) : null)}
             {usageCards.length > 0 && (
               <div className="dashboard-quotas-grid">
                 {usageCards.map((item) => (
@@ -486,7 +479,7 @@ function QuotasPageInner() {
                   >
                     <div className="p-6">
                       <div className="dashboard-quotas-metric-label">
-                        {item.label}
+                        {expansionCopy.text(item.label)}
                       </div>
                       <div
                         className="dashboard-quotas-metric-value-lg"
@@ -510,7 +503,7 @@ function QuotasPageInner() {
                   >
                     <div className="p-6">
                       <div className="dashboard-quotas-metric-label">
-                        {item.label}
+                        {expansionCopy.text(item.label)}
                       </div>
                       <div
                         className="dashboard-quotas-metric-value-md"
@@ -525,48 +518,44 @@ function QuotasPageInner() {
               </div>
             )}
 
-            {quotas && (
+            {expansionCopy.text(quotas && (
               <Card
                 padding="none"
               >
                 <div className="p-6 md:p-7">
-                  <div className="dashboard-quotas-card-title">Current Quotas</div>
-                  <p style={{ fontSize: 13, opacity: 0.8, marginTop: 4 }} data-testid="quotas-indicative-note">
-                    Team members follow your plan or contract. The other figures
-                    are indicative: Billing shows what your plan includes.
-                  </p>
+                  <div className="dashboard-quotas-card-title">{expansionCopy.text("Current Quotas")}</div>
+                  <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ fontSize: 13, opacity: 0.8, marginTop: 4 }} data-testid="quotas-indicative-note">{expansionCopy.text("Team members follow your plan or contract. The other figures are indicative: Billing shows what your plan includes.")}</p>
 
                   <div className="dashboard-quotas-bar-stack">
-                    {quotas.analyses.limit === null ? null : renderQuotaBar(
+                    {expansionCopy.text(quotas.analyses.limit === null ? null : renderQuotaBar(
                       "Analysis API Calls",
                       quotas.analyses.used,
                       quotas.analyses.limit,
                       quotas.analyses.remaining ?? 0
-                    )}
+                    ))}
 
-                    {quotas.batchJobs.limit === null ? null : renderQuotaBar(
+                    {expansionCopy.text(quotas.batchJobs.limit === null ? null : renderQuotaBar(
                       "Your Batch Jobs",
                       quotas.batchJobs.used,
                       quotas.batchJobs.limit,
                       quotas.batchJobs.remaining ?? 0
-                    )}
+                    ))}
 
-                    {quotas.apiKeys.limit === null ? null : renderQuotaBar(
+                    {expansionCopy.text(quotas.apiKeys.limit === null ? null : renderQuotaBar(
                       "API Keys",
                       quotas.apiKeys.used,
                       quotas.apiKeys.limit,
                       quotas.apiKeys.remaining ?? 0
-                    )}
+                    ))}
 
-                    {quotas.teamMembers.limit === null ? null : renderQuotaBar(
+                    {expansionCopy.text(quotas.teamMembers.limit === null ? null : renderQuotaBar(
                       "Team Members",
                       quotas.teamMembers.used,
                       quotas.teamMembers.limit,
                       quotas.teamMembers.remaining ?? 0
-                    )}
+                    ))}
 
-                    <div className="dashboard-quotas-reset-row">
-                      Quotas reset on{" "}
+                    <div className="dashboard-quotas-reset-row">{expansionCopy.text("Quotas reset on")}{expansionCopy.text(" ")}
                       <strong style={{ color: "var(--app-ink-heading)" }}>
                         {formatUserDate(quotas.analyses.resetDate)}
                       </strong>
@@ -574,20 +563,17 @@ function QuotasPageInner() {
                   </div>
                 </div>
               </Card>
-            )}
+            ))}
 
-            {stats && (
+            {expansionCopy.text(stats && (
               <div className="dashboard-quotas-grid-wide">
-                {stats.costBreakdown ? (
+                {expansionCopy.text(stats.costBreakdown ? (
                 <Card
                   padding="none"
                 >
                   <div className="p-6 md:p-7" data-quotas-cost-estimate={stats.costBasis ?? "ILLUSTRATIVE_LIST_RATE_ESTIMATE"}>
-                    <div className="dashboard-quotas-card-title">Illustrative cost estimate</div>
-                    <p style={{ fontSize: 12, color: "var(--app-ink-secondary)", margin: "0 0 12px" }}>
-                      An illustrative estimate at a fixed list rate. It is not a
-                      charge: nothing is billed per analysis.
-                    </p>
+                    <div className="dashboard-quotas-card-title">{expansionCopy.text("Illustrative cost estimate")}</div>
+                    <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ fontSize: 12, color: "var(--app-ink-secondary)", margin: "0 0 12px" }}>{expansionCopy.text("An illustrative estimate at a fixed list rate. It is not a charge: nothing is billed per analysis.")}</p>
 
                     <div className="dashboard-quotas-soft-grid">
                       <div
@@ -599,14 +585,11 @@ function QuotasPageInner() {
                       >
                         <div
                           style={{ fontSize: 12, color: "var(--app-ink-secondary)" }}
-                        >
-                          Estimated total (list rate)
-                        </div>
+                        >{expansionCopy.text("Estimated total (list rate)")}</div>
                         <div
                           className="dashboard-quotas-metric-value-lg"
                           style={{ color: "var(--app-ink-heading)", marginTop: 6, fontSize: 30 }}
-                        >
-                          ${stats.costBreakdown.totalCost.toFixed(2)}
+                        >{expansionCopy.text("$")}{expansionCopy.text(stats.costBreakdown.totalCost.toFixed(2))}
                         </div>
                       </div>
 
@@ -619,26 +602,23 @@ function QuotasPageInner() {
                       >
                         <div
                           style={{ fontSize: 12, color: "var(--app-ink-secondary)" }}
-                        >
-                          Estimated this month (list rate)
-                        </div>
+                        >{expansionCopy.text("Estimated this month (list rate)")}</div>
                         <div
                           className="dashboard-quotas-metric-value-lg"
                           style={{ color: "var(--app-ink-heading)", marginTop: 6, fontSize: 30 }}
-                        >
-                          ${stats.costBreakdown.thisMonth.toFixed(2)}
+                        >{expansionCopy.text("$")}{expansionCopy.text(stats.costBreakdown.thisMonth.toFixed(2))}
                         </div>
                       </div>
                     </div>
                   </div>
                 </Card>
-                ) : null}
+                ) : null)}
 
                 <Card
                   padding="none"
                 >
                   <div className="p-6 md:p-7">
-                    <div className="dashboard-quotas-card-title">Active Services</div>
+                    <div className="dashboard-quotas-card-title">{expansionCopy.text("Active Services")}</div>
 
                     <div className="dashboard-quotas-soft-grid">
                       <div
@@ -650,9 +630,7 @@ function QuotasPageInner() {
                       >
                         <div
                           style={{ fontSize: 12, color: "var(--app-ink-secondary)" }}
-                        >
-                          Active API Keys
-                        </div>
+                        >{expansionCopy.text("Active API Keys")}</div>
                         <div
                           className="dashboard-quotas-metric-value-lg"
                           style={{ color: "var(--app-ink-heading)", marginTop: 6, fontSize: 30 }}
@@ -670,9 +648,7 @@ function QuotasPageInner() {
                       >
                         <div
                           style={{ fontSize: 12, color: "var(--app-ink-secondary)" }}
-                        >
-                          Your Active Batch Jobs
-                        </div>
+                        >{expansionCopy.text("Your Active Batch Jobs")}</div>
                         <div
                           className="dashboard-quotas-metric-value-lg"
                           style={{ color: "var(--app-ink-heading)", marginTop: 6, fontSize: 30 }}
@@ -684,22 +660,20 @@ function QuotasPageInner() {
                   </div>
                 </Card>
               </div>
-            )}
+            ))}
 
-            {stats && Object.keys(stats.topEvidenceTypes).length > 0 && (
+            {expansionCopy.text(stats && Object.keys(stats.topEvidenceTypes).length > 0 && (
               <Card
                 padding="none"
               >
                 <div className="p-6 md:p-7">
-                  <div className="dashboard-quotas-card-title">
-                    Evidence Types Analyzed
-                  </div>
+                  <div className="dashboard-quotas-card-title">{expansionCopy.text("Evidence Types Analyzed")}</div>
 
                   <div
                     className="dashboard-quotas-soft-grid"
                     style={{ marginTop: 18 }}
                   >
-                    {Object.entries(stats.topEvidenceTypes).map(([type, count]) => (
+                    {expansionCopy.text(Object.entries(stats.topEvidenceTypes).map(([type, count]) => (
                       <div
                         key={type}
                         style={{
@@ -727,11 +701,11 @@ function QuotasPageInner() {
                           {type}
                         </div>
                       </div>
-                    ))}
+                    )))}
                   </div>
                 </div>
               </Card>
-            )}
+            ))}
           </>
         )}
       </div>

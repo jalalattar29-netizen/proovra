@@ -1,4 +1,5 @@
 "use client";
+import { useBusinessCopy as useExpansionCopy } from "../../../../lib/business-copy/use-business-copy";
 
 /**
  * Operations workbench — the incident surface.
@@ -168,26 +169,28 @@ function StatusBadge({ row }: { row: OperationsRowModel }) {
  * somebody has from work nobody has.
  */
 function Owner({ row }: { row: OperationsRowModel }) {
+  const expansionCopy = useExpansionCopy();
   const copy = useOpsCopy();
   return (
-    <span
+    <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} data-business-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       className="opsw-owner"
       data-ops-owner={row.owner.kind}
       data-ops-owner-assigned={row.owner.kind === "unassigned" ? "false" : "true"}
     >
-      {row.owner.kind === "unassigned" ? copy.ownerUnassigned : row.owner.label}
+      {expansionCopy.text(row.owner.kind === "unassigned" ? copy.ownerUnassigned : row.owner.label)}
     </span>
   );
 }
 
 function Activity({ row }: { row: OperationsRowModel }) {
+  const expansionCopy = useExpansionCopy();
   const copy = useOpsCopy();
   const fmt = useOpsNumber();
   const time = useOpsTime();
   return (
-    <span className="opsw-activity">
-      <span className="opsw-activity__last" title={formatUserDateTime(row.lastSeenAtUtc)}>
-        {time.ago(row.lastSeenAtUtc)}
+    <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} data-business-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} className="opsw-activity">
+      <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="opsw-activity__last" title={formatUserDateTime(row.lastSeenAtUtc)}>
+        {expansionCopy.text(time.ago(row.lastSeenAtUtc))}
       </span>
       {/*
         WHAT THE NUMBER IS.
@@ -201,11 +204,11 @@ function Activity({ row }: { row: OperationsRowModel }) {
         "Observed in N checks" says which of the three this is, in the same
         words the Inspector uses.
       */}
-      {row.occurrenceCount > 1 ? (
-        <span className="opsw-activity__count" data-ops-occurrences={row.occurrenceCount}>
-          {fillOperationsCopy(copy.observedInChecks, { n: fmt(row.occurrenceCount) })}
+      {expansionCopy.text(row.occurrenceCount > 1 ? (
+        <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="opsw-activity__count" data-ops-occurrences={row.occurrenceCount}>
+          {expansionCopy.text(fillOperationsCopy(copy.observedInChecks, { n: fmt(row.occurrenceCount) }))}
         </span>
-      ) : null}
+      ) : null)}
     </span>
   );
 }
@@ -232,16 +235,17 @@ function Activity({ row }: { row: OperationsRowModel }) {
  * mean "this is a row" rather than "look at this".
  */
 function Age({ row }: { row: OperationsRowModel }) {
+  const expansionCopy = useExpansionCopy();
   const sla = row.sla;
   const time = useOpsTime();
   return (
-    <span className="opsw-age" data-ops-sla={sla?.posture ?? "none"}>
-      <span title={formatUserDateTime(row.firstSeenAtUtc)}>
-        {time.ago(row.firstSeenAtUtc)}
+    <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} data-business-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} className="opsw-age" data-ops-sla={sla?.posture ?? "none"}>
+      <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} title={formatUserDateTime(row.firstSeenAtUtc)}>
+        {expansionCopy.text(time.ago(row.firstSeenAtUtc))}
       </span>
       {/* Lateness is a WORD as well as a colour, because an operator who
           cannot distinguish the two reds still has to be able to triage. */}
-      {sla?.needsAttention ? (
+      {expansionCopy.text(sla?.needsAttention ? (
         <AppStatusBadge
           tone={sla.tone}
           title={sla.explanation}
@@ -249,7 +253,7 @@ function Age({ row }: { row: OperationsRowModel }) {
         >
           {sla.label}
         </AppStatusBadge>
-      ) : null}
+      ) : null)}
     </span>
   );
 }
@@ -267,45 +271,46 @@ function Age({ row }: { row: OperationsRowModel }) {
  * observation FAILED says so rather than presenting stale values as current.
  */
 function Condition({ row }: { row: OperationsRowModel }) {
+  const expansionCopy = useExpansionCopy();
   const copy = useOpsCopy();
   const time = useOpsTime();
   return (
-    <div className="opsw-condition">
+    <div data-business-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} className="opsw-condition">
       <span className="app-table__primary opsw-condition__title">{row.title}</span>
-      <span className="opsw-condition__meta">
+      <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="opsw-condition__meta">
         <span className="opsw-condition__source">{row.categoryLabel}</span>
-        {row.metric ? (
+        {expansionCopy.text(row.metric ? (
           <>
-            <span aria-hidden="true">·</span>
+            <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} aria-hidden="true">{expansionCopy.text("·")}</span>
             <span
               className="opsw-condition__metric"
               data-ops-metric-value={row.metric.currentValue}
               data-ops-metric-unit={row.metric.unit}
               data-ops-metric-stale={row.metric.stale ? "true" : "false"}
-              title={`${copy.drawer.factObserved}: ${formatUserDateTime(row.metric.observedAtUtc)}`}
+              title={expansionCopy.text(`${copy.drawer.factObserved}: ${formatUserDateTime(row.metric.observedAtUtc)}`)}
             >
               {row.metric.label}
             </span>
-            <span aria-hidden="true">·</span>
+            <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} aria-hidden="true">{expansionCopy.text("·")}</span>
             <span className="opsw-condition__threshold">
               {row.metric.thresholdLabel}
             </span>
-            {row.metric.stale ? (
+            {expansionCopy.text(row.metric.stale ? (
               <>
-                <span aria-hidden="true">·</span>
-                <span className="opsw-condition__metric-stale">
-                  {fillOperationsCopy(copy.group.lastConfirmed, { when: time.ago(row.metric.observedAtUtc) })}
+                <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} aria-hidden="true">{expansionCopy.text("·")}</span>
+                <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="opsw-condition__metric-stale">
+                  {expansionCopy.text(fillOperationsCopy(copy.group.lastConfirmed, { when: time.ago(row.metric.observedAtUtc) }))}
                 </span>
               </>
-            ) : null}
+            ) : null)}
           </>
-        ) : null}
-        {row.affectedLabel ? (
+        ) : null)}
+        {expansionCopy.text(row.affectedLabel ? (
           <>
-            <span aria-hidden="true">·</span>
+            <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} aria-hidden="true">{expansionCopy.text("·")}</span>
             <span className="opsw-condition__affected">{row.affectedLabel}</span>
           </>
-        ) : null}
+        ) : null)}
       </span>
     </div>
   );
@@ -329,6 +334,7 @@ export function IncidentSurface({
   showOwnerColumn: boolean;
   showSelection: boolean;
 }) {
+  const expansionCopy = useExpansionCopy();
   const copy = useOpsCopy();
   return (
     <>
@@ -340,20 +346,20 @@ export function IncidentSurface({
           <caption className="app-visually-hidden">{copy.tableCaption}</caption>
           <thead>
             <tr>
-              {showSelection ? (
+              {expansionCopy.text(showSelection ? (
                 <th scope="col" className="opsw-col-select">
                   <span className="app-visually-hidden">{copy.colSelect}</span>
                 </th>
-              ) : null}
+              ) : null)}
               <th scope="col" className="opsw-col-severity">
                 {copy.colSeverity}
               </th>
               <th scope="col">{copy.colCondition}</th>
-              {showOwnerColumn ? (
+              {expansionCopy.text(showOwnerColumn ? (
                 <th scope="col" className="opsw-col-owner">
                   {copy.colOwner}
                 </th>
-              ) : null}
+              ) : null)}
               <th scope="col" className="opsw-col-age">
                 {copy.colFirstSeen}
               </th>
@@ -421,11 +427,11 @@ export function IncidentSurface({
                       <Condition row={row} />
                     </button>
                   </td>
-                  {showOwnerColumn ? (
+                  {expansionCopy.text(showOwnerColumn ? (
                     <td className="opsw-col-owner">
                       <Owner row={row} />
                     </td>
-                  ) : null}
+                  ) : null)}
                   <td className="opsw-col-age">
                     <Age row={row} />
                   </td>
@@ -497,14 +503,14 @@ export function IncidentSurface({
               </button>
 
               <dl className="opsw-card__facts">
-                {showOwnerColumn ? (
+                {expansionCopy.text(showOwnerColumn ? (
                   <div className="opsw-card__fact">
                     <dt>{copy.colOwner}</dt>
                     <dd>
                       <Owner row={row} />
                     </dd>
                   </div>
-                ) : null}
+                ) : null)}
                 <div className="opsw-card__fact">
                   <dt>{copy.colFirstSeen}</dt>
                   <dd>

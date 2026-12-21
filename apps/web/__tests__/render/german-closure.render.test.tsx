@@ -1,0 +1,24 @@
+import React from "react";
+import {afterEach,beforeEach,describe,expect,it,vi} from "vitest";
+import {cleanup,fireEvent,render,screen,waitFor} from "@testing-library/react";
+import {dict,type Locale} from "@proovra/shared/i18n";
+import {LocaleContext} from "../../lib/locale-context";
+import {PlatformAdminEnglishScope} from "../../lib/assurance-copy/PlatformAdminEnglishScope";
+import {closureText} from "../../lib/closure-copy/text";
+import {CLOSURE_MESSAGES} from "../../lib/closure-copy/messages";
+import TwoFactorPrompt from "../../components/identity-security/TwoFactorPrompt";
+import CaptureLocationMapPanel from "../../components/capture-location/CaptureLocationMapPanel";
+import {ReviewerReasonModal} from "../../app/(app)/reviewer-ops/components/ReviewerReasonModal";
+const api=vi.hoisted(()=>vi.fn());vi.mock("../../lib/api",()=>({apiFetch:api}));
+function Frame({children,locale="de"}:{children:React.ReactNode;locale?:Locale}){return <LocaleContext.Provider value={{locale,mode:"manual",isRTL:false,setLocale:vi.fn(),setLocaleMode:vi.fn(),t:key=>dict[locale][key]||dict.en[key]}}>{children}</LocaleContext.Provider>;}
+beforeEach(()=>{api.mockReset();api.mockResolvedValue({hasMfa:false});});afterEach(()=>{cleanup();vi.restoreAllMocks();});
+describe("German customer UI closure preserves actions and original data",()=>{
+ it("preserves every English message and every interpolation slot",()=>{expect(CLOSURE_MESSAGES.length).toBeGreaterThan(1600);for(const row of CLOSURE_MESSAGES){expect(closureText(row.en,'en')).toBe(row.en);const a=[...row.en.matchAll(/\{\d+\}/g)].map(m=>m[0]).sort(),b=[...row.de.matchAll(/\{\d+\}/g)].map(m=>m[0]).sort();expect(b).toEqual(a);}});
+ it("leaves unknown customer strings, records and signed identifiers untouched",()=>{const record={name:'Customer $&',sha256:'f'.repeat(64),state:'APPROVE'};expect(closureText(record,'de')).toBe(record);expect(closureText('Original customer text $&','de')).toBe('Original customer text $&');expect(closureText('Team · Customer $& members','de')).toContain('Customer $&');});
+ it("localizes finite English suffixes without leaking them into German counters",()=>{expect(closureText('2 relationship clusters','de')).toBe('Beziehungscluster: 2');expect(closureText('1 relationship cluster','de')).toBe('Beziehungscluster: 1');expect(closureText('2 classified anomalies · 24h','de')).toBe('Klassifizierte Anomalien: 2 · 24 Stunden');});
+ it("retains the advisory AI boundaries",()=>{const en='AI assistance is advisory and does not determine factual truth, authorship, authenticity, or legal admissibility.';expect(closureText(en,'de')).toContain('stellt weder');expect(closureText(en,'de')).toContain('rechtliche Zulässigkeit');});
+ it("translates the actual MFA prompt without changing its request or enrollment target",async()=>{const view=render(<Frame><TwoFactorPrompt enabled={true} returnTo="/review/queues"/></Frame>);expect(await screen.findByRole('heading',{name:'Zwei-Faktor-Authentifizierung einrichten'})).toBeTruthy();expect(api).toHaveBeenCalledOnce();expect(api.mock.calls[0][0]).toBe('/v1/identity/mfa/factors');const href=view.container.querySelector('a')?.getAttribute('href');view.rerender(<Frame locale="en"><TwoFactorPrompt enabled={true} returnTo="/review/queues"/></Frame>);expect(view.container.querySelector('a')?.getAttribute('href')).toBe(href);expect(api).toHaveBeenCalledOnce();});
+ it("keeps shared security controls English inside platform-owner admin scope",async()=>{render(<Frame><PlatformAdminEnglishScope><TwoFactorPrompt enabled={true}/></PlatformAdminEnglishScope></Frame>);expect(await screen.findByRole('heading',{name:'Enrol two-factor authentication'})).toBeTruthy();});
+ it.each(['en','de'] as const)("keeps reopening rationale raw and calls the existing handler once in %s",async locale=>{const submit=vi.fn().mockResolvedValue(undefined);render(<Frame locale={locale}><ReviewerReasonModal kind="REOPEN" open={true} onCancel={vi.fn()} onSubmit={submit}/></Frame>);expect(screen.getByRole('dialog')).toBeTruthy();const input=screen.getByRole('textbox');fireEvent.change(input,{target:{value:'Original $& case rationale'}});const buttons=[...screen.getByRole('dialog').querySelectorAll('button')],button=buttons.find(b=>b.textContent===(locale==='de'?'Prüfung wieder öffnen':'Reopen review'));expect(button).toBeTruthy();fireEvent.click(button!);await waitFor(()=>expect(submit).toHaveBeenCalledOnce());expect(submit.mock.calls[0][0]).toBe('Original $& case rationale');});
+ it("does not invent a location or load tiles for invalid coordinates",()=>{const view=render(<Frame><CaptureLocationMapPanel lat={999} lng={999} tileTemplate={null}/></Frame>);expect(view.container.textContent).toContain('Koordinaten sind ungültig');expect(view.container.querySelector('[data-map-tile]')).toBeNull();expect(view.container.querySelector('a')).toBeNull();});
+});

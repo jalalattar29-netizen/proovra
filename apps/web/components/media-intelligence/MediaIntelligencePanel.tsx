@@ -1,4 +1,5 @@
 "use client";
+import {useClosureCopy} from "../../lib/closure-copy/use-closure-copy";
 
 /**
  * Phase 31.6 — Media intelligence panel.
@@ -66,6 +67,7 @@ export default function MediaIntelligencePanel({
   pollWhileRunning = false,
   stallAfterPolls = 30,
 }: MediaIntelligencePanelProps) {
+  const closureCopy = useClosureCopy();
   /**
    * THE RUN LIFECYCLE, held explicitly.
    *
@@ -318,24 +320,18 @@ export default function MediaIntelligencePanel({
 
   if (!teamId) {
     return (
-      <section className="evd-panel" aria-label="Media intelligence">
+      <section data-closure-ui={closureCopy.locale} className="evd-panel" aria-label={closureCopy.text("Media intelligence")}>
         <PanelHeader />
-        <p className="evd-muted">
-          Workspace context is required to load media intelligence.
-        </p>
+        <p className="evd-muted">{closureCopy.text("Workspace context is required to load media intelligence.")}</p>
       </section>
     );
   }
 
   return (
-    <section className="evd-panel" aria-label="Media intelligence">
+    <section data-closure-ui={closureCopy.locale} className="evd-panel" aria-label={closureCopy.text("Media intelligence")}>
       <PanelHeader onRunAnalyzer={handleRunAnalyzer} running={runInFlight} phase={run.phase} />
 
-      <p className="evd-muted">
-        These are deterministic metadata observations. They are advisory
-        workflow signals only: they do not establish authenticity, factual
-        truth, or legal admissibility.
-      </p>
+      <p className="evd-muted">{closureCopy.text("These are deterministic metadata observations. They are advisory workflow signals only: they do not establish authenticity, factual truth, or legal admissibility.")}</p>
 
       {/* The run's own state, stated. Polite live region so a screen reader
           hears the outcome without the focus moving. */}
@@ -349,26 +345,23 @@ export default function MediaIntelligencePanel({
           {run.phase === "completed" ? (
             <div className="mi-result" data-media-intelligence-result>
               <p className="mi-result__head">
-                <Check size={15} strokeWidth={2.4} aria-hidden="true" />
-                Analysis complete
-              </p>
+                <Check size={15} strokeWidth={2.4} aria-hidden="true" />{closureCopy.text("Analysis complete")}</p>
               <p className="mi-result__line" data-media-intelligence-new={run.added ?? 0}>
                 {run.added === 0 || run.added === null
-                  ? "No new observations were found."
-                  : `${run.added} new observation${run.added === 1 ? "" : "s"} ${run.added === 1 ? "was" : "were"} recorded.`}
+                  ? closureCopy.text("No new observations were found.")
+                  : closureCopy.text(`${run.added} new observation${run.added === 1 ? "" : "s"} ${run.added === 1 ? "was" : "were"} recorded.`)}
               </p>
               <p className="mi-result__line" data-media-intelligence-total={run.total ?? 0}>
                 {/* The total is stated on its own line so it can never be read
                     as the number this run produced. */}
                 {run.total === 0
-                  ? "No observations are recorded for this evidence."
+                  ? closureCopy.text("No observations are recorded for this evidence.")
                   : run.added === 0 || run.added === null
-                    ? `${run.total} existing observation${run.total === 1 ? "" : "s"} remain available for review.`
-                    : `${run.total} observation${run.total === 1 ? " is" : "s are"} now recorded in total.`}
+                    ? closureCopy.text(`${run.total} existing observation${run.total === 1 ? "" : "s"} remain available for review.`)
+                    : closureCopy.text(`${run.total} observation${run.total === 1 ? " is" : "s are"} now recorded in total.`)}
               </p>
               {run.completedAtUtc ? (
-                <p className="mi-result__line mi-result__line--meta">
-                  Completed {formatTimestamp(run.completedAtUtc)}
+                <p className="mi-result__line mi-result__line--meta">{closureCopy.text("Completed ")}{formatTimestamp(run.completedAtUtc)}
                 </p>
               ) : null}
             </div>
@@ -383,9 +376,7 @@ export default function MediaIntelligencePanel({
               className="app-secondary-action"
               onClick={() => void handleRunAnalyzer()}
               data-media-intelligence-retry
-            >
-              Retry analysis
-            </button>
+            >{closureCopy.text("Retry analysis")}</button>
           ) : null}
           {run.phase === "stalled" ? (
             <button
@@ -393,9 +384,7 @@ export default function MediaIntelligencePanel({
               className="app-secondary-action"
               onClick={() => void handleRefreshStatus()}
               data-media-intelligence-refresh
-            >
-              Refresh status
-            </button>
+            >{closureCopy.text("Refresh status")}</button>
           ) : null}
         </div>
       ) : null}
@@ -407,30 +396,21 @@ export default function MediaIntelligencePanel({
       ) : null}
 
       {state.error ? (
-        <p className="evd-error">
-          Could not load signals ({identifierLabel(state.error.code)}). Retry from the
-          analyzer button above.
-        </p>
+        <p className="evd-error">{closureCopy.text("Could not load signals (")}{closureCopy.text(identifierLabel(state.error.code))}{closureCopy.text("). Retry from the analyzer button above.")}</p>
       ) : null}
 
       {state.loading && !state.data ? (
-        <p className="evd-muted">Loading…</p>
+        <p className="evd-muted">{closureCopy.text("Loading…")}</p>
       ) : null}
 
       {state.data && sortedSignals.length === 0 ? (
-        <p className="evd-muted">
-          No signals recorded yet. Run the analyzer to populate the
-          known categories below.
-        </p>
+        <p className="evd-muted">{closureCopy.text("No signals recorded yet. Run the analyzer to populate the known categories below.")}</p>
       ) : null}
 
       {openSignals.length > 0 ? (
         <p className="evd-muted evd-muted--small mi-action-help" id="mi-action-help">
-          <strong>Acknowledge</strong> marks an observation as reviewed for
-          workflow purposes; it does not verify the evidence.{" "}
-          <strong>Dismiss</strong> marks it as not actionable; it does not delete
-          the evidence or its audit history.
-        </p>
+          <strong>{closureCopy.text("Acknowledge")}</strong>{closureCopy.text(" marks an observation as reviewed for workflow purposes; it does not verify the evidence.")}{" "}
+          <strong>{closureCopy.text("Dismiss")}</strong>{closureCopy.text(" marks it as not actionable; it does not delete the evidence or its audit history.")}</p>
       ) : null}
 
       {openSignals.length > 0 ? (
@@ -455,9 +435,7 @@ export default function MediaIntelligencePanel({
           className="evd-stack"
           data-media-intelligence-group="resolved"
         >
-          <summary className="evd-disclosure-summary">
-            Resolved observations ({resolvedSignals.length})
-          </summary>
+          <summary className="evd-disclosure-summary">{closureCopy.text("Resolved observations (")}{resolvedSignals.length}{closureCopy.text(")")}</summary>
           <ul className="evd-list">
             {resolvedSignals.map((signal) => (
               <SignalRow
@@ -479,10 +457,7 @@ export default function MediaIntelligencePanel({
 
       {missingCategories.length > 0 ? (
         <details className="evd-stack">
-          <summary className="evd-kicker">
-            Categories not yet computed for this evidence
-            ({missingCategories.length})
-          </summary>
+          <summary className="evd-kicker">{closureCopy.text("Categories not yet computed for this evidence (")}{missingCategories.length}{closureCopy.text(")")}</summary>
           <ul className="evd-list">
             {missingCategories.map((entry) => (
               <li key={entry.signalType} className="evd-list-item">
@@ -514,6 +489,7 @@ function DerivedAssetsStrip({
 }: {
   assets: ReadonlyArray<DerivedAssetRow>;
 }) {
+  const closureCopy = useClosureCopy();
   const reviewMaterialCount = allAssets.filter(
     (a) => DERIVED_REVIEW_KINDS.has(a.assetKind) && a.status === "COMPLETED",
   ).length;
@@ -546,20 +522,15 @@ function DerivedAssetsStrip({
   const closeModal = useCallback(() => setOpenAsset(null), []);
 
   return (
-    <div className="evd-stack">
+    <div data-closure-ui={closureCopy.locale} className="evd-stack">
       <div className="evd-header">
-        <div className="evd-title">Derived previews</div>
-        <div className="evd-muted evd-muted--small">
-          Operator-facing thumbnails generated from the recorded material.
-          Advisory aids only; never a substitute for the preserved original.
-        </div>
+        <div className="evd-title">{closureCopy.text("Derived previews")}</div>
+        <div className="evd-muted evd-muted--small">{closureCopy.text("Operator-facing thumbnails generated from the recorded material. Advisory aids only; never a substitute for the preserved original.")}</div>
       </div>
 
       {reviewMaterialCount > 0 ? (
         <div className="evd-muted evd-muted--small">
-          {reviewMaterialCount} Derived Review material{reviewMaterialCount === 1 ? "" : "s"} (keyframes
-          and the reconstruction) are shown in the Derived Review tab.
-        </div>
+          {reviewMaterialCount}{closureCopy.text(" Derived Review material")}{reviewMaterialCount === 1 ? "" : closureCopy.text("s")}{closureCopy.text(" (keyframes and the reconstruction) are shown in the Derived Review tab.")}</div>
       ) : null}
 
       {completed.length > 0 ? (
@@ -580,18 +551,15 @@ function DerivedAssetsStrip({
         <div className="evd-actions">
           {pending.length > 0 ? (
             <span className="app-status-badge" data-tone="blue">
-              {pending.length} generating
-            </span>
+              {pending.length}{closureCopy.text(" generating")}</span>
           ) : null}
           {failed.length > 0 ? (
             <span className="app-status-badge" data-tone="amber">
-              {failed.length} failed
-            </span>
+              {failed.length}{closureCopy.text(" failed")}</span>
           ) : null}
           {unsupported.length > 0 ? (
             <span className="app-status-badge" data-tone="slate">
-              {unsupported.length} unsupported
-            </span>
+              {unsupported.length}{closureCopy.text(" unsupported")}</span>
           ) : null}
         </div>
       ) : null}
@@ -610,6 +578,7 @@ function DerivedAssetThumbnail({
   asset: DerivedAssetRow;
   onOpen: () => void;
 }) {
+  const closureCopy = useClosureCopy();
   // A non-image derivative (the low-res proxy video) is never put in an <img>.
   const isImage = (asset.contentType ?? "").toLowerCase().startsWith("image/");
   const [imageState, setImageState] = useState<"loading" | "loaded" | "failed">(
@@ -617,24 +586,24 @@ function DerivedAssetThumbnail({
   );
 
   return (
-    <li className="evd-card">
+    <li data-closure-ui={closureCopy.locale} className="evd-card">
       <button
         type="button"
         onClick={onOpen}
         disabled={imageState === "failed"}
-        aria-label={`Open ${humanAssetKind(asset.assetKind)} preview`}
+        aria-label={closureCopy.text(`Open ${humanAssetKind(asset.assetKind)} preview`)}
         className="evd-thumb-button"
       >
         {asset.bytesUrl && isImage && imageState !== "failed" ? (
           <>
             {imageState === "loading" ? (
               <div className="evd-thumb-placeholder" aria-hidden="true">
-                <span className="evd-muted evd-muted--small">Loading…</span>
+                <span className="evd-muted evd-muted--small">{closureCopy.text("Loading…")}</span>
               </div>
             ) : null}
             <img
               src={asset.bytesUrl}
-              alt=""
+              alt={closureCopy.text("")}
               /**
                * PHASE 13 (NEW-037) — deliberately NOT `loading="lazy"`.
                *
@@ -662,23 +631,21 @@ function DerivedAssetThumbnail({
           <div className="evd-thumb-placeholder" aria-hidden="true">
             <span className="evd-muted evd-muted--small">
               {isImage || !asset.bytesUrl
-                ? `${humanAssetKind(asset.assetKind)} unavailable`
-                : `${humanAssetKind(asset.assetKind)} (no image preview)`}
+                ? closureCopy.text(`${humanAssetKind(asset.assetKind)} unavailable`)
+                : closureCopy.text(`${humanAssetKind(asset.assetKind)} (no image preview)`)}
             </span>
           </div>
         )}
       </button>
       <div className="evd-thumb-meta">
         <span className="evd-strong">
-          {humanAssetKind(asset.assetKind)} (derived)
-        </span>
+          {humanAssetKind(asset.assetKind)}{closureCopy.text(" (derived)")}</span>
         <span>
           {asset.widthPx && asset.heightPx
             ? `${asset.widthPx}×${asset.heightPx}`
             : "—"}
         </span>
-        <span className="evd-mono">
-          sha256 {asset.derivedSha256 ? asset.derivedSha256.slice(0, 10) : "—"}
+        <span className="evd-mono">{closureCopy.text("sha256 ")}{asset.derivedSha256 ? asset.derivedSha256.slice(0, 10) : "—"}
         </span>
       </div>
     </li>
@@ -692,43 +659,40 @@ function DerivedAssetPreviewModal({
   asset: DerivedAssetRow;
   onClose: () => void;
 }) {
+  const closureCopy = useClosureCopy();
   const [imageState, setImageState] = useState<"loading" | "loaded" | "failed">(
     asset.bytesUrl ? "loading" : "failed",
   );
   return (
-    <div
+    <div data-closure-ui={closureCopy.locale}
       role="dialog"
       aria-modal="true"
-      aria-label="Derived preview"
+      aria-label={closureCopy.text("Derived preview")}
       onClick={onClose}
       className="evd-dialog-backdrop"
     >
       <div onClick={(e) => e.stopPropagation()} className="evd-dialog evd-dialog--wide">
         <header className="evd-header">
           <div>
-            <div className="evd-kicker">Derived preview</div>
+            <div className="evd-kicker">{closureCopy.text("Derived preview")}</div>
             <div className="evd-title">{humanAssetKind(asset.assetKind)}</div>
           </div>
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close preview"
+            aria-label={closureCopy.text("Close preview")}
             className="app-ghost-action"
-          >
-            ×
-          </button>
+          >{closureCopy.text("×")}</button>
         </header>
         <div className="evd-thumb-frame">
           {asset.bytesUrl && imageState !== "failed" ? (
             <>
               {imageState === "loading" ? (
-                <div className="evd-thumb-placeholder" aria-hidden="true">
-                  Loading preview…
-                </div>
+                <div className="evd-thumb-placeholder" aria-hidden="true">{closureCopy.text("Loading preview…")}</div>
               ) : null}
               <img
                 src={asset.bytesUrl}
-                alt=""
+                alt={closureCopy.text("")}
                 // Same authenticated cross-origin route as the thumbnail above.
                 crossOrigin="use-credentials"
                 className={imageState === "loaded" ? "evd-thumb-image" : "evd-thumb-image evd-thumb-image--hidden"}
@@ -737,23 +701,17 @@ function DerivedAssetPreviewModal({
               />
             </>
           ) : (
-            <div className="evd-thumb-placeholder">Preview unavailable</div>
+            <div className="evd-thumb-placeholder">{closureCopy.text("Preview unavailable")}</div>
           )}
         </div>
-        <p className="evd-muted">
-          This preview is an operator-facing rendering derived from the
-          recorded material. It is an advisory aid only and is not a
-          substitute for the preserved original or the canonical custody
-          record.
-        </p>
+        <p className="evd-muted">{closureCopy.text("This preview is an operator-facing rendering derived from the recorded material. It is an advisory aid only and is not a substitute for the preserved original or the canonical custody record.")}</p>
         <div className="evd-actions">
           <span className="evd-muted evd-muted--small">
             {asset.widthPx && asset.heightPx
               ? `${asset.widthPx}×${asset.heightPx}`
-              : "Dimensions unrecorded"}
+              : closureCopy.text("Dimensions unrecorded")}
           </span>
-          <span className="evd-muted evd-muted--small">
-            sha256 {asset.derivedSha256 ? asset.derivedSha256.slice(0, 16) : "—"}
+          <span className="evd-muted evd-muted--small">{closureCopy.text("sha256 ")}{asset.derivedSha256 ? asset.derivedSha256.slice(0, 16) : "—"}
           </span>
         </div>
       </div>
@@ -795,13 +753,12 @@ function PanelHeader({
   running?: boolean;
   phase?: string;
 } = {}) {
+  const closureCopy = useClosureCopy();
   return (
-    <header className="evd-header">
+    <header data-closure-ui={closureCopy.locale} className="evd-header">
       <div>
-        <h3 className="evd-title">Media intelligence</h3>
-        <p className="evd-subtitle">
-          Deterministic metadata observations
-        </p>
+        <h3 className="evd-title">{closureCopy.text("Media intelligence")}</h3>
+        <p className="evd-subtitle">{closureCopy.text("Deterministic metadata observations")}</p>
       </div>
       {onRunAnalyzer ? (
         <button
@@ -812,7 +769,7 @@ function PanelHeader({
             void onRunAnalyzer();
           }}
         >
-          {phase === "queued" ? "Queued…" : phase === "running" ? "Running…" : "Run analyzer"}
+          {phase === "queued" ? closureCopy.text("Queued…") : phase === "running" ? closureCopy.text("Running…") : closureCopy.text("Run analyzer")}
         </button>
       ) : null}
     </header>
@@ -828,11 +785,12 @@ function SignalRow({
   pending: boolean;
   onAck: (action: Extract<ClientStatus, "ACKNOWLEDGED" | "DISMISSED">) => void;
 }) {
+  const closureCopy = useClosureCopy();
   const isOpen = signal.status === "PENDING";
   // One section-level description, referenced by every row's controls.
   const helpId = "mi-action-help";
   return (
-    <li className="evd-card">
+    <li data-closure-ui={closureCopy.locale} className="evd-card">
       {/* THREE DESCRIPTORS, THREE PHRASES.
           Severity, confidence and workflow status each said their piece inside
           its own capsule, so an observation opened with a row of three boxes
@@ -858,13 +816,12 @@ function SignalRow({
           {confidenceLabel(signal.confidence)}
         </span>
         <span className="app-status-text" data-size="md" data-tone={statusTone(signal.status)}>
-          {statusLabel(signal.status)}
+          {closureCopy.text(statusLabel(signal.status))}
         </span>
       </div>
       <p className="evd-paragraph">{signal.safeSummary}</p>
       <div className="evd-actions">
-        <time className="evd-muted evd-muted--small" dateTime={signal.createdAtUtc}>
-          Recorded {formatTimestamp(signal.createdAtUtc)}
+        <time className="evd-muted evd-muted--small" dateTime={signal.createdAtUtc}>{closureCopy.text("Recorded ")}{formatTimestamp(signal.createdAtUtc)}
         </time>
         {isOpen ? (
           <div className="evd-actions">
@@ -878,12 +835,10 @@ function SignalRow({
               data-media-intelligence-action="acknowledge"
             >
               {pending ? (
-                "Working…"
+                closureCopy.text("Working…")
               ) : (
                 <>
-                  <Check size={15} strokeWidth={2.2} aria-hidden="true" />
-                  Acknowledge
-                </>
+                  <Check size={15} strokeWidth={2.2} aria-hidden="true" />{closureCopy.text("Acknowledge")}</>
               )}
             </button>
             <button
@@ -896,12 +851,10 @@ function SignalRow({
               data-media-intelligence-action="dismiss"
             >
               {pending ? (
-                "Working…"
+                closureCopy.text("Working…")
               ) : (
                 <>
-                  <X size={15} strokeWidth={2.2} aria-hidden="true" />
-                  Dismiss
-                </>
+                  <X size={15} strokeWidth={2.2} aria-hidden="true" />{closureCopy.text("Dismiss")}</>
               )}
             </button>
           </div>

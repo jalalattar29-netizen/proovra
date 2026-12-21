@@ -1,4 +1,5 @@
 "use client";
+import {usePublicCompletionCopy as useExpansionCopy} from "../../../../lib/public-completion-copy/use-public-completion-copy";
 
 /**
  * Monitoring sections (stage D, T-078) built from the Phase 25 SLA dashboard:
@@ -194,22 +195,20 @@ function atLeast(n: number, capped: boolean | undefined): number | string {
 }
 
 function DashboardPending({ error, onRetry }: { error: string | null; onRetry: () => void }) {
+  const expansionCopy = useExpansionCopy();
   return error ? (
     <div className="app-alert app-alert--danger" role="alert" data-sla-dashboard-error>
-      {error}{" "}
-      <button type="button" className="app-secondary-action" data-sla-dashboard-retry onClick={onRetry}>
-        Retry
-      </button>
+      {expansionCopy.text(error)}{" "}
+      <button type="button" className="app-secondary-action" data-sla-dashboard-retry onClick={onRetry}>{expansionCopy.text("Retry")}</button>
     </div>
   ) : (
-    <p className="app-field-help" aria-live="polite">
-      Loading monitoring figures…
-    </p>
+    <p className="app-field-help" aria-live="polite">{expansionCopy.text("Loading monitoring figures…")}</p>
   );
 }
 
 /** Monitoring → Deadlines: deadline pressure, open reviews by stage, reminders. */
 export function DeadlinesSection({ teamId }: { teamId: string }) {
+  const expansionCopy = useExpansionCopy();
   const { data, error, retry } = useMonitoringDashboard(teamId);
   const policyDestination = useReviewDestination("review.settings", { label: "Review settings" });
   // Closure 2026-11-29 (M-R1) — a failed reminders read is said, with Retry;
@@ -235,48 +234,45 @@ export function DeadlinesSection({ teamId }: { teamId: string }) {
       {/* Review automation only: these figures come from the review
           automation pass, so a stale pass is said here, in one line. */}
       <RuntimeStatusBanner requires={["reviewAutomation"]} />
-      <p className="app-field-help" data-sla-dashboard-intro style={{ margin: 0 }}>
-        A read-only operations dashboard of current SLA pressure: open reviews, overdue reviews and active
-        escalations. Review deadlines are set in{" "}
-        {policyDestination ? <ReviewDestinationLink destination={policyDestination} /> : "the workspace's review settings"}.
-      </p>
+      <p className="app-field-help" data-sla-dashboard-intro style={{ margin: 0 }}>{expansionCopy.text("A read-only operations dashboard of current SLA pressure: open reviews, overdue reviews and active escalations. Review deadlines are set in")}{" "}
+        {policyDestination ? <ReviewDestinationLink destination={policyDestination} /> : expansionCopy.text("the workspace's review settings")}{expansionCopy.text(".")}</p>
       {!data ? (
         <DashboardPending error={error} onRetry={retry} />
       ) : (
         <>
           <section className="app-panel app-panel__body review-panel-stack">
-            <h2 className="app-panel__title">Workspace pressure</h2>
+            <h2 className="app-panel__title">{expansionCopy.text("Workspace pressure")}</h2>
             <div className="review-metric-grid">
-              <MonitoringCard identity={ID.unassigned} label="Unassigned reviews" value={data.counts.unassigned} meta="Open reviews without a reviewer" />
+              <MonitoringCard identity={ID.unassigned} label={expansionCopy.text("Unassigned reviews")} value={data.counts.unassigned} meta="Open reviews without a reviewer" />
               <MonitoringCard
                 identity={ID.dueSoon}
-                label="Reviews due soon"
+                label={expansionCopy.text("Reviews due soon")}
                 value={atLeast(data.counts.dueSoon, data.counts.slaCountsCapped)}
                 state={data.counts.dueSoon > 0 ? "watch" : null}
                 meta="Inside the due-soon window"
               />
               <MonitoringCard
                 identity={ID.overdue}
-                label="Overdue reviews"
+                label={expansionCopy.text("Overdue reviews")}
                 value={atLeast(data.counts.overdue, data.counts.slaCountsCapped)}
                 state={data.counts.overdue > 0 ? "attention" : null}
                 meta="Past a review deadline"
               />
-              <MonitoringCard identity={ID.assignedToMe} label="Assigned to me" value={data.counts.assignedToMe} meta="Open reviews you hold" />
+              <MonitoringCard identity={ID.assignedToMe} label={expansionCopy.text("Assigned to me")} value={data.counts.assignedToMe} meta="Open reviews you hold" />
               {typeof data.counts.escalatedReviews === "number" ? (
                 <MonitoringCard
                   identity={ID.escalatedReviews}
-                  label="Escalated reviews"
+                  label={expansionCopy.text("Escalated reviews")}
                   value={data.counts.escalatedReviews}
                   state={data.counts.escalatedReviews > 0 ? "watch" : null}
                   meta="Unit: reviews"
-                  title="Open reviews with escalated status or at least one active escalation (unit: reviews)."
+                  title={expansionCopy.text("Open reviews with escalated status or at least one active escalation (unit: reviews).")}
                 />
               ) : null}
               {/* T-052 (stage C) — an escalation count, labelled as escalations. */}
               <MonitoringCard
                 identity={ID.activeEscalations}
-                label="Active escalations"
+                label={expansionCopy.text("Active escalations")}
                 value={data.openEscalations}
                 state={data.openEscalations > 0 ? "watch" : null}
                 meta="Unit: escalations"
@@ -284,7 +280,7 @@ export function DeadlinesSection({ teamId }: { teamId: string }) {
               />
               <MonitoringCard
                 identity={ID.criticalEscalations}
-                label="Critical active escalations"
+                label={expansionCopy.text("Critical active escalations")}
                 value={data.criticalEscalationsOpen}
                 state={data.criticalEscalationsOpen > 0 ? "attention" : null}
                 meta="Severity critical, still active"
@@ -293,18 +289,15 @@ export function DeadlinesSection({ teamId }: { teamId: string }) {
           </section>
 
           <section className="app-panel app-panel__body review-panel-stack">
-            <h2 className="app-panel__title">By stage</h2>
-            <p className="app-field-help" data-sla-by-stage-definition>
-              Counts reviews by their recorded stage; open work and finished reviews are listed apart. &ldquo;
-              {stageRowLabel("ESCALATED")}&rdquo; is a recorded status, set by an escalation, a first/second conflict or
-              an unresolved adjudication. It is not the same as active escalations: {OPEN_ESCALATION_DEFINITION}
+            <h2 className="app-panel__title">{expansionCopy.text("By stage")}</h2>
+            <p className="app-field-help" data-sla-by-stage-definition>{expansionCopy.text("Counts reviews by their recorded stage; open work and finished reviews are listed apart. “")}{expansionCopy.text(stageRowLabel("ESCALATED"))}{expansionCopy.text("” is a recorded status, set by an escalation, a first/second conflict or an unresolved adjudication. It is not the same as active escalations: ")}{expansionCopy.text(OPEN_ESCALATION_DEFINITION)}
             </p>
             <div className="app-table-surface app-table-surface--scroll">
               <table className="app-table review-count-table" data-sla-stage-table>
                 <thead>
                   <tr>
-                    <th>Stage</th>
-                    <th>Reviews</th>
+                    <th>{expansionCopy.text("Stage")}</th>
+                    <th>{expansionCopy.text("Reviews")}</th>
                   </tr>
                 </thead>
                 {(() => {
@@ -312,7 +305,7 @@ export function DeadlinesSection({ teamId }: { teamId: string }) {
                   const row = (group: "open" | "closed") => ([stage, count]: [string, number]) => (
                     <tr key={`${group}-${stage}`} data-sla-stage-group={group}>
                       <td data-sla-stage={stage} title={stage.toUpperCase() === "ESCALATED" ? OPEN_ESCALATION_DEFINITION : undefined}>
-                        {stageRowLabel(stage)}
+                        {expansionCopy.text(stageRowLabel(stage))}
                       </td>
                       <td>{count}</td>
                     </tr>
@@ -321,27 +314,23 @@ export function DeadlinesSection({ teamId }: { teamId: string }) {
                     <>
                       <tbody data-sla-stage-section="open">
                         <tr>
-                          <th scope="rowgroup" colSpan={2}>
-                            Open reviews
-                          </th>
+                          <th scope="rowgroup" colSpan={2}>{expansionCopy.text("Open reviews")}</th>
                         </tr>
                         {open.map(row("open"))}
                         {open.length === 0 ? (
                           <tr data-sla-stage-empty="open">
-                            <td colSpan={2} className="app-table__muted">No open reviews.</td>
+                            <td colSpan={2} className="app-table__muted">{expansionCopy.text("No open reviews.")}</td>
                           </tr>
                         ) : null}
                       </tbody>
                       <tbody data-sla-stage-section="closed">
                         <tr>
-                          <th scope="rowgroup" colSpan={2}>
-                            Finished reviews
-                          </th>
+                          <th scope="rowgroup" colSpan={2}>{expansionCopy.text("Finished reviews")}</th>
                         </tr>
                         {closed.map(row("closed"))}
                         {closed.length === 0 ? (
                           <tr data-sla-stage-empty="closed">
-                            <td colSpan={2} className="app-table__muted">No finished reviews yet.</td>
+                            <td colSpan={2} className="app-table__muted">{expansionCopy.text("No finished reviews yet.")}</td>
                           </tr>
                         ) : null}
                       </tbody>
@@ -356,25 +345,22 @@ export function DeadlinesSection({ teamId }: { teamId: string }) {
 
       {reminders === "failed" ? (
         <section className="app-panel app-panel__body" data-sla-reminders-failed>
-          <h2 className="app-panel__title">Reminders</h2>
-          <p role="alert" className="app-field-error" style={{ margin: 0 }}>
-            Reminders could not be loaded. This is not the same as having none.{" "}
-            <button type="button" className="app-secondary-action" onClick={() => setRemindersAttempt((n) => n + 1)}>
-              Retry
-            </button>
+          <h2 className="app-panel__title">{expansionCopy.text("Reminders")}</h2>
+          <p role="alert" className="app-field-error" style={{ margin: 0 }}>{expansionCopy.text("Reminders could not be loaded. This is not the same as having none.")}{" "}
+            <button type="button" className="app-secondary-action" onClick={() => setRemindersAttempt((n) => n + 1)}>{expansionCopy.text("Retry")}</button>
           </p>
         </section>
       ) : null}
       {Array.isArray(reminders) && reminders.length > 0 ? (
         <section className="app-panel app-panel__body review-panel-stack">
-          <h2 className="app-panel__title">Reminders</h2>
+          <h2 className="app-panel__title">{expansionCopy.text("Reminders")}</h2>
           <div className="app-table-surface app-table-surface--scroll">
             <table className="app-table">
               <thead>
                 <tr>
-                  <th>When</th>
-                  <th>Reminder</th>
-                  <th>Delivery</th>
+                  <th>{expansionCopy.text("When")}</th>
+                  <th>{expansionCopy.text("Reminder")}</th>
+                  <th>{expansionCopy.text("Delivery")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -382,7 +368,7 @@ export function DeadlinesSection({ teamId }: { teamId: string }) {
                   <tr key={r.id}>
                     <td>{formatCellDateTime(r.createdAt)}</td>
                     <td>{r.safeSummary}</td>
-                    <td>{REMINDER_STATUS_LABEL[r.status]}</td>
+                    <td>{expansionCopy.text(REMINDER_STATUS_LABEL[r.status])}</td>
                   </tr>
                 ))}
               </tbody>
@@ -420,6 +406,7 @@ function useHasRoutingRecommendations(teamId: string): boolean {
  * performance over a range.
  */
 export function WorkloadSection({ teamId }: { teamId: string }) {
+  const expansionCopy = useExpansionCopy();
   const { data, error, retry } = useMonitoringDashboard(teamId);
   const viewerUserId = useOptionalPlatformContext()?.envelope?.user?.id ?? null;
   const hasRouting = useHasRoutingRecommendations(teamId);
@@ -462,25 +449,22 @@ export function WorkloadSection({ teamId }: { teamId: string }) {
       ) : (
         <>
           <section className="app-panel app-panel__body review-panel-stack">
-            <h2 className="app-panel__title">Reviewer workload</h2>
-            <p className="app-field-help" style={{ margin: 0 }}>
-              Latest snapshot{" "}
-              {data.workloadTop[0]?.computedAtUtc ? formatCellDateTime(data.workloadTop[0].computedAtUtc) : "not yet available"}.
-              Snapshots refresh every few minutes; when review automation is delayed, read them as out of date, not as zero.
-            </p>
+            <h2 className="app-panel__title">{expansionCopy.text("Reviewer workload")}</h2>
+            <p className="app-field-help" style={{ margin: 0 }}>{expansionCopy.text("Latest snapshot")}{" "}
+              {data.workloadTop[0]?.computedAtUtc ? formatCellDateTime(data.workloadTop[0].computedAtUtc) : expansionCopy.text("not yet available")}{expansionCopy.text(". Snapshots refresh every few minutes; when review automation is delayed, read them as out of date, not as zero.")}</p>
             {data.workloadTop.length === 0 ? (
-              <p className="app-field-help">No workload snapshot yet. It appears a few minutes after reviews are assigned.</p>
+              <p className="app-field-help">{expansionCopy.text("No workload snapshot yet. It appears a few minutes after reviews are assigned.")}</p>
             ) : (
               <div className="app-table-surface app-table-surface--scroll">
                 <table className="app-table review-count-table" data-monitoring-workload-table>
                   <thead>
                     <tr>
-                      <th>Reviewer</th>
-                      <th>Active</th>
-                      <th>Due soon</th>
-                      <th>Overdue</th>
-                      <th>Escalated</th>
-                      <th>Capacity</th>
+                      <th>{expansionCopy.text("Reviewer")}</th>
+                      <th>{expansionCopy.text("Active")}</th>
+                      <th>{expansionCopy.text("Due soon")}</th>
+                      <th>{expansionCopy.text("Overdue")}</th>
+                      <th>{expansionCopy.text("Escalated")}</th>
+                      <th>{expansionCopy.text("Capacity")}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -503,9 +487,9 @@ export function WorkloadSection({ teamId }: { teamId: string }) {
           </section>
 
           <section className="app-panel app-panel__body review-panel-stack">
-            <h2 className="app-panel__title">Assignment suggestions</h2>
+            <h2 className="app-panel__title">{expansionCopy.text("Assignment suggestions")}</h2>
             {data.suggestions.length === 0 ? (
-              <p className="app-field-help">No suggestions yet. They appear once reviewer workload has been measured.</p>
+              <p className="app-field-help">{expansionCopy.text("No suggestions yet. They appear once reviewer workload has been measured.")}</p>
             ) : (
               <ul className="review-tools">
                 {data.suggestions.map((s) => (
@@ -519,7 +503,7 @@ export function WorkloadSection({ teamId }: { teamId: string }) {
                 ))}
               </ul>
             )}
-            <p className="app-field-help">Suggestions are advisory. Nothing is assigned automatically; you decide.</p>
+            <p className="app-field-help">{expansionCopy.text("Suggestions are advisory. Nothing is assigned automatically; you decide.")}</p>
           </section>
         </>
       )}
@@ -529,54 +513,47 @@ export function WorkloadSection({ teamId }: { teamId: string }) {
 
       <section className="app-panel app-panel__body review-panel-stack">
         <div className="app-panel__head-row">
-          <h2 className="app-panel__title">Reviewer performance</h2>
+          <h2 className="app-panel__title">{expansionCopy.text("Reviewer performance")}</h2>
           <AppListbox
-            ariaLabel="Reviewer performance range"
+            ariaLabel={expansionCopy.text("Reviewer performance range")}
             // Layout fix 10: a range picker sized to its options, not the card.
             style={{ inlineSize: "auto", minInlineSize: 168, flex: "0 0 auto" }}
             value={String(rangeDays)}
             options={[
-              { value: "7", label: "Last 7 days" },
-              { value: "14", label: "Last 14 days" },
-              { value: "30", label: "Last 30 days" },
-              { value: "60", label: "Last 60 days" },
-              { value: "90", label: "Last 90 days" },
+              { value: "7", label: expansionCopy.text("Last 7 days") },
+              { value: "14", label: expansionCopy.text("Last 14 days") },
+              { value: "30", label: expansionCopy.text("Last 30 days") },
+              { value: "60", label: expansionCopy.text("Last 60 days") },
+              { value: "90", label: expansionCopy.text("Last 90 days") },
             ]}
             onChange={(next) => setRangeDays(Number(next))}
           />
         </div>
         {reviewersFailed ? (
-          <p className="app-field-help" role="alert" data-sla-reviewers-failed>
-            Reviewer performance could not be loaded.{" "}
-            <button type="button" className="app-secondary-action" onClick={() => setAttempt((n) => n + 1)}>
-              Retry
-            </button>
+          <p className="app-field-help" role="alert" data-sla-reviewers-failed>{expansionCopy.text("Reviewer performance could not be loaded.")}{" "}
+            <button type="button" className="app-secondary-action" onClick={() => setAttempt((n) => n + 1)}>{expansionCopy.text("Retry")}</button>
           </p>
         ) : !reviewers ? (
-          <p className="app-field-help">Loading…</p>
+          <p className="app-field-help">{expansionCopy.text("Loading…")}</p>
         ) : reviewers.rows.length === 0 ? (
           <NoWorkloadSnapshotsEmptyState />
         ) : (
           <>
-          <p className="app-field-help" style={{ margin: 0 }} data-monitoring-performance-definitions>
-            Active and Overdue count open reviews now (Overdue: a deadline has passed, as the Inbox shows it). Completed,
-            Approved, Rejected and Mean count reviews completed in the range. On time is the share of those completed
-            reviews that had a deadline and met every one.
-          </p>
+          <p className="app-field-help" style={{ margin: 0 }} data-monitoring-performance-definitions>{expansionCopy.text("Active and Overdue count open reviews now (Overdue: a deadline has passed, as the Inbox shows it). Completed, Approved, Rejected and Mean count reviews completed in the range. On time is the share of those completed reviews that had a deadline and met every one.")}</p>
           <div className="app-table-surface app-table-surface--scroll">
             <table className="app-table review-count-table" data-monitoring-performance-table>
               <thead>
                 <tr>
-                  <th>Reviewer</th>
-                  <th>Active</th>
-                  <th>Completed</th>
-                  <th>Approved</th>
-                  <th>Rejected</th>
-                  <th>Overdue</th>
-                  <th>Escalated</th>
-                  <th>On time</th>
-                  <th>Mean (h)</th>
-                  <th>Capacity</th>
+                  <th>{expansionCopy.text("Reviewer")}</th>
+                  <th>{expansionCopy.text("Active")}</th>
+                  <th>{expansionCopy.text("Completed")}</th>
+                  <th>{expansionCopy.text("Approved")}</th>
+                  <th>{expansionCopy.text("Rejected")}</th>
+                  <th>{expansionCopy.text("Overdue")}</th>
+                  <th>{expansionCopy.text("Escalated")}</th>
+                  <th>{expansionCopy.text("On time")}</th>
+                  <th>{expansionCopy.text("Mean (h)")}</th>
+                  <th>{expansionCopy.text("Capacity")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -589,9 +566,9 @@ export function WorkloadSection({ teamId }: { teamId: string }) {
                     <td>{r.rejectedInRange}</td>
                     <td>{r.overdue}</td>
                     <td>{r.escalated}</td>
-                    <td data-sla-compliance={r.slaComplianceRate === null ? "none" : "value"}>{complianceLabel(r.slaComplianceRate)}</td>
-                    <td>{hoursOrNoData(r.meanResolutionMs)}</td>
-                    <td>{typeof r.capacityScore === "number" ? <CapacityText score={r.capacityScore} /> : "No data"}</td>
+                    <td data-sla-compliance={r.slaComplianceRate === null ? "none" : "value"}>{expansionCopy.text(complianceLabel(r.slaComplianceRate))}</td>
+                    <td>{expansionCopy.text(hoursOrNoData(r.meanResolutionMs))}</td>
+                    <td>{typeof r.capacityScore === "number" ? <CapacityText score={r.capacityScore} /> : expansionCopy.text("No data")}</td>
                   </tr>
                 ))}
               </tbody>
@@ -606,6 +583,7 @@ export function WorkloadSection({ teamId }: { teamId: string }) {
 
 /** Monitoring → Metrics: escalation analytics over a range (beside reviewer metrics). */
 export function EscalationAnalyticsPanel({ teamId }: { teamId: string }) {
+  const expansionCopy = useExpansionCopy();
   const [rangeDays, setRangeDays] = useState<number>(14);
   const [analytics, setAnalytics] = useState<EscalationAnalytics | null>(null);
   const [failed, setFailed] = useState(false);
@@ -643,82 +621,75 @@ export function EscalationAnalyticsPanel({ teamId }: { teamId: string }) {
   return (
     <section className="app-panel app-panel__body review-panel-stack" data-monitoring-escalation-analytics>
       <div className="app-panel__head-row">
-        <h2 className="app-panel__title">Escalation analytics</h2>
+        <h2 className="app-panel__title">{expansionCopy.text("Escalation analytics")}</h2>
         <AppListbox
-          ariaLabel="Escalation analytics range"
+          ariaLabel={expansionCopy.text("Escalation analytics range")}
           value={String(rangeDays)}
           options={[
-            { value: "7", label: "Last 7 days" },
-            { value: "14", label: "Last 14 days" },
-            { value: "30", label: "Last 30 days" },
-            { value: "60", label: "Last 60 days" },
-            { value: "90", label: "Last 90 days" },
+            { value: "7", label: expansionCopy.text("Last 7 days") },
+            { value: "14", label: expansionCopy.text("Last 14 days") },
+            { value: "30", label: expansionCopy.text("Last 30 days") },
+            { value: "60", label: expansionCopy.text("Last 60 days") },
+            { value: "90", label: expansionCopy.text("Last 90 days") },
           ]}
           onChange={(next) => setRangeDays(Number(next))}
         />
       </div>
       {failed ? (
-        <p className="app-field-help" role="alert" data-sla-analytics-failed>
-          Analytics could not be loaded.{" "}
-          <button type="button" className="app-secondary-action" onClick={() => setAttempt((n) => n + 1)}>
-            Retry
-          </button>
+        <p className="app-field-help" role="alert" data-sla-analytics-failed>{expansionCopy.text("Analytics could not be loaded.")}{" "}
+          <button type="button" className="app-secondary-action" onClick={() => setAttempt((n) => n + 1)}>{expansionCopy.text("Retry")}</button>
         </p>
       ) : !analytics ? (
-        <p className="app-field-help">Loading analytics…</p>
+        <p className="app-field-help">{expansionCopy.text("Loading analytics…")}</p>
       ) : (
         <>
           <div className="review-metric-grid">
             <MonitoringCard
               identity={ID.activeNow}
-              label="Active now"
+              label={expansionCopy.text("Active now")}
               value={analytics.totalOpen}
               meta="Every active escalation, whenever it was raised"
               title={OPEN_ESCALATION_DEFINITION}
             />
-            <MonitoringCard identity={ID.openedInRange} label="Opened in range" value={analytics.totalOpenedInRange} meta={rangeLabel} />
-            <MonitoringCard identity={ID.resolvedInRange} label="Resolved in range" value={analytics.totalResolvedInRange} meta={rangeLabel} />
+            <MonitoringCard identity={ID.openedInRange} label={expansionCopy.text("Opened in range")} value={analytics.totalOpenedInRange} meta={rangeLabel} />
+            <MonitoringCard identity={ID.resolvedInRange} label={expansionCopy.text("Resolved in range")} value={analytics.totalResolvedInRange} meta={rangeLabel} />
             <MonitoringCard
               identity={ID.meanResolution}
-              label="Mean resolution"
+              label={expansionCopy.text("Mean resolution")}
               value={analytics.meanResolutionMs === null ? null : hoursOrNoData(analytics.meanResolutionMs)}
               meta={`Hours, over ${analytics.totalResolvedInRange} resolved in range`}
               emptyText="No escalation was resolved in this range."
             />
           </div>
-          <h3 className="app-field-label">Trend (opened vs resolved)</h3>
+          <h3 className="app-field-label">{expansionCopy.text("Trend (opened vs resolved)")}</h3>
           <p className="app-field-help" style={{ margin: 0 }} data-monitoring-trend-legend>
-            <span aria-hidden="true" style={{ color: SPARK_OPENED }}>■</span> Opened ·{" "}
-            <span aria-hidden="true" style={{ color: SPARK_RESOLVED }}>■</span> Resolved, per day
-          </p>
+            <span aria-hidden="true" style={{ color: SPARK_OPENED }}>{expansionCopy.text("■")}</span>{expansionCopy.text(" Opened ·")}{" "}
+            <span aria-hidden="true" style={{ color: SPARK_RESOLVED }}>{expansionCopy.text("■")}</span>{expansionCopy.text(" Resolved, per day")}</p>
           <SparkBars buckets={analytics.byDay} />
-          <h3 className="app-field-label">Reason hotspots</h3>
-          <p className="app-field-help" data-monitoring-hotspot-scope>
-            Reasons count escalations raised in the selected range. Active now also counts escalations raised earlier
-            that are still active, so the table closes with that difference.
-          </p>
+          <h3 className="app-field-label">{expansionCopy.text("Reason hotspots")}</h3>
+          <p className="app-field-help" data-monitoring-hotspot-scope>{expansionCopy.text("Reasons count escalations raised in the selected range. Active now also counts escalations raised earlier that are still active, so the table closes with that difference.")}</p>
           {analytics.hotspots.length === 0 && !reconcile ? (
-            <p className="app-field-help">No escalations in this range.</p>
+            <p className="app-field-help">{expansionCopy.text("No escalations in this range.")}</p>
           ) : (
             <div className="app-table-surface app-table-surface--scroll">
               <table className="app-table review-count-table" data-monitoring-hotspot-table>
                 <thead>
                   <tr>
-                    <th scope="col">Reason</th>
-                    <th scope="col">Active (raised in range)</th>
-                    <th scope="col">Resolved</th>
-                    <th scope="col">Mean resolution (h)</th>
+                    <th scope="col">{expansionCopy.text("Reason")}</th>
+                    <th scope="col">{expansionCopy.text("Active (raised in range)")}</th>
+                    <th scope="col">{expansionCopy.text("Resolved")}</th>
+                    <th scope="col">{expansionCopy.text("Mean resolution (h)")}</th>
                   </tr>
                 </thead>
                 <tbody>
                   {analytics.hotspots.map((h) => (
                     <tr key={h.reason}>
                       <td>
-                        <span className="app-table__muted">{escalationReasonLabel(h.reason)}</span>
+                        <span className="app-table__muted">{expansionCopy.text(escalationReasonLabel(h.reason))}</span>
                       </td>
                       <td>{h.openCount}</td>
                       <td>{h.resolvedCount}</td>
-                      <td>{hoursOrNoData(h.meanResolutionMs)}</td>
+                      <td>{expansionCopy.text(hoursOrNoData(h.meanResolutionMs))}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -726,20 +697,20 @@ export function EscalationAnalyticsPanel({ teamId }: { teamId: string }) {
                   <tfoot data-monitoring-hotspot-reconcile>
                     {reconcile.other > 0 ? (
                       <tr>
-                        <th scope="row">Other reasons</th>
+                        <th scope="row">{expansionCopy.text("Other reasons")}</th>
                         <td>{reconcile.other}</td>
                         <td colSpan={2} />
                       </tr>
                     ) : null}
                     {reconcile.before > 0 ? (
                       <tr>
-                        <th scope="row">Raised before this range, still active</th>
+                        <th scope="row">{expansionCopy.text("Raised before this range, still active")}</th>
                         <td>{reconcile.before}</td>
                         <td colSpan={2} />
                       </tr>
                     ) : null}
                     <tr>
-                      <th scope="row">Active now (total)</th>
+                      <th scope="row">{expansionCopy.text("Active now (total)")}</th>
                       <td>{analytics.totalOpen}</td>
                       <td colSpan={2} />
                     </tr>
@@ -768,6 +739,7 @@ function SparkBars({
 }: {
   buckets: Array<{ dayBucket: string; opened: number; resolved: number }>;
 }) {
+  const expansionCopy = useExpansionCopy();
   if (buckets.length === 0) return null;
   const max = Math.max(
     1,
@@ -786,7 +758,7 @@ function SparkBars({
       {buckets.map((b) => (
         <div
           key={b.dayBucket}
-          title={`${b.dayBucket}: ${b.opened} opened, ${b.resolved} resolved`}
+          title={expansionCopy.text(`${b.dayBucket}: ${b.opened} opened, ${b.resolved} resolved`)}
           style={{
             flex: 1,
             display: "flex",
@@ -829,9 +801,9 @@ const CAPACITY_DEFINITION =
   "Capacity score: 100 means no open load. Each active review takes 5 points, due soon 8, overdue 15, escalated 20, waiting for information 2.";
 
 function CapacityText({ score }: { score: number }) {
+  const expansionCopy = useExpansionCopy();
   return (
     <span data-capacity-score={score} title={CAPACITY_DEFINITION}>
-      {score} / 100
-    </span>
+      {score}{expansionCopy.text(" / 100")}</span>
   );
 }

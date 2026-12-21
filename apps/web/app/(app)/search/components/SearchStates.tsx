@@ -1,4 +1,5 @@
 "use client";
+import { useBusinessCopy as useExpansionCopy } from "../../../../lib/business-copy/use-business-copy";
 
 /**
  * The Search console's distinct states.
@@ -50,14 +51,15 @@ function SearchState({
   children: ReactNode;
   actions?: ReactNode;
 }) {
+  const expansionCopy = useExpansionCopy();
   return (
-    <div className="search-state" data-search-state={kind}>
+    <div data-business-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} className="search-state" data-search-state={kind}>
       <span className="search-state__icon" aria-hidden="true">
         {icon}
       </span>
-      <h2 className="search-state__title">{title}</h2>
+      <h2 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="search-state__title">{expansionCopy.text(title)}</h2>
       <p className="search-state__body">{children}</p>
-      {actions ? <div className="search-state__actions">{actions}</div> : null}
+      {expansionCopy.text(actions ? <div className="search-state__actions">{actions}</div> : null)}
     </div>
   );
 }
@@ -68,15 +70,13 @@ function SearchState({
  * Not an error, not a zero-result answer: nothing has been asked yet.
  */
 export function SearchPristineState() {
+  const expansionCopy = useExpansionCopy();
   return (
     <SearchState
       kind="pristine"
       icon={<SearchIcon size={34} strokeWidth={1.8} />}
-      title="Search across this workspace"
-    >
-      Search evidence, cases, reports, verification packages and notes. OCR and
-      transcript text appear in results where a record provides them.
-    </SearchState>
+      title={expansionCopy.text("Search across this workspace")}
+    >{expansionCopy.text("Search evidence, cases, reports, verification packages and notes. OCR and transcript text appear in results where a record provides them.")}</SearchState>
   );
 }
 
@@ -99,27 +99,26 @@ export function SearchNoResultsState({
   /** The console's own truthful explanation, when it has one. */
   detail?: string;
 }) {
+  const expansionCopy = useExpansionCopy();
   return (
     <SearchState
       kind="no-results"
       icon={<SearchX size={34} strokeWidth={1.8} />}
-      title={title ?? "No matching results"}
+      title={expansionCopy.text(title ?? "No matching results")}
       actions={
         filtersActive && onClearFilters ? (
-          <button
+          <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
             type="button"
             className="app-secondary-action"
             onClick={onClearFilters}
             data-search-clear-filters
           >
-            <Filter size={15} strokeWidth={2} aria-hidden="true" />
-            Clear filters
-          </button>
+            <Filter size={15} strokeWidth={2} aria-hidden="true" />{expansionCopy.text("Clear filters")}</button>
         ) : null
       }
     >
-      {detail ??
-        "Nothing matched this query. Try different words, or change the filters on the left."}
+      {expansionCopy.text(detail ??
+        "Nothing matched this query. Try different words, or change the filters on the left.")}
     </SearchState>
   );
 }
@@ -139,14 +138,15 @@ export function SearchUnavailableState({
   retrying: boolean;
   supportHref: string;
 }) {
+  const expansionCopy = useExpansionCopy();
   return (
     <SearchState
       kind="unavailable"
       icon={<SearchX size={34} strokeWidth={1.8} />}
-      title="Search is temporarily unavailable"
+      title={expansionCopy.text("Search is temporarily unavailable")}
       actions={
         <>
-          <button
+          <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
             type="button"
             className="app-primary-action"
             onClick={onRetry}
@@ -154,35 +154,28 @@ export function SearchUnavailableState({
             aria-busy={retrying}
             data-search-retry
           >
-            {retrying ? "Retrying…" : "Retry Connection"}
+            {expansionCopy.text(retrying ? "Retrying…" : "Retry Connection")}
           </button>
-          <a className="app-secondary-action" href={supportHref} data-search-support>
-            Contact Support
-          </a>
+          <a data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-secondary-action" href={supportHref} data-search-support>{expansionCopy.text("Contact Support")}</a>
         </>
       }
-    >
-      The secure connection to the data indexing service was interrupted. Try
-      refreshing the page or checking your network status.
-    </SearchState>
+    >{expansionCopy.text("The secure connection to the data indexing service was interrupted. Try refreshing the page or checking your network status.")}</SearchState>
   );
 }
 
 /** The banner that accompanies the outage state. */
 export function SearchUnavailableAlert() {
+  const expansionCopy = useExpansionCopy();
   return (
-    <div
+    <div data-business-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       className="app-alert app-alert--danger search-alert"
       role="alert"
       data-search-alert="unavailable"
     >
       <AlertCircle size={18} strokeWidth={2} aria-hidden="true" />
       <div>
-        <p className="search-alert__title">Service Connection Interrupted</p>
-        <p className="search-alert__body">
-          We couldn&apos;t reach the search service. Check your connection and try
-          again — your evidence data has not been changed.
-        </p>
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="search-alert__title">{expansionCopy.text("Service Connection Interrupted")}</p>
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="search-alert__body">{expansionCopy.text("We couldn't reach the search service. Check your connection and try again — your evidence data has not been changed.")}</p>
       </div>
     </div>
   );
@@ -196,14 +189,15 @@ export function SearchUnavailableAlert() {
  * refusal.
  */
 export function SearchRestrictedState({ message }: { message?: string }) {
+  const expansionCopy = useExpansionCopy();
   return (
     <SearchState
       kind="restricted"
       icon={<Lock size={32} strokeWidth={1.8} />}
-      title="Search is not available for this workspace"
+      title={expansionCopy.text("Search is not available for this workspace")}
     >
-      {message ??
-        "Your current access does not include search in this workspace. Ask a workspace admin if you need it."}
+      {expansionCopy.text(message ??
+        "Your current access does not include search in this workspace. Ask a workspace admin if you need it.")}
     </SearchState>
   );
 }
@@ -244,8 +238,9 @@ function SearchRecoveryAction({
   onRecover: () => void;
   recovering: boolean;
 }) {
+  const expansionCopy = useExpansionCopy();
   return (
-    <button
+    <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} data-business-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       type="button"
       className="app-secondary-action search-readiness__recover"
       onClick={onRecover}
@@ -256,7 +251,7 @@ function SearchRecoveryAction({
       aria-busy={recovering}
       data-search-readiness-recover
     >
-      {recovering ? pendingLabel : label}
+      {expansionCopy.text(recovering ? pendingLabel : label)}
     </button>
   );
 }
@@ -281,13 +276,12 @@ function SearchRecoveryAction({
  * longer the recovery path.
  */
 function SearchRecoveryUnavailableHint() {
+  const expansionCopy = useExpansionCopy();
   return (
-    <span
+    <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} data-business-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       className="search-readiness__hint"
       data-search-readiness-recover-unavailable
-    >
-      Indexing retries automatically. Contact support if records stay missing.
-    </span>
+    >{expansionCopy.text("Indexing retries automatically. Contact support if records stay missing.")}</span>
   );
 }
 
@@ -335,8 +329,9 @@ function SearchReadinessPanel({
   status?: ReactNode;
   role?: "status" | "alert";
 }) {
+  const expansionCopy = useExpansionCopy();
   return (
-    <section
+    <section data-business-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       // STATIC class names, not a composed one. `app-alert--${tone}` is
       // invisible to the convergence audit, which reads the classes a file
       // NAMES: it can neither confirm the class exists nor tell a typo from a
@@ -353,19 +348,19 @@ function SearchReadinessPanel({
         <span className="search-readiness-panel__heading">{heading}</span>
       </p>
       <p className="search-readiness-panel__body">{children}</p>
-      {reason ? (
-        <p className="search-readiness-panel__reason" data-search-readiness-reason>
-          {reason}
+      {expansionCopy.text(reason ? (
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="search-readiness-panel__reason" data-search-readiness-reason>
+          {expansionCopy.text(reason)}
         </p>
-      ) : null}
-      {actions ? (
+      ) : null)}
+      {expansionCopy.text(actions ? (
         <div
           className="search-readiness-panel__actions"
           data-search-readiness-actions
         >
           {actions}
         </div>
-      ) : null}
+      ) : null)}
       {status}
     </section>
   );
@@ -400,6 +395,7 @@ export function SearchReadinessNotice({
   recoveryNotice?: string | null;
   recoveryStatusRef?: MutableRefObject<HTMLParagraphElement | null>;
 }) {
+  const expansionCopy = useExpansionCopy();
   /**
    * The outcome line, shared by every state that offers recovery.
    *
@@ -435,15 +431,15 @@ export function SearchReadinessNotice({
     // a button here could only ever produce "already running".
     return (
       <>
-        <p
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
           className="search-readiness search-readiness--progress"
           role="status"
           data-search-readiness={state}
         >
           <Loader2 size={14} strokeWidth={2} aria-hidden="true" />
-          {state === "INITIALIZING"
+          {expansionCopy.text(state === "INITIALIZING"
             ? "Preparing workspace search…"
-            : `Indexing in progress — ${indexedCount} of ${eligibleCount} records searchable. Recent records may not appear yet.`}
+            : `Indexing in progress — ${indexedCount} of ${eligibleCount} records searchable. Recent records may not appear yet.`)}
         </p>
         {status}
       </>
@@ -462,7 +458,7 @@ export function SearchReadinessNotice({
         actions={
           canRecover && onRecover ? (
             <SearchRecoveryAction
-              label="Rebuild index"
+              label={expansionCopy.text("Rebuild index")}
               pendingLabel="Starting…"
               onRecover={onRecover}
               recovering={recovering === true}
@@ -473,10 +469,7 @@ export function SearchReadinessNotice({
         }
         status={status}
       >
-        {indexedCount} of {eligibleCount} records are searchable. What is below
-        is real and complete for what has been indexed. Indexing retries on its
-        own; the remaining records appear once it catches up.
-      </SearchReadinessPanel>
+        {indexedCount}{expansionCopy.text(" of ")}{eligibleCount}{expansionCopy.text(" records are searchable. What is below is real and complete for what has been indexed. Indexing retries on its own; the remaining records appear once it catches up.")}</SearchReadinessPanel>
     );
   }
 
@@ -498,7 +491,7 @@ export function SearchReadinessNotice({
         actions={
           canRecover && onRecover ? (
             <SearchRecoveryAction
-              label="Retry indexing"
+              label={expansionCopy.text("Retry indexing")}
               pendingLabel="Starting…"
               onRecover={onRecover}
               recovering={recovering === true}
@@ -509,9 +502,7 @@ export function SearchReadinessNotice({
         }
         status={status}
       >
-        {indexedCount} of {eligibleCount} records are searchable. The rest will
-        not appear until indexing runs again.
-      </SearchReadinessPanel>
+        {indexedCount}{expansionCopy.text(" of ")}{eligibleCount}{expansionCopy.text(" records are searchable. The rest will not appear until indexing runs again.")}</SearchReadinessPanel>
     );
   }
 
@@ -527,10 +518,7 @@ export function SearchReadinessNotice({
         icon={<ServerCrash size={15} strokeWidth={2} />}
         heading="Search is working"
         status={status}
-      >
-        One secondary capability is unavailable right now. Everything below is
-        complete for the search you ran.
-      </SearchReadinessPanel>
+      >{expansionCopy.text("One secondary capability is unavailable right now. Everything below is complete for the search you ran.")}</SearchReadinessPanel>
     );
   }
 
@@ -546,10 +534,7 @@ export function SearchReadinessNotice({
         icon={<ServerCrash size={15} strokeWidth={2} />}
         heading="Search is temporarily unavailable"
         status={status}
-      >
-        The search service could not be reached, so nothing can be said about
-        this workspace&apos;s index right now. Try again shortly.
-      </SearchReadinessPanel>
+      >{expansionCopy.text("The search service could not be reached, so nothing can be said about this workspace's index right now. Try again shortly.")}</SearchReadinessPanel>
     );
   }
 
@@ -570,15 +555,16 @@ export function SearchInitializingState({
   indexedCount: number;
   eligibleCount: number;
 }) {
+  const expansionCopy = useExpansionCopy();
   return (
     <SearchState
       kind="initializing"
       icon={<Loader2 size={34} strokeWidth={1.8} />}
-      title="Preparing workspace search…"
+      title={expansionCopy.text("Preparing workspace search…")}
     >
-      {eligibleCount > 0
+      {expansionCopy.text(eligibleCount > 0
         ? `${indexedCount} of ${eligibleCount} records are searchable so far. This page updates on its own.`
-        : "This page updates on its own."}
+        : "This page updates on its own.")}
     </SearchState>
   );
 }
@@ -594,17 +580,15 @@ export function SearchEmptyWorkspaceState({
 }: {
   workspaceName?: string | null;
 }) {
+  const expansionCopy = useExpansionCopy();
   return (
     <SearchState
       kind="empty-workspace"
       icon={<Inbox size={34} strokeWidth={1.8} />}
-      title={`No searchable records yet${
+      title={expansionCopy.text(`No searchable records yet${
         workspaceName ? ` in "${workspaceName}"` : ""
-      }`}
-    >
-      Evidence, cases, reports, packages and notes become searchable once they
-      are created in this workspace.
-    </SearchState>
+      }`)}
+    >{expansionCopy.text("Evidence, cases, reports, packages and notes become searchable once they are created in this workspace.")}</SearchState>
   );
 }
 
@@ -631,18 +615,19 @@ export function SearchStalledState({
   recoveryNotice?: string | null;
   recoveryStatusRef?: MutableRefObject<HTMLParagraphElement | null>;
 }) {
+  const expansionCopy = useExpansionCopy();
   return (
     <SearchState
       kind="stalled"
       icon={<AlertCircle size={32} strokeWidth={1.8} />}
-      title="Search indexing is not progressing"
+      title={expansionCopy.text("Search indexing is not progressing")}
       actions={
         // The SAME control the inline notice mounts. Two hand-written buttons
         // for one action is how one of them loses , or keeps a
         // pending label that claims the rebuild finished.
         canRecover && onRecover ? (
           <SearchRecoveryAction
-            label="Rebuild index"
+            label={expansionCopy.text("Rebuild index")}
             pendingLabel="Starting…"
             onRecover={onRecover}
             recovering={recovering === true}
@@ -656,12 +641,11 @@ export function SearchStalledState({
         )
       }
     >
-      {indexedCount} of {eligibleCount} records in this workspace are
-      searchable, and no indexing run is currently making progress.{" "}
-      {canRecover
+      {indexedCount}{expansionCopy.text(" of ")}{eligibleCount}{expansionCopy.text(" records in this workspace are searchable, and no indexing run is currently making progress.")}{expansionCopy.text(" ")}
+      {expansionCopy.text(canRecover
         ? "Rebuilding will index the outstanding records."
-        : "Indexing is retried automatically; the rest will appear once it catches up."}
-      {recoveryNotice ? (
+        : "Indexing is retried automatically; the rest will appear once it catches up.")}
+      {expansionCopy.text(recoveryNotice ? (
         <p
           className="search-readiness__status"
           role="status"
@@ -672,20 +656,21 @@ export function SearchStalledState({
         >
           {recoveryNotice}
         </p>
-      ) : null}
+      ) : null)}
     </SearchState>
   );
 }
 
 /** B. Loading — the result geometry, before the results. */
 export function SearchResultSkeletons({ rows = 4 }: { rows?: number }) {
+  const expansionCopy = useExpansionCopy();
   return (
-    <div data-search-state="loading" aria-busy="true" aria-live="polite">
-      <span className="app-visually-hidden">Searching…</span>
+    <div data-business-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} data-search-state="loading" aria-busy="true" aria-live="polite">
+      <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-visually-hidden">{expansionCopy.text("Searching…")}</span>
       <div className="search-results__list">
-        {Array.from({ length: rows }, (_, i) => (
+        {expansionCopy.text(Array.from({ length: rows }, (_, i) => (
           <div key={i} className="app-skeleton search-skeleton" />
-        ))}
+        )))}
       </div>
     </div>
   );

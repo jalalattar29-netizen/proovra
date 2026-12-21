@@ -1,4 +1,5 @@
 "use client";
+import {useClosureCopy} from "../../lib/closure-copy/use-closure-copy";
 
 import { useEffect, useMemo, useState } from "react";
 import {
@@ -75,6 +76,7 @@ const BOUNDARY =
   "Reported by the capturing device or client: where the device reported itself to be. It does not independently prove where the subject matter was, and the accuracy is recorded metadata, not a guarantee.";
 
 export default function CaptureLocationMapPanel(props: CaptureLocationMapPanelProps) {
+  const closureCopy = useClosureCopy();
   const valid = isValidCaptureCoordinatePair({ lat: props.lat, lng: props.lng });
   const accuracy =
     typeof props.accuracyMeters === "number" && Number.isFinite(props.accuracyMeters) && props.accuracyMeters >= 0
@@ -133,11 +135,9 @@ export default function CaptureLocationMapPanel(props: CaptureLocationMapPanelPr
 
   if (!valid || !display) {
     return (
-      <div style={{ ...panelStyle, padding: 16 }} data-capture-location-map="invalid" role="group" aria-label="Recorded location">
-        <div style={{ fontSize: 14, fontWeight: 650, color: "var(--ink-primary, #0f172a)" }}>Location unavailable</div>
-        <div style={{ fontSize: 13, color: "var(--ink-secondary, #475569)", marginTop: 4 }}>
-          The recorded coordinates are not valid, so no map or location link is shown.
-        </div>
+      <div data-closure-ui={closureCopy.locale} style={{ ...panelStyle, padding: 16 }} data-capture-location-map="invalid" role="group" aria-label={closureCopy.text("Recorded location")}>
+        <div style={{ fontSize: 14, fontWeight: 650, color: "var(--ink-primary, #0f172a)" }}>{closureCopy.text("Location unavailable")}</div>
+        <div style={{ fontSize: 13, color: "var(--ink-secondary, #475569)", marginTop: 4 }}>{closureCopy.text("The recorded coordinates are not valid, so no map or location link is shown.")}</div>
       </div>
     );
   }
@@ -165,42 +165,36 @@ export default function CaptureLocationMapPanel(props: CaptureLocationMapPanelPr
   const radiusY = accuracy === null ? 0 : Math.min(48, (display.accuracyRadiusPx * 100) / display.height);
 
   return (
-    <div style={panelStyle} data-capture-location-map={mapState} role="group" aria-label="Recorded location">
+    <div data-closure-ui={closureCopy.locale} style={panelStyle} data-capture-location-map={mapState} role="group" aria-label={closureCopy.text("Recorded location")}>
       <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", gap: 12, padding: "14px 16px" }}>
         <div style={{ display: "grid", gap: 4, minWidth: 0 }}>
-          <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: "0.08em", textTransform: "uppercase", color: "var(--ink-secondary, #475569)" }}>
-            Recorded location
-          </div>
+          <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: "0.08em", textTransform: "uppercase", color: "var(--ink-secondary, #475569)" }}>{closureCopy.text("Recorded location")}</div>
           <div style={{ fontSize: 15, fontWeight: 650, color: "var(--ink-primary, #0f172a)", overflowWrap: "anywhere" }} data-capture-location-coordinates>
             {coordinates}
           </div>
           <div style={{ display: "flex", flexWrap: "wrap", gap: "2px 14px", fontSize: 12.5, color: "var(--ink-secondary, #475569)" }}>
             <span data-capture-location-accuracy={accuracy === null ? "not-recorded" : String(accuracy)}>
-              {accuracy === null ? "Accuracy not recorded" : `Accuracy ${display.accuracyLabel}`}
+              {accuracy === null ? closureCopy.text("Accuracy not recorded") : closureCopy.text(`Accuracy ${display.accuracyLabel}`)}
             </span>
             {sourceText !== null ? <span data-capture-location-source-label="true">{sourceText}</span> : null}
           </div>
         </div>
         <div style={{ display: "flex", flexWrap: "wrap", alignItems: "flex-start", gap: 8 }}>
-          <button type="button" className="app-secondary-action" onClick={handleCopyCoordinates} data-map-action="copy-coordinates">
-            Copy coordinates
-          </button>
+          <button type="button" className="app-secondary-action" onClick={handleCopyCoordinates} data-map-action="copy-coordinates">{closureCopy.text("Copy coordinates")}</button>
           <a
             className="app-secondary-action"
             href={display.externalMapUrl}
             target="_blank"
             rel="noopener noreferrer"
             data-map-action="open-in-map"
-          >
-            Open in map
-          </a>
+          >{closureCopy.text("Open in map")}</a>
         </div>
       </div>
 
       {showTiles ? (
         <div
           role="img"
-          aria-label={`Map of the recorded location at ${coordinates}${accuracy === null ? "" : `, accuracy ${display.accuracyLabel}`}`}
+          aria-label={closureCopy.text(`Map of the recorded location at ${coordinates}${accuracy === null ? "" : `, accuracy ${display.accuracyLabel}`}`)}
           data-capture-location-map-view
           data-map-zoom={display.zoom}
           data-map-loaded={tilesLoaded ? "true" : "false"}
@@ -219,7 +213,7 @@ export default function CaptureLocationMapPanel(props: CaptureLocationMapPanelPr
               <img
                 key={tile.key}
                 src={tile.url}
-                alt=""
+                alt={closureCopy.text("")}
                 draggable={false}
                 // OpenStreetMap's tile policy requires a Referer from a browser
                 // (without one it serves an "Access blocked" tile). The ORIGIN
@@ -276,25 +270,21 @@ export default function CaptureLocationMapPanel(props: CaptureLocationMapPanelPr
             <button
               type="button"
               className="app-secondary-action"
-              aria-label="Zoom in"
+              aria-label={closureCopy.text("Zoom in")}
               data-map-action="zoom-in"
               disabled={display.zoom >= MAX_ZOOM}
               onClick={() => setZoom(Math.min(MAX_ZOOM, display.zoom + 1))}
               style={{ minWidth: 32, padding: "2px 8px" }}
-            >
-              +
-            </button>
+            >{closureCopy.text("+")}</button>
             <button
               type="button"
               className="app-secondary-action"
-              aria-label="Zoom out"
+              aria-label={closureCopy.text("Zoom out")}
               data-map-action="zoom-out"
               disabled={display.zoom <= MIN_ZOOM}
               onClick={() => setZoom(Math.max(MIN_ZOOM, display.zoom - 1))}
               style={{ minWidth: 32, padding: "2px 8px" }}
-            >
-              −
-            </button>
+            >{closureCopy.text("−")}</button>
           </div>
           <div
             data-map-attribution
@@ -324,9 +314,7 @@ export default function CaptureLocationMapPanel(props: CaptureLocationMapPanelPr
                 background: "rgba(255,255,255,0.85)",
                 color: "var(--ink-secondary, #475569)",
               }}
-            >
-              Loading map…
-            </div>
+            >{closureCopy.text("Loading map…")}</div>
           ) : null}
         </div>
       ) : awaitingConsent ? (
@@ -350,9 +338,7 @@ export default function CaptureLocationMapPanel(props: CaptureLocationMapPanelPr
             data-map-action="load-interactive-map"
             aria-describedby="capture-location-map-consent-notice"
             onClick={() => setConsented(true)}
-          >
-            Load interactive map
-          </button>
+          >{closureCopy.text("Load interactive map")}</button>
           <p
             id="capture-location-map-consent-notice"
             style={{ margin: 0, maxWidth: 520, fontSize: 12.5, lineHeight: 1.5, color: "var(--ink-secondary, #475569)" }}
@@ -370,9 +356,7 @@ export default function CaptureLocationMapPanel(props: CaptureLocationMapPanelPr
             color: "var(--ink-secondary, #475569)",
             background: "var(--surface-muted, #f8fafc)",
           }}
-        >
-          Map preview unavailable
-        </div>
+        >{closureCopy.text("Map preview unavailable")}</div>
       )}
 
       {props.showBoundary === false ? null : (

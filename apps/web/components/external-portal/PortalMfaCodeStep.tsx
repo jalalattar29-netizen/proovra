@@ -1,4 +1,5 @@
 "use client";
+import {useCollaborationCopy as useExpansionCopy} from "../../lib/collaboration-copy/use-collaboration-copy";
 
 /**
  * D27 — the external reviewer's emailed-code step.
@@ -72,6 +73,7 @@ export function PortalMfaCodeStep({
   existingSessionId,
   onVerified,
 }: PortalMfaCodeStepProps) {
+  const expansionCopy = useExpansionCopy();
   const inputId = useId();
   const hintId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
@@ -193,9 +195,7 @@ export function PortalMfaCodeStep({
         color: "var(--ink-primary)",
       }}
     >
-      <h2 id={`${inputId}-title`} style={{ fontSize: 15, margin: "0 0 6px" }}>
-        Enter your sign-in code
-      </h2>
+      <h2 id={`${inputId}-title`} style={{ fontSize: 15, margin: "0 0 6px" }}>{expansionCopy.text("Enter your sign-in code")}</h2>
       <p
         data-portal-mfa-status
         aria-live="polite"
@@ -203,17 +203,15 @@ export function PortalMfaCodeStep({
       >
         {codeSent
           ? destination
-            ? `We emailed a six-digit code to ${destination}. It expires in 10 minutes and works once.`
-            : "We emailed a six-digit code to the address this invitation was sent to. It expires in 10 minutes and works once."
-          : "This invitation needs a six-digit code sent to the invited email address."}
+            ? expansionCopy.text(`We emailed a six-digit code to ${destination}. It expires in 10 minutes and works once.`)
+            : expansionCopy.text("We emailed a six-digit code to the address this invitation was sent to. It expires in 10 minutes and works once.")
+          : expansionCopy.text("This invitation needs a six-digit code sent to the invited email address.")}
       </p>
 
       <label
         htmlFor={inputId}
         style={{ display: "block", fontSize: 12, fontWeight: 600, marginTop: 12 }}
-      >
-        Six-digit code
-      </label>
+      >{expansionCopy.text("Six-digit code")}</label>
       <input
         ref={inputRef}
         id={inputId}
@@ -241,9 +239,7 @@ export function PortalMfaCodeStep({
           fontFamily: "inherit",
         }}
       />
-      <p id={hintId} style={{ margin: "4px 0 0", fontSize: 12, color: "var(--ink-muted)" }}>
-        Check your inbox and spam folder. Only the newest code works.
-      </p>
+      <p id={hintId} style={{ margin: "4px 0 0", fontSize: 12, color: "var(--ink-muted)" }}>{expansionCopy.text("Check your inbox and spam folder. Only the newest code works.")}</p>
 
       {problem ? (
         <div
@@ -259,7 +255,7 @@ export function PortalMfaCodeStep({
             fontSize: 12,
           }}
         >
-          {problemCopy(problem)}
+          {expansionCopy.text(problemCopy(problem))}
         </div>
       ) : null}
 
@@ -269,20 +265,20 @@ export function PortalMfaCodeStep({
           data-portal-mfa-verify
           loading={busy === "verify"}
           disabled={busy !== null || verifyDisabledReason !== undefined}
-          disabledReason={busy === null ? verifyDisabledReason : undefined}
+          disabledReason={busy === null ? expansionCopy.text(verifyDisabledReason) : undefined}
           onClick={() => void verify()}
         >
-          {busy === "verify" ? "Checking code…" : "Verify code"}
+          {busy === "verify" ? expansionCopy.text("Checking code…") : expansionCopy.text("Verify code")}
         </Button>
         <Button
           variant="secondary"
           data-portal-mfa-resend
           loading={busy === "resend"}
           disabled={busy !== null || resendDisabledReason !== undefined}
-          disabledReason={busy === null ? resendDisabledReason : undefined}
+          disabledReason={busy === null ? expansionCopy.text(resendDisabledReason) : undefined}
           onClick={() => void resend()}
         >
-          {busy === "resend" ? "Sending…" : codeSent ? "Send a new code" : "Send a code"}
+          {busy === "resend" ? expansionCopy.text("Sending…") : codeSent ? expansionCopy.text("Send a new code") : expansionCopy.text("Send a code")}
         </Button>
       </div>
       {resendDisabledReason ? (
@@ -290,7 +286,7 @@ export function PortalMfaCodeStep({
           data-portal-mfa-cooldown
           style={{ margin: "6px 0 0", fontSize: 12, color: "var(--ink-muted)" }}
         >
-          {resendDisabledReason}
+          {expansionCopy.text(resendDisabledReason)}
         </p>
       ) : null}
     </section>

@@ -1,4 +1,5 @@
 "use client";
+import {useClosureCopy} from "../../../lib/closure-copy/use-closure-copy";
 
 /**
  * Section-scoped error boundary for /investigation.
@@ -30,6 +31,7 @@ export default function InvestigationSegmentError({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  const closureCopy = useClosureCopy();
   useEffect(() => {
     captureException(error, {
       feature: "web_investigation_segment",
@@ -44,13 +46,13 @@ export default function InvestigationSegmentError({
       context="authenticated"
       presentation="contained"
       testId="investigation-error"
-      title="Investigation couldn't load this surface"
-      message="The page hit an unexpected client-side error. Your data is safe — nothing in this console performs automatic mutations on load. Retry this section, or jump to another surface."
+      title={closureCopy.text("Investigation couldn't load this surface")}
+      message={closureCopy.text("The page hit an unexpected client-side error. Your data is safe — nothing in this console performs automatic mutations on load. Retry this section, or jump to another surface.")}
       supportReference={error.digest}
       actions={[
-        { label: "Retry this section", onClick: () => reset(), variant: "primary" },
-        { label: "Reload Investigation home", href: "/investigation", variant: "secondary" },
-        { label: "Open Search", href: "/search", variant: "text" },
+        { label: closureCopy.text("Retry this section"), onClick: () => reset(), variant: "primary" },
+        { label: closureCopy.text("Reload Investigation home"), href: "/investigation", variant: "secondary" },
+        { label: closureCopy.text("Open Search"), href: "/search", variant: "text" },
       ]}
     />
   );

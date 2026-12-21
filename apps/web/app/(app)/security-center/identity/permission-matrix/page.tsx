@@ -1,4 +1,6 @@
 "use client";
+import {useClosureCopy} from "../../../../../lib/closure-copy/use-closure-copy";
+import { useAssuranceCopy as useExpansionCopy } from "../../../../../lib/assurance-copy/use-assurance-copy";
 
 /**
  * PHASE 12B — Permission matrix + temporary elevation.
@@ -94,6 +96,8 @@ const ELEVATION_TTL_OPTIONS = [
 ] as const;
 
 export default function PermissionMatrixPage() {
+  const closureCopy = useClosureCopy();
+  const expansionCopy = useExpansionCopy();
   const teamId = useTeamId();
   const { stamp, isStale } = useTenantGuard();
   const { confirm } = useConfirmAction();
@@ -198,10 +202,10 @@ export default function PermissionMatrixPage() {
       return;
     }
     const ok = await confirm({
-      title: "Grant a temporary elevation?",
+      title: expansionCopy.text("Grant a temporary elevation?"),
       description:
-        "The member gains this single permission for the chosen window only. It expires on its own, is visible as a temporary-elevation source, and is recorded against your identity.",
-      confirmLabel: "Grant elevation",
+        expansionCopy.text("The member gains this single permission for the chosen window only. It expires on its own, is visible as a temporary-elevation source, and is recorded against your identity."),
+      confirmLabel: expansionCopy.text("Grant elevation"),
       tone: "danger",
       testId: "identity-temporary-elevation",
     });
@@ -258,7 +262,7 @@ export default function PermissionMatrixPage() {
     loadSnapshot,
     stamp,
     isStale,
-  ]);
+  expansionCopy]);
 
   // -------------------------------------------------------------------------
   // Derived views
@@ -293,12 +297,12 @@ export default function PermissionMatrixPage() {
     return (
       <PageShell
         header={
-          <PageHeader eyebrow="Identity operations" title="Permission matrix" />
+          expansionCopy.text(<PageHeader eyebrow={expansionCopy.text("Identity operations")} title={expansionCopy.text("Permission matrix")} />)
         }
       >
         <EmptyState variant="inline"
           framed
-          title="No workspace selected"
+          title={expansionCopy.text("No workspace selected")}
           purpose="Switch to a workspace to inspect what its roles grant and what a specific member can do."
         />
       </PageShell>
@@ -308,11 +312,11 @@ export default function PermissionMatrixPage() {
   const columns: DataTableColumn<PermissionRow>[] = [
     {
       key: "permission",
-      header: "Permission",
+      header: expansionCopy.text("Permission"),
       render: (r) => (
         <span style={{ display: "grid", gap: 1 }}>
           <span style={{ fontSize: 12.5, fontWeight: 600 }}>
-            {permissionLabel(r.permission)}
+            {expansionCopy.text(permissionLabel(r.permission))}
           </span>
           <code
             data-identifier
@@ -330,26 +334,26 @@ export default function PermissionMatrixPage() {
     },
     {
       key: "outcome",
-      header: "Outcome",
+      header: expansionCopy.text("Outcome"),
       render: (r) => (
         <Badge tone={statusTone(r.outcome)}>
-          {r.outcome.toLowerCase().replace("_", " ")}
+          {expansionCopy.text(r.outcome.toLowerCase().replace("_", " "))}
         </Badge>
       ),
     },
     {
       key: "source",
-      header: "Source",
+      header: expansionCopy.text("Source"),
       render: (r) => <span className="adm-help">{r.sourceLabel}</span>,
     },
     {
       key: "reason",
-      header: "Reason",
+      header: expansionCopy.text("Reason"),
       render: (r) => <span className="adm-help">{r.reason}</span>,
     },
     {
       key: "elevate",
-      header: "",
+      header: expansionCopy.text(""),
       render: (r) =>
         snapshot && r.outcome !== "ALLOW" ? (
           <Button
@@ -357,9 +361,7 @@ export default function PermissionMatrixPage() {
             size="sm"
             data-identity-elevation-pick={r.permission}
             onClick={() => setElevationPermission(r.permission)}
-          >
-            Elevate…
-          </Button>
+          >{expansionCopy.text("Elevate…")}</Button>
         ) : null,
     },
   ];
@@ -368,40 +370,36 @@ export default function PermissionMatrixPage() {
     <PageShell
       data-permission-matrix-page
       header={
-        <PageHeader
-          eyebrow="Identity operations"
-          title="Permission matrix"
-          subtitle="The authoritative role → permission projection, plus one member's effective access with the source of every outcome. Nothing on this page is computed in the browser."
+        expansionCopy.text(<PageHeader
+          eyebrow={expansionCopy.text("Identity operations")}
+          title={expansionCopy.text("Permission matrix")}
+          subtitle={closureCopy.text("The authoritative role → permission projection, plus one member's effective access with the source of every outcome. Nothing on this page is computed in the browser.")}
           contextStrip={
             <Link
               href="/security-center/identity"
               // 44px hit box; the header keeps its height (admin-console.css).
               className="admin-hit-link"
               style={{ fontSize: 12 }}
-            >
-              ← Back to identity administration
-            </Link>
+            >{expansionCopy.text("← Back to identity administration")}</Link>
           }
           secondaryActions={
             <Button
               variant="secondary"
               data-permission-matrix-refresh
               onClick={() => void loadMatrix()}
-            >
-              Refresh matrix
-            </Button>
+            >{expansionCopy.text("Refresh matrix")}</Button>
           }
-        />
+        />)
       }
       >
       {/* ------------------------------------------------------------------ */}
       {/* 1 — the authoritative role matrix.                                  */}
       {/* ------------------------------------------------------------------ */}
       <PageSection
-        title="What each role grants"
-        description="The server's authoritative projection of the canonical roles. If a role is missing a permission here, no amount of UI state changes that — grant a capability or a bounded elevation instead."
+        title={expansionCopy.text("What each role grants")}
+        description={expansionCopy.text("The server's authoritative projection of the canonical roles. If a role is missing a permission here, no amount of UI state changes that — grant a capability or a bounded elevation instead.")}
       >
-        {matrixFailure ? (
+        {expansionCopy.text(matrixFailure ? (
           <Card
             variant="status"
             tone="risk"
@@ -409,20 +407,18 @@ export default function PermissionMatrixPage() {
             data-role-matrix-failure={matrixFailure.kind}
           >
             <strong>
-              {matrixFailure.kind === "denied"
+              {expansionCopy.text(matrixFailure.kind === "denied"
                 ? "Not available to you"
-                : "Could not load"}
+                : "Could not load")}
             </strong>
             <div style={{ marginTop: 4 }}>{matrixFailure.message}</div>
           </Card>
         ) : matrix === null ? (
-          <p className="adm-help" data-role-matrix-loading>
-            Loading the role matrix…
-          </p>
+          <p className="adm-help" data-role-matrix-loading>{expansionCopy.text("Loading the role matrix…")}</p>
         ) : matrix.length === 0 ? (
           <EmptyState variant="inline"
             framed
-            title="Role matrix unavailable"
+            title={expansionCopy.text("Role matrix unavailable")}
             purpose="The server returned no roles for this workspace. Refresh, or check that your session is still in the workspace you expect."
           />
         ) : (
@@ -438,11 +434,11 @@ export default function PermissionMatrixPage() {
               <FilterBar.Search
                 value={filter}
                 onChange={setFilter}
-                label="Filter by permission name"
-                placeholder="Filter by permission name…"
+                label={expansionCopy.text("Filter by permission name")}
+                placeholder={expansionCopy.text("Filter by permission name…")}
               />
               <FilterBar.Select
-                label="Role"
+                label={expansionCopy.text("Role")}
                 showLabel
                 value={roleFilter}
                 onChange={setRoleFilter}
@@ -461,16 +457,16 @@ export default function PermissionMatrixPage() {
                 marginTop: 12,
               }}
             >
-              {matrixRows.map((r) => (
+              {expansionCopy.text(matrixRows.map((r) => (
                 <Card
                   key={r.role}
                   variant="admin"
                   padding="compact"
-                  title={workspaceRoleLabel(r.role)}
-                  subtitle={`${r.allowed.length} of ${r.total} permissions`}
+                  title={expansionCopy.text(workspaceRoleLabel(r.role))}
+                  subtitle={closureCopy.text(`${r.allowed.length} of ${r.total} permissions`)}
                   data-role-matrix-role={r.role}
                 >
-                  {r.allowed.length === 0 ? (
+                  {expansionCopy.text(r.allowed.length === 0 ? (
                     /* "NO MATCHES" AND "NONE" ARE DIFFERENT ANSWERS.
                        This said "No permissions match the current filter" on
                        every empty role — including with NO filter applied, as
@@ -480,9 +476,9 @@ export default function PermissionMatrixPage() {
                        nothing. This is the exact distinction the phase's state
                        vocabulary separates, on a page about authorization. */
                     <p className="adm-help">
-                      {filter || roleFilter || outcomeFilter
+                      {expansionCopy.text(filter || roleFilter || outcomeFilter
                         ? "No permissions match the current filter for this role."
-                        : "This role grants no permissions."}
+                        : "This role grants no permissions.")}
                     </p>
                   ) : (
                     <>
@@ -493,7 +489,7 @@ export default function PermissionMatrixPage() {
                            permissions below the fold are unreachable. */
                         tabIndex={0}
                         role="group"
-                        aria-label={`${workspaceRoleLabel(r.role)} permissions`}
+                        aria-label={expansionCopy.text(`${workspaceRoleLabel(r.role)} permissions`)}
                         className="adm-mono"
                         style={{
                           margin: 0,
@@ -504,9 +500,9 @@ export default function PermissionMatrixPage() {
                           color: "var(--ink-secondary)",
                         }}
                       >
-                        {r.allowed.map((p) => (
+                        {expansionCopy.text(r.allowed.map((p) => (
                           <li key={p.permission}>
-                            {permissionLabel(p.permission)}{" "}
+                            {expansionCopy.text(permissionLabel(p.permission))}{expansionCopy.text(" ")}
                             <code
                               data-identifier
                               style={{ color: "var(--ink-muted)" }}
@@ -514,7 +510,7 @@ export default function PermissionMatrixPage() {
                               {p.permission}
                             </code>
                           </li>
-                        ))}
+                        )))}
                       </ul>
                       {/* THE CARD SAID 93 AND SHOWED 12.
                           The list is capped at 180px and scrolls, and an
@@ -524,27 +520,24 @@ export default function PermissionMatrixPage() {
                           saying so. On a page whose entire purpose is "what
                           does this role actually grant", that is the one
                           thing it must not get wrong. */}
-                      {r.allowed.length > 10 ? (
-                        <p className="adm-note">
-                          Showing the first of {r.allowed.length} — the list
-                          scrolls.
-                        </p>
-                      ) : null}
+                      {expansionCopy.text(r.allowed.length > 10 ? (
+                        <p className="adm-note">{expansionCopy.text("Showing the first of ")}{r.allowed.length}{expansionCopy.text(" — the list scrolls.")}</p>
+                      ) : null)}
                     </>
-                  )}
+                  ))}
                 </Card>
-              ))}
+              )))}
             </div>
           </>
-        )}
+        ))}
       </PageSection>
 
       {/* ------------------------------------------------------------------ */}
       {/* 2 — one member's effective access.                                  */}
       {/* ------------------------------------------------------------------ */}
       <PageSection
-        title="Inspect a member"
-        description="Paste a member's user id (the member list on the identity administration console shows them) to see every permission outcome and where it comes from."
+        title={expansionCopy.text("Inspect a member")}
+        description={expansionCopy.text("Paste a member's user id (the member list on the identity administration console shows them) to see every permission outcome and where it comes from.")}
       >
         <Card variant="admin" padding="comfortable">
           <div
@@ -552,26 +545,26 @@ export default function PermissionMatrixPage() {
           >
             <input
               data-permission-matrix-subject
-              aria-label="Member user ID to inspect"
+              aria-label={expansionCopy.text("Member user ID to inspect")}
               className="adm-input" style={{ maxWidth: 360 }}
-              placeholder="Member user ID"
+              placeholder={expansionCopy.text("Member user ID")}
               value={subjectUserId}
               onChange={(e) => setSubjectUserId(e.target.value.trim())}
             />
             <Button
-              title="Paste a member's user ID to inspect their effective access."
+              title={expansionCopy.text("Paste a member's user ID to inspect their effective access.")}
               variant="enterprise"
               data-permission-matrix-inspect
               onClick={() => void loadSnapshot()}
               loading={busy}
               disabled={busy || !subjectUserId}
             >
-              {busy ? "Loading…" : "Inspect"}
+              {expansionCopy.text(busy ? "Loading…" : "Inspect")}
             </Button>
           </div>
         </Card>
 
-        {snapshotFailure ? (
+        {expansionCopy.text(snapshotFailure ? (
           <Card
             variant="status"
             tone="risk"
@@ -580,18 +573,18 @@ export default function PermissionMatrixPage() {
             style={{ marginTop: 12 }}
           >
             <strong>
-              {snapshotFailure.kind === "denied"
+              {expansionCopy.text(snapshotFailure.kind === "denied"
                 ? "Not available to you"
                 : snapshotFailure.kind === "blocked"
                   ? "Refused"
-                  : "Could not load"}
+                  : "Could not load")}
             </strong>
             <div style={{ marginTop: 4 }}>{snapshotFailure.message}</div>
           </Card>
-        ) : null}
+        ) : null)}
       </PageSection>
 
-      {snapshot ? (
+      {expansionCopy.text(snapshot ? (
         <>
           <PageSection>
             <Card variant="summary" padding="comfortable" data-permission-snapshot>
@@ -629,8 +622,8 @@ export default function PermissionMatrixPage() {
           {/* 3 — bounded temporary elevation.                                */}
           {/* -------------------------------------------------------------- */}
           <PageSection
-            title="Temporary elevation"
-            description="One permission, one bounded window. It expires by itself — there is no standing exception, and the grant is step-up confirmed and audited."
+            title={expansionCopy.text("Temporary elevation")}
+            description={expansionCopy.text("One permission, one bounded window. It expires by itself — there is no standing exception, and the grant is step-up confirmed and audited.")}
           >
             <Card variant="admin" padding="comfortable" data-elevation-form>
               <div
@@ -644,7 +637,7 @@ export default function PermissionMatrixPage() {
                 <input
                   data-elevation-permission
                   className="adm-input" style={{ maxWidth: 280 }}
-                  placeholder="Permission (use Elevate… in the table)"
+                  placeholder={expansionCopy.text("Permission (use Elevate… in the table)")}
                   value={elevationPermission}
                   onChange={(e) => setElevationPermission(e.target.value.trim())}
                 />
@@ -654,13 +647,13 @@ export default function PermissionMatrixPage() {
                     ...ELEVATION_TTL_OPTIONS.map((o) => ({ value: o.value, label: o.label })),
                   ]}
                   onChange={(next) => setElevationTtl(next)}
-                  ariaLabel={"Elevation window"}
+                  ariaLabel={expansionCopy.text("Elevation window")}
                   triggerProps={{ "data-elevation-ttl": "" }}
                 />
                 <input
                   data-elevation-reason
                   className="adm-input" style={{ maxWidth: 320 }}
-                  placeholder="Reason (required, audited)"
+                  placeholder={expansionCopy.text("Reason (required, audited)")}
                   maxLength={400}
                   value={elevationReason}
                   onChange={(e) => setElevationReason(e.target.value)}
@@ -675,26 +668,24 @@ export default function PermissionMatrixPage() {
                     !elevationReason.trim()
                   }
                   onClick={() => void grantElevation()}
-                >
-                  Grant elevation
-                </Button>
+                >{expansionCopy.text("Grant elevation")}</Button>
               </div>
-              {elevationFailure ? (
+              {expansionCopy.text(elevationFailure ? (
                 <div
                   data-elevation-failure={elevationFailure.kind}
                   className="adm-help" style={{ marginTop: 8, color: "var(--danger-strong)" }}
                 >
                   {elevationFailure.message}
                 </div>
-              ) : null}
-              {elevationNotice ? (
+              ) : null)}
+              {expansionCopy.text(elevationNotice ? (
                 <div
                   data-elevation-notice
                   className="adm-help" style={{ marginTop: 8, color: "var(--success-strong)" }}
                 >
                   {elevationNotice}
                 </div>
-              ) : null}
+              ) : null)}
             </Card>
           </PageSection>
 
@@ -703,28 +694,25 @@ export default function PermissionMatrixPage() {
               actions={
                 <>
                   <span className="adm-help">
-                    {filtered.length} / {snapshot.permissions.length} permissions
-                  </span>
+                    {filtered.length}{expansionCopy.text(" / ")}{snapshot.permissions.length}{expansionCopy.text(" permissions")}</span>
                   <Button
                     variant="ghost"
                     onClick={() => {
                       setFilter("");
                       setOutcomeFilter("");
                     }}
-                  >
-                    Clear
-                  </Button>
+                  >{expansionCopy.text("Clear")}</Button>
                 </>
               }
               >
               <FilterBar.Search
                 value={filter}
                 onChange={setFilter}
-                label="Filter by permission name"
-                placeholder="Filter by permission name…"
+                label={expansionCopy.text("Filter by permission name")}
+                placeholder={expansionCopy.text("Filter by permission name…")}
               />
               <FilterBar.Select
-                label="Outcome"
+                label={expansionCopy.text("Outcome")}
                 value={outcomeFilter}
                 onChange={(v) => setOutcomeFilter(v as Outcome | "")}
                 options={[
@@ -738,13 +726,13 @@ export default function PermissionMatrixPage() {
             </FilterBar>
             <div style={{ marginTop: 12 }}>
               <DataTable
-                columns={columns}
+                columns={closureCopy.columns(columns)}
                 rows={filtered}
                 getRowId={(r) => r.permission}
-                ariaLabel="Permission matrix"
+                ariaLabel={expansionCopy.text("Permission matrix")}
                 emptyState={
                   <EmptyState variant="inline"
-                    title="No permissions match"
+                    title={expansionCopy.text("No permissions match")}
                     purpose="Adjust the permission-name filter or outcome filter to see entries."
                   />
                 }
@@ -766,7 +754,7 @@ export default function PermissionMatrixPage() {
             </div>
           </PageSection>
         </>
-      ) : null}
+      ) : null)}
 
       <StepUpModal control={stepUp} />
     </PageShell>

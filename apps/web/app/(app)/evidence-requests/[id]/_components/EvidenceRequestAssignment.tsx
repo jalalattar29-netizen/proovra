@@ -1,4 +1,5 @@
 "use client";
+import {usePublicCompletionCopy as useExpansionCopy} from "../../../../../lib/public-completion-copy/use-public-completion-copy";
 
 /**
  * Evidence request reviewer assignment (`POST /v1/evidence-requests/:id/assign`)
@@ -68,6 +69,7 @@ export function EvidenceRequestAssignment<T extends AssignableRequest>({
   /** Receives the request as reread from the server after a change. */
   onSaved: (request: T) => void;
 }) {
+  const expansionCopy = useExpansionCopy();
   const { confirm } = useConfirmAction();
   const pickerId = useId();
   const formId = useId();
@@ -169,11 +171,11 @@ export function EvidenceRequestAssignment<T extends AssignableRequest>({
   async function unassign() {
     if (busy || lockedReason) return;
     const ok = await confirm({
-      title: "Remove the assigned reviewer?",
+      title: expansionCopy.text("Remove the assigned reviewer?"),
       description: internal
-        ? "The request will have no reviewer. A request addressed to an internal team member cannot be sent until someone is assigned again."
-        : "The request will have no reviewer, and nobody will be notified about new responses.",
-      confirmLabel: "Remove reviewer",
+        ? expansionCopy.text("The request will have no reviewer. A request addressed to an internal team member cannot be sent until someone is assigned again.")
+        : expansionCopy.text("The request will have no reviewer, and nobody will be notified about new responses."),
+      confirmLabel: expansionCopy.text("Remove reviewer"),
       tone: "warning",
     });
     if (!ok || !alive.current) return;
@@ -188,9 +190,9 @@ export function EvidenceRequestAssignment<T extends AssignableRequest>({
   async function send() {
     if (busy || sendReason) return;
     const ok = await confirm({
-      title: "Send this request to the assigned reviewer?",
-      description: `${assignedName ?? "The assigned reviewer"} is notified by email and the request moves out of draft.`,
-      confirmLabel: "Send request",
+      title: expansionCopy.text("Send this request to the assigned reviewer?"),
+      description: expansionCopy.text(`${assignedName ?? "The assigned reviewer"} is notified by email and the request moves out of draft.`),
+      confirmLabel: expansionCopy.text("Send request"),
     });
     if (!ok || !alive.current) return;
     await writeThenReread(
@@ -203,11 +205,9 @@ export function EvidenceRequestAssignment<T extends AssignableRequest>({
 
   return (
     <section id={ASSIGNMENT_ANCHOR} aria-labelledby={`${formId}-heading`} style={box} data-evidence-request-assignment>
-      <h2 id={`${formId}-heading`} style={{ fontSize: 16, fontWeight: 600, margin: 0 }}>
-        Assigned reviewer
-      </h2>
+      <h2 id={`${formId}-heading`} style={{ fontSize: 16, fontWeight: 600, margin: 0 }}>{expansionCopy.text("Assigned reviewer")}</h2>
       <p style={{ margin: 0 }} data-evidence-request-assignee>
-        {assignedName ?? "Unassigned"}
+        {assignedName ?? expansionCopy.text("Unassigned")}
         {assigned && assignedName === "A workspace member" ? (
           <>
             {" "}
@@ -216,13 +216,11 @@ export function EvidenceRequestAssignment<T extends AssignableRequest>({
         ) : null}
       </p>
       {internal ? (
-        <p style={{ margin: 0 }}>
-          This request is addressed to an internal team member. The assigned reviewer is the person who receives it.
-        </p>
+        <p style={{ margin: 0 }}>{expansionCopy.text("This request is addressed to an internal team member. The assigned reviewer is the person who receives it.")}</p>
       ) : null}
 
       {terminal ? (
-        <p style={{ margin: 0 }}>The reviewer cannot change on a closed or cancelled request.</p>
+        <p style={{ margin: 0 }}>{expansionCopy.text("The reviewer cannot change on a closed or cancelled request.")}</p>
       ) : (
         <div style={row}>
           <Button
@@ -243,7 +241,7 @@ export function EvidenceRequestAssignment<T extends AssignableRequest>({
               }
             }}
           >
-            {assigned ? "Change reviewer" : "Assign reviewer"}
+            {assigned ? expansionCopy.text("Change reviewer") : expansionCopy.text("Assign reviewer")}
           </Button>
           {assigned ? (
             <Button
@@ -252,9 +250,7 @@ export function EvidenceRequestAssignment<T extends AssignableRequest>({
               disabled={Boolean(lockedReason) || busy !== null}
               disabledReason={lockedReason ?? undefined}
               onClick={() => void unassign()}
-            >
-              Remove reviewer
-            </Button>
+            >{expansionCopy.text("Remove reviewer")}</Button>
           ) : null}
           {internal && request.status === "DRAFT" ? (
             <Button
@@ -263,9 +259,7 @@ export function EvidenceRequestAssignment<T extends AssignableRequest>({
               disabled={Boolean(sendReason) || busy !== null}
               disabledReason={sendReason}
               onClick={() => void send()}
-            >
-              Send to assigned reviewer
-            </Button>
+            >{expansionCopy.text("Send to assigned reviewer")}</Button>
           ) : null}
         </div>
       )}
@@ -276,11 +270,11 @@ export function EvidenceRequestAssignment<T extends AssignableRequest>({
       ) : null}
 
       {open && !terminal ? (
-        <form id={`${formId}-form`} onSubmit={assign} style={{ display: "grid", gap: 8, minWidth: 0 }} aria-label="Assign reviewer">
+        <form id={`${formId}-form`} onSubmit={assign} style={{ display: "grid", gap: 8, minWidth: 0 }} aria-label={expansionCopy.text("Assign reviewer")}>
           <WorkspaceMemberSelect
             teamId={request.teamId}
             id={pickerId}
-            label="Reviewer"
+            label={expansionCopy.text("Reviewer")}
             value={choice?.userId ?? null}
             onChange={setChoice}
             disabled={busy !== null}
@@ -292,9 +286,7 @@ export function EvidenceRequestAssignment<T extends AssignableRequest>({
               loading={busy === "assign"}
               disabled={Boolean(submitReason) || Boolean(lockedReason)}
               disabledReason={submitReason ?? lockedReason ?? undefined}
-            >
-              Save reviewer
-            </Button>
+            >{expansionCopy.text("Save reviewer")}</Button>
             <Button
               variant="ghost"
               disabled={busy !== null}
@@ -303,9 +295,7 @@ export function EvidenceRequestAssignment<T extends AssignableRequest>({
                 setChoice(null);
                 toggle.current?.focus();
               }}
-            >
-              Cancel
-            </Button>
+            >{expansionCopy.text("Cancel")}</Button>
           </div>
         </form>
       ) : null}
@@ -322,7 +312,7 @@ export function EvidenceRequestAssignment<T extends AssignableRequest>({
             {error.linkToAssignment ? (
               <>
                 {" "}
-                <a href={`#${ASSIGNMENT_ANCHOR}`}>Assign a reviewer</a>
+                <a href={`#${ASSIGNMENT_ANCHOR}`}>{expansionCopy.text("Assign a reviewer")}</a>
               </>
             ) : null}
           </p>

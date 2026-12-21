@@ -1,4 +1,5 @@
 "use client";
+import {useAdvancedCopy as useExpansionCopy} from "../../../../lib/advanced-copy/use-advanced-copy";
 
 import { useCallback, useEffect, useState } from "react";
 
@@ -62,6 +63,7 @@ export default function AccessReviewsPage() {
 }
 
 function Shell() {
+  const expansionCopy = useExpansionCopy();
   const [rows, setRows] = useState<ReadonlyArray<AccessReviewCampaignProjection>>([]);
   const [busy, setBusy] = useState(false);
   const permissionAccess = useWorkspacePermissionAccess();
@@ -161,7 +163,7 @@ function Shell() {
   const columns: DataTableColumn<AccessReviewCampaignProjection>[] = [
     {
       key: "name",
-      header: "Name",
+      header: expansionCopy.text("Name"),
       render: (c) => (
         <span
           data-access-review-campaign-row={c.id}
@@ -172,18 +174,18 @@ function Shell() {
         </span>
       ),
     },
-    { key: "kind", header: "Kind", render: (c) => <span>{identifierLabel(c.kind)}</span> },
-    { key: "state", header: "State", render: (c) => <Badge tone="governance">{identifierLabel(c.state)}</Badge> },
+    { key: "kind", header: expansionCopy.text("Kind"), render: (c) => <span>{expansionCopy.text(identifierLabel(c.kind))}</span> },
+    { key: "state", header: expansionCopy.text("State"), render: (c) => <Badge tone="governance">{expansionCopy.text(identifierLabel(c.state))}</Badge> },
     {
       key: "scheduled",
-      header: "Scheduled",
+      header: expansionCopy.text("Scheduled"),
       render: (c) => `${formatUserDate(c.scheduledStartUtc)} → ${formatUserDate(c.scheduledEndUtc)}`,
     },
-    { key: "totalItems", header: "Total", render: (c) => c.totalItems },
-    { key: "pendingItems", header: "Pending", render: (c) => c.pendingItems },
-    { key: "approvedItems", header: "Approved", render: (c) => c.approvedItems },
-    { key: "revokedItems", header: "Revoked", render: (c) => c.revokedItems },
-    { key: "escalatedItems", header: "Escalated", render: (c) => c.escalatedItems },
+    { key: "totalItems", header: expansionCopy.text("Total"), render: (c) => c.totalItems },
+    { key: "pendingItems", header: expansionCopy.text("Pending"), render: (c) => c.pendingItems },
+    { key: "approvedItems", header: expansionCopy.text("Approved"), render: (c) => c.approvedItems },
+    { key: "revokedItems", header: expansionCopy.text("Revoked"), render: (c) => c.revokedItems },
+    { key: "escalatedItems", header: expansionCopy.text("Escalated"), render: (c) => c.escalatedItems },
   ];
 
   // PHASE 12B CLUSTER 10 — escalated-item columns. `grantRef` is the bounded
@@ -194,50 +196,50 @@ function Shell() {
   const escalatedColumns: DataTableColumn<AccessReviewItemProjection>[] = [
     {
       key: "subject",
-      header: "Subject",
+      header: expansionCopy.text("Subject"),
       render: (i) => (
-        <code data-escalated-item-row={i.id}>{i.subjectUserId.slice(0, 8)}…</code>
+        <code data-escalated-item-row={i.id}>{i.subjectUserId.slice(0, 8)}{expansionCopy.text("…")}</code>
       ),
     },
-    { key: "grantRef", header: "Grant", render: (i) => <code>{i.grantRef}</code> },
+    { key: "grantRef", header: expansionCopy.text("Grant"), render: (i) => <code>{i.grantRef}</code> },
     {
       key: "campaign",
-      header: "Campaign",
-      render: (i) => <code>{i.campaignId.slice(0, 8)}…</code>,
+      header: expansionCopy.text("Campaign"),
+      render: (i) => <code>{i.campaignId.slice(0, 8)}{expansionCopy.text("…")}</code>,
     },
     {
       key: "decision",
-      header: "Decision",
-      render: (i) => <Badge tone="risk">{identifierLabel(i.decision)}</Badge>,
+      header: expansionCopy.text("Decision"),
+      render: (i) => <Badge tone="risk">{expansionCopy.text(identifierLabel(i.decision))}</Badge>,
     },
     {
       key: "reviewer",
-      header: "Reviewer",
+      header: expansionCopy.text("Reviewer"),
       render: (i) =>
         i.reviewerUserId ? (
-          <code>{i.reviewerUserId.slice(0, 8)}…</code>
+          <code>{i.reviewerUserId.slice(0, 8)}{expansionCopy.text("…")}</code>
         ) : (
-          <span style={mutedStyle}>—</span>
+          <span style={mutedStyle}>{expansionCopy.text("—")}</span>
         ),
     },
     {
       key: "reviewedAt",
-      header: "Escalated",
+      header: expansionCopy.text("Escalated"),
       render: (i) =>
         i.reviewedAtUtc ? (
           formatUserDate(i.reviewedAtUtc)
         ) : (
-          <span style={mutedStyle}>—</span>
+          <span style={mutedStyle}>{expansionCopy.text("—")}</span>
         ),
     },
     {
       key: "notes",
-      header: "Note",
+      header: expansionCopy.text("Note"),
       render: (i) =>
         i.notes ? (
           <span style={{ fontSize: 12 }}>{i.notes}</span>
         ) : (
-          <span style={mutedStyle}>—</span>
+          <span style={mutedStyle}>{expansionCopy.text("—")}</span>
         ),
     },
   ];
@@ -247,11 +249,11 @@ function Shell() {
       data-access-reviews-page
       header={
         <PageHeader
-          eyebrow="Governance"
-          title="Access Reviews"
-          subtitle={`Campaign kinds: ${ACCESS_REVIEW_CAMPAIGN_KINDS.join(", ")}. Decisions are append-only.`}
+          eyebrow={expansionCopy.text("Governance")}
+          title={expansionCopy.text("Access Reviews")}
+          subtitle={expansionCopy.text(`Campaign kinds: ${ACCESS_REVIEW_CAMPAIGN_KINDS.join(", ")}. Decisions are append-only.`)}
           contextStrip={
-            <a href="/governance-platform" style={{ fontSize: 12 }}>← Back to Governance Platform</a>
+            <a href="/governance-platform" style={{ fontSize: 12 }}>{expansionCopy.text("← Back to Governance Platform")}</a>
           }
           primaryAction={
             <Button
@@ -261,7 +263,7 @@ function Shell() {
               loading={busy}
               onClick={() => void refresh()}
             >
-              {busy ? "Loading…" : "Refresh"}
+              {busy ? expansionCopy.text("Loading…") : expansionCopy.text("Refresh")}
             </Button>
           }
         />
@@ -290,14 +292,14 @@ function Shell() {
 
       <div data-access-reviews-campaigns-table>
         <DataTable<AccessReviewCampaignProjection>
-          ariaLabel="Access review campaigns"
-          columns={columns}
+          ariaLabel={expansionCopy.text("Access review campaigns")}
+          columns={expansionCopy.columns(columns)}
           rows={rows as AccessReviewCampaignProjection[]}
           getRowId={(c) => c.id}
           loading={!loaded}
           emptyState={
             <EmptyState
-              title="No access-review campaigns"
+              title={expansionCopy.text("No access-review campaigns")}
               purpose="Recurring and ad-hoc access-review campaigns for this organization appear here once they are scheduled."
             />
           }
@@ -310,9 +312,7 @@ function Shell() {
                 disabled={!permissionAccess.allows("governance.access_review.campaign.manage")}
                 disabledReason={!permissionAccess.allows("governance.access_review.campaign.manage") ? ROLE_REFUSAL_NOTE : undefined}
                 onClick={() => void openCampaign(c.id)}
-              >
-                Open
-              </Button>
+              >{expansionCopy.text("Open")}</Button>
             ) : c.state === "OPEN" ? (
               <Button
                 variant="secondary"
@@ -321,11 +321,9 @@ function Shell() {
                 disabled={!permissionAccess.allows("governance.access_review.campaign.manage")}
                 disabledReason={!permissionAccess.allows("governance.access_review.campaign.manage") ? ROLE_REFUSAL_NOTE : undefined}
                 onClick={() => void closeCampaign(c.id)}
-              >
-                Close
-              </Button>
+              >{expansionCopy.text("Close")}</Button>
             ) : (
-              <span>—</span>
+              <span>{expansionCopy.text("—")}</span>
             )
           }
         />
@@ -335,11 +333,11 @@ function Shell() {
           reviewer could not decide, newest escalation first. Read-only:
           the decision itself is recorded on the owning campaign. */}
       <PageSection
-        title="Escalated items"
+        title={expansionCopy.text("Escalated items")}
         action={
           <FilterBar>
             <FilterBar.Select
-              label="Page size"
+              label={expansionCopy.text("Page size")}
               showLabel
               value={String(escalatedLimit)}
               onChange={(v) => setEscalatedLimit(Number(v))}
@@ -351,12 +349,7 @@ function Shell() {
           </FilterBar>
         }
       >
-        <p style={{ ...mutedStyle, marginTop: 0 }}>
-          Every access-review item currently flagged ESCALATED across all
-          campaigns in this organization. An escalation means the reviewer
-          declined to approve or revoke the grant themselves and handed it to a
-          governance owner.
-        </p>
+        <p style={{ ...mutedStyle, marginTop: 0 }}>{expansionCopy.text("Every access-review item currently flagged ESCALATED across all campaigns in this organization. An escalation means the reviewer declined to approve or revoke the grant themselves and handed it to a governance owner.")}</p>
         {escalatedFailure ? (
           <Card
             variant="status"
@@ -369,14 +362,14 @@ function Shell() {
         ) : (
           <div data-escalated-items-table>
             <DataTable<AccessReviewItemProjection>
-              ariaLabel="Escalated access-review items"
-              columns={escalatedColumns}
+              ariaLabel={expansionCopy.text("Escalated access-review items")}
+              columns={expansionCopy.columns(escalatedColumns)}
               rows={(escalated ?? []) as AccessReviewItemProjection[]}
               getRowId={(i) => i.id}
               loading={!escalated}
               emptyState={
                 <EmptyState
-                  title="No escalated items"
+                  title={expansionCopy.text("No escalated items")}
                   purpose="No access-review item is awaiting a governance owner's decision."
                 />
               }

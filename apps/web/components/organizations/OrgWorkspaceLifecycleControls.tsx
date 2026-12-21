@@ -1,4 +1,5 @@
 "use client";
+import { useBusinessCopy as useExpansionCopy } from "../../lib/business-copy/use-business-copy";
 
 /**
  * PHASE 13 — organization workspace suspend / resume.
@@ -84,6 +85,7 @@ export function OrgWorkspaceLifecycleControls({
   canManage,
   onChanged,
 }: OrgWorkspaceLifecycleControlsProps) {
+  const expansionCopy = useExpansionCopy();
   const [busy, setBusy] = useState<Action | null>(null);
   const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -138,13 +140,13 @@ export function OrgWorkspaceLifecycleControls({
   const disabled = blocked || busy !== null;
 
   return (
-    <div
+    <div data-business-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       data-org-workspace-lifecycle={workspaceId}
       aria-busy={busy !== null}
       style={{ display: "flex", flexDirection: "column", gap: 6, alignItems: "flex-end" }}
     >
       <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-        <Button
+        <Button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
           type="button"
           variant="secondary"
           size="sm"
@@ -157,11 +159,9 @@ export function OrgWorkspaceLifecycleControls({
           }}
           data-action="suspend-org-workspace"
           data-testid={`workspace-suspend-${workspaceId}`}
-          aria-label={`Suspend workspace ${workspaceName}`}
-        >
-          Suspend…
-        </Button>
-        <Button
+          aria-label={expansionCopy.text(`Suspend workspace ${workspaceName}`)}
+        >{expansionCopy.text("Suspend…")}</Button>
+        <Button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
           type="button"
           variant="secondary"
           size="sm"
@@ -170,21 +170,15 @@ export function OrgWorkspaceLifecycleControls({
           onClick={() => void run("resume")}
           data-action="resume-org-workspace"
           data-testid={`workspace-resume-${workspaceId}`}
-          aria-label={`Resume workspace ${workspaceName}`}
-        >
-          Resume
-        </Button>
+          aria-label={expansionCopy.text(`Resume workspace ${workspaceName}`)}
+        >{expansionCopy.text("Resume")}</Button>
       </div>
 
-      {!canManage ? (
-        <p data-state="forbidden" style={{ margin: 0, fontSize: 12, color: "var(--ink-muted, #94a3b8)" }}>
-          Organization admin access is required to suspend or resume a workspace.
-        </p>
+      {expansionCopy.text(!canManage ? (
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} data-state="forbidden" style={{ margin: 0, fontSize: 12, color: "var(--ink-muted, #94a3b8)" }}>{expansionCopy.text("Organization admin access is required to suspend or resume a workspace.")}</p>
       ) : isPersonal ? (
-        <p data-state="not-applicable" style={{ margin: 0, fontSize: 12, color: "var(--ink-muted, #94a3b8)" }}>
-          A personal space can&apos;t be suspended from here.
-        </p>
-      ) : null}
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} data-state="not-applicable" style={{ margin: 0, fontSize: 12, color: "var(--ink-muted, #94a3b8)" }}>{expansionCopy.text("A personal space can't be suspended from here.")}</p>
+      ) : null)}
 
       {confirming ? (
         <div
@@ -199,14 +193,9 @@ export function OrgWorkspaceLifecycleControls({
             textAlign: "left",
           }}
         >
-          <p style={{ margin: 0, fontSize: 12.5, color: "var(--ink-secondary, #475569)" }}>
-            Suspend <strong>{workspaceName}</strong>? Every active member loses
-            access, anyone working in it is returned to their personal space,
-            and webhook delivery pauses. Evidence, cases and audit history are
-            not deleted, and Resume brings the members back.
-          </p>
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ margin: 0, fontSize: 12.5, color: "var(--ink-secondary, #475569)" }}>{expansionCopy.text("Suspend ")}<strong>{workspaceName}</strong>{expansionCopy.text("? Every active member loses access, anyone working in it is returned to their personal space, and webhook delivery pauses. Evidence, cases and audit history are not deleted, and Resume brings the members back.")}</p>
           <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
-            <Button
+            <Button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
               type="button"
               variant="destructive"
               size="sm"
@@ -215,19 +204,15 @@ export function OrgWorkspaceLifecycleControls({
               onClick={() => void run("suspend")}
               data-action="confirm-suspend-org-workspace"
               data-testid={`workspace-suspend-confirm-${workspaceId}`}
-            >
-              Confirm suspension
-            </Button>
-            <Button
+            >{expansionCopy.text("Confirm suspension")}</Button>
+            <Button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
               type="button"
               variant="ghost"
               size="sm"
               disabled={busy !== null}
               onClick={() => setConfirming(false)}
               data-action="cancel-suspend-org-workspace"
-            >
-              Keep it running
-            </Button>
+            >{expansionCopy.text("Keep it running")}</Button>
           </div>
         </div>
       ) : null}
@@ -242,7 +227,7 @@ export function OrgWorkspaceLifecycleControls({
           color: error ? "var(--status-risk-fg, #991b1b)" : "var(--ink-secondary, #475569)",
         }}
       >
-        {busy === "suspend"
+        {expansionCopy.text(busy === "suspend"
           ? "Suspending…"
           : busy === "resume"
             ? "Resuming…"
@@ -250,7 +235,7 @@ export function OrgWorkspaceLifecycleControls({
               ? error
               : notice
                 ? notice
-                : ""}
+                : "")}
       </div>
     </div>
   );

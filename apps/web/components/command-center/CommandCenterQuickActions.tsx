@@ -1,3 +1,5 @@
+"use client";
+import {useClosureCopy} from "../../lib/closure-copy/use-closure-copy";
 /**
  * PHASE R3 — Contextual quick-actions row for the dashboard.
  *
@@ -27,9 +29,10 @@ export function CommandCenterQuickActions({
   actions,
   mode,
 }: CommandCenterQuickActionsProps) {
+  const closureCopy = useClosureCopy();
   if (actions.length === 0) return null;
   return (
-    <div
+    <div data-closure-ui={closureCopy.locale}
       data-cc-quick-actions
       data-cc-quick-actions-mode={mode}
       data-cc-quick-actions-count={actions.length}
@@ -39,7 +42,7 @@ export function CommandCenterQuickActions({
         gap: 8,
         marginTop: 8,
       }}
-      aria-label="Operational quick actions"
+      aria-label={closureCopy.text("Operational quick actions")}
     >
       {actions.map((action) => (
         <Link

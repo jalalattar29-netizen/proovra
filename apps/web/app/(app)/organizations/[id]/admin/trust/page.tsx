@@ -1,4 +1,5 @@
 "use client";
+import {useCollaborationCopy as useExpansionCopy} from "../../../../../../lib/collaboration-copy/use-collaboration-copy";
 
 /**
  * Phase 8 — Org admin / Trust tab.
@@ -51,6 +52,7 @@ export default function OrganizationAdminTrustPage() {
 }
 
 function TrustTab() {
+  const expansionCopy = useExpansionCopy();
   const params = useParams<{ id: string }>();
   const orgId = params?.id ?? "";
   // Used ONLY to bind a step-up challenge to the right tenant. It never
@@ -67,7 +69,7 @@ function TrustTab() {
       <Card
         variant="admin"
         data-section="trust-summary"
-        title="Trust Center"
+        title={expansionCopy.text("Trust Center")}
       >
         <p
           style={{
@@ -76,13 +78,7 @@ function TrustTab() {
             lineHeight: 1.6,
             color: "var(--ink-secondary, #475569)",
           }}
-        >
-          The Trust Center publishes versioned trust articles (security
-          policy, methodology, AI disclosure, etc.) and the subprocessor
-          registry. Everything below acts on the workspace you are currently
-          in — the server resolves it, so switching workspaces changes what
-          you are administering.
-        </p>
+        >{expansionCopy.text("The Trust Center publishes versioned trust articles (security policy, methodology, AI disclosure, etc.) and the subprocessor registry. Everything below acts on the workspace you are currently in — the server resolves it, so switching workspaces changes what you are administering.")}</p>
       </Card>
 
       <TrustContentIntegritySection teamId={activeWorkspaceId} />
@@ -94,8 +90,8 @@ function TrustTab() {
       <VerificationReferencesSection />
 
       <PageSection
-        title="Canonical trust surfaces"
-        description="Published trust content lives on the canonical workspace-scoped pages. Open them below."
+        title={expansionCopy.text("Canonical trust surfaces")}
+        description={expansionCopy.text("Published trust content lives on the canonical workspace-scoped pages. Open them below.")}
       >
         <div
           data-section="trust-deep-links"
@@ -103,21 +99,21 @@ function TrustTab() {
         >
           <DeepLink
             testId="trust-deep-link-center"
-            label="Open public Trust Center"
-            description="Published trust articles (security, methodology, AI disclosure, …). Opens the public site in a new tab — this app stays open."
+            label={expansionCopy.text("Open public Trust Center")}
+            description={expansionCopy.text("Published trust articles (security, methodology, AI disclosure, …). Opens the public site in a new tab — this app stays open.")}
             href="/trust"
             external
           />
           <DeepLink
             testId="trust-deep-link-subprocessors"
-            label="Subprocessors"
-            description="Subprocessor registry + version history."
+            label={expansionCopy.text("Subprocessors")}
+            description={expansionCopy.text("Subprocessor registry + version history.")}
             href="/trust-center/subprocessors"
           />
           <DeepLink
             testId="trust-deep-link-status"
-            label="Status page"
-            description="Live + historical status of the platform's internal + external dependencies."
+            label={expansionCopy.text("Status page")}
+            description={expansionCopy.text("Live + historical status of the platform's internal + external dependencies.")}
             href="/trust-center/status"
           />
         </div>
@@ -145,6 +141,7 @@ function DeepLink({
    */
   external?: boolean;
 }) {
+  const expansionCopy = useExpansionCopy();
   return (
     <Card
       variant="summary"
@@ -177,18 +174,15 @@ function DeepLink({
           target="_blank"
           rel="noopener noreferrer"
           data-testid={testId}
-          aria-label={`${label} (opens in a new tab)`}
+          aria-label={expansionCopy.text(`${label} (opens in a new tab)`)}
           style={{ textDecoration: "none", flexShrink: 0 }}
         >
-          <Button variant="secondary" size="sm">
-            Open <span aria-hidden="true">↗</span>
+          <Button variant="secondary" size="sm">{expansionCopy.text("Open ")}<span aria-hidden="true">{expansionCopy.text("↗")}</span>
           </Button>
         </a>
       ) : (
         <Link href={href} data-testid={testId} style={{ textDecoration: "none", flexShrink: 0 }}>
-          <Button variant="secondary" size="sm">
-            Open →
-          </Button>
+          <Button variant="secondary" size="sm">{expansionCopy.text("Open →")}</Button>
         </Link>
       )}
     </Card>

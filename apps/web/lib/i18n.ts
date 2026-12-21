@@ -32,22 +32,28 @@ export function getDeviceLocale(): Locale {
 }
 
 export function resolveInitialLocale(): { locale: Locale; mode: LocaleMode } {
-  // Try localStorage first
-  if (typeof localStorage !== "undefined") {
-    const storedMode = localStorage.getItem("proovra-locale-mode") as LocaleMode | null;
-    const storedLocale = localStorage.getItem("proovra-locale");
+  // Storage may be denied by browser policy; the locale cookie still works.
+  try {
+    // Try localStorage first
+    if (typeof localStorage !== "undefined") {
+      const storedMode = localStorage.getItem("proovra-locale-mode") as LocaleMode | null;
+      const storedLocale = localStorage.getItem("proovra-locale");
 
-    // Honour a persisted MANUAL choice (the only way to leave English).
-    if (storedMode === "manual" && storedLocale && supportedLocales.includes(storedLocale as Locale)) {
-      return { locale: storedLocale as Locale, mode: "manual" };
+      // Honour a persisted MANUAL choice (the only way to leave English).
+      if (storedMode === "manual" && storedLocale && supportedLocales.includes(storedLocale as Locale)) {
+        return { locale: storedLocale as Locale, mode: "manual" };
+      }
+
+      // Honour a previously, EXPLICITLY chosen "auto" mode (device
+      // language). This is only ever set when a user opts into Auto in the
+      // authenticated app switcher — it is never the first-visit default.
+      if (storedMode === "auto") {
+        return { locale: getDeviceLocale(), mode: "auto" };
+      }
     }
 
-    // Honour a previously, EXPLICITLY chosen "auto" mode (device
-    // language). This is only ever set when a user opts into Auto in the
-    // authenticated app switcher — it is never the first-visit default.
-    if (storedMode === "auto") {
-      return { locale: getDeviceLocale(), mode: "auto" };
-    }
+  } catch {
+    // Continue with the request cookie or the default locale.
   }
 
   /**

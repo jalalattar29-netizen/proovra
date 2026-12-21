@@ -18,6 +18,8 @@ import {
   SIGN_OUT_INCOMPLETE_TITLE,
   type ServerSignOutFailure,
 } from "../../lib/auth/server-sign-out";
+import { useOptionalLocale } from "../../lib/locale-context";
+import { SIGN_OUT_FAILURE_DE } from "../../lib/customer-boundary-copy";
 import BottomOverlay from "../../components/BottomOverlay";
 
 /**
@@ -38,6 +40,8 @@ export default function AppLayout({
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
+  const locale = useOptionalLocale();
+  const german = locale === "de" && pathname !== "/admin" && !pathname?.startsWith("/admin/");
   const router = useRouter();
 
   const { authReady, hasSession, setToken, updateUser } = useAuth();
@@ -136,14 +140,14 @@ export default function AppLayout({
         data-signout-incomplete={signOutFailure}
         style={{ maxWidth: 520, marginInline: "auto" }}
       >
-        <strong id="signout-incomplete-title">{SIGN_OUT_INCOMPLETE_TITLE}</strong>
-        <p id="signout-incomplete-body">{signOutIncompleteMessage(signOutFailure)}</p>
+        <strong id="signout-incomplete-title">{german ? "Abmeldung nicht abgeschlossen" : SIGN_OUT_INCOMPLETE_TITLE}</strong>
+        <p id="signout-incomplete-body">{german ? SIGN_OUT_FAILURE_DE[signOutFailure] : signOutIncompleteMessage(signOutFailure)}</p>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
           <button type="button" className="app-primary-action" onClick={() => void handleLogout()} disabled={signingOut}>
-            {signingOut ? "Signing out…" : "Retry sign-out"}
+            {german ? (signingOut ? "Abmeldung läuft…" : "Abmeldung erneut versuchen") : (signingOut ? "Signing out…" : "Retry sign-out")}
           </button>
           <button type="button" className="app-secondary-action" onClick={() => setSignOutFailure(null)} disabled={signingOut}>
-            Stay signed in
+            {german ? "Angemeldet bleiben" : "Stay signed in"}
           </button>
         </div>
       </div>

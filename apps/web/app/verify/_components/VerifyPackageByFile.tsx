@@ -1,4 +1,5 @@
 "use client";
+import { useIntakeVerifyCopy as useExpansionCopy } from "../../../lib/intake-verify-copy/use-intake-verify-copy";
 
 /**
  * B5B-F-503 — "Check a package by file" on /verify.
@@ -77,6 +78,7 @@ const INVALID_COPY: Record<"empty" | "not_zip" | "unreadable", string> = {
 };
 
 export function VerifyPackageByFile() {
+  const expansionCopy = useExpansionCopy();
   const inputId = useId();
   const [outcome, setOutcome] = useState<Outcome>({ kind: "idle" });
   const [fileName, setFileName] = useState<string | null>(null);
@@ -117,23 +119,16 @@ export function VerifyPackageByFile() {
   }
 
   return (
-    <section
+    <section data-intake-verify-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       id="package-by-file"
       data-testid="verify-package-by-file"
       aria-labelledby={`${inputId}-title`}
       className="rounded-[20px] border bg-white px-5 py-5 md:px-6"
       style={{ borderColor: SECTION_BORDER, boxShadow: "0 18px 40px rgba(15, 23, 42, 0.08)" }}
     >
-      <h2 id={`${inputId}-title`} className="text-[16px] font-semibold text-[#07142F]">
-        Check a package by file
-      </h2>
-      <p className="mt-1 text-[13px] leading-[1.55] text-[#526176]">
-        Hold a PROOVRA verification package ZIP with no package ID to type, such as an older package? Choose it here.
-        It is hashed in this browser; only its SHA-256 is sent to PROOVRA, never the file.
-      </p>
-      <label htmlFor={inputId} className="mt-3 block text-[12px] font-semibold uppercase tracking-[0.12em] text-[#475569]">
-        Package ZIP
-      </label>
+      <h2 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} id={`${inputId}-title`} className="text-[16px] font-semibold text-[#07142F]">{expansionCopy.text("Check a package by file")}</h2>
+      <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="mt-1 text-[13px] leading-[1.55] text-[#526176]">{expansionCopy.text("Hold a PROOVRA verification package ZIP with no package ID to type, such as an older package? Choose it here. It is hashed in this browser; only its SHA-256 is sent to PROOVRA, never the file.")}</p>
+      <label data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} htmlFor={inputId} className="mt-3 block text-[12px] font-semibold uppercase tracking-[0.12em] text-[#475569]">{expansionCopy.text("Package ZIP")}</label>
       <input
         id={inputId}
         type="file"
@@ -147,50 +142,40 @@ export function VerifyPackageByFile() {
         }}
       />
       <div role="status" aria-live="polite" className="mt-3 text-[13px] leading-[1.55]" data-testid="verify-package-by-file-result" data-outcome={outcome.kind}>
-        {outcome.kind === "hashing" ? <p className="text-[#526176]">Computing SHA-256…</p> : null}
-        {outcome.kind === "looking_up" ? <p className="text-[#526176]">Looking up this SHA-256…</p> : null}
-        {outcome.kind === "invalid" ? <p className="text-[#B91C1C]">{INVALID_COPY[outcome.reason]}</p> : null}
-        {outcome.kind === "oversized" ? (
-          <p className="text-[#B91C1C]">
-            This file is larger than any PROOVRA verification package can be, so it was not read and nothing was sent.
-          </p>
-        ) : null}
-        {outcome.kind === "error" ? <p className="text-[#B91C1C]">{outcome.message}</p> : null}
+        {expansionCopy.text(outcome.kind === "hashing" ? <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="text-[#526176]">{expansionCopy.text("Computing SHA-256…")}</p> : null)}
+        {expansionCopy.text(outcome.kind === "looking_up" ? <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="text-[#526176]">{expansionCopy.text("Looking up this SHA-256…")}</p> : null)}
+        {expansionCopy.text(outcome.kind === "invalid" ? <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="text-[#B91C1C]">{expansionCopy.text(INVALID_COPY[outcome.reason])}</p> : null)}
+        {expansionCopy.text(outcome.kind === "oversized" ? (
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="text-[#B91C1C]">{expansionCopy.text("This file is larger than any PROOVRA verification package can be, so it was not read and nothing was sent.")}</p>
+        ) : null)}
+        {expansionCopy.text(outcome.kind === "error" ? <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="text-[#B91C1C]">{expansionCopy.text(outcome.message)}</p> : null)}
         {outcome.kind === "not_found" ? (
           <>
-            <p className="font-semibold text-[#B91C1C]">No PROOVRA package record matches this file.</p>
-            <p className="text-[#526176]">
-              The file may have been changed after it was issued, or it is not a package PROOVRA issued. SHA-256{" "}
-              <code dir="ltr">{outcome.sha256}</code>.
-            </p>
+            <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="font-semibold text-[#B91C1C]">{expansionCopy.text("No PROOVRA package record matches this file.")}</p>
+            <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="text-[#526176]">{expansionCopy.text("The file may have been changed after it was issued, or it is not a package PROOVRA issued. SHA-256")}{expansionCopy.text(" ")}
+              <code dir="ltr">{outcome.sha256}</code>{expansionCopy.text(".")}</p>
           </>
         ) : null}
-        {outcome.kind === "state" ? (
+        {expansionCopy.text(outcome.kind === "state" ? (
           <>
-            <p className="font-semibold text-[#07142F]">{CANONICAL_STATE_COPY[outcome.state].title}</p>
-            <p className="text-[#526176]">{CANONICAL_STATE_COPY[outcome.state].body}</p>
+            <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="font-semibold text-[#07142F]">{expansionCopy.text(CANONICAL_STATE_COPY[outcome.state].title)}</p>
+            <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="text-[#526176]">{expansionCopy.text(CANONICAL_STATE_COPY[outcome.state].body)}</p>
           </>
-        ) : null}
+        ) : null)}
         {outcome.kind === "registered" ? (
           <div data-testid="verify-package-registered">
-            <p className="font-semibold text-[#047857]">Registered PROOVRA package</p>
-            <p className="text-[#0F172A]">
-              {fileName ? <>{fileName} </> : null}is byte-for-byte a verification package PROOVRA issued: package ID{" "}
-              <code dir="ltr" data-testid="verify-package-registered-id">{outcome.record.packageId}</code>,{" "}
-              {DISCLOSURE_PROFILE_LABELS[outcome.record.disclosureProfile]}, issued{" "}
-              {outcome.record.issuedAtUtc ? fmt(outcome.record.issuedAtUtc) : "at a time that was not recorded"}.
-            </p>
-            <p className="mt-1 text-[#526176]">
-              This identifies the package file only. It is not a verification of the evidence inside it: open the
-              package record to see its seal key, then check the package with the commands in its README.
-            </p>
-            <a
+            <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="font-semibold text-[#047857]">{expansionCopy.text("Registered PROOVRA package")}</p>
+            <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="text-[#0F172A]">
+              {fileName ? <>{fileName} </> : null}{expansionCopy.text("is byte-for-byte a verification package PROOVRA issued: package ID")}{expansionCopy.text(" ")}
+              <code dir="ltr" data-testid="verify-package-registered-id">{outcome.record.packageId}</code>{expansionCopy.text(",")}{expansionCopy.text(" ")}
+              {expansionCopy.text(DISCLOSURE_PROFILE_LABELS[outcome.record.disclosureProfile])}{expansionCopy.text(", issued")}{expansionCopy.text(" ")}
+              {expansionCopy.text(outcome.record.issuedAtUtc ? fmt(outcome.record.issuedAtUtc) : "at a time that was not recorded")}{expansionCopy.text(".")}</p>
+            <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="mt-1 text-[#526176]">{expansionCopy.text("This identifies the package file only. It is not a verification of the evidence inside it: open the package record to see its seal key, then check the package with the commands in its README.")}</p>
+            <a data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
               href={`/verify/package/${encodeURIComponent(outcome.record.packageId)}`}
               className="mt-2 inline-block font-semibold text-[#2563EB] underline"
               data-testid="verify-package-record-link"
-            >
-              Open the package record
-            </a>
+            >{expansionCopy.text("Open the package record")}</a>
           </div>
         ) : null}
       </div>

@@ -1,4 +1,5 @@
 "use client";
+import { useIntakeVerifyCopy as useExpansionCopy } from "../../../../lib/intake-verify-copy/use-intake-verify-copy";
 
 /**
  * Intake links — the seven-up KPI grid.
@@ -35,9 +36,10 @@ export function KpiGrid({
   currentTab: TabParam;
   onSelect: (tab: TabParam) => void;
 }) {
+  const expansionCopy = useExpansionCopy();
   const noteId = React.useId();
   return (
-    <div>
+    <div data-intake-verify-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}>
       <ul className="ilk-kpis" data-intake-links-kpis aria-describedby={noteId}>
         {KPI_ORDER.map((key: IntakeKpiKey) => {
           const entry = KPI_VOCABULARY[key];
@@ -62,22 +64,22 @@ export function KpiGrid({
                 aria-describedby={descId}
                 onClick={() => onSelect(tab)}
               >
-                <span className="app-metric-card__value ilk-kpi__value">
-                  {kpis[key]}
+                <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-metric-card__value ilk-kpi__value">
+                  {expansionCopy.text(kpis[key])}
                 </span>
-                <span className="app-metric-card__label ilk-kpi__label">
-                  {entry.label}
+                <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-metric-card__label ilk-kpi__label">
+                  {expansionCopy.text(entry.label)}
                 </span>
-                <span className="app-metric-card__meta ilk-kpi__meta" id={descId}>
-                  {entry.explanation}
+                <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-metric-card__meta ilk-kpi__meta" id={descId}>
+                  {expansionCopy.text(entry.explanation)}
                 </span>
               </button>
             </li>
           );
         })}
       </ul>
-      <p className="ilk-kpis-note" id={noteId} data-intake-links-kpi-overlap-note>
-        {KPI_OVERLAP_NOTE}
+      <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="ilk-kpis-note" id={noteId} data-intake-links-kpi-overlap-note>
+        {expansionCopy.text(KPI_OVERLAP_NOTE)}
       </p>
     </div>
   );

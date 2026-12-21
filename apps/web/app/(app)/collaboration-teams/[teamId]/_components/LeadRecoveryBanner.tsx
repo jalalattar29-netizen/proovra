@@ -1,4 +1,5 @@
 "use client";
+import {useCollaborationCopy as useExpansionCopy} from "../../../../../lib/collaboration-copy/use-collaboration-copy";
 
 /**
  * LEAD RECOVERY (members ledger X5, 2026-10-28).
@@ -31,6 +32,7 @@ export function LeadRecoveryBanner({
   viewerUserId: string;
   onDone: () => void | Promise<void>;
 }) {
+  const expansionCopy = useExpansionCopy();
   const { addToast } = useToast();
   // PRO-KZ-03 (WS-ENT) — recoverCollaborationTeamLead is workspace-OWNER-only,
   // whether or not the owner is in the group. The banner keyed on HOW the
@@ -86,14 +88,10 @@ export function LeadRecoveryBanner({
 
   return (
     <div className="app-alert" role="status" data-testid="team-lead-recovery" style={{ marginBottom: 12 }}>
-      <strong>This Collaboration Team has no lead.</strong>{" "}
+      <strong>{expansionCopy.text("This Collaboration Team has no lead.")}</strong>{" "}
       {mayRecover ? (
-        <>
-          As the workspace owner you can appoint one: a current member, or yourself.
-          <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 8, alignItems: "center" }}>
-            <span id="lead-recovery-label" className="app-field-label" style={{ margin: 0 }}>
-              New lead
-            </span>
+        <>{expansionCopy.text("As the workspace owner you can appoint one: a current member, or yourself.")}<div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 8, alignItems: "center" }}>
+            <span id="lead-recovery-label" className="app-field-label" style={{ margin: 0 }}>{expansionCopy.text("New lead")}</span>
             <AppListbox
               value={target}
               options={[{ value: "", label: "Choose a person" }, ...options]}
@@ -108,12 +106,12 @@ export function LeadRecoveryBanner({
               onClick={() => void appoint()}
               data-testid="team-lead-recovery-submit"
             >
-              {busy ? "Appointing…" : "Appoint lead"}
+              {busy ? expansionCopy.text("Appointing…") : expansionCopy.text("Appoint lead")}
             </button>
           </div>
         </>
       ) : (
-        "Ask the workspace owner to appoint one."
+        expansionCopy.text("Ask the workspace owner to appoint one.")
       )}
     </div>
   );

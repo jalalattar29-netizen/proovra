@@ -1,3 +1,7 @@
+"use client";
+
+import { useHomeMarketingCopy } from "../../lib/marketing/use-home-marketing-copy";
+
 import Link from "next/link";
 import {
   Activity,
@@ -84,8 +88,9 @@ const QUICK_BADGES = [
 ];
 
 export function EnterpriseGovernanceSecurity() {
+  const marketingCopy = useHomeMarketingCopy();
   return (
-    <section
+    <section lang={marketingCopy.locale} data-home-marketing={marketingCopy.locale}
       id="enterprise-governance-security"
       className="relative bg-white"
       style={{
@@ -101,18 +106,9 @@ export function EnterpriseGovernanceSecurity() {
           {/* Header */}
           <div className="mx-auto flex max-w-[820px] flex-col items-center text-center">
             <span className="inline-flex items-center gap-2 rounded-full border border-[#E0E7FF] bg-white px-3.5 py-1.5 text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#2563EB] shadow-[0_2px_8px_rgba(37,99,235,0.06)]">
-              <span className="h-1.5 w-1.5 rounded-full bg-[#7C3AED]" />
-              Enterprise Control Layer
-            </span>
-            <h2 className="mt-5 text-[1.85rem] font-bold leading-[1.12] tracking-[-0.02em] text-[#07132B] md:text-[2.2rem]">
-              Governance, identity, and auditability built into every evidence
-              workflow.
-            </h2>
-            <p className="mt-5 max-w-[760px] text-[14.5px] leading-[1.7] text-[#475569]">
-              PROOVRA gives enterprise teams the controls required to manage
-              evidence at scale — from identity and access to retention, legal
-              hold, immutable storage, and complete audit visibility.
-            </p>
+              <span className="h-1.5 w-1.5 rounded-full bg-[#7C3AED]" />{marketingCopy.text("Enterprise Control Layer")}</span>
+            <h2 className="mt-5 text-[1.85rem] font-bold leading-[1.12] tracking-[-0.02em] text-[#07132B] md:text-[2.2rem]">{marketingCopy.text("Governance, identity, and auditability built into every evidence workflow.")}</h2>
+            <p className="mt-5 max-w-[760px] text-[14.5px] leading-[1.7] text-[#475569]">{marketingCopy.text("PROOVRA gives enterprise teams the controls required to manage evidence at scale — from identity and access to retention, legal hold, immutable storage, and complete audit visibility.")}</p>
           </div>
 
           {/* 3 × 2 control card grid */}
@@ -135,11 +131,11 @@ export function EnterpriseGovernanceSecurity() {
                       <Icon size={17} strokeWidth={1.85} />
                     </span>
                     <h3 className="text-[15px] font-extrabold tracking-[-0.005em] text-[#07132B]">
-                      {c.title}
+                      {marketingCopy.text(c.title)}
                     </h3>
                   </div>
                   <p className="mt-3 text-[12.5px] leading-[1.6] text-[#475569]">
-                    {c.body}
+                    {marketingCopy.text(c.body)}
                   </p>
                   <ul className="mt-4 flex flex-wrap gap-1.5 pl-0">
                     {c.chips.map((chip) => (
@@ -152,7 +148,7 @@ export function EnterpriseGovernanceSecurity() {
                             background: c.soft,
                           }}
                         >
-                          {chip}
+                          {marketingCopy.text(chip)}
                         </span>
                       </li>
                     ))}
@@ -171,14 +167,12 @@ export function EnterpriseGovernanceSecurity() {
 
           {/* Compact "Enterprise-ready controls" badge row */}
           <div className="mt-10 flex flex-col items-center text-center">
-            <div className="text-[10.5px] font-extrabold uppercase tracking-[0.18em] text-[#64748B]">
-              Enterprise-ready controls
-            </div>
+            <div className="text-[10.5px] font-extrabold uppercase tracking-[0.18em] text-[#64748B]">{marketingCopy.text("Enterprise-ready controls")}</div>
             <ul className="mt-4 flex flex-wrap justify-center gap-1.5 pl-0">
               {QUICK_BADGES.map((b) => (
                 <li key={b} style={{ listStyle: "none" }}>
                   <span className="inline-flex items-center rounded-full border border-[#E2E8F0] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#0F172A]">
-                    {b}
+                    {marketingCopy.text(b)}
                   </span>
                 </li>
               ))}
@@ -190,9 +184,7 @@ export function EnterpriseGovernanceSecurity() {
             <Link
               href={MARKETING_LINKS.platform.overview}
               className="inline-flex h-11 items-center justify-center gap-2 rounded-full bg-[#07132B] px-5 text-[13px] font-semibold text-white shadow-[0_10px_24px_rgba(7,19,43,0.20)] transition-all duration-200 hover:-translate-y-0.5"
-            >
-              Explore platform controls
-              <ArrowRight size={14} />
+            >{marketingCopy.text("Explore platform controls")}<ArrowRight size={14} />
             </Link>
           </div>
         </div>

@@ -1,3 +1,7 @@
+"use client";
+
+import { useHomeMarketingCopy } from "../../lib/marketing/use-home-marketing-copy";
+
 import {
   AlertCircle,
   ArrowRight,
@@ -92,8 +96,9 @@ const TRUST: { Icon: LucideIcon; title: string; body: string; color: string }[] 
 ];
 
 export function EvidenceOperations() {
+  const marketingCopy = useHomeMarketingCopy();
   return (
-    <section
+    <section lang={marketingCopy.locale} data-home-marketing={marketingCopy.locale}
       id="evidence-operations"
       className="relative bg-[var(--proovra-page-bg)]"
       style={{ fontFamily: "var(--font-jakarta), Inter, system-ui, sans-serif" }}
@@ -101,24 +106,17 @@ export function EvidenceOperations() {
       <div className="mx-auto max-w-[1400px] px-5 py-20 md:px-7 lg:px-10 lg:py-24 2xl:px-12">
         {/* Header */}
         <div className="flex flex-col items-center text-center">
-          <SectionBadge>Built for Evidence Operations</SectionBadge>
-          <h2 className="mt-5 max-w-[1000px] text-[30px] font-extrabold leading-[1.08] tracking-[-0.02em] text-[#0F172A] md:text-[40px] lg:text-[46px]">
-            Built for evidence operations,
-            <br />
+          <SectionBadge>{marketingCopy.text("Built for Evidence Operations")}</SectionBadge>
+          <h2 className="mt-5 max-w-[1000px] text-[30px] font-extrabold leading-[1.08] tracking-[-0.02em] text-[#0F172A] md:text-[40px] lg:text-[46px]">{marketingCopy.text("Built for evidence operations,")}<br />
             <span
               className="bg-clip-text text-transparent"
               style={{
                 backgroundImage:
                   "linear-gradient(90deg,#2563EB 0%,#4F46E5 50%,#7C3AED 100%)",
               }}
-            >
-              not just verification.
-            </span>
+            >{marketingCopy.text("not just verification.")}</span>
           </h2>
-          <p className="mt-5 max-w-[700px] text-[15.5px] leading-[1.7] text-[#475569]">
-            PROOVRA brings together the people, workflows, and controls you need
-            to run evidence operations at scale.
-          </p>
+          <p className="mt-5 max-w-[700px] text-[15.5px] leading-[1.7] text-[#475569]">{marketingCopy.text("PROOVRA brings together the people, workflows, and controls you need to run evidence operations at scale.")}</p>
         </div>
 
         {/* 2×2 card grid */}
@@ -141,10 +139,10 @@ export function EvidenceOperations() {
                 </span>
                 <div className="min-w-0">
                   <div className="text-[13px] font-bold leading-[1.25] text-[#0F172A]">
-                    {title}
+                    {marketingCopy.text(title)}
                   </div>
                   <div className="mt-1 text-[11.5px] leading-[1.45] text-[#64748B]">
-                    {body}
+                    {marketingCopy.text(body)}
                   </div>
                 </div>
               </div>
@@ -157,6 +155,7 @@ export function EvidenceOperations() {
 }
 
 function OperationsCard({ spec }: { spec: CardSpec }) {
+  const marketingCopy = useHomeMarketingCopy();
   const { title, body, accent, accentSoft, Icon, bullets, preview, widePreview } = spec;
   // 44/56 split when the preview needs more room (Capture); 1:1.05 otherwise.
   const colsClass = widePreview
@@ -176,11 +175,11 @@ function OperationsCard({ spec }: { spec: CardSpec }) {
               <Icon size={19} strokeWidth={2.1} className="text-white" />
             </span>
             <h3 className="text-[19px] font-extrabold tracking-[-0.005em] text-[#0F172A] md:text-[20px]">
-              {title}
+              {marketingCopy.text(title)}
             </h3>
           </div>
           <p className="mt-4 max-w-[260px] text-[13.5px] leading-[1.65] text-[#475569]">
-            {body}
+            {marketingCopy.text(body)}
           </p>
           <ul className="mt-5 space-y-2.5 pl-0">
             {bullets.map((b) => (
@@ -195,7 +194,7 @@ function OperationsCard({ spec }: { spec: CardSpec }) {
                 >
                   <CheckCircle2 size={11} strokeWidth={2.6} />
                 </span>
-                {b}
+                {marketingCopy.text(b)}
               </li>
             ))}
           </ul>
@@ -203,7 +202,7 @@ function OperationsCard({ spec }: { spec: CardSpec }) {
 
         {/* Right: product-inspired preview */}
         <div className="min-w-0 rounded-[16px] border border-[#E5E7EB] bg-[#F8FAFC] p-3">
-          {preview}
+          {marketingCopy.text(preview)}
         </div>
       </div>
     </div>
@@ -213,6 +212,7 @@ function OperationsCard({ spec }: { spec: CardSpec }) {
 /* ─── Card 1: Capture & Intake ─────────────────────────────────────────── */
 
 function CapturePreview() {
+  const marketingCopy = useHomeMarketingCopy();
   return (
     <div className="grid grid-cols-[100px_1fr] gap-3">
       {/* Phone mock */}
@@ -220,14 +220,14 @@ function CapturePreview() {
         <div className="relative h-full overflow-hidden rounded-[10px] bg-[#0F172A]">
           <img
             src="/assets/use-cases/verification-car-rental-return.png"
-            alt=""
+            alt={marketingCopy.text("")}
             className="absolute inset-0 h-full w-full object-cover opacity-95"
             style={{ objectPosition: "center 30%" }}
             loading="lazy"
           />
           <div className="absolute inset-x-0 top-1.5 flex items-center justify-between px-2 text-[6.5px] font-bold text-white/95">
             <Zap size={7} strokeWidth={2.4} />
-            <span className="rounded bg-black/40 px-1 py-0.5">Capture</span>
+            <span className="rounded bg-black/40 px-1 py-0.5">{marketingCopy.text("Capture")}</span>
             <Lock size={7} strokeWidth={2.4} />
           </div>
           <div className="absolute inset-x-0 bottom-1.5 flex items-center justify-around">
@@ -248,47 +248,33 @@ function CapturePreview() {
       <div className="space-y-2.5">
         {/* Intake Link */}
         <div className="rounded-[10px] border border-[#E5E7EB] bg-white p-2.5">
-          <div className="text-[9px] font-bold uppercase tracking-[0.10em] text-[#64748B]">
-            Intake Link
-          </div>
+          <div className="text-[9px] font-bold uppercase tracking-[0.10em] text-[#64748B]">{marketingCopy.text("Intake Link")}</div>
           <div className="mt-1.5 flex items-center gap-1.5">
-            <div className="flex-1 truncate rounded border border-[#E5E7EB] bg-[#F8FAFC] px-2 py-1 font-mono text-[9px] text-[#475569]">
-              proovra.com/intake/abc123
-            </div>
+            <div className="flex-1 truncate rounded border border-[#E5E7EB] bg-[#F8FAFC] px-2 py-1 font-mono text-[9px] text-[#475569]">{marketingCopy.text("proovra.com/intake/abc123")}</div>
             {/* R1-F-06 — illustration, not a control: a span takes no focus. */}
             <span
               className="rounded px-2 py-1 text-[9px] font-bold text-white"
               style={{ background: "#F97316" }}
-            >
-              Copy Link
-            </span>
+            >{marketingCopy.text("Copy Link")}</span>
           </div>
         </div>
 
         {/* Upload Queue */}
         <div className="rounded-[10px] border border-[#E5E7EB] bg-white p-2.5">
-          <div className="text-[9px] font-bold uppercase tracking-[0.10em] text-[#64748B]">
-            Upload Queue
-          </div>
+          <div className="text-[9px] font-bold uppercase tracking-[0.10em] text-[#64748B]">{marketingCopy.text("Upload Queue")}</div>
           <UploadRow name="IMG_3647.heic" size="2.4 MB" progress={100} />
           <UploadRow name="VID_2025.mov" size="74.4 MB" progress={76} />
         </div>
 
         {/* Submission Requests */}
         <div className="rounded-[10px] border border-[#E5E7EB] bg-white p-2.5">
-          <div className="text-[9px] font-bold uppercase tracking-[0.10em] text-[#64748B]">
-            Submission Requests
-          </div>
+          <div className="text-[9px] font-bold uppercase tracking-[0.10em] text-[#64748B]">{marketingCopy.text("Submission Requests")}</div>
           <div className="mt-1.5 flex items-center justify-between gap-2 rounded border border-[#E5E7EB] bg-[#F8FAFC] px-2 py-1.5">
             <div className="min-w-0">
-              <div className="truncate text-[10px] font-bold text-[#0F172A]">
-                Insurance Claim Evidence
-              </div>
-              <div className="text-[8.5px] text-[#64748B]">Requested 2h ago</div>
+              <div className="truncate text-[10px] font-bold text-[#0F172A]">{marketingCopy.text("Insurance Claim Evidence")}</div>
+              <div className="text-[8.5px] text-[#64748B]">{marketingCopy.text("Requested 2h ago")}</div>
             </div>
-            <span className="rounded-full px-1.5 py-0.5 text-[8px] font-bold text-[#9A3412]" style={{ background: "rgba(249,115,22,0.15)" }}>
-              Pending
-            </span>
+            <span className="rounded-full px-1.5 py-0.5 text-[8px] font-bold text-[#9A3412]" style={{ background: "rgba(249,115,22,0.15)" }}>{marketingCopy.text("Pending")}</span>
           </div>
         </div>
       </div>
@@ -297,6 +283,7 @@ function CapturePreview() {
 }
 
 function UploadRow({ name, size, progress }: { name: string; size: string; progress: number }) {
+  const marketingCopy = useHomeMarketingCopy();
   return (
     <div className="mt-1.5 flex items-center gap-1.5">
       <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded bg-[#F1F5F9]">
@@ -304,8 +291,8 @@ function UploadRow({ name, size, progress }: { name: string; size: string; progr
       </span>
       <div className="min-w-0 flex-1">
         <div className="flex items-center justify-between text-[9px]">
-          <span className="truncate font-semibold text-[#0F172A]">{name}</span>
-          <span className="ml-1.5 shrink-0 text-[8px] text-[#64748B]">{size}</span>
+          <span className="truncate font-semibold text-[#0F172A]">{marketingCopy.text(name)}</span>
+          <span className="ml-1.5 shrink-0 text-[8px] text-[#64748B]">{marketingCopy.text(size)}</span>
         </div>
         <div className="mt-1 h-[3px] overflow-hidden rounded-full bg-[#E2E8F0]">
           <span
@@ -314,7 +301,7 @@ function UploadRow({ name, size, progress }: { name: string; size: string; progr
           />
         </div>
       </div>
-      <span className="shrink-0 text-[8px] font-bold text-[#64748B]">{progress}%</span>
+      <span className="shrink-0 text-[8px] font-bold text-[#64748B]">{marketingCopy.text(progress)}{marketingCopy.text("%")}</span>
     </div>
   );
 }
@@ -322,6 +309,7 @@ function UploadRow({ name, size, progress }: { name: string; size: string; progr
 /* ─── Card 2: AI Assistance ────────────────────────────────────────────── */
 
 function AIPreview() {
+  const marketingCopy = useHomeMarketingCopy();
   return (
     <div className="space-y-2.5">
       {/* AI Review header */}
@@ -329,14 +317,14 @@ function AIPreview() {
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-1.5">
             <Sparkles size={10} strokeWidth={2.2} className="text-[#7C3AED]" />
-            <span className="text-[10px] font-bold text-[#0F172A]">AI Review</span>
+            <span className="text-[10px] font-bold text-[#0F172A]">{marketingCopy.text("AI Review")}</span>
           </div>
         </div>
       </div>
 
       {/* Verification status — per signal, never a score */}
       <div className="rounded-[10px] border border-[#E5E7EB] bg-white p-2.5">
-        <div className="text-[9px] font-bold text-[#0F172A]">Verification status</div>
+        <div className="text-[9px] font-bold text-[#0F172A]">{marketingCopy.text("Verification status")}</div>
         <div className="mt-1.5 space-y-1">
           {[
             { label: "File integrity", status: "VERIFIED", color: "#15803D" },
@@ -344,9 +332,9 @@ function AIPreview() {
             { label: "Bitcoin anchoring", status: "NOT_CHECKED", color: "#B45309" },
           ].map((row) => (
             <div key={row.label} className="flex items-center justify-between gap-1.5 text-[9.5px]">
-              <span className="truncate text-[#0F172A]">{row.label}</span>
+              <span className="truncate text-[#0F172A]">{marketingCopy.text(row.label)}</span>
               <span className="font-bold" style={{ color: row.color }}>
-                {row.status}
+                {marketingCopy.text(row.status)}
               </span>
             </div>
           ))}
@@ -355,7 +343,7 @@ function AIPreview() {
 
       {/* Missing Context */}
       <div className="rounded-[10px] border border-[#E5E7EB] bg-white p-2.5">
-        <div className="text-[9px] font-bold text-[#0F172A]">Missing Context</div>
+        <div className="text-[9px] font-bold text-[#0F172A]">{marketingCopy.text("Missing Context")}</div>
         <div className="mt-1.5 space-y-1">
           {[
             { label: "Location data missing", level: "High", lvlColor: "#EF4444" },
@@ -365,10 +353,10 @@ function AIPreview() {
             <div key={row.label} className="flex items-center justify-between gap-1.5">
               <span className="flex items-center gap-1 truncate text-[9.5px] text-[#0F172A]">
                 <XCircle size={10} strokeWidth={2.4} className="text-[#EF4444]" />
-                {row.label}
+                {marketingCopy.text(row.label)}
               </span>
               <span className="rounded-full px-1.5 py-0.5 text-[8px] font-bold" style={{ background: "rgba(239,68,68,0.10)", color: row.lvlColor }}>
-                {row.level}
+                {marketingCopy.text(row.level)}
               </span>
             </div>
           ))}
@@ -377,19 +365,15 @@ function AIPreview() {
 
       {/* Suggested Actions */}
       <div className="rounded-[10px] border border-[#E5E7EB] bg-white p-2.5">
-        <div className="text-[9px] font-bold text-[#0F172A]">Suggested Actions</div>
+        <div className="text-[9px] font-bold text-[#0F172A]">{marketingCopy.text("Suggested Actions")}</div>
         <div className="mt-1.5 flex items-center justify-between gap-1.5">
           <span className="flex items-center gap-1 truncate text-[9.5px] text-[#0F172A]">
-            <AlertCircle size={10} strokeWidth={2.2} className="text-[#7C3AED]" />
-            Add location data
-          </span>
+            <AlertCircle size={10} strokeWidth={2.2} className="text-[#7C3AED]" />{marketingCopy.text("Add location data")}</span>
           {/* R1-F-06 — illustration, not a control: a span takes no focus. */}
           <span
             className="rounded-full px-2 py-0.5 text-[8.5px] font-bold text-white"
             style={{ background: "#7C3AED" }}
-          >
-            Resolve
-          </span>
+          >{marketingCopy.text("Resolve")}</span>
         </div>
       </div>
     </div>
@@ -399,6 +383,7 @@ function AIPreview() {
 /* ─── Card 3: Cases & Reviewer Operations ──────────────────────────────── */
 
 function CasesPreview() {
+  const marketingCopy = useHomeMarketingCopy();
   return (
     <div className="space-y-2.5">
       {/* Cases header */}
@@ -406,21 +391,18 @@ function CasesPreview() {
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-1.5">
             <Folder size={10} strokeWidth={2.2} className="text-[#2563EB]" />
-            <span className="text-[10px] font-bold text-[#0F172A]">Cases</span>
+            <span className="text-[10px] font-bold text-[#0F172A]">{marketingCopy.text("Cases")}</span>
           </div>
           <div className="flex items-center gap-1.5">
-            <span className="inline-flex items-center gap-0.5 rounded border border-[#E5E7EB] bg-[#F8FAFC] px-1.5 py-0.5 text-[8px] font-semibold text-[#475569]">
-              All Cases <Filter size={7.5} strokeWidth={2} />
+            <span className="inline-flex items-center gap-0.5 rounded border border-[#E5E7EB] bg-[#F8FAFC] px-1.5 py-0.5 text-[8px] font-semibold text-[#475569]">{marketingCopy.text("All Cases ")}<Filter size={7.5} strokeWidth={2} />
             </span>
             <span className="inline-flex items-center gap-0.5 rounded border border-[#E5E7EB] bg-[#F8FAFC] px-1.5 py-0.5 text-[8px] font-semibold text-[#475569]">
-              <Filter size={7.5} strokeWidth={2} /> Filter
-            </span>
+              <Filter size={7.5} strokeWidth={2} />{marketingCopy.text(" Filter")}</span>
             <span
               className="inline-flex items-center gap-0.5 rounded px-1.5 py-0.5 text-[8px] font-bold text-white"
               style={{ background: "#2563EB" }}
             >
-              <Plus size={7.5} strokeWidth={2.4} /> New Case
-            </span>
+              <Plus size={7.5} strokeWidth={2.4} />{marketingCopy.text(" New Case")}</span>
           </div>
         </div>
       </div>
@@ -437,8 +419,8 @@ function CasesPreview() {
             className="flex items-center justify-between gap-2 border-b border-[#F1F5F9] py-1.5 last:border-0 last:pb-0 first:pt-0"
           >
             <div className="min-w-0">
-              <div className="truncate text-[9.5px] font-bold text-[#0F172A]">{c.id}</div>
-              <div className="truncate text-[8.5px] text-[#64748B]">{c.sub}</div>
+              <div className="truncate text-[9.5px] font-bold text-[#0F172A]">{marketingCopy.text(c.id)}</div>
+              <div className="truncate text-[8.5px] text-[#64748B]">{marketingCopy.text(c.sub)}</div>
             </div>
             <div className="flex items-center gap-1.5">
               <span
@@ -448,11 +430,11 @@ function CasesPreview() {
                   color: c.tone === "review" ? "#2563EB" : "#7C3AED",
                 }}
               >
-                {c.tone === "review" ? "In Review" : "Analysis"}
+                {marketingCopy.text(c.tone === "review" ? "In Review" : "Analysis")}
               </span>
               <div className="text-right">
-                <div className="text-[9.5px] font-extrabold text-[#0F172A]">{c.count}</div>
-                <div className="text-[7.5px] text-[#64748B]">Evidence</div>
+                <div className="text-[9.5px] font-extrabold text-[#0F172A]">{marketingCopy.text(c.count)}</div>
+                <div className="text-[7.5px] text-[#64748B]">{marketingCopy.text("Evidence")}</div>
               </div>
             </div>
           </div>
@@ -461,9 +443,7 @@ function CasesPreview() {
 
       {/* Reviewer queue */}
       <div className="rounded-[10px] border border-[#E5E7EB] bg-white p-2.5">
-        <div className="text-[9px] font-bold uppercase tracking-[0.10em] text-[#64748B]">
-          Reviewer Queue
-        </div>
+        <div className="text-[9px] font-bold uppercase tracking-[0.10em] text-[#64748B]">{marketingCopy.text("Reviewer Queue")}</div>
         <div className="mt-1.5 grid grid-cols-3 gap-1.5">
           {[
             { initials: "SK", name: "Sarah K.", tasks: 12, bg: "#FED7AA", color: "#9A3412" },
@@ -476,11 +456,11 @@ function CasesPreview() {
                   className="inline-flex h-5 w-5 items-center justify-center rounded-full text-[8px] font-bold"
                   style={{ background: r.bg, color: r.color }}
                 >
-                  {r.initials}
+                  {marketingCopy.text(r.initials)}
                 </span>
-                <span className="truncate text-[9px] font-bold text-[#0F172A]">{r.name}</span>
+                <span className="truncate text-[9px] font-bold text-[#0F172A]">{marketingCopy.text(r.name)}</span>
               </div>
-              <div className="mt-0.5 text-[7.5px] text-[#64748B]">{r.tasks} Tasks</div>
+              <div className="mt-0.5 text-[7.5px] text-[#64748B]">{marketingCopy.text(r.tasks)}{marketingCopy.text(" Tasks")}</div>
             </div>
           ))}
         </div>
@@ -492,11 +472,12 @@ function CasesPreview() {
 /* ─── Card 4: Governance ──────────────────────────────────────────────── */
 
 function GovernancePreview() {
+  const marketingCopy = useHomeMarketingCopy();
   return (
     <div className="space-y-2.5">
       {/* Governance Overview */}
       <div className="rounded-[10px] border border-[#E5E7EB] bg-white p-2.5">
-        <div className="text-[10px] font-bold text-[#0F172A]">Governance Overview</div>
+        <div className="text-[10px] font-bold text-[#0F172A]">{marketingCopy.text("Governance Overview")}</div>
         <div className="mt-1.5 space-y-1">
           {[
             { Icon: Lock, label: "Retention Policy", right: "7 years", rightLabel: "Active", rightColor: "#15803D" },
@@ -507,16 +488,16 @@ function GovernancePreview() {
             <div key={row.label} className="flex items-center justify-between gap-1.5">
               <span className="flex items-center gap-1.5 truncate text-[9.5px] text-[#0F172A]">
                 <row.Icon size={10} strokeWidth={1.85} className="text-[#64748B]" />
-                {row.label}
+                {marketingCopy.text(row.label)}
               </span>
               <span className="flex items-center gap-1.5">
-                <span className="text-[9px] font-semibold text-[#475569]">{row.right}</span>
+                <span className="text-[9px] font-semibold text-[#475569]">{marketingCopy.text(row.right)}</span>
                 {row.rightLabel ? (
                   <span
                     className="rounded-full px-1.5 py-0.5 text-[8px] font-bold"
                     style={{ background: "rgba(4,120,87,0.10)", color: row.rightColor }}
                   >
-                    {row.rightLabel}
+                    {marketingCopy.text(row.rightLabel)}
                   </span>
                 ) : null}
               </span>
@@ -527,7 +508,7 @@ function GovernancePreview() {
 
       {/* Recent Audit Logs */}
       <div className="rounded-[10px] border border-[#E5E7EB] bg-white p-2.5">
-        <div className="text-[10px] font-bold text-[#0F172A]">Recent Audit Logs</div>
+        <div className="text-[10px] font-bold text-[#0F172A]">{marketingCopy.text("Recent Audit Logs")}</div>
         <div className="mt-1.5 space-y-1">
           {[
             { actor: "User login", who: "Sarah K.", time: "2m ago" },
@@ -539,17 +520,16 @@ function GovernancePreview() {
                 <span className="inline-flex h-4 w-4 items-center justify-center rounded-full bg-[#F1F5F9]">
                   <ScrollText size={8} strokeWidth={1.85} className="text-[#475569]" />
                 </span>
-                <span className="truncate font-semibold">{log.actor}</span>
+                <span className="truncate font-semibold">{marketingCopy.text(log.actor)}</span>
               </span>
               <span className="flex shrink-0 items-center gap-1.5 text-[8.5px] text-[#64748B]">
-                <span className="truncate">{log.who}</span>
-                <span>{log.time}</span>
+                <span className="truncate">{marketingCopy.text(log.who)}</span>
+                <span>{marketingCopy.text(log.time)}</span>
               </span>
             </div>
           ))}
         </div>
-        <div className="mt-1.5 flex items-center justify-end gap-0.5 text-[8.5px] font-bold text-[#2563EB]">
-          View all logs <ArrowRight size={9} strokeWidth={2.2} />
+        <div className="mt-1.5 flex items-center justify-end gap-0.5 text-[8.5px] font-bold text-[#2563EB]">{marketingCopy.text("View all logs ")}<ArrowRight size={9} strokeWidth={2.2} />
         </div>
       </div>
     </div>

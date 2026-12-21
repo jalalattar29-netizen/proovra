@@ -1,4 +1,5 @@
-"use client";
+"use client"; import { duplicateReferenceDisplay } from "../../../../lib/translation-closure-copy";
+import {useAdvancedCopy as useExpansionCopy} from "../../../../lib/advanced-copy/use-advanced-copy";
 /**
  * Phase 31.18 — Duplicate / Similarity Review workstation surface.
  *
@@ -106,6 +107,7 @@ export default function DuplicatesReviewPage() {
 }
 
 function DuplicatesReviewPageInner() {
+  const expansionCopy = useExpansionCopy();
   const teamId = useTeamId();
   // Wave 2 Phase 4 — diagnostics + admin-action gate.
   // ADM-013 PHASE 1 — `useHealthDestination()` is the ONE authority for where
@@ -346,52 +348,42 @@ function DuplicatesReviewPageInner() {
     <div style={pageStyle}>
       <header style={headerStyle}>
         <div>
-          <h1 style={titleStyle}>Duplicate and similarity review</h1>
-          <p style={subtitleStyle}>
-            Operator-facing list of evidence records that share an exact byte
-            match, are perceptually similar, or appear to be derivatives of
-            one another. Each relationship is advisory; review the underlying
-            evidence record before drawing any operational conclusion.
-          </p>
+          <h1 style={titleStyle}>{expansionCopy.text("Duplicate and similarity review")}</h1>
+          <p style={subtitleStyle}>{expansionCopy.text("Operator-facing list of evidence records that share an exact byte match, are perceptually similar, or appear to be derivatives of one another. Each relationship is advisory; review the underlying evidence record before drawing any operational conclusion.")}</p>
           {anchorEvidenceId ? (
-            <p style={anchorNoticeStyle}>
-              Anchored to evidence record{" "}
-              <span style={anchorIdStyle}>{anchorEvidenceId.slice(0, 12)}…</span>
+            <p style={anchorNoticeStyle}>{expansionCopy.text("Anchored to evidence record")}{" "}
+              <span style={anchorIdStyle}>{anchorEvidenceId.slice(0, 12)}{expansionCopy.text("…")}</span>
               {" "}
-              <Link href="/investigation/duplicates" style={pivotLinkStyle}>
-                Clear anchor
-              </Link>
+              <Link href="/investigation/duplicates" style={pivotLinkStyle}>{expansionCopy.text("Clear anchor")}</Link>
             </p>
           ) : null}
         </div>
         <div style={headerRightStyle}>
           <span style={freshnessPillStyle(error, ageSeconds, teamId)}>
             {error
-              ? "Relationships unavailable — retrying"
+              ? expansionCopy.text("Relationships unavailable — retrying")
               : !teamId
-                ? "loading workspace…"
+                ? expansionCopy.text("loading workspace…")
                 : ageSeconds == null
-                  ? "loading…"
-                  : `updated ${ageSeconds}s ago`}
+                  ? expansionCopy.text("loading…")
+                  : expansionCopy.text(`updated ${ageSeconds}s ago`)}
           </span>
-          <Link href="/investigation" style={pivotLinkStyle}>
-            ← Investigation overview
-          </Link>
+          <Link href="/investigation" style={pivotLinkStyle}>{expansionCopy.text("← Investigation overview")}</Link>
         </div>
       </header>
 
       <section style={countsRowStyle}>
-        <CountTile label="Exact byte match" value={counts?.SAME_HASH_AS ?? null} />
-        <CountTile label="Perceptually similar" value={counts?.SIMILAR_TO ?? null} />
+        <CountTile label={expansionCopy.text("Exact byte match")} value={counts?.SAME_HASH_AS ?? null} />
+        <CountTile label={expansionCopy.text("Perceptually similar")} value={counts?.SIMILAR_TO ?? null} />
         <CountTile
-          label="Possible derivative"
+          label={expansionCopy.text("Possible derivative")}
           value={counts?.POSSIBLE_DERIVATIVE_OF ?? null}
         />
       </section>
 
       <section style={controlsRowStyle}>
         <div style={controlsGroupStyle}>
-          <span id="duplicates-relationship-label" style={controlsLabelStyle}>Relationship</span>
+          <span id="duplicates-relationship-label" style={controlsLabelStyle}>{expansionCopy.text("Relationship")}</span>
           <AppListbox
             ariaLabelledby="duplicates-relationship-label"
             value={filter}
@@ -402,7 +394,7 @@ function DuplicatesReviewPageInner() {
           />
         </div>
         <div style={controlsGroupStyle}>
-          <span id="duplicates-confidence-label" style={controlsLabelStyle}>Confidence</span>
+          <span id="duplicates-confidence-label" style={controlsLabelStyle}>{expansionCopy.text("Confidence")}</span>
           <AppListbox
             ariaLabelledby="duplicates-confidence-label"
             value={confidenceFilter}
@@ -415,10 +407,7 @@ function DuplicatesReviewPageInner() {
           />
         </div>
         {truncated ? (
-          <span style={truncatedNoticeStyle}>
-            Showing the most recent 200 relationships. Anchor to a specific
-            evidence record or narrow your filter to see older entries.
-          </span>
+          <span style={truncatedNoticeStyle}>{expansionCopy.text("Showing the most recent 200 relationships. Anchor to a specific evidence record or narrow your filter to see older entries.")}</span>
         ) : null}
         {/* Wave 2 Phase 6 — export action. Available to any reviewer
             (evidence.read on the backend; UI button is always shown). */}
@@ -429,7 +418,7 @@ function DuplicatesReviewPageInner() {
           disabled={exportBusy || !teamId}
           style={exportButtonStyle(exportBusy)}
         >
-          {exportBusy ? "Exporting…" : "Export duplicate findings"}
+          {exportBusy ? expansionCopy.text("Exporting…") : expansionCopy.text("Export duplicate findings")}
         </button>
         {exportError ? (
           <span style={exportErrorPillStyle}>{exportError}</span>
@@ -453,8 +442,8 @@ function DuplicatesReviewPageInner() {
         return (
           <>
             <DuplicateSection
-              title="Exact duplicates"
-              description="Records that share an identical byte-for-byte SHA-256."
+              title={expansionCopy.text("Exact duplicates")}
+              description={expansionCopy.text("Records that share an identical byte-for-byte SHA-256.")}
               kind="SAME_HASH_AS"
               filtered={filtered}
               filter={filter}
@@ -469,8 +458,8 @@ function DuplicatesReviewPageInner() {
               isAdmin={canDiagnostics}
             />
             <DuplicateSection
-              title="Perceptual similarity"
-              description="Visually similar images detected via internal perceptual hashing."
+              title={expansionCopy.text("Perceptual similarity")}
+              description={expansionCopy.text("Visually similar images detected via internal perceptual hashing.")}
               kind="SIMILAR_TO"
               filtered={filtered}
               filter={filter}
@@ -485,8 +474,8 @@ function DuplicatesReviewPageInner() {
               isAdmin={canDiagnostics}
             />
             <DuplicateSection
-              title="Possible derivatives"
-              description="Heuristic lineage proposals based on similar perceptual hash and time/byte ordering."
+              title={expansionCopy.text("Possible derivatives")}
+              description={expansionCopy.text("Heuristic lineage proposals based on similar perceptual hash and time/byte ordering.")}
               kind="POSSIBLE_DERIVATIVE_OF"
               filtered={filtered}
               filter={filter}
@@ -541,6 +530,7 @@ function DuplicateSection({
   fetchError: Error | null;
   isAdmin: boolean;
 }) {
+  const expansionCopy = useExpansionCopy();
   // ADM-013 PHASE 1 — resolved HERE rather than threaded down as two more
   // props. The destination is a property of the ACTOR, not of this section,
   // and it must be read before the early returns below: a hook called after a
@@ -555,7 +545,7 @@ function DuplicateSection({
       <h2 style={sectionTitleStyle}>{title}</h2>
       <p style={sectionDescriptionStyle}>{description}</p>
       {ofKind == null ? (
-        <p style={emptyStyle}>Loading…</p>
+        <p style={emptyStyle}>{expansionCopy.text("Loading…")}</p>
       ) : ofKind.length === 0 ? (
         // Wave 2 Phase 4 — classifier-driven empty state. The classifier
         // picks the right code from { TRUE_EMPTY, API_ERROR,
@@ -662,6 +652,7 @@ function DuplicateRow({
   viewerUserId: string | null;
   markRelatedHref: (edge: DuplicateEdge) => string | null;
 }) {
+  const expansionCopy = useExpansionCopy();
   // When anchored to a specific evidence, display the OTHER endpoint
   // as the primary subject. Without an anchor, show both sides.
   const a = edge.sourceEvidenceId;
@@ -670,11 +661,10 @@ function DuplicateRow({
     <li style={rowStyle}>
       <div style={rowHeaderStyle}>
         <span style={edgeTypeBadgeStyle(edge.edgeType)}>
-          {edgeTypeLabel(edge.edgeType)}
+          {expansionCopy.text(edgeTypeLabel(edge.edgeType))}
         </span>
         <span style={confidenceBadgeStyle(edge.confidence)}>
-          {edge.confidence.toLowerCase()} confidence
-        </span>
+          {edge.confidence.toLowerCase()}{expansionCopy.text(" confidence")}</span>
         <span style={timestampStyle}>
           {formatDateTime(edge.observedAtUtc)}
         </span>
@@ -685,7 +675,7 @@ function DuplicateRow({
           highlight={anchor === a}
           deemphasize={anchor != null && anchor !== a}
         />
-        <span style={arrowStyle}>↔</span>
+        <span style={arrowStyle}>{expansionCopy.text("↔")}</span>
         <EndpointCard
           id={b}
           highlight={anchor === b}
@@ -697,11 +687,10 @@ function DuplicateRow({
       ) : null}
       {edge.decision ? (
         <div style={summaryStyle} data-duplicate-decision={edge.decision.decision}>
-          {decisionLabel(edge.decision.decision)} by{" "}
+          {expansionCopy.text(decisionLabel(edge.decision.decision))}{expansionCopy.text(" by")}{" "}
           {edge.decision.decidedByUserId && edge.decision.decidedByUserId === viewerUserId
-            ? "you"
-            : "another member"}{" "}
-          · {formatUserDateTime(edge.decision.decidedAt)}
+            ? expansionCopy.text("you")
+            : expansionCopy.text("another member")}{" "}{expansionCopy.text("· ")}{formatUserDateTime(edge.decision.decidedAt)}
         </div>
       ) : null}
       {edge.decisionNotice ? (
@@ -725,7 +714,7 @@ function DuplicateRow({
           onClick={() => recordDecision(edge, "CONFIRMED")}
           style={actionPrimaryStyle(actionBusy === "CONFIRMED")}
         >
-          {actionBusy === "CONFIRMED" ? "Confirming…" : "Confirm duplicate"}
+          {actionBusy === "CONFIRMED" ? expansionCopy.text("Confirming…") : expansionCopy.text("Confirm duplicate")}
         </button>
         <button
           type="button"
@@ -733,7 +722,7 @@ function DuplicateRow({
           onClick={() => recordDecision(edge, "DISMISSED")}
           style={actionSecondaryStyle(actionBusy === "DISMISSED")}
         >
-          {actionBusy === "DISMISSED" ? "Dismissing…" : "Dismiss"}
+          {actionBusy === "DISMISSED" ? expansionCopy.text("Dismissing…") : expansionCopy.text("Dismiss")}
         </button>
         {edge.edgeType !== "SAME_HASH_AS" ? (
           // An exact byte match is a copy, not a derivative: the derivative
@@ -744,24 +733,18 @@ function DuplicateRow({
             onClick={() => recordDecision(edge, "MARKED_DERIVATIVE")}
             style={actionSecondaryStyle(actionBusy === "MARKED_DERIVATIVE")}
           >
-            {actionBusy === "MARKED_DERIVATIVE" ? "Marking…" : "Mark as derivative"}
+            {actionBusy === "MARKED_DERIVATIVE" ? expansionCopy.text("Marking…") : expansionCopy.text("Mark as derivative")}
           </button>
         ) : null}
           </>
         ) : null}
         {markRelatedHref(edge) ? (
-          <Link href={markRelatedHref(edge) as string} style={pivotLinkSmallStyle}>
-            Mark related
-          </Link>
+          <Link href={markRelatedHref(edge) as string} style={pivotLinkSmallStyle}>{expansionCopy.text("Mark related")}</Link>
         ) : null}
       </div>
       <div style={pivotsRowStyle}>
-        <Link href={`/evidence/${a}`} style={pivotLinkSmallStyle}>
-          Open A
-        </Link>
-        <Link href={`/evidence/${b}`} style={pivotLinkSmallStyle}>
-          Open B
-        </Link>
+        <Link href={`/evidence/${a}`} style={pivotLinkSmallStyle}>{expansionCopy.text("Open A")}</Link>
+        <Link href={`/evidence/${b}`} style={pivotLinkSmallStyle}>{expansionCopy.text("Open B")}</Link>
         {/* Phase 14 — pivot each side of the duplicate relationship
             into the canonical /search surface scoped to that
             evidence record. Operators can review the full search
@@ -770,19 +753,13 @@ function DuplicateRow({
         <Link
           href={`/search?evidenceId=${encodeURIComponent(a)}`}
           style={pivotLinkSmallStyle}
-        >
-          Open A in Search
-        </Link>
+        >{expansionCopy.text("Open A in Search")}</Link>
         <Link
           href={`/search?evidenceId=${encodeURIComponent(b)}`}
           style={pivotLinkSmallStyle}
-        >
-          Open B in Search
-        </Link>
+        >{expansionCopy.text("Open B in Search")}</Link>
         {markRelatedHref(edge) ? (
-          <Link href={markRelatedHref(edge) as string} style={pivotLinkSmallStyle}>
-            Inspect relationship
-          </Link>
+          <Link href={markRelatedHref(edge) as string} style={pivotLinkSmallStyle}>{expansionCopy.text("Inspect relationship")}</Link>
         ) : null}
       </div>
     </li>
@@ -812,10 +789,11 @@ function EndpointCard({
   highlight: boolean;
   deemphasize: boolean;
 }) {
+  const expansionCopy = useExpansionCopy();
   return (
     <div style={endpointCardStyle(highlight, deemphasize)}>
-      <div style={endpointLabelStyle}>Evidence</div>
-      <div style={endpointIdStyle} title={id}>{recordReference("Evidence", id)}</div>
+      <div style={endpointLabelStyle}>{expansionCopy.text("Evidence")}</div>
+      <div style={endpointIdStyle} title={id}>{duplicateReferenceDisplay(recordReference("Evidence", id), expansionCopy.locale)}</div>
     </div>
   );
 }

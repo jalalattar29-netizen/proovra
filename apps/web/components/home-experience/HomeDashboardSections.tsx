@@ -12,6 +12,7 @@
  */
 
 "use client";
+import { useExpansionCopy } from "../../lib/expansion-copy/use-expansion-copy";
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
@@ -166,6 +167,7 @@ const KPI_LABEL_KEY: Record<HomeKpi["key"], TranslationKey> = {
 // ============================================================================
 
 export function HomeHeader({ hero }: { hero: HeroAction }) {
+  const expansionCopy = useExpansionCopy();
   // Phase HOME-GREETING — the Home page owns its own identity via a
   // time-of-day greeting. The global header owns Search / Workspace /
   // Notifications / Language / Profile, so those controls are NOT
@@ -203,13 +205,13 @@ export function HomeHeader({ hero }: { hero: HeroAction }) {
       : { label: t("homeAllEvidence"), href: "/evidence" };
 
   return (
-    <header style={headerWrapStyle} data-home-header>
+    <header data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} style={headerWrapStyle} data-home-header>
       <div style={{ minWidth: 0 }}>
-        <h1 style={headerTitleStyle}>
-          {firstName ? fillCopy(t("homeGreetingWithName"), { greeting, name: firstName }) : greeting}{" "}
-          <span aria-hidden="true">👋</span>
+        <h1 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={headerTitleStyle}>
+          {expansionCopy.text(firstName ? fillCopy(t("homeGreetingWithName"), { greeting, name: firstName }) : greeting)}{expansionCopy.text(" ")}
+          <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} aria-hidden="true">{expansionCopy.text("👋")}</span>
         </h1>
-        <p style={headerSubtitleStyle}>{t("homeHeaderSubtitle")}</p>
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={headerSubtitleStyle}>{expansionCopy.text(t("homeHeaderSubtitle"))}</p>
       </div>
       <Link href={primary.href} style={headerPrimaryCtaStyle} data-home-primary-cta>
         {primary.label}
@@ -257,9 +259,10 @@ const headerPrimaryCtaStyle: React.CSSProperties = {
  * all still come from `vm.executiveSummary`.
  */
 export function ExecutiveSummaryBand({ summary }: { summary: ExecutiveSummary }) {
+  const expansionCopy = useExpansionCopy();
   const t = useT();
   return (
-    <section
+    <section data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       className="home-alert"
       data-self-serve-section="executive-summary"
       data-exec-status={summary.overallStatus}
@@ -275,24 +278,24 @@ export function ExecutiveSummaryBand({ summary }: { summary: ExecutiveSummary })
         <p className="home-alert__text" data-exec-sentence>
           {summary.summarySentence}
         </p>
-        {summary.secondarySignals.length > 0 ? (
-          <p className="home-alert__also" data-exec-secondary>
-            {fillCopy(t("homeExecAlso"), { signals: summary.secondarySignals.join(" · ") })}
+        {expansionCopy.text(summary.secondarySignals.length > 0 ? (
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="home-alert__also" data-exec-secondary>
+            {expansionCopy.text(fillCopy(t("homeExecAlso"), { signals: summary.secondarySignals.join(" · ") }))}
           </p>
-        ) : null}
+        ) : null)}
       </div>
 
-      {summary.actionHref && summary.actionLabel ? (
+      {expansionCopy.text(summary.actionHref && summary.actionLabel ? (
         <Link
           href={summary.actionHref}
           data-exec-action
           className="home-alert__action"
-          title={summary.recommendedAction ?? undefined}
+          title={expansionCopy.text(summary.recommendedAction ?? undefined)}
         >
           <span>{summary.actionLabel}</span>
           <ArrowRight />
         </Link>
-      ) : null}
+      ) : null)}
     </section>
   );
 }
@@ -358,10 +361,11 @@ function Sparkline({ values, color, uid }: { values: number[]; color: string; ui
 }
 
 export function KpiRow({ kpis }: { kpis: HomeKpi[] }) {
+  const expansionCopy = useExpansionCopy();
   const t = useT();
   return (
-    <div className="home-kpi-grid" data-home-kpi-row>
-      {kpis.map((k, index) => {
+    <div data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} className="home-kpi-grid" data-home-kpi-row>
+      {expansionCopy.text(kpis.map((k, index) => {
         const surface = KPI_SURFACE[k.key];
         const tone = toneColor(k.tone);
         return (
@@ -395,7 +399,7 @@ export function KpiRow({ kpis }: { kpis: HomeKpi[] }) {
               >
                 <Icon d={surface.d} color={surface.icon} size={19} />
               </span>
-              <span style={kpiLabelStyle}>{fixedLabel(t, KPI_LABEL_KEY[k.key], k.label)}</span>
+              <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={kpiLabelStyle}>{expansionCopy.text(fixedLabel(t, KPI_LABEL_KEY[k.key], k.label))}</span>
               <span
                 aria-hidden
                 title={k.tone}
@@ -407,16 +411,16 @@ export function KpiRow({ kpis }: { kpis: HomeKpi[] }) {
               />
             </div>
             <div style={kpiValueRowStyle}>
-              <span style={kpiValueStyle}>{k.locked ? "—" : k.value}</span>
-              {k.spark && k.spark.some((v) => v > 0) ? (
+              <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={kpiValueStyle}>{expansionCopy.text(k.locked ? "—" : k.value)}</span>
+              {expansionCopy.text(k.spark && k.spark.some((v) => v > 0) ? (
                 <Sparkline values={k.spark} color={surface.chart} uid={k.key} />
-              ) : null}
+              ) : null)}
               {/* chart colour = surface.chart (sampled from reference) */}
             </div>
             <span style={kpiSubtitleStyle}>{k.subtitle}</span>
           </Link>
         );
-      })}
+      }))}
     </div>
   );
 }
@@ -470,6 +474,7 @@ export function WorkspacePrioritiesCard({
    */
   operations?: HomeViewModel["operations"];
 }) {
+  const expansionCopy = useExpansionCopy();
   // Phase HOME-INTELLIGENCE — ranked executive summary: top 3 with
   // severity chip, plain-language reason, and a direct action.
   const top = priorities.slice(0, 3);
@@ -566,7 +571,7 @@ export function WorkspacePrioritiesCard({
     }
   })();
   return (
-    <section
+    <section data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       className="home-card"
       style={homeCardStyle}
       data-self-serve-section="workspace-priorities"
@@ -580,7 +585,7 @@ export function WorkspacePrioritiesCard({
             clearer title for individuals and journalists alike. */}
         <h2 style={homeCardTitleStyle}>{copy.home.heading}</h2>
       </header>
-      {top.length === 0 && operationsLoading ? (
+      {expansionCopy.text(top.length === 0 && operationsLoading ? (
         /*
          * The one state this card could not previously express. It says
          * nothing about the workspace — no count, no verdict, no "all clear"
@@ -657,7 +662,7 @@ export function WorkspacePrioritiesCard({
             severities, same links, same data-* contract.
           */}
           <ul className="home-attn" style={priorityListStyle}>
-            {top.map((p) => {
+            {expansionCopy.text(top.map((p) => {
               const sev = PRIORITY_SEVERITY[p.severity];
               const text = textOf(p);
               return (
@@ -691,7 +696,7 @@ export function WorkspacePrioritiesCard({
                   </Link>
                 </li>
               );
-            })}
+            }))}
             {/*
               ATTENTION ARCHITECTURE PHASE 4C (2026-08-22) — the extra
               "Verification packages to complete" row was REMOVED from here.
@@ -704,13 +709,13 @@ export function WorkspacePrioritiesCard({
               it, so that is the one that stays.
             */}
           </ul>
-          {more > 0 ? (
-            <span data-priorities-more={more} style={{ display: "block", marginTop: 8, fontSize: 11.5, color: HOME_COLORS.muted }}>
-              {fillOperationsCopy(more === 1 ? copy.home.moreOne : copy.home.moreMany, { n: formatOpsNumber(more, locale) })}
+          {expansionCopy.text(more > 0 ? (
+            <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} data-priorities-more={more} style={{ display: "block", marginTop: 8, fontSize: 11.5, color: HOME_COLORS.muted }}>
+              {expansionCopy.text(fillOperationsCopy(more === 1 ? copy.home.moreOne : copy.home.moreMany, { n: formatOpsNumber(more, locale) }))}
             </span>
-          ) : null}
+          ) : null)}
         </>
-      )}
+      ))}
     </section>
   );
 }
@@ -742,6 +747,7 @@ export function EvidenceActivityChart({
   /** Every range, built from the records already loaded. */
   seriesByRange: Record<EvidenceActivityRangeId, EvidenceActivitySeries>;
 }) {
+  const expansionCopy = useExpansionCopy();
   const t = useT();
   // B2A-F-12 — the same table, its labels in the reader's language.
   const rangeOptions = RANGE_OPTIONS.map((o) => ({ ...o, label: fixedLabel(t, RANGE_LABEL_KEY[o.value], o.label) }));
@@ -750,7 +756,7 @@ export function EvidenceActivityChart({
   const hasData = series.totalEvidence > 0 || series.totalReports > 0;
 
   return (
-    <section
+    <section data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       className="home-card"
       style={{ ...homeOuterCardStyle, height: "100%", display: "flex", flexDirection: "column" }}
       data-self-serve-section="evidence-activity"
@@ -758,16 +764,16 @@ export function EvidenceActivityChart({
       <header style={chartHeaderStyle}>
         {/* Header is title + subtitle stacked left, no decorative icon. */}
         <div style={{ minWidth: 0 }}>
-          <h2 style={activityTitleStyle}>{t("homeActivityTitle")}</h2>
+          <h2 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={activityTitleStyle}>{expansionCopy.text(t("homeActivityTitle"))}</h2>
           {/* The trigger beside this already says which range is selected;
               repeating it here said it twice. What the subtitle can add is what
               the reader cannot see from the label — how the columns are grouped,
               and whether the series is capped. */}
-          <span style={activitySubtitleStyle}>
-            {series.bucketDays > 1
+          <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={activitySubtitleStyle}>
+            {expansionCopy.text(series.bucketDays > 1
               ? t(series.bucketDays === 7 ? "homeTotalsWeekly" : "homeTotalsFortnightly")
-              : t("homeTotalsDaily")}
-            {series.sampled ? ` · ${t("homeLatest100Records")}` : ""}
+              : t("homeTotalsDaily"))}
+            {expansionCopy.text(series.sampled ? ` · ${t("homeLatest100Records")}` : "")}
           </span>
         </div>
         {/*
@@ -788,34 +794,35 @@ export function EvidenceActivityChart({
           value={rangeId}
           options={rangeOptions}
           onChange={setRangeId}
-          ariaLabel={t("homeActivityPeriod")}
+          ariaLabel={expansionCopy.text(t("homeActivityPeriod"))}
           className="home-range-listbox"
         />
-        {hasData ? (
+        {expansionCopy.text(hasData ? (
           <div style={legendStyle}>
-            <span style={legendItemStyle}>
+            <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={legendItemStyle}>
               <span style={{ ...legendSwatchStyle, background: ANALYTICS_PALETTE.evidenceSeries }} />
-              {fillCopy(t("homeLegendEvidence"), { count: series.totalEvidence })}
+              {expansionCopy.text(fillCopy(t("homeLegendEvidence"), { count: series.totalEvidence }))}
             </span>
-            <span style={legendItemStyle}>
+            <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={legendItemStyle}>
               <span style={{ ...legendSwatchStyle, background: ANALYTICS_PALETTE.reportsSeries }} />
-              {fillCopy(t("homeLegendReports"), { count: series.totalReports })}
+              {expansionCopy.text(fillCopy(t("homeLegendReports"), { count: series.totalReports }))}
             </span>
           </div>
-        ) : null}
+        ) : null)}
       </header>
-      {hasData ? (
+      {expansionCopy.text(hasData ? (
         <div style={activityChartAreaStyle}>
           <ActivityBars series={series} />
         </div>
       ) : (
-        <p style={chartEmptyStyle}>{t("homeActivityEmpty")}</p>
-      )}
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={chartEmptyStyle}>{expansionCopy.text(t("homeActivityEmpty"))}</p>
+      ))}
     </section>
   );
 }
 
 function ActivityBars({ series }: { series: EvidenceActivitySeries }) {
+  const expansionCopy = useExpansionCopy();
   const t = useT();
   const W = 760;
   const H = 240;
@@ -844,23 +851,23 @@ function ActivityBars({ series }: { series: EvidenceActivitySeries }) {
   );
 
   return (
-    <svg
+    <svg data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       viewBox={`0 0 ${W} ${H}`}
       preserveAspectRatio="none"
       style={{ width: "100%", height: "100%", display: "block" }}
       role="img"
-      aria-label={fillCopy(t("homeActivityChartAria"), { evidence: series.totalEvidence, reports: series.totalReports })}
+      aria-label={expansionCopy.text(fillCopy(t("homeActivityChartAria"), { evidence: series.totalEvidence, reports: series.totalReports }))}
     >
-      {ticks.map((t) => (
+      {expansionCopy.text(ticks.map((t) => (
         <g key={t}>
           <line x1={PAD_L} x2={W - 4} y1={y(t)} y2={y(t)} stroke={ANALYTICS_PALETTE.gridLine} strokeWidth="1" />
           <text x={PAD_L - 6} y={y(t) + 3.5} textAnchor="end" fontSize="9" fill={ANALYTICS_PALETTE.axisText}>
             {t}
           </text>
         </g>
-      ))}
+      )))}
       <line x1={PAD_L} x2={W - 4} y1={y(0)} y2={y(0)} stroke={ANALYTICS_PALETTE.gridLine} strokeWidth="1" />
-      {series.points.map((p, i) => {
+      {expansionCopy.text(series.points.map((p, i) => {
         const cx = PAD_L + i * group + group / 2;
         return (
           <g key={p.dayLabel + i}>
@@ -868,7 +875,7 @@ function ActivityBars({ series }: { series: EvidenceActivitySeries }) {
                 zero-activity days are visibly present on a continuous
                 14-day axis rather than reading as empty gaps. */}
             <circle cx={cx} cy={y(0)} r={1} fill={ANALYTICS_PALETTE.axisText} opacity={0.32} />
-            {p.evidence > 0 ? (
+            {expansionCopy.text(p.evidence > 0 ? (
               <rect
                 x={cx - barW - 1}
                 y={y(p.evidence)}
@@ -877,10 +884,10 @@ function ActivityBars({ series }: { series: EvidenceActivitySeries }) {
                 rx={1.5}
                 fill={ANALYTICS_PALETTE.evidenceSeries}
               >
-                <title>{fillCopy(t(p.evidence === 1 ? "homeBarEvidenceOne" : "homeBarEvidenceOther"), { day: p.dayLabel, count: p.evidence })}</title>
+                <title>{expansionCopy.text(fillCopy(t(p.evidence === 1 ? "homeBarEvidenceOne" : "homeBarEvidenceOther"), { day: p.dayLabel, count: p.evidence }))}</title>
               </rect>
-            ) : null}
-            {p.reports > 0 ? (
+            ) : null)}
+            {expansionCopy.text(p.reports > 0 ? (
               <rect
                 x={cx + 1}
                 y={y(p.reports)}
@@ -889,17 +896,17 @@ function ActivityBars({ series }: { series: EvidenceActivitySeries }) {
                 rx={1.5}
                 fill={ANALYTICS_PALETTE.reportsSeries}
               >
-                <title>{fillCopy(t(p.reports === 1 ? "homeBarReportsOne" : "homeBarReportsOther"), { day: p.dayLabel, count: p.reports })}</title>
+                <title>{expansionCopy.text(fillCopy(t(p.reports === 1 ? "homeBarReportsOne" : "homeBarReportsOther"), { day: p.dayLabel, count: p.reports }))}</title>
               </rect>
-            ) : null}
-            {i % 2 === 0 ? (
+            ) : null)}
+            {expansionCopy.text(i % 2 === 0 ? (
               <text x={cx} y={H - 8} textAnchor="middle" fontSize="9" fill={ANALYTICS_PALETTE.axisText}>
                 {p.dayLabel}
               </text>
-            ) : null}
+            ) : null)}
           </g>
         );
-      })}
+      }))}
     </svg>
   );
 }
@@ -917,17 +924,18 @@ const TYPE_GLYPHS: Record<string, string> = {
 };
 
 export function RecentEvidenceCard({ rows }: { rows: RichRecentEvidenceRow[] }) {
+  const expansionCopy = useExpansionCopy();
   const t = useT();
   return (
-    <section className="home-card" style={homeCardStyle} data-self-serve-section="recent-evidence">
+    <section data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} className="home-card" style={homeCardStyle} data-self-serve-section="recent-evidence">
       <header style={homeCardHeaderStyle}>
-        <h2 style={homeCardTitleStyle}>{t("homeRecentEvidenceTitle")}</h2>
+        <h2 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={homeCardTitleStyle}>{expansionCopy.text(t("homeRecentEvidenceTitle"))}</h2>
         <Link href="/evidence" style={homeCardCtaStyle}>
-          {t("homeAllEvidenceLink")}
+          {expansionCopy.text(t("homeAllEvidenceLink"))}
         </Link>
       </header>
       {rows.length === 0 ? (
-        <p style={chartEmptyStyle}>{t("homeRecentEvidenceEmpty")}</p>
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={chartEmptyStyle}>{expansionCopy.text(t("homeRecentEvidenceEmpty"))}</p>
       ) : (
         <ul style={recentListStyle}>
           {rows.slice(0, 3).map((r) => {
@@ -935,14 +943,14 @@ export function RecentEvidenceCard({ rows }: { rows: RichRecentEvidenceRow[] }) 
             return (
               <li key={r.id} style={{ margin: 0, padding: 0 }}>
                 <Link href={r.href} style={recentRowStyle} data-recent-evidence-id={r.id}>
-                  <span style={typeBadgeStyle} aria-hidden>
-                    {TYPE_GLYPHS[r.typeKey] ?? "EVD"}
+                  <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={typeBadgeStyle} aria-hidden>
+                    {expansionCopy.text(TYPE_GLYPHS[r.typeKey] ?? "EVD")}
                   </span>
                   <span style={{ minWidth: 0, flex: 1 }}>
                     <span style={recentTitleStyle}>{r.title}</span>
-                    <span style={recentMetaStyle}>
+                    <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={recentMetaStyle}>
                       {r.typeLabel}
-                      {r.caseId ? ` · ${t("homeInCase")}` : ""} · {formatRelativeShort(r.createdAt, t)}
+                      {expansionCopy.text(r.caseId ? ` · ${t("homeInCase")}` : "")}{expansionCopy.text(" · ")}{expansionCopy.text(formatRelativeShort(r.createdAt, t))}
                     </span>
                   </span>
                   {/* "Report ready" is a fact about the record, not a control.
@@ -954,7 +962,7 @@ export function RecentEvidenceCard({ rows }: { rows: RichRecentEvidenceRow[] }) 
                   >
                     {r.trustChip.label}
                   </span>
-                  <span aria-hidden style={{ color: HOME_COLORS.muted, fontSize: 13 }}>→</span>
+                  <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} aria-hidden style={{ color: HOME_COLORS.muted, fontSize: 13 }}>{expansionCopy.text("→")}</span>
                 </Link>
               </li>
             );
@@ -1032,6 +1040,7 @@ export function EvidenceTypeDonutCard({
    */
   preservedFiles?: EvidenceTypeDistribution | null;
 }) {
+  const expansionCopy = useExpansionCopy();
   const t = useT();
   const hasFilesView =
     !!preservedFiles && preservedFiles.sampleSize >= 0;
@@ -1055,7 +1064,7 @@ export function EvidenceTypeDonutCard({
       : "";
   const subtitleTitle = isFilesMode ? t("homeFilesCountHint") : t("homeRecordsCountHint");
   return (
-    <section
+    <section data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       className="home-card home-analytics-card"
       style={{ ...homeOuterCardStyle, height: "100%" }}
       data-self-serve-section="evidence-types"
@@ -1069,7 +1078,7 @@ export function EvidenceTypeDonutCard({
             the truthful rename + provenance subtitle make the contract
             explicit. */}
         <div style={{ minWidth: 0 }}>
-          <h2 style={donutTitleStyle}>{t("homeRecordsByType")}</h2>
+          <h2 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={donutTitleStyle}>{expansionCopy.text(t("homeRecordsByType"))}</h2>
           <span
             style={donutSubtitleStyle}
             data-evidence-types-subtitle
@@ -1078,14 +1087,14 @@ export function EvidenceTypeDonutCard({
             {subtitle}
           </span>
         </div>
-        {hasFilesView ? (
+        {expansionCopy.text(hasFilesView ? (
           <div
             role="tablist"
-            aria-label={t("homeRecordsOrFiles")}
+            aria-label={expansionCopy.text(t("homeRecordsOrFiles"))}
             data-evidence-types-toggle
             style={segmentedControlStyle}
           >
-            <button
+            <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
               type="button"
               role="tab"
               aria-selected={mode === "records"}
@@ -1106,9 +1115,9 @@ export function EvidenceTypeDonutCard({
                 border: "1px solid transparent",
               }}
             >
-              {t("homeRecords")}
+              {expansionCopy.text(t("homeRecords"))}
             </button>
-            <button
+            <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
               type="button"
               role="tab"
               aria-selected={mode === "files"}
@@ -1129,14 +1138,14 @@ export function EvidenceTypeDonutCard({
                 border: "1px solid transparent",
               }}
             >
-              {t("homePreservedFiles")}
+              {expansionCopy.text(t("homePreservedFiles"))}
             </button>
           </div>
-        ) : null}
+        ) : null)}
       </header>
-      {sampleSize === 0 ? (
-        <p style={chartEmptyStyle}>
-          {isFilesMode ? t("homeNoFilesYet") : t("homeTypesEmpty")}
+      {expansionCopy.text(sampleSize === 0 ? (
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={chartEmptyStyle}>
+          {expansionCopy.text(isFilesMode ? t("homeNoFilesYet") : t("homeTypesEmpty"))}
         </p>
       ) : (
         <div style={donutWrapStyle} className="home-donut-wrap">
@@ -1147,9 +1156,9 @@ export function EvidenceTypeDonutCard({
               colourFor={donutColorForKey}
               centreLabel={isFilesMode ? t("homeFiles") : t("homeRecords")}
               ariaLabel={
-                isFilesMode
+                expansionCopy.text(isFilesMode
                   ? fillCopy(t("homeFilesDonutAria"), { count: sampleSize })
-                  : fillCopy(t("homeRecordsDonutAria"), { count: sampleSize })
+                  : fillCopy(t("homeRecordsDonutAria"), { count: sampleSize }))
               }
               idPrefix={isFilesMode ? "files" : "records"}
             />
@@ -1163,7 +1172,7 @@ export function EvidenceTypeDonutCard({
             />
           </div>
         </div>
-      )}
+      ))}
     </section>
   );
 }

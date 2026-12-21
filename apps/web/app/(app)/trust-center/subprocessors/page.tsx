@@ -1,4 +1,5 @@
 "use client";
+import { useAssuranceCopy as useExpansionCopy } from "../../../../lib/assurance-copy/use-assurance-copy";
 
 /**
  * Subprocessor registry surface — 2026-07-18 canonical redesign.
@@ -34,6 +35,7 @@ export default function SubprocessorsPage() {
 }
 
 function Shell() {
+  const expansionCopy = useExpansionCopy();
   const [rows, setRows] = useState<ReadonlyArray<SubprocessorProjection>>([]);
   const [reason, setReason] = useState<string | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
@@ -120,10 +122,10 @@ function Shell() {
     "rounded-lg border px-3 py-1.5 text-[12px] font-semibold disabled:opacity-60";
 
   return (
-    <div data-subprocessors-page>
+    <div data-assurance-ui={expansionCopy.locale === "de" ? "de" : undefined} data-subprocessors-page>
       <LegalDocumentShell
-        label="Trust documentation"
-        title="Subprocessor Registry"
+        label={expansionCopy.text("Trust documentation")}
+        title={expansionCopy.text("Subprocessor Registry")}
         summary="Authoritative list of vendors that may process customer data. Every entry is versioned; every change writes an audit row."
         scope="ACCOUNT"
         backHref="/trust-center"
@@ -142,34 +144,31 @@ function Shell() {
             disabled={busy}
             className={`${buttonClasses} border-[var(--btn-primary-border)] bg-[var(--btn-primary-bg)] text-[var(--btn-primary-color)] hover:opacity-90`}
           >
-            {busy ? "Loading…" : "Refresh"}
+            {expansionCopy.text(busy ? "Loading…" : "Refresh")}
           </button>
-          {canSeed ? (
+          {expansionCopy.text(canSeed ? (
           <button
             type="button"
             data-subprocessors-seed
             onClick={() => void seedDefaults()}
             disabled={busy}
             className={`${buttonClasses} border-[#DDE6F2] bg-white text-[#0F172A] hover:border-[#94A3B8]`}
-          >
-            Re-seed defaults
-          </button>
-          ) : null}
+          >{expansionCopy.text("Re-seed defaults")}</button>
+          ) : null)}
         </div>
 
-        {reason ? (
+        {expansionCopy.text(reason ? (
           <div
             data-subprocessors-phase="degraded"
             data-subprocessors-reason={reason}
             className="mb-4 grid gap-1.5 rounded-lg border border-[rgba(148,163,184,0.28)] bg-[rgba(148,163,184,0.10)] px-4 py-3 text-[0.9rem] text-[#334155]"
           >
-            <div>{degradedMessage(reason)}</div>
-            <div>
-              Reason: <code data-identifier>{reason}</code>
+            <div>{expansionCopy.text(degradedMessage(reason))}</div>
+            <div>{expansionCopy.text("Reason: ")}<code data-identifier>{reason}</code>
             </div>
           </div>
-        ) : null}
-        {failed ? (
+        ) : null)}
+        {expansionCopy.text(failed ? (
           <div
             data-subprocessors-phase="error"
             role="alert"
@@ -177,7 +176,7 @@ function Shell() {
           >
             {failed}
           </div>
-        ) : null}
+        ) : null)}
 
         {/* Aligned onto the canonical legal-table system (2026-07-20):
             same scroll region, card chrome, min-column widths, edge
@@ -188,25 +187,25 @@ function Shell() {
           <table data-subprocessors-table className="legal-table">
             <thead>
               <tr>
-                <th>Name</th>
-                <th>Vendor</th>
-                <th>Purpose</th>
-                <th>Region</th>
-                <th>Data categories</th>
-                <th>State</th>
-                <th>Version</th>
-                <th>Effective</th>
-                <th>Docs</th>
+                <th>{expansionCopy.text("Name")}</th>
+                <th>{expansionCopy.text("Vendor")}</th>
+                <th>{expansionCopy.text("Purpose")}</th>
+                <th>{expansionCopy.text("Region")}</th>
+                <th>{expansionCopy.text("Data categories")}</th>
+                <th>{expansionCopy.text("State")}</th>
+                <th>{expansionCopy.text("Version")}</th>
+                <th>{expansionCopy.text("Effective")}</th>
+                <th>{expansionCopy.text("Docs")}</th>
               </tr>
             </thead>
             <tbody>
               {!loaded ? (
                 <tr>
-                  <td colSpan={9} role="status">Loading subprocessors…</td>
+                  <td colSpan={9} role="status">{expansionCopy.text("Loading subprocessors…")}</td>
                 </tr>
               ) : rows.length === 0 && !reason && !failed ? (
                 <tr>
-                  <td colSpan={9}>No subprocessors registered.</td>
+                  <td colSpan={9}>{expansionCopy.text("No subprocessors registered.")}</td>
                 </tr>
               ) : (
                 rows.map((r) => (
@@ -222,40 +221,37 @@ function Shell() {
                     <td>{r.purpose}</td>
                     <td>{r.region}</td>
                     <td>
-                      {r.dataCategories.map((c) => (
+                      {expansionCopy.text(r.dataCategories.map((c) => (
                         <code key={c} className="mb-1 mr-1 inline-block">
-                          {identifierLabel(c)}
+                          {expansionCopy.text(identifierLabel(c))}
                         </code>
-                      ))}
+                      )))}
                     </td>
-                    <td>{identifierLabel(r.state)}</td>
-                    <td>
-                      v{r.version}{" "}
+                    <td>{expansionCopy.text(identifierLabel(r.state))}</td>
+                    <td>{expansionCopy.text("v")}{r.version}{expansionCopy.text(" ")}
                       <Button
                         size="sm"
                         variant="ghost"
                         aria-expanded={historyFor === r.id}
                         aria-controls={`subprocessor-history-${r.id}`}
-                        aria-label={`Change history for ${r.name}`}
+                        aria-label={expansionCopy.text(`Change history for ${r.name}`)}
                         onClick={() => setHistoryFor(historyFor === r.id ? null : r.id)}
                       >
-                        {historyFor === r.id ? "Hide history" : "History"}
+                        {expansionCopy.text(historyFor === r.id ? "Hide history" : "History")}
                       </Button>
                     </td>
-                    <td>{formatUserDate(r.effectiveAtUtc)}</td>
+                    <td>{expansionCopy.text(formatUserDate(r.effectiveAtUtc))}</td>
                     <td>
-                      {r.documentationUrl ? (
+                      {expansionCopy.text(r.documentationUrl ? (
                         <a
                           href={r.documentationUrl}
                           target="_blank"
                           rel="noopener noreferrer"
                           className="legal-link"
-                        >
-                          Vendor documentation
-                        </a>
+                        >{expansionCopy.text("Vendor documentation")}</a>
                       ) : (
                         "—"
-                      )}
+                      ))}
                     </td>
                   </tr>
                   {historyFor === r.id ? (

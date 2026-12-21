@@ -4,6 +4,7 @@ import { useState, useRef, useEffect, useMemo, useId } from "react";
 import { createPortal } from "react-dom";
 import { useLocale } from "../app/providers";
 import type { Locale } from "@proovra/shared";
+import { useSharedUiCopy } from "../lib/use-shared-ui-copy";
 
 type LangItem =
   | { code: "auto"; label: string; display: string }
@@ -14,6 +15,7 @@ function clamp(n: number, min: number, max: number) {
 }
 
 export function LanguageSwitcher() {
+  const sharedCopy = useSharedUiCopy();
   const { locale, setLocale, mode, setLocaleMode } = useLocale();
   const [open, setOpen] = useState(false);
   const buttonRef = useRef<HTMLButtonElement>(null);
@@ -24,7 +26,7 @@ export function LanguageSwitcher() {
 
   const languages = useMemo<readonly LangItem[]>(
     () => [
-      { code: "auto", label: "Auto", display: "AUTO" },
+      { code: "auto", label: sharedCopy.auto, display: "AUTO" },
       { code: "en", label: "English", display: "EN" },
       { code: "ar", label: "العربية", display: "AR" },
       { code: "de", label: "Deutsch", display: "DE" },
@@ -33,7 +35,7 @@ export function LanguageSwitcher() {
       { code: "tr", label: "Türkçe", display: "TR" },
       { code: "ru", label: "Русский", display: "RU" },
     ],
-    []
+    [sharedCopy.auto]
   );
 
   const displayCode = mode === "auto" ? "AUTO" : locale.toUpperCase();
@@ -107,7 +109,7 @@ export function LanguageSwitcher() {
     <div
       id={menuId}
       role="menu"
-      aria-label="Language selector menu"
+      aria-label={sharedCopy.languageMenu}
       className="proovra-language-menu"
       style={{
         position: "fixed",
@@ -140,7 +142,7 @@ export function LanguageSwitcher() {
             }}
           >
             <span className="proovra-language-menu-code">{lang.display}</span>
-            <span className="proovra-language-menu-label">{lang.label}</span>
+            <span className="proovra-language-menu-label" lang={lang.code === "auto" ? (locale === "de" ? "de" : "en") : lang.code}>{lang.label}</span>
           </button>
         );
       })}
@@ -156,7 +158,7 @@ export function LanguageSwitcher() {
         aria-haspopup="menu"
         aria-expanded={open}
         aria-controls={open ? menuId : undefined}
-        title="Language selector"
+        title={sharedCopy.languageSelector}
         className={`proovra-language-trigger ${open ? "is-open" : ""}`}
       >
         <span>{displayCode}</span>

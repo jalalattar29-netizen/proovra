@@ -1,4 +1,5 @@
 "use client";
+import {useAdvancedCopy as useExpansionCopy} from "../../../lib/advanced-copy/use-advanced-copy";
 
 /**
  * Phase 15 — Intelligence operations console.
@@ -73,6 +74,7 @@ export default function IntelligencePage() {
 }
 
 function IntelligencePageInner() {
+  const expansionCopy = useExpansionCopy();
   const teamId = useTeamId();
   // Phase 14 — Search functionality on this surface is consolidated
   // into the canonical /search page (Global Intelligence Search
@@ -161,15 +163,11 @@ useEffect(() => {
     <PageShell
       header={
         <PageHeader
-          eyebrow="Intelligence"
-          title="Intelligence operations"
+          eyebrow={expansionCopy.text("Intelligence")}
+          title={expansionCopy.text("Intelligence operations")}
           subtitle={
-            <>
-              Operator workspace for OCR, transcript, entity, similarity,
-              and search signals. Everything below is{" "}
-              <strong>advisory only</strong> — these signals do not assert
-              authenticity, manipulation, or legal admissibility.
-            </>
+            <>{expansionCopy.text("Operator workspace for OCR, transcript, entity, similarity, and search signals. Everything below is")}{" "}
+              <strong>{expansionCopy.text("advisory only")}</strong>{expansionCopy.text(" — these signals do not assert authenticity, manipulation, or legal admissibility.")}</>
           }
         />
       }
@@ -177,44 +175,40 @@ useEffect(() => {
       {!teamId ? (
         <EmptyState
           framed
-          title="No workspace selected"
+          title={expansionCopy.text("No workspace selected")}
           purpose="Switch to a workspace to access evidence intelligence signals (advisory)."
         />
       ) : (
         <>
-          <PageSection title="Providers">
+          <PageSection title={expansionCopy.text("Providers")}>
             <Card>
               {jobsError ? (
                 <p style={mutedStyle} data-intelligence-providers-error={jobsError}>
                   {jobsError === "denied"
-                    ? "Provider status is not available to your role in this workspace."
-                    : "Provider status could not be loaded just now."}
+                    ? expansionCopy.text("Provider status is not available to your role in this workspace.")
+                    : expansionCopy.text("Provider status could not be loaded just now.")}
                 </p>
               ) : providers === null ? (
-                <p style={mutedStyle}>Loading…</p>
+                <p style={mutedStyle}>{expansionCopy.text("Loading…")}</p>
               ) : (
-                <div style={mutedStyle}>
-                  OCR: <strong>{providers.ocr === "noop" ? "Not set up" : intelligenceProviderLabel(providers.ocr)}</strong> · Transcript:{" "}
-                  <strong>{providers.transcript === "noop" ? "Not set up" : intelligenceProviderLabel(providers.transcript)}</strong> · Semantic search:{" "}
+                <div style={mutedStyle}>{expansionCopy.text("OCR: ")}<strong>{providers.ocr === "noop" ? expansionCopy.text("Not set up") : intelligenceProviderLabel(providers.ocr)}</strong>{expansionCopy.text(" · Transcript:")}{" "}
+                  <strong>{providers.transcript === "noop" ? expansionCopy.text("Not set up") : intelligenceProviderLabel(providers.transcript)}</strong>{expansionCopy.text(" · Semantic search:")}{" "}
                   <strong>
-                    {providers.semanticEnabled ? "enabled" : "disabled"}
-                  </strong>
-                  . A provider that is not set up records its extraction jobs as
-                  skipped, with no text extracted.
-                </div>
+                    {providers.semanticEnabled ? expansionCopy.text("enabled") : expansionCopy.text("disabled")}
+                  </strong>{expansionCopy.text(". A provider that is not set up records its extraction jobs as skipped, with no text extracted.")}</div>
               )}
             </Card>
           </PageSection>
 
           <PageSection
-            title="Search"
-            description="Workspace search is consolidated on the canonical Search surface. Enter a query and continue to Search, which runs keyword matching across titles, filenames, OCR text, transcript text, and extracted entity values, with saved views, governance filters, and the relationship inspector."
+            title={expansionCopy.text("Search")}
+            description={expansionCopy.text("Workspace search is consolidated on the canonical Search surface. Enter a query and continue to Search, which runs keyword matching across titles, filenames, OCR text, transcript text, and extracted entity values, with saved views, governance filters, and the relationship inspector.")}
           >
             <Card>
               <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
                 <input
                   style={{ ...inputStyle, flex: "1 1 240px", minWidth: 200 }}
-                  placeholder="Search this workspace…"
+                  placeholder={expansionCopy.text("Search this workspace…")}
                   value={q}
                   onChange={(e) => setQ(e.target.value)}
                 />
@@ -227,9 +221,7 @@ useEffect(() => {
                   aria-disabled={!canSearch}
                   tabIndex={canSearch ? undefined : -1}
                 >
-                  <Button variant="primary" disabled={!canSearch}>
-                    Open in Search
-                  </Button>
+                  <Button variant="primary" disabled={!canSearch}>{expansionCopy.text("Open in Search")}</Button>
                 </Link>
               </div>
               {/* PRO-AI1Z-05 — the same fact the Providers card states, from the
@@ -237,19 +229,19 @@ useEffect(() => {
               {providers ? (
                 <p style={{ ...mutedStyle, marginTop: 12 }} data-intelligence-semantic-note={providers.semanticEnabled ? "enabled" : "disabled"}>
                   {providers.semanticEnabled
-                    ? "Semantic search is enabled in this deployment; Search can also match by meaning."
-                    : "Semantic search is not enabled in this deployment."}
+                    ? expansionCopy.text("Semantic search is enabled in this deployment; Search can also match by meaning.")
+                    : expansionCopy.text("Semantic search is not enabled in this deployment.")}
                 </p>
               ) : null}
             </Card>
           </PageSection>
 
           <PageSection
-            title="Extraction jobs"
+            title={expansionCopy.text("Extraction jobs")}
             action={
               <FilterBar>
                 <FilterBar.Select
-                  label="Status"
+                  label={expansionCopy.text("Status")}
                   value={jobStatusFilter}
                   onChange={setJobStatusFilter}
                   options={[
@@ -267,25 +259,22 @@ useEffect(() => {
             }
           >
             <DataTable
-              ariaLabel="Extraction jobs"
+              ariaLabel={expansionCopy.text("Extraction jobs")}
               loading={jobs === null}
               rows={jobs ?? []}
               getRowId={(j) => j.id}
               columns={[
                 {
                   key: "evidence",
-                  header: "Evidence",
+                  header: expansionCopy.text("Evidence"),
                   render: (j) => (
                     <div style={{ minWidth: 0 }}>
                       <Link
                         href={`/evidence/${j.evidenceId}`}
                         style={{ fontWeight: 600, color: "var(--ink-primary, #0f172a)" }}
-                      >
-                        Evidence {j.evidenceId.slice(0, 8)}…
-                      </Link>
-                      <div style={mutedStyle}>
-                        kind {identifierLabel(j.kind)} · attempts {j.attemptCount}
-                        {j.provider ? ` · provider ${identifierLabel(j.provider)}` : ""}
+                      >{expansionCopy.text("Evidence ")}{j.evidenceId.slice(0, 8)}{expansionCopy.text("…")}</Link>
+                      <div style={mutedStyle}>{expansionCopy.text("kind ")}{expansionCopy.text(identifierLabel(j.kind))}{expansionCopy.text(" · attempts ")}{j.attemptCount}
+                        {j.provider ? expansionCopy.text(` · provider ${identifierLabel(j.provider)}`) : ""}
                         {j.lastError ? ` · ${j.lastError}` : ""}
                       </div>
                     </div>
@@ -293,11 +282,11 @@ useEffect(() => {
                 },
                 {
                   key: "status",
-                  header: "Status",
+                  header: expansionCopy.text("Status"),
                   align: "right",
                   nowrap: true,
                   render: (j) => (
-                    <span style={statusBadgeStyle(j.status)}>{identifierLabel(j.status)}</span>
+                    <span style={statusBadgeStyle(j.status)}>{expansionCopy.text(identifierLabel(j.status))}</span>
                   ),
                 },
               ]}
@@ -307,8 +296,8 @@ useEffect(() => {
                     compact
                     title={
                       jobsError === "denied"
-                        ? "Extraction jobs are not available to your role"
-                        : "Extraction jobs could not be loaded"
+                        ? expansionCopy.text("Extraction jobs are not available to your role")
+                        : expansionCopy.text("Extraction jobs could not be loaded")
                     }
                     purpose={
                       jobsError === "denied"
@@ -319,7 +308,7 @@ useEffect(() => {
                 ) : (
                   <EmptyState
                     compact
-                    title="No extraction jobs yet"
+                    title={expansionCopy.text("No extraction jobs yet")}
                     purpose="OCR, transcript, entity, and similarity jobs queued for this workspace appear here."
                   />
                 )

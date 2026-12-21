@@ -1,3 +1,4 @@
+import { emailLocaleArgs, emailLocaleFields } from "../services/customer-email-locale.js";
 import type { FastifyInstance, FastifyRequest, FastifyReply } from "fastify";
 import { isProovraProductionRequest, sessionCookieClearDomains } from "../http/cors-origin-policy.js";
 import { z } from "zod";
@@ -480,6 +481,7 @@ const AppleBody = z.object({
 // service (isPasswordPolicyCompliant → `weak_new_password`); a second, lower
 // floor here only produced a different error shape for the same refusal.
 const EmailRegisterBody = z.object({
+  locale: z.enum(["en", "de"]).optional(),
   email: z.string().email(),
   password: z.string().min(1).max(1024),
   displayName: z.string().min(1).optional(),
@@ -1361,6 +1363,7 @@ export async function authRoutes(app: FastifyInstance) {
         password: body.password,
         displayName: body.displayName ?? null,
         registrationChannel: parseRegistrationChannel(body.clientChannel),
+        ...emailLocaleFields(body.locale),
       }));
     } catch (err) {
       if (err instanceof EmailAlreadyExistsError) {
@@ -1408,6 +1411,7 @@ export async function authRoutes(app: FastifyInstance) {
       userId: user.id,
       toEmail,
       returnPath: verificationReturnPath(body.next),
+      ...emailLocaleFields(user.locale),
     });
     if (dispatch.delivery === "failed" || dispatch.delivery === "unconfirmed") {
       auditAuthEvent(req, {
@@ -1693,7 +1697,7 @@ export async function authRoutes(app: FastifyInstance) {
       let sendOutcome: string;
       try {
         const emailService = getEmailService();
-        sendOutcome = (await emailService.sendPasswordResetEmail(body.email, resetUrl)).kind;
+        sendOutcome = (await emailService.sendPasswordResetEmail(body.email, resetUrl, ...emailLocaleArgs(result.user.locale))).kind;
       } catch {
         sendOutcome = "threw";
       }

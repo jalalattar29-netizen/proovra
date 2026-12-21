@@ -1,4 +1,5 @@
 "use client";
+import { useIntakeVerifyCopy as useExpansionCopy } from "../../../../lib/intake-verify-copy/use-intake-verify-copy";
 
 /**
  * B3B-F-104 (Free-user audit 0ea0, owner directive) — Intake Links in
@@ -36,14 +37,12 @@ export function useIntakeCreation(canManage: boolean): {
 }
 
 export function ManageOnlyNotice({ show }: { show: boolean }) {
+  const expansionCopy = useExpansionCopy();
   if (!show) return null;
   return (
-    <div className="app-page-header__actions" role="note" data-intake-links-manage-only="true">
-      <p className="app-hint">
-        <strong>New intake links aren&apos;t included in your current plan.</strong>{" "}
-        You can still review, disable and archive the links you already have. To
-        create links again, change plan in <Link href="/billing">Billing</Link>.
-      </p>
+    <div data-intake-verify-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} className="app-page-header__actions" role="note" data-intake-links-manage-only="true">
+      <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-hint">
+        <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("New intake links aren't included in your current plan.")}</strong>{expansionCopy.text(" ")}{expansionCopy.text("You can still review, disable and archive the links you already have. To create links again, change plan in ")}<Link href="/billing">{expansionCopy.text("Billing")}</Link>{expansionCopy.text(".")}</p>
     </div>
   );
 }

@@ -1,4 +1,7 @@
 "use client";
+import {canonicalLegalNavigation} from "../../lib/legal-presentation/navigation";
+import type {GermanLegalPresentation} from "../../lib/legal-presentation/types";
+import {useClosureCopy} from "../../lib/closure-copy/use-closure-copy";
 
 /**
  * Canonical AUTHENTICATED legal/trust document shell.
@@ -74,6 +77,7 @@ export type LegalRelatedLink = {
 };
 
 export type LegalDocumentShellProps = {
+  germanPresentation?: GermanLegalPresentation;
   /** Eyebrow/category, e.g. "Trust documentation", "Organization policy". */
   label: string;
   title: string;
@@ -210,11 +214,12 @@ const INTERNAL_DOCUMENT_CSS = `
 `;
 
 export function LegalDocumentShell({
-  label,
-  title,
-  highlight,
-  summary,
-  meta,
+  label: englishLabel,
+  title: englishTitle,
+  highlight: englishHighlight,
+  summary: englishSummary,
+  meta: englishMeta,
+  germanPresentation,
   scope,
   organizationName,
   // (2026-07-21) This is the AUTHENTICATED document shell, so the back
@@ -229,6 +234,8 @@ export function LegalDocumentShell({
   heroChildren,
   children,
 }: LegalDocumentShellProps) {
+  const closureCopy = useClosureCopy();
+  const {label,title,highlight,summary,meta}=closureCopy.locale==="de"&&germanPresentation?germanPresentation:{label:englishLabel,title:englishTitle,highlight:englishHighlight,summary:englishSummary,meta:englishMeta};
   const scopeBadge = SCOPE_BADGE_LABEL[scope];
   const scopeMeta = SCOPE_META_LABEL[scope];
 
@@ -243,6 +250,7 @@ export function LegalDocumentShell({
     if (variant !== "document") return;
     const root = columnRef.current;
     if (!root) return;
+    const collect = () => {
     const headings = Array.from(
       root.querySelectorAll<HTMLHeadingElement>("article[data-legal-content] h2"),
     );
@@ -256,12 +264,15 @@ export function LegalDocumentShell({
         return { id, text: (h.textContent ?? "").trim() };
       }),
     );
+    };
+    collect();root.addEventListener("proovra:legal-document-language-changed",collect);
+    return ()=>root.removeEventListener("proovra:legal-document-language-changed",collect);
   }, [variant, children]);
 
   const showToc = variant === "document" && toc.length >= 3;
 
   return (
-    <div
+    <div data-closure-ui={closureCopy.locale}
       className="legal-document-shell"
       data-legal-document-shell={scope.toLowerCase()}
       data-legal-doc
@@ -281,8 +292,7 @@ export function LegalDocumentShell({
                 href={backHref}
                 className="text-[12.5px] font-semibold text-[#475569] no-underline hover:text-[#1E40AF] hover:underline hover:underline-offset-4"
                 data-legal-document-back
-              >
-                ← {backLabel}
+              >{closureCopy.text("← ")}{germanPresentation&&closureCopy.locale==="de"?"Zurück zu Datenschutz und Rechtsnachweisen":backLabel}
               </Link>
             </div>
           ) : null}
@@ -304,13 +314,14 @@ export function LegalDocumentShell({
                 className="inline-flex items-center rounded-full border border-[#DDE6F2] bg-[#F1F5F9] px-3 py-1 text-[11.5px] font-semibold uppercase tracking-[0.08em] text-[#0B1F4D]"
                 data-legal-document-scope-badge={scope.toLowerCase()}
               >
-                {scopeBadge}
+                {germanPresentation?canonicalLegalNavigation(scopeBadge,closureCopy.locale):closureCopy.text(scopeBadge)}
               </span>
             ) : null}
           </div>
 
           <h1
             className="mt-4 text-[1.85rem] font-semibold leading-[1.12] tracking-[-0.025em] text-[#0F172A] md:text-[2.2rem]"
+            style={closureCopy.locale==="de"?{overflowWrap:"anywhere"}:undefined}
             data-legal-document-title
           >
             <DocumentTitle title={title} highlight={highlight} />
@@ -338,12 +349,12 @@ export function LegalDocumentShell({
             ) : null}
             {scopeMeta ? (
               <>
-                {meta ? <span aria-hidden="true" className="text-[#CBD5E1]">·</span> : null}
+                {meta ? <span aria-hidden="true" className="text-[#CBD5E1]">{closureCopy.text("·")}</span> : null}
                 <span className="inline-flex items-center gap-1.5" data-legal-document-scope-meta>
                   <span aria-hidden="true" className="text-[#64748B]">
                     <IconScope />
                   </span>
-                  {scopeMeta}
+                  {germanPresentation?canonicalLegalNavigation(scopeMeta,closureCopy.locale):closureCopy.text(scopeMeta)}
                 </span>
               </>
             ) : null}
@@ -352,8 +363,7 @@ export function LegalDocumentShell({
             <div
               className={`mt-1.5 ${LEGAL_META_CLASSES}`}
               data-legal-document-organization
-            >
-              Applies to {organizationName}
+            >{closureCopy.text("Applies to ")}{organizationName}
             </div>
           ) : null}
 
@@ -368,7 +378,7 @@ export function LegalDocumentShell({
 
         {/* "On this page" — collapsible section navigator. */}
         {showToc ? (
-          <nav aria-label="On this page" data-legal-document-toc className="mt-6">
+          <nav aria-label={closureCopy.text("On this page")} data-legal-document-toc className="mt-6">
             <button
               type="button"
               onClick={() => setTocOpen((o) => !o)}
@@ -378,14 +388,10 @@ export function LegalDocumentShell({
             >
               <span aria-hidden="true" className="text-[#64748B]">
                 <IconList />
-              </span>
-              On this page
-              <span
+              </span>{closureCopy.text("On this page")}<span
                 aria-hidden="true"
                 className={`text-[0.7rem] text-[#64748B] transition-transform ${tocOpen ? "rotate-180" : ""}`}
-              >
-                ▾
-              </span>
+              >{closureCopy.text("▾")}</span>
             </button>
             {tocOpen ? (
               <div className="mt-2 rounded-[12px] border border-[#E9EEF6] bg-white/80 px-4 py-3">
@@ -425,10 +431,8 @@ export function LegalDocumentShell({
               className="mt-14 rounded-[16px] border border-[#E2E8F0] bg-white/70 px-6 py-6"
               data-legal-document-footer
             >
-              <nav aria-label="Related documents" data-legal-related-links>
-                <div className="text-[0.95rem] font-semibold text-[#0F172A]">
-                  Related documents
-                </div>
+              <nav aria-label={closureCopy.text("Related documents")} data-legal-related-links>
+                <div className="text-[0.95rem] font-semibold text-[#0F172A]">{closureCopy.text("Related documents")}</div>
                 <div className="mt-4 grid gap-x-6 gap-y-5 sm:grid-cols-2 lg:grid-cols-4">
                   {relatedLinks.slice(0, 4).map((l) => (
                     <Link
@@ -444,11 +448,11 @@ export function LegalDocumentShell({
                       </span>
                       <span className="grid gap-0.5">
                         <span className="text-[0.86rem] font-semibold leading-[1.3] text-[#1D4ED8] group-hover:underline group-hover:underline-offset-4">
-                          {l.label}
+                          {germanPresentation?canonicalLegalNavigation(l.label,closureCopy.locale):l.label}
                         </span>
                         {l.description ? (
                           <span className="text-[0.76rem] leading-[1.5] text-[#64748B]">
-                            {l.description}
+                            {germanPresentation?canonicalLegalNavigation(l.description,closureCopy.locale):l.description}
                           </span>
                         ) : null}
                       </span>
@@ -463,12 +467,9 @@ export function LegalDocumentShell({
                   rel="noopener noreferrer"
                   data-legal-open-public-trust-center
                   className="inline-flex items-center gap-1.5 text-[0.88rem] font-semibold text-[#2563EB] no-underline hover:text-[#1E40AF] hover:underline hover:underline-offset-4"
-                >
-                  Open public Trust Center <span aria-hidden="true">↗</span>
+                >{closureCopy.text("Open public Trust Center ")}<span aria-hidden="true">{closureCopy.text("↗")}</span>
                 </a>
-                <div className={`mt-1 ${LEGAL_META_CLASSES}`}>
-                  Opens the public Trust Center in a new tab — this app stays open.
-                </div>
+                <div className={`mt-1 ${LEGAL_META_CLASSES}`}>{closureCopy.text("Opens the public Trust Center in a new tab — this app stays open.")}</div>
               </div>
             </footer>
           ) : null}

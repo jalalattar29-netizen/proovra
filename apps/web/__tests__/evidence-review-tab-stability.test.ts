@@ -1,3 +1,4 @@
+import {caseDisplaySource} from "./case-display-source";
 /**
  * REVIEW-TAB-STABILITY + ARTIFACTS-DEDUP + REVIEWER-STATUS-LABELS
  *
@@ -27,7 +28,7 @@ const __filename = fileURLToPath(import.meta.url);
 const REPO_ROOT = resolve(dirname(__filename), "..", "..", "..");
 
 function read(rel: string): string {
-  return readFileSync(resolve(REPO_ROOT, rel), "utf8");
+  return caseDisplaySource(readFileSync(resolve(REPO_ROOT, rel), "utf8"));
 }
 
 const REVIEW_TAB = "apps/web/app/(app)/evidence/[id]/_tabs/EvidenceReviewTab.tsx";

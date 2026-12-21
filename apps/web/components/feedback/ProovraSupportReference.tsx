@@ -13,6 +13,7 @@
 import { useCallback, useState } from "react";
 
 import { FEEDBACK_SURFACE } from "./severity";
+import { useSharedUiCopy } from "../../lib/use-shared-ui-copy";
 
 export function ProovraSupportReference({
   reference,
@@ -21,6 +22,7 @@ export function ProovraSupportReference({
   reference: string | null | undefined;
   compact?: boolean;
 }) {
+  const sharedCopy = useSharedUiCopy();
   const [copied, setCopied] = useState(false);
   const value = (reference ?? "").trim();
 
@@ -62,7 +64,7 @@ export function ProovraSupportReference({
           whiteSpace: "nowrap",
         }}
       >
-        Support reference
+        {sharedCopy.supportReference}
       </span>
       <code
         style={{
@@ -80,7 +82,7 @@ export function ProovraSupportReference({
       <button
         type="button"
         onClick={onCopy}
-        aria-label="Copy support reference"
+        aria-label={sharedCopy.copySupportReference}
         style={{
           border: `1px solid ${FEEDBACK_SURFACE.border}`,
           background: FEEDBACK_SURFACE.card,
@@ -93,7 +95,7 @@ export function ProovraSupportReference({
           flexShrink: 0,
         }}
       >
-        {copied ? "Copied" : "Copy"}
+        {copied ? sharedCopy.copied : sharedCopy.copy}
       </button>
     </div>
   );

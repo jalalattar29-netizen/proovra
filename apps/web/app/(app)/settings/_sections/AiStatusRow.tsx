@@ -1,4 +1,5 @@
 "use client";
+import { useBusinessCopy as useExpansionCopy } from "../../../../lib/business-copy/use-business-copy";
 
 /**
  * THE EFFECTIVE AI STATUS, ON EVERY AI SETTINGS VIEW.
@@ -45,11 +46,12 @@ export function AiStatusRow({
   workspaceKind: "PERSONAL" | "ORGANIZATION" | null;
   canManage: boolean | null;
 }) {
+  const expansionCopy = useExpansionCopy();
   const copy = aiStatusCopy(status, { reason, allowanceResetsAtUtc });
   const managedBy = resolveManagedBy({ status, workspaceKind, canManage, reason });
 
   return (
-    <div
+    <div data-business-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       className="set-card"
       data-cc-ai-status={status}
       /*
@@ -75,21 +77,19 @@ export function AiStatusRow({
           gap: 8,
         }}
       >
-        <span style={{ fontSize: 13, fontWeight: 600, color: "var(--ink-primary, #0f172a)" }}>
-          AI assistance
-        </span>
+        <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ fontSize: 13, fontWeight: 600, color: "var(--ink-primary, #0f172a)" }}>{expansionCopy.text("AI assistance")}</span>
         {/*
           The status is a WORD, not a colour. `AppStatusText` always renders its
           text, so the state survives greyscale, a colour-blind reader and a
           screen reader — colour only reinforces it.
         */}
         <AppStatusText tone={copy.tone} size="sm" data-cc-ai-status-label={copy.label}>
-          {copy.label}
+          {expansionCopy.text(copy.label)}
         </AppStatusText>
       </div>
 
-      <p style={{ margin: "6px 0 0", fontSize: 12.5, lineHeight: 1.5, color: "var(--app-ink-secondary, #667085)" }}>
-        {copy.detail}
+      <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ margin: "6px 0 0", fontSize: 12.5, lineHeight: 1.5, color: "var(--app-ink-secondary, #667085)" }}>
+        {expansionCopy.text(copy.detail)}
       </p>
 
       {/*
@@ -100,14 +100,14 @@ export function AiStatusRow({
         "PROOVRA platform availability" is already what the detail line says,
         and repeating it reads as though two separate things were wrong.
       */}
-      {status === "TEMPORARILY_UNAVAILABLE" && enabled && !reason ? null : (
-        <p
+      {expansionCopy.text(status === "TEMPORARILY_UNAVAILABLE" && enabled && !reason ? null : (
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
           style={{ margin: "4px 0 0", fontSize: 12, color: "var(--app-ink-secondary, #667085)" }}
           data-cc-ai-managed-by={managedBy}
         >
-          {managedByCopy(managedBy)}
+          {expansionCopy.text(managedByCopy(managedBy))}
         </p>
-      )}
+      ))}
 
       {/*
         The one case where the two facts genuinely differ and both matter: the
@@ -115,12 +115,9 @@ export function AiStatusRow({
         only "unavailable" would make an administrator hunt for a setting they
         have already set correctly.
       */}
-      {status === "TEMPORARILY_UNAVAILABLE" && enabled && !reason ? (
-        <p style={{ margin: "4px 0 0", fontSize: 12, color: "var(--app-ink-secondary, #667085)" }}>
-          This workspace has AI assistance enabled; the platform is not serving
-          AI requests at the moment. No change is needed here.
-        </p>
-      ) : null}
+      {expansionCopy.text(status === "TEMPORARILY_UNAVAILABLE" && enabled && !reason ? (
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ margin: "4px 0 0", fontSize: 12, color: "var(--app-ink-secondary, #667085)" }}>{expansionCopy.text("This workspace has AI assistance enabled; the platform is not serving AI requests at the moment. No change is needed here.")}</p>
+      ) : null)}
     </div>
   );
 }

@@ -1,4 +1,5 @@
 "use client";
+import { useEvidenceCopy as useExpansionCopy } from "../../../../lib/evidence-copy/use-evidence-copy";
 
 /**
  * Coding templates (2026-12-01) — the draft editor of Review settings →
@@ -237,6 +238,7 @@ export function CodingTemplateEditor({
   /** After a save or publish: the list re-reads; `message` is announced by the page. */
   onChanged: (message: string | null) => void | Promise<void>;
 }) {
+  const expansionCopy = useExpansionCopy();
   const { confirm } = useConfirmAction();
   const uid = useId();
   const [schemaId, setSchemaId] = useState<string | null>(target.kind === "draft" ? target.schemaId : null);
@@ -465,9 +467,7 @@ export function CodingTemplateEditor({
           <p role="alert" className="app-field-error" style={{ margin: 0, flex: "1 1 220px" }} data-coding-template-load-error>
             {loadError}
           </p>
-          <CanonicalActionButton variant="ghost" onClick={onClose}>
-            Close
-          </CanonicalActionButton>
+          <CanonicalActionButton variant="ghost" onClick={onClose}>{expansionCopy.text("Close")}</CanonicalActionButton>
         </div>
       </section>
     );
@@ -482,9 +482,7 @@ export function CodingTemplateEditor({
           </h2>
         </div>
         <div className="app-panel__body">
-          <p role="status" className="app-field-help" style={{ margin: 0 }}>
-            Loading the draft…
-          </p>
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} role="status" className="app-field-help" style={{ margin: 0 }}>{expansionCopy.text("Loading the draft…")}</p>
         </div>
       </section>
     );
@@ -503,7 +501,7 @@ export function CodingTemplateEditor({
     return (
       <div style={{ minWidth: 0 }}>
         <label className="app-field-label" htmlFor={id}>
-          {label}
+          {expansionCopy.text(label)}
         </label>
         <input
           id={id}
@@ -518,22 +516,22 @@ export function CodingTemplateEditor({
           aria-describedby={`${id}-help`}
           data-template-input={path}
         />
-        {err ? (
+        {expansionCopy.text(err ? (
           <p className="app-field-error" id={`${id}-help`} data-template-error={path}>
-            {err}
+            {expansionCopy.text(err)}
           </p>
         ) : (
           <p className="app-field-help" id={`${id}-help`}>
-            {help}
+            {expansionCopy.text(help)}
           </p>
-        )}
+        ))}
       </div>
     );
   };
 
   const L = CODING_SCHEMA_DRAFT_LIMITS;
   return (
-    <section className="app-panel" data-coding-template-editor aria-labelledby={`${uid}-title`}>
+    <section data-evidence-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} className="app-panel" data-coding-template-editor aria-labelledby={`${uid}-title`}>
       <div className="app-panel__head">
         <h2 id={`${uid}-title`} className="app-panel__title" tabIndex={-1} ref={headingRef}>
           {title}
@@ -549,29 +547,24 @@ export function CodingTemplateEditor({
         }}
         style={{ display: "grid", gap: 12, minWidth: 0 }}
       >
-        <p className="app-field-help" style={{ margin: 0 }}>
-          A template lists the fields a reviewer records for a review. Coded values record the reviewer&apos;s
-          assessment; they do not approve, reject or establish authenticity.
-        </p>
-        {showIssues && shown.length > 0 ? (
-          <p role="alert" className="app-field-error" style={{ margin: 0 }} data-coding-template-issues>
-            {`${shown.length} problem${shown.length === 1 ? "" : "s"} to fix${
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-field-help" style={{ margin: 0 }}>{expansionCopy.text("A template lists the fields a reviewer records for a review. Coded values record the reviewer's assessment; they do not approve, reject or establish authenticity.")}</p>
+        {expansionCopy.text(showIssues && shown.length > 0 ? (
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} role="alert" className="app-field-error" style={{ margin: 0 }} data-coding-template-issues>
+            {expansionCopy.text(`${shown.length} problem${shown.length === 1 ? "" : "s"} to fix${
               shown.every((i) => INCOMPLETE_ON_SAVE.has(i.code)) ? " before publishing" : ""
-            }. Each is shown with its field.`}
+            }. Each is shown with its field.`)}
           </p>
-        ) : null}
-        {showIssues && shown.length === 0 && failure === null ? (
-          <p role="status" className="app-field-help" style={{ margin: 0 }} data-coding-template-valid>
-            No problems found. The template can be published once it is saved.
+        ) : null)}
+        {expansionCopy.text(showIssues && shown.length === 0 && failure === null ? (
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} role="status" className="app-field-help" style={{ margin: 0 }} data-coding-template-valid>{expansionCopy.text("No problems found. The template can be published once it is saved.")}</p>
+        ) : null)}
+        {expansionCopy.text(issueAt("fields") ? (
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-field-error" style={{ margin: 0 }} data-template-error="fields">
+            {expansionCopy.text(issueAt("fields"))}
           </p>
-        ) : null}
-        {issueAt("fields") ? (
-          <p className="app-field-error" style={{ margin: 0 }} data-template-error="fields">
-            {issueAt("fields")}
-          </p>
-        ) : null}
+        ) : null)}
         <div style={{ display: "grid", gap: 12, gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", minWidth: 0 }}>
-          {textInput(
+          {expansionCopy.text(textInput(
             `${uid}-label`,
             "Template name",
             form.label,
@@ -579,8 +572,8 @@ export function CodingTemplateEditor({
             "label",
             "Shown to reviewers when they choose a template.",
             { maxLength: L.labelMax },
-          )}
-          {textInput(
+          ))}
+          {expansionCopy.text(textInput(
             `${uid}-slug`,
             "Identifier",
             form.slug,
@@ -588,15 +581,13 @@ export function CodingTemplateEditor({
             "slug",
             isNew ? "Lowercase letters, digits, - or _. It cannot be changed later." : "Fixed for every version of this template.",
             { maxLength: 80, disabled: !isNew },
-          )}
+          ))}
           <div style={{ minWidth: 0 }}>
-            <label className="app-field-label" htmlFor={`${uid}-category`}>
-              Category
-            </label>
+            <label data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-field-label" htmlFor={`${uid}-category`}>{expansionCopy.text("Category")}</label>
             <AppListbox
               id={`${uid}-category`}
               value={form.category || null}
-              placeholder="Choose a category…"
+              placeholder={expansionCopy.text("Choose a category…")}
               options={CODING_SCHEMA_CATEGORIES.map((c) => ({ value: c, label: identifierLabel(c) }))}
               onChange={(v) => update((f) => ({ ...f, category: v }))}
               disabled={busy !== null}
@@ -606,18 +597,16 @@ export function CodingTemplateEditor({
               }}
               style={{ maxWidth: "100%" }}
             />
-            {issueAt("category") ? (
-              <p className="app-field-error" id={`${uid}-category-help`} data-template-error="category">
-                {issueAt("category")}
+            {expansionCopy.text(issueAt("category") ? (
+              <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-field-error" id={`${uid}-category-help`} data-template-error="category">
+                {expansionCopy.text(issueAt("category"))}
               </p>
             ) : (
-              <p className="app-field-help" id={`${uid}-category-help`}>
-                Groups templates in the list.
-              </p>
-            )}
+              <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-field-help" id={`${uid}-category-help`}>{expansionCopy.text("Groups templates in the list.")}</p>
+            ))}
           </div>
         </div>
-        {textInput(
+        {expansionCopy.text(textInput(
           `${uid}-description`,
           "Description (optional)",
           form.description,
@@ -625,7 +614,7 @@ export function CodingTemplateEditor({
           "description",
           "What reviewers use this template for.",
           { maxLength: L.descriptionMax },
-        )}
+        ))}
 
         <div style={{ display: "grid", gap: 10, minWidth: 0 }} data-template-fields>
           {form.fields.map((row, i) => {
@@ -636,12 +625,12 @@ export function CodingTemplateEditor({
             const isChoice = row.fieldType === "SINGLE_SELECT" || row.fieldType === "MULTI_SELECT";
             return (
               <fieldset key={row.key} className="review-criterion-row" data-template-field={i} style={{ minWidth: 0 }}>
-                <legend className="app-field-label">{`Field ${i + 1}${row.label.trim() ? `: ${row.label.trim()}` : ""}`}</legend>
+                <legend className="app-field-label">{expansionCopy.text(`Field ${i + 1}${row.label.trim() ? `: ${row.label.trim()}` : ""}`)}</legend>
                 <div style={{ display: "grid", gap: 10, gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", minWidth: 0 }}>
                   {textInput(`${id}-label`, "Label", row.label, (v) => updateField(i, { label: v }), `${p}.label`, "What the reviewer sees.", {
                     maxLength: L.labelMax,
                   })}
-                  {textInput(
+                  {expansionCopy.text(textInput(
                     `${id}-slug`,
                     "Identifier",
                     row.slug,
@@ -649,11 +638,9 @@ export function CodingTemplateEditor({
                     `${p}.slug`,
                     "Unique in this template.",
                     { maxLength: 80 },
-                  )}
+                  ))}
                   <div style={{ minWidth: 0 }}>
-                    <label className="app-field-label" htmlFor={`${id}-type`}>
-                      Type
-                    </label>
+                    <label data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-field-label" htmlFor={`${id}-type`}>{expansionCopy.text("Type")}</label>
                     <AppListbox
                       id={`${id}-type`}
                       value={row.fieldType}
@@ -671,28 +658,28 @@ export function CodingTemplateEditor({
                       triggerProps={{ "aria-describedby": `${id}-type-help`, "aria-invalid": typeErr ? true : undefined }}
                       style={{ maxWidth: "100%" }}
                     />
-                    {typeErr ? (
+                    {expansionCopy.text(typeErr ? (
                       <p className="app-field-error" id={`${id}-type-help`} data-template-error={`${p}.fieldType`}>
                         {typeErr}
                       </p>
                     ) : (
-                      <p className="app-field-help" id={`${id}-type-help`}>
-                        {isChoice ? "Add the choices below." : "What kind of value the reviewer records."}
+                      <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-field-help" id={`${id}-type-help`}>
+                        {expansionCopy.text(isChoice ? "Add the choices below." : "What kind of value the reviewer records.")}
                       </p>
-                    )}
+                    ))}
                   </div>
                 </div>
-                {row.fieldType === "NUMERIC" ? (
+                {expansionCopy.text(row.fieldType === "NUMERIC" ? (
                   <div style={{ display: "grid", gap: 10, gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))", minWidth: 0 }}>
-                    {textInput(`${id}-min`, "Minimum (optional)", row.min, (v) => updateField(i, { min: v }), `${p}.min`, "The lowest number allowed.", {
+                    {expansionCopy.text(textInput(`${id}-min`, "Minimum (optional)", row.min, (v) => updateField(i, { min: v }), `${p}.min`, "The lowest number allowed.", {
                       inputMode: "decimal",
-                    })}
-                    {textInput(`${id}-max`, "Maximum (optional)", row.max, (v) => updateField(i, { max: v }), `${p}.max`, "The highest number allowed.", {
+                    }))}
+                    {expansionCopy.text(textInput(`${id}-max`, "Maximum (optional)", row.max, (v) => updateField(i, { max: v }), `${p}.max`, "The highest number allowed.", {
                       inputMode: "decimal",
-                    })}
+                    }))}
                   </div>
-                ) : null}
-                {row.fieldType === "TEXT"
+                ) : null)}
+                {expansionCopy.text(row.fieldType === "TEXT"
                   ? textInput(
                       `${id}-maxlength`,
                       "Maximum length (optional)",
@@ -702,20 +689,20 @@ export function CodingTemplateEditor({
                       `Characters, up to ${L.textMaxLengthMax}.`,
                       { inputMode: "numeric" },
                     )
-                  : null}
-                {isChoice ? (
+                  : null)}
+                {expansionCopy.text(isChoice ? (
                   <div style={{ display: "grid", gap: 8, minWidth: 0 }} data-template-choices={i}>
-                    {optionsErr ? (
+                    {expansionCopy.text(optionsErr ? (
                       <p className="app-field-error" style={{ margin: 0 }} data-template-error={`${p}.options`}>
                         {optionsErr}
                       </p>
-                    ) : null}
-                    {row.choices.map((c, k) => (
+                    ) : null)}
+                    {expansionCopy.text(row.choices.map((c, k) => (
                       <div key={k} style={{ display: "grid", gap: 8, gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr)) auto", alignItems: "start", minWidth: 0 }}>
-                        {textInput(`${id}-c${k}-label`, `Choice ${k + 1}`, c.label, (v) => updateChoice(i, k, { label: v }), `${p}.options.${k}.label`, "What the reviewer picks.", {
+                        {expansionCopy.text(textInput(`${id}-c${k}-label`, `Choice ${k + 1}`, c.label, (v) => updateChoice(i, k, { label: v }), `${p}.options.${k}.label`, "What the reviewer picks.", {
                           maxLength: L.optionLabelMax,
-                        })}
-                        {textInput(
+                        }))}
+                        {expansionCopy.text(textInput(
                           `${id}-c${k}-value`,
                           `Choice ${k + 1} value`,
                           c.value,
@@ -723,43 +710,39 @@ export function CodingTemplateEditor({
                           `${p}.options.${k}.value`,
                           "Stored with the entered value.",
                           { maxLength: 63 },
-                        )}
+                        ))}
                         {/* Layout fix 12 (2026-12-01): a real button (the
                             secondary danger-entry style), named for its choice. */}
-                        <button
+                        <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                           type="button"
                           className="app-secondary-action app-secondary-action--danger"
                           style={{ alignSelf: "center", justifySelf: "start" }}
                           disabled={busy !== null}
-                          aria-label={`Remove choice ${k + 1}`}
+                          aria-label={expansionCopy.text(`Remove choice ${k + 1}`)}
                           onClick={() => updateField(i, { choices: row.choices.filter((_, j) => j !== k) })}
                           data-template-choice-remove={`${i}.${k}`}
                         >
-                          <Trash2 size={14} aria-hidden="true" />
-                          Remove
-                        </button>
+                          <Trash2 size={14} aria-hidden="true" />{expansionCopy.text("Remove")}</button>
                       </div>
-                    ))}
+                    )))}
                     <div>
-                      <button
+                      <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                         type="button"
                         className="app-secondary-action"
                         disabled={busy !== null || row.choices.length >= L.optionsMax}
                         onClick={() => updateField(i, { choices: [...row.choices, { value: "", label: "", valueTouched: false }] })}
                         data-template-choice-add={i}
-                      >
-                        Add choice
-                      </button>
+                      >{expansionCopy.text("Add choice")}</button>
                     </div>
                   </div>
                 ) : optionsErr ? (
                   <p className="app-field-error" style={{ margin: 0 }} data-template-error={`${p}.options`}>
                     {optionsErr}
                   </p>
-                ) : null}
-                {textInput(`${id}-help`, "Help text (optional)", row.helpText, (v) => updateField(i, { helpText: v }), `${p}.helpText`, "Shown under the field on a review.", {
+                ) : null)}
+                {expansionCopy.text(textInput(`${id}-help`, "Help text (optional)", row.helpText, (v) => updateField(i, { helpText: v }), `${p}.helpText`, "Shown under the field on a review.", {
                   maxLength: L.helpTextMax,
-                })}
+                }))}
                 <div className="review-criterion-row__foot">
                   <label className="review-check-row">
                     <input
@@ -770,55 +753,47 @@ export function CodingTemplateEditor({
                       onChange={(e) => updateField(i, { required: e.target.checked })}
                       data-template-required={i}
                     />
-                    <span>Required</span>
+                    <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Required")}</span>
                   </label>
-                  <button
+                  <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                     type="button"
                     className="app-secondary-action app-secondary-action--danger"
                     disabled={busy !== null}
-                    aria-label={`Remove field ${i + 1}`}
+                    aria-label={expansionCopy.text(`Remove field ${i + 1}`)}
                     onClick={() => update((f) => ({ ...f, fields: f.fields.filter((_, j) => j !== i) }))}
                     data-template-field-remove={i}
                   >
-                    <Trash2 size={14} aria-hidden="true" />
-                    Remove field
-                  </button>
+                    <Trash2 size={14} aria-hidden="true" />{expansionCopy.text("Remove field")}</button>
                 </div>
               </fieldset>
             );
           })}
           <div>
-            <button
+            <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
               type="button"
               className="app-secondary-action"
               disabled={busy !== null || form.fields.length >= L.fieldsMax}
               onClick={() => update((f) => ({ ...f, fields: [...f.fields, blankField()] }))}
               data-template-field-add
-            >
-              Add field
-            </button>
+            >{expansionCopy.text("Add field")}</button>
           </div>
         </div>
 
-        {notice ? (
+        {expansionCopy.text(notice ? (
           <p role="status" className="app-field-help" style={{ margin: 0 }} data-coding-template-notice>
             {notice}
           </p>
-        ) : null}
-        {failure ? (
+        ) : null)}
+        {expansionCopy.text(failure ? (
           <div role="alert" className="app-field-error" style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }} data-coding-template-failure={failure.code}>
             <span>{failure.text}</span>
-            {failure.code === "CODING_SCHEMA_DRAFT_CONFLICT" && schemaId ? (
-              <button type="button" className="app-secondary-action" onClick={() => void loadDraft()} data-coding-template-reload>
-                Reload draft
-              </button>
-            ) : null}
+            {expansionCopy.text(failure.code === "CODING_SCHEMA_DRAFT_CONFLICT" && schemaId ? (
+              <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} type="button" className="app-secondary-action" onClick={() => void loadDraft()} data-coding-template-reload>{expansionCopy.text("Reload draft")}</button>
+            ) : null)}
           </div>
-        ) : null}
+        ) : null)}
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
-          <CanonicalActionButton variant="secondary" onClick={() => validate()} disabled={busy !== null} data-coding-template-validate>
-            Validate
-          </CanonicalActionButton>
+          <CanonicalActionButton variant="secondary" onClick={() => validate()} disabled={busy !== null} data-coding-template-validate>{expansionCopy.text("Validate")}</CanonicalActionButton>
           <CanonicalActionButton
             type="submit"
             variant="filled"
@@ -827,7 +802,7 @@ export function CodingTemplateEditor({
             disabledReason={!isNew && !dirty && busy === null ? "No unsaved changes." : undefined}
             data-coding-template-save
           >
-            {busy === "save" ? "Saving…" : "Save draft"}
+            {expansionCopy.text(busy === "save" ? "Saving…" : "Save draft")}
           </CanonicalActionButton>
           <CanonicalActionButton
             variant="primary"
@@ -837,16 +812,16 @@ export function CodingTemplateEditor({
             onClick={() => void publish()}
             data-coding-template-publish
           >
-            {busy === "publish" ? "Publishing…" : "Publish"}
+            {expansionCopy.text(busy === "publish" ? "Publishing…" : "Publish")}
           </CanonicalActionButton>
           <CanonicalActionButton variant="ghost" onClick={onClose} disabled={busy !== null} data-coding-template-close>
-            {dirty ? "Discard changes" : "Close"}
+            {expansionCopy.text(dirty ? "Discard changes" : "Close")}
           </CanonicalActionButton>
-          {publishReason && busy === null ? (
+          {expansionCopy.text(publishReason && busy === null ? (
             <span className="app-field-help" style={{ margin: 0 }} data-coding-template-publish-reason>
               {publishReason}
             </span>
-          ) : null}
+          ) : null)}
         </div>
       </form>
     </section>

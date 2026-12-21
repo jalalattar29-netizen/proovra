@@ -1,4 +1,5 @@
 "use client";
+import { useEvidenceCopy as useExpansionCopy } from "../../lib/evidence-copy/use-evidence-copy";
 
 /**
  * DURABLE PROGRESS — one report/package request, as the database records it.
@@ -72,6 +73,7 @@ export function OutputProgressCard({
    */
   recoveryAction?: ReactNode;
 }) {
+  const expansionCopy = useExpansionCopy();
   const { progress } = request;
   const failed = progress.outcome === "FAILED" || progress.outcome === "BLOCKED";
   const currentLabel = progress.steps.find((s) => s.key === progress.currentStep)?.label ?? "";
@@ -84,7 +86,7 @@ export function OutputProgressCard({
   const headingId = `rga-progress-${request.requestId}`;
 
   return (
-    <section
+    <section data-evidence-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       className="rga-progress"
       aria-labelledby={headingId}
       data-testid="output-progress"
@@ -93,18 +95,18 @@ export function OutputProgressCard({
       data-output-request-id={request.requestId}
     >
       <div className="rga-progress__head">
-        <h3 id={headingId} className="rga-progress__title">
-          {titleFor(request)}
+        <h3 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} id={headingId} className="rga-progress__title">
+          {expansionCopy.text(titleFor(request))}
         </h3>
         {/* The one live region: it speaks when the durable step changes. */}
-        <p className="rga-progress__live" role="status" aria-live="polite" aria-atomic="true">
-          {progress.outcome === "SUCCEEDED"
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="rga-progress__live" role="status" aria-live="polite" aria-atomic="true">
+          {expansionCopy.text(progress.outcome === "SUCCEEDED"
             ? "Complete."
             : failed
               ? `Stopped at: ${currentLabel}.`
               : progress.outcome === "RETRYING"
                 ? `Retrying after: ${currentLabel}.`
-                : `${currentLabel}…`}
+                : `${currentLabel}…`)}
         </p>
       </div>
       <ol className="rga-progress__steps">
@@ -119,28 +121,24 @@ export function OutputProgressCard({
               aria-current={step.status === "current" ? "step" : undefined}
             >
               <Icon size={16} strokeWidth={2.2} aria-hidden="true" />
-              <span className="rga-progress__step-label">{step.label}</span>
-              <span className="app-visually-hidden">: {STATUS_TEXT[step.status]}</span>
+              <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="rga-progress__step-label">{expansionCopy.text(step.label)}</span>
+              <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-visually-hidden">{expansionCopy.text(": ")}{expansionCopy.text(STATUS_TEXT[step.status])}</span>
             </li>
           );
         })}
       </ol>
-      {progress.outcome === "ACTIVE" || progress.outcome === "RETRYING" ? (
-        <p className="rga-progress__note">
-          The current version stays available below until this completes. You can leave this
-          page; progress is saved and shown to everyone in the workspace.
-        </p>
-      ) : null}
-      {error ? (
+      {expansionCopy.text(progress.outcome === "ACTIVE" || progress.outcome === "RETRYING" ? (
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="rga-progress__note">{expansionCopy.text("The current version stays available below until this completes. You can leave this page; progress is saved and shown to everyone in the workspace.")}</p>
+      ) : null)}
+      {expansionCopy.text(error ? (
         <div className="rga-progress__error" role="alert" data-testid="output-progress-error" data-error-key={error.key}>
-          <strong>{error.title}</strong>
-          <p>{error.description}</p>
-          {recoveryAction ? <div className="rga-progress__action">{recoveryAction}</div> : null}
+          <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text(error.title)}</strong>
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text(error.description)}</p>
+          {expansionCopy.text(recoveryAction ? <div className="rga-progress__action">{recoveryAction}</div> : null)}
         </div>
-      ) : null}
+      ) : null)}
       {error?.showSupportReference || failed ? (
-        <p className="rga-progress__ref">
-          Support reference: <code data-testid="output-progress-ref">{request.requestId}</code>
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="rga-progress__ref">{expansionCopy.text("Support reference: ")}<code data-testid="output-progress-ref">{request.requestId}</code>
         </p>
       ) : null}
     </section>

@@ -690,6 +690,9 @@ export const CHANGED_PATH_CLASSES = Object.freeze([
   { class: "AUDIT_ARTIFACT", test: (p) => p.startsWith("audit-output/") },
   { class: "AUDIT_TOOLING", test: (p) => /(^|\/)scripts\//.test(p) || /(^|\/)tools\//.test(p) },
   { class: "CI", test: (p) => p.startsWith(".github/") },
+  // Authored source-hash bindings and display metadata for the reviewed German
+  // legal translations. The Markdown bodies retain DOCUMENTATION classification.
+  { class: "LEGAL_PRESENTATION_METADATA", test: (p) => p === "apps/web/content/legal/de-current/presentation.json" },
   { class: "DOCUMENTATION", test: (p) => p.startsWith("docs/") || /\.(md|mdx|txt)$/i.test(p) },
   {
     class: "RELEASE_CONFIGURATION",

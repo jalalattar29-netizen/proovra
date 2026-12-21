@@ -1,4 +1,5 @@
 "use client";
+import {useClosureCopy} from "../../lib/closure-copy/use-closure-copy";
 
 /**
  * T-076 (stage D, High) — THE inline evidence preview of the Review page and
@@ -27,6 +28,7 @@ export function ReviewEvidencePreview({
   annotations?: ReadonlyArray<ReviewerAnnotationSummary>;
   headingLevel?: 2 | 3;
 }) {
+  const closureCopy = useClosureCopy();
   const [preview, setPreview] = useState<EvidencePreviewMeta | null>(null);
   useEffect(() => {
     setPreview(null);
@@ -40,19 +42,15 @@ export function ReviewEvidencePreview({
   }, [evidenceId]);
   const Heading = headingLevel === 3 ? "h3" : "h2";
   return (
-    <section
+    <section data-closure-ui={closureCopy.locale}
       className="app-panel review-evidence-preview"
       aria-labelledby="review-evidence-preview-title"
       data-review-evidence-preview
       data-review-evidence-preview-state={preview ? (preview.previewUrl ? "ready" : preview.unavailable ?? "none") : "loading"}
     >
       <div className="app-panel__head">
-        <Heading id="review-evidence-preview-title" className="app-panel__title">
-          Evidence
-        </Heading>
-        <Link href={`/evidence/${encodeURIComponent(evidenceId)}`} className="app-ghost-action" data-review-preview-open-evidence>
-          Open evidence
-        </Link>
+        <Heading id="review-evidence-preview-title" className="app-panel__title">{closureCopy.text("Evidence")}</Heading>
+        <Link href={`/evidence/${encodeURIComponent(evidenceId)}`} className="app-ghost-action" data-review-preview-open-evidence>{closureCopy.text("Open evidence")}</Link>
       </div>
       <div className="app-panel__body" style={{ minWidth: 0 }}>
         <MediaViewer

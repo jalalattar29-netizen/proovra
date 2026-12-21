@@ -1,4 +1,6 @@
 "use client";
+import {useClosureCopy} from "../../../../lib/closure-copy/use-closure-copy";
+import { useEvidenceCopy as useExpansionCopy } from "../../../../lib/evidence-copy/use-evidence-copy";
 
 /**
  * Archive Tiers — operator surface for HOT / WARM / COLD / DEEP_ARCHIVE
@@ -136,6 +138,8 @@ function formatCount(n: number | undefined | null): string {
 }
 
 function Shell() {
+  const closureCopy = useClosureCopy();
+  const expansionCopy = useExpansionCopy();
   const [transitions, setTransitions] = useState<ArchiveTransition[]>([]);
   const [costs, setCosts] = useState<ArchiveCostBuckets>({});
   const [transitionsError, setTransitionsError] = useState<string | null>(null);
@@ -235,22 +239,22 @@ function Shell() {
       data-archive-page
       header={
         <PageHeader
-          eyebrow="Evidence Lifecycle"
-          title="Archive Tiers"
-          subtitle="Move evidence between storage tiers based on age and access patterns. Tier costs are accumulated from the underlying object storage (S3-class) and shown as monthly USD."
+          eyebrow={expansionCopy.text("Evidence Lifecycle")}
+          title={expansionCopy.text("Archive Tiers")}
+          subtitle={closureCopy.text("Move evidence between storage tiers based on age and access patterns. Tier costs are accumulated from the underlying object storage (S3-class) and shown as monthly USD.")}
           primaryAction={
-            <Button
+            <Button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
               type="button"
               variant="primary"
               loading={busy}
               disabled={busy}
               onClick={() => void refresh()}
             >
-              {busy ? "Loading…" : "Refresh"}
+              {expansionCopy.text(busy ? "Loading…" : "Refresh")}
             </Button>
           }
           contextStrip={
-            <a
+            <a data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
               href="/evidence-lifecycle"
               style={{
                 fontSize: 12,
@@ -258,14 +262,12 @@ function Shell() {
                 fontWeight: 600,
                 textDecoration: "none",
               }}
-            >
-              ← Back to Lifecycle Operations
-            </a>
+            >{expansionCopy.text("← Back to Lifecycle Operations")}</a>
           }
         />
       }
     >
-      {denial ? <DenialBanner denial={denial} /> : null}
+      {expansionCopy.text(denial ? <DenialBanner denial={denial} /> : null)}
 
       {/* Tier cards — ALWAYS render the 4 tier cards, even if cost data fails. */}
       <section
@@ -277,7 +279,7 @@ function Shell() {
           marginBottom: 16,
         }}
       >
-        {ARCHIVE_TIERS.map((tier) => {
+        {expansionCopy.text(ARCHIVE_TIERS.map((tier) => {
           const bucket = costs[tier];
           const count = bucket?.evidenceCount;
           const cost = bucket?.totalCostUsdMicrosPerMonth;
@@ -288,39 +290,36 @@ function Shell() {
               data-archive-tier={tier}
               style={{ background: TIER_COLORS[tier] ?? "#f9fafb" }}
             >
-              <strong style={{ display: "block", marginBottom: 4, fontSize: 14 }}>
-                {TIER_LABELS[tier] ?? tier}
+              <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ display: "block", marginBottom: 4, fontSize: 14 }}>
+                {expansionCopy.text(TIER_LABELS[tier] ?? tier)}
               </strong>
-              <small style={{ fontSize: 11, color: "#64748b", display: "block", marginBottom: 8 }}>
-                {TIER_DESCRIPTIONS[tier] ?? ""}
+              <small data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ fontSize: 11, color: "#64748b", display: "block", marginBottom: 8 }}>
+                {expansionCopy.text(TIER_DESCRIPTIONS[tier] ?? "")}
               </small>
-              {costsError ? (
-                <small style={{ fontSize: 11, color: "#92400e" }}>
-                  No cost data configured.
-                </small>
+              {expansionCopy.text(costsError ? (
+                <small data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ fontSize: 11, color: "#92400e" }}>{expansionCopy.text("No cost data configured.")}</small>
               ) : bucket ? (
                 <div style={{ fontSize: 12, color: "#0f172a" }}>
                   <div>
                     <strong>{formatCount(count)}</strong>
-                    <small style={{ marginLeft: 4, color: "#475569" }}>
-                      evidence item{count === 1 ? "" : "s"}
+                    <small style={{ marginLeft: 4, color: "#475569" }}>{expansionCopy.plural("evidence item", count === 1)}
                     </small>
                   </div>
                   <div style={{ marginTop: 2 }}>
                     <strong>{formatMicrosUsd(cost)}</strong>
-                    <small style={{ marginLeft: 4, color: "#475569" }}>per month</small>
+                    <small data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ marginLeft: 4, color: "#475569" }}>{expansionCopy.text("per month")}</small>
                   </div>
                 </div>
               ) : (
-                <small style={{ color: "#94a3b8" }}>No evidence in this tier.</small>
-              )}
+                <small data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ color: "#94a3b8" }}>{expansionCopy.text("No evidence in this tier.")}</small>
+              ))}
             </Card>
           );
-        })}
+        }))}
       </section>
 
       {/* Cost endpoint error — surfaced as a small banner, NOT a section crash. */}
-      {costsError ? (
+      {expansionCopy.text(costsError ? (
         <div
           role="status"
           data-archive-costs-error
@@ -334,36 +333,25 @@ function Shell() {
             marginBottom: 12,
           }}
         >
-          <strong>Tier cost data unavailable.</strong> Per-tier evidence
-          counts and monthly USD totals could not be computed for this
-          workspace. The transition history below is still accurate.
-        </div>
-      ) : null}
+          <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Tier cost data unavailable.")}</strong>{expansionCopy.text(" Per-tier evidence counts and monthly USD totals could not be computed for this workspace. The transition history below is still accurate.")}</div>
+      ) : null)}
 
       {/* Manual transition form */}
       <Card
         variant="admin"
         data-archive-transition-form
-        title="Manual tier transition"
+        title={expansionCopy.text("Manual tier transition")}
       >
-        <p style={{ margin: 0, fontSize: 12, color: "#475569", marginBottom: 10 }}>
-          Move a specific evidence item to a different storage tier. The
-          automatic age-based scheduler usually handles this for you;
-          manual transitions are for one-off corrections.
-        </p>
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ margin: 0, fontSize: 12, color: "#475569", marginBottom: 10 }}>{expansionCopy.text("Move a specific evidence item to a different storage tier. The automatic age-based scheduler usually handles this for you; manual transitions are for one-off corrections.")}</p>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "flex-end" }}>
-          <label style={labelStyle}>
-            Evidence ID
-            <input
+          <label data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={labelStyle}>{expansionCopy.text("Evidence ID")}<input
               style={inputStyle}
               value={evidenceId}
               onChange={(e) => setEvidenceId(e.target.value)}
-              placeholder="Evidence ID"
+              placeholder={expansionCopy.text("Evidence ID")}
             />
           </label>
-          <label style={labelStyle}>
-            Target tier
-            <AppListbox
+          <label data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={labelStyle}>{expansionCopy.text("Target tier")}<AppListbox
               value={toTier}
               options={[
                 ...ARCHIVE_TIERS.map((t) => ({ value: t, label: TIER_LABELS[t] ?? t })),
@@ -371,15 +359,15 @@ function Shell() {
               onChange={(next) => setToTier(next)}
             />
           </label>
-          <Button
+          <Button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
             type="button"
             variant="primary"
             loading={transitioning}
             disabled={transitioning || !evidenceId}
             onClick={() => void doTransition()}
-            title={!evidenceId ? "Enter an evidence ID first" : "Move to target tier"}
+            title={!evidenceId ? closureCopy.text("Enter an evidence ID first") : closureCopy.text("Move to target tier")}
           >
-            {transitioning ? "Transitioning…" : "Move tier"}
+            {expansionCopy.text(transitioning ? "Transitioning…" : "Move tier")}
           </Button>
         </div>
       </Card>
@@ -387,14 +375,14 @@ function Shell() {
       {/* Transitions table */}
       <PageSection
         data-archive-transitions
-        title="Transition history"
+        title={expansionCopy.text("Transition history")}
         action={
-          <small style={{ color: "#64748b", fontSize: 11 }}>
-            {transitions.length} transition{transitions.length === 1 ? "" : "s"}
+          <small data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ color: "#64748b", fontSize: 11 }}>
+            {transitions.length}{expansionCopy.text(" transition")}{expansionCopy.text(transitions.length === 1 ? "" : "s")}
           </small>
         }
       >
-        {transitionsError ? (
+        {expansionCopy.text(transitionsError ? (
           <div
             role="status"
             style={{
@@ -406,22 +394,22 @@ function Shell() {
               fontSize: 12,
             }}
           >
-            <strong>Transition history unavailable.</strong> {transitionsError}
+            <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Transition history unavailable.")}</strong> {transitionsError}
           </div>
         ) : (
           <DataTable<ArchiveTransition>
-            ariaLabel="Archive tier transitions"
-            columns={TRANSITION_COLUMNS}
+            ariaLabel={expansionCopy.text("Archive tier transitions")}
+            columns={closureCopy.columns(TRANSITION_COLUMNS)}
             rows={transitions}
             getRowId={(t) => t.id}
             emptyState={
               <EmptyState
-                title="No archived evidence yet"
+                title={expansionCopy.text("No archived evidence yet")}
                 purpose="No tier transitions have been recorded yet for this workspace. Evidence moves through storage tiers automatically as it ages, or via a manual transition above."
               />
             }
           />
-        )}
+        ))}
       </PageSection>
     </PageShell>
   );

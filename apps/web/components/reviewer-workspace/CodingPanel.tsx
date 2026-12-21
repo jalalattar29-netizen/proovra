@@ -1,4 +1,5 @@
 "use client";
+import {useClosureCopy} from "../../lib/closure-copy/use-closure-copy";
 
 /**
  * PROOVRA Phase 2A — Coding panel renderer.
@@ -486,6 +487,7 @@ export function CodingPanel({
   onReload,
   contextKey = "",
 }: CodingPanelProps) {
+  const closureCopy = useClosureCopy();
   const panelKey = useId();
   const valueMap = useMemo(() => new Map(values.map((v) => [v.fieldId, v])), [values]);
   const [statuses, setStatuses] = useState<Record<string, FieldStatus>>({});
@@ -928,7 +930,7 @@ export function CodingPanel({
             : "";
 
   return (
-    <section
+    <section data-closure-ui={closureCopy.locale}
       data-coding-panel
       data-coding-read-only={readOnly ? "true" : "false"}
       onKeyDown={(e) => {
@@ -951,9 +953,9 @@ export function CodingPanel({
       }}
     >
       <header style={{ display: "flex", justifyContent: "space-between", gap: 8 }}>
-        <strong style={{ fontSize: 13, letterSpacing: 0.4 }}>Assessment</strong>
+        <strong style={{ fontSize: 13, letterSpacing: 0.4 }}>{closureCopy.text("Assessment")}</strong>
         <small style={{ color: "#475569" }} data-coding-completion={requiredRemaining > 0 ? "incomplete" : "complete"}>
-          {completionText || `${fields.length} field${fields.length === 1 ? "" : "s"}`}
+          {completionText || closureCopy.text(`${fields.length} field${fields.length === 1 ? "" : "s"}`)}
         </small>
       </header>
       {readOnly ? (
@@ -965,9 +967,7 @@ export function CodingPanel({
           data-coding-save-bar
           style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 8, minWidth: 0 }}
         >
-          <p data-coding-autosave-help style={{ margin: 0, fontSize: 12, color: "#475569", flex: "1 1 200px", minWidth: 0 }}>
-            Saves automatically. Text and numbers save when you leave the field.
-          </p>
+          <p data-coding-autosave-help style={{ margin: 0, fontSize: 12, color: "#475569", flex: "1 1 200px", minWidth: 0 }}>{closureCopy.text("Saves automatically. Text and numbers save when you leave the field.")}</p>
           <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
             {/* Visible state only: the one polite live region below announces changes. */}
             <span
@@ -989,9 +989,7 @@ export function CodingPanel({
               disabled={paused || !saveNowUseful}
               onClick={() => void saveNow()}
               style={{ minHeight: 32 }}
-            >
-              Save now
-            </button>
+            >{closureCopy.text("Save now")}</button>
           </div>
         </div>
       )}
@@ -1122,6 +1120,7 @@ function FieldRow({
   canReload: boolean;
 } & RowApi &
   StatusApi) {
+  const closureCopy = useClosureCopy();
   const labelId = codingLabelId(field.id);
   const displayLabel = codingFieldDisplayLabel(field);
   // Layout fix 2 (2026-12-01): the server's "missing" flag is only as fresh as
@@ -1133,7 +1132,7 @@ function FieldRow({
     ((status.kind === "saving" || status.kind === "saved") && status.op.kind === "write");
   const showServerMissing = isMissing && (readOnly || (!editing && !pendingWrite));
   return (
-    <div
+    <div data-closure-ui={closureCopy.locale}
       data-coding-field-row
       data-coding-field-id={field.id}
       data-coding-field-required={field.required ? "true" : "false"}
@@ -1145,9 +1144,7 @@ function FieldRow({
         <label id={labelId} style={{ fontSize: 12, color: "#0f172a", fontWeight: 600 }}>
           {displayLabel}
           {field.required ? (
-            <span aria-hidden="true" style={{ color: "#b91c1c", marginLeft: 4 }}>
-              *
-            </span>
+            <span aria-hidden="true" style={{ color: "#b91c1c", marginLeft: 4 }}>{closureCopy.text("*")}</span>
           ) : null}
         </label>
         {readOnly ? null : (
@@ -1192,9 +1189,7 @@ function FieldRow({
         />
       )}
       {showServerMissing ? (
-        <small data-coding-required-warning style={{ color: "#b45309", fontSize: 11 }}>
-          Required — the assessment is incomplete without it.
-        </small>
+        <small data-coding-required-warning style={{ color: "#b45309", fontSize: 11 }}>{closureCopy.text("Required — the assessment is incomplete without it.")}</small>
       ) : null}
     </div>
   );
@@ -1224,6 +1219,7 @@ function FieldStatusLine({
   editing: boolean;
   canReload: boolean;
 } & StatusApi) {
+  const closureCopy = useClosureCopy();
   // Diagnosis D-1 — a field changed again after a save is NOT saved: it never
   // keeps the green "Saved" while the reviewer is typing. A failure stays
   // visible (with its action) unless the reviewer is correcting an entry the
@@ -1231,24 +1227,18 @@ function FieldStatusLine({
   const failureShown = status.kind === "failed" && !(status.failKind === "invalid" && editing);
   if (!failureShown && status.kind !== "queued" && editing) {
     return (
-      <small data-coding-field-status="unsaved" style={{ fontSize: 11, color: "#92400e" }}>
-        Unsaved — saves when you leave the field
-      </small>
+      <small data-closure-ui={closureCopy.locale} data-coding-field-status="unsaved" style={{ fontSize: 11, color: "#92400e" }}>{closureCopy.text("Unsaved — saves when you leave the field")}</small>
     );
   }
   if (status.kind === "idle") return null;
   if (status.kind === "saving" || status.kind === "queued") {
     return (
-      <small data-coding-field-status="saving" style={{ fontSize: 11, color: "#475569" }}>
-        Saving…
-      </small>
+      <small data-closure-ui={closureCopy.locale} data-coding-field-status="saving" style={{ fontSize: 11, color: "#475569" }}>{closureCopy.text("Saving…")}</small>
     );
   }
   if (status.kind === "saved") {
     return (
-      <small data-coding-field-status="saved" style={{ fontSize: 11, color: "#15803d" }}>
-        Saved
-      </small>
+      <small data-closure-ui={closureCopy.locale} data-coding-field-status="saved" style={{ fontSize: 11, color: "#15803d" }}>{closureCopy.text("Saved")}</small>
     );
   }
   if (status.kind !== "failed") return null;
@@ -1256,9 +1246,7 @@ function FieldStatusLine({
   if (status.failKind === "invalid") {
     // The exact reason is shown under the entry (aria-describedby).
     return (
-      <small data-coding-field-status="failed" data-coding-field-failure="invalid" style={{ fontSize: 11, color: "#b91c1c" }}>
-        Not saved — fix the entry.
-      </small>
+      <small data-closure-ui={closureCopy.locale} data-coding-field-status="failed" data-coding-field-failure="invalid" style={{ fontSize: 11, color: "#b91c1c" }}>{closureCopy.text("Not saved — fix the entry.")}</small>
     );
   }
   if (status.failKind === "conflict") {
@@ -1267,15 +1255,14 @@ function FieldStatusLine({
     // current value based on what is stored now (an explicit overwrite).
     const base = status.currentRevision;
     return (
-      <small
+      <small data-closure-ui={closureCopy.locale}
         data-coding-field-status="failed"
         data-coding-field-failure="conflict"
         style={{ fontSize: 11, color: "#b91c1c", display: "inline-flex", gap: 6, alignItems: "baseline", flexWrap: "wrap" }}
       >
-        <span>Not saved — {status.message}</span>
+        <span>{closureCopy.text("Not saved — ")}{status.message}</span>
         {status.currentValue !== undefined ? (
-          <span data-coding-conflict-current style={{ color: "#334155", overflowWrap: "anywhere" }}>
-            Their value: {formatCodingValue(field, status.currentValue)}
+          <span data-coding-conflict-current style={{ color: "#334155", overflowWrap: "anywhere" }}>{closureCopy.text("Their value: ")}{formatCodingValue(field, status.currentValue)}
           </span>
         ) : null}
         {canReload ? (
@@ -1283,34 +1270,30 @@ function FieldStatusLine({
             type="button"
             data-coding-field-reload
             onClick={() => reload(field)}
-            aria-label={`Reload ${field.label}`}
+            aria-label={closureCopy.text(`Reload ${field.label}`)}
             style={statusButtonStyle}
-          >
-            Reload
-          </button>
+          >{closureCopy.text("Reload")}</button>
         ) : null}
         {base !== undefined ? (
           <button
             type="button"
             data-coding-field-keep-mine
             onClick={() => retry(field, op, base)}
-            aria-label={`Save my value for ${field.label} anyway`}
+            aria-label={closureCopy.text(`Save my value for ${field.label} anyway`)}
             style={statusButtonStyle}
-          >
-            Keep mine
-          </button>
+          >{closureCopy.text("Keep mine")}</button>
         ) : null}
       </small>
     );
   }
   return (
-    <small
+    <small data-closure-ui={closureCopy.locale}
       data-coding-field-status="failed"
       data-coding-field-failure={status.failKind}
       style={{ fontSize: 11, color: "#b91c1c", display: "inline-flex", gap: 6, alignItems: "baseline", flexWrap: "wrap" }}
     >
       <span>
-        {status.failKind === "network" ? "Not saved — no connection." : `Not saved — ${status.message}`}
+        {status.failKind === "network" ? closureCopy.text("Not saved — no connection.") : closureCopy.text(`Not saved — ${status.message}`)}
       </span>
       {op ? (
         <button
@@ -1319,11 +1302,9 @@ function FieldStatusLine({
           // Retry sends the field's CURRENT intended value (the draft), not
           // the operation that failed.
           onClick={() => retry(field, op)}
-          aria-label={`Retry saving ${field.label}`}
+          aria-label={closureCopy.text(`Retry saving ${field.label}`)}
           style={statusButtonStyle}
-        >
-          Retry
-        </button>
+        >{closureCopy.text("Retry")}</button>
       ) : null}
     </small>
   );
@@ -1555,6 +1536,7 @@ const fieldHelpId = (fieldId: string) => `coding-field-help-${fieldId}`;
 const REQUIRED_EMPTY_TEXT = "Required — the assessment is incomplete without it.";
 
 function TextWidget({ field, v, labelId, status, isMissing, sync, canClear, send, failLocally, setEditing, registerIntent, registerCommit }: WidgetProps) {
+  const closureCopy = useClosureCopy();
   const serverText = typeof v["text"] === "string" ? (v["text"] as string) : "";
   const { draft, setDraft, settle } = useDraft(serverText, serverText, status, sync);
   useIntent(field.id, registerIntent, () =>
@@ -1625,8 +1607,7 @@ function TextWidget({ field, v, labelId, status, isMissing, sync, canClear, send
         data-coding-text-count={field.id}
         style={{ margin: 0 }}
       >
-        {draft.length.toLocaleString()} / {max.toLocaleString()} characters
-      </span>
+        {draft.length.toLocaleString()}{closureCopy.text(" / ")}{max.toLocaleString()}{closureCopy.text(" characters")}</span>
     </>
   );
 }
@@ -1735,6 +1716,7 @@ function numericRangeText(b: { min: number | null; max: number | null }): string
 }
 
 function BooleanWidget({ field, v, labelId, status, sync, canClear, send }: WidgetProps) {
+ const closureCopy = useClosureCopy();
   const serverChoice = v["boolean"] === true ? "yes" : v["boolean"] === false ? "no" : "unset";
   const { draft, setDraft, settle } = useDraft(serverChoice, serverChoice, status, sync);
   const name = `coding-boolean-${field.id}`;
@@ -1761,7 +1743,7 @@ function BooleanWidget({ field, v, labelId, status, sync, canClear, send }: Widg
             disabled={c.value === "unset" && !canClear}
             onChange={() => choose(c.value)}
           />
-          {c.label}
+          {closureCopy.text(c.label)}
         </label>
       ))}
     </div>
@@ -1771,6 +1753,7 @@ function BooleanWidget({ field, v, labelId, status, sync, canClear, send }: Widg
 const CONFIDENCE_DEBOUNCE_MS = 400;
 
 function ConfidenceWidget({ field, v, labelId, status, sync, canClear, send, queue, setEditing, registerIntent, registerCommit }: WidgetProps) {
+  const closureCopy = useClosureCopy();
   const serverConf = typeof v["confidence"] === "number" ? (v["confidence"] as number) : null;
   const { draft, setDraft, settle } = useDraft<number | null>(serverConf, String(serverConf), status, sync);
   useIntent(field.id, registerIntent, () =>
@@ -1834,7 +1817,7 @@ function ConfidenceWidget({ field, v, labelId, status, sync, canClear, send, que
   const unset = draft === null;
   const numberId = `${labelId}-number`;
   return (
-    <div data-coding-confidence data-coding-confidence-unset={unset ? "true" : "false"} style={{ display: "grid", gap: 6 }}>
+    <div data-closure-ui={closureCopy.locale} data-coding-confidence data-coding-confidence-unset={unset ? "true" : "false"} style={{ display: "grid", gap: 6 }}>
       <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
         {/* Team experience 2026-11-29 — a range input always has a thumb, so
             with nothing stored it showed (and recorded, on a click or an arrow
@@ -1864,7 +1847,7 @@ function ConfidenceWidget({ field, v, labelId, status, sync, canClear, send, que
           max={CONFIDENCE_SCORE_RANGE.max}
           step={1}
           value={draft ?? ""}
-          placeholder="—"
+          placeholder={closureCopy.text("—")}
           onChange={(e) => change(e.target.value)}
           onBlur={flush}
           onKeyDown={(e) => {
@@ -1876,12 +1859,10 @@ function ConfidenceWidget({ field, v, labelId, status, sync, canClear, send, que
           style={{ ...widgetStyle, width: 72 }}
         />
         <span data-coding-confidence-display style={{ fontSize: 12, color: "#334155" }}>
-          {unset ? "Not set — type a value from 0 to 100" : `${draft}`}
+          {unset ? closureCopy.text("Not set — type a value from 0 to 100") : `${draft}`}
         </span>
         {canClear && !unset ? (
-          <button type="button" data-coding-field-clear onClick={clear} style={clearButtonStyle}>
-            Clear
-          </button>
+          <button type="button" data-coding-field-clear onClick={clear} style={clearButtonStyle}>{closureCopy.text("Clear")}</button>
         ) : null}
       </div>
     </div>
@@ -1930,6 +1911,7 @@ function ChoiceWidget({
 }
 
 function MultiWidget({ field, v, labelId, status, sync, canClear, send }: WidgetProps) {
+  const closureCopy = useClosureCopy();
   const serverSel = (Array.isArray(v["multi"]) ? (v["multi"] as unknown[]) : []).filter(
     (x): x is string => typeof x === "string",
   );
@@ -1946,11 +1928,11 @@ function MultiWidget({ field, v, labelId, status, sync, canClear, send }: Widget
     void send(field, { kind: "write", value: { multi: next } });
   }
   return (
-    <div role="group" aria-labelledby={labelId} style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+    <div data-closure-ui={closureCopy.locale} role="group" aria-labelledby={labelId} style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
       {opts.map((o) => {
         const isOn = draft.includes(o.value);
         return (
-          <button
+          <button data-closure-ui={closureCopy.locale}
             key={o.value}
             type="button"
             aria-pressed={isOn}
@@ -1972,9 +1954,7 @@ function MultiWidget({ field, v, labelId, status, sync, canClear, send }: Widget
         );
       })}
       {canClear && draft.length > 0 ? (
-        <button type="button" data-coding-field-clear onClick={() => commit([])} style={clearButtonStyle}>
-          Clear
-        </button>
+        <button type="button" data-coding-field-clear onClick={() => commit([])} style={clearButtonStyle}>{closureCopy.text("Clear")}</button>
       ) : null}
     </div>
   );

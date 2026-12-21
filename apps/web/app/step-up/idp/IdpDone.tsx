@@ -1,4 +1,5 @@
 "use client";
+import { useAccountCopy } from "../../../lib/account-copy/use-account-copy";
 
 /**
  * The end of the Organization sign-in round trip.
@@ -107,6 +108,7 @@ const DENIED_FALLBACK = {
 };
 
 export function IdpDone() {
+  const accountCopy = useAccountCopy();
   const [outcome, setOutcome] = useState<IdpOutcome | null>(null);
   const [handedOff, setHandedOff] = useState<"app" | "opener" | null>(null);
   const ran = useRef(false);
@@ -144,8 +146,8 @@ export function IdpDone() {
 
   if (!outcome) {
     return (
-      <main style={{ maxWidth: 480, margin: "4rem auto", padding: "0 1rem" }} data-state="loading">
-        <p role="status">Finishing up…</p>
+      <main data-german-flow={accountCopy.locale === "de" ? "de" : undefined} style={{ maxWidth: 480, margin: "4rem auto", padding: "0 1rem" }} data-state="loading">
+        <p role="status">{accountCopy.text("Finishing up…")}</p>
       </main>
     );
   }
@@ -160,17 +162,15 @@ export function IdpDone() {
       }
     : (DENIED_COPY[outcome.reason] ?? DENIED_FALLBACK);
   return (
-    <main
+    <main data-german-flow={accountCopy.locale === "de" ? "de" : undefined}
       style={{ maxWidth: 480, margin: "4rem auto", padding: "0 1rem" }}
       data-state={approved ? "approved" : "denied"}
       data-reason={approved ? undefined : outcome.reason}
     >
-      <h1 style={{ fontSize: "1.25rem" }}>{copy.title}</h1>
-      <p role={approved ? "status" : "alert"}>{copy.body}</p>
+      <h1 style={{ fontSize: "1.25rem" }}>{accountCopy.text(copy.title)}</h1>
+      <p role={approved ? "status" : "alert"}>{accountCopy.text(copy.body)}</p>
       <p>
-        <a href={appCompleteUrl(outcome)} data-testid="step-up-idp-return-app">
-          Return to the PROOVRA app
-        </a>
+        <a href={appCompleteUrl(outcome)} data-testid="step-up-idp-return-app">{accountCopy.text("Return to the PROOVRA app")}</a>
       </p>
     </main>
   );

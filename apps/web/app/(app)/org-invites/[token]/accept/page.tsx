@@ -1,4 +1,6 @@
 "use client";
+import {useClosureCopy} from "../../../../../lib/closure-copy/use-closure-copy";
+import {useCollaborationCopy as useExpansionCopy} from "../../../../../lib/collaboration-copy/use-collaboration-copy";
 import { toSafeUserError } from "../../../../../lib/feedback/toSafeUserError";
 import { ProovraSystemState } from "../../../../../components/feedback/ProovraSystemState";
 
@@ -100,6 +102,8 @@ export default function OrgInviteAcceptPage() {
 }
 
 function OrgInviteAcceptPageInner() {
+  const closureCopy = useClosureCopy();
+  const expansionCopy = useExpansionCopy();
   const params = useParams<{ token: string }>();
   const router = useRouter();
   const { refresh, envelope, switchWorkspace } = usePlatformContext();
@@ -269,12 +273,12 @@ function OrgInviteAcceptPageInner() {
   );
 
   return (
-    <div
+    <div data-closure-ui={closureCopy.locale}
       style={{ padding: "1.5rem", maxWidth: 560 }}
       data-phase-2-7x-org-invite-accept
       data-token-present={token ? "true" : "false"}
     >
-      <h1>Accept organization invite</h1>
+      <h1>{expansionCopy.text("Accept organization invite")}</h1>
       {state.kind === "idle" || state.kind === "accepting" ? <InvitationGrants lookup={lookup} /> : null}
 
       {state.kind === "idle" && acceptable(lookup) && (
@@ -288,15 +292,11 @@ function OrgInviteAcceptPageInner() {
             borderRadius: 4,
             fontSize: 14,
           }}
-        >
-          Accept invite
-        </button>
+        >{expansionCopy.text("Accept invite")}</button>
       )}
 
       {state.kind === "accepting" && (
-        <div data-state="accepting" style={{ opacity: 0.7 }}>
-          Accepting…
-        </div>
+        <div data-state="accepting" style={{ opacity: 0.7 }}>{expansionCopy.text("Accepting…")}</div>
       )}
 
       {state.kind === "ok" && (
@@ -312,20 +312,14 @@ function OrgInviteAcceptPageInner() {
         >
           {state.assignedWorkspaceIds.length === 0 ? (
             state.refusedWorkspaceCount > 0 ? (
-              <span data-state="workspace-refused">
-                You are now a {orgRoleLabel(state.role)} of the organization, but the
-                workspace you were invited to has no seat free, so you can&apos;t open it
-                yet. Ask an organization administrator to free a seat.
-              </span>
+              <span data-state="workspace-refused">{expansionCopy.text("You are now a ")}{expansionCopy.text(orgRoleLabel(state.role))}{expansionCopy.text(" of the organization, but the workspace you were invited to has no seat free, so you can't open it yet. Ask an organization administrator to free a seat.")}</span>
             ) : (
-              <>You are now a {orgRoleLabel(state.role)} of the organization. Redirecting…</>
+              <>{expansionCopy.text("You are now a ")}{expansionCopy.text(orgRoleLabel(state.role))}{expansionCopy.text(" of the organization. Redirecting…")}</>
             )
           ) : (
-            <>
-              You are now a {orgRoleLabel(state.role)} of the organization
-              {state.assignedWorkspaceIds.length === 1
-                ? " with access to one workspace."
-                : ` with access to ${state.assignedWorkspaceIds.length} workspaces.`}
+            <>{expansionCopy.text("You are now a ")}{expansionCopy.text(orgRoleLabel(state.role))}{expansionCopy.text(" of the organization")}{state.assignedWorkspaceIds.length === 1
+                ? expansionCopy.text(" with access to one workspace.")
+                : expansionCopy.text(` with access to ${state.assignedWorkspaceIds.length} workspaces.`)}
             </>
           )}
           {/* PHASE 5 §8.2 — chooser for assigned workspaces (explicit,
@@ -349,8 +343,7 @@ function OrgInviteAcceptPageInner() {
                       borderRadius: 4,
                       fontSize: 14,
                     }}
-                  >
-                    Open {workspaceName(workspaceId)}
+                  >{expansionCopy.text("Open ")}{workspaceName(workspaceId)}
                   </button>
                 </li>
               ))}
@@ -365,7 +358,7 @@ function OrgInviteAcceptPageInner() {
             <Link
               href={state.setupRedirect ?? `/organizations/${state.organizationId}`}
             >
-              {state.setupRedirect ? "Continue to setup" : "Open organization"}
+              {state.setupRedirect ? expansionCopy.text("Continue to setup") : expansionCopy.text("Open organization")}
             </Link>
           </div>
         </div>
@@ -378,11 +371,11 @@ function OrgInviteAcceptPageInner() {
             presentation="contained"
             kind="invitation-invalid"
             testId="org-invite-password-proof"
-            title="Set a new password to take ownership"
-            message="This invitation makes you the owner of an organization and is still valid. Send yourself a password reset at the invited address, set a new password, then open this invitation again."
+            title={expansionCopy.text("Set a new password to take ownership")}
+            message={closureCopy.text("This invitation makes you the owner of an organization and is still valid. Send yourself a password reset at the invited address, set a new password, then open this invitation again.")}
             actions={[
-              { label: "Reset password", href: "/forgot-password", variant: "primary" },
-              { label: "Return to dashboard", href: "/home", variant: "secondary" },
+              { label: closureCopy.text("Reset password"), href: "/forgot-password", variant: "primary" },
+              { label: closureCopy.text("Return to dashboard"), href: "/home", variant: "secondary" },
             ]}
           />
         </div>
@@ -395,9 +388,9 @@ function OrgInviteAcceptPageInner() {
             presentation="contained"
             kind="invitation-invalid"
             testId="org-invite-email-unverified"
-            title="Verify your email first"
-            message="This invitation can only be accepted from a verified address. Verify your email, then open this invitation again."
-            actions={[{ label: "Return to dashboard", href: "/home", variant: "primary" }]}
+            title={expansionCopy.text("Verify your email first")}
+            message={closureCopy.text("This invitation can only be accepted from a verified address. Verify your email, then open this invitation again.")}
+            actions={[{ label: closureCopy.text("Return to dashboard"), href: "/home", variant: "primary" }]}
           />
         </div>
       )}
@@ -407,7 +400,7 @@ function OrgInviteAcceptPageInner() {
         state.code !== "EMAIL_NOT_VERIFIED" && (() => {
           const refusal = orgInviteRefusal(state.code, state.status);
           return (
-            <div data-state="error" data-refusal={state.code ?? "unknown"}>
+            <div data-closure-ui={closureCopy.locale} data-state="error" data-refusal={state.code ?? "unknown"}>
               <ProovraSystemState
                 context="authenticated"
                 presentation="contained"
@@ -417,9 +410,9 @@ function OrgInviteAcceptPageInner() {
                 message={refusal.message}
                 actions={[
                   ...(refusal.retry
-                    ? [{ label: "Try again", onClick: () => void accept(), variant: "primary" as const }]
-                    : [{ label: "Go to organizations", href: "/organizations", variant: "primary" as const }]),
-                  { label: "Return to dashboard", href: "/home", variant: "secondary" as const },
+                    ? [{ label: closureCopy.text("Try again"), onClick: () => void accept(), variant: "primary" as const }]
+                    : [{ label: closureCopy.text("Go to organizations"), href: "/organizations", variant: "primary" as const }]),
+                  { label: closureCopy.text("Return to dashboard"), href: "/home", variant: "secondary" as const },
                 ]}
               />
             </div>
@@ -532,33 +525,30 @@ function acceptable(lookup: Lookup): boolean {
 }
 
 function InvitationGrants({ lookup }: { lookup: Lookup }) {
+  const closureCopy = useClosureCopy();
+  const expansionCopy = useExpansionCopy();
   const text = { fontSize: 14, opacity: 0.85 } as const;
   if (lookup.phase === "loading") {
     return (
-      <p style={text} data-invite-grants="loading" role="status">
-        Checking what this invitation gives you…
-      </p>
+      <p data-closure-ui={closureCopy.locale} style={text} data-invite-grants="loading" role="status">{expansionCopy.text("Checking what this invitation gives you…")}</p>
     );
   }
   if (lookup.phase === "failed") {
     return (
-      <p style={text} data-invite-grants="unknown">
-        We could not load the details of this invitation. Accepting adds you to the organization with
-        the role the inviter chose, and to any workspaces the invitation names, at the role it names.
-      </p>
+      <p data-closure-ui={closureCopy.locale} style={text} data-invite-grants="unknown">{expansionCopy.text("We could not load the details of this invitation. Accepting adds you to the organization with the role the inviter chose, and to any workspaces the invitation names, at the role it names.")}</p>
     );
   }
   if (lookup.phase === "unavailable") {
     return (
-      <div data-invite-grants="unavailable">
+      <div data-closure-ui={closureCopy.locale} data-invite-grants="unavailable">
         <ProovraSystemState
           context="authenticated"
           presentation="contained"
           kind="invitation-invalid"
           testId="org-invite-unavailable"
-          title="This invitation link isn't available"
-          message="The link may be incorrect. Ask an organization administrator for a new invitation."
-          actions={[{ label: "Return to dashboard", href: "/home", variant: "primary" }]}
+          title={expansionCopy.text("This invitation link isn't available")}
+          message={closureCopy.text("The link may be incorrect. Ask an organization administrator for a new invitation.")}
+          actions={[{ label: closureCopy.text("Return to dashboard"), href: "/home", variant: "primary" }]}
         />
       </div>
     );
@@ -574,7 +564,7 @@ function InvitationGrants({ lookup }: { lookup: Lookup }) {
             ? "This invitation has expired"
             : "This organization is not accepting new members right now";
     return (
-      <div data-invite-grants={view.state.toLowerCase()}>
+      <div data-closure-ui={closureCopy.locale} data-invite-grants={view.state.toLowerCase()}>
         <ProovraSystemState
           context="authenticated"
           presentation="contained"
@@ -587,25 +577,21 @@ function InvitationGrants({ lookup }: { lookup: Lookup }) {
           }
           testId="org-invite-terminal"
           title={title}
-          message="Ask an organization administrator to send a new invitation if you still need access."
-          actions={[{ label: "Return to dashboard", href: "/home", variant: "primary" }]}
+          message={closureCopy.text("Ask an organization administrator to send a new invitation if you still need access.")}
+          actions={[{ label: closureCopy.text("Return to dashboard"), href: "/home", variant: "primary" }]}
         />
       </div>
     );
   }
   const ctx = view.context;
   return (
-    <div data-invite-grants="pending" style={{ display: "grid", gap: 8 }}>
-      <p style={text}>
-        Accepting adds you to <strong>{ctx.organizationName}</strong> as an organization{" "}
-        {orgRoleLabel(ctx.role)}. Invited address: {ctx.invitedEmailMasked}.
-      </p>
+    <div data-closure-ui={closureCopy.locale} data-invite-grants="pending" style={{ display: "grid", gap: 8 }}>
+      <p style={text}>{expansionCopy.text("Accepting adds you to ")}<strong>{ctx.organizationName}</strong>{expansionCopy.text(" as an organization")}{" "}
+        {expansionCopy.text(orgRoleLabel(ctx.role))}{expansionCopy.text(". Invited address: ")}{ctx.invitedEmailMasked}{expansionCopy.text(".")}</p>
       {ctx.workspaces.length > 0 ? (
         <div>
-          <p style={text} id="invite-workspace-grants">
-            It also gives you access to{" "}
-            {ctx.workspaces.length === 1 ? "this workspace" : `these ${ctx.workspaces.length} workspaces`}:
-          </p>
+          <p style={text} id="invite-workspace-grants">{expansionCopy.text("It also gives you access to")}{" "}
+            {ctx.workspaces.length === 1 ? expansionCopy.text("this workspace") : expansionCopy.text(`these ${ctx.workspaces.length} workspaces`)}{expansionCopy.text(":")}</p>
           <ul
             aria-labelledby="invite-workspace-grants"
             data-invite-workspace-grants
@@ -613,19 +599,14 @@ function InvitationGrants({ lookup }: { lookup: Lookup }) {
           >
             {ctx.workspaces.map((w) => (
               <li key={`${w.workspaceName}:${w.role}`} data-invite-workspace-role={w.role}>
-                <strong>{w.workspaceName}</strong>: {workspaceRoleWords(w.role)}
+                <strong>{w.workspaceName}</strong>{expansionCopy.text(": ")}{expansionCopy.text(workspaceRoleWords(w.role))}
               </li>
             ))}
           </ul>
-          <p style={{ ...text, fontSize: 13 }}>
-            A workspace with no free seat cannot be granted; you will be told after accepting if that happens.
-          </p>
+          <p style={{ ...text, fontSize: 13 }}>{expansionCopy.text("A workspace with no free seat cannot be granted; you will be told after accepting if that happens.")}</p>
         </div>
       ) : (
-        <p style={text} data-invite-workspace-grants="none">
-          It gives you no workspace access. Evidence, cases and reviewer queues belong to workspaces, and an
-          administrator can add you to one later.
-        </p>
+        <p style={text} data-invite-workspace-grants="none">{expansionCopy.text("It gives you no workspace access. Evidence, cases and reviewer queues belong to workspaces, and an administrator can add you to one later.")}</p>
       )}
       <OrgInvitationPolicyNotice policy={ctx.policy} />
     </div>

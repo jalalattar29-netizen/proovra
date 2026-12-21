@@ -1,4 +1,5 @@
 "use client";
+import {useCollaborationCopy as useExpansionCopy} from "../../../../../../../lib/collaboration-copy/use-collaboration-copy";
 
 /**
  * PHASE 12 VERTICAL C — Security claim verification.
@@ -61,6 +62,7 @@ function confidenceTone(confidence: string): "verified" | "governance" | "risk" 
 }
 
 export function SecurityClaimsSection() {
+  const expansionCopy = useExpansionCopy();
   const { stamp, isStale } = useTenantGuard();
   const [phase, setPhase] = useState<Phase>({ kind: "loading" });
   const [scanning, setScanning] = useState(false);
@@ -122,7 +124,7 @@ export function SecurityClaimsSection() {
   const columns: DataTableColumn<SecurityClaimCheck>[] = [
     {
       key: "control",
-      header: "Control",
+      header: expansionCopy.text("Control"),
       render: (c) => (
         <div style={{ fontSize: 12.5 }}>
           <div style={{ fontWeight: 600 }}>
@@ -136,7 +138,7 @@ export function SecurityClaimsSection() {
     },
     {
       key: "confidence",
-      header: "How well substantiated",
+      header: expansionCopy.text("How well substantiated"),
       render: (c) => (
         <span data-claim-confidence={c.confidence}>
           <Badge tone={confidenceTone(c.confidence)} subtle>
@@ -147,32 +149,32 @@ export function SecurityClaimsSection() {
     },
     {
       key: "documented",
-      header: "Written down",
+      header: expansionCopy.text("Written down"),
       render: (c) => (
-        <span style={mutedStyle}>{c.documented ? "Yes" : "Not yet"}</span>
+        <span style={mutedStyle}>{c.documented ? expansionCopy.text("Yes") : expansionCopy.text("Not yet")}</span>
       ),
     },
     {
       key: "implemented",
-      header: "Built",
+      header: expansionCopy.text("Built"),
       render: (c) => (
-        <span style={mutedStyle}>{c.implemented ? "Yes" : "Not yet"}</span>
+        <span style={mutedStyle}>{c.implemented ? expansionCopy.text("Yes") : expansionCopy.text("Not yet")}</span>
       ),
     },
     {
       key: "refs",
-      header: "Evidence resolves",
+      header: expansionCopy.text("Evidence resolves"),
       render: (c) => (
         <span style={mutedStyle}>
           {c.implementationReferencesOk
-            ? `${c.evidencePaths.length} reference${c.evidencePaths.length === 1 ? "" : "s"}`
-            : "Some references missing"}
+            ? expansionCopy.text(`${c.evidencePaths.length} reference${c.evidencePaths.length === 1 ? "" : "s"}`)
+            : expansionCopy.text("Some references missing")}
         </span>
       ),
     },
     {
       key: "checked",
-      header: "Last checked",
+      header: expansionCopy.text("Last checked"),
       render: (c) => (
         <span style={mutedStyle}>{formatUserDateTime(c.lastVerifiedAtUtc)}</span>
       ),
@@ -183,15 +185,10 @@ export function SecurityClaimsSection() {
     <Card
       variant="admin"
       padding="comfortable"
-      title="Security claims"
+      title={expansionCopy.text("Security claims")}
       data-testid="trust-security-claims"
     >
-      <p style={{ ...mutedStyle, marginTop: 0, maxWidth: 720 }}>
-        Each security control the Trust Center describes, and how strongly the
-        platform can currently back it. The verdict is decided by the server
-        from the control&apos;s own evidence — this page reports it, it does
-        not grade it.
-      </p>
+      <p style={{ ...mutedStyle, marginTop: 0, maxWidth: 720 }}>{expansionCopy.text("Each security control the Trust Center describes, and how strongly the platform can currently back it. The verdict is decided by the server from the control's own evidence — this page reports it, it does not grade it.")}</p>
 
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap", margin: "12px 0" }}>
         <Button
@@ -201,17 +198,13 @@ export function SecurityClaimsSection() {
           disabled={scanning}
           onClick={() => void runScan()}
           data-testid="trust-security-claims-scan"
-        >
-          Re-check claims
-        </Button>
+        >{expansionCopy.text("Re-check claims")}</Button>
         <Button
           variant="secondary"
           size="sm"
           disabled={scanning}
           onClick={() => void load()}
-        >
-          Refresh
-        </Button>
+        >{expansionCopy.text("Refresh")}</Button>
       </div>
 
       {note ? (
@@ -221,9 +214,7 @@ export function SecurityClaimsSection() {
       ) : null}
 
       {phase.kind === "loading" ? (
-        <p style={mutedStyle} data-testid="trust-security-claims-loading">
-          Reading the security-claim register…
-        </p>
+        <p style={mutedStyle} data-testid="trust-security-claims-loading">{expansionCopy.text("Reading the security-claim register…")}</p>
       ) : null}
 
       {phase.kind === "denied" ? (
@@ -247,25 +238,23 @@ export function SecurityClaimsSection() {
           padding="comfortable"
           data-testid="trust-security-claims-error"
         >
-          <strong style={{ fontSize: 14 }}>That didn&apos;t load</strong>
+          <strong style={{ fontSize: 14 }}>{expansionCopy.text("That didn't load")}</strong>
           <p style={{ ...mutedStyle, marginTop: 6, marginBottom: 10 }}>{phase.detail}</p>
-          <Button variant="secondary" size="sm" onClick={() => void load()}>
-            Try again
-          </Button>
+          <Button variant="secondary" size="sm" onClick={() => void load()}>{expansionCopy.text("Try again")}</Button>
         </Card>
       ) : null}
 
       {phase.kind === "ready" ? (
         <DataTable
-          columns={columns}
+          columns={expansionCopy.columns(columns)}
           rows={phase.checks}
           getRowId={(c) => c.controlKey}
           density="compact"
-          ariaLabel="Security claim verification"
+          ariaLabel={expansionCopy.text("Security claim verification")}
           emptyState={
             <EmptyState
               compact
-              title="No security claims checked yet"
+              title={expansionCopy.text("No security claims checked yet")}
               purpose="Run a check to record, per control, whether it is documented, built, and backed by evidence that still resolves."
             />
           }

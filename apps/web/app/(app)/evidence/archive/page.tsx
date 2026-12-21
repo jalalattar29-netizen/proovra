@@ -1,4 +1,5 @@
 "use client";
+import { useEvidenceCopy as useExpansionCopy } from "../../../../lib/evidence-copy/use-evidence-copy";
 
 /**
  * ARCHIVED EVIDENCE — the Retention Archive (owner decision 2026-10-14).
@@ -50,6 +51,7 @@ export default function RetentionArchivePage() {
 }
 
 function RetentionArchivePageInner() {
+  const expansionCopy = useExpansionCopy();
   const { addToast } = useToast();
   const { confirm } = useConfirmAction();
   const [items, setItems] = useState<RetentionArchiveItem[]>([]);
@@ -123,27 +125,27 @@ function RetentionArchivePageInner() {
 
   return (
     <PageShell
-      title="Archived evidence"
+      title={expansionCopy.text("Archived evidence")}
       subtitle={RETENTION_ARCHIVE_EXPLAINER_COPY}
     >
       <PageSection>
-        {state === "loading" ? <p className="app-field__help">Loading archived evidence…</p> : null}
-        {state === "unavailable" ? (
+        {expansionCopy.text(state === "loading" ? <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-field__help">{expansionCopy.text("Loading archived evidence…")}</p> : null)}
+        {expansionCopy.text(state === "unavailable" ? (
           <EmptyState
-            title="Archived evidence is temporarily unavailable"
+            title={expansionCopy.text("Archived evidence is temporarily unavailable")}
             purpose="The list could not be loaded right now. Nothing has changed with your records."
-            action={<Button variant="secondary" onClick={() => void load()}>Try again</Button>}
+            action={<Button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} variant="secondary" onClick={() => void load()}>{expansionCopy.text("Try again")}</Button>}
             data-archive-state="unavailable"
           />
-        ) : null}
-        {state === "ready" && items.length === 0 ? (
+        ) : null)}
+        {expansionCopy.text(state === "ready" && items.length === 0 ? (
           <EmptyState
-            title="No archived evidence"
+            title={expansionCopy.text("No archived evidence")}
             purpose="Records appear here when they leave the 90-day Trash while their retention protection still applies."
-            action={<Link href="/evidence">Back to Evidence</Link>}
+            action={<Link data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} href="/evidence">{expansionCopy.text("Back to Evidence")}</Link>}
             data-archive-state="empty"
           />
-        ) : null}
+        ) : null)}
         {state === "ready" && items.length > 0 ? (
           <ul className="evidence-detail-link-list" data-archive-list>
             {items.map((item) => {
@@ -151,63 +153,57 @@ function RetentionArchivePageInner() {
               return (
                 <li key={item.id} className="evidence-detail-link-row" data-archive-item={item.id}>
                   <div className="evidence-detail-link-row__main">
-                    <strong>{item.title ?? "Untitled record"}</strong>
-                    <AppStatusBadge tone="amber">Archived — retained</AppStatusBadge>
-                    {item.restore.inProgress ? <AppStatusBadge tone="slate">Restore in progress</AppStatusBadge> : null}
+                    <strong>{item.title ?? expansionCopy.text("Untitled record")}</strong>
+                    <AppStatusBadge tone="amber">{expansionCopy.text("Archived — retained")}</AppStatusBadge>
+                    {expansionCopy.text(item.restore.inProgress ? <AppStatusBadge tone="slate">{expansionCopy.text("Restore in progress")}</AppStatusBadge> : null)}
                   </div>
                   <dl className="evidence-detail-sharing-grid">
                     <div className="evidence-detail-sharing-fact">
-                      <dt className="evidence-detail-sharing-fact__label">Archived</dt>
-                      <dd className="evidence-detail-sharing-fact__value">{formatUserDateTime(item.archivedAtUtc) ?? "—"}</dd>
+                      <dt data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-detail-sharing-fact__label">{expansionCopy.text("Archived")}</dt>
+                      <dd className="evidence-detail-sharing-fact__value">{expansionCopy.text(formatUserDateTime(item.archivedAtUtc) ?? "—")}</dd>
                     </div>
                     <div className="evidence-detail-sharing-fact">
-                      <dt className="evidence-detail-sharing-fact__label">Reason</dt>
-                      <dd className="evidence-detail-sharing-fact__value">
-                        Retention — {RETENTION_BARRIER_LABEL[item.retentionBarrier ?? ""] ?? "Retention protection"}
+                      <dt data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-detail-sharing-fact__label">{expansionCopy.text("Reason")}</dt>
+                      <dd className="evidence-detail-sharing-fact__value">{expansionCopy.text("Retention — ")}{expansionCopy.text(RETENTION_BARRIER_LABEL[item.retentionBarrier ?? ""] ?? "Retention protection")}
                       </dd>
                     </div>
                     <div className="evidence-detail-sharing-fact">
-                      <dt className="evidence-detail-sharing-fact__label">Earliest possible permanent deletion</dt>
+                      <dt data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-detail-sharing-fact__label">{expansionCopy.text("Earliest possible permanent deletion")}</dt>
                       <dd className="evidence-detail-sharing-fact__value" data-archive-earliest-purge>
-                        {item.earliestPurgeAtUtc ? formatUserDate(item.earliestPurgeAtUtc) : "Not before retention is confirmed"}
+                        {expansionCopy.text(item.earliestPurgeAtUtc ? formatUserDate(item.earliestPurgeAtUtc) : "Not before retention is confirmed")}
                       </dd>
                     </div>
-                    {item.legalHold !== null ? (
+                    {expansionCopy.text(item.legalHold !== null ? (
                       <div className="evidence-detail-sharing-fact">
-                        <dt className="evidence-detail-sharing-fact__label">Legal hold</dt>
-                        <dd className="evidence-detail-sharing-fact__value">{item.legalHold ? "Active" : "None"}</dd>
+                        <dt data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-detail-sharing-fact__label">{expansionCopy.text("Legal hold")}</dt>
+                        <dd className="evidence-detail-sharing-fact__value">{expansionCopy.text(item.legalHold ? "Active" : "None")}</dd>
                       </div>
-                    ) : null}
-                    {item.verificationReference ? (
+                    ) : null)}
+                    {expansionCopy.text(item.verificationReference ? (
                       <div className="evidence-detail-sharing-fact">
-                        <dt className="evidence-detail-sharing-fact__label">Verification reference</dt>
+                        <dt data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-detail-sharing-fact__label">{expansionCopy.text("Verification reference")}</dt>
                         <dd className="evidence-detail-sharing-fact__value">
                           <code>{item.verificationReference}</code>
                         </dd>
                       </div>
-                    ) : null}
+                    ) : null)}
                   </dl>
-                  {failure ? (
-                    <p className="app-field__help" role="status" data-archive-restore-failed>
-                      The last restore stopped: {ARCHIVE_RESTORE_FAILURE_LABEL[failure.failureCode ?? ""] ?? "verification did not complete."}{" "}
-                      The record stays archived and nothing was changed.
-                    </p>
-                  ) : null}
+                  {expansionCopy.text(failure ? (
+                    <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-field__help" role="status" data-archive-restore-failed>{expansionCopy.text("The last restore stopped: ")}{expansionCopy.text(ARCHIVE_RESTORE_FAILURE_LABEL[failure.failureCode ?? ""] ?? "verification did not complete.")}{expansionCopy.text(" ")}{expansionCopy.text("The record stays archived and nothing was changed.")}</p>
+                  ) : null)}
                   <div className="evidence-detail-link-row__actions">
                     {item.restore.available ? (
-                      <Button
+                      <Button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                         variant="secondary"
                         size="sm"
                         loading={busy === item.id}
                         onClick={() => void restore(item)}
                         data-archive-action="restore"
-                      >
-                        Restore
-                      </Button>
+                      >{expansionCopy.text("Restore")}</Button>
                     ) : item.restore.inProgress ? (
-                      <span className="app-field__help">Verification in progress — this updates automatically.</span>
+                      <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-field__help">{expansionCopy.text("Verification in progress — this updates automatically.")}</span>
                     ) : (
-                      <span className="app-field__help">Restoring needs an owner or administrator.</span>
+                      <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-field__help">{expansionCopy.text("Restoring needs an owner or administrator.")}</span>
                     )}
                   </div>
                 </li>
@@ -215,11 +211,9 @@ function RetentionArchivePageInner() {
             })}
           </ul>
         ) : null}
-        {state === "ready" && cursor ? (
-          <Button variant="secondary" onClick={() => void load(cursor)}>
-            Load more
-          </Button>
-        ) : null}
+        {expansionCopy.text(state === "ready" && cursor ? (
+          <Button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} variant="secondary" onClick={() => void load(cursor)}>{expansionCopy.text("Load more")}</Button>
+        ) : null)}
       </PageSection>
     </PageShell>
   );

@@ -1,4 +1,5 @@
 "use client";
+import {useClosureCopy} from "../../../../lib/closure-copy/use-closure-copy";
 
 /**
  * Batch J — bind a published coding schema to a review.
@@ -101,6 +102,7 @@ function BindingWorkspace({
   onBound?: () => void;
   refreshKey: number;
 }) {
+  const closureCopy = useClosureCopy();
   const { confirm } = useConfirmAction();
   const formId = useId();
   const q = `teamId=${encodeURIComponent(teamId)}`;
@@ -242,11 +244,11 @@ function BindingWorkspace({
     setFailure("");
     try {
       const ok = await confirm({
-        title: current ? "Change this review's template?" : "Use this template for this review?",
+        title: current ? closureCopy.text("Change this review's template?") : closureCopy.text("Use this template for this review?"),
         description: current
-          ? `The assessment will use "${schema.label}" instead of "${current.label}". The fields change; values already entered are kept.`
-          : `This review's assessment will use the fields of "${schema.label}".`,
-        confirmLabel: current ? "Change template" : "Use template",
+          ? closureCopy.text(`The assessment will use "${schema.label}" instead of "${current.label}". The fields change; values already entered are kept.`)
+          : closureCopy.text(`This review's assessment will use the fields of "${schema.label}".`),
+        confirmLabel: current ? closureCopy.text("Change template") : closureCopy.text("Use template"),
         tone: current ? "warning" : "neutral",
       });
       if (!ok || !alive.current) return;
@@ -295,65 +297,54 @@ function BindingWorkspace({
   }
 
   return (
-      <section
+      <section data-closure-ui={closureCopy.locale}
         className="app-panel"
         aria-labelledby={`${formId}-title`}
         data-coding-schema-binding
         style={{ minWidth: 0, overflowWrap: "anywhere", marginBottom: 12 }}
       >
         <div className="app-panel__head">
-          <h3 id={`${formId}-title`} className="app-panel__title">Template</h3>
+          <h3 id={`${formId}-title`} className="app-panel__title">{closureCopy.text("Template")}</h3>
         </div>
         <div className="app-panel__body" style={{ display: "grid", gap: 8, minWidth: 0 }}>
-        {binding.kind === "loading" ? <p role="status">Loading the template…</p> : null}
+        {binding.kind === "loading" ? <p role="status">{closureCopy.text("Loading the template…")}</p> : null}
         {binding.kind === "denied" ? (
           <p role="alert" data-coding-schema-denied={binding.plan ? "plan" : "permission"}>
             {binding.plan
               ? PLAN_REFUSAL_COPY
-              : "This review's template is not available to you in this workspace."}
+              : closureCopy.text("This review's template is not available to you in this workspace.")}
           </p>
         ) : null}
         {binding.kind === "failed" ? <p role="alert">{binding.message}</p> : null}
         {binding.kind === "ready" ? (
           <p data-coding-schema-current>
             {current
-              ? `${current.label} (version ${current.version})`
-              : "No template is in use, so this review has no assessment fields."}
+              ? closureCopy.text(`${current.label} (version ${current.version})`)
+              : closureCopy.text("No template is in use, so this review has no assessment fields.")}
             {current && current.status === "ARCHIVED" ? (
               <>
                 {" "}
-                <AppStatusText tone="slate" data-coding-schema-archived-version>
-                  Archived version
-                </AppStatusText>
+                <AppStatusText tone="slate" data-coding-schema-archived-version>{closureCopy.text("Archived version")}</AppStatusText>
               </>
             ) : null}
           </p>
         ) : null}
         {binding.kind === "ready" && current && current.status === "ARCHIVED" && !closed ? (
-          <p className="app-field-help" data-coding-schema-archived-note style={{ margin: 0 }}>
-            This version was archived after this review started using it. The review keeps it and its values; it can
-            no longer be chosen for other reviews.
-          </p>
+          <p className="app-field-help" data-coding-schema-archived-note style={{ margin: 0 }}>{closureCopy.text("This version was archived after this review started using it. The review keeps it and its values; it can no longer be chosen for other reviews.")}</p>
         ) : null}
         {binding.kind === "ready" && closed ? (
-          <p className="app-field-help" data-coding-schema-closed style={{ margin: 0 }}>
-            This review is finished, so its template is part of its record and cannot be changed. Reopen the review
-            to use another template.
-          </p>
+          <p className="app-field-help" data-coding-schema-closed style={{ margin: 0 }}>{closureCopy.text("This review is finished, so its template is part of its record and cannot be changed. Reopen the review to use another template.")}</p>
         ) : null}
         {binding.kind === "ready" && !closed && !current && nonePublished ? (
           <div className="app-field-help" data-coding-schema-none-published style={{ margin: 0, display: "grid", gap: 6 }}>
-            <span>
-              An assessment is optional: this review can be decided without one.{" "}
+            <span>{closureCopy.text("An assessment is optional: this review can be decided without one.")}{" "}
               {canAuthorSchemas
-                ? "No review template is published in this workspace."
-                : `No review template is published in this workspace. ${SCHEMA_SETUP_BY_OWNER}`}
+                ? closureCopy.text("No review template is published in this workspace.")
+                : closureCopy.text(`No review template is published in this workspace. ${SCHEMA_SETUP_BY_OWNER}`)}
             </span>
             {canAuthorSchemas ? (
               <span>
-                <Link href={setupHref} className="app-secondary-action" data-coding-schema-setup>
-                  Set up review templates
-                </Link>
+                <Link href={setupHref} className="app-secondary-action" data-coding-schema-setup>{closureCopy.text("Set up review templates")}</Link>
               </span>
             ) : null}
           </div>
@@ -373,7 +364,7 @@ function BindingWorkspace({
             onClick={() => (open ? close() : setOpen(true))}
             data-coding-schema-binding-toggle
           >
-            {current ? "Change template" : "Use a template"}
+            {current ? closureCopy.text("Change template") : closureCopy.text("Use a template")}
           </button>
           {toggleReason ? (
             <span id={`${formId}-toggle-reason`} className="app-field-help" style={{ margin: 0 }}>
@@ -386,7 +377,7 @@ function BindingWorkspace({
           <form
             id={`${formId}-form`}
             aria-busy={busy}
-            aria-label="Choose a template"
+            aria-label={closureCopy.text("Choose a template")}
             onKeyDown={(e) => {
               // 2026-12-02 — Escape anywhere in the open picker closes it; nothing is sent.
               if (e.key === "Escape" && !busy && !e.defaultPrevented) {
@@ -400,20 +391,19 @@ function BindingWorkspace({
             }}
             style={{ display: "grid", gap: 8, marginTop: 8, minWidth: 0 }}
           >
-            {choices.kind === "loading" ? <p role="status">Loading published templates…</p> : null}
+            {choices.kind === "loading" ? <p role="status">{closureCopy.text("Loading published templates…")}</p> : null}
             {choices.kind === "denied" ? (
-              <p role="alert">You do not have access to this workspace&apos;s review templates.</p>
+              <p role="alert">{closureCopy.text("You do not have access to this workspace's review templates.")}</p>
             ) : null}
             {choices.kind === "failed" ? <p role="alert">{choices.message}</p> : null}
             {choices.kind === "ready" && choices.value.length === 0 ? (
-              <p>
-                No template is installed in this workspace yet.{" "}
-                {canAuthorSchemas ? <Link href={setupHref}>Set up review templates</Link> : SCHEMA_SETUP_BY_OWNER}
+              <p>{closureCopy.text("No template is installed in this workspace yet.")}{" "}
+                {canAuthorSchemas ? <Link href={setupHref}>{closureCopy.text("Set up review templates")}</Link> : SCHEMA_SETUP_BY_OWNER}
               </p>
             ) : null}
             {choices.kind === "ready" && choices.value.length > 0 ? (
               <>
-                <label className="app-field-label" htmlFor={`${formId}-schema`}>Published template</label>
+                <label className="app-field-label" htmlFor={`${formId}-schema`}>{closureCopy.text("Published template")}</label>
                 <AppListbox
                   value={selected}
                   options={[
@@ -441,15 +431,12 @@ function BindingWorkspace({
               >
                 {busy ? (
                   <>
-                    <span className="app-spinner" aria-hidden="true" /> Applying…
-                  </>
+                    <span className="app-spinner" aria-hidden="true" />{closureCopy.text(" Applying…")}</>
                 ) : (
-                  "Use template"
+                  closureCopy.text("Use template")
                 )}
               </button>
-              <button type="button" className="app-secondary-action" onClick={close} disabled={busy} data-coding-schema-binding-cancel>
-                Cancel
-              </button>
+              <button type="button" className="app-secondary-action" onClick={close} disabled={busy} data-coding-schema-binding-cancel>{closureCopy.text("Cancel")}</button>
               {submitReason && !busy ? (
                 <span id={`${formId}-submit-reason`} className="app-field-help" style={{ margin: 0, flexBasis: "100%" }}>
                   {submitReason}

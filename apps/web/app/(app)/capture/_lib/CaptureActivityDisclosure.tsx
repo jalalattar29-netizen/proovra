@@ -1,4 +1,5 @@
 "use client";
+import { useExpansionCopy } from "../../../../lib/expansion-copy/use-expansion-copy";
 
 /**
  * Capture — session activity, collapsed.
@@ -34,11 +35,12 @@ export function CaptureActivityDisclosure({
 }: {
   events: ReadonlyArray<SessionTimelineEvent>;
 }) {
+  const expansionCopy = useExpansionCopy();
   const [open, setOpen] = useState(false);
   const panelId = useId();
 
   return (
-    <section
+    <section data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       className="capture-activity"
       data-capture-activity
       data-capture-activity-open={open ? "true" : "false"}
@@ -57,15 +59,13 @@ export function CaptureActivityDisclosure({
         data-capture-activity-toggle
       >
         <History size={15} strokeWidth={2.1} aria-hidden="true" />
-        <span className="capture-activity__label">
-          Session activity
-          <span className="capture-activity__count">
-            {" · "}
-            {events.length} event{events.length === 1 ? "" : "s"}
+        <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="capture-activity__label">{expansionCopy.text("Session activity")}<span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="capture-activity__count">
+            {expansionCopy.text(" · ")}
+            {events.length}{expansionCopy.text(" ")}{expansionCopy.plural("event", events.length === 1)}
           </span>
         </span>
-        <span className="capture-activity__action">
-          {open ? "Hide activity" : "View activity"}
+        <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="capture-activity__action">
+          {expansionCopy.text(open ? "Hide activity" : "View activity")}
           <ChevronDown size={15} strokeWidth={2.2} aria-hidden="true" />
         </span>
       </button>
@@ -73,19 +73,17 @@ export function CaptureActivityDisclosure({
       {open ? (
         <div id={panelId} className="capture-activity__panel">
           {events.length === 0 ? (
-            <p className="capture-activity__empty">
-              No activity recorded in this session yet.
-            </p>
+            <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="capture-activity__empty">{expansionCopy.text("No activity recorded in this session yet.")}</p>
           ) : (
             <ol className="capture-activity__list">
               {events.map((event) => (
                 <li key={event.id} data-capture-activity-tone={event.tone}>
                   <time dateTime={event.atUtc}>
-                    {formatUserTime(event.atUtc)}
+                    {expansionCopy.text(formatUserTime(event.atUtc))}
                   </time>
-                  <span>
+                  <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>
                     <strong>{event.title}</strong>
-                    {event.detail ? <small>{event.detail}</small> : null}
+                    {expansionCopy.text(event.detail ? <small>{event.detail}</small> : null)}
                   </span>
                 </li>
               ))}

@@ -1,4 +1,5 @@
 "use client";
+import { useAssuranceCopy as useExpansionCopy } from "../../../../../lib/assurance-copy/use-assurance-copy";
 
 /**
  * PHASE 12B — Member MFA lifecycle. Product surface for
@@ -107,6 +108,7 @@ function when(value: string | null): string {
 }
 
 export function MfaMemberPostureSection() {
+  const expansionCopy = useExpansionCopy();
   const teamId = useTeamId();
   const { stamp, isStale } = useTenantGuard();
   const { addToast } = useToast();
@@ -191,8 +193,8 @@ export function MfaMemberPostureSection() {
     }) => {
       if (!teamId || !selectedUserId) return;
       const ok = await confirm({
-        title: opts.confirmTitle,
-        description: opts.confirmDescription,
+        title: expansionCopy.text(opts.confirmTitle),
+        description: expansionCopy.text(opts.confirmDescription),
         confirmLabel: opts.confirmLabel,
         tone: "danger",
         testId: opts.key,
@@ -221,16 +223,16 @@ export function MfaMemberPostureSection() {
         setBusy(null);
       }
     },
-    [teamId, selectedUserId, confirm, stepUp, stamp, isStale, addToast, loadPosture],
+    [teamId, selectedUserId, confirm, stepUp, stamp, isStale, addToast, loadPosture, expansionCopy],
   );
 
   const description = (
-    <SectionDescription text="Read and reset a single member's second-factor state. Nothing on this panel exposes a factor secret, an authenticator seed, a recovery code, or a device fingerprint — those never leave the server. Revoking factors only forces the member through enrollment on their next sign-in; it never lets an administrator sign in as them." />
+    <SectionDescription text={expansionCopy.text("Read and reset a single member's second-factor state. Nothing on this panel exposes a factor secret, an authenticator seed, a recovery code, or a device fingerprint — those never leave the server. Revoking factors only forces the member through enrollment on their next sign-in; it never lets an administrator sign in as them.")} />
   );
 
   if (!teamId) {
     return (
-      <PageSection title="Member MFA lifecycle" description={description}>
+      <PageSection title={expansionCopy.text("Member MFA lifecycle")} description={description}>
         <NoWorkspaceSelected purpose="Switch to a workspace to administer its members' second factors." />
       </PageSection>
     );
@@ -238,21 +240,21 @@ export function MfaMemberPostureSection() {
 
   if (members.kind === "loading") {
     return (
-      <PageSection title="Member MFA lifecycle" description={description}>
-        <SectionLoading label="Reading the workspace member list…" />
+      <PageSection title={expansionCopy.text("Member MFA lifecycle")} description={description}>
+        <SectionLoading label={expansionCopy.text("Reading the workspace member list…")} />
       </PageSection>
     );
   }
   if (members.kind === "denied") {
     return (
-      <PageSection title="Member MFA lifecycle" description={description}>
+      <PageSection title={expansionCopy.text("Member MFA lifecycle")} description={description}>
         <SectionDenied message={members.message} />
       </PageSection>
     );
   }
   if (members.kind === "plan_gated") {
     return (
-      <PageSection title="Member MFA lifecycle" description={description}>
+      <PageSection title={expansionCopy.text("Member MFA lifecycle")} description={description}>
         <SectionPlanGated
             message={members.message}
             feature={members.feature}
@@ -263,7 +265,7 @@ export function MfaMemberPostureSection() {
   }
   if (members.kind === "error") {
     return (
-      <PageSection title="Member MFA lifecycle" description={description}>
+      <PageSection title={expansionCopy.text("Member MFA lifecycle")} description={description}>
         <SectionError message={members.message} onRetry={() => void loadMembers()} />
       </PageSection>
     );
@@ -272,78 +274,78 @@ export function MfaMemberPostureSection() {
   const factorColumns: DataTableColumn<Posture["factors"][number]>[] = [
     {
       key: "label",
-      header: "Factor",
+      header: expansionCopy.text("Factor"),
       render: (f) => (
         <div style={{ minWidth: 0 }}>
           <div style={{ fontSize: 12.5, fontWeight: 600, overflowWrap: "anywhere" }}>
             {f.label}
           </div>
-          <div style={sectionMuted}>{mfaFactorKindLabel(f.kind)}</div>
+          <div style={sectionMuted}>{expansionCopy.text(mfaFactorKindLabel(f.kind))}</div>
         </div>
       ),
     },
     {
       key: "status",
-      header: "Status",
+      header: expansionCopy.text("Status"),
       render: (f) => (
         <Badge tone={f.status === "ACTIVE" ? "verified" : "neutral"}>
-          {identifierLabel(f.status)}
+          {expansionCopy.text(identifierLabel(f.status))}
         </Badge>
       ),
     },
     {
       key: "created",
-      header: "Enrolled",
+      header: expansionCopy.text("Enrolled"),
       nowrap: true,
-      render: (f) => <span style={sectionMuted}>{when(f.createdAt)}</span>,
+      render: (f) => <span style={sectionMuted}>{expansionCopy.text(when(f.createdAt))}</span>,
     },
     {
       key: "used",
-      header: "Last used",
+      header: expansionCopy.text("Last used"),
       nowrap: true,
-      render: (f) => <span style={sectionMuted}>{when(f.lastUsedAt)}</span>,
+      render: (f) => <span style={sectionMuted}>{expansionCopy.text(when(f.lastUsedAt))}</span>,
     },
   ];
 
   const deviceColumns: DataTableColumn<Posture["trustedDevices"][number]>[] = [
     {
       key: "device",
-      header: "Device",
+      header: expansionCopy.text("Device"),
       render: (d) => (
         <div style={{ fontSize: 12 }}>
-          <div title={d.uaPreview ?? undefined}>
-            {describeClient(d.uaPreview) ?? "Unrecognised client"}
+          <div title={expansionCopy.text(d.uaPreview ?? undefined)}>
+            {expansionCopy.text(describeClient(d.uaPreview) ?? "Unrecognised client")}
           </div>
-          <div style={sectionMuted}>{d.ipPreview ?? "no network preview"}</div>
+          <div style={sectionMuted}>{expansionCopy.text(d.ipPreview ?? "no network preview")}</div>
         </div>
       ),
     },
     {
       key: "status",
-      header: "Status",
+      header: expansionCopy.text("Status"),
       render: (d) => (
         <Badge tone={d.status === "ACTIVE" ? "verified" : "neutral"}>
-          {identifierLabel(d.status)}
+          {expansionCopy.text(identifierLabel(d.status))}
         </Badge>
       ),
     },
     {
       key: "until",
-      header: "Trusted until",
+      header: expansionCopy.text("Trusted until"),
       nowrap: true,
-      render: (d) => <span style={sectionMuted}>{when(d.trustedUntilUtc)}</span>,
+      render: (d) => <span style={sectionMuted}>{expansionCopy.text(when(d.trustedUntilUtc))}</span>,
     },
     {
       key: "seen",
-      header: "Last seen",
+      header: expansionCopy.text("Last seen"),
       nowrap: true,
-      render: (d) => <span style={sectionMuted}>{when(d.lastSeenAtUtc)}</span>,
+      render: (d) => <span style={sectionMuted}>{expansionCopy.text(when(d.lastSeenAtUtc))}</span>,
     },
   ];
 
   return (
     <PageSection
-      title="Member MFA lifecycle"
+      title={expansionCopy.text("Member MFA lifecycle")}
       description={description}
       data-mfa-member-posture
     >
@@ -356,7 +358,7 @@ export function MfaMemberPostureSection() {
           }}
         >
           <label>
-            <span style={sectionLabelStyle}>Member</span>
+            <span style={sectionLabelStyle}>{expansionCopy.text("Member")}</span>
             <AppListbox
               value={selectedUserId ?? ""}
               options={[
@@ -366,12 +368,10 @@ export function MfaMemberPostureSection() {
               onChange={(next) => setSelectedUserId(next || null)}
               triggerProps={{ "data-mfa-member-select": "" }}
             />
-            <span style={{ ...sectionMuted, display: "block", marginTop: 4 }}>
-              Members are read from this workspace&apos;s server-projected roster.
-            </span>
+            <span style={{ ...sectionMuted, display: "block", marginTop: 4 }}>{expansionCopy.text("Members are read from this workspace's server-projected roster.")}</span>
           </label>
           <label>
-            <span style={sectionLabelStyle}>Reason (recorded in the audit log)</span>
+            <span style={sectionLabelStyle}>{expansionCopy.text("Reason (recorded in the audit log)")}</span>
             <input
               type="text"
               value={reason}
@@ -383,22 +383,20 @@ export function MfaMemberPostureSection() {
         </div>
       </Card>
 
-      {members.data.length === 0 ? (
+      {expansionCopy.text(members.data.length === 0 ? (
         <EmptyState variant="inline"
           framed
-          title="No active members"
+          title={expansionCopy.text("No active members")}
           purpose="This workspace has no active members to administer."
         />
-      ) : null}
+      ) : null)}
 
-      {!selectedUserId ? (
+      {expansionCopy.text(!selectedUserId ? (
         <Card padding="comfortable">
-          <p style={{ margin: 0, fontSize: 13, color: "var(--ink-muted)" }}>
-            Select a member above to read their factor and trusted-device state.
-          </p>
+          <p style={{ margin: 0, fontSize: 13, color: "var(--ink-muted)" }}>{expansionCopy.text("Select a member above to read their factor and trusted-device state.")}</p>
         </Card>
       ) : posture === null || posture.kind === "loading" ? (
-        <SectionLoading label="Reading that member's MFA posture…" />
+        <SectionLoading label={expansionCopy.text("Reading that member's MFA posture…")} />
       ) : posture.kind === "denied" ? (
         <SectionDenied
           message={posture.message}
@@ -422,26 +420,23 @@ export function MfaMemberPostureSection() {
               <Badge
                 tone={posture.data.posture.activeFactorCount > 0 ? "verified" : "risk"}
               >
-                {posture.data.posture.activeFactorCount} active factor
-                {posture.data.posture.activeFactorCount === 1 ? "" : "s"}
+                {posture.data.posture.activeFactorCount}{expansionCopy.text(" active factor")}{expansionCopy.text(posture.data.posture.activeFactorCount === 1 ? "" : "s")}
               </Badge>
               <Badge
                 tone={
                   posture.data.posture.recoveryCodesRemaining > 0 ? "neutral" : "pending"
                 }
               >
-                {posture.data.posture.recoveryCodesRemaining} recovery codes left
-              </Badge>
+                {posture.data.posture.recoveryCodesRemaining}{expansionCopy.text(" recovery codes left")}</Badge>
               <Badge tone={posture.data.posture.enrollmentRequired ? "pending" : "neutral"}>
-                {posture.data.posture.enrollmentRequired
+                {expansionCopy.text(posture.data.posture.enrollmentRequired
                   ? "Enrollment required"
-                  : "Enrolled"}
+                  : "Enrolled")}
               </Badge>
-              {posture.data.posture.pendingRecoveryRequestId ? (
-                <Badge tone="pending">Recovery request in flight</Badge>
-              ) : null}
-              <Badge tone="neutral">
-                Last factor use: {when(posture.data.posture.lastUsedAt)}
+              {expansionCopy.text(posture.data.posture.pendingRecoveryRequestId ? (
+                <Badge tone="pending">{expansionCopy.text("Recovery request in flight")}</Badge>
+              ) : null)}
+              <Badge tone="neutral">{expansionCopy.text("Last factor use: ")}{expansionCopy.text(when(posture.data.posture.lastUsedAt))}
               </Badge>
             </div>
             <div
@@ -467,9 +462,7 @@ export function MfaMemberPostureSection() {
                     failureMessage: "We couldn't require re-enrollment.",
                   })
                 }
-              >
-                Require re-enrollment
-              </Button>
+              >{expansionCopy.text("Require re-enrollment")}</Button>
               <Button
                 variant="destructive"
                 size="sm"
@@ -490,21 +483,19 @@ export function MfaMemberPostureSection() {
                     failureMessage: "We couldn't reset the trusted devices.",
                   })
                 }
-              >
-                Reset trusted devices
-              </Button>
+              >{expansionCopy.text("Reset trusted devices")}</Button>
             </div>
           </Card>
 
-          <h3 style={{ fontSize: 13, fontWeight: 700, margin: "0 0 8px" }}>Factors</h3>
+          <h3 style={{ fontSize: 13, fontWeight: 700, margin: "0 0 8px" }}>{expansionCopy.text("Factors")}</h3>
           <DataTable
             columns={factorColumns}
             rows={posture.data.factors}
             getRowId={(f) => f.id}
-            ariaLabel="Member MFA factors"
+            ariaLabel={expansionCopy.text("Member MFA factors")}
             emptyState={
               <EmptyState variant="inline"
-                title="No factors enrolled"
+                title={expansionCopy.text("No factors enrolled")}
                 purpose="This member has never enrolled an authenticator. They will be prompted to enrol if the policy requires it."
               />
             }
@@ -532,30 +523,26 @@ export function MfaMemberPostureSection() {
                       failureMessage: "We couldn't revoke that factor.",
                     })
                   }
-                >
-                  Revoke
-                </Button>
+                >{expansionCopy.text("Revoke")}</Button>
               ) : null
             }
           />
 
-          <h3 style={{ fontSize: 13, fontWeight: 700, margin: "20px 0 8px" }}>
-            Trusted devices
-          </h3>
+          <h3 style={{ fontSize: 13, fontWeight: 700, margin: "20px 0 8px" }}>{expansionCopy.text("Trusted devices")}</h3>
           <DataTable
             columns={deviceColumns}
             rows={posture.data.trustedDevices}
             getRowId={(d) => d.id}
-            ariaLabel="Member trusted devices"
+            ariaLabel={expansionCopy.text("Member trusted devices")}
             emptyState={
               <EmptyState variant="inline"
-                title="No trusted devices"
+                title={expansionCopy.text("No trusted devices")}
                 purpose="This member has no trusted devices, so they are asked for their second factor every time the policy requires one."
               />
             }
           />
         </>
-      )}
+      ))}
 
       <StepUpModal control={stepUp} />
     </PageSection>

@@ -1,3 +1,4 @@
+import {caseDisplaySource} from "./case-display-source";
 /**
  * ET-PKG-05 — the public Verify package badge rests on the seal.
  *
@@ -16,8 +17,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
-const page = readFileSync(new URL("../app/verify/[token]/page.tsx", import.meta.url), "utf8");
-const sections = readFileSync(new URL("../app/verify/[token]/VerifyRecordSections.tsx", import.meta.url), "utf8");
+const page = caseDisplaySource(readFileSync(new URL("../app/verify/[token]/page.tsx", import.meta.url), "utf8"));
+const sections = caseDisplaySource(readFileSync(new URL("../app/verify/[token]/VerifyRecordSections.tsx", import.meta.url), "utf8"));
 const card = sections.slice(
   sections.indexOf("export function PackageIntegrityCard("),
   sections.indexOf("// Consistency with the issued artifact"),

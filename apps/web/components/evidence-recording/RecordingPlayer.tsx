@@ -1,4 +1,5 @@
 "use client";
+import {useClosureCopy} from "../../lib/closure-copy/use-closure-copy";
 
 /**
  * 2026-10-29 — THE recording player for a continuous screen recording.
@@ -46,6 +47,7 @@ function clock(ms: number): string {
 }
 
 export function RecordingPlayer(props: RecordingPlayerProps) {
+  const closureCopy = useClosureCopy();
   const { evidenceId, teamId, onShowOriginalFiles, onDownloadRecording, canPrepare } = props;
   const { view, loading, error, preparing, prepare, issue } = useCombinedRecording(evidenceId, teamId);
   const [src, setSrc] = useState<string | null>(null);
@@ -93,8 +95,8 @@ export function RecordingPlayer(props: RecordingPlayerProps) {
   if (!teamId) return null;
   if (loading && !view) {
     return (
-      <section className="evidence-recording" aria-busy="true" data-testid="recording-player">
-        <p>Loading recording…</p>
+      <section data-closure-ui={closureCopy.locale} className="evidence-recording" aria-busy="true" data-testid="recording-player">
+        <p>{closureCopy.text("Loading recording…")}</p>
       </section>
     );
   }
@@ -139,9 +141,9 @@ export function RecordingPlayer(props: RecordingPlayerProps) {
   const outside = (combined?.gaps ?? []).filter((g) => g.atMs === null);
 
   return (
-    <section className="evidence-recording" data-testid="recording-player" data-state={view.state}>
+    <section data-closure-ui={closureCopy.locale} className="evidence-recording" data-testid="recording-player" data-state={view.state}>
       <header className="evidence-recording__header">
-        <h3>Screen recording</h3>
+        <h3>{closureCopy.text("Screen recording")}</h3>
         {combined ? (
           <span className="evidence-recording__badge" data-testid="derived-badge">
             {SCREEN_RECORDING_COMBINE_COPY.derivedLabel}
@@ -157,7 +159,7 @@ export function RecordingPlayer(props: RecordingPlayerProps) {
 
       {view.state === "NOT_STARTED" && canPrepare ? (
         <button type="button" onClick={() => void prepare()} disabled={preparing}>
-          {preparing ? "Starting…" : "Prepare combined video"}
+          {preparing ? closureCopy.text("Starting…") : closureCopy.text("Prepare combined video")}
         </button>
       ) : null}
 
@@ -171,13 +173,10 @@ export function RecordingPlayer(props: RecordingPlayerProps) {
               preload="metadata"
               playsInline
               src={src ?? undefined}
-              aria-label="Combined screen recording (derived)"
+              aria-label={closureCopy.text("Combined screen recording (derived)")}
             />
           ) : (
-            <p role="note">
-              You can see that a combined video exists, but your access does not include downloading recordings
-              {view.release.code ? ` (${identifierLabel(view.release.code)})` : ""}.
-            </p>
+            <p role="note">{closureCopy.text("You can see that a combined video exists, but your access does not include downloading recordings")}{view.release.code ? ` (${identifierLabel(view.release.code)})` : ""}{closureCopy.text(".")}</p>
           )}
 
           {durationMs && inTimeline.length > 0 ? (
@@ -207,13 +206,13 @@ export function RecordingPlayer(props: RecordingPlayerProps) {
               {inTimeline.map((g, i) => (
                 <li key={`t${i}`}>
                   <button type="button" onClick={() => seekTo(g.atMs! + g.durationMs!)}>
-                    {clock(g.atMs!)} — {screenRecordingGapLabel(g)}
+                    {clock(g.atMs!)}{closureCopy.text(" — ")}{screenRecordingGapLabel(g)}
                   </button>
                 </li>
               ))}
               {outside.map((g, i) => (
                 <li key={`o${i}`}>
-                  {g.cause === "HEAD_MISSING" ? "Before the start — " : "After the end — "}
+                  {g.cause === "HEAD_MISSING" ? closureCopy.text("Before the start — ") : closureCopy.text("After the end — ")}
                   {screenRecordingGapLabel(g)}
                 </li>
               ))}

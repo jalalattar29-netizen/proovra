@@ -1,4 +1,5 @@
 "use client";
+import { useIntakeVerifyCopy as useExpansionCopy } from "../../lib/intake-verify-copy/use-intake-verify-copy";
 
 /**
  * Phase C3 — Intake Checklist primary driver.
@@ -67,9 +68,10 @@ const KIND_LABELS: Record<string, string> = {
 };
 
 function StatusChip({ status }: { status: string }) {
+  const expansionCopy = useExpansionCopy();
   const tone = STATUS_TONES[status] ?? STATUS_TONES.PENDING!;
   return (
-    <span
+    <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} data-intake-verify-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       data-intake-deliverable-status={status}
       style={{
         fontSize: 11,
@@ -81,7 +83,7 @@ function StatusChip({ status }: { status: string }) {
         border: `1px solid ${tone.border}`,
       }}
     >
-      {STATUS_LABELS[status] ?? status}
+      {expansionCopy.text(STATUS_LABELS[status] ?? status)}
     </span>
   );
 }
@@ -95,15 +97,15 @@ function CountRequirement({
   minCount: number;
   maxCount: number | null;
 }) {
+  const expansionCopy = useExpansionCopy();
   if (minCount <= 0 && (maxCount ?? 0) <= 0) return null;
   const cap = typeof maxCount === "number" && maxCount > 0 ? maxCount : null;
   return (
-    <span
+    <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} data-intake-verify-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       data-intake-count-requirement
       style={{ fontSize: 12, color: "#475569" }}
     >
-      {fulfilledCount} of {minCount} required
-      {cap ? ` (up to ${cap})` : ""}
+      {fulfilledCount}{expansionCopy.text(" of ")}{minCount}{expansionCopy.text(" required")}{expansionCopy.text(cap ? ` (up to ${cap})` : "")}
     </span>
   );
 }
@@ -118,6 +120,7 @@ export function IntakeChecklist({
   emptyTitle?: string;
   emptyBody?: string;
 }) {
+  const expansionCopy = useExpansionCopy();
   if (deliverables.length === 0) {
     return (
       <div
@@ -130,19 +133,19 @@ export function IntakeChecklist({
           background: "#f8fafc",
         }}
       >
-        <strong style={{ fontSize: 14 }}>
-          {emptyTitle ?? "No checklist for this request"}
+        <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ fontSize: 14 }}>
+          {expansionCopy.text(emptyTitle ?? "No checklist for this request")}
         </strong>
-        <p style={{ fontSize: 13, color: "#475569", margin: "6px 0 0" }}>
-          {emptyBody ??
-            "This intake accepts free-form uploads. Use the file picker below to add evidence — the workspace will review whatever you provide."}
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ fontSize: 13, color: "#475569", margin: "6px 0 0" }}>
+          {expansionCopy.text(emptyBody ??
+            "This intake accepts free-form uploads. Use the file picker below to add evidence — the workspace will review whatever you provide.")}
         </p>
       </div>
     );
   }
 
   return (
-    <ol
+    <ol data-intake-verify-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       data-intake-checklist
       style={{
         listStyle: "none",
@@ -153,7 +156,7 @@ export function IntakeChecklist({
         gap: 8,
       }}
     >
-      {deliverables.map((d) => {
+      {expansionCopy.text(deliverables.map((d) => {
         const acceptedKinds =
           d.acceptedKinds.length > 0
             ? d.acceptedKinds.map((k) => KIND_LABELS[k] ?? k).join(", ")
@@ -185,8 +188,8 @@ export function IntakeChecklist({
               }}
             >
               <strong style={{ fontSize: 14 }}>{d.title}</strong>
-              {d.required ? (
-                <span
+              {expansionCopy.text(d.required ? (
+                <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                   data-intake-required-chip
                   style={{
                     fontSize: 11,
@@ -196,11 +199,9 @@ export function IntakeChecklist({
                     borderRadius: 999,
                     fontWeight: 600,
                   }}
-                >
-                  Required
-                </span>
+                >{expansionCopy.text("Required")}</span>
               ) : (
-                <span
+                <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                   data-intake-optional-chip
                   style={{
                     fontSize: 11,
@@ -210,13 +211,11 @@ export function IntakeChecklist({
                     borderRadius: 999,
                     fontWeight: 600,
                   }}
-                >
-                  Optional
-                </span>
-              )}
+                >{expansionCopy.text("Optional")}</span>
+              ))}
               <StatusChip status={d.status} />
             </div>
-            {d.description ? (
+            {expansionCopy.text(d.description ? (
               <p
                 style={{
                   margin: "0 0 6px",
@@ -227,7 +226,7 @@ export function IntakeChecklist({
               >
                 {d.description}
               </p>
-            ) : null}
+            ) : null)}
             <div
               style={{
                 display: "flex",
@@ -242,23 +241,18 @@ export function IntakeChecklist({
                 minCount={d.minCount}
                 maxCount={d.maxCount}
               />
-              <span data-intake-accepted-kinds>
-                Accepts: {acceptedKinds}
+              <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} data-intake-accepted-kinds>{expansionCopy.text("Accepts: ")}{acceptedKinds}
               </span>
-              {d.locationRequirement === "required" ? (
-                <span data-intake-location-required>
-                  Location capture required
-                </span>
-              ) : null}
-              {d.captureAfterRequest ? (
-                <span data-intake-capture-hint>
-                  Capture fresh — do not reuse old files
-                </span>
-              ) : null}
+              {expansionCopy.text(d.locationRequirement === "required" ? (
+                <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} data-intake-location-required>{expansionCopy.text("Location capture required")}</span>
+              ) : null)}
+              {expansionCopy.text(d.captureAfterRequest ? (
+                <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} data-intake-capture-hint>{expansionCopy.text("Capture fresh — do not reuse old files")}</span>
+              ) : null)}
             </div>
           </li>
         );
-      })}
+      }))}
     </ol>
   );
 }

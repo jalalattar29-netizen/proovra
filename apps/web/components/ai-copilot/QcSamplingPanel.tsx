@@ -1,4 +1,5 @@
 "use client";
+import {usePublicCompletionCopy as useExpansionCopy} from "../../lib/public-completion-copy/use-public-completion-copy";
 import { AppListbox } from "../app-primitives/AppListbox";
 import { AppStatusText } from "../app-primitives/AppStatusText";
 import { identifierLabel } from "@proovra/shared";
@@ -89,6 +90,7 @@ function qcChip(s: Pick<QcSample, "myQcState" | "latestQcState" | "qcReviewerCou
 }
 
 export function QcSamplingPanel() {
+  const expansionCopy = useExpansionCopy();
   const teamId = useActiveWorkspaceId();
   const [strategy, setStrategy] = useState<string>("RISK_BASED");
   const [state, setState] = useState<UiState>({ kind: "loading" });
@@ -136,7 +138,7 @@ export function QcSamplingPanel() {
   return (
     <section className="app-panel review-qc-panel" aria-labelledby="qc-sampling-title" data-qc-sampling-panel>
       <div className="app-panel__head">
-        <h3 className="app-panel__title" id="qc-sampling-title">Sampled Copilot runs</h3>
+        <h3 className="app-panel__title" id="qc-sampling-title">{expansionCopy.text("Sampled Copilot runs")}</h3>
         <span className="review-chip-row">
           <AppListbox
             value={strategy}
@@ -144,25 +146,21 @@ export function QcSamplingPanel() {
               ...STRATEGIES.map((s) => ({ value: s.value, label: s.label })),
             ]}
             onChange={(next) => setStrategy(next)}
-            ariaLabel={"Sampling strategy"}
+            ariaLabel={expansionCopy.text("Sampling strategy")}
           />
         </span>
       </div>
       <div className="app-panel__body">
-        <p className="app-field-help">
-          Sampled Copilot runs for human quality control. Sampling uses operational
-          signals only (edits, rejections, dropped citations, blocks) — never a claim
-          about evidence truth or reliability.
-        </p>
+        <p className="app-field-help">{expansionCopy.text("Sampled Copilot runs for human quality control. Sampling uses operational signals only (edits, rejections, dropped citations, blocks) — never a claim about evidence truth or reliability.")}</p>
 
-        {state.kind === "loading" ? <p className="app-field-help" aria-live="polite">Loading samples…</p> : null}
-        {state.kind === "denied" ? <div className="app-alert" role="alert">Your role in this workspace does not include QC sampling.</div> : null}
-        {state.kind === "error" ? <div className="app-alert app-alert--warn" role="alert">QC sampling is unavailable right now. Review workflows are unaffected.</div> : null}
+        {state.kind === "loading" ? <p className="app-field-help" aria-live="polite">{expansionCopy.text("Loading samples…")}</p> : null}
+        {state.kind === "denied" ? <div className="app-alert" role="alert">{expansionCopy.text("Your role in this workspace does not include QC sampling.")}</div> : null}
+        {state.kind === "error" ? <div className="app-alert app-alert--warn" role="alert">{expansionCopy.text("QC sampling is unavailable right now. Review workflows are unaffected.")}</div> : null}
         {state.kind === "ready" && !state.catalogAvailable ? (
-          <div className="app-alert">The AI run catalog is not provisioned in this environment yet.</div>
+          <div className="app-alert">{expansionCopy.text("The AI run catalog is not provisioned in this environment yet.")}</div>
         ) : null}
         {state.kind === "ready" && state.catalogAvailable && state.samples.length === 0 ? (
-          <div className="app-alert">No Copilot runs match this sampling strategy yet.</div>
+          <div className="app-alert">{expansionCopy.text("No Copilot runs match this sampling strategy yet.")}</div>
         ) : null}
 
         {state.kind === "ready" && state.samples.length > 0 ? (
@@ -174,22 +172,21 @@ export function QcSamplingPanel() {
                   <li key={s.id} data-qc-sample={s.id}>
                     <div className="review-chip-row">
                       <strong>{FEATURE_LABEL[s.feature] ?? s.feature}</strong>
-                      <AppStatusText tone="slate">{identifierLabel(s.status)}</AppStatusText>
+                      <AppStatusText tone="slate">{expansionCopy.text(identifierLabel(s.status))}</AppStatusText>
                       <AppStatusText tone={chip.tone}>{chip.label}</AppStatusText>
                       <span className="app-table__muted">{formatUserDateTime(s.generatedAt)}</span>
                     </div>
                     <div className="app-table__muted review-chip-row">
                       <span>
-                        {s.interactionCount} human interaction(s) · {s.editedCount} edited · {s.rejectedCount} rejected
-                        {s.criteriaVersion ? <> · criteria {s.criteriaVersion}</> : null}
+                        {s.interactionCount}{expansionCopy.text(" human interaction(s) · ")}{s.editedCount}{expansionCopy.text(" edited · ")}{s.rejectedCount}{expansionCopy.text(" rejected")}{s.criteriaVersion ? <>{expansionCopy.text(" · criteria ")}{s.criteriaVersion}</> : null}
                       </span>
-                      {s.reviewId ? <Link className="app-link" href={`/reviewer-ops/${s.reviewId}`}>Open review</Link> : null}
-                      {s.caseId ? <Link className="app-link" href={`/cases/${s.caseId}`}>Open case</Link> : null}
+                      {s.reviewId ? <Link className="app-link" href={`/reviewer-ops/${s.reviewId}`}>{expansionCopy.text("Open review")}</Link> : null}
+                      {s.caseId ? <Link className="app-link" href={`/cases/${s.caseId}`}>{expansionCopy.text("Open case")}</Link> : null}
                     </div>
                     <div className="review-chip-row">
-                      <button type="button" className="app-secondary-action" data-qc-decision="QC_ACCEPTED" disabled={busyId === s.id} onClick={() => void decide(s.id, "QC_ACCEPTED")}>Accept</button>
-                      <button type="button" className="app-secondary-action" data-qc-decision="QC_REVIEWED" disabled={busyId === s.id} onClick={() => void decide(s.id, "QC_REVIEWED")}>Mark reviewed</button>
-                      <button type="button" className="app-ghost-action" data-qc-decision="QC_SKIPPED" disabled={busyId === s.id} onClick={() => void decide(s.id, "QC_SKIPPED")}>Skip</button>
+                      <button type="button" className="app-secondary-action" data-qc-decision="QC_ACCEPTED" disabled={busyId === s.id} onClick={() => void decide(s.id, "QC_ACCEPTED")}>{expansionCopy.text("Accept")}</button>
+                      <button type="button" className="app-secondary-action" data-qc-decision="QC_REVIEWED" disabled={busyId === s.id} onClick={() => void decide(s.id, "QC_REVIEWED")}>{expansionCopy.text("Mark reviewed")}</button>
+                      <button type="button" className="app-ghost-action" data-qc-decision="QC_SKIPPED" disabled={busyId === s.id} onClick={() => void decide(s.id, "QC_SKIPPED")}>{expansionCopy.text("Skip")}</button>
                     </div>
                   </li>
                 );
@@ -197,16 +194,14 @@ export function QcSamplingPanel() {
             </ul>
             {state.samples.length > PAGE_SIZE ? (
               <div className="review-chip-row">
-                <button type="button" className="app-secondary-action" disabled={page === 0} onClick={() => setPage((p) => p - 1)}>Previous</button>
-                <span className="app-table__muted">Page {page + 1} of {Math.ceil(state.samples.length / PAGE_SIZE)}</span>
-                <button type="button" className="app-secondary-action" disabled={(page + 1) * PAGE_SIZE >= state.samples.length} onClick={() => setPage((p) => p + 1)}>Next</button>
+                <button type="button" className="app-secondary-action" disabled={page === 0} onClick={() => setPage((p) => p - 1)}>{expansionCopy.text("Previous")}</button>
+                <span className="app-table__muted">{expansionCopy.text("Page ")}{page + 1}{expansionCopy.text(" of ")}{Math.ceil(state.samples.length / PAGE_SIZE)}</span>
+                <button type="button" className="app-secondary-action" disabled={(page + 1) * PAGE_SIZE >= state.samples.length} onClick={() => setPage((p) => p + 1)}>{expansionCopy.text("Next")}</button>
               </div>
             ) : null}
           </>
         ) : null}
-        <p className="app-field-help">
-          Every decision is recorded with your identity in the audit log.
-        </p>
+        <p className="app-field-help">{expansionCopy.text("Every decision is recorded with your identity in the audit log.")}</p>
       </div>
     </section>
   );

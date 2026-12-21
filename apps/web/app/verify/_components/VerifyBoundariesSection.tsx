@@ -1,4 +1,5 @@
 "use client";
+import { useIntakeVerifyCopy as useExpansionCopy } from "../../../lib/intake-verify-copy/use-intake-verify-copy";
 
 import { AlertTriangle, Eye } from "lucide-react";
 import { SectionEyebrow } from "./shared";
@@ -15,8 +16,9 @@ const ITEMS = [
 ];
 
 export function VerifyBoundariesSection() {
+  const expansionCopy = useExpansionCopy();
   return (
-    <section
+    <section data-intake-verify-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       className="relative overflow-hidden py-16 md:py-20"
       style={{
         backgroundColor: "#07132B",
@@ -37,22 +39,12 @@ export function VerifyBoundariesSection() {
       <div className="relative mx-auto max-w-[1100px] px-6 md:px-8">
         <div className="grid gap-10 lg:grid-cols-[0.95fr_1.05fr] lg:items-start">
           <div>
-            <SectionEyebrow color="#F8717A" variant="dark">
-              What PROOVRA does not decide
-            </SectionEyebrow>
-            <h2 className="mt-3 text-[1.9rem] font-semibold leading-[1.12] tracking-[-0.02em] text-white md:text-[2.2rem]">
-              Public verification exposes context.
-              <br />
-              It does not decide outcomes.
-            </h2>
-            <p
+            <SectionEyebrow color="#F8717A" variant="dark">{expansionCopy.text("What PROOVRA does not decide")}</SectionEyebrow>
+            <h2 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="mt-3 text-[1.9rem] font-semibold leading-[1.12] tracking-[-0.02em] text-white md:text-[2.2rem]">{expansionCopy.text("Public verification exposes context.")}<br />{expansionCopy.text("It does not decide outcomes.")}</h2>
+            <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
               className="mt-3 max-w-[520px] text-[15px] leading-[1.7]"
               style={{ color: "#D8E2F0" }}
-            >
-              Public verification exposes recorded technical and operational
-              context. Final factual, legal, procedural, or expert conclusions
-              remain the responsibility of qualified reviewers.
-            </p>
+            >{expansionCopy.text("Public verification exposes recorded technical and operational context. Final factual, legal, procedural, or expert conclusions remain the responsibility of qualified reviewers.")}</p>
           </div>
           <div
             className="rounded-[18px] border p-6"
@@ -75,21 +67,19 @@ export function VerifyBoundariesSection() {
               >
                 <AlertTriangle size={16} className="text-[#FCA5A5]" strokeWidth={2} />
               </span>
-              <span className="text-[12.5px] font-semibold uppercase tracking-[0.18em] text-[#FCA5A5]">
-                Out of scope
-              </span>
+              <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="text-[12.5px] font-semibold uppercase tracking-[0.18em] text-[#FCA5A5]">{expansionCopy.text("Out of scope")}</span>
             </div>
             <ul className="mt-4 grid gap-2 sm:grid-cols-2">
-              {ITEMS.map((b) => (
+              {expansionCopy.text(ITEMS.map((b) => (
                 <li
                   key={b}
                   className="flex items-start gap-2 text-[14px]"
                   style={{ color: "#E2EBF8" }}
                 >
                   <Eye size={13} className="mt-1 shrink-0 text-[#FCA5A5]" strokeWidth={2.4} />
-                  <span>{b}</span>
+                  <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text(b)}</span>
                 </li>
-              ))}
+              )))}
             </ul>
           </div>
         </div>

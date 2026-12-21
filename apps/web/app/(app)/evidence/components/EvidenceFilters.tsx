@@ -1,3 +1,5 @@
+"use client";
+import { useEvidenceCopy as useExpansionCopy } from "../../../../lib/evidence-copy/use-evidence-copy";
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { Search } from "lucide-react";
@@ -53,8 +55,9 @@ function FilterChip<T extends string>({
   options: ReadonlyArray<AppListboxOption<T>>;
   onChange: (next: T) => void;
 }) {
+  const expansionCopy = useExpansionCopy();
   return (
-    <div className="evidence-library-filter-chip">
+    <div data-evidence-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} className="evidence-library-filter-chip">
       <span className="evidence-library-filter-chip__prefix" aria-hidden="true">
         {prefix}
       </span>
@@ -79,15 +82,16 @@ export function EvidenceFilters({
   onChange: (next: EvidenceFilterState) => void;
   headerActions?: ReactNode;
 }) {
+  const expansionCopy = useExpansionCopy();
   const update = <K extends keyof EvidenceFilterState>(key: K, nextValue: EvidenceFilterState[K]) => {
     onChange({ ...value, [key]: nextValue });
   };
 
   return (
-    <section
+    <section data-evidence-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       className="app-panel app-panel__body evidence-library-filters"
       data-evidence-filters
-      aria-label="Evidence filters"
+      aria-label={expansionCopy.text("Evidence filters")}
     >
       {/* Search + saved-view controls. The saved-view menu itself is
           unchanged in Part 1 — only its position in the canonical toolbar. */}
@@ -96,29 +100,27 @@ export function EvidenceFilters({
           <span className="app-search-icon" aria-hidden="true">
             <Search size={16} strokeWidth={1.9} />
           </span>
-          <label htmlFor="evidence-search" className="app-visually-hidden">
-            Search title, filename, or record ID
-          </label>
+          <label data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} htmlFor="evidence-search" className="app-visually-hidden">{expansionCopy.text("Search title, filename, or record ID")}</label>
           <input
             id="evidence-search"
             className="app-search-input"
             type="search"
             value={value.search}
             onChange={(event) => update("search", event.target.value)}
-            placeholder="Search title, filename, or record ID"
+            placeholder={expansionCopy.text("Search title, filename, or record ID")}
           />
         </div>
-        {headerActions ? (
+        {expansionCopy.text(headerActions ? (
           <div className="evidence-library-filters__views" data-evidence-saved-views>
             {headerActions}
           </div>
-        ) : null}
+        ) : null)}
       </div>
 
       <div className="evidence-library-filters__grid">
         <FilterChip<EvidenceListScope>
           id="scope-filter"
-          label="Workspace scope"
+          label={expansionCopy.text("Workspace scope")}
           prefix="Scope:"
           value={value.scope}
           onChange={(next) => update("scope", next)}
@@ -129,17 +131,15 @@ export function EvidenceFilters({
             { value: "trash", label: "Trash" },
           ]}
         />
-        {value.scope === "trash" ? (
+        {expansionCopy.text(value.scope === "trash" ? (
           // RETENTION ARCHIVE (owner decision 2026-10-14) — after 90 days in
           // Trash a record moves to the retention archive while its retention
           // protection still applies; it is listed and restored there.
-          <Link href="/evidence/archive" className="evidence-detail-inline-link" data-evidence-archive-link>
-            Retention archive →
-          </Link>
-        ) : null}
+          <Link data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} href="/evidence/archive" className="evidence-detail-inline-link" data-evidence-archive-link>{expansionCopy.text("Retention archive →")}</Link>
+        ) : null)}
         <FilterChip
           id="status-filter"
-          label="Status"
+          label={expansionCopy.text("Status")}
           prefix="Status:"
           value={value.status}
           onChange={(next) => update("status", next)}
@@ -154,7 +154,7 @@ export function EvidenceFilters({
         />
         <FilterChip
           id="type-filter"
-          label="Evidence type"
+          label={expansionCopy.text("Evidence type")}
           prefix="Type:"
           value={value.type}
           onChange={(next) => update("type", next)}
@@ -170,7 +170,7 @@ export function EvidenceFilters({
         />
         <FilterChip
           id="acquisition-filter"
-          label="How the record entered PROOVRA"
+          label={expansionCopy.text("How the record entered PROOVRA")}
           prefix="Source:"
           value={value.acquisition}
           onChange={(next) => update("acquisition", next)}
@@ -186,7 +186,7 @@ export function EvidenceFilters({
         />
         <FilterChip
           id="review-filter"
-          label="Review"
+          label={expansionCopy.text("Review")}
           prefix="Review:"
           value={value.review}
           onChange={(next) => update("review", next)}
@@ -199,7 +199,7 @@ export function EvidenceFilters({
         />
         <FilterChip
           id="export-filter"
-          label="Export"
+          label={expansionCopy.text("Export")}
           prefix="Export:"
           value={value.exportReadiness}
           onChange={(next) => update("exportReadiness", next)}
@@ -213,7 +213,7 @@ export function EvidenceFilters({
             finalized record has one; there is no "published" filter. */}
         <FilterChip
           id="verification-disclosure-filter"
-          label="Verification page"
+          label={expansionCopy.text("Verification page")}
           prefix="Verification page:"
           value={value.verificationDisclosure}
           onChange={(next) => update("verificationDisclosure", next)}
@@ -225,7 +225,7 @@ export function EvidenceFilters({
         />
         <FilterChip
           id="case-filter"
-          label="Case"
+          label={expansionCopy.text("Case")}
           prefix="Case:"
           value={value.caseAssignment}
           onChange={(next) => update("caseAssignment", next)}
@@ -237,7 +237,7 @@ export function EvidenceFilters({
         />
         <FilterChip
           id="retention-filter"
-          label="Retention"
+          label={expansionCopy.text("Retention")}
           prefix="Retention:"
           value={value.retention}
           onChange={(next) => update("retention", next)}
@@ -249,7 +249,7 @@ export function EvidenceFilters({
         />
         <FilterChip
           id="sort-filter"
-          label="Sort"
+          label={expansionCopy.text("Sort")}
           prefix="Sort:"
           value={value.sort}
           onChange={(next) => update("sort", next)}

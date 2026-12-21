@@ -1,4 +1,5 @@
 "use client";
+import {useClosureCopy} from "../../lib/closure-copy/use-closure-copy";
 
 /**
  * Phase Final-Hidden-Feature-Surfacing — UI panels for the 9 documented
@@ -242,6 +243,7 @@ interface CaseRiskSnapshot {
 }
 
 export function CaseRiskPanel({ caseId }: { caseId: string }) {
+  const closureCopy = useClosureCopy();
   const [snap, setSnap] = useState<CaseRiskSnapshot | null>(null);
   const [hint, setHint] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -275,12 +277,12 @@ export function CaseRiskPanel({ caseId }: { caseId: string }) {
   }, [caseId]);
 
   return (
-    <section data-cc-panel="case-risk" style={card}>
-      <h2 style={heading}>Matter risk snapshot</h2>
+    <section data-closure-ui={closureCopy.locale} data-cc-panel="case-risk" style={card}>
+      <h2 style={heading}>{closureCopy.text("Matter risk snapshot")}</h2>
       {err ? (
         <div style={errBox}>{err}</div>
       ) : !snap ? (
-        <p style={muted}>{hint ?? "Loading…"}</p>
+        <p style={muted}>{hint ?? closureCopy.text("Loading…")}</p>
       ) : (
         <>
           <div
@@ -294,15 +296,12 @@ export function CaseRiskPanel({ caseId }: { caseId: string }) {
             <div>
               <div style={scoreNumber}>
                 {snap.riskScore ?? "—"}
-                {snap.riskScore != null ? <span style={scoreScale}>/ 100</span> : null}
+                {snap.riskScore != null ? <span style={scoreScale}>{closureCopy.text("/ 100")}</span> : null}
               </div>
               {/* The score counts DOWN from 100 as risks are found, which no
                   reader would guess from the bare number. */}
-              <div style={muted} data-risk-scale>
-                Higher is safer. 100 means nothing is counting against this
-                matter; below 30 is critical.
-              </div>
-              <div style={muted}>Sampled {tsFmt(snap.sampledAtUtc)}</div>
+              <div style={muted} data-risk-scale>{closureCopy.text("Higher is safer. 100 means nothing is counting against this matter; below 30 is critical.")}</div>
+              <div style={muted}>{closureCopy.text("Sampled ")}{tsFmt(snap.sampledAtUtc)}</div>
             </div>
             {snap.riskLevel ? (
               <span style={pill(riskLevelTone(snap.riskLevel))}>
@@ -320,35 +319,27 @@ export function CaseRiskPanel({ caseId }: { caseId: string }) {
               color: "var(--app-ink-control)",
             }}
           >
-            <div>
-              Evidence gaps: <strong>{snap.evidenceGapCount}</strong>
+            <div>{closureCopy.text("Evidence gaps: ")}<strong>{snap.evidenceGapCount}</strong>
             </div>
-            <div>
-              Open incidents: <strong>{snap.openIncidentCount}</strong>
+            <div>{closureCopy.text("Open incidents: ")}<strong>{snap.openIncidentCount}</strong>
             </div>
-            <div>
-              Active workflows: <strong>{snap.activeWorkflowCount}</strong>
+            <div>{closureCopy.text("Active workflows: ")}<strong>{snap.activeWorkflowCount}</strong>
             </div>
-            <div>
-              Overdue workflows: <strong>{snap.overdueWorkflowCount}</strong>
+            <div>{closureCopy.text("Overdue workflows: ")}<strong>{snap.overdueWorkflowCount}</strong>
             </div>
-            <div>
-              Governance blockers: <strong>{snap.governanceBlockerCount}</strong>
+            <div>{closureCopy.text("Governance blockers: ")}<strong>{snap.governanceBlockerCount}</strong>
             </div>
-            <div>
-              Custody concerns: <strong>{snap.custodyConcernCount}</strong>
+            <div>{closureCopy.text("Custody concerns: ")}<strong>{snap.custodyConcernCount}</strong>
             </div>
-            <div>
-              Integrity concerns: <strong>{snap.integrityConcernCount}</strong>
+            <div>{closureCopy.text("Integrity concerns: ")}<strong>{snap.integrityConcernCount}</strong>
             </div>
-            <div>
-              Package gaps: <strong>{snap.packageReportGapCount}</strong>
+            <div>{closureCopy.text("Package gaps: ")}<strong>{snap.packageReportGapCount}</strong>
             </div>
           </div>
 
           {snap.reasonCodes.length > 0 ? (
             <div style={{ marginTop: 12 }}>
-              <div style={muted}>Top reasons</div>
+              <div style={muted}>{closureCopy.text("Top reasons")}</div>
               <div
                 style={{
                   display: "flex",
@@ -367,8 +358,7 @@ export function CaseRiskPanel({ caseId }: { caseId: string }) {
           ) : null}
 
           {snap.recommendedAction ? (
-            <div style={{ ...muted, marginTop: 10 }}>
-              Recommended: {snap.recommendedAction}
+            <div style={{ ...muted, marginTop: 10 }}>{closureCopy.text("Recommended: ")}{snap.recommendedAction}
             </div>
           ) : null}
         </>
@@ -394,6 +384,7 @@ export function EvidenceAiCategorizationCard({
 }: {
   evidenceId: string;
 }) {
+  const closureCopy = useClosureCopy();
   const [cat, setCat] = useState<AiCategorization | null>(null);
   const [err, setErr] = useState<string | null>(null);
 
@@ -421,22 +412,17 @@ export function EvidenceAiCategorizationCard({
   }, [evidenceId]);
 
   return (
-    <section data-cc-panel="evidence-ai-categorization" style={card}>
-      <h2 style={heading}>AI categorization (advisory)</h2>
-      <p style={muted}>
-        AI-suggested category and tags. <strong>Advisory only</strong> — a
-        reviewer must verify before relying on any classification.
-      </p>
+    <section data-closure-ui={closureCopy.locale} data-cc-panel="evidence-ai-categorization" style={card}>
+      <h2 style={heading}>{closureCopy.text("AI categorization (advisory)")}</h2>
+      <p style={muted}>{closureCopy.text("AI-suggested category and tags. ")}<strong>{closureCopy.text("Advisory only")}</strong>{closureCopy.text(" — a reviewer must verify before relying on any classification.")}</p>
       {err ? (
         <div style={errBox}>{err}</div>
       ) : !cat ? (
-        <p style={muted}>Loading…</p>
+        <p style={muted}>{closureCopy.text("Loading…")}</p>
       ) : cat.status === "DISABLED" ? (
-        <p style={muted}>
-          AI categorization is not configured for this workspace.
-        </p>
+        <p style={muted}>{closureCopy.text("AI categorization is not configured for this workspace.")}</p>
       ) : cat.status === "PENDING" ? (
-        <p style={muted}>Categorization is in progress…</p>
+        <p style={muted}>{closureCopy.text("Categorization is in progress…")}</p>
       ) : (
         <>
           {cat.summary ? (
@@ -444,7 +430,7 @@ export function EvidenceAiCategorizationCard({
           ) : null}
           {cat.categories.length > 0 ? (
             <div style={{ marginTop: 8 }}>
-              <div style={muted}>Suggested categories</div>
+              <div style={muted}>{closureCopy.text("Suggested categories")}</div>
               <div
                 style={{
                   display: "flex",
@@ -455,7 +441,7 @@ export function EvidenceAiCategorizationCard({
               >
                 {cat.categories.slice(0, 6).map((c, idx) => (
                   <span key={`${c.label ?? idx}`} style={pill("neutral")}>
-                    {c.label ?? "category"}
+                    {c.label ?? closureCopy.text("category")}
                     {typeof c.confidence === "number"
                       ? ` · ${(c.confidence * 100).toFixed(0)}%`
                       : ""}
@@ -466,7 +452,7 @@ export function EvidenceAiCategorizationCard({
           ) : null}
           {cat.suggestedTags.length > 0 ? (
             <div style={{ marginTop: 10 }}>
-              <div style={muted}>Suggested tags</div>
+              <div style={muted}>{closureCopy.text("Suggested tags")}</div>
               <div
                 style={{
                   display: "flex",
@@ -476,8 +462,7 @@ export function EvidenceAiCategorizationCard({
                 }}
               >
                 {cat.suggestedTags.slice(0, 8).map((t) => (
-                  <span key={t} style={pill("neutral")}>
-                    #{t}
+                  <span key={t} style={pill("neutral")}>{closureCopy.text("#")}{t}
                   </span>
                 ))}
               </div>
@@ -485,7 +470,7 @@ export function EvidenceAiCategorizationCard({
           ) : null}
           {cat.riskFlags.length > 0 ? (
             <div style={{ marginTop: 10 }}>
-              <div style={muted}>Risk flags</div>
+              <div style={muted}>{closureCopy.text("Risk flags")}</div>
               <div
                 style={{
                   display: "flex",
@@ -532,6 +517,7 @@ export function ImmutableStorageDriftSection({
 }: {
   teamId: string;
 }) {
+  const closureCopy = useClosureCopy();
   const [rows, setRows] = useState<ImmutableStorageCheckRow[] | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [showAll, setShowAll] = useState(false);
@@ -568,7 +554,7 @@ export function ImmutableStorageDriftSection({
   );
 
   return (
-    <section data-cc-panel="immutable-storage-drift" style={card}>
+    <section data-closure-ui={closureCopy.locale} data-cc-panel="immutable-storage-drift" style={card}>
       <div
         style={{
           display: "flex",
@@ -577,7 +563,7 @@ export function ImmutableStorageDriftSection({
           marginBottom: 6,
         }}
       >
-        <h2 style={heading}>Immutable storage drift</h2>
+        <h2 style={heading}>{closureCopy.text("Immutable storage drift")}</h2>
         <label
           style={{
             ...muted,
@@ -592,30 +578,24 @@ export function ImmutableStorageDriftSection({
             className="app-checkbox"
             checked={showAll}
             onChange={(e) => setShowAll(e.target.checked)}
-          />
-          Show all checks
-        </label>
+          />{closureCopy.text("Show all checks")}</label>
       </div>
-      <p style={muted}>
-        Mismatches found between the retention or legal hold recorded for an
-        evidence record and the lock on its stored file.
-      </p>
+      <p style={muted}>{closureCopy.text("Mismatches found between the retention or legal hold recorded for an evidence record and the lock on its stored file.")}</p>
 
       {err ? (
         <div style={errBox}>{err}</div>
       ) : !rows ? (
-        <p style={muted}>Loading…</p>
+        <p style={muted}>{closureCopy.text("Loading…")}</p>
       ) : rows.length === 0 ? (
         <p style={muted}>
           {showAll
-            ? "No checks recorded in the recent window."
-            : "No drift detected. Recorded retention and stored-file locks agree across all checked evidence."}
+            ? closureCopy.text("No checks recorded in the recent window.")
+            : closureCopy.text("No drift detected. Recorded retention and stored-file locks agree across all checked evidence.")}
         </p>
       ) : (
         <div style={{ marginTop: 8 }}>
           <div style={muted}>
-            {driftCount} of {rows.length} checked records show drift.
-          </div>
+            {driftCount}{closureCopy.text(" of ")}{rows.length}{closureCopy.text(" checked records show drift.")}</div>
           <ul style={{ listStyle: "none", padding: 0, margin: "8px 0 0" }}>
             {rows.slice(0, 20).map((r) => (
               <li
@@ -645,9 +625,7 @@ export function ImmutableStorageDriftSection({
                     <span style={pill(r.outcome === "OK" ? "ok" : "danger")}>
                       {humaniseCode(r.outcome)}
                     </span>{" "}
-                    <span style={muted}>
-                      evidence {r.evidenceId.slice(0, 8)}…
-                    </span>
+                    <span style={muted}>{closureCopy.text("evidence ")}{r.evidenceId.slice(0, 8)}{closureCopy.text("…")}</span>
                   </span>
                   <span style={muted}>{tsFmt(r.checkedAtUtc)}</span>
                 </div>
@@ -679,6 +657,7 @@ export function MfaRecoveryApprovalHistoryBlock({
 }: {
   requestId: string;
 }) {
+  const closureCopy = useClosureCopy();
   const [rows, setRows] = useState<MfaRecoveryApproval[] | null>(null);
   const [err, setErr] = useState<string | null>(null);
 
@@ -710,14 +689,14 @@ export function MfaRecoveryApprovalHistoryBlock({
   }, [requestId]);
 
   return (
-    <section data-cc-panel="mfa-recovery-approval-history" style={card}>
-      <h2 style={heading}>Approval history</h2>
+    <section data-closure-ui={closureCopy.locale} data-cc-panel="mfa-recovery-approval-history" style={card}>
+      <h2 style={heading}>{closureCopy.text("Approval history")}</h2>
       {err ? (
         <div style={errBox}>{err}</div>
       ) : !rows ? (
-        <p style={muted}>Loading…</p>
+        <p style={muted}>{closureCopy.text("Loading…")}</p>
       ) : rows.length === 0 ? (
-        <p style={muted}>No approvals recorded yet.</p>
+        <p style={muted}>{closureCopy.text("No approvals recorded yet.")}</p>
       ) : (
         <ol style={{ margin: 0, paddingLeft: 18, color: "var(--app-ink-control)", fontSize: 12 }}>
           {rows.map((r) => (
@@ -758,6 +737,7 @@ export function EvidenceRequestEventsTab({
 }: {
   requestId: string;
 }) {
+  const closureCopy = useClosureCopy();
   const [rows, setRows] = useState<EvidenceRequestEventRow[] | null>(null);
   const [err, setErr] = useState<string | null>(null);
 
@@ -787,14 +767,14 @@ export function EvidenceRequestEventsTab({
   }, [requestId]);
 
   return (
-    <section data-cc-panel="evidence-request-events" style={card}>
-      <h2 style={heading}>Activity timeline</h2>
+    <section data-closure-ui={closureCopy.locale} data-cc-panel="evidence-request-events" style={card}>
+      <h2 style={heading}>{closureCopy.text("Activity timeline")}</h2>
       {err ? (
         <div style={errBox}>{err}</div>
       ) : !rows ? (
-        <p style={muted}>Loading…</p>
+        <p style={muted}>{closureCopy.text("Loading…")}</p>
       ) : rows.length === 0 ? (
-        <p style={muted}>No events recorded for this request.</p>
+        <p style={muted}>{closureCopy.text("No events recorded for this request.")}</p>
       ) : (
         <ol
           style={{
@@ -866,6 +846,7 @@ interface OrgHealthSnapshot {
 }
 
 export function OrgHealthSnapshotCard({ teamId }: { teamId: string }) {
+  const closureCopy = useClosureCopy();
   const [snap, setSnap] = useState<OrgHealthSnapshot | null>(null);
   const [err, setErr] = useState<string | null>(null);
 
@@ -895,22 +876,22 @@ export function OrgHealthSnapshotCard({ teamId }: { teamId: string }) {
   }, [teamId]);
 
   return (
-    <section data-cc-panel="org-health-snapshot" style={card}>
-      <h2 style={heading}>Organizational health</h2>
+    <section data-closure-ui={closureCopy.locale} data-cc-panel="org-health-snapshot" style={card}>
+      <h2 style={heading}>{closureCopy.text("Organizational health")}</h2>
       {err ? (
         <div style={errBox}>{err}</div>
       ) : !snap ? (
-        <p style={muted}>Loading…</p>
+        <p style={muted}>{closureCopy.text("Loading…")}</p>
       ) : snap.healthScore == null && snap.sampledAtUtc == null ? (
-        <p style={muted}>No health snapshot recorded yet.</p>
+        <p style={muted}>{closureCopy.text("No health snapshot recorded yet.")}</p>
       ) : (
         <>
           <div style={{ display: "flex", gap: 16, alignItems: "baseline" }}>
             <div style={scoreNumber}>
               {snap.healthScore ?? "—"}
-              {snap.healthScore != null ? <span style={scoreScale}>/ 100</span> : null}
+              {snap.healthScore != null ? <span style={scoreScale}>{closureCopy.text("/ 100")}</span> : null}
             </div>
-            <div style={muted}>Higher is healthier. Sampled {tsFmt(snap.sampledAtUtc)}</div>
+            <div style={muted}>{closureCopy.text("Higher is healthier. Sampled ")}{tsFmt(snap.sampledAtUtc)}</div>
           </div>
           <div
             style={{
@@ -922,14 +903,14 @@ export function OrgHealthSnapshotCard({ teamId }: { teamId: string }) {
               color: "var(--app-ink-control)",
             }}
           >
-            <div>Operational maturity: <strong>{snap.operationalMaturityScore ?? "—"}</strong></div>
-            <div>Governance maturity: <strong>{snap.governanceMaturityScore ?? "—"}</strong></div>
-            <div>Audit readiness: <strong>{snap.auditReadinessScore ?? "—"}</strong></div>
-            <div>Reviewer maturity: <strong>{snap.reviewerMaturityScore ?? "—"}</strong></div>
-            <div>Incidents (7d): <strong>{snap.incidentFrequency7d ?? "—"}</strong></div>
-            <div>Workflows done (7d): <strong>{snap.workflowCompletion7d ?? "—"}</strong></div>
-            <div>Queue reliability: <strong>{snap.queueReliabilityScore ?? "—"}</strong></div>
-            <div>Artifact reliability: <strong>{snap.artifactReliabilityScore ?? "—"}</strong></div>
+            <div>{closureCopy.text("Operational maturity: ")}<strong>{snap.operationalMaturityScore ?? "—"}</strong></div>
+            <div>{closureCopy.text("Governance maturity: ")}<strong>{snap.governanceMaturityScore ?? "—"}</strong></div>
+            <div>{closureCopy.text("Audit readiness: ")}<strong>{snap.auditReadinessScore ?? "—"}</strong></div>
+            <div>{closureCopy.text("Reviewer maturity: ")}<strong>{snap.reviewerMaturityScore ?? "—"}</strong></div>
+            <div>{closureCopy.text("Incidents (7d): ")}<strong>{snap.incidentFrequency7d ?? "—"}</strong></div>
+            <div>{closureCopy.text("Workflows done (7d): ")}<strong>{snap.workflowCompletion7d ?? "—"}</strong></div>
+            <div>{closureCopy.text("Queue reliability: ")}<strong>{snap.queueReliabilityScore ?? "—"}</strong></div>
+            <div>{closureCopy.text("Artifact reliability: ")}<strong>{snap.artifactReliabilityScore ?? "—"}</strong></div>
           </div>
         </>
       )}
@@ -958,6 +939,7 @@ export function ReviewerRoutingRecommendationsPane({
 }: {
   teamId: string;
 }) {
+  const closureCopy = useClosureCopy();
   const [rows, setRows] = useState<RoutingRecommendation[] | null>(null);
   const [err, setErr] = useState<string | null>(null);
 
@@ -986,14 +968,14 @@ export function ReviewerRoutingRecommendationsPane({
   }, [teamId, load]);
 
   return (
-    <section data-cc-panel="reviewer-routing-recommendations" style={card}>
-      <h2 style={heading}>Routing recommendations</h2>
+    <section data-closure-ui={closureCopy.locale} data-cc-panel="reviewer-routing-recommendations" style={card}>
+      <h2 style={heading}>{closureCopy.text("Routing recommendations")}</h2>
       {err ? (
         <div style={errBox}>{err}</div>
       ) : !rows ? (
-        <p style={muted}>Loading…</p>
+        <p style={muted}>{closureCopy.text("Loading…")}</p>
       ) : rows.length === 0 ? (
-        <p style={muted}>No active routing recommendations.</p>
+        <p style={muted}>{closureCopy.text("No active routing recommendations.")}</p>
       ) : (
         <ul style={{ listStyle: "none", padding: 0, margin: 0 }}>
           {rows.slice(0, 8).map((r) => (
@@ -1025,8 +1007,7 @@ export function ReviewerRoutingRecommendationsPane({
                 <span style={muted}>{tsFmt(r.createdAt)}</span>
               </div>
               <div style={{ ...muted, marginTop: 4 }}>{r.explanation}</div>
-              <div style={{ ...muted, marginTop: 2 }}>
-                Reason: {humaniseCode(r.reasonCode)}
+              <div style={{ ...muted, marginTop: 2 }}>{closureCopy.text("Reason: ")}{humaniseCode(r.reasonCode)}
               </div>
             </li>
           ))}
@@ -1054,6 +1035,7 @@ interface AccessAnomalyRow {
 }
 
 export function AccessAnomaliesCard({ teamId }: { teamId: string }) {
+  const closureCopy = useClosureCopy();
   const [rows, setRows] = useState<AccessAnomalyRow[] | null>(null);
   const [err, setErr] = useState<string | null>(null);
 
@@ -1084,19 +1066,15 @@ export function AccessAnomaliesCard({ teamId }: { teamId: string }) {
   }, [teamId]);
 
   return (
-    <section data-cc-panel="access-anomalies" style={card}>
-      <h2 style={heading}>Access anomalies</h2>
-      <p style={muted}>
-        Open and acknowledged access anomalies in this workspace: login
-        pattern shifts, unusual session origins and suspicious permission
-        attempts.
-      </p>
+    <section data-closure-ui={closureCopy.locale} data-cc-panel="access-anomalies" style={card}>
+      <h2 style={heading}>{closureCopy.text("Access anomalies")}</h2>
+      <p style={muted}>{closureCopy.text("Open and acknowledged access anomalies in this workspace: login pattern shifts, unusual session origins and suspicious permission attempts.")}</p>
       {err ? (
         <div style={errBox}>{err}</div>
       ) : !rows ? (
-        <p style={muted}>Loading…</p>
+        <p style={muted}>{closureCopy.text("Loading…")}</p>
       ) : rows.length === 0 ? (
-        <p style={muted}>No active anomalies.</p>
+        <p style={muted}>{closureCopy.text("No active anomalies.")}</p>
       ) : (
         <ul style={{ listStyle: "none", padding: 0, margin: 0 }}>
           {rows.map((a) => (
@@ -1124,15 +1102,15 @@ export function AccessAnomaliesCard({ teamId }: { teamId: string }) {
                     {humaniseCode(a.severity)}
                   </span>{" "}
                   <strong>{humaniseCode(a.category)}</strong>{" "}
-                  <span style={muted}>· {humaniseCode(a.status)}</span>
+                  <span style={muted}>{closureCopy.text("· ")}{humaniseCode(a.status)}</span>
                 </span>
                 <span style={muted}>{tsFmt(a.windowEndUtc)}</span>
               </div>
               <div style={{ ...muted, marginTop: 4 }}>
                 {a.summary ??
-                  `${humaniseCode(a.sampleEventType)} · ${a.count} event${
+                  closureCopy.text(`${humaniseCode(a.sampleEventType)} · ${a.count} event${
                     a.count === 1 ? "" : "s"
-                  }`}
+                  }`)}
               </div>
             </li>
           ))}

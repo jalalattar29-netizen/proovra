@@ -47,6 +47,7 @@
  */
 
 "use client";
+import { useExpansionCopy } from "../../lib/expansion-copy/use-expansion-copy";
 
 import type * as React from "react";
 
@@ -144,6 +145,7 @@ export function AnnotatedDonut({
   /** Distinguishes two donuts on one page for any id-bearing markup. */
   idPrefix: string;
 }) {
+  const expansionCopy = useExpansionCopy();
   const drawable = slices.filter((s) => s.count > 0);
   const sum = drawable.reduce((a, s) => a + s.count, 0) || 1;
 
@@ -182,7 +184,7 @@ export function AnnotatedDonut({
   const annotations = [...right, ...left];
 
   return (
-    <svg
+    <svg data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       className="home-donut"
       viewBox={`0 0 ${VIEW_W} ${VIEW_H}`}
       role="img"
@@ -194,7 +196,7 @@ export function AnnotatedDonut({
           the separation read as deliberate rather than as a rendering seam. */}
       <circle cx={CX} cy={CY} r={R} fill="none" stroke="#EEF1F6" strokeWidth={STROKE} />
 
-      {arcs.map(({ slice, start, end }) => {
+      {expansionCopy.text(arcs.map(({ slice, start, end }) => {
         const from = polar(start, R);
         const to = polar(end, R);
         const large = end - start > 180 ? 1 : 0;
@@ -211,7 +213,7 @@ export function AnnotatedDonut({
             data-donut-arc={slice.key}
           />
         );
-      })}
+      }))}
 
       {/* The total, inside the cutout. */}
       <text
@@ -226,7 +228,7 @@ export function AnnotatedDonut({
         }}
         data-donut-total
       >
-        {total.toLocaleString()}
+        {expansionCopy.text(total.toLocaleString())}
       </text>
       <text
         x={CX}
@@ -237,7 +239,7 @@ export function AnnotatedDonut({
         {centreLabel}
       </text>
 
-      {annotations.map((p) => {
+      {expansionCopy.text(annotations.map((p) => {
         const isRight = p.side === "right";
         // The line ends a little short of the text so the two never touch.
         const textX = p.label.x;
@@ -264,7 +266,7 @@ export function AnnotatedDonut({
                 fontVariantNumeric: "tabular-nums",
               }}
             >
-              {`${p.slice.percent}% (${p.slice.count.toLocaleString()})`}
+              {expansionCopy.text(`${p.slice.percent}% (${p.slice.count.toLocaleString()})`)}
             </text>
             <text
               x={textX}
@@ -276,7 +278,7 @@ export function AnnotatedDonut({
             </text>
           </g>
         );
-      })}
+      }))}
     </svg>
   );
 }
@@ -300,8 +302,9 @@ export function DonutReadout({
   unit: string;
   hidden?: boolean;
 }) {
+  const expansionCopy = useExpansionCopy();
   return (
-    <ul
+    <ul data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       className="home-donut-readout"
       data-donut-readout={hidden ? "sr-only" : "visible"}
       style={
@@ -317,7 +320,7 @@ export function DonutReadout({
           : undefined
       }
     >
-      {slices.map((s) => (
+      {expansionCopy.text(slices.map((s) => (
         <li key={s.key}>
           <span
             aria-hidden
@@ -325,12 +328,12 @@ export function DonutReadout({
             style={{ background: colourFor(s.key) }}
           />
           <span className="home-donut-readout__label">{s.label}</span>
-          <span className="home-donut-readout__value" style={{ color: colourFor(s.key) }}>
-            {`${s.percent}% (${s.count.toLocaleString()})`}
+          <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="home-donut-readout__value" style={{ color: colourFor(s.key) }}>
+            {expansionCopy.text(`${s.percent}% (${s.count.toLocaleString()})`)}
           </span>
-          <span className="app-visually-hidden">{`${s.label}: ${s.count} ${unit}, ${s.percent} percent`}</span>
+          <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-visually-hidden">{expansionCopy.text(`${s.label}: ${s.count} ${unit}, ${s.percent} percent`)}</span>
         </li>
-      ))}
+      )))}
     </ul>
   );
 }

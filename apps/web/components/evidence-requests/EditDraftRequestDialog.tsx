@@ -1,4 +1,5 @@
 "use client";
+import {usePublicCompletionCopy as useExpansionCopy} from "../../lib/public-completion-copy/use-public-completion-copy";
 
 /**
  * EP-0343 / PRO-CENZ-01 (closure phase 2) — edit a DRAFT evidence request.
@@ -114,6 +115,7 @@ export function EditDraftRequestDialog({
   onClose: () => void;
   onSaved: (request: DraftRequestView) => void | Promise<void>;
 }) {
+  const expansionCopy = useExpansionCopy();
   const titleId = useId();
   const [loaded, setLoaded] = useState<DraftRequestView | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -211,22 +213,18 @@ export function EditDraftRequestDialog({
   return (
     <div className="evd-dialog-backdrop" role="dialog" aria-modal="true" aria-labelledby={titleId} data-edit-draft-request={requestId}>
       <div className="evd-dialog">
-        <h3 className="evd-title" id={titleId}>Edit draft request</h3>
-        <p className="evd-muted">
-          A draft can be changed until it is sent. Every change is recorded on the request&rsquo;s activity timeline.
-        </p>
+        <h3 className="evd-title" id={titleId}>{expansionCopy.text("Edit draft request")}</h3>
+        <p className="evd-muted">{expansionCopy.text("A draft can be changed until it is sent. Every change is recorded on the request’s activity timeline.")}</p>
         {loadError ? (
           <div className="evd-error" role="alert">{loadError}</div>
         ) : !loaded ? (
-          <p className="evd-muted">Loading the draft…</p>
+          <p className="evd-muted">{expansionCopy.text("Loading the draft…")}</p>
         ) : notDraft ? (
-          <div className="evd-error" role="alert" data-edit-draft-not-draft>
-            This request has already left Draft, so it can no longer be edited.
-          </div>
+          <div className="evd-error" role="alert" data-edit-draft-not-draft>{expansionCopy.text("This request has already left Draft, so it can no longer be edited.")}</div>
         ) : (
           <>
-            {error ? <div className="evd-error" role="alert">{error}</div> : null}
-            <label className="evd-label" htmlFor={`${titleId}-title`}>Title</label>
+            {error ? <div className="evd-error" role="alert">{expansionCopy.text(error)}</div> : null}
+            <label className="evd-label" htmlFor={`${titleId}-title`}>{expansionCopy.text("Title")}</label>
             <input
               id={`${titleId}-title`}
               className="app-form-input evd-input"
@@ -234,7 +232,7 @@ export function EditDraftRequestDialog({
               maxLength={180}
               onChange={(e) => setTitle(e.target.value)}
             />
-            <label className="evd-label" htmlFor={`${titleId}-instructions`}>Instructions</label>
+            <label className="evd-label" htmlFor={`${titleId}-instructions`}>{expansionCopy.text("Instructions")}</label>
             <textarea
               id={`${titleId}-instructions`}
               className="app-form-input evd-input evd-textarea"
@@ -244,25 +242,25 @@ export function EditDraftRequestDialog({
             />
             <div className="evd-row">
               <div className="evd-grow">
-                <span className="evd-label">Type</span>
+                <span className="evd-label">{expansionCopy.text("Type")}</span>
                 <AppListbox
                   value={requestType}
-                  ariaLabel="Request type"
+                  ariaLabel={expansionCopy.text("Request type")}
                   onChange={(next) => setRequestType(next)}
                   options={REQUEST_TYPES.map(([value, label]) => ({ value, label }))}
                 />
               </div>
               <div className="evd-grow">
-                <span className="evd-label">Priority</span>
+                <span className="evd-label">{expansionCopy.text("Priority")}</span>
                 <AppListbox
                   value={priority}
-                  ariaLabel="Priority"
+                  ariaLabel={expansionCopy.text("Priority")}
                   onChange={(next) => setPriority(next)}
                   options={PRIORITIES.map(([value, label]) => ({ value, label }))}
                 />
               </div>
             </div>
-            <label className="evd-label" htmlFor={`${titleId}-due`}>Due (UTC, optional)</label>
+            <label className="evd-label" htmlFor={`${titleId}-due`}>{expansionCopy.text("Due (UTC, optional)")}</label>
             <input
               id={`${titleId}-due`}
               className="app-form-input evd-input"
@@ -270,7 +268,7 @@ export function EditDraftRequestDialog({
               value={due}
               onChange={(e) => setDue(e.target.value)}
             />
-            <label className="evd-label" htmlFor={`${titleId}-label`}>Recipient label (optional)</label>
+            <label className="evd-label" htmlFor={`${titleId}-label`}>{expansionCopy.text("Recipient label (optional)")}</label>
             <input
               id={`${titleId}-label`}
               className="app-form-input evd-input"
@@ -280,9 +278,7 @@ export function EditDraftRequestDialog({
             />
             {loaded.recipientMode === "EXTERNAL_CONTRIBUTOR" ? (
               <>
-                <label className="evd-label" htmlFor={`${titleId}-email`}>
-                  New recipient email (optional)
-                </label>
+                <label className="evd-label" htmlFor={`${titleId}-email`}>{expansionCopy.text("New recipient email (optional)")}</label>
                 <input
                   id={`${titleId}-email`}
                   className="app-form-input evd-input"
@@ -293,25 +289,25 @@ export function EditDraftRequestDialog({
                 />
                 <p className="evd-muted">
                   {loaded.hasRecipientEmail
-                    ? `Current: ${loaded.recipientEmailMasked ?? "set"}. Leave empty to keep it.`
-                    : "No recipient email is set. Leave empty to keep it that way."}
+                    ? expansionCopy.text(`Current: ${loaded.recipientEmailMasked ?? "set"}. Leave empty to keep it.`)
+                    : expansionCopy.text("No recipient email is set. Leave empty to keep it that way.")}
                 </p>
               </>
             ) : null}
-            <span className="evd-label">Deliverables</span>
+            <span className="evd-label">{expansionCopy.text("Deliverables")}</span>
             {deliverables.map((d, idx) => (
               <div key={d.id ?? `new-${idx}`} className="evd-card" data-edit-draft-deliverable={idx}>
                 <input
                   className="app-form-input evd-input"
-                  aria-label={`Deliverable ${idx + 1} title`}
+                  aria-label={expansionCopy.text(`Deliverable ${idx + 1} title`)}
                   value={d.title}
                   onChange={(e) => update(idx, { title: e.target.value })}
                 />
                 <input
                   className="app-form-input evd-input"
-                  aria-label={`Deliverable ${idx + 1} description`}
+                  aria-label={expansionCopy.text(`Deliverable ${idx + 1} description`)}
                   value={d.description}
-                  placeholder="Description (optional)"
+                  placeholder={expansionCopy.text("Description (optional)")}
                   onChange={(e) => update(idx, { description: e.target.value })}
                 />
                 <label className="evd-checkbox">
@@ -319,16 +315,12 @@ export function EditDraftRequestDialog({
                     type="checkbox"
                     checked={d.required}
                     onChange={(e) => update(idx, { required: e.target.checked })}
-                  />
-                  Required
-                </label>
+                  />{expansionCopy.text("Required")}</label>
                 <button
                   type="button"
                   className="app-ghost-action"
                   onClick={() => setDeliverables((prev) => prev.filter((_, i) => i !== idx))}
-                >
-                  Remove deliverable
-                </button>
+                >{expansionCopy.text("Remove deliverable")}</button>
               </div>
             ))}
             <button
@@ -338,15 +330,11 @@ export function EditDraftRequestDialog({
               onClick={() =>
                 setDeliverables((prev) => [...prev, { title: "", description: "", required: false, acceptedKinds: ALL_KINDS }])
               }
-            >
-              Add deliverable
-            </button>
+            >{expansionCopy.text("Add deliverable")}</button>
           </>
         )}
         <div className="evd-actions evd-actions--end evd-actions--top">
-          <button type="button" className="app-secondary-action" onClick={onClose} disabled={busy}>
-            Cancel
-          </button>
+          <button type="button" className="app-secondary-action" onClick={onClose} disabled={busy}>{expansionCopy.text("Cancel")}</button>
           {loaded && !notDraft && !loadError ? (
             <button
               type="button"
@@ -354,7 +342,7 @@ export function EditDraftRequestDialog({
               onClick={() => void save()}
               disabled={busy || !title.trim()}
             >
-              {busy ? "Saving…" : "Save draft"}
+              {busy ? expansionCopy.text("Saving…") : expansionCopy.text("Save draft")}
             </button>
           ) : null}
         </div>

@@ -93,7 +93,11 @@ export function buttonSurfaceStyle(
     fontWeight: 650,
     letterSpacing: "0.01em",
     cursor: "pointer",
-    whiteSpace: "nowrap",
+    whiteSpace: "var(--proovra-ui-action-white-space, nowrap)" as React.CSSProperties["whiteSpace"],
+    boxSizing: "border-box",
+    maxInlineSize: "var(--proovra-ui-action-max-inline-size, none)",
+    minInlineSize: "var(--proovra-ui-action-min-inline-size, auto)",
+    overflowWrap: "var(--proovra-ui-action-overflow-wrap, normal)" as React.CSSProperties["overflowWrap"],
     userSelect: "none",
     textDecoration: "none",
     ...SIZE_STYLE[size],
@@ -113,7 +117,7 @@ const SIZE_STYLE: Record<ButtonSize, React.CSSProperties> = {
   // Raised, and then MEASURED across all 47 routes at every viewport — the
   // overflow and clipping checks are what decide whether 361 call sites can
   // carry it, rather than a guess in either direction.
-  sm: { minHeight: 44, padding: "0 12px", fontSize: 13, borderRadius: 10, gap: 6 },
+  sm: { minHeight: 44, padding: "var(--proovra-ui-action-padding-block, 0px) 12px", fontSize: 13, borderRadius: 10, gap: 6 },
   // 44 and not 42: the default button size is the one used for page actions
   // like Refresh and Provision, and the matrix measured every one of them at
   // 42px tall.
@@ -122,8 +126,8 @@ const SIZE_STYLE: Record<ButtonSize, React.CSSProperties> = {
   // It contradicted the `sm` entry directly above, which had already been
   // raised to 44 with its own reasons. Removed rather than reconciled: two
   // comments disagreeing about the same value is worse than either one.)
-  md: { minHeight: 44, padding: "0 18px", fontSize: 14, borderRadius: 12, gap: 8 },
-  lg: { minHeight: 50, padding: "0 24px", fontSize: 15, borderRadius: 14, gap: 10 },
+  md: { minHeight: 44, padding: "var(--proovra-ui-action-padding-block, 0px) 18px", fontSize: 14, borderRadius: 12, gap: 8 },
+  lg: { minHeight: 50, padding: "var(--proovra-ui-action-padding-block, 0px) 24px", fontSize: 15, borderRadius: 14, gap: 10 },
 };
 
 /**
@@ -290,7 +294,11 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
            A LOADING button keeps its fill and its colour: it is mid-action,
            not unavailable. */
         opacity: 1,
-        whiteSpace: "nowrap",
+        whiteSpace: "var(--proovra-ui-action-white-space, nowrap)" as React.CSSProperties["whiteSpace"],
+        boxSizing: "border-box",
+        maxInlineSize: "var(--proovra-ui-action-max-inline-size, none)",
+        minInlineSize: "var(--proovra-ui-action-min-inline-size, auto)",
+        overflowWrap: "var(--proovra-ui-action-overflow-wrap, normal)" as React.CSSProperties["overflowWrap"],
         userSelect: "none",
         transition:
           "background-color 180ms ease, box-shadow 200ms ease, border-color 200ms ease, transform 160ms ease, filter 180ms ease, opacity 160ms ease",

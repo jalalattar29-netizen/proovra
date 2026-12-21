@@ -1,4 +1,5 @@
 "use client";
+import {useAdvancedCopy as useExpansionCopy} from "../../../../lib/advanced-copy/use-advanced-copy";
 /**
  * Phase 32.14 — Investigation Timeline Visualization.
  *
@@ -105,6 +106,7 @@ export default function InvestigationTimelinePage() {
 }
 
 function InvestigationTimelinePageInner() {
+  const expansionCopy = useExpansionCopy();
   const teamId = useTeamId();
   // Wave 2 Phase 4 — diagnostics + admin-action gating.
   // ADM-013 PHASE 1 — `useHealthDestination()` is the ONE authority for where
@@ -269,20 +271,12 @@ function InvestigationTimelinePageInner() {
     <div style={pageStyle}>
       <header style={headerStyle}>
         <div>
-          <h1 style={titleStyle}>Investigation Timeline</h1>
-          <p style={subtitleStyle}>
-            Chronological record of operational state changes for this
-            workspace. Events are advisory; the canonical custody record
-            remains the authoritative integrity artifact for each evidence
-            record.
-          </p>
+          <h1 style={titleStyle}>{expansionCopy.text("Investigation Timeline")}</h1>
+          <p style={subtitleStyle}>{expansionCopy.text("Chronological record of operational state changes for this workspace. Events are advisory; the canonical custody record remains the authoritative integrity artifact for each evidence record.")}</p>
           {anchorEvidenceId ? (
-            <p style={anchorNoticeStyle}>
-              Anchored to evidence record{" "}
-              <span style={anchorIdStyle}>{anchorEvidenceId.slice(0, 12)}…</span>{" "}
-              <Link href="/investigation/timeline" style={pivotLinkStyle}>
-                Clear anchor
-              </Link>
+            <p style={anchorNoticeStyle}>{expansionCopy.text("Anchored to evidence record")}{" "}
+              <span style={anchorIdStyle}>{anchorEvidenceId.slice(0, 12)}{expansionCopy.text("…")}</span>{" "}
+              <Link href="/investigation/timeline" style={pivotLinkStyle}>{expansionCopy.text("Clear anchor")}</Link>
               {/* Phase 14 — pivot from the selected timeline anchor
                   into the canonical /search surface, scoped to this
                   evidence record. */}
@@ -290,9 +284,7 @@ function InvestigationTimelinePageInner() {
               <Link
                 href={`/search?evidenceId=${encodeURIComponent(anchorEvidenceId)}`}
                 style={pivotLinkStyle}
-              >
-                Search for this evidence
-              </Link>
+              >{expansionCopy.text("Search for this evidence")}</Link>
             </p>
           ) : null}
         </div>
@@ -311,23 +303,21 @@ function InvestigationTimelinePageInner() {
                   - error (transport)  → "timeline unavailable"
                   - otherwise          → loading / freshness age. */}
             {queryFailedReason
-              ? "Timeline projection failed"
+              ? expansionCopy.text("Timeline projection failed")
               : error
-                ? "Timeline unavailable"
+                ? expansionCopy.text("Timeline unavailable")
                 : !teamId
-                  ? "loading workspace…"
+                  ? expansionCopy.text("loading workspace…")
                   : ageSeconds == null
-                    ? "loading…"
-                    : `updated ${ageSeconds}s ago`}
+                    ? expansionCopy.text("loading…")
+                    : expansionCopy.text(`updated ${ageSeconds}s ago`)}
           </span>
-          <Link href="/investigation" style={pivotLinkStyle}>
-            ← Investigation overview
-          </Link>
+          <Link href="/investigation" style={pivotLinkStyle}>{expansionCopy.text("← Investigation overview")}</Link>
         </div>
       </header>
 
       <section style={controlsRowStyle}>
-        <span id="timeline-event-kind-label" style={controlsLabelStyle}>Event kind</span>
+        <span id="timeline-event-kind-label" style={controlsLabelStyle}>{expansionCopy.text("Event kind")}</span>
         <AppListbox
           ariaLabelledby="timeline-event-kind-label"
           value={filter}
@@ -337,10 +327,7 @@ function InvestigationTimelinePageInner() {
           onChange={(next) => setFilter(next as TimelineEventKind | "ALL")}
         />
         {truncated ? (
-          <span style={truncatedNoticeStyle}>
-            Showing the most recent 200 events. Narrow your filter to see
-            older entries.
-          </span>
+          <span style={truncatedNoticeStyle}>{expansionCopy.text("Showing the most recent 200 events. Narrow your filter to see older entries.")}</span>
         ) : null}
         {/* Wave 2 Phase 6 — timeline JSON export. */}
         <button
@@ -350,7 +337,7 @@ function InvestigationTimelinePageInner() {
           disabled={exportBusy || !teamId}
           style={timelineExportButtonStyle(exportBusy)}
         >
-          {exportBusy ? "Exporting…" : "Export timeline"}
+          {exportBusy ? expansionCopy.text("Exporting…") : expansionCopy.text("Export timeline")}
         </button>
         {exportError ? (
           <span style={timelineExportErrorStyle}>{exportError}</span>
@@ -359,7 +346,7 @@ function InvestigationTimelinePageInner() {
 
       <section style={sectionStyle}>
         {groupedByDay == null ? (
-          <p style={emptyStyle}>Loading…</p>
+          <p style={emptyStyle}>{expansionCopy.text("Loading…")}</p>
         ) : groupedByDay.length === 0 ? (
           // Wave 2 Phase 4 — classifier-driven empty state. The classifier
           // picks ONE of the 10 codes from the canonical union; the
@@ -411,7 +398,7 @@ function InvestigationTimelinePageInner() {
                   <span style={dayLabelStyle}>{formatDayLabel(day)}</span>
                   <span style={dayCountStyle}>
                     {dayEvents.length}{" "}
-                    {dayEvents.length === 1 ? "event" : "events"}
+                    {dayEvents.length === 1 ? expansionCopy.text("event") : expansionCopy.text("events")}
                   </span>
                 </div>
                 <ul style={eventListStyle}>
@@ -429,6 +416,7 @@ function InvestigationTimelinePageInner() {
 }
 
 function TimelineRow({ event }: { event: TimelineEvent }) {
+  const expansionCopy = useExpansionCopy();
   // Phase 31.18 — pivots. The timeline event carries graph nodeId
   // and optionally otherNodeId. We pivot to the Relationship
   // Inspector for the node, and (when an edge event) for the edge.
@@ -439,14 +427,12 @@ function TimelineRow({ event }: { event: TimelineEvent }) {
   return (
     <li className="inv-timeline-row" style={eventRowStyle}>
       <div style={eventTimeStyle}>{formatTime(event.atUtc)}</div>
-      <div style={eventKindBadgeStyle(event.kind)}>{kindLabel(event.kind)}</div>
+      <div style={eventKindBadgeStyle(event.kind)}>{expansionCopy.text(kindLabel(event.kind))}</div>
       <div className="inv-timeline-row__summary" style={eventSummaryStyle}>{identifierTextLabel(event.summary)}</div>
       <div style={eventPivotsStyle}>
         {/* PRO-K1C-06 — the inspector needs the case; without it there is no link. */}
         {inspectHref ? (
-          <Link href={inspectHref} style={eventPivotLinkStyle}>
-            Inspect
-          </Link>
+          <Link href={inspectHref} style={eventPivotLinkStyle}>{expansionCopy.text("Inspect")}</Link>
         ) : null}
       </div>
     </li>

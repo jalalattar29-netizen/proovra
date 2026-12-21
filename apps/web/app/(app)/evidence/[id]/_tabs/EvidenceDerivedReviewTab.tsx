@@ -34,6 +34,7 @@
  */
 
 "use client";
+import { useEvidenceCopy as useExpansionCopy } from "../../../../../lib/evidence-copy/use-evidence-copy";
 
 import { identifierLabel } from "@proovra/shared";
 import { useMemo, useState } from "react";
@@ -154,6 +155,7 @@ export function EvidenceDerivedReviewTab({
   ctx: EvidenceDetailCtx;
   onGoToArtifacts?: () => void;
 }) {
+  const expansionCopy = useExpansionCopy();
   const { evidenceId, workspace } = ctx;
   const { activeWorkspaceId } = usePlatformContext();
   // The record's workspace. The review-workflow row names it when one exists;
@@ -203,32 +205,20 @@ export function EvidenceDerivedReviewTab({
   if (!teamId) {
     return (
       <div className="evidence-detail-section">
-        <h3 className="evidence-detail-section-title">
-          <Sparkles size={16} strokeWidth={2.1} aria-hidden="true" /> Derived Review
-        </h3>
-        <p className="evidence-detail-muted uc4-derived-card">
-          Derived Review runs in the workspace a record belongs to. This record&apos;s
-          workspace could not be determined from the current session — switch to the
-          workspace that holds it to generate or read its derived review.
-        </p>
+        <h3 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-detail-section-title">
+          <Sparkles size={16} strokeWidth={2.1} aria-hidden="true" />{expansionCopy.text(" Derived Review")}</h3>
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-detail-muted uc4-derived-card">{expansionCopy.text("Derived Review runs in the workspace a record belongs to. This record's workspace could not be determined from the current session — switch to the workspace that holds it to generate or read its derived review.")}</p>
       </div>
     );
   }
 
   return (
-    <div className="evidence-detail-section">
-      <h3 className="evidence-detail-section-title">
-        <Sparkles size={16} strokeWidth={2.1} aria-hidden="true" /> Derived Review
-      </h3>
+    <div data-evidence-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} className="evidence-detail-section">
+      <h3 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-detail-section-title">
+        <Sparkles size={16} strokeWidth={2.1} aria-hidden="true" />{expansionCopy.text(" Derived Review")}</h3>
 
       {/* Standing DERIVED disclaimer — this is not original acquisition. */}
-      <p className="evidence-detail-muted uc4-derived-intro">
-        Machine-derived, source-linked review material reconstructed from the
-        original screen evidence. It is <strong>not</strong> original acquisition:
-        a visible sender label is not a verified identity, a displayed timestamp
-        is not a provider-verified time, and machine-extracted text is not
-        verified truth. Every block links back to its source.
-      </p>
+      <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-detail-muted uc4-derived-intro">{expansionCopy.text("Machine-derived, source-linked review material reconstructed from the original screen evidence. It is ")}<strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("not")}</strong>{expansionCopy.text(" original acquisition: a visible sender label is not a verified identity, a displayed timestamp is not a provider-verified time, and machine-extracted text is not verified truth. Every block links back to its source.")}</p>
 
       {/* Status + actions matrix */}
       <div className="evidence-detail-extract-card uc4-derived-card">
@@ -240,54 +230,43 @@ export function EvidenceDerivedReviewTab({
           loading={state.loading}
           errorCode={state.error?.code ?? null}
         />
-        {readFailed ? (
-          <p className="evidence-detail-muted uc4-derived-error" role="alert" data-derived-review-read-error>
-            The derived review status could not be loaded, so whether one exists is unknown.{" "}
-            <button type="button" className="app-btn" onClick={() => void refresh()} disabled={state.loading}>
-              Retry
-            </button>
+        {expansionCopy.text(readFailed ? (
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-detail-muted uc4-derived-error" role="alert" data-derived-review-read-error>{expansionCopy.text("The derived review status could not be loaded, so whether one exists is unknown.")}{expansionCopy.text(" ")}
+            <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} type="button" className="app-btn" onClick={() => void refresh()} disabled={state.loading}>{expansionCopy.text("Retry")}</button>
           </p>
-        ) : null}
+        ) : null)}
         <div className="uc4-derived-actions">
-          {status === "NOT_REQUESTED" && (
-            <button
+          {expansionCopy.text(status === "NOT_REQUESTED" && (
+            <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
               type="button"
               className="app-btn app-btn-primary"
               disabled={busy}
               onClick={() => void runGenerate(false)}
-            >
-              Generate Derived Review
-            </button>
-          )}
-          {(status === "FAILED" || status === "DISMISSED") && (
-            <button
+            >{expansionCopy.text("Generate Derived Review")}</button>
+          ))}
+          {expansionCopy.text((status === "FAILED" || status === "DISMISSED") && (
+            <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
               type="button"
               className="app-btn app-btn-primary"
               disabled={busy}
               onClick={() => void runGenerate(true)}
-            >
-              Retry
-            </button>
-          )}
-          {(status === "COMPLETED" || (projection && !inFlight && status !== "FAILED" && status !== "DISMISSED")) && (
-            <button
+            >{expansionCopy.text("Retry")}</button>
+          ))}
+          {expansionCopy.text((status === "COMPLETED" || (projection && !inFlight && status !== "FAILED" && status !== "DISMISSED")) && (
+            <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
               type="button"
               className="app-btn"
               disabled={busy || inFlight}
               onClick={() => void runGenerate(true)}
-            >
-              Regenerate
-            </button>
-          )}
+            >{expansionCopy.text("Regenerate")}</button>
+          ))}
         </div>
-        {actionNote && <p className="evidence-detail-muted">{actionNote}</p>}
+        {expansionCopy.text(actionNote && <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-detail-muted">{expansionCopy.text(actionNote)}</p>)}
       </div>
 
       {/* UC-DER-002 — the reconstructed text is the screen content itself. */}
-      {release && !release.allowed && (
-        <p className="evidence-detail-muted uc4-derived-card" role="status">
-          The derived review content is not available to you for this record
-          {release.code === "ACCESS_DENIED"
+      {expansionCopy.text(release && !release.allowed && (
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-detail-muted uc4-derived-card" role="status">{expansionCopy.text("The derived review content is not available to you for this record")}{expansionCopy.text(release.code === "ACCESS_DENIED"
             ? " — your role in this workspace does not include access to the original content."
             : release.code === "PERSONAL_OWNER_REQUIRED"
               ? " — it is available only to the owner of this personal record."
@@ -295,68 +274,58 @@ export function EvidenceDerivedReviewTab({
                 ? " — the record is under a legal hold."
                 : release.code === "BLOCKED_BY_LIFECYCLE"
                   ? " — the record is in the trash or bound for destruction."
-                  : " — its release is blocked by workspace policy."}{" "}
-          The run status above is still shown.
-        </p>
-      )}
+                  : " — its release is blocked by workspace policy.")}{expansionCopy.text(" ")}{expansionCopy.text("The run status above is still shown.")}</p>
+      ))}
 
       {/* Coverage + limitations + transformation versions */}
-      {projection && (
+      {expansionCopy.text(projection && (
         <div className="evidence-detail-extract-card uc4-derived-card">
-          <p className="evidence-detail-muted">
-            Coverage <strong>{coverageLabel}</strong> · OCR{" "}
-            {ocrOutcome ? OCR_OUTCOME_LABELS[ocrOutcome] : ocrLabel(ocrStatus)}
-            {ocrStatus === "ENABLED" && projection.ocrLanguage ? ` (${projection.ocrLanguage})` : ""} ·
-            Acquisition {projection.acquisitionComplete ? "complete" : "interrupted"} ·{" "}
-            {projection.stats.keyframeCount} keyframes ·{" "}
-            {projection.blockTotal} reconstructed blocks
-          </p>
-          {ocrCounts && ocrCounts.keyframesAttempted > 0 && (
-            <p className="evidence-detail-muted uc4-derived-ocr-counts">
-              OCR read {ocrCounts.keyframesSucceeded} of {ocrCounts.keyframesAttempted} keyframes
-              {ocrCounts.keyframesFailed > 0 ? ` · failed on ${ocrCounts.keyframesFailed}` : ""}
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-detail-muted">{expansionCopy.text("Coverage ")}<strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text(coverageLabel)}</strong>{expansionCopy.text(" · OCR")}{expansionCopy.text(" ")}
+            {expansionCopy.text(ocrOutcome ? OCR_OUTCOME_LABELS[ocrOutcome] : ocrLabel(ocrStatus))}
+            {expansionCopy.text(ocrStatus === "ENABLED" && projection.ocrLanguage ? ` (${projection.ocrLanguage})` : "")}{expansionCopy.text(" · Acquisition ")}{expansionCopy.text(projection.acquisitionComplete ? "complete" : "interrupted")}{expansionCopy.text(" ·")}{expansionCopy.text(" ")}
+            {projection.stats.keyframeCount}{expansionCopy.text(" keyframes ·")}{expansionCopy.text(" ")}
+            {projection.blockTotal}{expansionCopy.text(" reconstructed blocks")}</p>
+          {expansionCopy.text(ocrCounts && ocrCounts.keyframesAttempted > 0 && (
+            <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-detail-muted uc4-derived-ocr-counts">{expansionCopy.text("OCR read ")}{ocrCounts.keyframesSucceeded}{expansionCopy.text(" of ")}{ocrCounts.keyframesAttempted}{expansionCopy.text(" keyframes")}{expansionCopy.text(ocrCounts.keyframesFailed > 0 ? ` · failed on ${ocrCounts.keyframesFailed}` : "")}
             </p>
-          )}
-          {projection.ocrLanguages && projection.ocrLanguages.missing.length > 0 && (
-            <p className="evidence-detail-muted">
-              OCR language models not installed: {projection.ocrLanguages.missing.join(", ")}
+          ))}
+          {expansionCopy.text(projection.ocrLanguages && projection.ocrLanguages.missing.length > 0 && (
+            <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-detail-muted">{expansionCopy.text("OCR language models not installed: ")}{expansionCopy.text(projection.ocrLanguages.missing.join(", "))}
             </p>
-          )}
-          {projection.generation && (
-            <p className="evidence-detail-muted">
-              Generation {projection.generation.generation}
-              {projection.generation.supersedesGeneration
+          ))}
+          {expansionCopy.text(projection.generation && (
+            <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-detail-muted">{expansionCopy.text("Generation ")}{projection.generation.generation}
+              {expansionCopy.text(projection.generation.supersedesGeneration
                 ? ` (replaces generation ${projection.generation.supersedesGeneration}, which is kept)`
-                : ""}{" "}
-              · generated {formatUserDateTime(projection.generatedAtUtc)}
-              {projection.generation.toolVersions.ffmpeg
+                : "")}{expansionCopy.text(" ")}{expansionCopy.text("· generated ")}{formatUserDateTime(projection.generatedAtUtc)}
+              {expansionCopy.text(projection.generation.toolVersions.ffmpeg
                 ? ` · ffmpeg ${projection.generation.toolVersions.ffmpeg}`
-                : ""}
-              {projection.generation.toolVersions.tesseract
+                : "")}
+              {expansionCopy.text(projection.generation.toolVersions.tesseract
                 ? ` · tesseract ${projection.generation.toolVersions.tesseract}`
-                : ""}
+                : "")}
             </p>
-          )}
-          {projection.limitations.length > 0 && (
+          ))}
+          {expansionCopy.text(projection.limitations.length > 0 && (
             <ul className="evidence-detail-muted">
-              {projection.limitations.map((l) => (
-                <li key={l}>{LIMITATION_LABELS[l] ?? l}</li>
-              ))}
+              {expansionCopy.text(projection.limitations.map((l) => (
+                <li key={l}>{expansionCopy.text(LIMITATION_LABELS[l] ?? l)}</li>
+              )))}
             </ul>
-          )}
-          <p className="evidence-detail-muted uc4-derived-versions">
-            {projection.transformationVersions.keyframe} ·{" "}
-            {projection.transformationVersions.ocr} ·{" "}
+          ))}
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-detail-muted uc4-derived-versions">
+            {projection.transformationVersions.keyframe}{expansionCopy.text(" ·")}{expansionCopy.text(" ")}
+            {projection.transformationVersions.ocr}{expansionCopy.text(" ·")}{expansionCopy.text(" ")}
             {projection.transformationVersions.reconstruction}
           </p>
         </div>
-      )}
+      ))}
 
       {/* Reconstructed blocks */}
-      {projection && projection.blocks.length > 0 ? (
+      {expansionCopy.text(projection && projection.blocks.length > 0 ? (
         <>
           <ol className="uc4-derived-block-list">
-            {projection.blocks.map((b) => (
+            {expansionCopy.text(projection.blocks.map((b) => (
               <DerivedBlockRow
                 key={b.blockId}
                 block={b as DerivedReviewBlock & BlockExtras}
@@ -364,42 +333,36 @@ export function EvidenceDerivedReviewTab({
                 keyframeUrls={keyframeUrls}
                 onOpenOriginal={onGoToArtifacts}
               />
-            ))}
+            )))}
           </ol>
-          {projection.blockTotal > PAGE_SIZE && (
+          {expansionCopy.text(projection.blockTotal > PAGE_SIZE && (
             <div className="uc4-derived-pager">
-              <button
+              <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                 type="button"
                 className="app-btn"
                 disabled={offset === 0}
                 onClick={() => setOffset(Math.max(0, offset - PAGE_SIZE))}
-              >
-                Previous
-              </button>
-              <span className="evidence-detail-muted uc4-derived-pageinfo">
-                {offset + 1}–{Math.min(offset + PAGE_SIZE, projection.blockTotal)} of{" "}
+              >{expansionCopy.text("Previous")}</button>
+              <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-detail-muted uc4-derived-pageinfo">
+                {expansionCopy.text(offset + 1)}{expansionCopy.text("–")}{expansionCopy.text(Math.min(offset + PAGE_SIZE, projection.blockTotal))}{expansionCopy.text(" of")}{expansionCopy.text(" ")}
                 {projection.blockTotal}
               </span>
-              <button
+              <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                 type="button"
                 className="app-btn"
                 disabled={offset + PAGE_SIZE >= projection.blockTotal}
                 onClick={() => setOffset(offset + PAGE_SIZE)}
-              >
-                Next
-              </button>
+              >{expansionCopy.text("Next")}</button>
             </div>
-          )}
+          ))}
         </>
       ) : projection && projection.blocks.length === 0 ? (
-        <p className="evidence-detail-muted uc4-derived-card">
-          {emptyReviewSentence(ocrOutcome, ocrStatus)}
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-detail-muted uc4-derived-card">
+          {expansionCopy.text(emptyReviewSentence(ocrOutcome, ocrStatus))}
         </p>
       ) : status === "NOT_REQUESTED" ? (
-        <p className="evidence-detail-muted uc4-derived-card">
-          No derived review has been generated for this evidence yet.
-        </p>
-      ) : null}
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-detail-muted uc4-derived-card">{expansionCopy.text("No derived review has been generated for this evidence yet.")}</p>
+      ) : null)}
     </div>
   );
 }
@@ -419,6 +382,7 @@ function DerivedStatusRow({
   loading: boolean;
   errorCode: string | null;
 }) {
+  const expansionCopy = useExpansionCopy();
   const label =
     status === "PROCESSING" || status === "PENDING"
       ? "Processing…"
@@ -434,21 +398,18 @@ function DerivedStatusRow({
               ? "Unknown (could not be loaded)"
               : "Not requested";
   return (
-    <div>
-      <span className="evidence-detail-muted">
-        Status: <strong>{label}</strong>
-        {loading ? " · refreshing…" : ""}
-        {ocrStatus === "DISABLED_BY_POLICY" ? " · OCR disabled by workspace policy" : ""}
-        {ocrStatus === "RUNTIME_UNAVAILABLE" ? " · OCR engine unavailable" : ""}
+    <div data-evidence-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}>
+      <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-detail-muted">{expansionCopy.text("Status: ")}<strong>{label}</strong>
+        {expansionCopy.text(loading ? " · refreshing…" : "")}
+        {expansionCopy.text(ocrStatus === "DISABLED_BY_POLICY" ? " · OCR disabled by workspace policy" : "")}
+        {expansionCopy.text(ocrStatus === "RUNTIME_UNAVAILABLE" ? " · OCR engine unavailable" : "")}
       </span>
-      {status === "FAILED" && lastError && (
-        <p className="evidence-detail-muted uc4-derived-error">{lastError}</p>
-      )}
-      {errorCode && (
-        <p className="evidence-detail-muted uc4-derived-error">
-          Could not load derived review ({errorCode}).
-        </p>
-      )}
+      {expansionCopy.text(status === "FAILED" && lastError && (
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-detail-muted uc4-derived-error">{expansionCopy.text(lastError)}</p>
+      ))}
+      {expansionCopy.text(errorCode && (
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-detail-muted uc4-derived-error">{expansionCopy.text("Could not load derived review (")}{errorCode}{expansionCopy.text(").")}</p>
+      ))}
     </div>
   );
 }
@@ -465,6 +426,7 @@ function DerivedBlockRow({
   keyframeUrls: Record<string, string | null>;
   onOpenOriginal?: () => void;
 }) {
+  const expansionCopy = useExpansionCopy();
   const [showSource, setShowSource] = useState(false);
   const kfUrls = block.sources
     .flatMap((s) => s.keyframeIds)
@@ -472,50 +434,45 @@ function DerivedBlockRow({
     .filter((u): u is string => !!u);
 
   return (
-    <li className="evidence-detail-extract-card uc4-derived-block">
+    <li data-evidence-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} className="evidence-detail-extract-card uc4-derived-block">
       <div className="uc4-derived-block-head">
-        <span className="app-status-text uc4-derived-block-kind">{identifierLabel(block.kind)}</span>
-        <span className="uc4-derived-block-text">{block.text || "—"}</span>
+        <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-status-text uc4-derived-block-kind">{expansionCopy.text(identifierLabel(block.kind))}</span>
+        <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="uc4-derived-block-text">{expansionCopy.text(block.text || "—")}</span>
       </div>
-      <div className="evidence-detail-muted uc4-derived-block-meta">
-        Observed in {block.observedInFrames} {block.observedInFrames === 1 ? "frame" : "frames"} · overlap {identifierLabel(block.confidence)}
-        {block.possibleDuplicateOf ? " · possible repeat of the block above (unproven)" : ""}
-        {" · "}
-        <button
+      <div className="evidence-detail-muted uc4-derived-block-meta">{expansionCopy.text("Observed in ")}{block.observedInFrames} {expansionCopy.text(block.observedInFrames === 1 ? "frame" : "frames")}{expansionCopy.text(" · overlap ")}{expansionCopy.text(identifierLabel(block.confidence))}
+        {expansionCopy.text(block.possibleDuplicateOf ? " · possible repeat of the block above (unproven)" : "")}
+        {expansionCopy.text(" · ")}
+        <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
           type="button"
           className="uc4-derived-linkbtn"
           onClick={() => setShowSource((v) => !v)}
         >
-          {showSource ? "Hide source" : "View source"}
+          {expansionCopy.text(showSource ? "Hide source" : "View source")}
         </button>
       </div>
-      {showSource && (
+      {expansionCopy.text(showSource && (
         <div className="uc4-derived-source">
-          {block.sources.map((s, i) => (
-            <div key={`${s.evidencePartId}-${i}`} className="evidence-detail-muted uc4-derived-source-line">
-              Source part <code>{s.evidencePartId.slice(0, 8)}…</code> ·{" "}
-              {sessionTimeline ? "recording time " : ""}
-              {(s.offsetMsRange[0] / 1000).toFixed(1)}s–{(s.offsetMsRange[1] / 1000).toFixed(1)}s
+          {expansionCopy.text(block.sources.map((s, i) => (
+            <div key={`${s.evidencePartId}-${i}`} className="evidence-detail-muted uc4-derived-source-line">{expansionCopy.text("Source part ")}<code>{expansionCopy.text(s.evidencePartId.slice(0, 8))}{expansionCopy.text("…")}</code>{expansionCopy.text(" ·")}{expansionCopy.text(" ")}
+              {expansionCopy.text(sessionTimeline ? "recording time " : "")}
+              {expansionCopy.text((s.offsetMsRange[0] / 1000).toFixed(1))}{expansionCopy.text("s–")}{expansionCopy.text((s.offsetMsRange[1] / 1000).toFixed(1))}{expansionCopy.text("s")}</div>
+          )))}
+          {expansionCopy.text(kfUrls.length > 0 && (
+            <div className="uc4-derived-thumbs">
+              {expansionCopy.text(kfUrls.slice(0, 6).map((u) => (
+                <DerivedKeyframeThumb key={u} url={u} />
+              )))}
             </div>
           ))}
-          {kfUrls.length > 0 && (
-            <div className="uc4-derived-thumbs">
-              {kfUrls.slice(0, 6).map((u) => (
-                <DerivedKeyframeThumb key={u} url={u} />
-              ))}
-            </div>
-          )}
-          {onOpenOriginal && (
-            <button
+          {expansionCopy.text(onOpenOriginal && (
+            <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
               type="button"
               className="app-btn uc4-derived-open-original"
               onClick={onOpenOriginal}
-            >
-              Open Original
-            </button>
-          )}
+            >{expansionCopy.text("Open Original")}</button>
+          ))}
         </div>
-      )}
+      ))}
     </li>
   );
 }
@@ -527,14 +484,15 @@ function DerivedBlockRow({
  * failed load says so instead of leaving a broken image.
  */
 function DerivedKeyframeThumb({ url }: { url: string }) {
+  const expansionCopy = useExpansionCopy();
   const [failed, setFailed] = useState(false);
   if (failed) {
-    return <span className="evidence-detail-muted uc4-derived-thumb">Keyframe unavailable</span>;
+    return <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-detail-muted uc4-derived-thumb">{expansionCopy.text("Keyframe unavailable")}</span>;
   }
   return (
-    <img
+    <img data-evidence-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       src={url}
-      alt="Derived source keyframe"
+      alt={expansionCopy.text("Derived source keyframe")}
       loading="lazy"
       crossOrigin="use-credentials"
       className="uc4-derived-thumb"

@@ -1,4 +1,5 @@
 "use client";
+import { useBusinessCopy as useExpansionCopy } from "../../../../lib/business-copy/use-business-copy";
 
 /**
  * Settings — Overview.
@@ -59,31 +60,32 @@ function SummaryCard({
   action?: ReactNode;
   testId: string;
 }) {
+  const expansionCopy = useExpansionCopy();
   return (
-    <section className="set-card" data-settings-summary={testId}>
+    <section data-business-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} className="set-card" data-settings-summary={testId}>
       <header className="set-card__head">
         <span className="set-card__icon" aria-hidden="true">
           {icon}
         </span>
-        <h3>{title}</h3>
+        <h3 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text(title)}</h3>
       </header>
 
-      {headline ? <p className="set-card__headline">{headline}</p> : null}
+      {expansionCopy.text(headline ? <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="set-card__headline">{expansionCopy.text(headline)}</p> : null)}
 
-      {facts && facts.length > 0 ? (
+      {expansionCopy.text(facts && facts.length > 0 ? (
         <dl className="set-facts">
-          {facts.map((fact) => (
+          {expansionCopy.text(facts.map((fact) => (
             <div key={fact.label}>
-              <dt>{fact.label}</dt>
+              <dt data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text(fact.label)}</dt>
               <dd>{fact.value}</dd>
             </div>
-          ))}
+          )))}
         </dl>
-      ) : null}
+      ) : null)}
 
       {children}
 
-      {action ? <div className="set-card__action">{action}</div> : null}
+      {expansionCopy.text(action ? <div className="set-card__action">{action}</div> : null)}
     </section>
   );
 }
@@ -111,6 +113,7 @@ export function SettingsOverview({
   roleLabel: string | null;
   workspaceStatus: string | null;
 }) {
+  const expansionCopy = useExpansionCopy();
   const can = (pane: SettingsPaneId) => model.allowed.has(pane);
   const workspaceFacts: OverviewFact[] = [];
   if (roleLabel) workspaceFacts.push({ label: "Role", value: roleLabel });
@@ -133,15 +136,11 @@ export function SettingsOverview({
       label: "Two-factor",
       value:
         security.mfaConfigured === null ? (
-          <span className="set-muted">Checking…</span>
+          <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="set-muted">{expansionCopy.text("Checking…")}</span>
         ) : security.mfaConfigured ? (
-          <span className="set-state" data-tone="ok">
-            Configured
-          </span>
+          <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="set-state" data-tone="ok">{expansionCopy.text("Configured")}</span>
         ) : (
-          <span className="set-state" data-tone="attention">
-            Not configured
-          </span>
+          <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="set-state" data-tone="attention">{expansionCopy.text("Not configured")}</span>
         ),
     },
   ];
@@ -158,12 +157,10 @@ export function SettingsOverview({
   const billingHref = ui.billing.billingHref;
 
   return (
-    <div className="set-overview" data-settings-pane="overview">
+    <div data-business-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} className="set-overview" data-settings-pane="overview">
       <header className="set-pane-head">
-        <h2>Overview</h2>
-        <p>
-          Your account, its preferences, and the workspace you are working in.
-        </p>
+        <h2 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Overview")}</h2>
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Your account, its preferences, and the workspace you are working in.")}</p>
       </header>
 
       {/* IDENTITY — the account, stated properly.
@@ -178,13 +175,13 @@ export function SettingsOverview({
           <OverviewSection ui={ui} security={security} showFacts={false} />
         </div>
 
-        <ul className="set-hero__context" aria-label="Account context">
-          {roleLabel ? (
+        <ul className="set-hero__context" aria-label={expansionCopy.text("Account context")}>
+          {expansionCopy.text(roleLabel ? (
             <li>
-              <span>Role</span>
-              <strong>{roleLabel}</strong>
+              <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Role")}</span>
+              <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text(roleLabel)}</strong>
             </li>
-          ) : null}
+          ) : null)}
           {/* CONTEXT AUTHORITY (2026-09-03) — the labels name the CONTEXT.
               In an organization, `activeWorkspaceName` IS the organization,
               and calling it "Workspace" left an Enterprise administrator
@@ -195,16 +192,16 @@ export function SettingsOverview({
               "Personal plan") and was the only thing here not using it. No new
               field, no second commercial calculation. */}
           <li>
-            <span>
-              {ui.billing.contextType === "personal"
+            <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>
+              {expansionCopy.text(ui.billing.contextType === "personal"
                 ? "Workspace"
-                : "Organization"}
+                : "Organization")}
             </span>
             <strong>{ui.activeWorkspaceName}</strong>
           </li>
           <li>
-            <span>{ui.billing.scopeLabel}</span>
-            <strong>{ui.billing.displayPlan}</strong>
+            <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text(ui.billing.scopeLabel)}</span>
+            <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text(ui.billing.displayPlan)}</strong>
           </li>
         </ul>
       </section>
@@ -216,15 +213,15 @@ export function SettingsOverview({
         <SummaryCard
           testId="workspace"
           icon={<Building2 size={16} strokeWidth={2} />}
-          title="Workspace"
+          title={expansionCopy.text("Workspace")}
           headline={
             <>
               {ui.activeWorkspaceName}
-              {workspaceStatus ? (
-                <span className="set-state" data-tone="ok">
-                  {workspaceStatus}
+              {expansionCopy.text(workspaceStatus ? (
+                <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="set-state" data-tone="ok">
+                  {expansionCopy.text(workspaceStatus)}
                 </span>
-              ) : null}
+              ) : null)}
             </>
           }
           facts={workspaceFacts}
@@ -260,22 +257,18 @@ export function SettingsOverview({
               action, which is the correct outcome for a Personal Space.
             */
             can("members") ? (
-              <button
+              <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                 type="button"
                 className="set-action set-action--ink"
                 onClick={() => onOpen("members")}
                 data-settings-open="members"
-              >
-                Manage members
-              </button>
+              >{expansionCopy.text("Manage members")}</button>
             ) : model.workspaceAdminHref ? (
-              <Link
+              <Link data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                 className="set-action set-action--ink"
                 href={model.workspaceAdminHref}
                 data-settings-workspace-admin
-              >
-                Manage workspace access
-              </Link>
+              >{expansionCopy.text("Manage workspace access")}</Link>
             ) : null
           }
         />
@@ -283,18 +276,16 @@ export function SettingsOverview({
         <SummaryCard
           testId="plan"
           icon={<CreditCard size={16} strokeWidth={2} />}
-          title="Plan"
+          title={expansionCopy.text("Plan")}
           headline={ui.billing.displayPlan}
           facts={planFacts}
           action={
             billingHref ? (
-              <Link
+              <Link data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                 className="set-action set-action--ink"
                 href={billingHref}
                 data-settings-billing-link
-              >
-                View billing
-              </Link>
+              >{expansionCopy.text("View billing")}</Link>
             ) : null
           }
         />
@@ -302,17 +293,15 @@ export function SettingsOverview({
         <SummaryCard
           testId="security"
           icon={<ShieldCheck size={16} strokeWidth={2} />}
-          title="Security"
+          title={expansionCopy.text("Security")}
           facts={securityFacts}
           action={
-            <button
+            <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
               type="button"
               className="app-secondary-action app-secondary-action--lg"
               onClick={() => onOpen("security")}
               data-settings-open="security"
-            >
-              Review security
-            </button>
+            >{expansionCopy.text("Review security")}</button>
           }
         />
 
@@ -340,19 +329,17 @@ export function SettingsOverview({
         <SummaryCard
           testId="activity"
           icon={<Activity size={16} strokeWidth={2} />}
-          title="Recent sign-ins"
+          title={expansionCopy.text("Recent sign-ins")}
         >
           {security.recentSignIns.length > 0 ? (
             <ul className="set-signins" data-settings-recent-signins>
               {security.recentSignIns.map((entry) => (
-                <li key={entry.id} title={entry.device ?? undefined}>
-                  <span className="set-signins__device">
-                    {describeUserAgent(entry.device)}
-                    {entry.isCurrent ? (
-                      <span className="set-state" data-tone="ok">
-                        This device
-                      </span>
-                    ) : null}
+                <li key={entry.id} title={expansionCopy.text(entry.device ?? undefined)}>
+                  <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="set-signins__device">
+                    {expansionCopy.text(describeUserAgent(entry.device))}
+                    {expansionCopy.text(entry.isCurrent ? (
+                      <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="set-state" data-tone="ok">{expansionCopy.text("This device")}</span>
+                    ) : null)}
                   </span>
                   {/* `<time>` carries the unambiguous instant. The visible
                       text is compact because the column is narrow; the ISO
@@ -369,9 +356,7 @@ export function SettingsOverview({
               ))}
             </ul>
           ) : (
-            <p className="set-muted set-signins__empty">
-              No recent sign-in activity available.
-            </p>
+            <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="set-muted set-signins__empty">{expansionCopy.text("No recent sign-in activity available.")}</p>
           )}
         </SummaryCard>
       </div>
@@ -383,7 +368,7 @@ export function SettingsOverview({
           owns the account.
       ---------------------------------------------------------------- */}
       <section className="set-section" data-settings-preferences>
-        <h3 className="set-section__title">Preferences</h3>
+        <h3 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="set-section__title">{expansionCopy.text("Preferences")}</h3>
         <PreferencesSection />
       </section>
     </div>

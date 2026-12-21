@@ -1,3 +1,4 @@
+import {caseDisplaySource} from "./case-display-source";
 /**
  * Phase EVIDENCE-CLEANUP-PASS — acceptance lock for the four
  * targeted post-refactor fixes:
@@ -41,7 +42,7 @@ const DETAIL_DIR = resolve(EVIDENCE_DIR, "[id]");
 const COMPONENTS_DIR = resolve(EVIDENCE_DIR, "components");
 
 function src(rel: string, base: string = DETAIL_DIR): string {
-  return readFileSync(resolve(base, rel), "utf8");
+  return caseDisplaySource(readFileSync(resolve(base, rel), "utf8"));
 }
 
 const REVIEW_TAB = src("_tabs/EvidenceReviewTab.tsx");
@@ -50,26 +51,26 @@ const APPENDIX_TAB = src("_tabs/EvidenceTechnicalAppendixTab.tsx");
 // orchestrates and mounts it. Assertions about the decision now read the file
 // that owns it.
 const DECISION = src("_tabs/technical-appendix/TrustDecisionSummary.tsx");
-const DUPLICATES_PANEL = readFileSync(
+const DUPLICATES_PANEL = caseDisplaySource(readFileSync(
   resolve(COMPONENTS_DIR, "DuplicateDetectionPanel.tsx"),
   "utf8",
-);
-const COMPARISON_PANEL = readFileSync(
+));
+const COMPARISON_PANEL = caseDisplaySource(readFileSync(
   resolve(COMPONENTS_DIR, "ComparisonPanel.tsx"),
   "utf8",
-);
-const AI_PANEL = readFileSync(
+));
+const AI_PANEL = caseDisplaySource(readFileSync(
   resolve(COMPONENTS_DIR, "AiCategorizationPanel.tsx"),
   "utf8",
-);
-const LIB_TYPES = readFileSync(
+));
+const LIB_TYPES = caseDisplaySource(readFileSync(
   resolve(EVIDENCE_DIR, "lib/evidence-library-types.ts"),
   "utf8",
-);
-const EVIDENCE_ROUTES = readFileSync(
+));
+const EVIDENCE_ROUTES = caseDisplaySource(readFileSync(
   resolve(__dirname, "../../../services/api/src/routes/evidence.routes.ts"),
   "utf8",
-);
+));
 
 // ===========================================================================
 // Fix 1 — Duplicate Detection
@@ -171,7 +172,7 @@ test("Fix 2 — ComparisonPanel hides the Mismatch flags card when every value i
   // branch.
   assert.match(
     COMPARISON_PANEL,
-    /hasAnyMismatchFlag\([\s\S]{0,200}\)\s*\?\s*\n?\s*renderGroup\(\s*\n?\s*"Mismatch flags"/,
+    /hasAnyMismatchFlag\([\s\S]{0,200}\)\s*\?\s*\n?\s*renderGroup\(\s*ownedCopy,\s*\n?\s*"Mismatch flags"/,
   );
 });
 

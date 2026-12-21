@@ -1,4 +1,5 @@
-"use client";
+"use client"; import { verificationPageDisplay } from "../../../../lib/translation-closure-copy";
+import { useEvidenceCopy as useExpansionCopy } from "../../../../lib/evidence-copy/use-evidence-copy";
 import { toSafeUserError } from "../../../../lib/feedback/toSafeUserError";
 
 /**
@@ -149,6 +150,7 @@ export default function EvidenceDetailPage() {
 }
 
 function EvidenceDetailPageInner() {
+  const expansionCopy = useExpansionCopy();
   const params = useParams<{ id: string }>();
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -548,14 +550,14 @@ function EvidenceDetailPageInner() {
       },
       {
         label: "Verification page",
-        value: verificationPageState?.label ?? "State unavailable",
+        value: verificationPageDisplay(verificationPageState?.label, expansionCopy.locale),
       },
       {
         label: "Case assignment",
         value: workspace.relationships.caseName || "Unassigned",
       },
     ];
-  }, [verificationPageState, workspace, workspaceCaps]);
+  }, [verificationPageState, workspace, workspaceCaps, expansionCopy.locale]);
 
   const saveWorkflow = async () => {
     if (!evidenceId) return;
@@ -895,7 +897,7 @@ function EvidenceDetailPageInner() {
     return (
       <div className="evidence-detail-page">
         <div className="evidence-detail-shell">
-          <div className="evidence-detail-loading">Loading evidence review workspace…</div>
+          <div className="evidence-detail-loading">{expansionCopy.text("Loading evidence review workspace…")}</div>
         </div>
       </div>
     );
@@ -1086,7 +1088,7 @@ function EvidenceDetailPageInner() {
   };
 
   return (
-    <div className="evidence-detail-page">
+    <div data-evidence-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} className="evidence-detail-page">
       <div className="evidence-detail-shell">
         {/* No platform status panel: service impact is said beside the
             affected action (Artifacts) and in the header indicator. */}
@@ -1099,9 +1101,9 @@ function EvidenceDetailPageInner() {
             />
           </div>
         ) : null}
-        {refreshError ? (
+        {expansionCopy.text(refreshError ? (
           <EvidenceRefreshBanner message={refreshError} onRetry={() => void loadWorkspace()} onDismiss={() => setRefreshError(null)} />
-        ) : null}
+        ) : null)}
         <CollisionWarning
           entityLabel="Evidence record"
           initialUpdatedAtUtc={initialUpdatedAtUtc}
@@ -1112,23 +1114,16 @@ function EvidenceDetailPageInner() {
           // would stick after the user reloaded.
           onReload={() => void loadWorkspace({ bumpBaseline: true })}
         />
-        {isIntegrityFailed ? (
+        {expansionCopy.text(isIntegrityFailed ? (
           <aside
             className="evidence-detail-record-banner"
             data-banner-tone="danger"
             role="alert"
             aria-live="polite"
           >
-            <strong className="evidence-detail-record-banner__title">
-              Integrity check failed
-            </strong>
-            <span className="evidence-detail-record-banner__body">
-              The uploaded file&rsquo;s SHA-256 does not match the recomputed
-              server-side fingerprint. This evidence record cannot be used. Re-upload or
-              recapture the source material as a new evidence record. The original
-              record is preserved for forensic inspection.
-            </span>
-            {(() => {
+            <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-detail-record-banner__title">{expansionCopy.text("Integrity check failed")}</strong>
+            <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-detail-record-banner__body">{expansionCopy.text("The uploaded file’s SHA-256 does not match the recomputed server-side fingerprint. This evidence record cannot be used. Re-upload or recapture the source material as a new evidence record. The original record is preserved for forensic inspection.")}</span>
+            {expansionCopy.text((() => {
               // B4-F-001 — it no longer holds one of the plan’s included records.
               const slotNote = integrityRejectedSlotNote({
                 status: evidence.status,
@@ -1136,16 +1131,16 @@ function EvidenceDetailPageInner() {
                 reportAvailable: reportArtifactAvailable,
               });
               return slotNote ? (
-                <span
+                <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                   className="evidence-detail-record-banner__body"
                   data-evidence-integrity-slot-note
                 >
-                  {slotNote}
+                  {expansionCopy.text(slotNote)}
                 </span>
               ) : null;
-            })()}
+            })())}
           </aside>
-        ) : null}
+        ) : null)}
 
         {/* Trash banner (data-evidence-trash-banner) — from the canonical
             projection; see EvidenceTrashBanner in _tabs/_lib. */}
@@ -1172,21 +1167,15 @@ function EvidenceDetailPageInner() {
           <div className="evidence-detail-hero-main">
             {/* Breadcrumb — a real labelled landmark. The Library crumb
                 navigates; the record itself is the current page. */}
-            <nav className="evidence-detail-breadcrumb" aria-label="Breadcrumb">
-              <button
+            <nav className="evidence-detail-breadcrumb" aria-label={expansionCopy.text("Breadcrumb")}>
+              <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                 type="button"
                 className="evidence-detail-breadcrumb-link"
                 onClick={() => router.push("/evidence")}
               >
-                <ArrowLeft size={13} strokeWidth={2.2} aria-hidden="true" />
-                Evidence Library
-              </button>
-              <span aria-hidden className="evidence-detail-breadcrumb-sep">
-                /
-              </span>
-              <span aria-current="page" className="evidence-detail-breadcrumb-current">
-                Evidence Record
-              </span>
+                <ArrowLeft size={13} strokeWidth={2.2} aria-hidden="true" />{expansionCopy.text("Evidence Library")}</button>
+              <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} aria-hidden className="evidence-detail-breadcrumb-sep">{expansionCopy.text("/")}</span>
+              <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} aria-current="page" className="evidence-detail-breadcrumb-current">{expansionCopy.text("Evidence Record")}</span>
             </nav>
 
             {editingLabel ? (
@@ -1195,23 +1184,19 @@ function EvidenceDetailPageInner() {
                   className="app-form-input"
                   value={labelDraft}
                   onChange={(event) => setLabelDraft(event.target.value)}
-                  aria-label="Evidence label"
+                  aria-label={expansionCopy.text("Evidence label")}
                 />
-                <button
+                <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                   type="button"
                   className="app-primary-action"
                   onClick={() => void handleSaveLabel()}
                   disabled={actionBusy || !labelDraft.trim()}
-                >
-                  Save label
-                </button>
-                <button
+                >{expansionCopy.text("Save label")}</button>
+                <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                   type="button"
                   className="app-secondary-action"
                   onClick={() => setEditingLabel(false)}
-                >
-                  Cancel
-                </button>
+                >{expansionCopy.text("Cancel")}</button>
               </div>
             ) : (
               // The heading clamps to two lines, so the COMPLETE filename has
@@ -1233,35 +1218,30 @@ function EvidenceDetailPageInner() {
                   identity line — package type, record id, item count — is
                   plain text beside the title; the state was the one capsule,
                   and it read as a control rather than as the fact it is. */}
-              <span
+              <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                 className="app-status-text"
                 data-tone={getRecordStatusBadgeTone(evidence.status)}
                 data-size="md"
               >
                 {/* F-13 (independent forward audit) — THE record-status label, never the raw enum. */}
-                {evidenceRecordStatusLabel(evidence.status)}
+                {expansionCopy.text(evidenceRecordStatusLabel(evidence.status))}
               </span>
-              <span className="evidence-detail-meta-item">
+              <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-detail-meta-item">
                 <Package size={14} strokeWidth={1.9} aria-hidden="true" />
-                {workspace.classification.evidenceTypeLabel}
+                {expansionCopy.text(workspace.classification.evidenceTypeLabel)}
               </span>
-              <span aria-hidden className="evidence-detail-meta-dot">
-                •
+              <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} aria-hidden className="evidence-detail-meta-dot">{expansionCopy.text("•")}</span>
+              <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-detail-meta-item evidence-detail-technical" dir="ltr">{expansionCopy.text("Record ")}{shortId(evidence.id)}
               </span>
-              <span className="evidence-detail-meta-item evidence-detail-technical" dir="ltr">
-                Record {shortId(evidence.id)}
-              </span>
-              <span aria-hidden className="evidence-detail-meta-dot">
-                •
-              </span>
-              <span className="evidence-detail-meta-item">
-                {workspace.relationships.itemCount > 1
+              <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} aria-hidden className="evidence-detail-meta-dot">{expansionCopy.text("•")}</span>
+              <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-detail-meta-item">
+                {expansionCopy.text(workspace.relationships.itemCount > 1
                   ? multipartRecordKindLabel(workspace.relationships.itemCount)
-                  : "Single item"}
+                  : "Single item")}
               </span>
             </div>
 
-            <div className="evidence-detail-boundary">{workspace.legalBoundary}</div>
+            <div className="evidence-detail-boundary">{expansionCopy.text(workspace.legalBoundary)}</div>
           </div>
 
           {/* The record's operations, beside the title. They act on the
@@ -1313,7 +1293,7 @@ function EvidenceDetailPageInner() {
           ) : null}
 
           <div className="evidence-detail-hero-actions">
-            <button
+            <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
               type="button"
               className="app-primary-action"
               onClick={() => void downloadReport()}
@@ -1323,24 +1303,22 @@ function EvidenceDetailPageInner() {
               disabled={
                 !reportArtifactAvailable || exportDisabled || isIntegrityFailed
               }
-              title={reportDownloadBlockedReason ?? "Download the generated report PDF"}
+              title={expansionCopy.text(reportDownloadBlockedReason ?? "Download the generated report PDF")}
               aria-describedby={
                 reportDownloadBlockedReason ? "evidence-download-report-reason" : undefined
               }
               data-evidence-action="download-report"
               data-evidence-disabled-reason={reportDownloadBlockedReason ?? undefined}
             >
-              <FileText size={16} strokeWidth={1.9} aria-hidden="true" />
-              Download Report PDF
-            </button>
-            <button
+              <FileText size={16} strokeWidth={1.9} aria-hidden="true" />{expansionCopy.text("Download Report PDF")}</button>
+            <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
               type="button"
               className="app-secondary-action"
               onClick={() => void downloadVerificationPackage()}
               disabled={
                 !packageArtifactAvailable || packageDisabled || isIntegrityFailed
               }
-              title={packageDownloadBlockedReason ?? "Download Verification Package ZIP"}
+              title={expansionCopy.text(packageDownloadBlockedReason ?? "Download Verification Package ZIP")}
               aria-describedby={
                 packageDownloadBlockedReason ? "evidence-download-report-reason" : undefined
               }
@@ -1350,22 +1328,20 @@ function EvidenceDetailPageInner() {
               <ShieldCheck size={16} strokeWidth={1.9} aria-hidden="true" />
               {/* The "ZIP" suffix is a vocabulary CONTRACT (phase A2 / G5.2): it
                   disambiguates the package download from the PDF report. The
-                  redesign dropped it; restored. */}
-              Download Verification Package ZIP
-            </button>
+                  redesign dropped it; restored. */}{expansionCopy.text("Download Verification Package ZIP")}</button>
 
             {/* The reason a download is refused, stated rather than implied by
                 a faded control. Rendered once for whichever action is blocked;
                 both controls point at it with `aria-describedby`. */}
-            {reportDownloadBlockedReason || packageDownloadBlockedReason ? (
-              <p
+            {expansionCopy.text(reportDownloadBlockedReason || packageDownloadBlockedReason ? (
+              <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                 className="evidence-detail-action-reason"
                 id="evidence-download-report-reason"
                 data-evidence-download-blocked-reason
               >
-                {reportDownloadBlockedReason ?? packageDownloadBlockedReason}
+                {expansionCopy.text(reportDownloadBlockedReason ?? packageDownloadBlockedReason)}
               </p>
-            ) : null}
+            ) : null)}
 
           </div>
         </section>
@@ -1404,17 +1380,17 @@ function EvidenceDetailPageInner() {
         <nav
           className="app-tabs evidence-detail-tabs"
           role="tablist"
-          aria-label="Evidence detail sections"
+          aria-label={expansionCopy.text("Evidence detail sections")}
           data-evidence-tabs-visible-count={visibleTabs.length}
         >
-          {visibleTabs.map((tab) => (
-            <button
+          {expansionCopy.text(visibleTabs.map((tab) => (
+            <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
               key={tab.id}
               type="button"
               role="tab"
               id={`evidence-tab-${tab.id}`}
               aria-selected={activeTab === tab.id}
-              aria-label={tab.id === "artifacts" ? outputAttentionTabName(tab.label, outputAttention) : undefined}
+              aria-label={expansionCopy.text(tab.id === "artifacts" ? outputAttentionTabName(tab.label, outputAttention) : undefined)}
               aria-controls={`evidence-tabpanel-${tab.id}`}
               tabIndex={activeTab === tab.id ? 0 : -1}
               className={`app-tab ${activeTab === tab.id ? "is-active" : ""}`}
@@ -1445,10 +1421,10 @@ function EvidenceDetailPageInner() {
               data-evidence-tab={tab.id}
             >
               <tab.icon size={15} strokeWidth={2.1} aria-hidden="true" />
-              {tab.label}
-              {tab.id === "artifacts" ? <OutputAttentionTabIndicator attention={outputAttention} /> : null}
+              {expansionCopy.text(tab.label)}
+              {expansionCopy.text(tab.id === "artifacts" ? <OutputAttentionTabIndicator attention={outputAttention} /> : null)}
             </button>
-          ))}
+          )))}
         </nav>
 
         <div className="evidence-detail-layout">
@@ -1459,21 +1435,21 @@ function EvidenceDetailPageInner() {
             aria-labelledby={`evidence-tab-${activeTab}`}
             tabIndex={0}
           >
-            {activeTab === "overview" ? <EvidenceOverviewTab ctx={ctx} /> : null}
-            {activeTab === "integrity" ? <EvidenceIntegrityTab ctx={ctx} /> : null}
-            {activeTab === "custody" ? <EvidenceCustodyTab ctx={ctx} /> : null}
-            {activeTab === "review" ? <EvidenceReviewTab ctx={ctx} /> : null}
-            {activeTab === "artifacts" ? <EvidenceArtifactsTab ctx={ctx} /> : null}
-            {activeTab === "discussion" ? <EvidenceDiscussionTab ctx={ctx} /> : null}
-            {activeTab === "derived" ? (
+            {expansionCopy.text(activeTab === "overview" ? <EvidenceOverviewTab ctx={ctx} /> : null)}
+            {expansionCopy.text(activeTab === "integrity" ? <EvidenceIntegrityTab ctx={ctx} /> : null)}
+            {expansionCopy.text(activeTab === "custody" ? <EvidenceCustodyTab ctx={ctx} /> : null)}
+            {expansionCopy.text(activeTab === "review" ? <EvidenceReviewTab ctx={ctx} /> : null)}
+            {expansionCopy.text(activeTab === "artifacts" ? <EvidenceArtifactsTab ctx={ctx} /> : null)}
+            {expansionCopy.text(activeTab === "discussion" ? <EvidenceDiscussionTab ctx={ctx} /> : null)}
+            {expansionCopy.text(activeTab === "derived" ? (
               <EvidenceDerivedReviewTab ctx={ctx} onGoToArtifacts={() => setActiveTab("artifacts")} />
-            ) : null}
-            {activeTab === "technical" ? (
+            ) : null)}
+            {expansionCopy.text(activeTab === "technical" ? (
               <EvidenceTechnicalAppendixTab
                 ctx={ctx}
                 onGoToCustody={() => setActiveTab("custody")}
               />
-            ) : null}
+            ) : null)}
           </div>
 
           {/* ONE shared rail for every tab — see _tabs/EvidenceRecordRail. */}
@@ -1490,26 +1466,22 @@ function EvidenceDetailPageInner() {
         testid="evidence-assign-case"
         dismissDisabled={actionBusy}
         onClose={() => setAssignCaseOpen(false)}
-        title="Assign evidence to case"
+        title={expansionCopy.text("Assign evidence to case")}
         footer={
           <>
-            <button
+            <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
               type="button"
               className="app-secondary-action"
               onClick={() => setAssignCaseOpen(false)}
               disabled={actionBusy}
-            >
-              Cancel
-            </button>
-            <button
+            >{expansionCopy.text("Cancel")}</button>
+            <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
               type="button"
               className="app-primary-action"
               onClick={() => void assignCase()}
               disabled={actionBusy || !selectedCaseId || cases.length === 0 || casesFailed}
               data-evidence-modal-action="confirm-assign-case"
-            >
-              Save assignment
-            </button>
+            >{expansionCopy.text("Save assignment")}</button>
           </>
         }
       >
@@ -1529,24 +1501,20 @@ function EvidenceDetailPageInner() {
         testid="evidence-reviewer-workflow"
         dismissDisabled={actionBusy}
         onClose={() => setWorkflowOpen(false)}
-        title="Update reviewer workflow"
+        title={expansionCopy.text("Update reviewer workflow")}
         footer={
           <>
-            <button type="button" className="app-secondary-action" onClick={() => setWorkflowOpen(false)}>
-              Cancel
-            </button>
-            <button type="button" className="app-primary-action" onClick={() => void saveWorkflow()} disabled={actionBusy}>
-              Save workflow
-            </button>
+            <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} type="button" className="app-secondary-action" onClick={() => setWorkflowOpen(false)}>{expansionCopy.text("Cancel")}</button>
+            <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} type="button" className="app-primary-action" onClick={() => void saveWorkflow()} disabled={actionBusy}>{expansionCopy.text("Save workflow")}</button>
           </>
         }
       >
         <div className="evidence-detail-modal-stack">
           <label className="evidence-detail-field">
-            <span>Status</span>
+            <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Status")}</span>
             <AppListbox
               value={workflowStatusDraft}
-              ariaLabel="Status"
+              ariaLabel={expansionCopy.text("Status")}
               onChange={(next) => setWorkflowStatusDraft(next)}
               // PHASE 12 POINT 4 PASS C1 — ROUTING states only. A verdict
               // (accept / reject / request more context) is recorded as a
@@ -1567,10 +1535,10 @@ function EvidenceDetailPageInner() {
           </label>
 
           <label className="evidence-detail-field">
-            <span>Priority</span>
+            <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Priority")}</span>
             <AppListbox
               value={workflowPriorityDraft}
-              ariaLabel="Priority"
+              ariaLabel={expansionCopy.text("Priority")}
               onChange={(next) => setWorkflowPriorityDraft(next)}
               options={["LOW", "NORMAL", "HIGH", "URGENT"].map((value) => ({
                 value,
@@ -1585,24 +1553,22 @@ function EvidenceDetailPageInner() {
             <WorkspaceMemberSelect
               teamId={(evidence.teamId ?? workspace.reviewWorkflow?.teamId) ?? null}
               id="evidence-workflow-assignee"
-              label="Assigned reviewer"
+              label={expansionCopy.text("Assigned reviewer")}
               value={workflowAssigneeDraft || null}
               onChange={(member) => setWorkflowAssigneeDraft(member.userId)}
               requiredPermission="evidence_request.review"
             />
-            {workflowAssigneeDraft ? (
-              <button
+            {expansionCopy.text(workflowAssigneeDraft ? (
+              <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                 type="button"
                 className="app-secondary-action"
                 onClick={() => setWorkflowAssigneeDraft("")}
-              >
-                Clear assignee
-              </button>
-            ) : null}
+              >{expansionCopy.text("Clear assignee")}</button>
+            ) : null)}
           </div>
 
           <label className="evidence-detail-field">
-            <span>Due date</span>
+            <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Due date")}</span>
             <input
               className="evidence-detail-input"
               type="datetime-local"
@@ -1612,7 +1578,7 @@ function EvidenceDetailPageInner() {
           </label>
 
           <label className="evidence-detail-field">
-            <span>Workflow note</span>
+            <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Workflow note")}</span>
             <textarea
               className="evidence-detail-textarea"
               value={workflowNoteDraft}
@@ -1642,18 +1608,16 @@ function EvidenceDetailPageInner() {
         testid="evidence-lock"
         dismissDisabled={actionBusy}
         onClose={() => setLockOpen(false)}
-        title="Lock evidence record"
+        title={expansionCopy.text("Lock evidence record")}
         footer={
           <>
-            <button
+            <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
               type="button"
               className="app-secondary-action"
               onClick={() => setLockOpen(false)}
               disabled={actionBusy}
-            >
-              Cancel
-            </button>
-            <button
+            >{expansionCopy.text("Cancel")}</button>
+            <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
               type="button"
               className="app-secondary-action app-secondary-action--filled"
               onClick={() =>
@@ -1666,16 +1630,11 @@ function EvidenceDetailPageInner() {
               }
               disabled={actionBusy}
               data-evidence-modal-action="confirm-lock"
-            >
-              Confirm lock
-            </button>
+            >{expansionCopy.text("Confirm lock")}</button>
           </>
         }
       >
-        <p>
-          Locking preserves the current record state and prevents further mutable
-          updates to this evidence record.
-        </p>
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Locking preserves the current record state and prevents further mutable updates to this evidence record.")}</p>
       </PortalModal>
 
       {/* Phase EVIDENCE-LIFECYCLE-UNLOCK — controlled unlock with audit
@@ -1689,18 +1648,16 @@ function EvidenceDetailPageInner() {
         testid="evidence-unlock"
         dismissDisabled={actionBusy}
         onClose={() => setUnlockOpen(false)}
-        title="Unlock evidence record"
+        title={expansionCopy.text("Unlock evidence record")}
         footer={
           <>
-            <button
+            <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
               type="button"
               className="app-secondary-action"
               onClick={() => setUnlockOpen(false)}
               disabled={actionBusy}
-            >
-              Cancel
-            </button>
-            <button
+            >{expansionCopy.text("Cancel")}</button>
+            <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
               type="button"
               className="app-secondary-action app-secondary-action--filled"
               onClick={() =>
@@ -1720,31 +1677,21 @@ function EvidenceDetailPageInner() {
               }
               disabled={actionBusy}
               data-evidence-modal-action="confirm-unlock"
-            >
-              Confirm unlock
-            </button>
+            >{expansionCopy.text("Confirm unlock")}</button>
           </>
         }
       >
-        <p>
-          Unlocking allows permitted workspace users to make mutable updates
-          again. The unlock action is recorded in the audit trail.
-        </p>
-        <p className="evidence-detail-dialog-note">
-          Unlocking does not change retention, legal hold, Object Lock,
-          generated reports, verification packages, or the custody chain.
-        </p>
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Unlocking allows permitted workspace users to make mutable updates again. The unlock action is recorded in the audit trail.")}</p>
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-detail-dialog-note">{expansionCopy.text("Unlocking does not change retention, legal hold, Object Lock, generated reports, verification packages, or the custody chain.")}</p>
         <label className="evidence-detail-dialog-field">
-          <span className="evidence-detail-dialog-field__label">
-            Reason for unlocking (optional)
-          </span>
+          <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-detail-dialog-field__label">{expansionCopy.text("Reason for unlocking (optional)")}</span>
           <input
             type="text"
             className="app-form-input"
             value={unlockReasonDraft}
             onChange={(event) => setUnlockReasonDraft(event.target.value)}
             maxLength={500}
-            placeholder="e.g. correcting label after upload"
+            placeholder={expansionCopy.text("e.g. correcting label after upload")}
             data-evidence-unlock-reason
           />
         </label>
@@ -1755,18 +1702,16 @@ function EvidenceDetailPageInner() {
         testid="evidence-archive"
         dismissDisabled={actionBusy}
         onClose={() => setArchiveOpen(false)}
-        title="Archive evidence record"
+        title={expansionCopy.text("Archive evidence record")}
         footer={
           <>
-            <button
+            <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
               type="button"
               className="app-secondary-action"
               onClick={() => setArchiveOpen(false)}
               disabled={actionBusy}
-            >
-              Cancel
-            </button>
-            <button
+            >{expansionCopy.text("Cancel")}</button>
+            <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
               type="button"
               className="app-primary-action"
               onClick={() =>
@@ -1778,16 +1723,11 @@ function EvidenceDetailPageInner() {
               }
               disabled={actionBusy}
               data-evidence-modal-action="confirm-archive"
-            >
-              Archive evidence
-            </button>
+            >{expansionCopy.text("Archive evidence")}</button>
           </>
         }
       >
-        <p>
-          Archive removes this record from Active evidence while preserving it
-          under retention and keeping verification materials available.
-        </p>
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Archive removes this record from Active evidence while preserving it under retention and keeping verification materials available.")}</p>
       </PortalModal>
 
       {/* Phase EVIDENCE-LIFECYCLE-RESTORE-ARCHIVED — confirmation modal
@@ -1798,18 +1738,16 @@ function EvidenceDetailPageInner() {
         testid="evidence-restore-archived"
         dismissDisabled={actionBusy}
         onClose={() => setRestoreArchivedOpen(false)}
-        title="Restore archived evidence"
+        title={expansionCopy.text("Restore archived evidence")}
         footer={
           <>
-            <button
+            <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
               type="button"
               className="app-secondary-action"
               onClick={() => setRestoreArchivedOpen(false)}
               disabled={actionBusy}
-            >
-              Cancel
-            </button>
-            <button
+            >{expansionCopy.text("Cancel")}</button>
+            <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
               type="button"
               className="app-secondary-action app-secondary-action--filled"
               onClick={() =>
@@ -1821,16 +1759,11 @@ function EvidenceDetailPageInner() {
               }
               disabled={actionBusy}
               data-evidence-modal-action="confirm-restore-archived"
-            >
-              Restore evidence
-            </button>
+            >{expansionCopy.text("Restore evidence")}</button>
           </>
         }
       >
-        <p>
-          Restoring returns this record to Active evidence. Retention and
-          verification history remain unchanged.
-        </p>
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Restoring returns this record to Active evidence. Retention and verification history remain unchanged.")}</p>
       </PortalModal>
 
       <PortalModal
@@ -1838,18 +1771,16 @@ function EvidenceDetailPageInner() {
         testid="evidence-trash"
         dismissDisabled={actionBusy}
         onClose={() => setTrashOpen(false)}
-        title="Move evidence to trash"
+        title={expansionCopy.text("Move evidence to trash")}
         footer={
           <>
-            <button
+            <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
               type="button"
               className="app-secondary-action"
               onClick={() => setTrashOpen(false)}
               disabled={actionBusy}
-            >
-              Cancel
-            </button>
-            <button
+            >{expansionCopy.text("Cancel")}</button>
+            <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
               type="button"
               className="app-secondary-action evidence-detail-destructive-action"
               onClick={() =>
@@ -1857,9 +1788,7 @@ function EvidenceDetailPageInner() {
               }
               disabled={actionBusy}
               data-evidence-modal-action="confirm-trash"
-            >
-              Move to trash
-            </button>
+            >{expansionCopy.text("Move to trash")}</button>
           </>
         }
       >

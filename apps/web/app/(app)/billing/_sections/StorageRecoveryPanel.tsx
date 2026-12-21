@@ -1,4 +1,5 @@
 "use client";
+import { useBusinessCopy as useExpansionCopy } from "../../../../lib/business-copy/use-business-copy";
 
 /**
  * BILLING REMEDIATION (2026-10-30, AUD-18) — an open storage purchase, resolved
@@ -76,6 +77,7 @@ export function StorageRecoveryPanel({
   /** The attempt is finished, so another purchase can no longer double up. */
   onUnblocked: () => void;
 }) {
+  const expansionCopy = useExpansionCopy();
   const [busy, setBusy] = useState<"CHECK" | "ABANDON" | null>(null);
   const [notice, setNotice] = useState<PanelNotice | null>(null);
   const [resumeUrl, setResumeUrl] = useState<string | null>(null);
@@ -156,32 +158,32 @@ export function StorageRecoveryPanel({
   }
 
   return (
-    <div
+    <div data-business-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       ref={panel}
       tabIndex={-1}
       className="bill-summary"
       data-billing-storage-recovery={recovery.attemptId}
     >
-      <p className="bill-choice__meta">{introduction(recovery)}</p>
+      <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="bill-choice__meta">{expansionCopy.text(introduction(recovery))}</p>
 
       {/* The answer is announced when it changes; the buttons stay outside the
           live region so they are not read out with it. */}
       <div role="status" aria-live="polite">
         {notice ? (
           <>
-            <p className="bill-summary__note" data-billing-storage-recovery-notice>
-              {notice.message}
+            <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="bill-summary__note" data-billing-storage-recovery-notice>
+              {expansionCopy.text(notice.message)}
             </p>
             <ProovraSupportReference reference={notice.supportReference} compact />
           </>
         ) : null}
       </div>
 
-      {confirming ? (
+      {expansionCopy.text(confirming ? (
         <div data-billing-storage-abandon-confirm>
           <p className="bill-summary__note">{confirming.warning}</p>
           <div className="bill-panel__actions">
-            <Button
+            <Button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
               variant="secondary"
               size="sm"
               loading={busy === "ABANDON"}
@@ -189,34 +191,32 @@ export function StorageRecoveryPanel({
               onClick={() => void abandon(true)}
               data-billing-storage-abandon-confirmed
             >
-              {confirming.cancelsAtProvider ? "Close checkout" : "Abandon in PROOVRA"}
+              {expansionCopy.text(confirming.cancelsAtProvider ? "Close checkout" : "Abandon in PROOVRA")}
             </Button>
-            <Button
+            <Button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
               variant="ghost"
               size="sm"
               disabled={busy !== null}
               onClick={() => setConfirming(null)}
               data-billing-storage-abandon-keep
-            >
-              Keep it
-            </Button>
+            >{expansionCopy.text("Keep it")}</Button>
           </div>
         </div>
-      ) : null}
+      ) : null)}
 
-      {!finished && !confirming ? (
+      {expansionCopy.text(!finished && !confirming ? (
         <div className="bill-panel__actions">
-          {resumeUrl ? (
-            <a
+          {expansionCopy.text(resumeUrl ? (
+            <a data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
               href={resumeUrl}
               className="bill-resume-link"
               rel="noopener noreferrer"
               data-billing-storage-recovery-resume
             >
-              {recovery.pendingProvider === "STRIPE" ? "Continue checkout" : "Continue at PayPal"}
+              {expansionCopy.text(recovery.pendingProvider === "STRIPE" ? "Continue checkout" : "Continue at PayPal")}
             </a>
-          ) : null}
-          <Button
+          ) : null)}
+          <Button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
             variant="secondary"
             size="sm"
             className="bill-secondary-action"
@@ -224,23 +224,19 @@ export function StorageRecoveryPanel({
             disabled={busy !== null}
             onClick={() => void checkStatus()}
             data-billing-storage-recovery-check
-          >
-            Check status
-          </Button>
-          {canAbandon ? (
-            <Button
+          >{expansionCopy.text("Check status")}</Button>
+          {expansionCopy.text(canAbandon ? (
+            <Button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
               variant="ghost"
               size="sm"
               loading={busy === "ABANDON"}
               disabled={busy !== null}
               onClick={() => void abandon(false)}
               data-billing-storage-recovery-abandon
-            >
-              Abandon
-            </Button>
-          ) : null}
+            >{expansionCopy.text("Abandon")}</Button>
+          ) : null)}
         </div>
-      ) : null}
+      ) : null)}
     </div>
   );
 }

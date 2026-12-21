@@ -1,4 +1,5 @@
 "use client";
+import {useClosureCopy} from "../../../lib/closure-copy/use-closure-copy";
 
 /**
  * PROOVRA Phase 2A Closure — Video viewer.
@@ -19,6 +20,7 @@ export type VideoViewerProps = {
 };
 
 export function VideoViewer({ src, evidenceId, annotations }: VideoViewerProps) {
+  const closureCopy = useClosureCopy();
   const ref = useRef<HTMLVideoElement | null>(null);
   const [currentMs, setCurrentMs] = useState(0);
   const [durationMs, setDurationMs] = useState(0);
@@ -77,7 +79,7 @@ export function VideoViewer({ src, evidenceId, annotations }: VideoViewerProps) 
   );
 
   return (
-    <div
+    <div data-closure-ui={closureCopy.locale}
       data-video-viewer
       data-evidence-id={evidenceId}
       style={{
@@ -112,14 +114,10 @@ export function VideoViewer({ src, evidenceId, annotations }: VideoViewerProps) 
         <ToolBtn onClick={togglePlay} dataAttr="video-play-pause">
           {playing ? "❚❚" : "►"}
         </ToolBtn>
-        <ToolBtn onClick={() => stepFrame(-1)} dataAttr="video-frame-back">
-          ⟸ frame
-        </ToolBtn>
-        <ToolBtn onClick={() => stepFrame(1)} dataAttr="video-frame-fwd">
-          frame ⟹
-        </ToolBtn>
+        <ToolBtn onClick={() => stepFrame(-1)} dataAttr="video-frame-back">{closureCopy.text("⟸ frame")}</ToolBtn>
+        <ToolBtn onClick={() => stepFrame(1)} dataAttr="video-frame-fwd">{closureCopy.text("frame ⟹")}</ToolBtn>
         <span data-video-time style={{ minWidth: 90 }}>
-          {formatTime(currentMs)} / {formatTime(durationMs)}
+          {formatTime(currentMs)}{closureCopy.text(" / ")}{formatTime(durationMs)}
         </span>
         <span style={{ flex: 1 }} />
       </div>
@@ -151,7 +149,7 @@ export function VideoViewer({ src, evidenceId, annotations }: VideoViewerProps) 
           if (durationMs === 0 || a.mediaTimestampMs === null) return null;
           const pct = (a.mediaTimestampMs / durationMs) * 100;
           return (
-            <button
+            <button data-closure-ui={closureCopy.locale}
               key={a.id}
               type="button"
               data-video-timeline-marker={a.id}

@@ -1,4 +1,5 @@
 "use client";
+import {useAdvancedCopy as useExpansionCopy} from "../../../../lib/advanced-copy/use-advanced-copy";
 
 /**
  * PHASE 12 — VERTICAL B (OPERATIONS_INTELLIGENCE).
@@ -150,6 +151,7 @@ function denialOf(err: unknown): string | null {
 // ---------------------------------------------------------------------------
 
 export function IntelligenceRecordsPanel() {
+  const expansionCopy = useExpansionCopy();
   const guard = useTenantGuard();
   const { confirm } = useConfirmAction();
 
@@ -360,10 +362,10 @@ export function IntelligenceRecordsPanel() {
     async (version: ChainVersion) => {
       if (!selectedRecordId) return;
       const ok = await confirm({
-        title: `Revert version ${version.versionNumber}?`,
+        title: expansionCopy.text(`Revert version ${version.versionNumber}?`),
         description:
-          "Reverting records a new entry in the chain. The original version is never deleted — the chain is append-only.",
-        confirmLabel: "Revert version",
+          expansionCopy.text("Reverting records a new entry in the chain. The original version is never deleted — the chain is append-only."),
+        confirmLabel: expansionCopy.text("Revert version"),
         tone: "warning",
       });
       if (!ok) return;
@@ -395,37 +397,29 @@ export function IntelligenceRecordsPanel() {
         setBusy(null);
       }
     },
-    [confirm, guard, loadChain, selectedRecordId],
+    [confirm, guard, loadChain, selectedRecordId, expansionCopy],
   );
 
   return (
     <section style={section} data-intelligence-records-panel>
-      <h2 style={{ fontSize: 14, margin: "0 0 4px" }}>
-        Intelligence records &amp; corrections
-      </h2>
-      <p style={muted}>
-        Inspect the extraction records behind a piece of evidence and the
-        append-only correction chain applied to them. Corrections are advisory
-        reviewer input; they never assert authenticity or legal admissibility.
-      </p>
+      <h2 style={{ fontSize: 14, margin: "0 0 4px" }}>{expansionCopy.text("Intelligence records & corrections")}</h2>
+      <p style={muted}>{expansionCopy.text("Inspect the extraction records behind a piece of evidence and the append-only correction chain applied to them. Corrections are advisory reviewer input; they never assert authenticity or legal admissibility.")}</p>
 
       <div style={{ display: "flex", gap: 8, marginTop: 10, flexWrap: "wrap" }}>
         <input
           style={input}
-          placeholder="Evidence id"
+          placeholder={expansionCopy.text("Evidence id")}
           value={evidenceId}
           onChange={(e) => setEvidenceId(e.target.value)}
           onKeyDown={(e) => {
             if (e.key === "Enter") void loadRecords();
           }}
-          aria-label="Evidence id"
+          aria-label={expansionCopy.text("Evidence id")}
         />
-        <button type="button" style={primaryButton} onClick={() => void loadRecords()}>
-          Load records
-        </button>
+        <button type="button" style={primaryButton} onClick={() => void loadRecords()}>{expansionCopy.text("Load records")}</button>
       </div>
 
-      {records.kind === "loading" ? <p style={muted}>Loading records…</p> : null}
+      {records.kind === "loading" ? <p style={muted}>{expansionCopy.text("Loading records…")}</p> : null}
       {records.kind === "denied" ? (
         <div style={denialBox} data-intelligence-records-denied>
           {records.reason}
@@ -435,22 +429,19 @@ export function IntelligenceRecordsPanel() {
         <div style={errBox}>{records.message}</div>
       ) : null}
       {records.kind === "ready" && records.data.length === 0 ? (
-        <p style={muted} data-intelligence-records-empty>
-          No intelligence records exist for that evidence yet. Extraction may
-          not have run, or no provider is configured.
-        </p>
+        <p style={muted} data-intelligence-records-empty>{expansionCopy.text("No intelligence records exist for that evidence yet. Extraction may not have run, or no provider is configured.")}</p>
       ) : null}
 
       {records.kind === "ready" && records.data.length > 0 ? (
         <table style={tableStyle} data-intelligence-records-table>
           <thead>
             <tr style={{ textAlign: "left", color: "#475569" }}>
-              <th style={th}>Record</th>
-              <th style={th}>Modality</th>
-              <th style={th}>Provider</th>
-              <th style={th}>State</th>
-              <th style={th}>Final confidence</th>
-              <th style={th}>Corrections</th>
+              <th style={th}>{expansionCopy.text("Record")}</th>
+              <th style={th}>{expansionCopy.text("Modality")}</th>
+              <th style={th}>{expansionCopy.text("Provider")}</th>
+              <th style={th}>{expansionCopy.text("State")}</th>
+              <th style={th}>{expansionCopy.text("Final confidence")}</th>
+              <th style={th}>{expansionCopy.text("Corrections")}</th>
               <th style={th} />
             </tr>
           </thead>
@@ -462,22 +453,20 @@ export function IntelligenceRecordsPanel() {
                 data-record-selected={r.id === selectedRecordId ? "true" : "false"}
               >
                 <td style={td}>
-                  <code>{r.id.slice(0, 8)}…</code>
-                  <div style={muted}>{r.label ?? identifierLabel(r.kind)}</div>
+                  <code>{r.id.slice(0, 8)}{expansionCopy.text("…")}</code>
+                  <div style={muted}>{r.label ?? expansionCopy.text(identifierLabel(r.kind))}</div>
                 </td>
-                <td style={td}>{identifierLabel(r.modality)}</td>
-                <td style={td}>{intelligenceProviderLabel(r.provider)}</td>
-                <td style={td}>{recordStateLabel(r.state)}</td>
-                <td style={td}>{identifierLabel(r.finalConfidenceBand)}</td>
+                <td style={td}>{expansionCopy.text(identifierLabel(r.modality))}</td>
+                <td style={td}>{expansionCopy.text(intelligenceProviderLabel(r.provider))}</td>
+                <td style={td}>{expansionCopy.text(recordStateLabel(r.state))}</td>
+                <td style={td}>{expansionCopy.text(identifierLabel(r.finalConfidenceBand))}</td>
                 <td style={td}>{r.correctionCount}</td>
                 <td style={td}>
                   <button
                     type="button"
                     style={ghostButton}
                     onClick={() => void loadChain(r.id)}
-                  >
-                    Open chain
-                  </button>
+                  >{expansionCopy.text("Open chain")}</button>
                 </td>
               </tr>
             ))}
@@ -488,30 +477,24 @@ export function IntelligenceRecordsPanel() {
       {/* Immutable version chain — rendered from the server projection. */}
       {selectedRecordId ? (
         <div style={{ marginTop: 16 }} data-intelligence-chain>
-          <h3 style={{ fontSize: 13, margin: "0 0 6px" }}>
-            Correction chain · <code>{selectedRecordId.slice(0, 8)}…</code>
+          <h3 style={{ fontSize: 13, margin: "0 0 6px" }}>{expansionCopy.text("Correction chain · ")}<code>{selectedRecordId.slice(0, 8)}{expansionCopy.text("…")}</code>
           </h3>
-          {chain.kind === "loading" ? <p style={muted}>Loading chain…</p> : null}
+          {chain.kind === "loading" ? <p style={muted}>{expansionCopy.text("Loading chain…")}</p> : null}
           {chain.kind === "denied" ? (
             <div style={denialBox}>{chain.reason}</div>
           ) : null}
           {chain.kind === "error" ? <div style={errBox}>{chain.message}</div> : null}
           {chain.kind === "ready" && chain.data.versions.length === 0 ? (
-            <p style={muted} data-intelligence-chain-empty>
-              No corrections have been proposed for this record. The provider
-              output stands as-is.
-            </p>
+            <p style={muted} data-intelligence-chain-empty>{expansionCopy.text("No corrections have been proposed for this record. The provider output stands as-is.")}</p>
           ) : null}
           {chain.kind === "ready" && chain.data.versions.length > 0 ? (
             <>
               <p style={muted}>
-                {chain.data.totalVersions} version
-                {chain.data.totalVersions === 1 ? "" : "s"} ·{" "}
-                {chain.data.acceptedCount} accepted · {chain.data.revertedCount}{" "}
-                reverted ·{" "}
+                {chain.data.totalVersions}{expansionCopy.text(" ")}{expansionCopy.text("version" + (chain.data.totalVersions === 1 ? "" : "s"))}{expansionCopy.text(" ·")}{" "}
+                {chain.data.acceptedCount}{expansionCopy.text(" accepted · ")}{chain.data.revertedCount}{" "}{expansionCopy.text("reverted ·")}{" "}
                 {chain.data.currentVersionId
-                  ? "one version is currently authoritative"
-                  : "no version has been accepted, so the provider output still stands"}
+                  ? expansionCopy.text("one version is currently authoritative")
+                  : expansionCopy.text("no version has been accepted, so the provider output still stands")}
               </p>
               <ol style={chainList} data-intelligence-chain-list>
                 {chain.data.versions.map((v) => (
@@ -527,30 +510,25 @@ export function IntelligenceRecordsPanel() {
                   >
                     <div style={{ flex: 1, minWidth: 0 }}>
                       <div>
-                        <strong>v{v.versionNumber}</strong>{" "}
-                        <span style={chip}>{correctionKindLabel(v.kind)}</span>{" "}
-                        <span style={chip}>{identifierLabel(v.state)}</span>
+                        <strong>{expansionCopy.text("v")}{v.versionNumber}</strong>{" "}
+                        <span style={chip}>{expansionCopy.text(correctionKindLabel(v.kind))}</span>{" "}
+                        <span style={chip}>{expansionCopy.text(identifierLabel(v.state))}</span>
                         {v.isCurrent ? (
-                          <span style={{ ...chip, background: "#dcfce7" }}>
-                            current
-                          </span>
+                          <span style={{ ...chip, background: "#dcfce7" }}>{expansionCopy.text("current")}</span>
                         ) : null}
                         {v.isSuperseded ? (
-                          <span style={chip}>superseded</span>
+                          <span style={chip}>{expansionCopy.text("superseded")}</span>
                         ) : null}
-                        {v.isReverted ? <span style={chip}>reverted</span> : null}
+                        {v.isReverted ? <span style={chip}>{expansionCopy.text("reverted")}</span> : null}
                       </div>
                       <div style={muted}>
-                        {v.patchFieldCount} field
-                        {v.patchFieldCount === 1 ? "" : "s"} changed
-                        {v.patchKeys.length > 0
+                        {v.patchFieldCount}{expansionCopy.text(v.patchFieldCount === 1 ? " field" : " fields")}{expansionCopy.text(" changed")}{v.patchKeys.length > 0
                           ? ` (${v.patchKeys.join(", ")})`
-                          : ""}{" "}
-                        · authored by {v.authoredByUserId.slice(0, 8)}… on{" "}
+                          : ""}{" "}{expansionCopy.text("· authored by ")}{v.authoredByUserId.slice(0, 8)}{expansionCopy.text("… on")}{" "}
                         {v.createdAtUtc.slice(0, 10)}
                       </div>
                       {v.rationale ? (
-                        <div style={muted}>“{v.rationale}”</div>
+                        <div style={muted}>{expansionCopy.text("“")}{v.rationale}{expansionCopy.text("”")}</div>
                       ) : null}
                     </div>
                     <div style={{ display: "flex", gap: 6 }}>
@@ -564,7 +542,7 @@ export function IntelligenceRecordsPanel() {
                           onClick={() => void acceptCorrection(v)}
                           data-action="accept-correction"
                         >
-                          {busy === `accept:${v.id}` ? "Accepting…" : "Accept"}
+                          {busy === `accept:${v.id}` ? expansionCopy.text("Accepting…") : expansionCopy.text("Accept")}
                         </button>
                       ) : null}
                       {(v.state === "DRAFT" || v.state === "ACCEPTED") && !v.isReverted ? (
@@ -575,7 +553,7 @@ export function IntelligenceRecordsPanel() {
                           onClick={() => void revertCorrection(v)}
                           data-action="revert-correction"
                         >
-                          {busy === `revert:${v.id}` ? "Reverting…" : "Revert"}
+                          {busy === `revert:${v.id}` ? expansionCopy.text("Reverting…") : expansionCopy.text("Revert")}
                         </button>
                       ) : null}
                     </div>
@@ -587,9 +565,7 @@ export function IntelligenceRecordsPanel() {
 
           {/* Propose */}
           <div style={{ marginTop: 12 }} data-intelligence-correction-create>
-            <h3 style={{ fontSize: 13, margin: "0 0 6px" }}>
-              Propose a correction
-            </h3>
+            <h3 style={{ fontSize: 13, margin: "0 0 6px" }}>{expansionCopy.text("Propose a correction")}</h3>
             <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
               <AppListbox
                 value={draftKind}
@@ -597,28 +573,28 @@ export function IntelligenceRecordsPanel() {
                   ...correctionKinds.map((k) => ({ value: k, label: correctionKindLabel(k) })),
                 ]}
                 onChange={(next) => setDraftKind(next)}
-                ariaLabel={"Correction kind"}
+                ariaLabel={expansionCopy.text("Correction kind")}
               />
               <input
                 style={input}
-                placeholder="Field name"
+                placeholder={expansionCopy.text("Field name")}
                 value={draftField}
                 onChange={(e) => setDraftField(e.target.value)}
-                aria-label="Field name"
+                aria-label={expansionCopy.text("Field name")}
               />
               <input
                 style={input}
-                placeholder="Corrected value"
+                placeholder={expansionCopy.text("Corrected value")}
                 value={draftValue}
                 onChange={(e) => setDraftValue(e.target.value)}
-                aria-label="Corrected value"
+                aria-label={expansionCopy.text("Corrected value")}
               />
               <input
                 style={{ ...input, flex: "1 1 200px" }}
-                placeholder="Why is this correction needed?"
+                placeholder={expansionCopy.text("Why is this correction needed?")}
                 value={draftRationale}
                 onChange={(e) => setDraftRationale(e.target.value)}
-                aria-label="Rationale"
+                aria-label={expansionCopy.text("Rationale")}
               />
               <button
                 type="button"
@@ -626,7 +602,7 @@ export function IntelligenceRecordsPanel() {
                 disabled={busy === "create"}
                 onClick={() => void proposeCorrection()}
               >
-                {busy === "create" ? "Saving…" : "Propose"}
+                {busy === "create" ? expansionCopy.text("Saving…") : expansionCopy.text("Propose")}
               </button>
             </div>
           </div>

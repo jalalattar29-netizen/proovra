@@ -1,4 +1,5 @@
 "use client";
+import { useIntakeVerifyCopy as useExpansionCopy } from "../../lib/intake-verify-copy/use-intake-verify-copy";
 
 import { CheckCircle2 as PCheckCircle, X, XCircle as PXCircle } from "lucide-react";
 import { SectionEyebrow, SectionTitle } from "./_shared";
@@ -20,13 +21,12 @@ const DOES_NOT_ESTABLISH = [
 ];
 
 export function ImportantClarification() {
+  const expansionCopy = useExpansionCopy();
   return (
-    <section className="bg-[var(--proovra-page-bg)] py-16 md:py-20">
+    <section data-intake-verify-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} className="bg-[var(--proovra-page-bg)] py-16 md:py-20">
       <div className="mx-auto max-w-7xl px-6 md:px-8">
-        <SectionEyebrow>Important clarification</SectionEyebrow>
-        <SectionTitle>
-          What verification does — and does not — establish.
-        </SectionTitle>
+        <SectionEyebrow>{expansionCopy.text("Important clarification")}</SectionEyebrow>
+        <SectionTitle>{expansionCopy.text("What verification does — and does not — establish.")}</SectionTitle>
 
         <div className="mt-10 grid gap-5 md:grid-cols-2">
           <div className="relative overflow-hidden rounded-[22px] border border-[#E2E8F0] bg-white p-7 shadow-[0_1px_3px_rgba(15,23,42,0.04)]">
@@ -39,11 +39,9 @@ export function ImportantClarification() {
               }}
             />
             <div className="relative flex items-center gap-3 text-[16px] font-bold text-[#15803D]">
-              <PCheckCircle size={26} />
-              PROOVRA verifies:
-            </div>
+              <PCheckCircle size={26} />{expansionCopy.text("PROOVRA verifies:")}</div>
             <ul className="relative mt-5 grid gap-3 pl-7">
-              {VERIFIES.map((i) => (
+              {expansionCopy.text(VERIFIES.map((i) => (
                 <li
                   key={i}
                   className="flex list-none items-start gap-2.5 text-[14.5px] leading-[1.6] text-[#0F172A]"
@@ -54,7 +52,7 @@ export function ImportantClarification() {
                   />
                   {i}
                 </li>
-              ))}
+              )))}
             </ul>
           </div>
 
@@ -68,11 +66,9 @@ export function ImportantClarification() {
               }}
             />
             <div className="relative flex items-center gap-3 text-[16px] font-bold text-[#BE123C]">
-              <PXCircle size={26} />
-              PROOVRA does not independently establish:
-            </div>
+              <PXCircle size={26} />{expansionCopy.text("PROOVRA does not independently establish:")}</div>
             <ul className="relative mt-5 grid grid-cols-1 gap-3 pl-7 sm:grid-cols-2">
-              {DOES_NOT_ESTABLISH.map((i) => (
+              {expansionCopy.text(DOES_NOT_ESTABLISH.map((i) => (
                 <li
                   key={i}
                   className="flex list-none items-start gap-2.5 text-[14.5px] leading-[1.6] text-[#0F172A]"
@@ -84,12 +80,9 @@ export function ImportantClarification() {
                   />
                   {i}
                 </li>
-              ))}
+              )))}
             </ul>
-            <p className="relative mt-6 text-[13.5px] leading-[1.65] text-[#475569]">
-              These determinations remain subject to legal, judicial,
-              administrative, or expert assessment.
-            </p>
+            <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="relative mt-6 text-[13.5px] leading-[1.65] text-[#475569]">{expansionCopy.text("These determinations remain subject to legal, judicial, administrative, or expert assessment.")}</p>
           </div>
         </div>
       </div>

@@ -1,4 +1,5 @@
 "use client";
+import { useBusinessCopy as useExpansionCopy } from "../../lib/business-copy/use-business-copy";
 
 /**
  * Phase 28-G — Operational Activity Timeline panel.
@@ -129,6 +130,7 @@ export function OperationalTimelinePanel({
   teamId,
   limit = 50,
 }: OperationalTimelinePanelProps) {
+  const expansionCopy = useExpansionCopy();
   const [timeline, setTimeline] = useState<OperationalTimeline | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -177,10 +179,7 @@ export function OperationalTimelinePanel({
           color: OPS_TONES.unknown.ink,
           fontWeight: 500,
         }}
-      >
-        Operational timeline could not be loaded. The platform is failing closed
-        — assume activity exists until the timeline is available.
-      </div>
+      >{expansionCopy.text("Operational timeline could not be loaded. The platform is failing closed — assume activity exists until the timeline is available.")}</div>
     );
   }
   if (loading || !timeline) {
@@ -193,9 +192,7 @@ export function OperationalTimelinePanel({
           color: OPS_INK.muted,
           fontSize: 13,
         }}
-      >
-        Loading operational activity…
-      </div>
+      >{expansionCopy.text("Loading operational activity…")}</div>
     );
   }
   if (timeline.entries.length === 0) {
@@ -217,7 +214,7 @@ export function OperationalTimelinePanel({
   }
 
   return (
-    <div
+    <div data-business-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       data-operational-timeline
       data-evidence-id={timeline.evidenceId}
       data-bucket-count={buckets.length}
@@ -227,7 +224,7 @@ export function OperationalTimelinePanel({
         <section
           key={bucket.key}
           data-timeline-bucket={bucket.key}
-          aria-label={`Activity on ${bucketLabel(bucket.key)}`}
+          aria-label={expansionCopy.text(`Activity on ${bucketLabel(bucket.key)}`)}
         >
           <div
             style={{
@@ -237,7 +234,7 @@ export function OperationalTimelinePanel({
               marginBottom: 6,
             }}
           >
-            <strong
+            <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
               style={{
                 fontSize: 11,
                 letterSpacing: 0.5,
@@ -246,17 +243,17 @@ export function OperationalTimelinePanel({
                 fontWeight: 700,
               }}
             >
-              {bucketLabel(bucket.key)}
+              {expansionCopy.text(bucketLabel(bucket.key))}
             </strong>
-            <span
+            <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
               style={{
                 fontSize: 11,
                 color: OPS_INK.subtle,
                 fontWeight: 600,
               }}
             >
-              {bucket.entries.length}{" "}
-              {bucket.entries.length === 1 ? "event" : "events"}
+              {bucket.entries.length}{expansionCopy.text(" ")}
+              {expansionCopy.text(bucket.entries.length === 1 ? "event" : "events")}
             </span>
           </div>
           <ol
@@ -345,8 +342,8 @@ export function OperationalTimelinePanel({
                       }}
                     >
                       {entry.label}
-                      {governance ? (
-                        <span
+                      {expansionCopy.text(governance ? (
+                        <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                           data-tag="governance"
                           style={{
                             fontSize: 9,
@@ -359,12 +356,10 @@ export function OperationalTimelinePanel({
                             padding: "1px 6px",
                             borderRadius: 4,
                           }}
-                        >
-                          Governance
-                        </span>
-                      ) : null}
-                      {lifecycle && !governance ? (
-                        <span
+                        >{expansionCopy.text("Governance")}</span>
+                      ) : null)}
+                      {expansionCopy.text(lifecycle && !governance ? (
+                        <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                           data-tag="lifecycle"
                           style={{
                             fontSize: 9,
@@ -377,12 +372,10 @@ export function OperationalTimelinePanel({
                             padding: "1px 6px",
                             borderRadius: 4,
                           }}
-                        >
-                          Lifecycle
-                        </span>
-                      ) : null}
+                        >{expansionCopy.text("Lifecycle")}</span>
+                      ) : null)}
                     </div>
-                    {entry.safeSummary ? (
+                    {expansionCopy.text(entry.safeSummary ? (
                       <div
                         style={{
                           fontSize: 12,
@@ -395,7 +388,7 @@ export function OperationalTimelinePanel({
                       >
                         {entry.safeSummary}
                       </div>
-                    ) : null}
+                    ) : null)}
                     <div
                       style={{
                         fontSize: 11,
@@ -405,19 +398,18 @@ export function OperationalTimelinePanel({
                         gap: 8,
                       }}
                     >
-                      <span>{KIND_LABEL[entry.kind]}</span>
-                      <span>·</span>
-                      <span>{identifierLabel(entry.eventType)}</span>
-                      {entry.actorUserId ? (
+                      <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text(KIND_LABEL[entry.kind])}</span>
+                      <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("·")}</span>
+                      <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text(identifierLabel(entry.eventType))}</span>
+                      {expansionCopy.text(entry.actorUserId ? (
                         <>
-                          <span>·</span>
-                          <span title={`actor ${entry.actorUserId}`}>
-                            actor {entry.actorUserId.slice(0, 8)}
+                          <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("·")}</span>
+                          <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} title={expansionCopy.text(`actor ${entry.actorUserId}`)}>{expansionCopy.text("actor ")}{expansionCopy.text(entry.actorUserId.slice(0, 8))}
                           </span>
                         </>
-                      ) : null}
-                      <span>·</span>
-                      <span
+                      ) : null)}
+                      <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("·")}</span>
+                      <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                         data-severity-tag={entry.severity}
                         style={{
                           fontWeight: 700,
@@ -431,7 +423,7 @@ export function OperationalTimelinePanel({
                                   : OPS_INK.subtle,
                         }}
                       >
-                        {identifierLabel(entry.severity)}
+                        {expansionCopy.text(identifierLabel(entry.severity))}
                       </span>
                     </div>
                   </div>

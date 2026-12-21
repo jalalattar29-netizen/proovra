@@ -1,4 +1,5 @@
-"use client";
+"use client"; import { ownedPresentationText } from "../../../lib/owned-presentation-copy";
+import {useClosureCopy} from "../../../lib/closure-copy/use-closure-copy";
 
 /**
  * Workspace People — the canonical STATIC entry point.
@@ -58,6 +59,7 @@ export default function WorkspacePeopleResolverPage() {
 }
 
 function WorkspacePeopleResolver() {
+  const closureCopy = useClosureCopy();
   const router = useRouter();
   const { activeWorkspaceId, state } = usePlatformContext();
 
@@ -80,9 +82,9 @@ function WorkspacePeopleResolver() {
       <ProovraSystemState
         kind="unavailable"
         context="authenticated"
-        statusLabel="Workspace people"
-        title="Opening workspace people…"
-        message="Taking you to the people in your current workspace."
+        statusLabel={ownedPresentationText("Workspace people", closureCopy.locale)}
+        title={closureCopy.text("Opening workspace people…")}
+        message={closureCopy.text("Taking you to the people in your current workspace.")}
         testId="workspace-people-resolving"
       />
     );
@@ -93,9 +95,9 @@ function WorkspacePeopleResolver() {
       <ProovraSystemState
         kind="unavailable"
         context="authenticated"
-        statusLabel="Workspace people"
-        title="Loading your workspace…"
-        message="Reading the workspace you are currently working in."
+        statusLabel={ownedPresentationText("Workspace people", closureCopy.locale)}
+        title={closureCopy.text("Loading your workspace…")}
+        message={closureCopy.text("Reading the workspace you are currently working in.")}
         testId="workspace-people-loading"
       />
     );
@@ -105,8 +107,8 @@ function WorkspacePeopleResolver() {
     <ProovraSystemState
       kind="workspace-unavailable"
       context="authenticated"
-      title="No workspace is selected"
-      message="Workspace people are managed inside a workspace. Switch to one from the account menu, and this page will open its members and invitations."
+      title={closureCopy.text("No workspace is selected")}
+      message={closureCopy.text("Workspace people are managed inside a workspace. Switch to one from the account menu, and this page will open its members and invitations.")}
       testId="workspace-people-no-workspace"
     />
   );

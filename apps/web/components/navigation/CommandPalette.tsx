@@ -1,4 +1,5 @@
 "use client";
+import { useBusinessCopy as useExpansionCopy } from "../../lib/business-copy/use-business-copy";
 
 /**
  * PHASE 38.8 — Enterprise command palette.
@@ -102,6 +103,7 @@ function translatedPaletteTitle(t: PaletteT, route: RouteDefinition): string {
 
 
 export function CommandPalette() {
+  const expansionCopy = useExpansionCopy();
   const { envelope } = usePlatformContext();
   // PERSONAL-FIRST RESCUE fragments come from the centralized
   // platform-context hooks — direct envelope reads for the workspace
@@ -282,10 +284,10 @@ export function CommandPalette() {
   if (!open) return null;
 
   return (
-    <div
+    <div data-business-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       role="dialog"
       aria-modal="true"
-      aria-label={t("shellPaletteDialog")}
+      aria-label={expansionCopy.text(t("shellPaletteDialog"))}
       data-command-palette
       style={{
         position: "fixed",
@@ -314,7 +316,7 @@ export function CommandPalette() {
           overflow: "hidden",
         }}
       >
-        <label
+        <label data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
           htmlFor="command-palette-input"
           style={{
             position: "absolute",
@@ -327,7 +329,7 @@ export function CommandPalette() {
             border: 0,
           }}
         >
-          {t("shellPaletteSearchLabel")}
+          {expansionCopy.text(t("shellPaletteSearchLabel"))}
         </label>
         <input
           id="command-palette-input"
@@ -336,8 +338,8 @@ export function CommandPalette() {
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           onKeyDown={onInputKey}
-          placeholder={t("shellPalettePlaceholder")}
-          aria-label={t("shellPaletteSearchLabel")}
+          placeholder={expansionCopy.text(t("shellPalettePlaceholder"))}
+          aria-label={expansionCopy.text(t("shellPaletteSearchLabel"))}
           data-command-palette-input
           style={{
             border: "none",
@@ -349,7 +351,7 @@ export function CommandPalette() {
         />
         <ul
           role="listbox"
-          aria-label={t("shellPaletteResults")}
+          aria-label={expansionCopy.text(t("shellPaletteResults"))}
           data-command-palette-results
           style={{
             listStyle: "none",
@@ -364,7 +366,7 @@ export function CommandPalette() {
               style={{ padding: "16px", color: "#64748b", fontSize: 13 }}
               data-command-palette-empty
             >
-              {t("shellPaletteEmpty")}
+              {expansionCopy.text(t("shellPaletteEmpty"))}
             </li>
           ) : (
             results.map((item, idx) => {
@@ -450,8 +452,8 @@ export function CommandPalette() {
                         to get somewhere. The same facts are still here; they
                         are just no longer shouted.
                       */}
-                      <strong style={{ fontSize: 13, color: "#0f172a" }}>
-                        {translatedPaletteTitle(t, item.route)}
+                      <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ fontSize: 13, color: "#0f172a" }}>
+                        {expansionCopy.text(translatedPaletteTitle(t, item.route))}
                       </strong>
                     </div>
                     <div
@@ -464,7 +466,7 @@ export function CommandPalette() {
                         textOverflow: "ellipsis",
                       }}
                     >
-                      {item.route.description}
+                      {expansionCopy.text(item.route.description)}
                     </div>
                     {/*
                       ONE metadata line, in words rather than capsules.
@@ -483,10 +485,10 @@ export function CommandPalette() {
                         marginTop: 3,
                       }}
                     >
-                      {translatedPaletteGroup(t, item.route)}
+                      {expansionCopy.text(translatedPaletteGroup(t, item.route))}
                       {item.access.canLoad ? null : (
                         <>
-                          {" · "}
+                          {expansionCopy.text(" · ")}
                           {/*
                             Slate, not red. Needing an organization is a normal
                             entitlement boundary, not a fault — this line used
@@ -494,13 +496,13 @@ export function CommandPalette() {
                             surface a personal user could see was painted like
                             an error they had caused.
                           */}
-                          <span
+                          <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                             data-command-palette-availability={item.access.accessState}
                             style={{ color: "var(--app-ink-secondary, #667085)" }}
                           >
-                            {item.access.accessState === "NEEDS_ORGANIZATION"
+                            {expansionCopy.text(item.access.accessState === "NEEDS_ORGANIZATION"
                               ? t("shellChipRequiresOrganization")
-                              : t("shellPaletteNotAvailableHere")}
+                              : t("shellPaletteNotAvailableHere"))}
                           </span>
                         </>
                       )}
@@ -511,15 +513,15 @@ export function CommandPalette() {
                         will ask for. Text inside the option, so it is part of
                         the option's accessible name.
                       */}
-                      {item.route.id === "platform.admin" &&
+                      {expansionCopy.text(item.route.id === "platform.admin" &&
                       envelope?.platform?.adminSessionVerification === "REQUIRED" ? (
                         <>
-                          {" · "}
-                          <span data-command-palette-admin-verification="REQUIRED">
-                            {t("shellMenuVerificationRequired") || "Verification required"}
+                          {expansionCopy.text(" · ")}
+                          <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} data-command-palette-admin-verification="REQUIRED">
+                            {expansionCopy.text(t("shellMenuVerificationRequired") || "Verification required")}
                           </span>
                         </>
-                      ) : null}
+                      ) : null)}
                     </div>
                   </div>
                   <kbd
@@ -529,9 +531,7 @@ export function CommandPalette() {
                       color: "#64748b",
                       whiteSpace: "nowrap",
                     }}
-                  >
-                    ↵
-                  </kbd>
+                  >{expansionCopy.text("↵")}</kbd>
                 </li>
               );
             })
@@ -549,11 +549,11 @@ export function CommandPalette() {
             gap: 12,
           }}
         >
-          <span>
-            <kbd>↑↓</kbd> {t("shellPaletteNavigate")} · <kbd>↵</kbd> {t("shellPaletteOpen")} ·{" "}
-            <kbd>esc</kbd> {t("shellPaletteClose")}
+          <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>
+            <kbd>{expansionCopy.text("↑↓")}</kbd> {expansionCopy.text(t("shellPaletteNavigate"))}{expansionCopy.text(" · ")}<kbd>{expansionCopy.text("↵")}</kbd> {expansionCopy.text(t("shellPaletteOpen"))}{expansionCopy.text(" ·")}{expansionCopy.text(" ")}
+            <kbd>{expansionCopy.text("esc")}</kbd> {expansionCopy.text(t("shellPaletteClose"))}
           </span>
-          <span>{t("shellPaletteToggle")}</span>
+          <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text(t("shellPaletteToggle"))}</span>
         </footer>
       </div>
     </div>

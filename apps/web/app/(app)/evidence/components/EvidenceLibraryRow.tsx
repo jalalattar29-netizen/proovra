@@ -1,3 +1,5 @@
+"use client";
+import { useEvidenceCopy as useExpansionCopy } from "../../../../lib/evidence-copy/use-evidence-copy";
 import type { EvidenceListItem } from "../lib/evidence-library-types";
 import {
   getDisplayTitle,
@@ -36,10 +38,11 @@ export function EvidenceLibraryRow({
   onSelect: (id: string) => void;
   onToggleChecked: (id: string, checked: boolean) => void;
 }) {
+  const expansionCopy = useExpansionCopy();
   const title = getDisplayTitle(item);
 
   return (
-    <li
+    <li data-evidence-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       className="app-panel evidence-library-row"
       data-selected={selected ? "true" : undefined}
       data-evidence-row={item.id}
@@ -52,8 +55,7 @@ export function EvidenceLibraryRow({
           checked={checked}
           onChange={(event) => onToggleChecked(item.id, event.target.checked)}
         />
-        <label htmlFor={`evidence-select-${item.id}`} className="app-visually-hidden">
-          Select evidence record {title}
+        <label data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} htmlFor={`evidence-select-${item.id}`} className="app-visually-hidden">{expansionCopy.text("Select evidence record ")}{title}
         </label>
       </span>
 
@@ -73,39 +75,39 @@ export function EvidenceLibraryRow({
             key and the name in the canonical blue. No capsule; a case is a fact
             the record carries, not a state to scan. Absent when unlinked — an
             unfiled record is a normal state, never a placeholder or warning. */}
-        <span className="evidence-library-row__identity-meta">
+        <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-library-row__identity-meta">
           <span className="evidence-library-row__id" dir="ltr">
             {shortId(item.id)}
           </span>
-          {caseName ? (
-            <span
+          {expansionCopy.text(caseName ? (
+            <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
               className="evidence-library-row__case"
-              title={`Case: ${caseName}`}
+              title={expansionCopy.text(`Case: ${caseName}`)}
               data-evidence-row-case
             >
-              <span className="evidence-library-row__case-label">Case:</span>{" "}
+              <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-library-row__case-label">{expansionCopy.text("Case:")}</span>{expansionCopy.text(" ")}
               <span className="evidence-library-row__case-name">{caseName}</span>
             </span>
-          ) : null}
+          ) : null)}
         </span>
       </span>
 
       <span className="evidence-library-row__activity">
-        <span className="evidence-library-row__activity-line">
-          {item.itemCount} item{item.itemCount === 1 ? "" : "s"}
-          <span aria-hidden> • </span>
-          {getRecordStatusLabel(item.status)}
+        <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-library-row__activity-line">
+          {item.itemCount}{expansionCopy.text(" ")}{expansionCopy.plural("item", item.itemCount === 1)}
+          <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} aria-hidden>{expansionCopy.text(" • ")}</span>
+          {expansionCopy.text(getRecordStatusLabel(item.status))}
           {/* UC-0 — how the record entered PROOVRA, as neutral text, only
               when it is not the ordinary signed-in upload (kept quiet so the
               common case adds no clutter). Never a success tone. */}
-          {item.acquisition && item.acquisition.category !== "UPLOAD" ? (
+          {expansionCopy.text(item.acquisition && item.acquisition.category !== "UPLOAD" ? (
             <>
-              <span aria-hidden> • </span>
-              <span data-evidence-row-acquisition={item.acquisition.mode}>
-                {item.acquisition.label}
+              <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} aria-hidden>{expansionCopy.text(" • ")}</span>
+              <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} data-evidence-row-acquisition={item.acquisition.mode}>
+                {expansionCopy.text(item.acquisition.label)}
               </span>
             </>
-          ) : null}
+          ) : null)}
         </span>
         <time
           className="evidence-library-row__timestamp"
@@ -121,8 +123,8 @@ export function EvidenceLibraryRow({
           removed — the canonical review-priority resolver it read is retained
           for the Priority sort (see page.tsx), just no longer surfaced here. */}
       <span className="evidence-library-row__badges">
-        <span className="app-status-text" data-size="md" data-tone={getStatusBadgeTone(item)}>
-          {getRecordStatusLabel(item.status)}
+        <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-status-text" data-size="md" data-tone={getStatusBadgeTone(item)}>
+          {expansionCopy.text(getRecordStatusLabel(item.status))}
         </span>
       </span>
 

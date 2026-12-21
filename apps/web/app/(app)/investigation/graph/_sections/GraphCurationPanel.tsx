@@ -1,4 +1,5 @@
 "use client";
+import {useAdvancedCopy as useExpansionCopy} from "../../../../../lib/advanced-copy/use-advanced-copy";
 
 /**
  * PHASE 12 — VERTICAL B (OPERATIONS_INTELLIGENCE).
@@ -132,6 +133,7 @@ export function GraphCurationPanel({
   canCurate: boolean;
   canViewDiagnostics: boolean;
 }) {
+  const expansionCopy = useExpansionCopy();
   const guard = useTenantGuard();
   const { confirm } = useConfirmAction();
 
@@ -341,10 +343,10 @@ export function GraphCurationPanel({
     async (provenance: RelationshipProvenance) => {
       if (!teamId) return;
       const ok = await confirm({
-        title: "Retract this relationship?",
+        title: expansionCopy.text("Retract this relationship?"),
         description:
-          "The link is marked retracted and the corresponding graph edge is staled. The retraction is recorded — the original assertion is never erased.",
-        confirmLabel: "Retract link",
+          expansionCopy.text("The link is marked retracted and the corresponding graph edge is staled. The retraction is recorded — the original assertion is never erased."),
+        confirmLabel: expansionCopy.text("Retract link"),
         tone: "danger",
       });
       if (!ok) return;
@@ -382,7 +384,7 @@ export function GraphCurationPanel({
         setBusy(null);
       }
     },
-    [confirm, evidenceId, guard, loadDiagnostics, loadSubgraph, teamId],
+    [confirm, evidenceId, guard, loadDiagnostics, loadSubgraph, teamId, expansionCopy],
   );
 
   if (!teamId) return null;
@@ -390,21 +392,16 @@ export function GraphCurationPanel({
   return (
     <section style={panelStyle} data-testid="graph-curation-panel">
       <header style={{ marginBottom: 12 }}>
-        <h2 style={{ margin: 0, fontSize: 16 }}>Graph curation</h2>
-        <p style={muted}>
-          Search the graph, inspect what surrounds a record, and record or
-          retract an operator-asserted relationship. Asserted links are always
-          attributed; derived links are labelled as signals, never as
-          conclusions.
-        </p>
+        <h2 style={{ margin: 0, fontSize: 16 }}>{expansionCopy.text("Graph curation")}</h2>
+        <p style={muted}>{expansionCopy.text("Search the graph, inspect what surrounds a record, and record or retract an operator-asserted relationship. Asserted links are always attributed; derived links are labelled as signals, never as conclusions.")}</p>
       </header>
 
       {/* Diagnostics */}
       {canViewDiagnostics ? (
         <div style={block} data-testid="graph-diagnostics">
-          <h3 style={h3}>Graph health</h3>
+          <h3 style={h3}>{expansionCopy.text("Graph health")}</h3>
           {diagnostics.kind === "loading" ? (
-            <p style={muted}>Reading diagnostics…</p>
+            <p style={muted}>{expansionCopy.text("Reading diagnostics…")}</p>
           ) : null}
           {diagnostics.kind === "denied" ? (
             <div style={denialBox}>{diagnostics.reason}</div>
@@ -414,12 +411,12 @@ export function GraphCurationPanel({
           ) : null}
           {diagnostics.kind === "ready" ? (
             <div style={{ display: "flex", gap: 16, flexWrap: "wrap" }}>
-              <Stat label="Nodes" value={diagnostics.data.nodeCount} />
-              <Stat label="Edges" value={diagnostics.data.edgeCount} />
-              <Stat label="Stale nodes" value={diagnostics.data.staleNodeCount} />
-              <Stat label="Stale edges" value={diagnostics.data.staleEdgeCount} />
+              <Stat label={expansionCopy.text("Nodes")} value={diagnostics.data.nodeCount} />
+              <Stat label={expansionCopy.text("Edges")} value={diagnostics.data.edgeCount} />
+              <Stat label={expansionCopy.text("Stale nodes")} value={diagnostics.data.staleNodeCount} />
+              <Stat label={expansionCopy.text("Stale edges")} value={diagnostics.data.staleEdgeCount} />
               <Stat
-                label="Reconcile queue"
+                label={expansionCopy.text("Reconcile queue")}
                 value={
                   diagnostics.data.queueDepth === null
                     ? "unknown"
@@ -427,7 +424,7 @@ export function GraphCurationPanel({
                 }
               />
               <Stat
-                label="Last graph write"
+                label={expansionCopy.text("Last graph write")}
                 value={
                   diagnostics.data.lastReconcileCompletedAt
                     ? diagnostics.data.lastReconcileCompletedAt.slice(0, 19)
@@ -441,40 +438,35 @@ export function GraphCurationPanel({
 
       {/* Search */}
       <div style={block} data-testid="graph-search">
-        <h3 style={h3}>Find a node</h3>
+        <h3 style={h3}>{expansionCopy.text("Find a node")}</h3>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
           <input
             style={input}
-            placeholder="Label contains…"
+            placeholder={expansionCopy.text("Label contains…")}
             value={label}
             onChange={(e) => setLabel(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === "Enter") void runSearch();
             }}
-            aria-label="Graph node label search"
+            aria-label={expansionCopy.text("Graph node label search")}
           />
-          <button type="button" style={primaryBtn} onClick={() => void runSearch()}>
-            Search
-          </button>
+          <button type="button" style={primaryBtn} onClick={() => void runSearch()}>{expansionCopy.text("Search")}</button>
         </div>
-        {search.kind === "loading" ? <p style={muted}>Searching…</p> : null}
+        {search.kind === "loading" ? <p style={muted}>{expansionCopy.text("Searching…")}</p> : null}
         {search.kind === "denied" ? (
           <div style={denialBox}>{search.reason}</div>
         ) : null}
         {search.kind === "error" ? <div style={errBox}>{search.message}</div> : null}
         {search.kind === "ready" && search.data.length === 0 ? (
-          <p style={muted}>
-            No graph node in this workspace matches that label. That is a real
-            zero result, not a blocked read.
-          </p>
+          <p style={muted}>{expansionCopy.text("No graph node in this workspace matches that label. That is a real zero result, not a blocked read.")}</p>
         ) : null}
         {search.kind === "ready" && search.data.length > 0 ? (
           <ul style={listReset}>
             {search.data.map((n) => (
               <li key={n.id} style={row} data-node-id={n.id}>
                 <span style={{ flex: 1 }}>
-                  <strong>{n.safeLabel ? identifierTextLabel(n.safeLabel) : "(no label)"}</strong>{" "}
-                  <span style={chip}>{identifierLabel(n.nodeKind)}</span>
+                  <strong>{n.safeLabel ? identifierTextLabel(n.safeLabel) : expansionCopy.text("(no label)")}</strong>{" "}
+                  <span style={chip}>{expansionCopy.text(identifierLabel(n.nodeKind))}</span>
                 </span>
                 {canCurate ? (
                   <>
@@ -482,16 +474,12 @@ export function GraphCurationPanel({
                       type="button"
                       style={ghostBtn}
                       onClick={() => setSourceNodeId(n.id)}
-                    >
-                      Use as source
-                    </button>
+                    >{expansionCopy.text("Use as source")}</button>
                     <button
                       type="button"
                       style={ghostBtn}
                       onClick={() => setTargetNodeId(n.id)}
-                    >
-                      Use as target
-                    </button>
+                    >{expansionCopy.text("Use as target")}</button>
                   </>
                 ) : null}
               </li>
@@ -502,24 +490,22 @@ export function GraphCurationPanel({
 
       {/* Evidence subgraph */}
       <div style={block} data-testid="graph-evidence-subgraph">
-        <h3 style={h3}>Evidence neighbourhood</h3>
+        <h3 style={h3}>{expansionCopy.text("Evidence neighbourhood")}</h3>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
           <input
             style={input}
-            placeholder="Evidence id"
+            placeholder={expansionCopy.text("Evidence id")}
             value={evidenceId}
             onChange={(e) => setEvidenceId(e.target.value)}
-            aria-label="Evidence id"
+            aria-label={expansionCopy.text("Evidence id")}
           />
           <button
             type="button"
             style={primaryBtn}
             onClick={() => void loadSubgraph(evidenceId)}
-          >
-            Load neighbourhood
-          </button>
+          >{expansionCopy.text("Load neighbourhood")}</button>
         </div>
-        {subgraph.kind === "loading" ? <p style={muted}>Loading…</p> : null}
+        {subgraph.kind === "loading" ? <p style={muted}>{expansionCopy.text("Loading…")}</p> : null}
         {subgraph.kind === "denied" ? (
           <div style={denialBox}>{subgraph.reason}</div>
         ) : null}
@@ -527,9 +513,7 @@ export function GraphCurationPanel({
           <div style={errBox}>{subgraph.message}</div>
         ) : null}
         {subgraph.kind === "ready" && subgraph.data.edges.length === 0 ? (
-          <p style={muted}>
-            Nothing is connected to that record yet.
-          </p>
+          <p style={muted}>{expansionCopy.text("Nothing is connected to that record yet.")}</p>
         ) : null}
         {subgraph.kind === "ready" && subgraph.data.edges.length > 0 ? (
           <ul style={listReset} data-testid="graph-edge-list">
@@ -542,20 +526,19 @@ export function GraphCurationPanel({
                 data-edge-has-provenance={e.provenance ? "true" : "false"}
               >
                 <span style={{ flex: 1, minWidth: 0 }}>
-                  <strong>{identifierLabel(e.edgeType)}</strong>{" "}
-                  <span style={chip}>{identifierLabel(e.confidence)}</span>
+                  <strong>{expansionCopy.text(identifierLabel(e.edgeType))}</strong>{" "}
+                  <span style={chip}>{expansionCopy.text(identifierLabel(e.confidence))}</span>
                   <div style={muted}>
                     {e.provenance ? (
-                      <>
-                        Asserted by operator{" "}
-                        {e.provenance.createdByUserId.slice(0, 8)}… on{" "}
+                      <>{expansionCopy.text("Asserted by operator")}{" "}
+                        {e.provenance.createdByUserId.slice(0, 8)}{expansionCopy.text("… on")}{" "}
                         {e.provenance.createdAtUtc.slice(0, 10)}
                         {e.provenance.safeNote
                           ? ` — “${e.provenance.safeNote}”`
                           : ""}
                       </>
                     ) : (
-                      <>Derived signal — no operator assertion behind this link.</>
+                      <>{expansionCopy.text("Derived signal — no operator assertion behind this link.")}</>
                     )}
                   </div>
                   {e.safeSummary ? <div style={muted}>{e.safeSummary}</div> : null}
@@ -571,8 +554,8 @@ export function GraphCurationPanel({
                     data-action="retract-relationship"
                   >
                     {busy === `retract:${e.provenance.manualRelationshipId}`
-                      ? "Retracting…"
-                      : "Retract"}
+                      ? expansionCopy.text("Retracting…")
+                      : expansionCopy.text("Retract")}
                   </button>
                 ) : null}
               </li>
@@ -580,38 +563,31 @@ export function GraphCurationPanel({
           </ul>
         ) : null}
         {subgraph.kind === "ready" && subgraph.data.truncated ? (
-          <p style={muted}>
-            The neighbourhood is larger than the display limit — narrow the
-            depth or start from a more specific record.
-          </p>
+          <p style={muted}>{expansionCopy.text("The neighbourhood is larger than the display limit — narrow the depth or start from a more specific record.")}</p>
         ) : null}
       </div>
 
       {/* Relationship authoring */}
       <div style={block} data-testid="graph-relationship-create">
-        <h3 style={h3}>Record a relationship</h3>
+        <h3 style={h3}>{expansionCopy.text("Record a relationship")}</h3>
         {!canCurate ? (
-          <div style={denialBox} data-testid="graph-curation-denied">
-            You can read this graph but cannot assert or retract relationships.
-            Recording an operator link needs evidence-management permission in
-            this workspace.
-          </div>
+          <div style={denialBox} data-testid="graph-curation-denied">{expansionCopy.text("You can read this graph but cannot assert or retract relationships. Recording an operator link needs evidence-management permission in this workspace.")}</div>
         ) : (
           <>
             <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
               <input
                 style={input}
-                placeholder="Source node id"
+                placeholder={expansionCopy.text("Source node id")}
                 value={sourceNodeId}
                 onChange={(e) => setSourceNodeId(e.target.value)}
-                aria-label="Source node id"
+                aria-label={expansionCopy.text("Source node id")}
               />
               <input
                 style={input}
-                placeholder="Target node id"
+                placeholder={expansionCopy.text("Target node id")}
                 value={targetNodeId}
                 onChange={(e) => setTargetNodeId(e.target.value)}
-                aria-label="Target node id"
+                aria-label={expansionCopy.text("Target node id")}
               />
               <AppListbox
                 value={edgeType}
@@ -621,14 +597,14 @@ export function GraphCurationPanel({
                 onChange={(next) => setEdgeType(
                                     next as (typeof MANUAL_EDGE_TYPES)[number],
                                   )}
-                ariaLabel={"Relationship type"}
+                ariaLabel={expansionCopy.text("Relationship type")}
               />
               <input
                 style={{ ...input, flex: "1 1 220px" }}
-                placeholder="Why are these related? (recorded with your name)"
+                placeholder={expansionCopy.text("Why are these related? (recorded with your name)")}
                 value={note}
                 onChange={(e) => setNote(e.target.value)}
-                aria-label="Relationship note"
+                aria-label={expansionCopy.text("Relationship note")}
               />
               <button
                 type="button"
@@ -637,13 +613,10 @@ export function GraphCurationPanel({
                 onClick={() => void createRelationship()}
                 data-action="create-relationship"
               >
-                {busy === "create" ? "Recording…" : "Record link"}
+                {busy === "create" ? expansionCopy.text("Recording…") : expansionCopy.text("Record link")}
               </button>
             </div>
-            <p style={muted}>
-              Re-recording a link that already exists keeps the original
-              assertion — repeating this action never creates a duplicate.
-            </p>
+            <p style={muted}>{expansionCopy.text("Re-recording a link that already exists keeps the original assertion — repeating this action never creates a duplicate.")}</p>
           </>
         )}
         {curationResult ? (

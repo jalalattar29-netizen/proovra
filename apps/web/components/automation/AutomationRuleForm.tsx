@@ -1,4 +1,5 @@
 "use client";
+import { useBusinessCopy as useExpansionCopy } from "../../lib/business-copy/use-business-copy";
 
 /**
  * PHASE 13 §UI — Automation rule CREATE + EDIT.
@@ -533,6 +534,7 @@ export function AutomationRuleForm({
   onSaved,
   onCancel,
 }: AutomationRuleFormProps): JSX.Element {
+  const expansionCopy = useExpansionCopy();
   const isEdit = mode === "edit";
 
   const [name, setName] = useState(rule?.name ?? "");
@@ -749,32 +751,26 @@ export function AutomationRuleForm({
   const idPrefix = isEdit && rule ? `automation-edit-${rule.id}` : "automation-create";
 
   return (
-    <form
+    <form data-business-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       onSubmit={onSubmit}
       aria-busy={busy}
       data-automation-rule-form={mode}
       style={formStyle}
     >
-      <h3 style={{ fontSize: 14, margin: "0 0 8px" }}>
-        {isEdit ? `Edit rule · ${rule?.name ?? ""}` : "New automation rule"}
+      <h3 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ fontSize: 14, margin: "0 0 8px" }}>
+        {expansionCopy.text(isEdit ? `Edit rule · ${rule?.name ?? ""}` : "New automation rule")}
       </h3>
 
-      {!canManage ? (
-        <p
+      {expansionCopy.text(!canManage ? (
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
           data-automation-form-permission-denied
           style={{ fontSize: 12, color: "#7f1d1d", margin: "0 0 8px" }}
-        >
-          You have view-only access to automation. Creating and editing rules
-          needs permission to manage automation, which workspace owners and
-          admins hold.
-        </p>
-      ) : null}
+        >{expansionCopy.text("You have view-only access to automation. Creating and editing rules needs permission to manage automation, which workspace owners and admins hold.")}</p>
+      ) : null)}
 
       <div style={gridStyle}>
         <div style={fieldStyle}>
-          <label htmlFor={`${idPrefix}-name`} style={labelStyle}>
-            Rule name (required)
-          </label>
+          <label data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} htmlFor={`${idPrefix}-name`} style={labelStyle}>{expansionCopy.text("Rule name (required)")}</label>
           <input
             id={`${idPrefix}-name`}
             data-automation-field="name"
@@ -786,17 +782,15 @@ export function AutomationRuleForm({
             onChange={(e) => setName(e.target.value)}
             style={inputStyle}
           />
-          {errors.name ? (
-            <span id={`${idPrefix}-name-error`} style={errorTextStyle}>
-              {errors.name}
+          {expansionCopy.text(errors.name ? (
+            <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} id={`${idPrefix}-name-error`} style={errorTextStyle}>
+              {expansionCopy.text(errors.name)}
             </span>
-          ) : null}
+          ) : null)}
         </div>
 
         <div style={fieldStyle}>
-          <label htmlFor={`${idPrefix}-description`} style={labelStyle}>
-            Description (optional)
-          </label>
+          <label data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} htmlFor={`${idPrefix}-description`} style={labelStyle}>{expansionCopy.text("Description (optional)")}</label>
           <input
             id={`${idPrefix}-description`}
             data-automation-field="description"
@@ -807,15 +801,13 @@ export function AutomationRuleForm({
             onChange={(e) => setDescription(e.target.value)}
             style={inputStyle}
           />
-          {errors.description ? (
-            <span style={errorTextStyle}>{errors.description}</span>
-          ) : null}
+          {expansionCopy.text(errors.description ? (
+            <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={errorTextStyle}>{expansionCopy.text(errors.description)}</span>
+          ) : null)}
         </div>
 
         <div style={fieldStyle}>
-          <label htmlFor={`${idPrefix}-trigger`} style={labelStyle}>
-            Trigger (required)
-          </label>
+          <label data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} htmlFor={`${idPrefix}-trigger`} style={labelStyle}>{expansionCopy.text("Trigger (required)")}</label>
           <AppListbox
             value={triggerType}
             options={[
@@ -824,23 +816,19 @@ export function AutomationRuleForm({
             onChange={(next) => setTriggerType(next)}
             id={`${idPrefix}-trigger`}
             disabled={disabled || isEdit}
-            triggerProps={{ "data-automation-field": "triggerType", "aria-invalid": errors.triggerType ? true : undefined }}
+            triggerProps={{ "data-automation-field": "triggerType", "aria-invalid": errors.triggerType ? true : undefined }} wrapValue={expansionCopy.locale === "de"}
           />
-          {isEdit ? (
-            <span style={helpTextStyle}>
-              Immutable after creation — create a new rule to change the trigger.
-            </span>
-          ) : null}
-          {errors.triggerType ? (
+          {expansionCopy.text(isEdit ? (
+            <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={helpTextStyle}>{expansionCopy.text("Immutable after creation — create a new rule to change the trigger.")}</span>
+          ) : null)}
+          {expansionCopy.text(errors.triggerType ? (
             // raw-identifier-ok: errors.triggerType is a validation sentence keyed by field name
             <span style={errorTextStyle}>{errors.triggerType}</span>
-          ) : null}
+          ) : null)}
         </div>
 
         <div style={fieldStyle}>
-          <label htmlFor={`${idPrefix}-action`} style={labelStyle}>
-            Action (required)
-          </label>
+          <label data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} htmlFor={`${idPrefix}-action`} style={labelStyle}>{expansionCopy.text("Action (required)")}</label>
           <AppListbox
             value={actionType}
             options={[
@@ -849,18 +837,15 @@ export function AutomationRuleForm({
             onChange={(next) => onActionTypeChange(next)}
             id={`${idPrefix}-action`}
             disabled={disabled || isEdit}
-            triggerProps={{ "data-automation-field": "actionType", "aria-invalid": errors.actionType ? true : undefined }}
+            triggerProps={{ "data-automation-field": "actionType", "aria-invalid": errors.actionType ? true : undefined }} wrapValue={expansionCopy.locale === "de"}
           />
-          {isEdit ? (
-            <span style={helpTextStyle}>
-              Immutable after creation — the action config below is validated
-              against this action type.
-            </span>
-          ) : null}
-          {errors.actionType ? (
+          {expansionCopy.text(isEdit ? (
+            <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={helpTextStyle}>{expansionCopy.text("Immutable after creation — the action config below is validated against this action type.")}</span>
+          ) : null)}
+          {expansionCopy.text(errors.actionType ? (
             // raw-identifier-ok: errors.actionType is a validation sentence keyed by field name
             <span style={errorTextStyle}>{errors.actionType}</span>
-          ) : null}
+          ) : null)}
         </div>
       </div>
 
@@ -869,27 +854,23 @@ export function AutomationRuleForm({
         style={fieldsetStyle}
         disabled={disabled}
       >
-        <legend style={{ fontSize: 12, color: "#475569" }}>Action config</legend>
-        {specs === null ? (
-          <p style={{ fontSize: 12, color: "#7f1d1d", margin: 0 }}>
-            This action type has no editable config in this release.
-          </p>
+        <legend style={{ fontSize: 12, color: "#475569" }}>{expansionCopy.text("Action config")}</legend>
+        {expansionCopy.text(specs === null ? (
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ fontSize: 12, color: "#7f1d1d", margin: 0 }}>{expansionCopy.text("This action type has no editable config in this release.")}</p>
         ) : specs.length === 0 ? (
-          <p style={{ fontSize: 12, color: "#64748b", margin: 0 }}>
-            This action needs no extra configuration.
-          </p>
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ fontSize: 12, color: "#64748b", margin: 0 }}>{expansionCopy.text("This action needs no extra configuration.")}</p>
         ) : (
           <div style={gridStyle}>
-            {specs.map((spec) => {
+            {expansionCopy.text(specs.map((spec) => {
               const fieldId = `${idPrefix}-cfg-${spec.key}`;
               const value = configValues[spec.key] ?? "";
               const err = errors[spec.key];
               return (
                 <div key={spec.key} style={fieldStyle}>
-                  <label htmlFor={fieldId} style={labelStyle}>
-                    {spec.label}
+                  <label data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} htmlFor={fieldId} style={labelStyle}>
+                    {expansionCopy.text(spec.label)}
                   </label>
-                  {spec.key === "destinationId" && destinationOptions ? (
+                  {expansionCopy.text(spec.key === "destinationId" && destinationOptions ? (
                     <AppListbox
                       value={value}
                       options={[
@@ -899,7 +880,7 @@ export function AutomationRuleForm({
                       ]}
                       onChange={(next) => setConfigValue(spec.key, next)}
                       id={fieldId}
-                      triggerProps={{ "data-automation-config-field": spec.key, "aria-invalid": err ? true : undefined }}
+                      triggerProps={{ "data-automation-config-field": spec.key, "aria-invalid": err ? true : undefined }} wrapValue={expansionCopy.locale === "de"}
                     />
                   ) : spec.kind === "select" ? (
                     <AppListbox
@@ -910,7 +891,7 @@ export function AutomationRuleForm({
                       ]}
                       onChange={(next) => setConfigValue(spec.key, next)}
                       id={fieldId}
-                      triggerProps={{ "data-automation-config-field": spec.key, "aria-invalid": err ? true : undefined }}
+                      triggerProps={{ "data-automation-config-field": spec.key, "aria-invalid": err ? true : undefined }} wrapValue={expansionCopy.locale === "de"}
                     />
                   ) : spec.kind === "textarea" ? (
                     <textarea
@@ -934,38 +915,29 @@ export function AutomationRuleForm({
                       onChange={(e) => setConfigValue(spec.key, e.target.value)}
                       style={inputStyle}
                     />
-                  )}
-                  {spec.key === "destinationId" && destinationOptions === null ? (
-                    <span style={helpTextStyle}>
-                      The destination list could not be loaded, so enter the destination ID shown under Webhook destinations.
-                    </span>
+                  ))}
+                  {expansionCopy.text(spec.key === "destinationId" && destinationOptions === null ? (
+                    <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={helpTextStyle}>{expansionCopy.text("The destination list could not be loaded, so enter the destination ID shown under Webhook destinations.")}</span>
                   ) : spec.key === "destinationId" && destinationOptions?.length === 0 ? (
-                    <span style={helpTextStyle}>
-                      Register a destination under Webhook destinations first.
-                    </span>
+                    <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={helpTextStyle}>{expansionCopy.text("Register a destination under Webhook destinations first.")}</span>
                   ) : spec.help ? (
                     <span style={helpTextStyle}>{spec.help}</span>
-                  ) : null}
-                  {err ? <span style={errorTextStyle}>{err}</span> : null}
+                  ) : null)}
+                  {expansionCopy.text(err ? <span style={errorTextStyle}>{err}</span> : null)}
                 </div>
               );
-            })}
+            }))}
           </div>
-        )}
+        ))}
       </fieldset>
 
       <fieldset style={fieldsetStyle} disabled={disabled || nestedCondition}>
-        <legend style={{ fontSize: 12, color: "#475569" }}>
-          Condition (optional)
-        </legend>
-        {nestedCondition ? (
-          <p style={{ fontSize: 12, color: "#64748b", margin: 0 }}>
-            This rule uses a nested all/any condition tree. It is left untouched
-            by this form — saving here will not change it.
-          </p>
+        <legend style={{ fontSize: 12, color: "#475569" }}>{expansionCopy.text("Condition (optional)")}</legend>
+        {expansionCopy.text(nestedCondition ? (
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ fontSize: 12, color: "#64748b", margin: 0 }}>{expansionCopy.text("This rule uses a nested all/any condition tree. It is left untouched by this form — saving here will not change it.")}</p>
         ) : (
           <>
-            <label
+            <label data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
               htmlFor={`${idPrefix}-cond-enabled`}
               style={{ ...labelStyle, display: "inline-flex", gap: 6 }}
             >
@@ -977,15 +949,11 @@ export function AutomationRuleForm({
                 onChange={(e) =>
                   setCondition((c) => ({ ...c, enabled: e.target.checked }))
                 }
-              />
-              Only run when a field matches
-            </label>
-            {condition.enabled ? (
+              />{expansionCopy.text("Only run when a field matches")}</label>
+            {expansionCopy.text(condition.enabled ? (
               <div style={gridStyle}>
                 <div style={fieldStyle}>
-                  <label htmlFor={`${idPrefix}-cond-field`} style={labelStyle}>
-                    Field (required)
-                  </label>
+                  <label data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} htmlFor={`${idPrefix}-cond-field`} style={labelStyle}>{expansionCopy.text("Field (required)")}</label>
                   <input
                     id={`${idPrefix}-cond-field`}
                     data-automation-condition-field
@@ -997,14 +965,12 @@ export function AutomationRuleForm({
                     }
                     style={inputStyle}
                   />
-                  {errors.conditionField ? (
+                  {expansionCopy.text(errors.conditionField ? (
                     <span style={errorTextStyle}>{errors.conditionField}</span>
-                  ) : null}
+                  ) : null)}
                 </div>
                 <div style={fieldStyle}>
-                  <label htmlFor={`${idPrefix}-cond-op`} style={labelStyle}>
-                    Comparison (required)
-                  </label>
+                  <label data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} htmlFor={`${idPrefix}-cond-op`} style={labelStyle}>{expansionCopy.text("Comparison (required)")}</label>
                   <AppListbox
                     value={condition.op}
                     options={[
@@ -1015,16 +981,14 @@ export function AutomationRuleForm({
                                             op: next as ConditionLeafOperator,
                                           }))}
                     id={`${idPrefix}-cond-op`}
-                    triggerProps={{ "data-automation-condition-op": "", "aria-invalid": errors.conditionOp ? true : undefined }}
+                    triggerProps={{ "data-automation-condition-op": "", "aria-invalid": errors.conditionOp ? true : undefined }} wrapValue={expansionCopy.locale === "de"}
                   />
-                  {errors.conditionOp ? (
+                  {expansionCopy.text(errors.conditionOp ? (
                     <span style={errorTextStyle}>{errors.conditionOp}</span>
-                  ) : null}
+                  ) : null)}
                 </div>
                 <div style={fieldStyle}>
-                  <label htmlFor={`${idPrefix}-cond-value`} style={labelStyle}>
-                    Value (required)
-                  </label>
+                  <label data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} htmlFor={`${idPrefix}-cond-value`} style={labelStyle}>{expansionCopy.text("Value (required)")}</label>
                   <input
                     id={`${idPrefix}-cond-value`}
                     data-automation-condition-value
@@ -1035,17 +999,15 @@ export function AutomationRuleForm({
                     }
                     style={inputStyle}
                   />
-                  <span style={helpTextStyle}>
-                    `in` / `not_in` take a comma-separated list (max 16).
-                  </span>
-                  {errors.conditionValue ? (
+                  <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={helpTextStyle}>{expansionCopy.text("`in` / `not_in` take a comma-separated list (max 16).")}</span>
+                  {expansionCopy.text(errors.conditionValue ? (
                     <span style={errorTextStyle}>{errors.conditionValue}</span>
-                  ) : null}
+                  ) : null)}
                 </div>
               </div>
-            ) : null}
+            ) : null)}
           </>
-        )}
+        ))}
       </fieldset>
 
       <div
@@ -1068,35 +1030,33 @@ export function AutomationRuleForm({
       </div>
 
       <div style={{ display: "flex", gap: 8 }}>
-        <button
+        <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
           type="submit"
           data-automation-form-submit={mode}
           disabled={disabled}
           aria-busy={busy}
           title={
-            canManage
+            expansionCopy.text(canManage
               ? undefined
-              : "Requires the AUTOMATION_MANAGE capability (workspace owner or admin) on this platform-admin console."
+              : "Requires the AUTOMATION_MANAGE capability (workspace owner or admin) on this platform-admin console.")
           }
           style={primaryButtonStyle}
         >
-          {busy
+          {expansionCopy.text(busy
             ? isEdit
               ? "Saving…"
               : "Creating…"
             : isEdit
             ? "Save changes"
-            : "Create rule"}
+            : "Create rule")}
         </button>
-        <button
+        <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
           type="button"
           data-automation-form-cancel
           onClick={onCancel}
           disabled={busy}
           style={secondaryButtonStyle}
-        >
-          Cancel
-        </button>
+        >{expansionCopy.text("Cancel")}</button>
       </div>
     </form>
   );

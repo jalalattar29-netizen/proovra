@@ -1,4 +1,5 @@
 "use client";
+import {useClosureCopy} from "../../../lib/closure-copy/use-closure-copy";
 
 /**
  * PHASE 38.6 — All Tools surface.
@@ -85,6 +86,7 @@ function groupForRoute(domain: string): GroupId {
 }
 
 function AllToolsPageBody() {
+  const closureCopy = useClosureCopy();
   const { envelope } = usePlatformContext();
   // PERSONAL-FIRST RESCUE fragments come from the centralized
   // platform-context hooks — direct envelope reads for the workspace
@@ -189,17 +191,17 @@ function AllToolsPageBody() {
   return (
     <PageShell data-all-tools-page>
       <PageHeader
-        eyebrow="All Tools"
-        title="Browse every product surface"
-        subtitle="Everything this workspace can open, grouped by what it is for. Surfaces that need an organization are listed at the end of each group."
+        eyebrow={closureCopy.text("All Tools")}
+        title={closureCopy.text("Browse every product surface")}
+        subtitle={closureCopy.text("Everything this workspace can open, grouped by what it is for. Surfaces that need an organization are listed at the end of each group.")}
       />
 
       <FilterBar>
         <FilterBar.Search
           value={query}
           onChange={setQuery}
-          label="Search tools"
-          placeholder="Search tools…"
+          label={closureCopy.text("Search tools")}
+          placeholder={closureCopy.text("Search tools…")}
           data-all-tools-search
         />
       </FilterBar>
@@ -207,14 +209,14 @@ function AllToolsPageBody() {
       {visibleGroups.length === 0 ? (
         <EmptyState
           framed
-          title="No tools match your search"
+          title={closureCopy.text("No tools match your search")}
           purpose="Try a different term, or clear the search to see every surface available to you."
         />
       ) : (
         visibleGroups.map(({ groupId, open, locked }) => (
           <PageSection
             key={groupId}
-            title={GROUP_LABEL[groupId]}
+            title={closureCopy.text(GROUP_LABEL[groupId])}
             data-all-tools-group={groupId}
           >
             {open.length > 0 ? (
@@ -279,28 +281,22 @@ function AllToolsPageBody() {
                           <span
                             style={{ color: "var(--accent-600, #6d28d9)", fontWeight: 600 }}
                             data-all-tools-recommended-label
-                          >
-                            Recommended
-                          </span>
+                          >{closureCopy.text("Recommended")}</span>
                         ) : null}
                         {isRecommended && item.route.advancedByDefault ? (
-                          <span style={{ color: "var(--app-ink-secondary, #667085)" }}> · </span>
+                          <span style={{ color: "var(--app-ink-secondary, #667085)" }}>{closureCopy.text(" · ")}</span>
                         ) : null}
                         {item.route.advancedByDefault ? (
                           <span
                             style={{ color: "var(--app-ink-secondary, #667085)" }}
                             data-all-tools-advanced-label
-                          >
-                            Advanced
-                          </span>
+                          >{closureCopy.text("Advanced")}</span>
                         ) : null}
                       </div>
 
                       <div style={{ marginTop: 10 }}>
                         <Link href={item.route.href} data-all-tools-open>
-                          <Button variant="secondary" size="sm">
-                            Open
-                          </Button>
+                          <Button variant="secondary" size="sm">{closureCopy.text("Open")}</Button>
                         </Link>
                       </div>
                     </Card>

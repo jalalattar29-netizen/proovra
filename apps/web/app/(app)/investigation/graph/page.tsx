@@ -1,4 +1,5 @@
 "use client";
+import {useAdvancedCopy as useExpansionCopy} from "../../../../lib/advanced-copy/use-advanced-copy";
 /**
  * Phase 31.18 — Graph Navigation Explorer (workspace-wide).
  *
@@ -83,6 +84,7 @@ export default function GraphExplorerPage() {
 }
 
 function GraphExplorerPageInner() {
+  const expansionCopy = useExpansionCopy();
   const teamId = useTeamId();
   // Wave 2 Phase 4 — diagnostics + admin-action gate.
   // ADM-013 PHASE 1 — `useHealthDestination()` is the ONE authority for where
@@ -238,27 +240,20 @@ useEffect(() => {
     <div style={pageStyle}>
       <header style={headerStyle}>
         <div>
-          <h1 style={titleStyle}>Investigation graph explorer</h1>
-          <p style={subtitleStyle}>
-            Workspace-wide entry point for the investigation graph. Each row
-            is a graph seed — open one to inspect its connected evidence,
-            review tasks, escalations, exports, reports, and verification
-            packages.
-          </p>
+          <h1 style={titleStyle}>{expansionCopy.text("Investigation graph explorer")}</h1>
+          <p style={subtitleStyle}>{expansionCopy.text("Workspace-wide entry point for the investigation graph. Each row is a graph seed — open one to inspect its connected evidence, review tasks, escalations, exports, reports, and verification packages.")}</p>
         </div>
         <div style={headerRightStyle}>
           <span style={freshnessPillStyle(error, ageSeconds, teamId)}>
             {error
-              ? "Graph unavailable — retrying"
+              ? expansionCopy.text("Graph unavailable — retrying")
               : !teamId
-                ? "loading workspace…"
+                ? expansionCopy.text("loading workspace…")
                 : ageSeconds == null
-                  ? "loading…"
-                  : `updated ${ageSeconds}s ago`}
+                  ? expansionCopy.text("loading…")
+                  : expansionCopy.text(`updated ${ageSeconds}s ago`)}
           </span>
-          <Link href="/investigation" style={pivotLinkStyle}>
-            ← Investigation overview
-          </Link>
+          <Link href="/investigation" style={pivotLinkStyle}>{expansionCopy.text("← Investigation overview")}</Link>
         </div>
       </header>
 
@@ -274,7 +269,7 @@ useEffect(() => {
       />
 
       <section style={controlsRowStyle}>
-        <span id="graph-seed-kind-label" style={controlsLabelStyle}>Seed kind</span>
+        <span id="graph-seed-kind-label" style={controlsLabelStyle}>{expansionCopy.text("Seed kind")}</span>
         <AppListbox
           ariaLabelledby="graph-seed-kind-label"
           value={filter}
@@ -286,15 +281,9 @@ useEffect(() => {
         <Link
           href="/investigation/duplicates"
           style={pivotLinkSecondaryStyle}
-        >
-          → Duplicate review
-        </Link>
-        <Link href="/investigation/timeline" style={pivotLinkSecondaryStyle}>
-          → Timeline
-        </Link>
-        <Link href="/investigation/reviewers" style={pivotLinkSecondaryStyle}>
-          → Reviewers
-        </Link>
+        >{expansionCopy.text("→ Duplicate review")}</Link>
+        <Link href="/investigation/timeline" style={pivotLinkSecondaryStyle}>{expansionCopy.text("→ Timeline")}</Link>
+        <Link href="/investigation/reviewers" style={pivotLinkSecondaryStyle}>{expansionCopy.text("→ Reviewers")}</Link>
         {/* Wave 2 Phase 6 — graph refresh + export actions. */}
         {canMutate ? (
           <button
@@ -304,7 +293,7 @@ useEffect(() => {
             disabled={reconcileBusy || !teamId}
             style={actionPrimaryStyle(reconcileBusy)}
           >
-            {reconcileBusy ? "Refreshing…" : "Run graph refresh"}
+            {reconcileBusy ? expansionCopy.text("Refreshing…") : expansionCopy.text("Run graph refresh")}
           </button>
         ) : null}
         <button
@@ -314,7 +303,7 @@ useEffect(() => {
           disabled={exportBusy || !teamId}
           style={actionSecondaryStyle(exportBusy)}
         >
-          {exportBusy ? "Exporting…" : "Export graph"}
+          {exportBusy ? expansionCopy.text("Exporting…") : expansionCopy.text("Export graph")}
         </button>
         {reconcileMessage ? (
           <span style={actionMessageStyle}>{reconcileMessage}</span>
@@ -325,7 +314,7 @@ useEffect(() => {
       </section>
 
       {grouped == null ? (
-        <p style={emptyStyle}>Loading…</p>
+        <p style={emptyStyle}>{expansionCopy.text("Loading…")}</p>
       ) : (
         <div style={sectionsStyle}>
           {(seeds?.length ?? 0) === 0 ? (
@@ -360,7 +349,7 @@ useEffect(() => {
                 <SeedSection
                   key={kind}
                   kind={kind}
-                  title={SEED_KIND_LABELS[kind]}
+                  title={expansionCopy.text(SEED_KIND_LABELS[kind])}
                   seeds={bucket}
                 />
               );
@@ -381,18 +370,17 @@ function SeedSection({
   title: string;
   seeds: GraphSeed[];
 }) {
+  const expansionCopy = useExpansionCopy();
   return (
     <section style={sectionStyle}>
       <div style={sectionHeaderStyle}>
         <h2 style={sectionTitleStyle}>{title}</h2>
         <span style={sectionCountStyle}>
-          {seeds.length} {seeds.length === 1 ? "seed" : "seeds"}
+          {seeds.length} {seeds.length === 1 ? expansionCopy.text("seed") : expansionCopy.text("seeds")}
         </span>
       </div>
       {seeds.length === 0 ? (
-        <p style={sectionEmptyStyle}>
-          No {SEED_KIND_SINGULAR_LABELS[kind]} entries in the workspace map yet.
-        </p>
+        <p style={sectionEmptyStyle}>{expansionCopy.text("No ")}{expansionCopy.text(SEED_KIND_SINGULAR_LABELS[kind])}{expansionCopy.text(" entries in the workspace map yet.")}</p>
       ) : (
         <ul style={listStyle}>
           {seeds.map((s) => (
@@ -405,6 +393,7 @@ function SeedSection({
 }
 
 function SeedRow({ seed }: { seed: GraphSeed }) {
+  const expansionCopy = useExpansionCopy();
   const href = pivotHref(seed);
   // Phase 14 — when the seed is an ENTITY-kind node (extracted person /
   // location / organization), expose a "Search for this entity"
@@ -418,13 +407,12 @@ function SeedRow({ seed }: { seed: GraphSeed }) {
   return (
     <li style={rowStyle}>
       <div style={rowMainStyle}>
-        <div style={kindBadgeStyle(seed.nodeKind)}>{identifierLabel(seed.nodeKind)}</div>
+        <div style={kindBadgeStyle(seed.nodeKind)}>{expansionCopy.text(identifierLabel(seed.nodeKind))}</div>
         <div style={rowBodyStyle}>
           <div style={labelStyle}>
-            {seed.safeLabel ? identifierTextLabel(seed.safeLabel) : identifierLabel(seed.nodeKind)}
+            {seed.safeLabel ? identifierTextLabel(seed.safeLabel) : expansionCopy.text(identifierLabel(seed.nodeKind))}
           </div>
-          <div style={mutedRowStyle}>
-            updated {formatDateTime(seed.updatedAtUtc)}
+          <div style={mutedRowStyle}>{expansionCopy.text("updated ")}{formatDateTime(seed.updatedAtUtc)}
           </div>
         </div>
       </div>
@@ -433,14 +421,10 @@ function SeedRow({ seed }: { seed: GraphSeed }) {
           <Link
             href={`/search?q=${encodeURIComponent(searchLabel)}`}
             style={pivotLinkSmallStyle}
-          >
-            Search for this entity
-          </Link>
+          >{expansionCopy.text("Search for this entity")}</Link>
         ) : null}
         {href ? (
-          <Link href={href} style={pivotLinkSmallStyle}>
-            Open
-          </Link>
+          <Link href={href} style={pivotLinkSmallStyle}>{expansionCopy.text("Open")}</Link>
         ) : null}
       </div>
     </li>

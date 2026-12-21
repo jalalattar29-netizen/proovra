@@ -1,4 +1,5 @@
 "use client";
+import { useAssuranceCopy as useExpansionCopy } from "../../../../lib/assurance-copy/use-assurance-copy";
 
 /**
  * Phase 4A — Status Page.
@@ -42,6 +43,7 @@ type StatusResponse = {
 };
 
 function Shell() {
+  const expansionCopy = useExpansionCopy();
   const [state, setState] = useState<LoadState>({ phase: "loading" });
   const [busy, setBusy] = useState(false);
 
@@ -95,10 +97,10 @@ function Shell() {
   // adopts the canonical legal/trust hero family and page background via
   // the shared shell's "operational" variant.
   return (
-    <div data-status-page>
+    <div data-assurance-ui={expansionCopy.locale === "de" ? "de" : undefined} data-status-page>
       <LegalDocumentShell
-        label="Trust documentation"
-        title="Status Page"
+        label={expansionCopy.text("Trust documentation")}
+        title={expansionCopy.text("Status Page")}
         summary={
           status
             ? `Operational health across PROOVRA components. Upstream: ${status.upstreamProvider}.`
@@ -117,24 +119,22 @@ function Shell() {
           disabled={busy}
           className="rounded-lg border border-[var(--btn-primary-border)] bg-[var(--btn-primary-bg)] px-3 py-1.5 text-[12px] font-semibold text-[var(--btn-primary-color)] hover:opacity-90 disabled:opacity-60"
         >
-          {busy
+          {expansionCopy.text(busy
             ? "Loading…"
             : state.phase === "error"
               ? "Retry"
-              : "Refresh"}
+              : "Refresh")}
         </button>
       </div>
 
-      {state.phase === "loading" ? (
+      {expansionCopy.text(state.phase === "loading" ? (
         <p
           data-status-phase="loading"
           style={{ color: "#475569", fontSize: 12 }}
-        >
-          Loading status…
-        </p>
-      ) : null}
+        >{expansionCopy.text("Loading status…")}</p>
+      ) : null)}
 
-      {state.phase === "error" ? (
+      {expansionCopy.text(state.phase === "error" ? (
         <div
           data-status-phase="error"
           style={{
@@ -148,9 +148,9 @@ function Shell() {
         >
           {state.message}
         </div>
-      ) : null}
+      ) : null)}
 
-      {state.phase === "degraded" ? (
+      {expansionCopy.text(state.phase === "degraded" ? (
         <div
           data-status-phase="degraded"
           style={{
@@ -162,7 +162,7 @@ function Shell() {
             fontSize: 12,
           }}
         >
-          <strong>Status page is degraded.</strong>
+          <strong>{expansionCopy.text("Status page is degraded.")}</strong>
           <p style={{ margin: "6px 0 0" }}>
             {state.reason}
           </p>
@@ -181,22 +181,18 @@ function Shell() {
               borderRadius: 8,
               cursor: "pointer",
             }}
-          >
-            Retry
-          </button>
+          >{expansionCopy.text("Retry")}</button>
         </div>
-      ) : null}
+      ) : null)}
 
-      {state.phase === "empty" ? (
+      {expansionCopy.text(state.phase === "empty" ? (
         <p
           data-status-phase="empty"
           style={{ color: "#475569", fontSize: 12 }}
-        >
-          No status components configured for this workspace yet.
-        </p>
-      ) : null}
+        >{expansionCopy.text("No status components configured for this workspace yet.")}</p>
+      ) : null)}
 
-      {status ? (
+      {expansionCopy.text(status ? (
         <>
           <div
             data-status-overall
@@ -209,73 +205,73 @@ function Shell() {
               marginBottom: 12,
             }}
           >
-            <strong style={{ fontSize: 14 }}>Overall health: {status.overallHealth}</strong>
+            <strong style={{ fontSize: 14 }}>{expansionCopy.text("Overall health: ")}{status.overallHealth}</strong>
           </div>
 
           <section data-status-components style={{ marginBottom: 12 }}>
-            <h2 style={{ fontSize: 14 }}>Components</h2>
+            <h2 style={{ fontSize: 14 }}>{expansionCopy.text("Components")}</h2>
             <table style={tableStyle}>
               <thead>
                 <tr style={{ textAlign: "left", color: "#475569" }}>
-                  <th style={th}>Component</th>
-                  <th style={th}>Health</th>
-                  <th style={th}>Description</th>
-                  <th style={th}>Source</th>
-                  <th style={th}>Updated</th>
+                  <th style={th}>{expansionCopy.text("Component")}</th>
+                  <th style={th}>{expansionCopy.text("Health")}</th>
+                  <th style={th}>{expansionCopy.text("Description")}</th>
+                  <th style={th}>{expansionCopy.text("Source")}</th>
+                  <th style={th}>{expansionCopy.text("Updated")}</th>
                 </tr>
               </thead>
               <tbody>
-                {status.components.map((c) => (
+                {expansionCopy.text(status.components.map((c) => (
                   <tr key={c.key} data-status-component={c.key} data-status-component-health={c.health}>
                     <td style={td}>{c.label}</td>
                     <td style={td}><strong>{c.health}</strong></td>
                     <td style={td}>{c.description}</td>
                     <td style={td}><code>{c.upstreamSource}</code></td>
-                    <td style={td}>{formatUserDateTime(c.lastUpdatedUtc)}</td>
+                    <td style={td}>{expansionCopy.text(formatUserDateTime(c.lastUpdatedUtc))}</td>
                   </tr>
-                ))}
+                )))}
               </tbody>
             </table>
           </section>
 
           <section data-status-active-incidents style={{ marginBottom: 12 }}>
-            <h2 style={{ fontSize: 14 }}>Active incidents · {status.activeIncidents.length}</h2>
+            <h2 style={{ fontSize: 14 }}>{expansionCopy.text("Active incidents · ")}{status.activeIncidents.length}</h2>
             <IncidentList incidents={status.activeIncidents} />
           </section>
 
           <section data-status-recent-incidents style={{ marginBottom: 12 }}>
-            <h2 style={{ fontSize: 14 }}>Resolved incidents · {status.recentIncidents.length}</h2>
+            <h2 style={{ fontSize: 14 }}>{expansionCopy.text("Resolved incidents · ")}{status.recentIncidents.length}</h2>
             <IncidentList incidents={status.recentIncidents} />
           </section>
 
           <section data-status-maintenance style={{ marginBottom: 12 }}>
-            <h2 style={{ fontSize: 14 }}>Maintenance windows · {status.maintenanceWindows.length}</h2>
-            {status.maintenanceWindows.length === 0 ? (
-              <p style={{ color: "#475569", fontSize: 12 }}>None scheduled.</p>
+            <h2 style={{ fontSize: 14 }}>{expansionCopy.text("Maintenance windows · ")}{status.maintenanceWindows.length}</h2>
+            {expansionCopy.text(status.maintenanceWindows.length === 0 ? (
+              <p style={{ color: "#475569", fontSize: 12 }}>{expansionCopy.text("None scheduled.")}</p>
             ) : (
               <table style={tableStyle}>
                 <thead>
                   <tr style={{ textAlign: "left", color: "#475569" }}>
-                    <th style={th}>Title</th>
-                    <th style={th}>Components</th>
-                    <th style={th}>Start</th>
-                    <th style={th}>End</th>
-                    <th style={th}>State</th>
+                    <th style={th}>{expansionCopy.text("Title")}</th>
+                    <th style={th}>{expansionCopy.text("Components")}</th>
+                    <th style={th}>{expansionCopy.text("Start")}</th>
+                    <th style={th}>{expansionCopy.text("End")}</th>
+                    <th style={th}>{expansionCopy.text("State")}</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {status.maintenanceWindows.map((w) => (
+                  {expansionCopy.text(status.maintenanceWindows.map((w) => (
                     <tr key={w.id} data-maintenance-window={w.id}>
                       <td style={td}>{w.title}</td>
-                      <td style={td}>{w.componentKeys.join(", ")}</td>
-                      <td style={td}>{formatUserDateTime(w.startsAtUtc)}</td>
-                      <td style={td}>{formatUserDateTime(w.endsAtUtc)}</td>
-                      <td style={td}>{identifierLabel(w.state)}</td>
+                      <td style={td}>{expansionCopy.text(w.componentKeys.join(", "))}</td>
+                      <td style={td}>{expansionCopy.text(formatUserDateTime(w.startsAtUtc))}</td>
+                      <td style={td}>{expansionCopy.text(formatUserDateTime(w.endsAtUtc))}</td>
+                      <td style={td}>{expansionCopy.text(identifierLabel(w.state))}</td>
                     </tr>
-                  ))}
+                  )))}
                 </tbody>
               </table>
-            )}
+            ))}
           </section>
 
           <footer
@@ -290,15 +286,15 @@ function Shell() {
               color: "#475569",
             }}
           >
-            <strong style={{ color: "#0f172a" }}>Limitations</strong>
+            <strong style={{ color: "#0f172a" }}>{expansionCopy.text("Limitations")}</strong>
             <ul style={{ margin: "4px 0 0", paddingLeft: 18 }}>
-              {status.limitations.map((l) => (
+              {expansionCopy.text(status.limitations.map((l) => (
                 <li key={l}><code>{l}</code></li>
-              ))}
+              )))}
             </ul>
           </footer>
         </>
-      ) : null}
+      ) : null)}
       </LegalDocumentShell>
     </div>
   );
@@ -309,11 +305,12 @@ function IncidentList({
 }: {
   incidents: StatusPageProjection["activeIncidents"];
 }) {
+  const expansionCopy = useExpansionCopy();
   if (incidents.length === 0)
-    return <p style={{ color: "#475569", fontSize: 12 }}>None.</p>;
+    return <p style={{ color: "#475569", fontSize: 12 }}>{expansionCopy.text("None.")}</p>;
   return (
-    <div style={{ display: "grid", gap: 8 }}>
-      {incidents.map((i) => (
+    <div data-assurance-ui={expansionCopy.locale === "de" ? "de" : undefined} style={{ display: "grid", gap: 8 }}>
+      {expansionCopy.text(incidents.map((i) => (
         <article
           key={i.id}
           data-status-incident={i.id}
@@ -329,35 +326,32 @@ function IncidentList({
           <header style={{ display: "flex", justifyContent: "space-between" }}>
             <strong style={{ fontSize: 14 }}>{i.title}</strong>
             <small>
-              <span>{identifierLabel(i.severity)}</span> · <span>{identifierLabel(i.state)}</span>
+              <span>{expansionCopy.text(identifierLabel(i.severity))}</span>{expansionCopy.text(" · ")}<span>{expansionCopy.text(identifierLabel(i.state))}</span>
             </small>
           </header>
-          <p style={{ fontSize: 11, color: "#475569" }}>
-            Components: {i.componentKeys.join(", ")} · Started{" "}
-            {formatUserDateTime(i.startedAtUtc)}
-            {i.resolvedAtUtc ? (
-              <> · Resolved {formatUserDateTime(i.resolvedAtUtc)}</>
-            ) : null}
+          <p style={{ fontSize: 11, color: "#475569" }}>{expansionCopy.text("Components: ")}{expansionCopy.text(i.componentKeys.join(", "))}{expansionCopy.text(" · Started")}{expansionCopy.text(" ")}
+            {expansionCopy.text(formatUserDateTime(i.startedAtUtc))}
+            {expansionCopy.text(i.resolvedAtUtc ? (
+              <>{expansionCopy.text(" · Resolved ")}{expansionCopy.text(formatUserDateTime(i.resolvedAtUtc))}</>
+            ) : null)}
           </p>
-          {i.updates.length > 0 ? (
+          {expansionCopy.text(i.updates.length > 0 ? (
             <ul style={{ marginTop: 6, paddingLeft: 18 }}>
-              {i.updates.map((u) => (
+              {expansionCopy.text(i.updates.map((u) => (
                 <li key={u.id} style={{ fontSize: 12 }}>
-                  <span>{identifierLabel(u.state)}</span> · {formatUserDateTime(u.createdAtUtc)} —{" "}
+                  <span>{expansionCopy.text(identifierLabel(u.state))}</span>{expansionCopy.text(" · ")}{expansionCopy.text(formatUserDateTime(u.createdAtUtc))}{expansionCopy.text(" —")}{expansionCopy.text(" ")}
                   {u.body}
                 </li>
-              ))}
+              )))}
             </ul>
-          ) : null}
-          {i.postmortemUrl ? (
+          ) : null)}
+          {expansionCopy.text(i.postmortemUrl ? (
             <p style={{ marginTop: 6 }}>
-              <a href={i.postmortemUrl} target="_blank" rel="noopener noreferrer" style={{ fontSize: 11 }}>
-                Postmortem
-              </a>
+              <a href={i.postmortemUrl} target="_blank" rel="noopener noreferrer" style={{ fontSize: 11 }}>{expansionCopy.text("Postmortem")}</a>
             </p>
-          ) : null}
+          ) : null)}
         </article>
-      ))}
+      )))}
     </div>
   );
 }

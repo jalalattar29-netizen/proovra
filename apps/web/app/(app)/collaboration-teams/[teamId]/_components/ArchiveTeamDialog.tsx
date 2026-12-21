@@ -1,4 +1,5 @@
-"use client";
+"use client"; import { archiveImpactCount } from "../../../../../lib/translation-closure-copy";
+import {useCollaborationCopy as useExpansionCopy} from "../../../../../lib/collaboration-copy/use-collaboration-copy";
 
 /**
  * ARCHIVE COLLABORATION TEAM — the confirmation (2026-10-28).
@@ -54,6 +55,7 @@ export function ArchiveTeamDialog({
   onCancel: () => void;
   onConfirm: (input: { confirmName: string; reason?: string }) => void;
 }) {
+  const expansionCopy = useExpansionCopy();
   const titleId = useId();
   const nameInputId = useId();
   const reasonId = useId();
@@ -117,82 +119,59 @@ export function ArchiveTeamDialog({
       >
         <div className="app-dialog__head">
           <div>
-            <h2 id={titleId} className="app-dialog__title">
-              Archive Collaboration Team
-            </h2>
+            <h2 id={titleId} className="app-dialog__title">{expansionCopy.text("Archive Collaboration Team")}</h2>
             <p className="app-dialog__subtitle">
-              <strong data-testid="archive-team-name">{teamName}</strong> will be archived, not
-              deleted. You will be asked to confirm it is you before anything changes.
-            </p>
+              <strong data-testid="archive-team-name">{teamName}</strong>{expansionCopy.text(" will be archived, not deleted. You will be asked to confirm it is you before anything changes.")}</p>
           </div>
         </div>
 
         <div className="app-dialog__body">
           {failed ? (
-            <p className="app-alert" role="alert" data-testid="archive-impact-failed">
-              We couldn&apos;t load what archiving would affect, so the team can&apos;t be archived
-              right now. Close this and try again.
-            </p>
+            <p className="app-alert" role="alert" data-testid="archive-impact-failed">{expansionCopy.text("We couldn't load what archiving would affect, so the team can't be archived right now. Close this and try again.")}</p>
           ) : impact === null ? (
-            <p role="status" data-testid="archive-impact-loading">
-              Checking what archiving would affect…
-            </p>
+            <p role="status" data-testid="archive-impact-loading">{expansionCopy.text("Checking what archiving would affect…")}</p>
           ) : (
             <>
-              <section aria-label="Affected by archiving" data-testid="archive-impact">
-                <p className="app-field-label" style={{ marginBottom: 6 }}>
-                  Affected
-                </p>
+              <section aria-label={expansionCopy.text("Affected by archiving")} data-testid="archive-impact">
+                <p className="app-field-label" style={{ marginBottom: 6 }}>{expansionCopy.text("Affected")}</p>
                 <ul style={{ margin: 0, paddingLeft: 18, fontSize: 13, lineHeight: 1.6 }}>
                   <li data-testid="archive-impact-members">
-                    {plural(impact.acceptedMembers, "member", "members")} lose access through this
-                    Collaboration Team
-                  </li>
+                    {expansionCopy.locale === "de" ? archiveImpactCount("members", impact.acceptedMembers, expansionCopy.locale) : <>{plural(impact.acceptedMembers, "member", "members")}{expansionCopy.text(" lose access through this Collaboration Team")}</>}</li>
                   <li data-testid="archive-impact-cases">
-                    {plural(impact.caseGrants, "Case grant", "Case grants")} stop applying
-                  </li>
+                    {expansionCopy.locale === "de" ? archiveImpactCount("grants", impact.caseGrants, expansionCopy.locale) : <>{plural(impact.caseGrants, "Case grant", "Case grants")}{expansionCopy.text(" stop applying")}</>}</li>
                   <li data-testid="archive-impact-tasks">
-                    {plural(impact.openAssignments, "open task", "open tasks")} will be cancelled
-                  </li>
+                    {expansionCopy.locale === "de" ? archiveImpactCount("tasks", impact.openAssignments, expansionCopy.locale) : <>{plural(impact.openAssignments, "open task", "open tasks")}{expansionCopy.text(" will be cancelled")}</>}</li>
                   <li data-testid="archive-impact-invites">
-                    {plural(impact.pendingInvites, "pending invitation", "pending invitations")}{" "}
-                    will be revoked
-                  </li>
+                    {expansionCopy.locale === "de" ? archiveImpactCount("invites", impact.pendingInvites, expansionCopy.locale) : <>{plural(impact.pendingInvites, "pending invitation", "pending invitations")}{" "}{expansionCopy.text("will be revoked")}</>}</li>
                 </ul>
               </section>
 
-              <section aria-label="Unavailable after archiving" style={{ marginTop: 12 }}>
-                <p className="app-field-label" style={{ marginBottom: 6 }}>
-                  Unavailable while archived
-                </p>
+              <section aria-label={expansionCopy.text("Unavailable after archiving")} style={{ marginTop: 12 }}>
+                <p className="app-field-label" style={{ marginBottom: 6 }}>{expansionCopy.text("Unavailable while archived")}</p>
                 <ul style={{ margin: 0, paddingLeft: 18, fontSize: 13, lineHeight: 1.6 }}>
                   {impact.unavailable.map((k) => (
-                    <li key={k}>{UNAVAILABLE_COPY[k] ?? k}</li>
+                    <li key={k}>{typeof UNAVAILABLE_COPY[k] === "string" ? expansionCopy.text(UNAVAILABLE_COPY[k]) : k}</li>
                   ))}
                 </ul>
               </section>
 
-              <section aria-label="Preserved" style={{ marginTop: 12 }}>
-                <p className="app-field-label" style={{ marginBottom: 6 }}>
-                  Preserved
-                </p>
+              <section aria-label={expansionCopy.text("Preserved")} style={{ marginTop: 12 }}>
+                <p className="app-field-label" style={{ marginBottom: 6 }}>{expansionCopy.text("Preserved")}</p>
                 <ul style={{ margin: 0, paddingLeft: 18, fontSize: 13, lineHeight: 1.6 }}>
                   {impact.preserved.map((k) => (
-                    <li key={k}>{PRESERVED_COPY[k] ?? k}</li>
+                    <li key={k}>{typeof PRESERVED_COPY[k] === "string" ? expansionCopy.text(PRESERVED_COPY[k]) : k}</li>
                   ))}
                 </ul>
               </section>
 
               <p style={{ marginTop: 12, fontSize: 13 }} data-testid="archive-impact-restore">
                 {impact.restore.requestable
-                  ? "A Lead of this Collaboration Team can restore it later. Restoring checks your plan, how many active Collaboration Teams you have, and the team's member capacity at that time."
-                  : "This team cannot be restored after archiving."}
+                  ? expansionCopy.text("A Lead of this Collaboration Team can restore it later. Restoring checks your plan, how many active Collaboration Teams you have, and the team's member capacity at that time.")
+                  : expansionCopy.text("This team cannot be restored after archiving.")}
               </p>
 
               <div style={{ marginTop: 14 }}>
-                <label className="app-field-label" htmlFor={nameInputId}>
-                  Type <strong>{teamName}</strong> to confirm
-                </label>
+                <label className="app-field-label" htmlFor={nameInputId}>{expansionCopy.text("Type ")}<strong>{teamName}</strong>{expansionCopy.text(" to confirm")}</label>
                 <input
                   ref={inputRef}
                   id={nameInputId}
@@ -206,8 +185,7 @@ export function ArchiveTeamDialog({
                 />
               </div>
               <div style={{ marginTop: 10 }}>
-                <label className="app-field-label" htmlFor={reasonId}>
-                  Reason <span className="app-field-optional">(optional, recorded in the audit trail)</span>
+                <label className="app-field-label" htmlFor={reasonId}>{expansionCopy.text("Reason ")}<span className="app-field-optional">{expansionCopy.text("(optional, recorded in the audit trail)")}</span>
                 </label>
                 <textarea
                   id={reasonId}
@@ -229,9 +207,7 @@ export function ArchiveTeamDialog({
             className="app-secondary-action"
             onClick={onCancel}
             disabled={busy}
-          >
-            Cancel
-          </button>
+          >{expansionCopy.text("Cancel")}</button>
           {impact && !failed ? (
             <button
               type="submit"
@@ -239,7 +215,7 @@ export function ArchiveTeamDialog({
               disabled={!matches || busy}
               data-testid="archive-team-submit"
             >
-              {busy ? "Archiving…" : "Archive Collaboration Team"}
+              {busy ? expansionCopy.text("Archiving…") : expansionCopy.text("Archive Collaboration Team")}
             </button>
           ) : null}
         </div>

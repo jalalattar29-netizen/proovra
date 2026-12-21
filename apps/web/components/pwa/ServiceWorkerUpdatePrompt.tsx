@@ -1,4 +1,5 @@
 "use client";
+import {useClosureCopy} from "../../lib/closure-copy/use-closure-copy";
 
 import { useEffect, useState } from "react";
 
@@ -11,6 +12,7 @@ import BottomOverlay from "../BottomOverlay";
  * upload is never switched to new code without the user choosing to reload.
  */
 export function ServiceWorkerUpdatePrompt() {
+  const closureCopy = useClosureCopy();
   const [waiting, setWaiting] = useState<ServiceWorkerRegistration | null>(null);
 
   useEffect(() => {
@@ -37,13 +39,9 @@ export function ServiceWorkerUpdatePrompt() {
           fontSize: 14,
         }}
       >
-        <span>A new version of PROOVRA is available. Finish any upload in progress, then reload.</span>
-        <button type="button" className="app-primary-action" onClick={() => applyWaitingUpdate(waiting)}>
-          Reload
-        </button>
-        <button type="button" className="app-secondary-action" onClick={() => setWaiting(null)}>
-          Later
-        </button>
+        <span>{closureCopy.text("A new version of PROOVRA is available. Finish any upload in progress, then reload.")}</span>
+        <button type="button" className="app-primary-action" onClick={() => applyWaitingUpdate(waiting)}>{closureCopy.text("Reload")}</button>
+        <button type="button" className="app-secondary-action" onClick={() => setWaiting(null)}>{closureCopy.text("Later")}</button>
       </div>
     </BottomOverlay>
   );

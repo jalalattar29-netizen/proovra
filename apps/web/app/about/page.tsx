@@ -1,4 +1,5 @@
 "use client";
+import { useExpansionCopy } from "../../lib/expansion-copy/use-expansion-copy";
 
 import { MarketingHeader } from "../../components/marketing/MarketingHeader";
 import { EnterpriseFooter } from "../../components/marketing/EnterpriseFooter";
@@ -196,6 +197,7 @@ function SectionEyebrow({
   children: React.ReactNode;
   tone?: "blue" | "violet" | "slate" | "white";
 }) {
+  const expansionCopy = useExpansionCopy();
   const colorMap: Record<string, string> = {
     blue: "#2563EB",
     violet: "#7C3AED",
@@ -203,11 +205,11 @@ function SectionEyebrow({
     white: "rgba(255,255,255,0.78)",
   };
   return (
-    <div
+    <div data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       className="text-[12px] font-bold uppercase tracking-[0.16em]"
       style={{ color: colorMap[tone] }}
     >
-      {children}
+      {expansionCopy.text(children)}
     </div>
   );
 }
@@ -217,8 +219,9 @@ function SectionEyebrow({
 // ---------------------------------------------------------------------------
 
 export default function AboutPage() {
+  const expansionCopy = useExpansionCopy();
   return (
-    <div className="page landing-page about-page" style={{ background: "#F6F9FC" }}>
+    <div data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} style={expansionCopy.locale === "de" ? {overflowX:"clip"} : undefined}><div data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} className="page landing-page about-page" style={{ background: "#F6F9FC" }}>
       {/* ───────────────────────────────────────────────────────────────
           Section 1 — HERO (image + background untouched per spec)
           Only text content has been updated.
@@ -240,51 +243,36 @@ export default function AboutPage() {
 
           <section className="w-full mx-auto max-w-[1320px] px-6 pb-24 pt-20 md:px-8 lg:pb-28 lg:pt-28">
             <div className="max-w-[640px]">
-              <span className="inline-flex items-center gap-2 rounded-full border border-[#E0E7FF] bg-white/80 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-[#2563EB]">
-                <span className="h-1.5 w-1.5 rounded-full bg-[#7A3CFF]" />
-                About PROOVRA
-              </span>
+              <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="inline-flex items-center gap-2 rounded-full border border-[#E0E7FF] bg-white/80 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-[#2563EB]">
+                <span className="h-1.5 w-1.5 rounded-full bg-[#7A3CFF]" />{expansionCopy.text("About PROOVRA")}</span>
 
-              <h1 className="mt-4 max-w-[600px] text-[2rem] font-semibold leading-[1.06] tracking-[-0.025em] text-[#0F172A] md:text-[2.6rem] lg:text-[3rem]">
-                Building trust into
-                <span
+              <h1 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="mt-4 max-w-[600px] text-[2rem] font-semibold leading-[1.06] tracking-[-0.025em] text-[#0F172A] md:text-[2.6rem] lg:text-[3rem]">{expansionCopy.text("Building trust into")}<span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                   className="bg-clip-text text-transparent"
                   style={{
                     backgroundImage:
                       "linear-gradient(90deg,#2563EB 0%,#7C3AED 50%,#C026D3 100%)",
                   }}
                 >
-                  {" "}
-                  digital evidence.
-                </span>
+                  {expansionCopy.text(" ")}{expansionCopy.text("digital evidence.")}</span>
               </h1>
 
-              <p className="mt-4 max-w-[560px] text-[15px] leading-[1.65] text-[#475569]">
-                PROOVRA is building an evidence operations platform for
-                organizations that need digital records to remain
-                understandable, reviewable, and independently verifiable long
-                after they are captured or shared.
-              </p>
+              <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="mt-4 max-w-[560px] text-[15px] leading-[1.65] text-[#475569]">{expansionCopy.text("PROOVRA is building an evidence operations platform for organizations that need digital records to remain understandable, reviewable, and independently verifiable long after they are captured or shared.")}</p>
 
               <div className="mt-7 flex flex-wrap gap-3">
                 <Link
                   href="/platform"
                   className="inline-flex h-11 items-center justify-center gap-2 rounded-[14px] bg-[#071B4D] px-5 text-[13.5px] font-semibold text-white shadow-[0_10px_24px_rgba(7,27,77,0.22)] transition hover:-translate-y-0.5"
-                >
-                  Explore the platform
-                </Link>
+                >{expansionCopy.text("Explore the platform")}</Link>
                 <Link
                   href="/trust"
                   className={MARKETING_BTN.heroSecondary}
-                >
-                  Visit Trust Center
-                </Link>
+                >{expansionCopy.text("Visit Trust Center")}</Link>
               </div>
 
               <div className="mt-6 flex flex-wrap gap-2">
-                {["Evidence operations", "Verification-first", "Built for scrutiny"].map(
+                {expansionCopy.text(["Evidence operations", "Verification-first", "Built for scrutiny"].map(
                   (chip) => (
-                    <span
+                    <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                       key={chip}
                       className="inline-flex items-center gap-1.5 rounded-full border border-[#E2E8F0] bg-white/85 px-3 py-1 text-[12px] font-medium text-[#0F172A]"
                     >
@@ -292,10 +280,10 @@ export default function AboutPage() {
                         aria-hidden="true"
                         className="block h-1.5 w-1.5 rounded-full bg-[#2563EB]"
                       />
-                      {chip}
+                      {expansionCopy.text(chip)}
                     </span>
                   )
-                )}
+                ))}
               </div>
             </div>
           </section>
@@ -309,18 +297,9 @@ export default function AboutPage() {
         <section className="bg-white">
           <div className="mx-auto max-w-[1100px] px-6 py-16 md:px-8 md:py-24">
             <div className="mb-10 text-center">
-              <SectionEyebrow tone="blue">Our mission</SectionEyebrow>
-              <h2 className="mx-auto mt-2 max-w-[820px] text-[1.85rem] font-semibold leading-[1.12] tracking-[-0.02em] text-[#081426] md:text-[2.3rem]">
-                Make digital evidence easier to preserve, review, and verify.
-              </h2>
-              <p className="mx-auto mt-5 max-w-[780px] text-[15.5px] leading-[1.75] text-[#475569]">
-                PROOVRA exists to help teams move beyond ordinary files,
-                screenshots, folders, and disconnected handoffs. Our mission is
-                to make important digital records easier to preserve with
-                integrity context, easier to review with custody visibility,
-                and easier to share with verification materials that other
-                people can inspect.
-              </p>
+              <SectionEyebrow tone="blue">{expansionCopy.text("Our mission")}</SectionEyebrow>
+              <h2 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="mx-auto mt-2 max-w-[820px] text-[1.85rem] font-semibold leading-[1.12] tracking-[-0.02em] text-[#081426] md:text-[2.3rem]">{expansionCopy.text("Make digital evidence easier to preserve, review, and verify.")}</h2>
+              <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="mx-auto mt-5 max-w-[780px] text-[15.5px] leading-[1.75] text-[#475569]">{expansionCopy.text("PROOVRA exists to help teams move beyond ordinary files, screenshots, folders, and disconnected handoffs. Our mission is to make important digital records easier to preserve with integrity context, easier to review with custody visibility, and easier to share with verification materials that other people can inspect.")}</p>
             </div>
 
             <div
@@ -334,15 +313,8 @@ export default function AboutPage() {
               >
                 <Sparkles size={20} />
               </div>
-              <div className="text-[11.5px] font-bold uppercase tracking-[0.18em] text-[#7C3AED]">
-                Our position
-              </div>
-              <p className="mt-4 max-w-[820px] text-[1.25rem] font-semibold leading-[1.55] tracking-[-0.005em] text-[#081426] md:text-[1.5rem]">
-                "Trust in digital evidence should not depend on appearance,
-                screenshots, or memory. It should be supported by recorded
-                integrity signals, custody context, and reviewer-ready
-                materials."
-              </p>
+              <div className="text-[11.5px] font-bold uppercase tracking-[0.18em] text-[#7C3AED]">{expansionCopy.text("Our position")}</div>
+              <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="mt-4 max-w-[820px] text-[1.25rem] font-semibold leading-[1.55] tracking-[-0.005em] text-[#081426] md:text-[1.5rem]">{expansionCopy.text("\"Trust in digital evidence should not depend on appearance, screenshots, or memory. It should be supported by recorded integrity signals, custody context, and reviewer-ready materials.\"")}</p>
             </div>
           </div>
         </section>
@@ -357,22 +329,10 @@ export default function AboutPage() {
         <section className="bg-white">
           <div className="mx-auto max-w-[1080px] px-6 pb-20 md:px-8 md:pb-24">
             <div className="text-center">
-              <SectionEyebrow tone="violet">What PROOVRA is</SectionEyebrow>
-              <p className="mx-auto mt-6 max-w-[900px] text-[1.55rem] font-semibold leading-[1.32] tracking-[-0.015em] text-[#081426] md:text-[1.9rem]">
-                PROOVRA is building the trust layer for digital evidence
-                operations.
-              </p>
-              <p className="mx-auto mt-6 max-w-[820px] text-[15.5px] leading-[1.78] text-[#475569]">
-                The platform helps organizations preserve, review, verify, and
-                govern sensitive digital records through structured Evidence
-                Records, integrity controls, custody visibility, verification
-                materials, and reviewer-ready outputs.
-              </p>
-              <p className="mx-auto mt-4 max-w-[820px] text-[15.5px] leading-[1.78] text-[#475569]">
-                Rather than treating evidence as a standalone file, PROOVRA
-                treats it as a reviewable record that can carry technical
-                context throughout its lifecycle.
-              </p>
+              <SectionEyebrow tone="violet">{expansionCopy.text("What PROOVRA is")}</SectionEyebrow>
+              <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="mx-auto mt-6 max-w-[900px] text-[1.55rem] font-semibold leading-[1.32] tracking-[-0.015em] text-[#081426] md:text-[1.9rem]">{expansionCopy.text("PROOVRA is building the trust layer for digital evidence operations.")}</p>
+              <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="mx-auto mt-6 max-w-[820px] text-[15.5px] leading-[1.78] text-[#475569]">{expansionCopy.text("The platform helps organizations preserve, review, verify, and govern sensitive digital records through structured Evidence Records, integrity controls, custody visibility, verification materials, and reviewer-ready outputs.")}</p>
+              <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="mx-auto mt-4 max-w-[820px] text-[15.5px] leading-[1.78] text-[#475569]">{expansionCopy.text("Rather than treating evidence as a standalone file, PROOVRA treats it as a reviewable record that can carry technical context throughout its lifecycle.")}</p>
             </div>
           </div>
         </section>
@@ -386,25 +346,10 @@ export default function AboutPage() {
           <div className="grid items-start gap-12 lg:grid-cols-[1.05fr_0.95fr] lg:gap-16">
             <RevealSection direction="up">
               <div>
-                <SectionEyebrow tone="violet">Why we exist</SectionEyebrow>
-                <h2 className="mt-2 text-[1.85rem] font-semibold leading-[1.12] tracking-[-0.02em] text-[#081426] md:text-[2.2rem]">
-                  Digital evidence moves faster than the context around it.
-                </h2>
-                <p className="mt-5 text-[15px] leading-[1.78] text-[#475569]">
-                  Every day, important digital material is captured, exported,
-                  forwarded, downloaded, renamed, screenshotted, uploaded, and
-                  shared again. By the time that material reaches a reviewer,
-                  lawyer, investigator, auditor, insurer, journalist, or
-                  decision-maker, the file may still exist — but the context
-                  needed to review it often becomes fragmented.
-                </p>
-                <p className="mt-5 text-[15px] leading-[1.78] text-[#475569]">
-                  PROOVRA was created to address that gap. The platform is
-                  being built around the idea that evidence should travel with
-                  recorded integrity signals, custody history, verification
-                  context, and reviewer-ready outputs — not as a loose file
-                  that requires someone to reconstruct what happened later.
-                </p>
+                <SectionEyebrow tone="violet">{expansionCopy.text("Why we exist")}</SectionEyebrow>
+                <h2 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="mt-2 text-[1.85rem] font-semibold leading-[1.12] tracking-[-0.02em] text-[#081426] md:text-[2.2rem]">{expansionCopy.text("Digital evidence moves faster than the context around it.")}</h2>
+                <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="mt-5 text-[15px] leading-[1.78] text-[#475569]">{expansionCopy.text("Every day, important digital material is captured, exported, forwarded, downloaded, renamed, screenshotted, uploaded, and shared again. By the time that material reaches a reviewer, lawyer, investigator, auditor, insurer, journalist, or decision-maker, the file may still exist — but the context needed to review it often becomes fragmented.")}</p>
+                <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="mt-5 text-[15px] leading-[1.78] text-[#475569]">{expansionCopy.text("PROOVRA was created to address that gap. The platform is being built around the idea that evidence should travel with recorded integrity signals, custody history, verification context, and reviewer-ready outputs — not as a loose file that requires someone to reconstruct what happened later.")}</p>
               </div>
             </RevealSection>
 
@@ -413,9 +358,7 @@ export default function AboutPage() {
                 className="relative rounded-[24px] border bg-white p-7 shadow-[0_2px_10px_rgba(8,18,22,0.03)] md:p-8"
                 style={{ borderColor: "#E2E8F0" }}
               >
-                <div className="text-[11.5px] font-bold uppercase tracking-[0.16em] text-[#64748B]">
-                  How context gets lost
-                </div>
+                <div className="text-[11.5px] font-bold uppercase tracking-[0.16em] text-[#64748B]">{expansionCopy.text("How context gets lost")}</div>
 
                 <ol className="relative mt-6 grid gap-4">
                   {[
@@ -426,7 +369,7 @@ export default function AboutPage() {
                     "Reviewed without full context",
                   ].map((step, i) => (
                     <li key={step} className="relative flex items-start gap-4">
-                      <span
+                      <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                         aria-hidden="true"
                         className="relative z-10 flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[12px] font-bold"
                         style={{
@@ -435,17 +378,17 @@ export default function AboutPage() {
                           color: "#0F172A",
                         }}
                       >
-                        {String(i + 1).padStart(2, "0")}
+                        {expansionCopy.text(String(i + 1).padStart(2, "0"))}
                       </span>
-                      {i < 4 ? (
+                      {expansionCopy.text(i < 4 ? (
                         <span
                           aria-hidden="true"
                           className="absolute left-4 top-8 z-0 h-[calc(100%+0.5rem)] w-px"
                           style={{ background: "#DDE6F2" }}
                         />
-                      ) : null}
+                      ) : null)}
                       <div className="pt-1 text-[14.5px] leading-[1.55] text-[#0F172A]">
-                        {step}
+                        {expansionCopy.text(step)}
                       </div>
                     </li>
                   ))}
@@ -460,13 +403,9 @@ export default function AboutPage() {
                 >
                   <div className="flex items-center gap-2">
                     <ShieldCheck size={15} aria-hidden="true" className="text-[#A78BFA]" />
-                    <span className="text-[11px] font-bold uppercase tracking-[0.16em] text-white/80">
-                      PROOVRA's intervention
-                    </span>
+                    <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="text-[11px] font-bold uppercase tracking-[0.16em] text-white/80">{expansionCopy.text("PROOVRA's intervention")}</span>
                   </div>
-                  <div className="mt-2 font-medium">
-                    PROOVRA attaches review context earlier in the workflow.
-                  </div>
+                  <div className="mt-2 font-medium">{expansionCopy.text("PROOVRA attaches review context earlier in the workflow.")}</div>
                 </div>
               </div>
             </RevealSection>
@@ -484,48 +423,17 @@ export default function AboutPage() {
           <div className="mx-auto max-w-[1320px] px-6 py-16 md:px-8 md:py-24">
             <div className="grid items-start gap-12 lg:grid-cols-[0.95fr_1.05fr] lg:gap-20">
               <div className="lg:sticky lg:top-24">
-                <SectionEyebrow tone="violet">The idea behind PROOVRA</SectionEyebrow>
-                <h2 className="mt-3 text-[2.1rem] font-semibold leading-[1.08] tracking-[-0.025em] text-[#081426] md:text-[2.6rem]">
-                  Evidence should be more than a file.
-                </h2>
+                <SectionEyebrow tone="violet">{expansionCopy.text("The idea behind PROOVRA")}</SectionEyebrow>
+                <h2 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="mt-3 text-[2.1rem] font-semibold leading-[1.08] tracking-[-0.025em] text-[#081426] md:text-[2.6rem]">{expansionCopy.text("Evidence should be more than a file.")}</h2>
               </div>
 
               <div className="space-y-5 text-[15.5px] leading-[1.78] text-[#475569]">
-                <p>
-                  Traditional systems treat evidence as files — uploads,
-                  attachments, exports, screenshots, and zipped bundles handed
-                  from one team to the next. A file may survive that journey.
-                  The context around it often does not.
-                </p>
-                <p>
-                  PROOVRA was created around a different concept:{" "}
-                  <span className="font-semibold text-[#081426]">
-                    the Evidence Record
-                  </span>{" "}
-                  rather than the ordinary file. An Evidence Record is the
-                  structured platform record that travels with the material it
-                  preserves.
-                </p>
-                <p>
-                  An Evidence Record can include the original content, recorded
-                  metadata, a cryptographic fingerprint, hash-chained custody
-                  history, signature and timestamp context where configured,
-                  verification materials, and reviewer-ready outputs such as
-                  Verification Reports and Verification Packages.
-                </p>
-                <p>
-                  The goal is not simply to store information. The goal is to
-                  preserve enough context that a reviewer who arrives later —
-                  counsel, expert, auditor, regulator, journalist, or
-                  decision-maker — can understand what was recorded, what
-                  changed, and what still requires independent judgment.
-                </p>
-                <p>
-                  PROOVRA records technical integrity, custody, timestamp,
-                  signature, preservation, reporting, and reviewer-access
-                  signals. It does not determine factual truth, authorship,
-                  identity, liability, or legal admissibility.
-                </p>
+                <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Traditional systems treat evidence as files — uploads, attachments, exports, screenshots, and zipped bundles handed from one team to the next. A file may survive that journey. The context around it often does not.")}</p>
+                <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("PROOVRA was created around a different concept:")}{expansionCopy.text(" ")}
+                  <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="font-semibold text-[#081426]">{expansionCopy.text("the Evidence Record")}</span>{expansionCopy.text(" ")}{expansionCopy.text("rather than the ordinary file. An Evidence Record is the structured platform record that travels with the material it preserves.")}</p>
+                <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("An Evidence Record can include the original content, recorded metadata, a cryptographic fingerprint, hash-chained custody history, signature and timestamp context where configured, verification materials, and reviewer-ready outputs such as Verification Reports and Verification Packages.")}</p>
+                <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("The goal is not simply to store information. The goal is to preserve enough context that a reviewer who arrives later — counsel, expert, auditor, regulator, journalist, or decision-maker — can understand what was recorded, what changed, and what still requires independent judgment.")}</p>
+                <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("PROOVRA records technical integrity, custody, timestamp, signature, preservation, reporting, and reviewer-access signals. It does not determine factual truth, authorship, identity, liability, or legal admissibility.")}</p>
               </div>
             </div>
           </div>
@@ -542,36 +450,17 @@ export default function AboutPage() {
         <section style={{ background: "#F8FAFC" }}>
           <div className="mx-auto max-w-[1320px] px-6 py-16 md:px-8 md:py-24">
             <div className="mb-12 max-w-[860px]">
-              <SectionEyebrow tone="blue">Why a trust layer</SectionEyebrow>
-              <h2 className="mt-2 text-[1.85rem] font-semibold leading-[1.12] tracking-[-0.02em] text-[#081426] md:text-[2.2rem]">
-                Why digital evidence needs a trust layer.
-              </h2>
-              <p className="mt-5 text-[15.5px] leading-[1.78] text-[#475569]">
-                More decisions depend on digital material than ever before.
-              </p>
+              <SectionEyebrow tone="blue">{expansionCopy.text("Why a trust layer")}</SectionEyebrow>
+              <h2 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="mt-2 text-[1.85rem] font-semibold leading-[1.12] tracking-[-0.02em] text-[#081426] md:text-[2.2rem]">{expansionCopy.text("Why digital evidence needs a trust layer.")}</h2>
+              <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="mt-5 text-[15.5px] leading-[1.78] text-[#475569]">{expansionCopy.text("More decisions depend on digital material than ever before.")}</p>
             </div>
 
             <div className="grid items-start gap-10 lg:grid-cols-[0.95fr_1.05fr] lg:gap-16">
               <div className="space-y-5 text-[15.5px] leading-[1.78] text-[#475569]">
-                <p>
-                  Today organizations rely on photos, videos, documents,
-                  messages, exported records, and screenshots for
-                  investigations, claims, disputes, compliance, audits, and
-                  governance work.
-                </p>
-                <p>
-                  The volume of digital material continues to grow. The ability
-                  to review it reliably often does not.
-                </p>
-                <p>
-                  PROOVRA is being built to act as a{" "}
-                  <span className="font-semibold text-[#081426]">
-                    trust layer
-                  </span>{" "}
-                  between capture, review, verification, governance, and
-                  external sharing — preserving review context throughout the
-                  journey instead of leaving each stage to reconstruct it.
-                </p>
+                <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Today organizations rely on photos, videos, documents, messages, exported records, and screenshots for investigations, claims, disputes, compliance, audits, and governance work.")}</p>
+                <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("The volume of digital material continues to grow. The ability to review it reliably often does not.")}</p>
+                <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("PROOVRA is being built to act as a")}{expansionCopy.text(" ")}
+                  <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="font-semibold text-[#081426]">{expansionCopy.text("trust layer")}</span>{expansionCopy.text(" ")}{expansionCopy.text("between capture, review, verification, governance, and external sharing — preserving review context throughout the journey instead of leaving each stage to reconstruct it.")}</p>
               </div>
 
               {/* Horizontal flow timeline — desktop horizontal, mobile vertical */}
@@ -579,9 +468,7 @@ export default function AboutPage() {
                 className="relative rounded-[24px] border bg-white p-7 shadow-[0_2px_10px_rgba(8,18,22,0.03)] md:p-9"
                 style={{ borderColor: "#E2E8F0" }}
               >
-                <div className="text-[11.5px] font-bold uppercase tracking-[0.16em] text-[#64748B]">
-                  The trust-layer journey
-                </div>
+                <div className="text-[11.5px] font-bold uppercase tracking-[0.16em] text-[#64748B]">{expansionCopy.text("The trust-layer journey")}</div>
 
                 {/* Connector line — desktop only */}
                 <div className="relative mt-7">
@@ -596,7 +483,7 @@ export default function AboutPage() {
                   />
 
                   <ol className="grid gap-4 lg:grid-cols-6 lg:gap-2">
-                    {(
+                    {expansionCopy.text((
                       [
                         { label: "Capture", Icon: Camera, accent: "#FB923C" },
                         { label: "Evidence Record", Icon: FileCheck2, accent: "#2563EB" },
@@ -621,18 +508,15 @@ export default function AboutPage() {
                         >
                           <Icon size={17} strokeWidth={1.9} />
                         </span>
-                        <span className="text-[13px] font-semibold text-[#0F172A] lg:mt-3 lg:text-center">
-                          {label}
+                        <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="text-[13px] font-semibold text-[#0F172A] lg:mt-3 lg:text-center">
+                          {expansionCopy.text(label)}
                         </span>
                       </li>
-                    ))}
+                    )))}
                   </ol>
                 </div>
 
-                <p className="mt-7 text-[13px] leading-[1.65] text-[#64748B]">
-                  Each step carries forward the integrity, custody, and review
-                  context recorded at earlier stages.
-                </p>
+                <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="mt-7 text-[13px] leading-[1.65] text-[#64748B]">{expansionCopy.text("Each step carries forward the integrity, custody, and review context recorded at earlier stages.")}</p>
               </div>
             </div>
           </div>
@@ -645,22 +529,14 @@ export default function AboutPage() {
       <section className="bg-white">
         <div className="mx-auto max-w-[1320px] px-6 py-16 md:px-8 md:py-24">
           <div className="mb-12 max-w-[820px]">
-            <SectionEyebrow tone="blue">What we believe</SectionEyebrow>
-            <h2 className="mt-2 text-[1.85rem] font-semibold leading-[1.12] tracking-[-0.02em] text-[#081426] md:text-[2.2rem]">
-              Trust is stronger when it can be reviewed.
-            </h2>
-            <p className="mt-5 text-[15.5px] leading-[1.75] text-[#475569]">
-              PROOVRA is guided by a simple belief: evidence workflows should
-              not require blind trust. They should give reviewers enough
-              recorded context to inspect what the platform recorded,
-              understand what changed, and recognize what still requires
-              human, legal, or expert analysis.
-            </p>
+            <SectionEyebrow tone="blue">{expansionCopy.text("What we believe")}</SectionEyebrow>
+            <h2 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="mt-2 text-[1.85rem] font-semibold leading-[1.12] tracking-[-0.02em] text-[#081426] md:text-[2.2rem]">{expansionCopy.text("Trust is stronger when it can be reviewed.")}</h2>
+            <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="mt-5 text-[15.5px] leading-[1.75] text-[#475569]">{expansionCopy.text("PROOVRA is guided by a simple belief: evidence workflows should not require blind trust. They should give reviewers enough recorded context to inspect what the platform recorded, understand what changed, and recognize what still requires human, legal, or expert analysis.")}</p>
           </div>
 
           <RevealSection direction="up">
             <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
-              {BELIEFS.map((b) => (
+              {expansionCopy.text(BELIEFS.map((b) => (
                 <div
                   key={b.title}
                   className="relative flex flex-col rounded-[20px] border bg-white p-7 shadow-[0_2px_10px_rgba(8,18,22,0.03)] transition hover:-translate-y-0.5 hover:shadow-[0_12px_28px_rgba(8,18,22,0.05)]"
@@ -671,14 +547,14 @@ export default function AboutPage() {
                     className="absolute left-0 top-7 h-9 w-[3px] rounded-r"
                     style={{ background: b.accent }}
                   />
-                  <h3 className="text-[1.05rem] font-semibold tracking-[-0.01em] text-[#081426]">
-                    {b.title}
+                  <h3 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="text-[1.05rem] font-semibold tracking-[-0.01em] text-[#081426]">
+                    {expansionCopy.text(b.title)}
                   </h3>
-                  <p className="mt-3 flex-1 text-[14px] leading-[1.65] text-[#475569]">
-                    {b.body}
+                  <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="mt-3 flex-1 text-[14px] leading-[1.65] text-[#475569]">
+                    {expansionCopy.text(b.body)}
                   </p>
                 </div>
-              ))}
+              )))}
             </div>
           </RevealSection>
         </div>
@@ -690,14 +566,9 @@ export default function AboutPage() {
       <section style={{ background: "#F8FAFC" }}>
         <div className="mx-auto max-w-[1320px] px-6 py-16 md:px-8 md:py-24">
           <div className="mb-12 max-w-[820px]">
-            <SectionEyebrow tone="violet">Platform principles</SectionEyebrow>
-            <h2 className="mt-2 text-[1.85rem] font-semibold leading-[1.12] tracking-[-0.02em] text-[#081426] md:text-[2.2rem]">
-              The principles behind PROOVRA.
-            </h2>
-            <p className="mt-5 text-[15.5px] leading-[1.75] text-[#475569]">
-              PROOVRA is being built around principles that reflect how
-              evidence is actually challenged, reviewed, governed, and shared.
-            </p>
+            <SectionEyebrow tone="violet">{expansionCopy.text("Platform principles")}</SectionEyebrow>
+            <h2 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="mt-2 text-[1.85rem] font-semibold leading-[1.12] tracking-[-0.02em] text-[#081426] md:text-[2.2rem]">{expansionCopy.text("The principles behind PROOVRA.")}</h2>
+            <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="mt-5 text-[15.5px] leading-[1.75] text-[#475569]">{expansionCopy.text("PROOVRA is being built around principles that reflect how evidence is actually challenged, reviewed, governed, and shared.")}</p>
           </div>
 
           <RevealSection direction="up">
@@ -706,7 +577,7 @@ export default function AboutPage() {
               style={{ borderColor: "#E2E8F0" }}
             >
               <ol className="grid gap-7 md:gap-9">
-                {PRINCIPLES.map((p, i) => {
+                {expansionCopy.text(PRINCIPLES.map((p, i) => {
                   const Icon = p.Icon;
                   return (
                     <li key={p.title} className="relative grid gap-5 md:grid-cols-[auto_1fr] md:gap-8">
@@ -722,25 +593,25 @@ export default function AboutPage() {
                         >
                           <Icon size={20} strokeWidth={1.85} />
                         </span>
-                        <h3 className="text-[1.1rem] font-semibold tracking-[-0.01em] text-[#081426] md:text-[1.15rem]">
-                          {p.title}
+                        <h3 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="text-[1.1rem] font-semibold tracking-[-0.01em] text-[#081426] md:text-[1.15rem]">
+                          {expansionCopy.text(p.title)}
                         </h3>
                       </div>
                       <div>
-                        <p className="text-[14.5px] leading-[1.7] text-[#475569]">
-                          {p.body}
+                        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="text-[14.5px] leading-[1.7] text-[#475569]">
+                          {expansionCopy.text(p.body)}
                         </p>
                       </div>
-                      {i < PRINCIPLES.length - 1 ? (
+                      {expansionCopy.text(i < PRINCIPLES.length - 1 ? (
                         <div
                           aria-hidden="true"
                           className="h-px md:col-span-2"
                           style={{ background: "#F1F5F9" }}
                         />
-                      ) : null}
+                      ) : null)}
                     </li>
                   );
-                })}
+                }))}
               </ol>
             </div>
           </RevealSection>
@@ -774,20 +645,12 @@ export default function AboutPage() {
                 }}
               />
               <div className="relative">
-                <SectionEyebrow tone="white">Clear boundaries</SectionEyebrow>
-                <h2 className="mt-3 max-w-[820px] text-[1.95rem] font-semibold leading-[1.12] tracking-[-0.02em] text-white md:text-[2.3rem]">
-                  What PROOVRA does not claim.
-                </h2>
-                <p className="mt-5 max-w-[780px] text-[15.5px] leading-[1.75] text-white/80">
-                  Trust-sensitive software must be careful with its claims.
-                  PROOVRA is designed to record and expose technical
-                  verification materials, but it does not replace courts,
-                  regulators, investigators, experts, counsel, or human
-                  judgment.
-                </p>
+                <SectionEyebrow tone="white">{expansionCopy.text("Clear boundaries")}</SectionEyebrow>
+                <h2 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="mt-3 max-w-[820px] text-[1.95rem] font-semibold leading-[1.12] tracking-[-0.02em] text-white md:text-[2.3rem]">{expansionCopy.text("What PROOVRA does not claim.")}</h2>
+                <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="mt-5 max-w-[780px] text-[15.5px] leading-[1.75] text-white/80">{expansionCopy.text("Trust-sensitive software must be careful with its claims. PROOVRA is designed to record and expose technical verification materials, but it does not replace courts, regulators, investigators, experts, counsel, or human judgment.")}</p>
 
                 <ul className="mt-9 grid gap-4 md:grid-cols-2">
-                  {NOT_CLAIMS.map((c) => (
+                  {expansionCopy.text(NOT_CLAIMS.map((c) => (
                     <li
                       key={c}
                       className="flex gap-3 rounded-[14px] border border-white/10 bg-white/[0.04] p-4"
@@ -809,11 +672,11 @@ export default function AboutPage() {
                           />
                         </svg>
                       </span>
-                      <span className="text-[14.5px] leading-[1.6] text-white/90">
-                        {c}
+                      <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="text-[14.5px] leading-[1.6] text-white/90">
+                        {expansionCopy.text(c)}
                       </span>
                     </li>
-                  ))}
+                  )))}
                 </ul>
 
                 <div
@@ -827,13 +690,8 @@ export default function AboutPage() {
                       className="mt-[2px] shrink-0 text-[#A78BFA]"
                     />
                     <div>
-                      <div className="text-[11.5px] font-bold uppercase tracking-[0.16em] text-white/70">
-                        What PROOVRA does provide
-                      </div>
-                      <p className="mt-2 text-[14.5px] leading-[1.65] text-white/90">
-                        A structured way to preserve, inspect, explain, and
-                        share recorded integrity and custody context.
-                      </p>
+                      <div className="text-[11.5px] font-bold uppercase tracking-[0.16em] text-white/70">{expansionCopy.text("What PROOVRA does provide")}</div>
+                      <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="mt-2 text-[14.5px] leading-[1.65] text-white/90">{expansionCopy.text("A structured way to preserve, inspect, explain, and share recorded integrity and custody context.")}</p>
                     </div>
                   </div>
                 </div>
@@ -854,25 +712,14 @@ export default function AboutPage() {
           <div className="flex flex-col gap-12">
             <RevealSection direction="up">
               <div className="max-w-[820px]">
-                <SectionEyebrow tone="blue">Trust and governance</SectionEyebrow>
-                <h2 className="mt-2 text-[1.85rem] font-semibold leading-[1.12] tracking-[-0.02em] text-[#081426] md:text-[2.2rem]">
-                  Trust should be documented, not implied.
-                </h2>
-                <p className="mt-5 text-[15px] leading-[1.78] text-[#475569]">
-                  PROOVRA's public Trust Center and legal documentation explain
-                  the platform's boundaries, data handling, security posture,
-                  subprocessors, AI use, verification methodology, and support
-                  processes. These materials are designed for customers,
-                  reviewers, procurement teams, and security evaluators who
-                  need to understand how the platform operates.
-                </p>
+                <SectionEyebrow tone="blue">{expansionCopy.text("Trust and governance")}</SectionEyebrow>
+                <h2 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="mt-2 text-[1.85rem] font-semibold leading-[1.12] tracking-[-0.02em] text-[#081426] md:text-[2.2rem]">{expansionCopy.text("Trust should be documented, not implied.")}</h2>
+                <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="mt-5 text-[15px] leading-[1.78] text-[#475569]">{expansionCopy.text("PROOVRA's public Trust Center and legal documentation explain the platform's boundaries, data handling, security posture, subprocessors, AI use, verification methodology, and support processes. These materials are designed for customers, reviewers, procurement teams, and security evaluators who need to understand how the platform operates.")}</p>
                 <div className="mt-7 flex flex-wrap gap-3">
                   <Link
                     href="/trust"
                     className="inline-flex h-11 items-center justify-center gap-2 rounded-[14px] bg-[#071B4D] px-5 text-[13.5px] font-semibold text-white shadow-[0_10px_24px_rgba(7,27,77,0.22)] transition hover:-translate-y-0.5"
-                  >
-                    Open Trust Center
-                    <ArrowRight size={14} aria-hidden="true" />
+                  >{expansionCopy.text("Open Trust Center")}<ArrowRight size={14} aria-hidden="true" />
                   </Link>
                 </div>
               </div>
@@ -883,7 +730,7 @@ export default function AboutPage() {
                 reads as a trust ecosystem instead of a flat link list. */}
             <RevealSection direction="up">
               <div className="space-y-5">
-                {(
+                {expansionCopy.text((
                   [
                     {
                       band: "Privacy & Compliance",
@@ -946,33 +793,33 @@ export default function AboutPage() {
                           <Icon size={20} strokeWidth={1.9} />
                         </span>
                         <div>
-                          <h3
+                          <h3 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                             className="text-[11.5px] font-bold uppercase tracking-[0.16em]"
                             style={{ color: accent }}
                           >
-                            {band}
+                            {expansionCopy.text(band)}
                           </h3>
-                          <p className="mt-2 text-[13.5px] leading-[1.65] text-[#475569] md:text-[14px]">
-                            {body}
+                          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="mt-2 text-[13.5px] leading-[1.65] text-[#475569] md:text-[14px]">
+                            {expansionCopy.text(body)}
                           </p>
                         </div>
                       </div>
 
                       <ul className="grid gap-2 sm:grid-cols-2">
-                        {docs.map((d) => (
+                        {expansionCopy.text(docs.map((d) => (
                           <li key={d.href}>
                             <Link
                               href={d.href}
                               className="group flex items-center justify-between rounded-[12px] border bg-white px-4 py-3 transition hover:-translate-y-0.5"
                               style={{ borderColor: "#E2E8F0" }}
                             >
-                              <span className="flex items-center gap-2.5 text-[13.5px] font-medium text-[#0F172A]">
+                              <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="flex items-center gap-2.5 text-[13.5px] font-medium text-[#0F172A]">
                                 <span
                                   aria-hidden="true"
                                   className="block h-1.5 w-1.5 rounded-full"
                                   style={{ background: accent }}
                                 />
-                                {d.label}
+                                {expansionCopy.text(d.label)}
                               </span>
                               <ArrowRight
                                 size={13}
@@ -982,11 +829,11 @@ export default function AboutPage() {
                               />
                             </Link>
                           </li>
-                        ))}
+                        )))}
                       </ul>
                     </div>
                   </div>
-                ))}
+                )))}
               </div>
             </RevealSection>
           </div>
@@ -1002,17 +849,9 @@ export default function AboutPage() {
       <section style={{ background: "#F8FAFC" }}>
         <div className="mx-auto max-w-[1320px] px-6 py-16 md:px-8 md:py-24">
           <div className="mb-12 max-w-[860px]">
-            <SectionEyebrow tone="blue">Built for high-trust work</SectionEyebrow>
-            <h2 className="mt-2 text-[1.85rem] font-semibold leading-[1.12] tracking-[-0.02em] text-[#081426] md:text-[2.2rem]">
-              For teams that cannot treat evidence as ordinary files.
-            </h2>
-            <p className="mt-5 text-[15.5px] leading-[1.78] text-[#475569]">
-              PROOVRA is designed for organizations that cannot treat important
-              digital material as ordinary files. The platform supports
-              workflows where records may later need to be reviewed,
-              challenged, disclosed, audited, explained, governed, or
-              independently verified.
-            </p>
+            <SectionEyebrow tone="blue">{expansionCopy.text("Built for high-trust work")}</SectionEyebrow>
+            <h2 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="mt-2 text-[1.85rem] font-semibold leading-[1.12] tracking-[-0.02em] text-[#081426] md:text-[2.2rem]">{expansionCopy.text("For teams that cannot treat evidence as ordinary files.")}</h2>
+            <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="mt-5 text-[15.5px] leading-[1.78] text-[#475569]">{expansionCopy.text("PROOVRA is designed for organizations that cannot treat important digital material as ordinary files. The platform supports workflows where records may later need to be reviewed, challenged, disclosed, audited, explained, governed, or independently verified.")}</p>
           </div>
 
           <RevealSection direction="up">
@@ -1024,7 +863,7 @@ export default function AboutPage() {
                 className="divide-y"
                 style={{ borderColor: "#F1F5F9" }}
               >
-                {BUILT_FOR.map(({ Icon, ...c }) => (
+                {expansionCopy.text(BUILT_FOR.map(({ Icon, ...c }) => (
                   <li
                     key={c.title}
                     className="grid items-start gap-6 px-6 py-7 md:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] md:gap-12 md:px-9 md:py-8"
@@ -1041,15 +880,15 @@ export default function AboutPage() {
                       >
                         <Icon size={18} strokeWidth={1.9} />
                       </span>
-                      <h3 className="text-[1.05rem] font-semibold tracking-[-0.01em] text-[#081426] md:text-[1.15rem]">
-                        {c.title}
+                      <h3 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="text-[1.05rem] font-semibold tracking-[-0.01em] text-[#081426] md:text-[1.15rem]">
+                        {expansionCopy.text(c.title)}
                       </h3>
                     </div>
-                    <p className="text-[14.5px] leading-[1.78] text-[#475569]">
-                      {c.body}
+                    <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="text-[14.5px] leading-[1.78] text-[#475569]">
+                      {expansionCopy.text(c.body)}
                     </p>
                   </li>
-                ))}
+                )))}
               </ul>
             </div>
           </RevealSection>
@@ -1071,39 +910,12 @@ export default function AboutPage() {
             >
               <div className="relative grid gap-10 lg:grid-cols-[1.1fr_0.9fr] lg:items-center">
                 <div>
-                  <SectionEyebrow tone="violet">Where we are heading</SectionEyebrow>
-                  <h2 className="mt-3 max-w-[640px] text-[1.95rem] font-semibold leading-[1.12] tracking-[-0.02em] text-[#081426] md:text-[2.3rem]">
-                    A future where digital evidence is easier to understand and
-                    verify.
-                  </h2>
-                  <p className="mt-5 max-w-[600px] text-[15.5px] leading-[1.78] text-[#475569]">
-                    PROOVRA's long-term direction is not simply to store files.
-                    The goal is to help make evidence operations more
-                    transparent, reviewable, and independently verifiable
-                    across organizations.
-                  </p>
-                  <p className="mt-4 max-w-[600px] text-[15px] leading-[1.78] text-[#475569]">
-                    We believe evidence records, custody visibility,
-                    verification packages, public verification surfaces, and
-                    governance controls can become standard parts of how
-                    sensitive digital material is handled — from capture to
-                    review to external handoff.
-                  </p>
-                  <p className="mt-4 max-w-[600px] text-[15px] leading-[1.78] text-[#475569]">
-                    That future requires careful boundaries. PROOVRA will
-                    continue to separate technical verification from factual
-                    conclusions, AI assistance from human judgment, and
-                    recorded integrity signals from legal admissibility.
-                  </p>
-                  <p className="mt-4 max-w-[600px] text-[15px] leading-[1.78] text-[#475569]">
-                    PROOVRA is not attempting to replace human judgment. The
-                    long-term goal is to make evidence operations more
-                    understandable, more reviewable, and easier to verify
-                    across organizations. Future development should continue to
-                    strengthen transparency, governance, reviewability, and
-                    independent verification rather than replacing human
-                    decision-making.
-                  </p>
+                  <SectionEyebrow tone="violet">{expansionCopy.text("Where we are heading")}</SectionEyebrow>
+                  <h2 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="mt-3 max-w-[640px] text-[1.95rem] font-semibold leading-[1.12] tracking-[-0.02em] text-[#081426] md:text-[2.3rem]">{expansionCopy.text("A future where digital evidence is easier to understand and verify.")}</h2>
+                  <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="mt-5 max-w-[600px] text-[15.5px] leading-[1.78] text-[#475569]">{expansionCopy.text("PROOVRA's long-term direction is not simply to store files. The goal is to help make evidence operations more transparent, reviewable, and independently verifiable across organizations.")}</p>
+                  <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="mt-4 max-w-[600px] text-[15px] leading-[1.78] text-[#475569]">{expansionCopy.text("We believe evidence records, custody visibility, verification packages, public verification surfaces, and governance controls can become standard parts of how sensitive digital material is handled — from capture to review to external handoff.")}</p>
+                  <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="mt-4 max-w-[600px] text-[15px] leading-[1.78] text-[#475569]">{expansionCopy.text("That future requires careful boundaries. PROOVRA will continue to separate technical verification from factual conclusions, AI assistance from human judgment, and recorded integrity signals from legal admissibility.")}</p>
+                  <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="mt-4 max-w-[600px] text-[15px] leading-[1.78] text-[#475569]">{expansionCopy.text("PROOVRA is not attempting to replace human judgment. The long-term goal is to make evidence operations more understandable, more reviewable, and easier to verify across organizations. Future development should continue to strengthen transparency, governance, reviewability, and independent verification rather than replacing human decision-making.")}</p>
                 </div>
 
                 {/* Right-side flow strip — light enterprise card. */}
@@ -1117,11 +929,9 @@ export default function AboutPage() {
                     }}
                   >
                     <div className="flex items-center gap-2 text-[11.5px] font-bold uppercase tracking-[0.14em] text-[#64748B]">
-                      <Compass size={15} aria-hidden="true" className="text-[#2563EB]" />
-                      Evidence operations flow
-                    </div>
+                      <Compass size={15} aria-hidden="true" className="text-[#2563EB]" />{expansionCopy.text("Evidence operations flow")}</div>
                     <ol className="mt-5 grid gap-3">
-                      {(
+                      {expansionCopy.text((
                         [
                           { label: "Capture", Icon: Camera, accent: "#FB923C" },
                           { label: "Preserve", Icon: Archive, accent: "#22D3EE" },
@@ -1146,11 +956,11 @@ export default function AboutPage() {
                           >
                             <Icon size={15} strokeWidth={1.9} />
                           </span>
-                          <span className="text-[14px] font-medium text-[#081426]">
-                            {label}
+                          <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="text-[14px] font-medium text-[#081426]">
+                            {expansionCopy.text(label)}
                           </span>
                         </li>
-                      ))}
+                      )))}
                     </ol>
                   </div>
                 </div>
@@ -1179,22 +989,14 @@ export default function AboutPage() {
                   className="inline-flex items-center gap-2 rounded-full border border-white/15 px-3 py-1 text-[10.5px] font-semibold uppercase tracking-[0.18em]"
                   style={{ background: "rgba(11,31,91,0.35)", color: "#FFFFFF" }}
                 >
-                  <span className="h-1.5 w-1.5 rounded-full bg-white/90" />
-                  See PROOVRA in practice
-                </div>
-                <h2
+                  <span className="h-1.5 w-1.5 rounded-full bg-white/90" />{expansionCopy.text("See PROOVRA in practice")}</div>
+                <h2 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                   className="mt-3 max-w-[540px] text-[1.55rem] font-semibold leading-[1.18] tracking-[-0.02em] text-white md:text-[1.85rem]"
-                >
-                  See how PROOVRA works in practice.
-                </h2>
-                <p
+                >{expansionCopy.text("See how PROOVRA works in practice.")}</h2>
+                <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                   className="mt-2.5 max-w-[560px] text-[13.5px] leading-[1.6]"
                   style={{ color: "rgba(255,255,255,0.88)" }}
-                >
-                  Explore how Evidence Records, verification pages, reports,
-                  custody context, and trust documentation come together for
-                  review-sensitive work.
-                </p>
+                >{expansionCopy.text("Explore how Evidence Records, verification pages, reports, custody context, and trust documentation come together for review-sensitive work.")}</p>
               </div>
               <div className="flex flex-col gap-3 md:items-end">
                 <div className="flex flex-wrap gap-3 md:justify-end">
@@ -1202,23 +1004,17 @@ export default function AboutPage() {
                     href="/request-demo"
                     className="inline-flex h-11 items-center justify-center gap-2 rounded-[14px] bg-white px-5 text-[13.5px] font-semibold text-[#6A35C9] transition-all duration-200 hover:-translate-y-0.5 hover:text-[#5A2CC0]"
                     style={{ fontWeight: 600 }}
-                  >
-                    Request demo
-                    <ArrowRight size={14} />
+                  >{expansionCopy.text("Request demo")}<ArrowRight size={14} />
                   </Link>
                   <Link
                     href="/platform"
                     className="inline-flex h-11 items-center justify-center gap-2 rounded-[14px] border border-white/40 px-5 text-[13.5px] font-semibold text-white transition-all duration-200 hover:-translate-y-0.5 hover:bg-white/10"
-                  >
-                    Explore platform
-                  </Link>
+                  >{expansionCopy.text("Explore platform")}</Link>
                 </div>
                 <Link
                   href="/brand/sample-report.pdf"
                   className="inline-flex items-center gap-1 text-[13px] font-semibold text-white/85 underline-offset-4 transition hover:text-white hover:underline md:justify-end"
-                >
-                  View sample report
-                  <ArrowRight size={13} aria-hidden="true" />
+                >{expansionCopy.text("View sample report")}<ArrowRight size={13} aria-hidden="true" />
                 </Link>
               </div>
             </div>
@@ -1227,6 +1023,6 @@ export default function AboutPage() {
       </section>
 
       <EnterpriseFooter />
-    </div>
+    </div></div>
   );
 }

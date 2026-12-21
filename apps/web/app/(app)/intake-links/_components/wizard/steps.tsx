@@ -1,4 +1,5 @@
 "use client";
+import { useIntakeVerifyCopy as useExpansionCopy } from "../../../../../lib/intake-verify-copy/use-intake-verify-copy";
 
 /**
  * Intake links wizard — the four steps.
@@ -130,14 +131,15 @@ export function StepRequest({
   onPatch,
   templates,
 }: StepProps) {
+  const expansionCopy = useExpansionCopy();
   const builtInSlugs = new Set(REQUEST_PURPOSES.map((p) => p.slug));
   const workspaceTemplates = templates.filter((t) => !builtInSlugs.has(t.slug));
 
   const options = [
     ...REQUEST_PURPOSES.map((p) => ({
       value: p.slug,
-      label: p.label,
-      description: p.description,
+      label: expansionCopy.text(p.label),
+      description: expansionCopy.text(p.description),
     })),
     ...workspaceTemplates.map((t) => ({
       value: t.slug,
@@ -158,9 +160,9 @@ export function StepRequest({
   return (
     <>
       <Field
-        label="What are you asking for?"
+        label={expansionCopy.text("What are you asking for?")}
         htmlFor={FIELD_IDS.purpose}
-        help={purposeDescription}
+        help={selectedPurpose ? expansionCopy.text(purposeDescription) : purposeDescription}
         error={errors.purposeSlug ?? null}
       >
         <AppListbox
@@ -180,35 +182,32 @@ export function StepRequest({
                 : {}),
             });
           }}
-          ariaLabel="What are you asking for?"
+          ariaLabel={expansionCopy.text("What are you asking for?")}
         />
       </Field>
 
-      {selectedPurpose ? (
-        <p className="ilk-note" data-intake-link-purpose-glyph>
+      {expansionCopy.text(selectedPurpose ? (
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="ilk-note" data-intake-link-purpose-glyph>
           <span className="ilk-choice__icon">
             <RequestPurposeGlyph icon={selectedPurpose.icon} size={16} />
-          </span>{" "}
-          Suggested file types:{" "}
-          {selectedPurpose.recommendedKinds
+          </span>{expansionCopy.text(" ")}{expansionCopy.text("Suggested file types:")}{expansionCopy.text(" ")}
+          {expansionCopy.text(selectedPurpose.recommendedKinds
             .map(
               (k) =>
                 ACCEPTED_KIND_OPTIONS.find((o) => o.value === k)?.label ?? k,
             )
-            .join(", ")}
-          . You can change them in step 3.
-        </p>
-      ) : null}
+            .join(", "))}{expansionCopy.text(". You can change them in step 3.")}</p>
+      ) : null)}
 
       <ChoiceCards<IntakeModeWireValue>
         name="intake-mode"
         testAttr="intake-link-mode"
-        legend="How should the link work?"
+        legend={expansionCopy.text("How should the link work?")}
         columns={2}
         value={state.intakeMode}
         onChange={(intakeMode) => onPatch({ intakeMode })}
         error={errors.intakeMode ?? null}
-        help="Reuse and contributor identity are one setting in PROOVRA — each option below states both."
+        help={expansionCopy.text("Reuse and contributor identity are one setting in PROOVRA — each option below states both.")}
         options={(
           [
             "EXTERNAL_ONE_TIME",
@@ -239,6 +238,7 @@ export function StepDelivery({
   transport,
   workspaceName,
 }: StepProps) {
+  const expansionCopy = useExpansionCopy();
   const requires = requiredRecipientField(state.channel);
 
   const senderOptions = [
@@ -268,12 +268,12 @@ export function StepDelivery({
       <ChoiceCards<DeliveryChannelWire>
         name="delivery-channel"
         testAttr="intake-link-delivery-method"
-        legend="How should the link reach them?"
+        legend={expansionCopy.text("How should the link reach them?")}
         columns={2}
         value={state.channel}
         onChange={(channel) => onPatch({ channel, channelTouched: true })}
         error={errors.channel ?? null}
-        help="Only the channel you pick is used. PROOVRA never sends on two channels at once."
+        help={expansionCopy.text("Only the channel you pick is used. PROOVRA never sends on two channels at once.")}
         options={DELIVERY_CHANNELS.map((c) => {
           const unavailable = channelUnavailableReason(c.value, transport);
           return {
@@ -288,9 +288,9 @@ export function StepDelivery({
       />
 
       <Field
-        label="Recipient label"
+        label={expansionCopy.text("Recipient label")}
         htmlFor={FIELD_IDS.recipientLabel}
-        help="Optional. Shown to the recipient as the “Reference” line of an emailed link — for example “Claim 4842”. Do not put internal remarks here."
+        help={expansionCopy.text("Optional. Shown to the recipient as the “Reference” line of an emailed link — for example “Claim 4842”. Do not put internal remarks here.")}
       >
         <input
           id={FIELD_IDS.recipientLabel}
@@ -315,9 +315,9 @@ export function StepDelivery({
         One line of help; the semantics are not over-explained here.
       */}
       <Field
-        label="Customer ID (optional)"
+        label={expansionCopy.text("Customer ID (optional)")}
         htmlFor={FIELD_IDS.customerId}
-        help="Your organization's identifier for this customer."
+        help={expansionCopy.text("Your organization's identifier for this customer.")}
         error={errors.customerId ?? null}
       >
         <input
@@ -327,7 +327,7 @@ export function StepDelivery({
           type="text"
           inputMode="text"
           autoComplete="off"
-          placeholder="CUST-849271"
+          placeholder={expansionCopy.text("CUST-849271")}
           value={state.customerId}
           maxLength={CUSTOMER_ID_MAX}
           aria-invalid={Boolean(errors.customerId)}
@@ -343,7 +343,7 @@ export function StepDelivery({
 
       {requires === "email" ? (
         <Field
-          label="Recipient email"
+          label={expansionCopy.text("Recipient email")}
           htmlFor={FIELD_IDS.recipientEmail}
           required
           error={errors.recipientEmail ?? null}
@@ -370,12 +370,12 @@ export function StepDelivery({
         </Field>
       ) : null}
 
-      {requires === "phone" ? (
+      {expansionCopy.text(requires === "phone" ? (
         <Field
-          label="Recipient phone"
+          label={expansionCopy.text("Recipient phone")}
           htmlFor={FIELD_IDS.recipientPhone}
           required
-          help="International format with country code, for example +14155550123."
+          help={expansionCopy.text("International format with country code, for example +14155550123.")}
           error={errors.recipientPhone ?? null}
         >
           <input
@@ -385,7 +385,7 @@ export function StepDelivery({
             type="tel"
             inputMode="tel"
             autoComplete={RECIPIENT_AUTOFILL.tel}
-            placeholder="+14155550123"
+            placeholder={expansionCopy.text("+14155550123")}
             value={state.recipientPhone}
             maxLength={RECIPIENT_PHONE_MAX}
             aria-invalid={Boolean(errors.recipientPhone)}
@@ -400,38 +400,35 @@ export function StepDelivery({
             data-intake-link-phone
           />
         </Field>
-      ) : null}
+      ) : null)}
 
-      {requires === "none" ? (
-        <p className="app-alert" data-intake-link-manual-note>
-          Nothing is sent for a copy-link request. You&apos;ll get the secure
-          link once, right after it is created, to share however you want.
-        </p>
-      ) : null}
+      {expansionCopy.text(requires === "none" ? (
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-alert" data-intake-link-manual-note>{expansionCopy.text("Nothing is sent for a copy-link request. You'll get the secure link once, right after it is created, to share however you want.")}</p>
+      ) : null)}
 
       <ChoiceCards
         name="sender-display-mode"
         testAttr="intake-link-sender-card"
-        legend="Request appears from"
+        legend={expansionCopy.text("Request appears from")}
         value={state.senderMode}
         onChange={(senderMode) => onPatch({ senderMode })}
-        help="“via PROOVRA” is always appended so the recipient can verify who sent it."
+        help={expansionCopy.text("“via PROOVRA” is always appended so the recipient can verify who sent it.")}
         options={senderOptions}
       />
 
-      {state.senderMode === "CUSTOM" ? (
+      {expansionCopy.text(state.senderMode === "CUSTOM" ? (
         <Field
-          label="Display name"
+          label={expansionCopy.text("Display name")}
           htmlFor={FIELD_IDS.senderName}
           required
-          help="Shown in the request before “via PROOVRA”."
+          help={expansionCopy.text("Shown in the request before “via PROOVRA”.")}
           error={errors.senderName ?? null}
         >
           <input
             id={FIELD_IDS.senderName}
             className="app-form-input"
             type="text"
-            placeholder="Smith &amp; Partners"
+            placeholder={expansionCopy.text("Smith & Partners")}
             value={state.senderName}
             maxLength={SENDER_NAME_MAX}
             aria-invalid={Boolean(errors.senderName)}
@@ -442,7 +439,7 @@ export function StepDelivery({
             data-intake-link-sender-custom-name="true"
           />
         </Field>
-      ) : null}
+      ) : null)}
     </>
   );
 }
@@ -452,10 +449,11 @@ export function StepDelivery({
 // ===========================================================================
 
 export function StepRules({ state, errors, onPatch }: StepProps) {
+  const expansionCopy = useExpansionCopy();
   const expiryOptions = [
     ...EXPIRY_PRESETS.map((p) => ({
       value: String(p.hours),
-      label: p.label,
+      label: expansionCopy.text(p.label),
     })),
     { value: "custom", label: "Custom…" },
   ];
@@ -465,10 +463,10 @@ export function StepRules({ state, errors, onPatch }: StepProps) {
       <ChoiceCards<IntakeLinkLocationPolicy>
         name="location-policy"
         testAttr="intake-link-location-card"
-        legend="Location collection"
+        legend={expansionCopy.text("Location collection")}
         value={state.locationPolicy}
         onChange={(locationPolicy) => onPatch({ locationPolicy })}
-        help="Location comes from the contributor's own browser, only after they tap Share. It is stored on the submitted evidence and labelled “Contributor browser permission” — it records what their device reported, not proof of where they were."
+        help={expansionCopy.text("Location comes from the contributor's own browser, only after they tap Share. It is stored on the submitted evidence and labelled “Contributor browser permission” — it records what their device reported, not proof of where they were.")}
         options={INTAKE_LINK_LOCATION_POLICY_OPTIONS.map((opt) => ({
           value: opt.value,
           title: opt.title,
@@ -482,7 +480,7 @@ export function StepRules({ state, errors, onPatch }: StepProps) {
 
       <div className="ilk-field-row">
         <Field
-          label="Link expires in"
+          label={expansionCopy.text("Link expires in")}
           htmlFor={FIELD_IDS.expiry}
           help={`Expires ${formatUserDateTime(expiryFromHours(state.expiresInHours))} in your local time. Stored and sent as UTC.`}
           error={errors.expiresInHours ?? null}
@@ -495,7 +493,7 @@ export function StepRules({ state, errors, onPatch }: StepProps) {
                 : String(state.expiryChoice)
             }
             options={expiryOptions}
-            ariaLabel="Link expires in"
+            ariaLabel={expansionCopy.text("Link expires in")}
             onChange={(v) => {
               if (v === "custom") {
                 onPatch({ expiryChoice: "custom" });
@@ -508,7 +506,7 @@ export function StepRules({ state, errors, onPatch }: StepProps) {
         </Field>
 
         <Field
-          label="Maximum files per submission"
+          label={expansionCopy.text("Maximum files per submission")}
           htmlFor={FIELD_IDS.maxFiles}
           help={`How many files one submission may hold: between ${MAX_FILES_MIN} and ${MAX_FILES_MAX}. Leave blank to allow the maximum, ${MAX_FILES_MAX}. A reusable link starts again at zero for each submission.`}
           error={errors.maxFiles ?? null}
@@ -535,9 +533,9 @@ export function StepRules({ state, errors, onPatch }: StepProps) {
         </Field>
       </div>
 
-      {state.expiryChoice === "custom" ? (
+      {expansionCopy.text(state.expiryChoice === "custom" ? (
         <Field
-          label="Expires in (hours)"
+          label={expansionCopy.text("Expires in (hours)")}
           htmlFor={FIELD_IDS.expiryHours}
           help={`Between ${EXPIRY_HOURS_MIN} and ${EXPIRY_HOURS_MAX} hours.`}
           error={errors.expiresInHours ?? null}
@@ -558,13 +556,13 @@ export function StepRules({ state, errors, onPatch }: StepProps) {
             data-intake-link-expiry-hours
           />
         </Field>
-      ) : null}
+      ) : null)}
 
       <KindChips<AcceptedKind>
-        legend="Accepted file types"
+        legend={expansionCopy.text("Accepted file types")}
         selected={state.acceptedKinds}
         error={errors.acceptedKinds ?? null}
-        help="Contributors can only upload the types you allow."
+        help={expansionCopy.text("Contributors can only upload the types you allow.")}
         onToggle={(value, next) => {
           const set = new Set(state.acceptedKinds);
           if (next) set.add(value);
@@ -585,9 +583,9 @@ export function StepRules({ state, errors, onPatch }: StepProps) {
       />
 
       <Field
-        label="Consent or disclosure text"
+        label={expansionCopy.text("Consent or disclosure text")}
         htmlFor={FIELD_IDS.consent}
-        help="Optional. Shown to the contributor before they upload."
+        help={expansionCopy.text("Optional. Shown to the contributor before they upload.")}
         error={errors.consentText ?? null}
       >
         <textarea
@@ -617,16 +615,17 @@ function ReviewGroup({
   title: string;
   rows: ReadonlyArray<[string, React.ReactNode]>;
 }) {
+  const expansionCopy = useExpansionCopy();
   return (
-    <section className="ilk-review__group">
+    <section data-intake-verify-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} className="ilk-review__group">
       <h3 className="ilk-review__title">{title}</h3>
       <dl className="ilk-facts">
-        {rows.map(([label, value]) => (
+        {expansionCopy.text(rows.map(([label, value]) => (
           <React.Fragment key={label}>
-            <dt>{label}</dt>
+            <dt data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text(label)}</dt>
             <dd>{value}</dd>
           </React.Fragment>
-        ))}
+        )))}
       </dl>
     </section>
   );
@@ -638,6 +637,7 @@ export function StepReview({
   workspaceName,
   templates,
 }: StepProps) {
+  const expansionCopy = useExpansionCopy();
   const purpose = findRequestPurpose(state.purposeSlug);
   const template = templates.find((t) => t.slug === state.purposeSlug);
   const expiresAt = expiryFromHours(state.expiresInHours);
@@ -654,9 +654,9 @@ export function StepReview({
   );
 
   return (
-    <div className="ilk-review">
+    <div data-intake-verify-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} className="ilk-review">
       <ReviewGroup
-        title="Request"
+        title={expansionCopy.text("Request")}
         rows={[
           ["Asking for", purpose?.label ?? template?.name ?? state.purposeSlug],
           ["Link type", intakeModeLabel(state.intakeMode)],
@@ -668,13 +668,13 @@ export function StepReview({
       />
 
       <ReviewGroup
-        title="Delivery"
+        title={expansionCopy.text("Delivery")}
         rows={[
           ["Channel", channelLabel(state.channel)],
           [
             "Goes to",
             <span className="ilk-ltr" key="target">
-              {recipientTarget || "You share the link yourself"}
+              {recipientTarget || expansionCopy.text("You share the link yourself")}
             </span>,
           ],
           [
@@ -689,7 +689,7 @@ export function StepReview({
       />
 
       <ReviewGroup
-        title="Collection rules"
+        title={expansionCopy.text("Collection rules")}
         rows={[
           [
             "Expires",
@@ -705,12 +705,12 @@ export function StepReview({
           ],
           [
             "Accepted types",
-            <span className="app-chip-row" key="kinds">
-              {state.acceptedKinds.map((k) => (
+            <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-chip-row" key="kinds">
+              {expansionCopy.text(state.acceptedKinds.map((k) => (
                 <AppStatusBadge tone="slate" key={k}>
-                  {ACCEPTED_KIND_OPTIONS.find((o) => o.value === k)?.label ?? k}
+                  {expansionCopy.text(ACCEPTED_KIND_OPTIONS.find((o) => o.value === k)?.label ?? k)}
                 </AppStatusBadge>
-              ))}
+              )))}
             </span>,
           ],
           ["Location", locationOption?.title ?? state.locationPolicy],
@@ -721,11 +721,8 @@ export function StepReview({
         ]}
       />
 
-      {state.channel === "MANUAL" ? (
-        <p className="app-alert" data-intake-link-preview-manual="true">
-          No message is sent for a copy-link request. The secure link is shown
-          once, immediately after you create it.
-        </p>
+      {expansionCopy.text(state.channel === "MANUAL" ? (
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-alert" data-intake-link-preview-manual="true">{expansionCopy.text("No message is sent for a copy-link request. The secure link is shown once, immediately after you create it.")}</p>
       ) : (
         <MessagePreview
           channel={state.channel as PreviewChannel}
@@ -738,7 +735,7 @@ export function StepReview({
           expiresAt={expiresAt}
           transport={transport}
         />
-      )}
+      ))}
     </div>
   );
 }

@@ -837,6 +837,7 @@ model CustodyEvent {
 }
 
 model Report {
+  languageSnapshot String? @map("language_snapshot") @db.VarChar(2)
   id                               String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   evidenceId                       String    @map("evidence_id") @db.Uuid
   version                          Int
@@ -3332,6 +3333,8 @@ model CookieConsentRecord {
 }
 
 model DemoRequest {
+  /// Visitor-selected email language, frozen with the lead. Null keeps historical English.
+  emailLocale String? @map("email_locale") @db.VarChar(2)
   id           String  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   fullName     String  @map("full_name") @db.VarChar(160)
   workEmail    String  @map("work_email") @db.VarChar(320)
@@ -3477,6 +3480,8 @@ enum DemoFollowUpStatus {
 // three visible-required form fields (organization, discussionTopic,
 // stage, currentChallenge).
 model ContactSalesRequest {
+  /// Visitor-selected email language, frozen with the lead. Null keeps historical English.
+  emailLocale String? @map("email_locale") @db.VarChar(2)
   id           String  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   fullName     String  @map("full_name") @db.VarChar(160)
   workEmail    String  @map("work_email") @db.VarChar(320)
@@ -13462,6 +13467,8 @@ model ExternalReviewerRoleAssignment {
 }
 
 model ExternalReviewInvitationDelivery {
+  /// Frozen recipient email language. Null preserves existing English deliveries.
+  emailLocale String? @map("email_locale") @db.VarChar(2)
   providerMessageId String?   @map("provider_message_id") @db.VarChar(200)
   id                String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   teamId            String    @map("team_id") @db.Uuid
@@ -15801,6 +15808,7 @@ model SearchAuditLog {
 // conditional update, terminal state written once, stale attempts refused.
 // ===========================================================================
 model ReportGenerationRequest {
+  renderLocale String? @map("render_locale") @db.VarChar(2)
   id     String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   teamId String @map("team_id") @db.Uuid
 

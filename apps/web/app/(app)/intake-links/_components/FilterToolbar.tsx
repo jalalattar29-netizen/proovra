@@ -1,4 +1,5 @@
 "use client";
+import { useIntakeVerifyCopy as useExpansionCopy } from "../../../../lib/intake-verify-copy/use-intake-verify-copy";
 
 /**
  * Intake links — search + filter toolbar.
@@ -52,6 +53,7 @@ export function FilterToolbar({
   resultSummary: string;
   pageSummary: string | null;
 }) {
+  const expansionCopy = useExpansionCopy();
   const ids = React.useId();
   const labelId = (k: string) => `${ids}-${k}`;
 
@@ -97,7 +99,7 @@ export function FilterToolbar({
   const search = useDebouncedSearchInput(filters.q, (q) => onChange({ q }));
 
   return (
-    <div className="app-section-stack">
+    <div data-intake-verify-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} className="app-section-stack">
       <div className="ilk-toolbar" data-intake-links-controls>
         <div className="app-search-field ilk-toolbar__search">
           <span className="app-search-icon">
@@ -108,16 +110,14 @@ export function FilterToolbar({
             className="app-search-input"
             value={search.value}
             onChange={(e) => search.onChange(e.target.value)}
-            placeholder="Search by request, recipient, or link id"
-            aria-label="Search intake links"
+            placeholder={expansionCopy.text("Search by request, recipient, or link id")}
+            aria-label={expansionCopy.text("Search intake links")}
             data-intake-links-search
           />
         </div>
 
         <div className="ilk-toolbar__filter">
-          <span className="app-visually-hidden" id={labelId("channel")}>
-            Filter by delivery channel
-          </span>
+          <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-visually-hidden" id={labelId("channel")}>{expansionCopy.text("Filter by delivery channel")}</span>
           <AppListbox
             value={filters.channel || ANY}
             options={channelOptions}
@@ -130,9 +130,7 @@ export function FilterToolbar({
         </div>
 
         <div className="ilk-toolbar__filter">
-          <span className="app-visually-hidden" id={labelId("lifecycle")}>
-            Filter by lifecycle
-          </span>
+          <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-visually-hidden" id={labelId("lifecycle")}>{expansionCopy.text("Filter by lifecycle")}</span>
           <AppListbox
             value={filters.lifecycle || ANY}
             options={lifecycleOptions}
@@ -147,9 +145,7 @@ export function FilterToolbar({
         </div>
 
         <div className="ilk-toolbar__filter">
-          <span className="app-visually-hidden" id={labelId("delivery")}>
-            Filter by delivery state
-          </span>
+          <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-visually-hidden" id={labelId("delivery")}>{expansionCopy.text("Filter by delivery state")}</span>
           <AppListbox
             value={filters.delivery || ANY}
             options={deliveryOptions}
@@ -164,9 +160,7 @@ export function FilterToolbar({
         </div>
 
         <div className="ilk-toolbar__filter">
-          <span className="app-visually-hidden" id={labelId("sort")}>
-            Sort intake links
-          </span>
+          <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-visually-hidden" id={labelId("sort")}>{expansionCopy.text("Sort intake links")}</span>
           <AppListbox
             value={filters.sort}
             options={sortOptions}
@@ -177,21 +171,19 @@ export function FilterToolbar({
           />
         </div>
 
-        {showClear ? (
-          <button
+        {expansionCopy.text(showClear ? (
+          <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
             type="button"
             className="app-secondary-action"
             onClick={onClear}
             data-intake-links-clear
-          >
-            Clear filters
-          </button>
-        ) : null}
+          >{expansionCopy.text("Clear filters")}</button>
+        ) : null)}
       </div>
 
-      <p className="ilk-resultbar" data-intake-links-meta>
-        <span className="ilk-resultbar__count">{resultSummary}</span>
-        {pageSummary ? <span>{pageSummary}</span> : null}
+      <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="ilk-resultbar" data-intake-links-meta>
+        <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="ilk-resultbar__count">{expansionCopy.text(resultSummary)}</span>
+        {expansionCopy.text(pageSummary ? <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text(pageSummary)}</span> : null)}
       </p>
     </div>
   );

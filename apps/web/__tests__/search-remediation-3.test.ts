@@ -1,3 +1,4 @@
+import {caseDisplaySource} from "./case-display-source";
 /**
  * Phase SEARCH-REMEDIATION-3 — preview panel + truthful empty
  * states + worker lifecycle hooks + saved-view rename.
@@ -53,7 +54,7 @@ const __dirname = dirname(__filename);
 const REPO_ROOT = resolve(__dirname, "../../..");
 
 function src(rel: string): string {
-  return readFileSync(resolve(REPO_ROOT, rel), "utf8");
+  return caseDisplaySource(readFileSync(resolve(REPO_ROOT, rel), "utf8"));
 }
 
 const SEARCH_PAGE = src("apps/web/app/(app)/search/page.tsx");

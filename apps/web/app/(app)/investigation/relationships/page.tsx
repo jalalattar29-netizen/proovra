@@ -1,4 +1,5 @@
 "use client";
+import {useAdvancedCopy as useExpansionCopy} from "../../../../lib/advanced-copy/use-advanced-copy";
 
 /**
  * Phase 32.16 — Relationship Inspector.
@@ -80,6 +81,7 @@ export default function RelationshipInspectorPage() {
 }
 
 function RelationshipInspectorPageInner() {
+  const expansionCopy = useExpansionCopy();
   const teamId = useTeamId();
   // Wave 2 Phase 4 — diagnostics + admin-action gate.
   // ADM-013 PHASE 1 — `useHealthDestination()` is the ONE authority for where
@@ -161,26 +163,19 @@ useEffect(() => {
     <div style={pageStyle}>
       <header style={headerStyle}>
         <div>
-          <div style={kickerStyle}>Investigation graph</div>
-          <h1 style={titleStyle}>Relationship Inspector</h1>
-          <p style={subtitleStyle}>
-            Bounded view of a single relationship or node within the case
-            subgraph. Relationships are advisory; the canonical custody
-            record remains the authoritative integrity artifact for each
-            evidence record.
-          </p>
+          <div style={kickerStyle}>{expansionCopy.text("Investigation graph")}</div>
+          <h1 style={titleStyle}>{expansionCopy.text("Relationship Inspector")}</h1>
+          <p style={subtitleStyle}>{expansionCopy.text("Bounded view of a single relationship or node within the case subgraph. Relationships are advisory; the canonical custody record remains the authoritative integrity artifact for each evidence record.")}</p>
         </div>
         <div style={headerRightStyle}>
           {error ? (
-            <span style={errorPillStyle}>graph unavailable</span>
+            <span style={errorPillStyle}>{expansionCopy.text("graph unavailable")}</span>
           ) : null}
           {caseId ? (
             <Link
               href={`/investigation/cases/${encodeURIComponent(caseId)}/graph`}
               style={pivotLinkStyle}
-            >
-              ← Open case graph
-            </Link>
+            >{expansionCopy.text("← Open case graph")}</Link>
           ) : null}
         </div>
       </header>
@@ -252,7 +247,7 @@ useEffect(() => {
               );
             })()
           ) : (
-            <p style={emptyStyle}>Loading subgraph…</p>
+            <p style={emptyStyle}>{expansionCopy.text("Loading subgraph…")}</p>
           )}
         </section>
       ) : focusedEdge ? (
@@ -322,30 +317,31 @@ function EdgeInspector({
   target: GraphNode | null;
   caseId: string;
 }) {
+  const expansionCopy = useExpansionCopy();
   return (
     <section style={sectionStyle}>
       <div style={cardStyle}>
         <div style={cardHeaderStyle}>
-          <span style={edgeBadgeStyle}>{identifierLabel(edge.edgeType)}</span>
+          <span style={edgeBadgeStyle}>{expansionCopy.text(identifierLabel(edge.edgeType))}</span>
           <span style={confidenceBadgeStyle(edge.confidence)}>
-            {confidenceLabel(edge.confidence)}
+            {expansionCopy.text(confidenceLabel(edge.confidence))}
           </span>
           <span style={sourceBadgeStyle(edge.sourceKind)}>
             {edge.sourceKind === "SYSTEM"
-              ? "System-detected"
-              : "Manually recorded"}
+              ? expansionCopy.text("System-detected")
+              : expansionCopy.text("Manually recorded")}
           </span>
         </div>
 
         <div style={endpointRowStyle}>
           <EndpointCard
-            label="Source"
+            label={expansionCopy.text("Source")}
             node={source}
             caseId={caseId}
           />
-          <span style={arrowStyle}>→</span>
+          <span style={arrowStyle}>{expansionCopy.text("→")}</span>
           <EndpointCard
-            label="Target"
+            label={expansionCopy.text("Target")}
             node={target}
             caseId={caseId}
           />
@@ -353,26 +349,20 @@ function EdgeInspector({
 
         {edge.safeSummary ? (
           <p style={summaryStyle}>
-            <strong>Why this relationship exists.</strong>{" "}
+            <strong>{expansionCopy.text("Why this relationship exists.")}</strong>{" "}
             {edge.safeSummary}
           </p>
         ) : (
-          <p style={summaryMutedStyle}>
-            No additional safe summary recorded for this relationship.
-          </p>
+          <p style={summaryMutedStyle}>{expansionCopy.text("No additional safe summary recorded for this relationship.")}</p>
         )}
 
         <div style={metaRowStyle}>
-          <span style={metaItemStyle}>Source kind: {identifierLabel(edge.sourceKind)}</span>
-          <span style={metaItemStyle}>Edge type: {identifierLabel(edge.edgeType)}</span>
+          <span style={metaItemStyle}>{expansionCopy.text("Source kind: ")}{expansionCopy.text(identifierLabel(edge.sourceKind))}</span>
+          <span style={metaItemStyle}>{expansionCopy.text("Edge type: ")}{expansionCopy.text(identifierLabel(edge.edgeType))}</span>
         </div>
       </div>
 
-      <p style={disclaimerStyle}>
-        Graph relationships are deterministic, advisory observations of
-        links between records in this workspace. They do not establish
-        factual links between people or events.
-      </p>
+      <p style={disclaimerStyle}>{expansionCopy.text("Graph relationships are deterministic, advisory observations of links between records in this workspace. They do not establish factual links between people or events.")}</p>
     </section>
   );
 }
@@ -392,24 +382,21 @@ function NodeInspector({
   nodeById: Map<string, GraphNode>;
   caseId: string;
 }) {
+  const expansionCopy = useExpansionCopy();
   return (
     <section style={sectionStyle}>
       <div style={cardStyle}>
         <div style={cardHeaderStyle}>
-          <span style={nodeKindBadgeStyle(node.nodeKind)}>{identifierLabel(node.nodeKind)}</span>
-          <span style={visibilityBadgeStyle}>{identifierLabel(node.visibilityScope)}</span>
+          <span style={nodeKindBadgeStyle(node.nodeKind)}>{expansionCopy.text(identifierLabel(node.nodeKind))}</span>
+          <span style={visibilityBadgeStyle}>{expansionCopy.text(identifierLabel(node.visibilityScope))}</span>
         </div>
         <h2 style={nodeTitleStyle}>{identifierTextLabel(node.safeLabel)}</h2>
       </div>
 
       <div style={cardStyle}>
-        <h3 style={subsectionTitleStyle}>Incident relationships</h3>
+        <h3 style={subsectionTitleStyle}>{expansionCopy.text("Incident relationships")}</h3>
         {incidentEdges.length === 0 ? (
-          <p style={emptyStyle}>
-            No relationships incident to this node in the current case
-            subgraph. Run the graph reconciler to populate domain
-            relationships, or check the broader graph search.
-          </p>
+          <p style={emptyStyle}>{expansionCopy.text("No relationships incident to this node in the current case subgraph. Run the graph reconciler to populate domain relationships, or check the broader graph search.")}</p>
         ) : (
           <ul style={edgeListStyle}>
             {incidentEdges.map((e) => {
@@ -421,15 +408,15 @@ function NodeInspector({
               return (
                 <li key={e.id} style={edgeListRowStyle}>
                   <div style={edgeListBadgeRowStyle}>
-                    <span style={edgeBadgeStyle}>{identifierLabel(e.edgeType)}</span>
+                    <span style={edgeBadgeStyle}>{expansionCopy.text(identifierLabel(e.edgeType))}</span>
                     <span style={confidenceBadgeStyle(e.confidence)}>
-                      {confidenceLabel(e.confidence)}
+                      {expansionCopy.text(confidenceLabel(e.confidence))}
                     </span>
                     {/* Phase 12 — inline System/Manual indicator. */}
                     <span style={sourceBadgeStyle(e.sourceKind)}>
                       {e.sourceKind === "SYSTEM"
-                        ? "System-detected"
-                        : "Manually recorded"}
+                        ? expansionCopy.text("System-detected")
+                        : expansionCopy.text("Manually recorded")}
                     </span>
                     <span style={directionBadgeStyle}>{direction}</span>
                   </div>
@@ -444,9 +431,7 @@ function NodeInspector({
                   <Link
                     href={`/investigation/relationships?caseId=${encodeURIComponent(caseId)}&edgeId=${encodeURIComponent(e.id)}`}
                     style={pivotLinkStyle}
-                  >
-                    Inspect this relationship →
-                  </Link>
+                  >{expansionCopy.text("Inspect this relationship →")}</Link>
                 </li>
               );
             })}
@@ -454,11 +439,7 @@ function NodeInspector({
         )}
       </div>
 
-      <p style={disclaimerStyle}>
-        Node detail and relationships are advisory observations only. They
-        do not classify the recorded material and they do not establish
-        legal weight.
-      </p>
+      <p style={disclaimerStyle}>{expansionCopy.text("Node detail and relationships are advisory observations only. They do not classify the recorded material and they do not establish legal weight.")}</p>
     </section>
   );
 }
@@ -476,11 +457,12 @@ function EndpointCard({
   node: GraphNode | null;
   caseId: string;
 }) {
+  const expansionCopy = useExpansionCopy();
   if (!node) {
     return (
       <div style={endpointCardStyle}>
         <div style={endpointLabelStyle}>{label}</div>
-        <div style={endpointPlaceholderStyle}>Endpoint not in subgraph</div>
+        <div style={endpointPlaceholderStyle}>{expansionCopy.text("Endpoint not in subgraph")}</div>
       </div>
     );
   }
@@ -488,15 +470,13 @@ function EndpointCard({
     <div style={endpointCardStyle}>
       <div style={endpointLabelStyle}>{label}</div>
       <div style={endpointBadgeRowStyle}>
-        <span style={nodeKindBadgeStyle(node.nodeKind)}>{identifierLabel(node.nodeKind)}</span>
+        <span style={nodeKindBadgeStyle(node.nodeKind)}>{expansionCopy.text(identifierLabel(node.nodeKind))}</span>
       </div>
       <div style={endpointNameStyle}>{identifierTextLabel(node.safeLabel)}</div>
       <Link
         href={`/investigation/relationships?caseId=${encodeURIComponent(caseId)}&nodeId=${encodeURIComponent(node.id)}`}
         style={pivotLinkStyle}
-      >
-        Open node detail →
-      </Link>
+      >{expansionCopy.text("Open node detail →")}</Link>
     </div>
   );
 }

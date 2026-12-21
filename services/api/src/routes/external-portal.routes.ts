@@ -995,6 +995,7 @@ export async function externalPortalRoutes(app: FastifyInstance) {
         acceptInvited: true,
         // D27 — the token exchange is the one place an emailed code is sent.
         issueMfaCode: true,
+        ...(req.headers["accept-language"] === "de" ? { locale: "de" as const } : {}),
         // D2 — and the one place a new session is opened.
         openSession: true,
       });

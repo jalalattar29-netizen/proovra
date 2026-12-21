@@ -1,0 +1,7 @@
+/* Only the newly translated German account/FAQ regions. */
+[data-german-flow="de"] { hyphens: auto; overflow-wrap: anywhere; min-width: 0; }
+[data-german-flow="de"] :is(h1,h2,h3,p,label,span) { min-width: 0; }
+[data-german-flow="de"] :is(button,a):not(.auth-password-toggle) { white-space: normal !important; height: auto !important; max-width: 100%; }
+[data-german-flow="de"] button:not(.auth-password-toggle) { min-height: 40px; }
+[data-german-flow="de"] :is(button,a) > :is(svg,img) { flex-shrink: 0; }
+[data-german-flow="de"] input { min-width: 0; max-width: 100%; }

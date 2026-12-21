@@ -1,4 +1,5 @@
-"use client";
+"use client"; import { ownedPresentationText } from "../../../../lib/owned-presentation-copy";
+import { useAssuranceCopy as useExpansionCopy } from "../../../../lib/assurance-copy/use-assurance-copy";
 
 /**
  * PHASE R8.1.5 — MFA recovery admin SPA.
@@ -107,6 +108,7 @@ type DigestPreview = {
 };
 
 function MfaRecoveryAdminBody() {
+  const expansionCopy = useExpansionCopy();
   const teamId = useTeamId();
   const stepUp = useStepUpAction({ teamId });
   const [requests, setRequests] = useState<AdminRecoveryRequest[] | null>(null);
@@ -381,7 +383,7 @@ function MfaRecoveryAdminBody() {
   const requestColumns: DataTableColumn<AdminRecoveryRequest>[] = [
     {
       key: "user",
-      header: "User",
+      header: expansionCopy.text("User"),
       render: (rq) => (
         <span
           data-cc-mfa-recovery-row
@@ -393,34 +395,29 @@ function MfaRecoveryAdminBody() {
             style={linkButtonStyle}
             data-cc-mfa-recovery-detail-cta
           >
-            {rq.userId.slice(0, 8)}…
-          </button>
+            {expansionCopy.text(rq.userId.slice(0, 8))}{expansionCopy.text("…")}</button>
         </span>
       ),
     },
     {
       key: "reason",
-      header: "Reason",
+      header: expansionCopy.text("Reason"),
       width: 280,
       render: (rq) => <span style={{ display: "block", maxWidth: 280 }}>{rq.reason}</span>,
     },
     {
       key: "emailVerified",
-      header: "Email verified",
+      header: expansionCopy.text("Email verified"),
       render: (rq) =>
         rq.emailVerified ? (
-          <Badge tone="verified" data-cc-mfa-email-verified="true">
-            verified
-          </Badge>
+          <Badge tone="verified" data-cc-mfa-email-verified="true">{expansionCopy.text("verified")}</Badge>
         ) : (
-          <Badge tone="pending" data-cc-mfa-email-verified="false">
-            awaiting user
-          </Badge>
+          <Badge tone="pending" data-cc-mfa-email-verified="false">{expansionCopy.text("awaiting user")}</Badge>
         ),
     },
     {
       key: "approvals",
-      header: "Approvals",
+      header: expansionCopy.text("Approvals"),
       render: (rq) => (
         <span data-cc-mfa-recovery-quorum>
           <span
@@ -430,25 +427,23 @@ function MfaRecoveryAdminBody() {
             }}
             data-cc-mfa-recovery-quorum-count
           >
-            {rq.approvalCount}/{rq.requiredApprovals}
+            {rq.approvalCount}{expansionCopy.text("/")}{rq.requiredApprovals}
           </span>
           {/* PHASE R8.1.6 — quorum-not-met badge. Surfaces
                "waiting for additional approval" when at
                least one approval is recorded but the
                requiredApprovals threshold has not been hit. */}
-          {rq.approvalCount > 0 && rq.approvalCount < rq.requiredApprovals ? (
+          {expansionCopy.text(rq.approvalCount > 0 && rq.approvalCount < rq.requiredApprovals ? (
             <div style={{ marginTop: 4 }} data-cc-mfa-recovery-quorum-waiting>
-              <Badge tone="pending" subtle>
-                Waiting for additional approval
-              </Badge>
+              <Badge tone="pending" subtle>{expansionCopy.text("Waiting for additional approval")}</Badge>
             </div>
-          ) : null}
+          ) : null)}
         </span>
       ),
     },
     {
       key: "expires",
-      header: "Expires",
+      header: expansionCopy.text("Expires"),
       nowrap: true,
       render: (rq) => formatUtcAuditDateTime(rq.expiresAt),
     },
@@ -460,15 +455,11 @@ function MfaRecoveryAdminBody() {
       data-cc-mfa-recovery-admin-spa
       header={
         <PageHeader
-          eyebrow="Security Center"
-          title="MFA recovery — admin queue"
+          eyebrow={expansionCopy.text("Security Center")}
+          title={expansionCopy.text("MFA recovery — admin queue")}
           subtitle={
-            <>
-              Members in this workspace who lost access to their two-factor
-              authentication factors and have requested a reset. Approving a
-              request revokes the user&apos;s existing MFA factors and forces
-              them to re-enroll on their next login.{" "}
-              <strong>Approval does NOT grant a session.</strong>
+            <>{expansionCopy.text("Members in this workspace who lost access to their two-factor authentication factors and have requested a reset. Approving a request revokes the user's existing MFA factors and forces them to re-enroll on their next login.")}{expansionCopy.text(" ")}
+              <strong>{expansionCopy.text("Approval does NOT grant a session.")}</strong>
             </>
           }
           secondaryActions={
@@ -478,22 +469,18 @@ function MfaRecoveryAdminBody() {
                 size="sm"
                 onClick={() => void reload()}
                 data-cc-mfa-recovery-refresh
-              >
-                Refresh
-              </Button>
+              >{expansionCopy.text("Refresh")}</Button>
               {/* PHASE R8.1.8 — global snooze / resume quick action. The
                    button targets the GLOBAL (teamId=null) preference row
                    so a single click affects ALL of the admin's teams. */}
-              {isGloballySnoozed ? (
+              {expansionCopy.text(isGloballySnoozed ? (
                 <Button
                   variant="primary"
                   size="sm"
                   onClick={() => void doResume(null)}
                   disabled={prefsBusy}
                   data-cc-mfa-recovery-digest-resume
-                >
-                  Resume digest notifications
-                </Button>
+                >{expansionCopy.text("Resume digest notifications")}</Button>
               ) : (
                 <Button
                   variant="secondary"
@@ -501,22 +488,20 @@ function MfaRecoveryAdminBody() {
                   onClick={() => void doSnooze(null, DIGEST_SNOOZE_DAYS)}
                   disabled={prefsBusy}
                   data-cc-mfa-recovery-digest-snooze
-                  title={`Pause digest emails for ${DIGEST_SNOOZE_DAYS} days. Recovery queue + audit log unaffected.`}
-                >
-                  Snooze digest for {DIGEST_SNOOZE_DAYS} days
-                </Button>
-              )}
+                  title={expansionCopy.text(`Pause digest emails for ${DIGEST_SNOOZE_DAYS} days. Recovery queue + audit log unaffected.`)}
+                >{expansionCopy.text("Snooze digest for ")}{DIGEST_SNOOZE_DAYS}{expansionCopy.text(" days")}</Button>
+              ))}
             </>
           }
         />
       }
     >
-      {error ? (
+      {expansionCopy.text(error ? (
         <Card variant="status" tone="risk" role="alert">
-          {error}
+          {expansionCopy.text(error)}
         </Card>
-      ) : null}
-      {toast ? (
+      ) : null)}
+      {expansionCopy.text(toast ? (
         <Card
           variant="status"
           tone="verified"
@@ -525,19 +510,19 @@ function MfaRecoveryAdminBody() {
         >
           {toast}
         </Card>
-      ) : null}
+      ) : null)}
 
       {!teamId ? (
         <EmptyState
           framed
-          title="Switch to a workspace to view MFA recovery requests"
+          title={expansionCopy.text("Switch to a workspace to view MFA recovery requests")}
           purpose="Lost-factor recovery requests are scoped to a workspace. Open a workspace you administer to review the queue."
         />
       ) : refused ? null : (
-        <PageSection title="Pending requests">
+        <PageSection title={expansionCopy.text("Pending requests")}>
           <div data-cc-mfa-recovery-table>
           <DataTable<AdminRecoveryRequest>
-            ariaLabel="MFA recovery requests"
+            ariaLabel={expansionCopy.text("MFA recovery requests")}
             columns={requestColumns}
             rows={requests ?? []}
             getRowId={(rq) => rq.id}
@@ -557,13 +542,11 @@ function MfaRecoveryAdminBody() {
                   }
                   title={
                     rq.emailVerified
-                      ? "Approve recovery request"
-                      : "Cannot approve until the user verifies their email"
+                      ? ownedPresentationText("Approve recovery request", expansionCopy.locale)
+                      : ownedPresentationText("Cannot approve until the user verifies their email", expansionCopy.locale)
                   }
                   data-cc-mfa-recovery-approve
-                >
-                  Approve
-                </Button>
+                >{expansionCopy.text("Approve")}</Button>
                 <Button
                   variant="secondary"
                   size="sm"
@@ -576,16 +559,14 @@ function MfaRecoveryAdminBody() {
                   }
                   disabled={busy}
                   data-cc-mfa-recovery-reject
-                >
-                  Reject
-                </Button>
+                >{expansionCopy.text("Reject")}</Button>
               </div>
             )}
             emptyState={
               <div data-cc-mfa-recovery-empty>
                 <EmptyState
                   compact
-                  title="No pending recovery requests"
+                  title={expansionCopy.text("No pending recovery requests")}
                   purpose="No pending MFA recovery requests. When a member requests a lost-factor reset, it appears here for admin review."
                 />
               </div>
@@ -600,10 +581,9 @@ function MfaRecoveryAdminBody() {
            approve/reject controls inside the preview — those live
            in the queue above. */}
       <Card variant="admin" data-cc-mfa-recovery-digest-preview-card>
-        <h2 style={{ ...sectionTitleStyle, marginTop: 0 }}>Next digest preview</h2>
-        <p style={mutedStyle}>
-          A read-only preview of the next summary email.{" "}
-          <strong>No email is sent.</strong>
+        <h2 style={{ ...sectionTitleStyle, marginTop: 0 }}>{expansionCopy.text("Next digest preview")}</h2>
+        <p style={mutedStyle}>{expansionCopy.text("A read-only preview of the next summary email.")}{expansionCopy.text(" ")}
+          <strong>{expansionCopy.text("No email is sent.")}</strong>
         </p>
         <label
           style={{ display: "inline-flex", gap: 6, alignItems: "center" }}
@@ -616,38 +596,27 @@ function MfaRecoveryAdminBody() {
               setPreviewIncludeSuppressed(e.target.checked)
             }
           />
-          <span style={{ fontSize: 13 }}>
-            Include teams my preferences would suppress
-          </span>
+          <span style={{ fontSize: 13 }}>{expansionCopy.text("Include teams my preferences would suppress")}</span>
         </label>
-        {!preview ? (
-          <p style={mutedStyle}>Loading preview…</p>
+        {expansionCopy.text(!preview ? (
+          <p style={mutedStyle}>{expansionCopy.text("Loading preview…")}</p>
         ) : preview.teamCount === 0 && preview.suppressedTeamCount === 0 ? (
-          <p style={mutedStyle} data-cc-mfa-recovery-digest-preview-empty>
-            No teams have pending requests older than 24 hours. You
-            won&apos;t receive a digest on the next tick.
-          </p>
+          <p style={mutedStyle} data-cc-mfa-recovery-digest-preview-empty>{expansionCopy.text("No teams have pending requests older than 24 hours. You won't receive a digest on the next tick.")}</p>
         ) : (
           <>
             <p style={{ fontSize: 14, marginTop: 8 }}>
-              <strong>{preview.requestCount}</strong> request
-              {preview.requestCount === 1 ? "" : "s"} across{" "}
-              <strong>{preview.teamCount}</strong> team
-              {preview.teamCount === 1 ? "" : "s"}
-              {preview.suppressedTeamCount > 0 ? (
+              <strong>{preview.requestCount}</strong>{expansionCopy.text(" ")}{expansionCopy.plural("request", preview.requestCount === 1)}{expansionCopy.text(" across")}{expansionCopy.text(" ")}
+              <strong>{preview.teamCount}</strong>{expansionCopy.text(" team")}{expansionCopy.text(preview.teamCount === 1 ? "" : "s")}
+              {expansionCopy.text(preview.suppressedTeamCount > 0 ? (
                 <span style={{ color: "#92400e" }}>
-                  {" "}
-                  · {preview.suppressedTeamCount} team
-                  {preview.suppressedTeamCount === 1 ? "" : "s"} suppressed
-                  by your preferences
-                </span>
-              ) : null}
+                  {expansionCopy.text(" ")}{expansionCopy.text("· ")}{preview.suppressedTeamCount}{expansionCopy.text(" team")}{expansionCopy.text(preview.suppressedTeamCount === 1 ? "" : "s")}{expansionCopy.text(" suppressed by your preferences")}</span>
+              ) : null)}
             </p>
             <ul
               style={listStyle}
               data-cc-mfa-recovery-digest-preview-teams
             >
-              {preview.teams.map((t) => (
+              {expansionCopy.text(preview.teams.map((t) => (
                 <li
                   key={t.teamId}
                   style={rowStyle}
@@ -659,21 +628,16 @@ function MfaRecoveryAdminBody() {
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div style={{ fontWeight: 600 }}>
                       {t.teamName}
-                      {t.suppressedByPreference ? (
-                        <Badge tone="pending" subtle style={{ marginLeft: 6 }}>
-                          suppressed
-                        </Badge>
-                      ) : null}
+                      {expansionCopy.text(t.suppressedByPreference ? (
+                        <Badge tone="pending" subtle style={{ marginLeft: 6 }}>{expansionCopy.text("suppressed")}</Badge>
+                      ) : null)}
                     </div>
                     <div style={mutedStyle}>
-                      {t.pendingCount} request
-                      {t.pendingCount === 1 ? "" : "s"} · oldest{" "}
-                      {Math.max(
+                      {t.pendingCount}{expansionCopy.text(" ")}{expansionCopy.plural("request", t.pendingCount === 1)}{expansionCopy.text(" · oldest")}{expansionCopy.text(" ")}
+                      {expansionCopy.text(Math.max(
                         1,
                         Math.floor(t.oldestRequestAgeSeconds / 3600),
-                      )}
-                      h old
-                    </div>
+                      ))}{expansionCopy.text("h old")}</div>
                   </div>
                   {/* Per-team snooze quick action. */}
                   <Button
@@ -681,20 +645,16 @@ function MfaRecoveryAdminBody() {
                     size="sm"
                     onClick={() => void doSnooze(t.teamId, DIGEST_SNOOZE_DAYS)}
                     disabled={prefsBusy}
-                    title={`Snooze digest emails for this team for ${DIGEST_SNOOZE_DAYS} days. Recovery queue + audit log unaffected.`}
+                    title={expansionCopy.text(`Snooze digest emails for this team for ${DIGEST_SNOOZE_DAYS} days. Recovery queue + audit log unaffected.`)}
                     data-cc-mfa-recovery-digest-snooze-team
-                  >
-                    Snooze {DIGEST_SNOOZE_DAYS}d
-                  </Button>
+                  >{expansionCopy.text("Snooze ")}{DIGEST_SNOOZE_DAYS}{expansionCopy.text("d")}</Button>
                 </li>
-              ))}
+              )))}
             </ul>
-            <p style={mutedStyle}>
-              Generated{" "}
-              {formatUtcAuditDateTime(preview.generatedAt)}.
-            </p>
+            <p style={mutedStyle}>{expansionCopy.text("Generated")}{expansionCopy.text(" ")}
+              {expansionCopy.text(formatUtcAuditDateTime(preview.generatedAt))}{expansionCopy.text(".")}</p>
           </>
-        )}
+        ))}
       </Card>
 
       {/* PHASE R8.1.8 — digest notification preferences card.
@@ -703,18 +663,12 @@ function MfaRecoveryAdminBody() {
            queue, audit log, and security events are preserved
            unconditionally. */}
       <Card variant="admin" data-cc-mfa-recovery-digest-preferences-card>
-        <h2 style={{ ...sectionTitleStyle, marginTop: 0 }}>Digest notification preferences</h2>
-        <p style={mutedStyle}>
-          Control which workspaces email you the daily MFA recovery
-          digest.
-        </p>
-        <p style={warnBoxStyle} data-cc-mfa-recovery-preferences-disclaimer>
-          Digest preferences only affect notification emails.
-          Security events and audit logs are always preserved.
-        </p>
+        <h2 style={{ ...sectionTitleStyle, marginTop: 0 }}>{expansionCopy.text("Digest notification preferences")}</h2>
+        <p style={mutedStyle}>{expansionCopy.text("Control which workspaces email you the daily MFA recovery digest.")}</p>
+        <p style={warnBoxStyle} data-cc-mfa-recovery-preferences-disclaimer>{expansionCopy.text("Digest preferences only affect notification emails. Security events and audit logs are always preserved.")}</p>
         {/* Global row. */}
         <DigestPreferenceRowEditor
-          label="All workspaces (default)"
+          label={expansionCopy.text("All workspaces (default)")}
           scopeTeamId={null}
           pref={preferences?.find((p) => p.teamId === null) ?? null}
           prefsBusy={prefsBusy}
@@ -725,12 +679,12 @@ function MfaRecoveryAdminBody() {
         {/* Per-team overrides — render whatever rows exist. The
              admin can create a new one by snoozing a team from the
              preview above (which writes a row implicitly). */}
-        {(preferences ?? [])
+        {expansionCopy.text((preferences ?? [])
           .filter((p) => p.teamId !== null)
           .map((p) => (
             <DigestPreferenceRowEditor
               key={p.id}
-              label={`Workspace ${p.teamId?.slice(0, 8) ?? ""}…`}
+              label={expansionCopy.text(`Workspace ${p.teamId?.slice(0, 8) ?? ""}…`)}
               scopeTeamId={p.teamId}
               pref={p}
               prefsBusy={prefsBusy}
@@ -740,13 +694,10 @@ function MfaRecoveryAdminBody() {
               onSnooze={() => void doSnooze(p.teamId, DIGEST_SNOOZE_DAYS)}
               onResume={() => void doResume(p.teamId)}
             />
-          ))}
-        {!preferences || preferences.length === 0 ? (
-          <p style={mutedStyle}>
-            No saved preferences yet — defaults apply (all
-            workspaces send the digest).
-          </p>
-        ) : null}
+          )))}
+        {expansionCopy.text(!preferences || preferences.length === 0 ? (
+          <p style={mutedStyle}>{expansionCopy.text("No saved preferences yet — defaults apply (all workspaces send the digest).")}</p>
+        ) : null)}
       </Card>
 
       {/* Detail modal — read-only */}
@@ -760,33 +711,33 @@ function MfaRecoveryAdminBody() {
             style={modalStyle}
             onClick={(e) => e.stopPropagation()}
           >
-            <h2 style={{ fontSize: 18, marginBottom: 12 }}>Request detail</h2>
-            <DetailRow label="Request id" value={selected.id} />
-            <DetailRow label="User id" value={selected.userId} />
-            <DetailRow label="Team id" value={selected.teamId} />
-            <DetailRow label="Status" value={selected.status} />
+            <h2 style={{ fontSize: 18, marginBottom: 12 }}>{expansionCopy.text("Request detail")}</h2>
+            <DetailRow label={expansionCopy.text("Request id")} value={selected.id} />
+            <DetailRow label={expansionCopy.text("User id")} value={selected.userId} />
+            <DetailRow label={expansionCopy.text("Team id")} value={selected.teamId} />
+            <DetailRow label={expansionCopy.text("Status")} value={selected.status} />
             <DetailRow
-              label="Email verified"
+              label={expansionCopy.text("Email verified")}
               value={selected.emailVerified ? "yes" : "no"}
             />
             <DetailRow
-              label="Email send attempts"
+              label={expansionCopy.text("Email send attempts")}
               value={String(selected.emailResendCount)}
             />
             <DetailRow
-              label="Approvals"
+              label={expansionCopy.text("Approvals")}
               value={`${selected.approvalCount}/${selected.requiredApprovals}`}
             />
             <DetailRow
-              label="Created"
+              label={expansionCopy.text("Created")}
               value={formatUtcAuditDateTime(selected.createdAt)}
             />
             <DetailRow
-              label="Expires"
+              label={expansionCopy.text("Expires")}
               value={formatUtcAuditDateTime(selected.expiresAt)}
             />
             <div style={{ marginTop: 12 }}>
-              <strong>Reason:</strong>
+              <strong>{expansionCopy.text("Reason:")}</strong>
               <p style={{ marginTop: 6 }}>{selected.reason}</p>
             </div>
 
@@ -802,9 +753,7 @@ function MfaRecoveryAdminBody() {
                 variant="secondary"
                 size="sm"
                 onClick={() => setSelected(null)}
-              >
-                Close
-              </Button>
+              >{expansionCopy.text("Close")}</Button>
             </div>
           </div>
         </div>
@@ -822,25 +771,15 @@ function MfaRecoveryAdminBody() {
             onClick={(e) => e.stopPropagation()}
           >
             <h2 style={{ fontSize: 18, marginBottom: 12 }}>
-              {pendingAction.kind === "approve"
+              {expansionCopy.text(pendingAction.kind === "approve"
                 ? "Approve MFA recovery"
-                : "Reject MFA recovery"}
+                : "Reject MFA recovery")}
             </h2>
             {pendingAction.kind === "approve" ? (
               <>
-                <p style={mutedStyle}>
-                  Approving this request will revoke ALL of user{" "}
-                  <code>{pendingAction.userId.slice(0, 8)}…</code>&apos;s
-                  active MFA factors, invalidate their outstanding
-                  recovery codes, AND reset their trusted devices.
-                  They will be required to re-enroll a fresh
-                  authenticator on their next login.
-                </p>
-                <p style={warnBoxStyle}>
-                  Approval does <strong>NOT</strong> grant the user a
-                  session. They must still complete their primary
-                  credentials AND a fresh enrollment.
-                </p>
+                <p style={mutedStyle}>{expansionCopy.text("Approving this request will revoke ALL of user")}{expansionCopy.text(" ")}
+                  <code>{expansionCopy.text(pendingAction.userId.slice(0, 8))}{expansionCopy.text("…")}</code>{expansionCopy.text("'s active MFA factors, invalidate their outstanding recovery codes, AND reset their trusted devices. They will be required to re-enroll a fresh authenticator on their next login.")}</p>
+                <p style={warnBoxStyle}>{expansionCopy.text("Approval does ")}<strong>{expansionCopy.text("NOT")}</strong>{expansionCopy.text(" grant the user a session. They must still complete their primary credentials AND a fresh enrollment.")}</p>
                 {/* PHASE R8.1.6 — quorum progress surfacing.
                      Looks up the live request row from the queue
                      (requests state) and shows N/M plus a clear
@@ -858,14 +797,13 @@ function MfaRecoveryAdminBody() {
                       style={{ marginTop: 12, fontSize: 14 }}
                       data-cc-mfa-recovery-approve-quorum
                     >
-                      <strong>Quorum:</strong> {live.approvalCount}/
-                      {live.requiredApprovals} approvals recorded.{" "}
+                      <strong>{expansionCopy.text("Quorum:")}</strong> {live.approvalCount}{expansionCopy.text("/")}{live.requiredApprovals}{expansionCopy.text(" approvals recorded.")}{expansionCopy.text(" ")}
                       {remaining > 1
-                        ? `Your approval still needs ${remaining - 1} additional admin${
+                        ? expansionCopy.text(`Your approval still needs ${remaining - 1} additional admin${
                             remaining - 1 === 1 ? "" : "s"
-                          } before factors are reset.`
+                          } before factors are reset.`)
                         : remaining === 1
-                          ? "Your approval will complete the quorum and revoke the user's factors immediately."
+                          ? ownedPresentationText("Your approval will complete the quorum and revoke the user's factors immediately.", expansionCopy.locale)
                           : null}
                     </div>
                   );
@@ -873,15 +811,9 @@ function MfaRecoveryAdminBody() {
               </>
             ) : (
               <>
-                <p style={mutedStyle}>
-                  Rejecting this request flips the row to REJECTED. The
-                  user&apos;s factors are not changed. You may optionally
-                  record a short reason for the audit log.
-                </p>
+                <p style={mutedStyle}>{expansionCopy.text("Rejecting this request flips the row to REJECTED. The user's factors are not changed. You may optionally record a short reason for the audit log.")}</p>
                 <label style={{ display: "block", marginTop: 12 }}>
-                  <span style={{ display: "block", fontSize: 14 }}>
-                    Reason (optional)
-                  </span>
+                  <span style={{ display: "block", fontSize: 14 }}>{expansionCopy.text("Reason (optional)")}</span>
                   <input
                     type="text"
                     maxLength={400}
@@ -905,9 +837,7 @@ function MfaRecoveryAdminBody() {
                 size="sm"
                 onClick={() => setPendingAction(null)}
                 disabled={busy}
-              >
-                Cancel
-              </Button>
+              >{expansionCopy.text("Cancel")}</Button>
               <Button
                 variant="primary"
                 size="sm"
@@ -922,11 +852,11 @@ function MfaRecoveryAdminBody() {
                 disabled={busy}
                 data-cc-mfa-recovery-confirm
               >
-                {busy
+                {expansionCopy.text(busy
                   ? "Working…"
                   : pendingAction.kind === "approve"
                     ? "Confirm approve"
-                    : "Confirm reject"}
+                    : "Confirm reject")}
               </Button>
             </div>
           </div>
@@ -938,9 +868,10 @@ function MfaRecoveryAdminBody() {
 }
 
 function DetailRow({ label, value }: { label: string; value: string }) {
+  const expansionCopy = useExpansionCopy();
   return (
-    <div style={{ display: "flex", gap: 8, fontSize: 14, marginTop: 4 }}>
-      <span style={{ minWidth: 140, color: "#64748b" }}>{label}</span>
+    <div data-assurance-ui={expansionCopy.locale === "de" ? "de" : undefined} style={{ display: "flex", gap: 8, fontSize: 14, marginTop: 4 }}>
+      <span style={{ minWidth: 140, color: "#64748b" }}>{expansionCopy.text(label)}</span>
       <span style={{ fontFamily: "ui-monospace, monospace" }}>{value}</span>
     </div>
   );
@@ -1028,6 +959,7 @@ function DigestPreferenceRowEditor(props: {
   onSnooze: () => void;
   onResume: () => void;
 }) {
+  const expansionCopy = useExpansionCopy();
   const enabled = props.pref?.digestEnabled ?? true;
   const snoozedUntil = props.pref?.suppressUntil ?? null;
   const now = Date.now();
@@ -1035,7 +967,7 @@ function DigestPreferenceRowEditor(props: {
     Boolean(snoozedUntil) &&
     new Date(snoozedUntil as string).getTime() > now;
   return (
-    <div
+    <div data-assurance-ui={expansionCopy.locale === "de" ? "de" : undefined}
       style={rowStyle}
       data-cc-mfa-recovery-digest-preference-row
       data-cc-mfa-recovery-digest-preference-scope={
@@ -1048,16 +980,16 @@ function DigestPreferenceRowEditor(props: {
       <div style={{ flex: 1, minWidth: 0 }}>
         <div style={{ fontWeight: 600 }}>{props.label}</div>
         <div style={{ color: "#475569", fontSize: 13 }}>
-          {enabled
+          {expansionCopy.text(enabled
             ? isSnoozed
               ? `Snoozed until ${formatUserDateTime(snoozedUntil)}`
               : "Digest emails enabled"
-            : "Digest emails disabled"}
-          {props.pref?.updatedAt ? (
+            : "Digest emails disabled")}
+          {expansionCopy.text(props.pref?.updatedAt ? (
             <span>
-              {" "}· last updated {formatUserDateTime(props.pref.updatedAt)}
+              {expansionCopy.text(" ")}{expansionCopy.text("· last updated ")}{expansionCopy.text(formatUserDateTime(props.pref.updatedAt))}
             </span>
-          ) : null}
+          ) : null)}
         </div>
       </div>
       <label style={{ display: "inline-flex", gap: 6, alignItems: "center" }}>
@@ -1067,19 +999,17 @@ function DigestPreferenceRowEditor(props: {
           disabled={props.prefsBusy}
           onChange={(e) => props.onToggleEnabled(e.target.checked)}
         />
-        <span style={{ fontSize: 13 }}>Enabled</span>
+        <span style={{ fontSize: 13 }}>{expansionCopy.text("Enabled")}</span>
       </label>
       {/* PRO-A2U-03 — no Snooze for a digest that is switched off. */}
-      {!enabled ? null : isSnoozed ? (
+      {expansionCopy.text(!enabled ? null : isSnoozed ? (
         <Button
           variant="primary"
           size="sm"
           onClick={props.onResume}
           disabled={props.prefsBusy}
           data-cc-mfa-recovery-digest-preference-resume
-        >
-          Resume
-        </Button>
+        >{expansionCopy.text("Resume")}</Button>
       ) : (
         <Button
           variant="secondary"
@@ -1087,10 +1017,8 @@ function DigestPreferenceRowEditor(props: {
           onClick={props.onSnooze}
           disabled={props.prefsBusy}
           data-cc-mfa-recovery-digest-preference-snooze
-        >
-          Snooze {DIGEST_SNOOZE_DAYS}d
-        </Button>
-      )}
+        >{expansionCopy.text("Snooze ")}{DIGEST_SNOOZE_DAYS}{expansionCopy.text("d")}</Button>
+      ))}
     </div>
   );
 }

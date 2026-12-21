@@ -1,4 +1,5 @@
 "use client";
+import {useClosureCopy} from "../../lib/closure-copy/use-closure-copy";
 
 /**
  * Phase 30.9 — Upload Operations Panel.
@@ -73,12 +74,13 @@ export type UploadOperationsPanelProps = {
 export function UploadOperationsPanel(
   props: UploadOperationsPanelProps,
 ): ReactElement {
+  const closureCopy = useClosureCopy();
   const { uploads, network, recovery } = props;
   const activeCount = uploads.filter((u) => isActiveState(u.state)).length;
   const safeToClose = uploads.every((u) => u.safeToClose);
   return (
-    <section
-      aria-label="Upload operations"
+    <section data-closure-ui={closureCopy.locale}
+      aria-label={closureCopy.text("Upload operations")}
       className="proovra-upload-operations"
       data-online={network.isOnline ? "true" : "false"}
       data-safe-to-close={safeToClose ? "true" : "false"}
@@ -120,15 +122,15 @@ function NetworkBanner(props: {
   network: NetworkSnapshot;
   activeCount: number;
 }): ReactElement | null {
+  const closureCopy = useClosureCopy();
   if (props.network.isOnline) return null;
   return (
-    <div
+    <div data-closure-ui={closureCopy.locale}
       role="status"
       className="proovra-upload-operations__banner proovra-upload-operations__banner--offline"
-    >
-      You're offline. {props.activeCount > 0
-        ? "Uploads are paused and will resume when the connection returns."
-        : "Drafts are saved locally; uploads will start when you're back online."}
+    >{closureCopy.text("You're offline. ")}{props.activeCount > 0
+        ? closureCopy.text("Uploads are paused and will resume when the connection returns.")
+        : closureCopy.text("Drafts are saved locally; uploads will start when you're back online.")}
     </div>
   );
 }
@@ -137,9 +139,10 @@ function SafeToCloseIndicator(props: {
   safeToClose: boolean;
   activeCount: number;
 }): ReactElement | null {
+  const closureCopy = useClosureCopy();
   if (props.activeCount === 0) return null;
   return (
-    <div
+    <div data-closure-ui={closureCopy.locale}
       role="status"
       className={
         props.safeToClose
@@ -148,8 +151,8 @@ function SafeToCloseIndicator(props: {
       }
     >
       {props.safeToClose
-        ? "Safe to close this tab — no uploads in flight."
-        : "Do not close this tab — uploads are still in flight."}
+        ? closureCopy.text("Safe to close this tab — no uploads in flight.")
+        : closureCopy.text("Do not close this tab — uploads are still in flight.")}
     </div>
   );
 }
@@ -160,6 +163,7 @@ function UploadRow(props: {
   onPause?: (sessionId: string) => void;
   onCancel?: (sessionId: string) => void;
 }): ReactElement {
+  const closureCopy = useClosureCopy();
   const { upload } = props;
   const verifiedPct = upload.totalBytes
     ? Math.floor((upload.verifiedBytes / upload.totalBytes) * 100)
@@ -168,7 +172,7 @@ function UploadRow(props: {
     ? Math.floor((upload.uploadedBytes / upload.totalBytes) * 100)
     : 0;
   return (
-    <li className="proovra-upload-operations__row" data-state={upload.state}>
+    <li data-closure-ui={closureCopy.locale} className="proovra-upload-operations__row" data-state={upload.state}>
       <header className="proovra-upload-operations__row-header">
         <span className="proovra-upload-operations__state-pill">
           {renderState(upload.state)}
@@ -176,47 +180,37 @@ function UploadRow(props: {
         {upload.failureReason && (
           <span
             className="proovra-upload-operations__reason"
-            aria-label="failure reason"
+            aria-label={closureCopy.text("failure reason")}
           >
             {renderFailureReason(upload.failureReason)}
           </span>
         )}
       </header>
       <div className="proovra-upload-operations__progress">
-        <span aria-label="uploaded bytes">
-          Uploaded {uploadedPct}%
-        </span>
-        <span aria-label="server-verified bytes">
-          Server-verified {verifiedPct}%
-        </span>
+        <span aria-label={closureCopy.text("uploaded bytes")}>{closureCopy.text("Uploaded ")}{uploadedPct}{closureCopy.text("%")}</span>
+        <span aria-label={closureCopy.text("server-verified bytes")}>{closureCopy.text("Server-verified ")}{verifiedPct}{closureCopy.text("%")}</span>
       </div>
       <footer className="proovra-upload-operations__row-actions">
         {canResume(upload.state) && props.onResume && (
           <button
             type="button"
             onClick={() => props.onResume?.(upload.sessionId)}
-            aria-label="Resume upload"
-          >
-            Resume
-          </button>
+            aria-label={closureCopy.text("Resume upload")}
+          >{closureCopy.text("Resume")}</button>
         )}
         {canPause(upload.state) && props.onPause && (
           <button
             type="button"
             onClick={() => props.onPause?.(upload.sessionId)}
-            aria-label="Pause upload"
-          >
-            Pause
-          </button>
+            aria-label={closureCopy.text("Pause upload")}
+          >{closureCopy.text("Pause")}</button>
         )}
         {canCancel(upload.state) && props.onCancel && (
           <button
             type="button"
             onClick={() => props.onCancel?.(upload.sessionId)}
-            aria-label="Cancel upload"
-          >
-            Cancel
-          </button>
+            aria-label={closureCopy.text("Cancel upload")}
+          >{closureCopy.text("Cancel")}</button>
         )}
       </footer>
     </li>
@@ -230,12 +224,13 @@ function RecoverySection(props: {
   onClear?: (sessionId: string) => void;
   onRetry?: (sessionId: string) => void;
 }): ReactElement {
+  const closureCopy = useClosureCopy();
   return (
-    <section
-      aria-label="Upload recovery"
+    <section data-closure-ui={closureCopy.locale}
+      aria-label={closureCopy.text("Upload recovery")}
       className="proovra-upload-operations__recovery"
     >
-      <h3>Recover earlier uploads</h3>
+      <h3>{closureCopy.text("Recover earlier uploads")}</h3>
       <ul>
         {props.report.entries.map((entry) => (
           <RecoveryRow
@@ -257,9 +252,10 @@ function RecoveryRow(props: {
   onClear?: (sessionId: string) => void;
   onRetry?: (sessionId: string) => void;
 }): ReactElement {
+  const closureCopy = useClosureCopy();
   const { entry } = props;
   return (
-    <li data-classification={entry.classification}>
+    <li data-closure-ui={closureCopy.locale} data-classification={entry.classification}>
       <span className="proovra-upload-operations__file-name">
         {entry.fileFingerprint.name}
       </span>
@@ -271,25 +267,19 @@ function RecoveryRow(props: {
           <button
             type="button"
             onClick={() => props.onResume?.(entry.sessionId)}
-          >
-            Resume
-          </button>
+          >{closureCopy.text("Resume")}</button>
         )}
         {entry.classification === "failed" && props.onRetry && (
           <button
             type="button"
             onClick={() => props.onRetry?.(entry.sessionId)}
-          >
-            Retry
-          </button>
+          >{closureCopy.text("Retry")}</button>
         )}
         {entry.cleanupSafe && props.onClear && (
           <button
             type="button"
             onClick={() => props.onClear?.(entry.sessionId)}
-          >
-            Clear
-          </button>
+          >{closureCopy.text("Clear")}</button>
         )}
       </div>
     </li>

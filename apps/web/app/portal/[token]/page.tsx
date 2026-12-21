@@ -1,4 +1,5 @@
 "use client";
+import {useCollaborationCopy as useExpansionCopy} from "../../../lib/collaboration-copy/use-collaboration-copy";
 
 /**
  * PROOVRA Phase 2B — Portal dashboard.
@@ -40,6 +41,7 @@ export default function PortalDashboardPage({
 }: {
   params: Promise<{ token: string }>;
 }) {
+  const expansionCopy = useExpansionCopy();
   const { token } = use(params);
   const [projection, setProjection] = useState<ExternalPortalProjection | null>(
     null,
@@ -120,7 +122,7 @@ export default function PortalDashboardPage({
         data-portal-mfa-gate
         style={{ maxWidth: 480, margin: "0 auto", padding: "40px 16px" }}
       >
-        <h1 style={{ fontSize: 20, margin: 0 }}>Confirm it is you</h1>
+        <h1 style={{ fontSize: 20, margin: 0 }}>{expansionCopy.text("Confirm it is you")}</h1>
         <PortalMfaCodeStep
           token={decodeURIComponent(token)}
           denial={mfaStep.denial}
@@ -158,9 +160,7 @@ export default function PortalDashboardPage({
 
   if (!projection) {
     return (
-      <main style={{ padding: 40, textAlign: "center" }}>
-        Loading portal…
-      </main>
+      <main style={{ padding: 40, textAlign: "center" }}>{expansionCopy.text("Loading portal…")}</main>
     );
   }
 
@@ -193,6 +193,7 @@ function PortalRibbon({
   projection: ExternalPortalProjection;
   onLogout: () => void;
 }) {
+  const expansionCopy = useExpansionCopy();
   return (
     <header
       data-portal-ribbon
@@ -207,18 +208,18 @@ function PortalRibbon({
         fontSize: 12,
       }}
     >
-      <strong style={{ fontSize: 13 }}>External Reviewer Portal</strong>
-      <Pill label={`Role: ${identifierLabel(projection.reviewer.role)}`} />
+      <strong style={{ fontSize: 13 }}>{expansionCopy.text("External Reviewer Portal")}</strong>
+      <Pill label={expansionCopy.text(`Role: ${identifierLabel(projection.reviewer.role)}`)} />
       {projection.reviewer.organization ? (
         <Pill label={projection.reviewer.organization} />
       ) : null}
-      <Pill label={`Pending ${projection.pendingCount}`} />
-      <Pill label={`Completed ${projection.completedCount}`} />
-      <Pill label={`Scope: ${projection.scope.kind}`} />
+      <Pill label={expansionCopy.text(`Pending ${projection.pendingCount}`)} />
+      <Pill label={expansionCopy.text(`Completed ${projection.completedCount}`)} />
+      <Pill label={expansionCopy.text(`Scope: ${projection.scope.kind}`)} />
       {/* Phase 2B Closure — federation + adaptive auth chips. */}
       <Pill
         data-portal-auth-method-chip={projection.session.authMethod}
-        label={`Signed in with ${projection.session.authMethod === "SSO" ? "single sign-on" : "invitation link"}`}
+        label={expansionCopy.text(`Signed in with ${projection.session.authMethod === "SSO" ? "single sign-on" : "invitation link"}`)}
       />
       {projection.session.mfaRequired ? (
         <Pill
@@ -226,19 +227,19 @@ function PortalRibbon({
             projection.session.mfaSatisfied ? "SATISFIED" : "REQUIRED"
           }
           label={
-            projection.session.mfaSatisfied ? "MFA satisfied" : "MFA required"
+            projection.session.mfaSatisfied ? expansionCopy.text("MFA satisfied") : expansionCopy.text("MFA required")
           }
         />
       ) : null}
       {projection.session.ssoConnectionId ? (
         <Pill
           data-portal-sso-chip
-          label={`SSO bound: ${projection.session.ssoConnectionId.slice(0, 8)}…`}
+          label={expansionCopy.text(`SSO bound: ${projection.session.ssoConnectionId.slice(0, 8)}…`)}
         />
       ) : null}
       <span style={{ flex: 1 }} />
       <Pill
-        label={`Expires ${formatUserDateTime(projection.scope.expiresAtUtc)}`}
+        label={expansionCopy.text(`Expires ${formatUserDateTime(projection.scope.expiresAtUtc)}`)}
       />
       <button
         type="button"
@@ -254,9 +255,7 @@ function PortalRibbon({
           borderRadius: 6,
           cursor: "pointer",
         }}
-      >
-        Log out
-      </button>
+      >{expansionCopy.text("Log out")}</button>
     </header>
   );
 }
@@ -285,6 +284,7 @@ function AssignedList({
 }: {
   projection: ExternalPortalProjection;
 }) {
+  const expansionCopy = useExpansionCopy();
   return (
     <section
       data-portal-assigned
@@ -296,42 +296,36 @@ function AssignedList({
         padding: 12,
       }}
     >
-      <h2 style={{ fontSize: 14, marginTop: 0 }}>Assigned reviews</h2>
+      <h2 style={{ fontSize: 14, marginTop: 0 }}>{expansionCopy.text("Assigned reviews")}</h2>
       {projection.assigned.length === 0 ? (
-        <p style={{ color: "#475569", fontSize: 12 }}>
-          No reviews are currently assigned to your grant.
-        </p>
+        <p style={{ color: "#475569", fontSize: 12 }}>{expansionCopy.text("No reviews are currently assigned to your grant.")}</p>
       ) : (
         <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 12 }}>
           <thead>
             <tr style={{ textAlign: "left", color: "#475569" }}>
-              <th style={th}>Workflow</th>
-              <th style={th}>Status</th>
-              <th style={th}>Due</th>
-              <th style={th}>Open</th>
+              <th style={th}>{expansionCopy.text("Workflow")}</th>
+              <th style={th}>{expansionCopy.text("Status")}</th>
+              <th style={th}>{expansionCopy.text("Due")}</th>
+              <th style={th}>{expansionCopy.text("Open")}</th>
             </tr>
           </thead>
           <tbody>
             {projection.assigned.map((a) => (
               <tr key={a.workflowId} data-portal-assigned-row={a.workflowId}>
                 <td style={td}>
-                  <code>{a.workflowId.slice(0, 8)}…</code>
+                  <code>{a.workflowId.slice(0, 8)}{expansionCopy.text("…")}</code>
                 </td>
                 <td style={td}>
                   {a.submittedDecisionAtUtc ? (
                     <code
                       data-portal-row-status="DECIDED"
                       style={statusChip("#16a34a")}
-                    >
-                      DECIDED
-                    </code>
+                    >{expansionCopy.text("DECIDED")}</code>
                   ) : (
                     <code
                       data-portal-row-status="PENDING"
                       style={statusChip("#f59e0b")}
-                    >
-                      PENDING
-                    </code>
+                    >{expansionCopy.text("PENDING")}</code>
                   )}
                 </td>
                 <td style={td}>
@@ -342,9 +336,7 @@ function AssignedList({
                     href={portalPathFor(`/work/${a.workflowId}`)}
                     data-portal-open-review={a.workflowId}
                     style={{ color: "#0f172a", textDecoration: "underline" }}
-                  >
-                    Open review →
-                  </Link>
+                  >{expansionCopy.text("Open review →")}</Link>
                 </td>
               </tr>
             ))}
@@ -364,6 +356,7 @@ const LIMITATION_COPY: Record<string, string> = {
 };
 
 function LimitationsFooter({ limitations }: { limitations: ReadonlyArray<string> }) {
+  const expansionCopy = useExpansionCopy();
   return (
     <footer
       data-portal-limitations
@@ -377,11 +370,11 @@ function LimitationsFooter({ limitations }: { limitations: ReadonlyArray<string>
         color: "#475569",
       }}
     >
-      <strong style={{ color: "#0f172a" }}>Portal limitations</strong>
+      <strong style={{ color: "#0f172a" }}>{expansionCopy.text("Portal limitations")}</strong>
       <ul style={{ margin: "4px 0 0", paddingLeft: 18 }}>
         {limitations.map((l) => (
           <li key={l}>
-            {LIMITATION_COPY[l] ?? identifierLabel(l)}
+            {LIMITATION_COPY[l] ?? expansionCopy.text(identifierLabel(l))}
           </li>
         ))}
       </ul>

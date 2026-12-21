@@ -1,4 +1,5 @@
 "use client";
+import {useCollaborationCopy as useExpansionCopy} from "../../../lib/collaboration-copy/use-collaboration-copy";
 import { toSafeUserError } from "../../../lib/feedback/toSafeUserError";
 
 /**
@@ -104,6 +105,7 @@ export default function OrganizationsListPage() {
 }
 
 function OrganizationsListPageInner() {
+  const expansionCopy = useExpansionCopy();
   const router = useRouter();
 
   const [state, setState] = useState<LoadState>({ kind: "loading" });
@@ -180,19 +182,10 @@ function OrganizationsListPageInner() {
         }}
       >
         <div style={{ flex: "1 1 320px", minWidth: 0 }}>
-          <div style={{ fontSize: 11, opacity: 0.7, letterSpacing: 0.5, textTransform: "uppercase" }}>
-            Account · Organizations
-          </div>
-          <h1 style={{ margin: "0.25rem 0 0.35rem" }}>Organizations</h1>
-          <p style={{ margin: 0, opacity: 0.85, fontSize: 13.5, maxWidth: 640 }}>
-            Organizations are the governance + billing tenant. Members,
-            invites, and audit live here. Operational work — evidence,
-            cases, reviewer queues — continues to live inside each{" "}
-            <Link href="/workspaces" data-action="cross-link-workspace-admin">
-              workspace
-            </Link>
-            .
-          </p>
+          <div style={{ fontSize: 11, opacity: 0.7, letterSpacing: 0.5, textTransform: "uppercase" }}>{expansionCopy.text("Account · Organizations")}</div>
+          <h1 style={{ margin: "0.25rem 0 0.35rem" }}>{expansionCopy.text("Organizations")}</h1>
+          <p style={{ margin: 0, opacity: 0.85, fontSize: 13.5, maxWidth: 640 }}>{expansionCopy.text("Organizations are the governance + billing tenant. Members, invites, and audit live here. Operational work — evidence, cases, reviewer queues — continues to live inside each")}{" "}
+            <Link href="/workspaces" data-action="cross-link-workspace-admin">{expansionCopy.text("workspace")}</Link>{expansionCopy.text(".")}</p>
         </div>
         <div
           style={{
@@ -211,17 +204,13 @@ function OrganizationsListPageInner() {
               setJoinOpen(true);
             }}
             style={toolbarBtn(false)}
-          >
-            Accept invite token
-          </button>
+          >{expansionCopy.text("Accept invite token")}</button>
           <button
             type="button"
             data-action="open-enterprise-info"
             onClick={() => setCreateOpen(true)}
             style={toolbarBtn(true)}
-          >
-            About Enterprise organizations
-          </button>
+          >{expansionCopy.text("About Enterprise organizations")}</button>
         </div>
       </header>
 
@@ -236,38 +225,24 @@ function OrganizationsListPageInner() {
           dataAttr="enterprise-info"
         >
           <div data-panel="enterprise-info" style={modalForm}>
-            <h2 style={{ margin: "0 0 0.5rem" }}>Enterprise organizations</h2>
-            <p style={{ fontSize: 13, opacity: 0.85, marginTop: 0 }}>
-              Organizations are the legal, billing, and governance boundary
-              for PROOVRA Enterprise customers. They are provisioned as part
-              of an Enterprise agreement — they cannot be created
-              self-service.
-            </p>
+            <h2 style={{ margin: "0 0 0.5rem" }}>{expansionCopy.text("Enterprise organizations")}</h2>
+            <p style={{ fontSize: 13, opacity: 0.85, marginTop: 0 }}>{expansionCopy.text("Organizations are the legal, billing, and governance boundary for PROOVRA Enterprise customers. They are provisioned as part of an Enterprise agreement — they cannot be created self-service.")}</p>
             {/* Members audit DOM-03 — this offered to "create a workspace from
                 the Teams page", which the server refuses. Working with other
                 people is your Personal Workspace on Pro or Team. */}
-            <p style={{ fontSize: 13, opacity: 0.85 }}>
-              Want to work with other people? Your <strong>Personal
-              Workspace</strong> on a paid plan can invite members and
-              organise them into Collaboration Teams — no Enterprise contract
-              needed.
-            </p>
+            <p style={{ fontSize: 13, opacity: 0.85 }}>{expansionCopy.text("Want to work with other people? Your ")}<strong>{expansionCopy.text("Personal Workspace")}</strong>{expansionCopy.text(" on a paid plan can invite members and organise them into Collaboration Teams — no Enterprise contract needed.")}</p>
             <div style={modalActions}>
               <Link
                 href="/billing"
                 data-action="go-collaboration-plans"
                 style={toolbarBtn(true)}
-              >
-                See plans
-              </Link>
+              >{expansionCopy.text("See plans")}</Link>
               <button
                 type="button"
                 onClick={() => setCreateOpen(false)}
                 data-action="close-enterprise-info"
                 style={toolbarBtn(false)}
-              >
-                Close
-              </button>
+              >{expansionCopy.text("Close")}</button>
             </div>
           </div>
         </ModalShell>
@@ -287,16 +262,9 @@ function OrganizationsListPageInner() {
             }}
             style={modalForm}
           >
-            <h2 style={{ margin: "0 0 0.5rem" }}>Accept invite token</h2>
-            <p style={{ fontSize: 13, opacity: 0.85, marginTop: 0 }}>
-              Paste the invite token an organization administrator
-              shared with you. The next page shows what the invitation
-              gives you (the organization role, any workspaces and their
-              roles, and the organization's policies) before you accept.
-            </p>
-            <label style={{ display: "block", fontSize: 13, marginBottom: 4 }}>
-              Invite token
-              <input
+            <h2 style={{ margin: "0 0 0.5rem" }}>{expansionCopy.text("Accept invite token")}</h2>
+            <p style={{ fontSize: 13, opacity: 0.85, marginTop: 0 }}>{expansionCopy.text("Paste the invite token an organization administrator shared with you. The next page shows what the invitation gives you (the organization role, any workspaces and their roles, and the organization's policies) before you accept.")}</p>
+            <label style={{ display: "block", fontSize: 13, marginBottom: 4 }}>{expansionCopy.text("Invite token")}<input
                 type="text"
                 value={joinToken}
                 onChange={(e) => setJoinToken(e.target.value)}
@@ -315,7 +283,7 @@ function OrganizationsListPageInner() {
                 data-state="error"
                 style={modalErrorBox}
               >
-                {joinError}
+                {expansionCopy.text(joinError)}
               </div>
             )}
             <div style={modalActions}>
@@ -325,16 +293,14 @@ function OrganizationsListPageInner() {
                 disabled={joinBusy}
                 data-action="cancel-join-org"
                 style={toolbarBtn(false)}
-              >
-                Cancel
-              </button>
+              >{expansionCopy.text("Cancel")}</button>
               <button
                 type="submit"
                 disabled={joinBusy || !joinToken.trim()}
                 data-action="submit-join-org"
                 style={toolbarBtn(true)}
               >
-                {joinBusy ? "Opening…" : "Review invitation"}
+                {joinBusy ? expansionCopy.text("Opening…") : expansionCopy.text("Review invitation")}
               </button>
             </div>
           </form>
@@ -343,14 +309,12 @@ function OrganizationsListPageInner() {
 
       {/* ---------- list states ---------- */}
       {state.kind === "loading" && (
-        <div data-state="loading" style={listLoadingStyle}>
-          Loading organizations…
-        </div>
+        <div data-state="loading" style={listLoadingStyle}>{expansionCopy.text("Loading organizations…")}</div>
       )}
 
       {state.kind === "error" && (
         <div data-state="error" role="alert" style={listErrorStyle}>
-          <strong>Couldn’t load organizations.</strong>
+          <strong>{expansionCopy.text("Couldn’t load organizations.")}</strong>
           <div style={{ fontSize: 13, marginTop: 4 }}>
             {state.message}
           </div>
@@ -360,9 +324,7 @@ function OrganizationsListPageInner() {
               onClick={() => void load()}
               data-action="retry-load-orgs"
               style={toolbarBtn(false)}
-            >
-              Retry
-            </button>
+            >{expansionCopy.text("Retry")}</button>
           </div>
         </div>
       )}
@@ -372,23 +334,13 @@ function OrganizationsListPageInner() {
           data-state="empty"
           style={listEmptyStyle}
         >
-          <div style={{ fontSize: 13, opacity: 0.85 }}>
-            You don’t hold an organization role yet. Workspace roles are separate, so you may still work in an organization’s workspaces.
-          </div>
+          <div style={{ fontSize: 13, opacity: 0.85 }}>{expansionCopy.text("You don’t hold an organization role yet. Workspace roles are separate, so you may still work in an organization’s workspaces.")}</div>
           <ul style={{ margin: "0.6rem 0 0", paddingLeft: "1.1rem", fontSize: 13, opacity: 0.85 }}>
             <li>
-              <strong>Organizations are part of PROOVRA Enterprise.</strong>{" "}
-              They are provisioned with an Enterprise agreement and cannot be
-              created here.
-            </li>
+              <strong>{expansionCopy.text("Organizations are part of PROOVRA Enterprise.")}</strong>{" "}{expansionCopy.text("They are provisioned with an Enterprise agreement and cannot be created here.")}</li>
             <li>
-              <strong>Accept an invite token</strong> if an organization
-              administrator shared one with you.
-            </li>
-            <li>
-              For workspace-level operations (evidence, cases, reviewers),
-              open <Link href="/workspaces" data-action="cross-link-workspace-admin">Workspace administration</Link>.
-            </li>
+              <strong>{expansionCopy.text("Accept an invite token")}</strong>{expansionCopy.text(" if an organization administrator shared one with you.")}</li>
+            <li>{expansionCopy.text("For workspace-level operations (evidence, cases, reviewers), open ")}<Link href="/workspaces" data-action="cross-link-workspace-admin">{expansionCopy.text("Workspace administration")}</Link>{expansionCopy.text(".")}</li>
           </ul>
           <div style={{ marginTop: 12, display: "flex", gap: 8, flexWrap: "wrap" }}>
             <button
@@ -396,9 +348,7 @@ function OrganizationsListPageInner() {
               onClick={() => setCreateOpen(true)}
               data-action="empty-enterprise-info"
               style={toolbarBtn(true)}
-            >
-              About Enterprise organizations
-            </button>
+            >{expansionCopy.text("About Enterprise organizations")}</button>
             <button
               type="button"
               onClick={() => {
@@ -408,9 +358,7 @@ function OrganizationsListPageInner() {
               }}
               data-action="empty-join-org"
               style={toolbarBtn(false)}
-            >
-              Accept invite token
-            </button>
+            >{expansionCopy.text("Accept invite token")}</button>
           </div>
         </div>
       )}
@@ -453,19 +401,18 @@ function OrganizationsListPageInner() {
                     {org.name}
                   </span>
                   <Pill tone={ROLE_TONE[org.role]} data-pill="role">
-                    {ROLE_LABELS[org.role]}
+                    {expansionCopy.text(ROLE_LABELS[org.role])}
                   </Pill>
                   {/* AUD-47 (2026-10-20) — the shared organization-status words. */}
                   <Pill tone={STATUS_TONE[org.status]} data-pill="status">
-                    {organizationStatusLabel(org.status)}
+                    {expansionCopy.text(organizationStatusLabel(org.status))}
                   </Pill>
                   {org.pendingInviteCount > 0 && (
                     <Pill
                       tone="rgba(245, 158, 11, 0.22)"
                       data-pill="pending-invites"
                     >
-                      {org.pendingInviteCount} pending
-                    </Pill>
+                      {org.pendingInviteCount}{expansionCopy.text(" pending")}</Pill>
                   )}
                 </div>
                 <div
@@ -479,14 +426,13 @@ function OrganizationsListPageInner() {
                 >
                   <span data-meta="members">
                     <strong>{org.memberCount}</strong>{" "}
-                    {org.memberCount === 1 ? "member" : "members"}
+                    {org.memberCount === 1 ? expansionCopy.text("member") : expansionCopy.text("members")}
                   </span>
                   <span data-meta="workspaces">
                     <strong>{org.workspaceCount}</strong>{" "}
-                    {org.workspaceCount === 1 ? "workspace" : "workspaces"}
+                    {org.workspaceCount === 1 ? expansionCopy.text("workspace") : expansionCopy.text("workspaces")}
                   </span>
-                  <span data-meta="member-since" style={{ opacity: 0.75 }}>
-                    you joined{" "}
+                  <span data-meta="member-since" style={{ opacity: 0.75 }}>{expansionCopy.text("you joined")}{" "}
                     {formatUserDate(org.memberSince)}
                   </span>
                 </div>
@@ -497,17 +443,13 @@ function OrganizationsListPageInner() {
                   style={cardLinkBtn(true)}
                   data-action="open-org"
                   data-org-id={org.organizationId}
-                >
-                  Open
-                </Link>
+                >{expansionCopy.text("Open")}</Link>
                 <Link
                   href="/workspaces"
                   style={cardLinkBtn(false)}
                   data-action="open-workspace-admin"
                   data-org-id={org.organizationId}
-                >
-                  Workspace administration
-                </Link>
+                >{expansionCopy.text("Workspace administration")}</Link>
               </div>
             </li>
           ))}
@@ -523,19 +465,8 @@ function OrganizationsListPageInner() {
           fontSize: 12,
           opacity: 0.75,
         }}
-      >
-        Looking for evidence, cases or review queues? Those are
-        workspace-scoped. Your plan and billing belong to your account (
-        <Link href="/billing" data-action="footer-account-billing">
-          Billing
-        </Link>
-        ), and Team members are invited into your Personal Workspace. Open a
-        workspace from{" "}
-        <Link href="/workspaces" data-action="footer-workspace-admin">
-          Workspace administration
-        </Link>
-        .
-      </footer>
+      >{expansionCopy.text("Looking for evidence, cases or review queues? Those are workspace-scoped. Your plan and billing belong to your account (")}<Link href="/billing" data-action="footer-account-billing">{expansionCopy.text("Billing")}</Link>{expansionCopy.text("), and Team members are invited into your Personal Workspace. Open a workspace from")}{" "}
+        <Link href="/workspaces" data-action="footer-workspace-admin">{expansionCopy.text("Workspace administration")}</Link>{expansionCopy.text(".")}</footer>
     </div>
   );
 }

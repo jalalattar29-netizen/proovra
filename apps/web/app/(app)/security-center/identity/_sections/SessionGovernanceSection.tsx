@@ -1,4 +1,5 @@
-"use client";
+"use client"; import { ownedPresentationText } from "../../../../../lib/owned-presentation-copy";
+import { useAssuranceCopy as useExpansionCopy } from "../../../../../lib/assurance-copy/use-assurance-copy";
 
 /**
  * PHASE 12B — Session governance: contributor revocation + operator-triggered
@@ -88,6 +89,7 @@ function fmt(iso: string | null): string {
 }
 
 export function SessionGovernanceSection({ stepUp }: { stepUp: StepUpControl }) {
+  const expansionCopy = useExpansionCopy();
   const { stamp, isStale } = useTenantGuard();
   const { confirm } = useConfirmAction();
 
@@ -124,10 +126,10 @@ export function SessionGovernanceSection({ stepUp }: { stepUp: StepUpControl }) 
       return;
     }
     const ok = await confirm({
-      title: "Revoke this contributor session?",
+      title: expansionCopy.text("Revoke this contributor session?"),
       description:
-        "The external contributor loses access to the intake link immediately and cannot resume. Anything they already submitted is retained.",
-      confirmLabel: "Revoke session",
+        expansionCopy.text("The external contributor loses access to the intake link immediately and cannot resume. Anything they already submitted is retained."),
+      confirmLabel: expansionCopy.text("Revoke session"),
       tone: "danger",
       testId: "identity-contributor-session-revoke",
     });
@@ -155,7 +157,7 @@ export function SessionGovernanceSection({ stepUp }: { stepUp: StepUpControl }) 
     } finally {
       if (!isStale(captured)) setRevokeBusy(false);
     }
-  }, [sessionId, reason, confirm, stepUp, stamp, isStale]);
+  }, [sessionId, reason, confirm, stepUp, stamp, isStale, expansionCopy]);
 
   // ---------------------------------------------------------------------------
   // Reconciles
@@ -163,10 +165,10 @@ export function SessionGovernanceSection({ stepUp }: { stepUp: StepUpControl }) 
 
   const reconcileStale = useCallback(async () => {
     const ok = await confirm({
-      title: "Reconcile stale sessions now?",
+      title: expansionCopy.text("Reconcile stale sessions now?"),
       description:
-        "Sessions idle past the workspace threshold are revoked, abandoned sign-in attempts are cleared, and the high-risk gauge is refreshed. People with revoked sessions must sign in again.",
-      confirmLabel: "Run reconcile",
+        expansionCopy.text("Sessions idle past the workspace threshold are revoked, abandoned sign-in attempts are cleared, and the high-risk gauge is refreshed. People with revoked sessions must sign in again."),
+      confirmLabel: expansionCopy.text("Run reconcile"),
       tone: "danger",
       testId: "identity-reconcile-stale",
     });
@@ -194,14 +196,14 @@ export function SessionGovernanceSection({ stepUp }: { stepUp: StepUpControl }) 
     } finally {
       if (!isStale(captured)) setStaleBusy(false);
     }
-  }, [confirm, stepUp, stamp, isStale]);
+  }, [confirm, stepUp, stamp, isStale, expansionCopy]);
 
   const reconcileRuntime = useCallback(async () => {
     const ok = await confirm({
-      title: "Run the runtime reconcile now?",
+      title: expansionCopy.text("Run the runtime reconcile now?"),
       description:
-        "Session risk is recomputed, stale trusted devices decay, and quarantines whose hold has elapsed are released.",
-      confirmLabel: "Run reconcile",
+        expansionCopy.text("Session risk is recomputed, stale trusted devices decay, and quarantines whose hold has elapsed are released."),
+      confirmLabel: expansionCopy.text("Run reconcile"),
       tone: "danger",
       testId: "identity-reconcile-runtime",
     });
@@ -229,12 +231,12 @@ export function SessionGovernanceSection({ stepUp }: { stepUp: StepUpControl }) 
     } finally {
       if (!isStale(captured)) setRuntimeBusy(false);
     }
-  }, [confirm, stepUp, stamp, isStale]);
+  }, [confirm, stepUp, stamp, isStale, expansionCopy]);
 
   return (
     <PageSection
-      title="Session governance"
-      description="Revoke a single external contributor session, or run the same reconciliation sweeps the scheduler runs and see exactly what changed."
+      title={expansionCopy.text("Session governance")}
+      description={expansionCopy.text("Revoke a single external contributor session, or run the same reconciliation sweeps the scheduler runs and see exactly what changed.")}
     >
       <div
         style={{
@@ -246,30 +248,26 @@ export function SessionGovernanceSection({ stepUp }: { stepUp: StepUpControl }) 
         <Card
           variant="admin"
           padding="comfortable"
-          title="Contributor session"
+          title={expansionCopy.text("Contributor session")}
           data-identity-contributor-session-panel
         >
-          <p className="adm-help" style={{ marginTop: 0 }}>
-            Contributor sessions belong to intake links, not to members. Copy the
-            session id from the intake surface; a session from another
-            organization will report as not found.
-          </p>
+          <p className="adm-help" style={{ marginTop: 0 }}>{expansionCopy.text("Contributor sessions belong to intake links, not to members. Copy the session id from the intake surface; a session from another organization will report as not found.")}</p>
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
             <input
               data-identity-contributor-session-id
-              aria-label="Contributor session ID to revoke"
+              aria-label={expansionCopy.text("Contributor session ID to revoke")}
               className="adm-input" style={{ maxWidth: 320 }}
               value={sessionId}
-              placeholder="Contributor session ID"
+              placeholder={expansionCopy.text("Contributor session ID")}
               onChange={(e) => setSessionId(e.target.value.trim())}
             />
             <input
               data-identity-contributor-session-reason
-              aria-label="Optional reason for revoking the contributor session"
+              aria-label={expansionCopy.text("Optional reason for revoking the contributor session")}
               className="adm-input" style={{ maxWidth: 240 }}
               value={reason}
               maxLength={400}
-              placeholder="Reason (optional)"
+              placeholder={expansionCopy.text("Reason (optional)")}
               onChange={(e) => setReason(e.target.value)}
             />
             <Button
@@ -284,48 +282,42 @@ export function SessionGovernanceSection({ stepUp }: { stepUp: StepUpControl }) 
                  field. */
               title={
                 revokeBusy
-                  ? "A revoke request is in flight."
+                  ? ownedPresentationText("A revoke request is in flight.", expansionCopy.locale)
                   : sessionId.trim().length === 0
-                    ? "Enter the session id to revoke."
+                    ? ownedPresentationText("Enter the session id to revoke.", expansionCopy.locale)
                     : undefined
               }
               onClick={() => void revokeContributor()}
-            >
-              Revoke session
-            </Button>
+            >{expansionCopy.text("Revoke session")}</Button>
           </div>
-          {revokeFailure ? (
+          {expansionCopy.text(revokeFailure ? (
             <div
               data-identity-contributor-session-failure={revokeFailure.kind}
               className="adm-help" style={{ marginTop: 8, color: "var(--danger-strong)" }}
             >
               {revokeFailure.message}
             </div>
-          ) : null}
-          {revoked ? (
+          ) : null)}
+          {expansionCopy.text(revoked ? (
             <div
               data-identity-contributor-session-result
               style={{ marginTop: 10, fontSize: 12 }}
             >
               <StatusBadge status={revoked.status} />
-              <div className="adm-help" style={{ marginTop: 4 }}>
-                revoked {fmt(revoked.revokedAtUtc)}
-                {revoked.revokedReason ? ` · ${revoked.revokedReason}` : ""}
+              <div className="adm-help" style={{ marginTop: 4 }}>{expansionCopy.text("revoked ")}{expansionCopy.text(fmt(revoked.revokedAtUtc))}
+                {expansionCopy.text(revoked.revokedReason ? ` · ${revoked.revokedReason}` : "")}
               </div>
             </div>
-          ) : null}
+          ) : null)}
         </Card>
 
         <Card
           variant="admin"
           padding="comfortable"
-          title="Stale session reconcile"
+          title={expansionCopy.text("Stale session reconcile")}
           data-identity-reconcile-stale-panel
         >
-          <p className="adm-help" style={{ marginTop: 0 }}>
-            Revokes sessions idle beyond the workspace threshold and clears
-            abandoned sign-in attempts.
-          </p>
+          <p className="adm-help" style={{ marginTop: 0 }}>{expansionCopy.text("Revokes sessions idle beyond the workspace threshold and clears abandoned sign-in attempts.")}</p>
           <Button
             variant="secondary"
             size="sm"
@@ -333,49 +325,41 @@ export function SessionGovernanceSection({ stepUp }: { stepUp: StepUpControl }) 
             disabled={staleBusy}
             loading={staleBusy}
             onClick={() => void reconcileStale()}
-          >
-            Run stale reconcile
-          </Button>
-          {staleFailure ? (
+          >{expansionCopy.text("Run stale reconcile")}</Button>
+          {expansionCopy.text(staleFailure ? (
             <div
               data-identity-reconcile-stale-failure={staleFailure.kind}
               className="adm-help" style={{ marginTop: 8, color: "var(--danger-strong)" }}
             >
               {staleFailure.message}
             </div>
-          ) : null}
-          {staleResult ? (
+          ) : null)}
+          {expansionCopy.text(staleResult ? (
             <ul
               data-identity-reconcile-stale-result
               className="adm-help" style={{ marginTop: 10, paddingInlineStart: 18 }}
             >
-              <li>{staleResult.sessions.scanned} sessions scanned</li>
-              <li>{staleResult.sessions.staleDetected} found stale</li>
-              <li>{staleResult.sessions.swept} revoked</li>
-              {staleResult.callbackAttempts.skipped ? (
-                <li data-identity-reconcile-scheduler-only>
-                  Abandoned sign-in attempts: {SCHEDULER_ONLY_COPY}
+              <li>{staleResult.sessions.scanned}{expansionCopy.text(" sessions scanned")}</li>
+              <li>{staleResult.sessions.staleDetected}{expansionCopy.text(" found stale")}</li>
+              <li>{staleResult.sessions.swept}{expansionCopy.text(" revoked")}</li>
+              {expansionCopy.text(staleResult.callbackAttempts.skipped ? (
+                <li data-identity-reconcile-scheduler-only>{expansionCopy.text("Abandoned sign-in attempts: ")}{SCHEDULER_ONLY_COPY}
                 </li>
               ) : (
                 <li>
-                  {staleResult.callbackAttempts.swept} abandoned sign-in attempts
-                  cleared
-                </li>
-              )}
+                  {staleResult.callbackAttempts.swept}{expansionCopy.text(" abandoned sign-in attempts cleared")}</li>
+              ))}
             </ul>
-          ) : null}
+          ) : null)}
         </Card>
 
         <Card
           variant="admin"
           padding="comfortable"
-          title="Runtime reconcile"
+          title={expansionCopy.text("Runtime reconcile")}
           data-identity-reconcile-runtime-panel
         >
-          <p className="adm-help" style={{ marginTop: 0 }}>
-            Recomputes session risk, decays stale trusted devices, releases
-            elapsed quarantines. Platform clean-up runs on the scheduler.
-          </p>
+          <p className="adm-help" style={{ marginTop: 0 }}>{expansionCopy.text("Recomputes session risk, decays stale trusted devices, releases elapsed quarantines. Platform clean-up runs on the scheduler.")}</p>
           <Button
             variant="secondary"
             size="sm"
@@ -383,44 +367,36 @@ export function SessionGovernanceSection({ stepUp }: { stepUp: StepUpControl }) 
             disabled={runtimeBusy}
             loading={runtimeBusy}
             onClick={() => void reconcileRuntime()}
-          >
-            Run runtime reconcile
-          </Button>
-          {runtimeFailure ? (
+          >{expansionCopy.text("Run runtime reconcile")}</Button>
+          {expansionCopy.text(runtimeFailure ? (
             <div
               data-identity-reconcile-runtime-failure={runtimeFailure.kind}
               className="adm-help" style={{ marginTop: 8, color: "var(--danger-strong)" }}
             >
               {runtimeFailure.message}
             </div>
-          ) : null}
-          {runtimeResult ? (
+          ) : null)}
+          {expansionCopy.text(runtimeResult ? (
             <ul
               data-identity-reconcile-runtime-result
               className="adm-help" style={{ marginTop: 10, paddingInlineStart: 18 }}
             >
               <li>
-                {runtimeResult.risk.recomputed} of {runtimeResult.risk.scanned}{" "}
-                sessions re-scored ({runtimeResult.risk.highRiskCount} high risk,{" "}
-                {runtimeResult.risk.escalatedToQuarantine} quarantined)
-              </li>
+                {runtimeResult.risk.recomputed}{expansionCopy.text(" of ")}{runtimeResult.risk.scanned}{expansionCopy.text(" ")}{expansionCopy.text("sessions re-scored (")}{runtimeResult.risk.highRiskCount}{expansionCopy.text(" high risk,")}{expansionCopy.text(" ")}
+                {runtimeResult.risk.escalatedToQuarantine}{expansionCopy.text(" quarantined)")}</li>
               <li>
-                {runtimeResult.decay.decayed} trusted devices decayed,{" "}
-                {runtimeResult.decay.autoInvalidated} invalidated
-              </li>
-              <li>{runtimeResult.releases.released} quarantines released</li>
-              {runtimeResult.geo.skipped ? (
-                <li data-identity-reconcile-scheduler-only>
-                  Geo cache: {SCHEDULER_ONLY_COPY}
+                {runtimeResult.decay.decayed}{expansionCopy.text(" trusted devices decayed,")}{expansionCopy.text(" ")}
+                {runtimeResult.decay.autoInvalidated}{expansionCopy.text(" invalidated")}</li>
+              <li>{runtimeResult.releases.released}{expansionCopy.text(" quarantines released")}</li>
+              {expansionCopy.text(runtimeResult.geo.skipped ? (
+                <li data-identity-reconcile-scheduler-only>{expansionCopy.text("Geo cache: ")}{SCHEDULER_ONLY_COPY}
                 </li>
               ) : (
-                <li>
-                  geo cache: {runtimeResult.geo.swept} expired entries removed,{" "}
-                  {runtimeResult.geo.remaining ?? 0} remaining
-                </li>
-              )}
+                <li>{expansionCopy.text("geo cache: ")}{runtimeResult.geo.swept}{expansionCopy.text(" expired entries removed,")}{expansionCopy.text(" ")}
+                  {expansionCopy.text(runtimeResult.geo.remaining ?? 0)}{expansionCopy.text(" remaining")}</li>
+              ))}
             </ul>
-          ) : null}
+          ) : null)}
         </Card>
       </div>
     </PageSection>

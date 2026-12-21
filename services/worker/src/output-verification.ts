@@ -1,3 +1,5 @@
+import { reportLanguageStatement, type ReportLanguage } from "@proovra/shared";
+import { ownedReportText } from "./report-v2/owned-german-copy.js";
 /**
  * OUTPUT VERIFICATION — every report and package is checked against the
  * RECORD before it is published (2026-10-07).
@@ -376,7 +378,7 @@ export async function assertRenderedReport(
   pdf: Buffer,
   facts: CanonicalArtifactFacts,
   reportVersion: number,
-  options: { supersedesVersion?: number | null } = {},
+  options: { supersedesVersion?: number | null; reportLocale?: ReportLanguage } = {},
 ): Promise<void> {
   /*
    * A PDF THAT CANNOT BE READ IS NOT VERIFIED (2026-10-09). Reading the bytes
@@ -398,16 +400,18 @@ export async function assertRenderedReport(
       { check: "PDF_TEXT", detail: `the rendered PDF could not be read back (${runtime.slice(0, 64)})` },
     ]);
   }
-  const findings = checkRenderedReportText(text, facts, { reportVersion });
+  const locale=options.reportLocale??"en";
+  const findings = checkRenderedReportText(text, facts, { reportVersion,reportLocale:locale });
   const geometry = await readReportGeometry(pdf);
   findings.push(
     ...checkReportGeometry(geometry, {
+      reportLocale: locale,
       requiredStatements: [
-        { name: "verification limitation", text: VERIFICATION_LIMITATION },
+        { name: "verification limitation", text: reportLanguageStatement(VERIFICATION_LIMITATION, locale) },
         // AUD-015 — the acquisition observation boundary, in full.
-        ...(facts.acquisitionBoundary ? [{ name: "acquisition boundary", text: facts.acquisitionBoundary }] : []),
+        ...(facts.acquisitionBoundary ? [{ name: "acquisition boundary", text: reportLanguageStatement(facts.acquisitionBoundary, locale) }] : []),
         ...(options.supersedesVersion != null
-          ? [{ name: "supersession notice", text: supersessionStatement(options.supersedesVersion) }]
+          ? [{ name: "supersession notice", text: locale==="de" ? ownedReportText(supersessionStatement(options.supersedesVersion)) : supersessionStatement(options.supersedesVersion) }]
           : []),
       ],
     }),

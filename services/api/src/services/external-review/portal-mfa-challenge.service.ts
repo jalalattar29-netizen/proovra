@@ -1,3 +1,4 @@
+import { germanPortalCode } from "./customer-email-presentation.js";
 /**
  * D27 (2026-09-16) — External reviewer portal: emailed one-time code.
  *
@@ -306,6 +307,7 @@ export type IssuePortalMfaCodeResult =
 export async function issuePortalMfaCode(input: {
   grantId: string;
   reviewerEmail: string;
+  locale?: "de";
 }): Promise<IssuePortalMfaCodeResult> {
   const destination = maskEmail(input.reviewerEmail);
   const now = Date.now();
@@ -359,6 +361,7 @@ export async function issuePortalMfaCode(input: {
     code,
     grantId: input.grantId,
     challengeId: stored.challengeId,
+    ...(input.locale === "de" ? { locale: "de" as const } : {}),
   });
   if (!sent) {
     // A code nobody received must not stay answerable.
@@ -381,6 +384,7 @@ async function sendCodeEmail(input: {
   code: string;
   grantId: string;
   challengeId: string;
+  locale?: "de";
 }): Promise<boolean> {
   const brand = getEmailBrandName();
   const minutes = Math.round(PORTAL_MFA_CODE_TTL_MS / 60_000);
@@ -405,12 +409,13 @@ async function sendCodeEmail(input: {
     `Your ${brand} reviewer sign-in code is ${input.code}.\n\n` +
     `It expires in ${minutes} minutes and works once.\n\n${notice}\n`;
   try {
+    const german = input.locale === "de" ? germanPortalCode({brand, code: input.code, minutes, support: getEmailSupportAddress()}) : null;
     const res = await sendCustomEmailViaResend({
       from: getEmailFromHeader(),
       to: input.to,
-      subject,
-      html,
-      text,
+      subject: german?.subject ?? subject,
+      html: german?.html ?? html,
+      text: german?.text ?? text,
       idempotencyKey: mintEmailIdempotencyKey(
         "external_review_mfa_code",
         input.grantId,

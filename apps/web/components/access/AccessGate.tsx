@@ -1,4 +1,5 @@
 "use client";
+import { useBusinessCopy as useExpansionCopy } from "../../lib/business-copy/use-business-copy";
 
 /**
  * Phase 2.1 — Reusable access-gate UI.
@@ -181,6 +182,7 @@ const KIND_TO_SYSTEM: Record<AccessGateKind, SystemStateKind> = {
  * the presentation and two wrong recovery actions changed.
  */
 export function AccessGate(props: AccessGateProps) {
+  const expansionCopy = useExpansionCopy();
   const defaults = defaultsFor(props.kind);
   const headline = props.headline ?? defaults.headline;
   const reason = props.reason ?? defaults.reason;
@@ -196,7 +198,7 @@ export function AccessGate(props: AccessGateProps) {
   }));
 
   return (
-    <div data-access-gate={testid} data-access-gate-kind={props.kind}>
+    <div data-business-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} data-access-gate={testid} data-access-gate-kind={props.kind}>
       <ProovraDenialState
         kind={KIND_TO_SYSTEM[props.kind]}
         presentation="contained"

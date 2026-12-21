@@ -1,4 +1,5 @@
 "use client";
+import { useIntakeVerifyCopy as useExpansionCopy } from "../../lib/intake-verify-copy/use-intake-verify-copy";
 
 import type { ReactNode } from "react";
 import {
@@ -136,14 +137,15 @@ const CARDS: { icon: PhosphorIcon; title: string; preview: ReactNode; body: stri
 ];
 
 export function WhatReviewerSees() {
+  const expansionCopy = useExpansionCopy();
   return (
-    <section className="bg-[var(--proovra-page-bg)] py-16 md:py-20">
+    <section data-intake-verify-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} className="bg-[var(--proovra-page-bg)] py-16 md:py-20">
       <div className="mx-auto max-w-7xl px-6 md:px-8">
-        <SectionEyebrow>What a reviewer sees</SectionEyebrow>
-        <SectionTitle>Comprehensive visibility into every signal.</SectionTitle>
+        <SectionEyebrow>{expansionCopy.text("What a reviewer sees")}</SectionEyebrow>
+        <SectionTitle>{expansionCopy.text("Comprehensive visibility into every signal.")}</SectionTitle>
 
         <div className="mx-auto mt-10 grid max-w-7xl gap-5 md:grid-cols-2 xl:grid-cols-3">
-          {CARDS.map((c) => {
+          {expansionCopy.text(CARDS.map((c) => {
             const Icon = c.icon;
             return (
               <div
@@ -174,7 +176,7 @@ export function WhatReviewerSees() {
                 </p>
               </div>
             );
-          })}
+          }))}
         </div>
       </div>
     </section>

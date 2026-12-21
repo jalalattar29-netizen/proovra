@@ -1,4 +1,5 @@
 "use client";
+import { useBusinessCopy as useExpansionCopy } from "../../lib/business-copy/use-business-copy";
 
 /**
  * ENTERPRISE TENANT MODEL — /teams page redefinition.
@@ -42,6 +43,7 @@ import { WorkspaceAdminPanel } from "./WorkspaceAdminPanel";
 import { ContextualHelp } from "../contextual-help/ContextualHelp";
 
 export function WorkspaceAdministrationHome() {
+  const expansionCopy = useExpansionCopy();
   const account = useAccount();
   const personalSpace = usePersonalSpace();
   const organizations = useOrganizations();
@@ -116,34 +118,22 @@ export function WorkspaceAdministrationHome() {
   );
 
   return (
-    <div className="cc-page" data-workspace-administration-home>
+    <div data-business-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} className="cc-page" data-workspace-administration-home>
       <header className="cc-page-header">
         <div>
-          <div className="cc-kicker">Workspace Administration</div>
-          <h1 className="cc-title">Spaces</h1>
-          <p className="cc-subtitle">
-            Your Personal Space is your own workspace — your plan applies to
-            it, and the people you invite join it. When someone invites you
-            into their Personal Workspace, it appears under Shared with you.
-            Manage who can access your workspace in{" "}
-            <Link
+          <div className="cc-kicker">{expansionCopy.text("Workspace Administration")}</div>
+          <h1 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="cc-title">{expansionCopy.text("Spaces")}</h1>
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="cc-subtitle">{expansionCopy.text("Your Personal Space is your own workspace — your plan applies to it, and the people you invite join it. When someone invites you into their Personal Workspace, it appears under Shared with you. Manage who can access your workspace in")}{expansionCopy.text(" ")}
+            <Link data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
               href="/people"
               data-action="cross-link-members-access"
               data-workspace-admin-cross-link="people"
-            >
-              Members &amp; Access
-            </Link>
-            . Organizations come with an Enterprise agreement; their
-            governance lives in{" "}
-            <Link
+            >{expansionCopy.text("Members & Access")}</Link>{expansionCopy.text(". Organizations come with an Enterprise agreement; their governance lives in")}{expansionCopy.text(" ")}
+            <Link data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
               href="/organizations"
               data-action="cross-link-organizations"
               data-workspace-admin-cross-link="organizations"
-            >
-              Organizations
-            </Link>
-            .
-          </p>
+            >{expansionCopy.text("Organizations")}</Link>{expansionCopy.text(".")}</p>
         </div>
       </header>
 
@@ -151,11 +141,11 @@ export function WorkspaceAdministrationHome() {
           stays primary. */}
       <ContextualHelp surface="teams" collapsedByDefault />
 
-      {openError ? (
+      {expansionCopy.text(openError ? (
         <p role="alert" className="cases-empty" data-workspace-open-error>
           {openError}
         </p>
-      ) : null}
+      ) : null)}
 
       {/* ============================ PERSONAL ============================ */}
       <section
@@ -163,7 +153,7 @@ export function WorkspaceAdministrationHome() {
         data-workspace-admin-section="personal-space"
       >
         <header className="cc-section-header">
-          <h2 className="cc-section-title">Personal Space</h2>
+          <h2 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="cc-section-title">{expansionCopy.text("Personal Space")}</h2>
         </header>
         <div
           className="cases-row"
@@ -175,7 +165,7 @@ export function WorkspaceAdministrationHome() {
               {personalTitle}
             </span>
             <span className="cases-row-scope">
-              {account?.displayName ?? account?.email ?? "Your account"}
+              {account?.displayName ?? account?.email ?? expansionCopy.text("Your account")}
             </span>
           </div>
           <div className="cases-row-meta">
@@ -186,22 +176,19 @@ export function WorkspaceAdministrationHome() {
               envelope that had resolved no plan displayed a confident "Plan:
               FREE" for a workspace whose plan was simply unknown.
             */}
-            {personalSpace?.plan ? (
-              <span data-personal-space-plan={personalSpace.plan}>
-                Plan: {planLabel(personalSpace.plan)}
+            {expansionCopy.text(personalSpace?.plan ? (
+              <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} data-personal-space-plan={personalSpace.plan}>{expansionCopy.text("Plan: ")}{expansionCopy.text(planLabel(personalSpace.plan))}
               </span>
-            ) : null}
-            {personalIsActive ? (
-              <span data-personal-space-active-chip>Active</span>
-            ) : null}
-            <Link
+            ) : null)}
+            {expansionCopy.text(personalIsActive ? (
+              <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} data-personal-space-active-chip>{expansionCopy.text("Active")}</span>
+            ) : null)}
+            <Link data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
               href="/billing"
               data-personal-space-billing
               className="cc-quick-action"
-            >
-              Manage billing
-            </Link>
-            <button
+            >{expansionCopy.text("Manage billing")}</Link>
+            <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
               type="button"
               data-personal-space-open
               className="cc-quick-action"
@@ -211,7 +198,7 @@ export function WorkspaceAdministrationHome() {
                 openWorkspace("personal", null, personalIsActive, "/evidence")
               }
             >
-              {opening === "personal" ? "Opening…" : "Open Personal Space"}
+              {expansionCopy.text(opening === "personal" ? "Opening…" : "Open Personal Space")}
             </button>
           </div>
         </div>
@@ -224,8 +211,7 @@ export function WorkspaceAdministrationHome() {
           data-workspace-admin-section="shared-workspaces"
         >
           <header className="cc-section-header">
-            <h2 className="cc-section-title">
-              Shared with you · {sharedWorkspaces.length}
+            <h2 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="cc-section-title">{expansionCopy.text("Shared with you · ")}{sharedWorkspaces.length}
             </h2>
           </header>
           <ul className="cases-list" data-shared-workspaces-list>
@@ -241,27 +227,24 @@ export function WorkspaceAdministrationHome() {
                 >
                   <div className="cases-row-main">
                     <span className="cases-row-title">{w.name}</span>
-                    <span className="cases-row-scope">
-                      A Personal Workspace you were invited into
-                    </span>
+                    <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="cases-row-scope">{expansionCopy.text("A Personal Workspace you were invited into")}</span>
                   </div>
                   <div className="cases-row-meta">
-                    {w.role ? (
-                      <span data-shared-workspace-role={w.role}>
-                        Your role: {orgRoleLabel(w.role)}
+                    {expansionCopy.text(w.role ? (
+                      <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} data-shared-workspace-role={w.role}>{expansionCopy.text("Your role: ")}{expansionCopy.text(orgRoleLabel(w.role))}
                       </span>
-                    ) : null}
-                    {isActive ? <span data-shared-workspace-active-chip>Active</span> : null}
-                    <button
+                    ) : null)}
+                    {expansionCopy.text(isActive ? <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} data-shared-workspace-active-chip>{expansionCopy.text("Active")}</span> : null)}
+                    <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                       type="button"
                       className="cc-quick-action"
                       data-shared-workspace-open={w.workspaceId}
                       disabled={opening !== null}
                       aria-busy={opening === key}
-                      aria-label={`Open ${w.name}`}
+                      aria-label={expansionCopy.text(`Open ${w.name}`)}
                       onClick={() => openWorkspace(key, w.workspaceId, isActive, "/home")}
                     >
-                      {opening === key ? "Opening…" : "Open"}
+                      {expansionCopy.text(opening === key ? "Opening…" : "Open")}
                     </button>
                   </div>
                 </li>
@@ -278,8 +261,7 @@ export function WorkspaceAdministrationHome() {
           data-workspace-admin-section="owned-workspaces"
         >
           <header className="cc-section-header">
-            <h2 className="cc-section-title">
-              Your workspaces · {ownedWorkspaces.length}
+            <h2 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="cc-section-title">{expansionCopy.text("Your workspaces · ")}{ownedWorkspaces.length}
             </h2>
           </header>
           <ul className="cases-list" data-owned-workspaces-list>
@@ -295,25 +277,24 @@ export function WorkspaceAdministrationHome() {
                   data-owned-workspace-active={isActive ? "true" : "false"}
                 >
                   <div className="cases-row-main">
-                    <span className="cases-row-title">{label}</span>
+                    <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="cases-row-title">{expansionCopy.text(label)}</span>
                   </div>
                   <div className="cases-row-meta">
-                    {w.role ? (
-                      <span data-owned-workspace-role={w.role}>
-                        Your role: {orgRoleLabel(w.role)}
+                    {expansionCopy.text(w.role ? (
+                      <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} data-owned-workspace-role={w.role}>{expansionCopy.text("Your role: ")}{expansionCopy.text(orgRoleLabel(w.role))}
                       </span>
-                    ) : null}
-                    {isActive ? <span data-owned-workspace-active-chip>Active</span> : null}
-                    <button
+                    ) : null)}
+                    {expansionCopy.text(isActive ? <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} data-owned-workspace-active-chip>{expansionCopy.text("Active")}</span> : null)}
+                    <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                       type="button"
                       className="cc-quick-action"
                       data-owned-workspace-open={w.workspaceId}
                       disabled={opening !== null}
                       aria-busy={opening === key}
-                      aria-label={`Open ${label}`}
+                      aria-label={expansionCopy.text(`Open ${label}`)}
                       onClick={() => openWorkspace(key, w.workspaceId, isActive, "/home")}
                     >
-                      {opening === key ? "Opening…" : "Open"}
+                      {expansionCopy.text(opening === key ? "Opening…" : "Open")}
                     </button>
                   </div>
                 </li>
@@ -329,8 +310,7 @@ export function WorkspaceAdministrationHome() {
         data-workspace-admin-section="organizations"
       >
         <header className="cc-section-header">
-          <h2 className="cc-section-title">
-            Organizations · {organizations.length}
+          <h2 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="cc-section-title">{expansionCopy.text("Organizations · ")}{organizations.length}
           </h2>
         </header>
         {organizations.length === 0 ? (
@@ -350,19 +330,12 @@ export function WorkspaceAdministrationHome() {
            * always failed, above copy that explained the wrong product.
            */
           <div className="cases-empty" data-organizations-empty>
-            <strong>You're not in any organizations.</strong>
-            <p>
-              An organization is set up with our team as part of an Enterprise
-              agreement. Collaborating doesn't need one: the people you work
-              with are invited into the owner's Personal Workspace. Everything else —
-              your evidence, your collaboration teams and your plan — lives in
-              your Personal Workspace, and a workspace you were invited into
-              appears under Shared with you.
-            </p>
+            <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("You're not in any organizations.")}</strong>
+            <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("An organization is set up with our team as part of an Enterprise agreement. Collaborating doesn't need one: the people you work with are invited into the owner's Personal Workspace. Everything else — your evidence, your collaboration teams and your plan — lives in your Personal Workspace, and a workspace you were invited into appears under Shared with you.")}</p>
           </div>
         ) : (
           <ul className="cases-list" data-organizations-list>
-            {organizations.map((org) => {
+            {expansionCopy.text(organizations.map((org) => {
               const isActive =
                 activeSpace?.type === "ORGANIZATION" &&
                 activeSpace.id === org.id;
@@ -374,49 +347,45 @@ export function WorkspaceAdministrationHome() {
                   data-organization-active={isActive ? "true" : "false"}
                 >
                   <div className="cases-row-main">
-                    <span className="cases-row-title">
-                      {org.displayName ?? org.name ?? "Organization"}
+                    <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="cases-row-title">
+                      {expansionCopy.text(org.displayName ?? org.name ?? "Organization")}
                     </span>
-                    <span className="cases-row-scope">
-                      {org.memberCount}{" "}
-                      {org.memberCount === 1 ? "member" : "members"}
+                    <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="cases-row-scope">
+                      {org.memberCount}{expansionCopy.text(" ")}
+                      {expansionCopy.text(org.memberCount === 1 ? "member" : "members")}
                     </span>
                   </div>
                   <div className="cases-row-meta">
-                    {org.role ? (
-                      <span data-organization-role={org.role}>
-                        Role: {orgRoleLabel(org.role)}
+                    {expansionCopy.text(org.role ? (
+                      <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} data-organization-role={org.role}>{expansionCopy.text("Role: ")}{expansionCopy.text(orgRoleLabel(org.role))}
                       </span>
-                    ) : null}
+                    ) : null)}
                     {/* The server-resolved plan, or nothing — never a
                         fabricated FREE for a plan the envelope didn't project. */}
-                    {org.plan ? (
-                      <span data-organization-plan={org.plan}>
-                        Plan: {planLabel(org.plan)}
+                    {expansionCopy.text(org.plan ? (
+                      <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} data-organization-plan={org.plan}>{expansionCopy.text("Plan: ")}{expansionCopy.text(planLabel(org.plan))}
                       </span>
-                    ) : null}
-                    {isActive ? (
-                      <span data-organization-active-chip>Active</span>
-                    ) : null}
+                    ) : null)}
+                    {expansionCopy.text(isActive ? (
+                      <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} data-organization-active-chip>{expansionCopy.text("Active")}</span>
+                    ) : null)}
                     {/* Phase A.1B — direct deep-link into the
                         canonical org governance surface. Closes the
                         cross-surface continuity gap between
                         admin.teams (workspace admin) and
                         account.organizations (governance hub). */}
-                    {organizationIdByWorkspace.get(org.id) ? (
-                      <Link
+                    {expansionCopy.text(organizationIdByWorkspace.get(org.id) ? (
+                      <Link data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                         href={`/organizations/${organizationIdByWorkspace.get(org.id)}`}
                         data-action="open-org-governance"
                         data-organization-governance-link={organizationIdByWorkspace.get(org.id)}
                         className="cc-quick-action"
-                      >
-                        Manage governance
-                      </Link>
-                    ) : null}
+                      >{expansionCopy.text("Manage governance")}</Link>
+                    ) : null)}
                   </div>
                 </li>
               );
-            })}
+            }))}
           </ul>
         )}
       </section>
@@ -427,7 +396,7 @@ export function WorkspaceAdministrationHome() {
         data-workspace-admin-section="actions"
       >
         <header className="cc-section-header">
-          <h2 className="cc-section-title">Actions</h2>
+          <h2 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="cc-section-title">{expansionCopy.text("Actions")}</h2>
         </header>
         {/* BILLING PERSONAL/ORGANIZATION MODEL (2026-08-28) — the create
             control was removed with the capability. What remains here are the
@@ -456,66 +425,53 @@ export function WorkspaceAdministrationHome() {
               hub. The two surfaces are intentionally distinct: this
               page is workspace administration, /organizations is
               org-level governance (members / invites / audit). */}
-          <Link
+          <Link data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
             href="/people"
             className="cc-quick-action"
             data-workspace-action="members_access"
-          >
-            Members &amp; Access
-          </Link>
-          <Link
+          >{expansionCopy.text("Members & Access")}</Link>
+          <Link data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
             href="/organizations"
             className="cc-quick-action"
             data-workspace-action="view_all_organizations"
-          >
-            View all organizations
-          </Link>
-          <Link
+          >{expansionCopy.text("View all organizations")}</Link>
+          <Link data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
             href="/billing"
             className="cc-quick-action"
             data-workspace-action="account_billing"
-          >
-            Account billing
-          </Link>
+          >{expansionCopy.text("Account billing")}</Link>
         </div>
       </section>
 
       {/* ===================== DUPLICATE PERSONAL DIAG ==================== */}
-      {duplicates.length > 0 ? (
+      {expansionCopy.text(duplicates.length > 0 ? (
         <section
           className="cc-section"
           data-workspace-admin-section="duplicate-personal"
         >
           <header className="cc-section-header">
-            <h2 className="cc-section-title">
-              Legacy workspace diagnostics · {duplicates.length}
+            <h2 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="cc-section-title">{expansionCopy.text("Legacy workspace diagnostics · ")}{duplicates.length}
             </h2>
           </header>
-          <p style={{ fontSize: 13, color: "#475569" }}>
-            We detected {duplicates.length} workspace
-            {duplicates.length === 1 ? "" : "s"} that look like an older
-            personal workspace created before the Personal Space model existed.
-            These rows are NOT removed automatically. Please review them — if
-            you no longer need a row, archive it from its team detail page.
-          </p>
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ fontSize: 13, color: "#475569" }}>{expansionCopy.text("We detected ")}{duplicates.length}{" "}{expansionCopy.plural("workspace", duplicates.length === 1)}{expansionCopy.text(" that look like an older personal workspace created before the Personal Space model existed. These rows are NOT removed automatically. Please review them — if you no longer need a row, archive it from its team detail page.")}</p>
           <ul className="cases-list">
-            {duplicates.map((d) => (
+            {expansionCopy.text(duplicates.map((d) => (
               <li
                 key={d.teamId}
                 className="cases-row"
                 data-duplicate-personal-id={d.teamId}
               >
                 <div className="cases-row-main">
-                  <span className="cases-row-title">
-                    {d.name ?? "Legacy workspace"}
+                  <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="cases-row-title">
+                    {expansionCopy.text(d.name ?? "Legacy workspace")}
                   </span>
-                  <span className="cases-row-scope">
-                    {d.memberCount}{" "}
-                    {d.memberCount === 1 ? "member" : "members"}
+                  <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="cases-row-scope">
+                    {d.memberCount}{expansionCopy.text(" ")}
+                    {expansionCopy.text(d.memberCount === 1 ? "member" : "members")}
                   </span>
                 </div>
                 <div className="cases-row-meta">
-                  {d.reasons.map((r) => (
+                  {expansionCopy.text(d.reasons.map((r) => (
                     <span
                       key={r}
                       data-duplicate-personal-reason={r}
@@ -528,29 +484,27 @@ export function WorkspaceAdministrationHome() {
                     >
                       {r}
                     </span>
-                  ))}
-                  <Link
+                  )))}
+                  <Link data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                     href={`/teams/${d.teamId}`}
                     data-duplicate-personal-open
-                  >
-                    Review
-                  </Link>
+                  >{expansionCopy.text("Review")}</Link>
                 </div>
               </li>
-            ))}
+            )))}
           </ul>
         </section>
-      ) : null}
+      ) : null)}
 
       {/* ============== EXISTING ORG ADMIN PANEL (TEAM ONLY) ============== */}
-      {activeSpace?.type === "ORGANIZATION" ? (
+      {expansionCopy.text(activeSpace?.type === "ORGANIZATION" ? (
         <section
           className="cc-section"
           data-workspace-admin-section="active-organization-admin"
         >
           <WorkspaceAdminPanel />
         </section>
-      ) : null}
+      ) : null)}
     </div>
   );
 }

@@ -1,4 +1,6 @@
 "use client";
+import {captureDisplayPlan} from "../../../lib/expansion-copy/capture-display";
+import { useExpansionCopy } from "../../../lib/expansion-copy/use-expansion-copy";
 
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { Button, PageShell, useToast } from "../../../components/ui";
@@ -96,7 +98,9 @@ export default function CapturePage() {
 }
 
 function CapturePageInner() {
+  const expansionCopy = useExpansionCopy();
   const { addToast } = useToast();
+  const localizedToast = useCallback<typeof addToast>((message, ...args) => addToast(expansionCopy.text(message), ...args), [addToast, expansionCopy]);
   const addFilesToSessionRef = useRef<CaptureSessionAddFiles | null>(null);
   const stagedBytesRef = useRef(0);
   const setPageErrorRef = useRef<(message: string | null) => void>(() => {});
@@ -227,7 +231,7 @@ function CapturePageInner() {
     videoPreviewRef,
   } = useCaptureCamera({
     addFilesToSessionRef,
-    addToast,
+    addToast: localizedToast,
     getStagedBytes: () => stagedBytesRef.current,
   });
 
@@ -244,7 +248,7 @@ function CapturePageInner() {
     stopAudioRecording,
   } = useCaptureAudioRecorder({
     addFilesToSessionRef,
-    addToast,
+    addToast: localizedToast,
     closeCamera,
     onClearPageError: () => setPageErrorRef.current(null),
     getStagedBytes: () => stagedBytesRef.current,
@@ -705,7 +709,7 @@ function CapturePageInner() {
        *  (active uploads, network is offline, or recovery has at
        *  least one entry). The legacy single-shot capture flow
        *  below stays unchanged. */}
-      {resumable.enabled &&
+      {expansionCopy.text(resumable.enabled &&
         (resumable.uploads.length > 0 ||
           !resumable.network.isOnline ||
           (resumable.recovery && resumable.recovery.entries.length > 0)) ? (
@@ -725,12 +729,12 @@ function CapturePageInner() {
           // Resume could do nothing: offered only when an uploader exists.
           canResumeRecovery={resumable.hasUploader}
         />
-      ) : null}
+      ) : null)}
 
       <input
         ref={fileInputRef}
         type="file"
-        aria-label="Upload evidence files"
+        aria-label={expansionCopy.text("Upload evidence files")}
         multiple
         accept={GENERIC_EVIDENCE_UPLOAD_ACCEPT}
         onChange={async (event) => {
@@ -750,7 +754,7 @@ function CapturePageInner() {
       <input
         ref={folderInputRef}
         type="file"
-        aria-label="Upload evidence folder"
+        aria-label={expansionCopy.text("Upload evidence folder")}
         multiple
         onChange={async (event) => {
           const input = event.currentTarget;
@@ -780,7 +784,7 @@ function CapturePageInner() {
             and opens Setup in place. */}
         <CaptureHeader
           workspaceName={workspaceName}
-          plan={selectedCollectionPlan}
+          plan={captureDisplayPlan(selectedCollectionPlan, expansionCopy.locale)}
           planMode={planMode}
           useLocation={useLocation}
           locationLabel={locationLabel}
@@ -790,13 +794,13 @@ function CapturePageInner() {
           setupPanelId={setupPanelId}
         />
 
-        {setupOpen ? (
+        {expansionCopy.text(setupOpen ? (
           <CaptureSetupPanel
             id={setupPanelId}
-            plans={collectionPlans}
+            plans={collectionPlans.map(p => captureDisplayPlan(p, expansionCopy.locale))}
             planId={collectionPlanId}
             onPlanChange={setCollectionPlanId}
-            plan={selectedCollectionPlan}
+            plan={captureDisplayPlan(selectedCollectionPlan, expansionCopy.locale)}
             planMode={planMode}
             onPlanModeChange={setPlanMode}
             useLocation={useLocation}
@@ -820,34 +824,25 @@ function CapturePageInner() {
               />
             }
           />
-        ) : null}
+        ) : null)}
 
         {visibleDrafts.length > 0 && !sessionItems.length ? (
           <div
             className="capture-resume-banner"
             role="region"
-            aria-label="Unfinished capture sessions"
+            aria-label={expansionCopy.text("Unfinished capture sessions")}
           >
             <div className="capture-resume-banner-text">
-              <strong>
-                You have {visibleDrafts.length} unfinished capture session
-                {visibleDrafts.length === 1 ? "" : "s"}.
-              </strong>
-              <p>
-                Resume restores the template, assignments, notes and file details.
-                Browsers cannot restore file contents, so you re-attach the files
-                before Review &amp; Sign.
-              </p>
+              <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("You have ")}{visibleDrafts.length}{expansionCopy.text(" unfinished capture session")}{expansionCopy.text(visibleDrafts.length === 1 ? "" : "s")}{expansionCopy.text(".")}</strong>
+              <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Resume restores the template, assignments, notes and file details. Browsers cannot restore file contents, so you re-attach the files before Review & Sign.")}</p>
             </div>
 
             <div className="capture-resume-banner-actions">
-              <button
+              <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                 type="button"
                 className="capture-drafts-trigger"
                 onClick={() => setResumeOpen(true)}
-              >
-                Drafts ({visibleDrafts.length})
-              </button>
+              >{expansionCopy.text("Drafts (")}{visibleDrafts.length}{expansionCopy.text(")")}</button>
             </div>
 
             {resumeOpen ? (
@@ -859,36 +854,34 @@ function CapturePageInner() {
                   className="capture-drafts-modal"
                   role="dialog"
                   aria-modal="true"
-                  aria-label="Unfinished capture drafts"
+                  aria-label={expansionCopy.text("Unfinished capture drafts")}
                   onClick={(event) => event.stopPropagation()}
                 >
                   <div className="capture-drafts-modal-header">
                     <div>
-                      <strong>Unfinished capture drafts</strong>
-                      <p>Resume draft metadata, then re-attach files before Review &amp; Sign.</p>
+                      <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Unfinished capture drafts")}</strong>
+                      <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Resume draft metadata, then re-attach files before Review & Sign.")}</p>
                     </div>
 
-                    <button type="button" onClick={() => setResumeOpen(false)}>
-                      Close
-                    </button>
+                    <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} type="button" onClick={() => setResumeOpen(false)}>{expansionCopy.text("Close")}</button>
                   </div>
 
                   <div className="capture-drafts-modal-list">
                     {visibleDrafts.map((draft) => (
                       <div key={draft.id} className="capture-drafts-modal-item">
                         <div className="capture-drafts-modal-meta">
-                          <strong>{draft.templateName ?? "Untitled draft"}</strong>
-                          <span>
-                            {draft.itemCount} staged item{draft.itemCount === 1 ? "" : "s"}
-                            {draft.planMode ? ` • ${draft.planMode}` : ""}
-                            {draft.expiresAtUtc
+                          <strong>{draft.templateName ?? expansionCopy.text("Untitled draft")}</strong>
+                          <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>
+                            {draft.itemCount}{expansionCopy.text(" staged ")}{expansionCopy.plural("item", draft.itemCount === 1)}
+                            {expansionCopy.text(draft.planMode ? ` • ${draft.planMode}` : "")}
+                            {expansionCopy.text(draft.expiresAtUtc
                               ? ` • Expires ${formatUserDateTime(draft.expiresAtUtc)}`
-                              : ""}
+                              : "")}
                           </span>
                         </div>
 
                         <div className="capture-drafts-modal-actions">
-                          <button
+                          <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                             type="button"
                             className="capture-bulk-button"
                             onClick={async () => {
@@ -911,11 +904,9 @@ function CapturePageInner() {
                               // No success toast here: nothing has been applied yet. The effect that
                               // applies the draft announces it once it actually has.
                             }}
-                          >
-                            Resume
-                          </button>
+                          >{expansionCopy.text("Resume")}</button>
 
-                          <button
+                          <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                             type="button"
                             className="capture-bulk-button capture-draft-delete-button"
                             onClick={async () => {
@@ -935,9 +926,7 @@ function CapturePageInner() {
                                 addToast(toSafeUserError(err, { message: "The draft could not be deleted. Try again." }).message, "error");
                               }
                             }}
-                          >
-                            Delete
-                          </button>
+                          >{expansionCopy.text("Delete")}</button>
                         </div>
                       </div>
                     ))}
@@ -956,15 +945,15 @@ function CapturePageInner() {
                 It sits directly above the one ingestion surface, because
                 re-attaching is the action it asks for. Hidden once material
                 is staged. */}
-            {resumeDraftDetail &&
+            {expansionCopy.text(resumeDraftDetail &&
             !reattachDismissed &&
             sessionItems.length === 0 ? (
               <CaptureDraftReattachNotice
                 detail={resumeDraftDetail}
-                plan={selectedCollectionPlan}
+                plan={captureDisplayPlan(selectedCollectionPlan, expansionCopy.locale)}
                 onDismiss={() => setReattachDismissed(true)}
               />
-            ) : null}
+            ) : null)}
 
             {/* F-12 — what the account projection already says the creation
                 and storage gates will decide, before any upload. */}
@@ -1002,13 +991,10 @@ function CapturePageInner() {
                 }
               }}
             />
-            {!online ? (
-              <p className="capture-offline-notice" role="alert" data-capture-offline>
-                You are offline. Staged materials stay on this page; adding a recording and
-                Review &amp; Sign need a connection and will not start until it returns.
-              </p>
-            ) : null}
-            {screenCardVisible ? (
+            {expansionCopy.text(!online ? (
+              <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="capture-offline-notice" role="alert" data-capture-offline>{expansionCopy.text("You are offline. Staged materials stay on this page; adding a recording and Review & Sign need a connection and will not start until it returns.")}</p>
+            ) : null)}
+            {expansionCopy.text(screenCardVisible ? (
               <CaptureScreenRecorderCard
                 state={screenRecorder.state}
                 error={screenRecorder.error}
@@ -1028,52 +1014,44 @@ function CapturePageInner() {
                   else screenRecorder.discard();
                 }}
               />
-            ) : null}
-            {audioRecorderOpen ? (
+            ) : null)}
+            {expansionCopy.text(audioRecorderOpen ? (
               <div className="capture-audio-card">
                 <div className="capture-panel-heading">
-                  <strong>Audio Recorder</strong>
+                  <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Audio Recorder")}</strong>
 
-                  {audioRecorderState !== "recording" ? (
-                    <button
+                  {expansionCopy.text(audioRecorderState !== "recording" ? (
+                    <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                       type="button"
                       className="capture-audio-close-button"
                       onClick={resetAudioRecorderState}
-                      aria-label="Close audio recorder"
-                    >
-                      ×
-                    </button>
-                  ) : null}
+                      aria-label={expansionCopy.text("Close audio recorder")}
+                    >{expansionCopy.text("×")}</button>
+                  ) : null)}
                 </div>
 
-                {audioPreviewUrl ? (
-                  <audio controls preload="metadata" src={audioPreviewUrl}>
-                    Your browser could not play this audio preview.
-                  </audio>
-                ) : null}
+                {expansionCopy.text(audioPreviewUrl ? (
+                  <audio controls preload="metadata" src={audioPreviewUrl}>{expansionCopy.text("Your browser could not play this audio preview.")}</audio>
+                ) : null)}
 
-                {audioRecorderError ? (
+                {expansionCopy.text(audioRecorderError ? (
                   <div className="capture-quality-danger">
-                    {audioRecorderError}
+                    {expansionCopy.text(audioRecorderError)}
                   </div>
-                ) : null}
+                ) : null)}
 
                 <div className="capture-audio-actions">
                   <Button
                     onClick={startAudioRecording}
                     disabled={busy || audioRecorderState === "recording"}
                     className="capture-audio-start-button"
-                  >
-                    Start Recording
-                  </Button>
+                  >{expansionCopy.text("Start Recording")}</Button>
 
                   <Button
                     variant="secondary"
                     onClick={stopAudioRecording}
                     disabled={audioRecorderState !== "recording"}
-                  >
-                    Stop
-                  </Button>
+                  >{expansionCopy.text("Stop")}</Button>
 
                   <Button
                     variant="secondary"
@@ -1082,26 +1060,20 @@ function CapturePageInner() {
                       audioRecorderState === "recording" ||
                       audioRecorderState === "uploading"
                     }
-                  >
-                    Discard
-                  </Button>
+                  >{expansionCopy.text("Discard")}</Button>
 
                   <Button
                     onClick={addAudioRecordingToSession}
                     disabled={audioRecorderState !== "preview_ready"}
-                  >
-                    Add to Session
-                  </Button>
+                  >{expansionCopy.text("Add to Session")}</Button>
                 </div>
               </div>
-            ) : null}
+            ) : null)}
 
-            <span id="capture-staged-anchor" tabIndex={-1} className="capture-visually-hidden">
-              Staged evidence
-            </span>
+            <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} id="capture-staged-anchor" tabIndex={-1} className="capture-visually-hidden">{expansionCopy.text("Staged evidence")}</span>
             <CaptureMaterialsList
               items={sessionItems}
-              plan={selectedCollectionPlan}
+              plan={captureDisplayPlan(selectedCollectionPlan, expansionCopy.locale)}
               planMode={planMode}
               busy={busy}
               totalBytes={totalStagedBytes}
@@ -1126,7 +1098,7 @@ function CapturePageInner() {
             />
 
             <CaptureRequirements
-              selectedCollectionPlan={selectedCollectionPlan}
+              selectedCollectionPlan={captureDisplayPlan(selectedCollectionPlan, expansionCopy.locale)}
               planMode={planMode}
               busy={busy}
               checklistStepItemMap={checklistStepItemMap}
@@ -1171,14 +1143,14 @@ function CapturePageInner() {
             {/* SECONDARY DETAIL, ON DEMAND. Session activity, the capture help,
                 the trust statements, the quality guidance and the browser
                 extension explanation all inform; none is the next action. */}
-            <section className="capture-more" aria-label="More about this session">
+            <section className="capture-more" aria-label={expansionCopy.text("More about this session")}>
               {/* Session activity, collapsed. `sessionTimeline` is already in
                   state, so opening this fetches nothing. */}
               <CaptureActivityDisclosure events={sessionTimeline} />
 
               <details className="capture-more__guide" data-capture-guidance>
                 <summary>
-                  <span>Help and guidance</span>
+                  <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Help and guidance")}</span>
                   <ChevronDown size={15} aria-hidden="true" />
                 </summary>
                 <ContextualHelp
@@ -1193,7 +1165,7 @@ function CapturePageInner() {
                 />
                 <CaptureTrustStrip />
                 <CaptureReadinessPanel items={sessionItems} scopeKey={guidanceScopeKey} />
-                {sessionItems.length > 0 ? (
+                {expansionCopy.text(sessionItems.length > 0 ? (
                   <CaptureSuggestionsPanel
                     readiness={computeCaptureReadiness({
                       items: sessionItems,
@@ -1201,7 +1173,7 @@ function CapturePageInner() {
                     onActionClick={onSuggestionAction}
                     scopeKey={guidanceScopeKey}
                   />
-                ) : null}
+                ) : null)}
                 <CaptureDirectWebCaptureCard />
                 {/* The extension channel while it is not installable: kept
                     distinct from screen recording, never above the sources. */}
@@ -1217,7 +1189,7 @@ function CapturePageInner() {
             sessionItems={sessionItems}
             sessionStatus={sessionStatus}
             currentSessionId={currentSessionId}
-            selectedCollectionPlan={selectedCollectionPlan}
+            selectedCollectionPlan={captureDisplayPlan(selectedCollectionPlan, expansionCopy.locale)}
             totalStagedBytes={totalStagedBytes}
             internalNotes={internalNotes}
             setInternalNotes={setInternalNotes}
@@ -1239,7 +1211,7 @@ function CapturePageInner() {
         open={reviewOpen && !busy}
         busy={busy}
         items={sessionItems}
-        plan={selectedCollectionPlan}
+        plan={captureDisplayPlan(selectedCollectionPlan, expansionCopy.locale)}
         planMode={planMode}
         workspaceName={workspaceName}
         locationLabel={locationLabel}

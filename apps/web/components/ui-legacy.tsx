@@ -1,6 +1,7 @@
 "use client";
 
 import { AppListbox } from "./app-primitives/AppListbox";
+import { useSharedUiCopy } from "../lib/use-shared-ui-copy";
 import type {
   ReactNode,
   ButtonHTMLAttributes,
@@ -118,8 +119,9 @@ function ToastContainer({
   toasts: Toast[];
   onRemove: (id: string) => void;
 }) {
+  const sharedCopy = useSharedUiCopy();
   return (
-    <div className="toast-container" role="region" aria-label="Notifications">
+    <div className="toast-container" role="region" aria-label={sharedCopy.notifications}>
       {toasts.map((toast) => (
         <ProovraToast
           key={toast.id}
@@ -200,6 +202,7 @@ export function Modal({
   children: ReactNode;
   actions?: ReactNode;
 }) {
+  const sharedCopy = useSharedUiCopy();
   if (!isOpen) return null;
 
   return (
@@ -208,7 +211,7 @@ export function Modal({
       <div className="modal-content" role="dialog" aria-modal="true" aria-label={title}>
         <div className="modal-header">
           <h2>{title}</h2>
-          <button onClick={onClose} className="modal-close" aria-label="Close modal">
+          <button onClick={onClose} className="modal-close" aria-label={sharedCopy.closeModal}>
             ×
           </button>
         </div>

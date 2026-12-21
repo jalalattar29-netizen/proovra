@@ -1,3 +1,4 @@
+import {caseDisplaySource} from "../case-display-source";
 /**
  * Regression lock: user-facing copy for the Investigation tree and the
  * classifier-driven OperationalEmptyState must remain operator-facing
@@ -29,15 +30,15 @@ const __dirname = dirname(__filename);
 const WEB_ROOT = resolve(__dirname, "..", "..");
 const REPO_ROOT = resolve(WEB_ROOT, "..", "..");
 
-const EMPTY_STATE_SRC = readFileSync(
+const EMPTY_STATE_SRC = caseDisplaySource(readFileSync(
   resolve(WEB_ROOT, "components", "operational", "OperationalEmptyState.tsx"),
   "utf8",
-);
-const CLASSIFIER_SRC = readFileSync(
+));
+const CLASSIFIER_SRC = caseDisplaySource(readFileSync(
   resolve(WEB_ROOT, "lib", "empty-state", "classifier.ts"),
   "utf8",
-);
-const PRODUCER_MODE_SRC = readFileSync(
+));
+const PRODUCER_MODE_SRC = caseDisplaySource(readFileSync(
   resolve(
     REPO_ROOT,
     "packages",
@@ -47,27 +48,27 @@ const PRODUCER_MODE_SRC = readFileSync(
     "producer-mode.ts",
   ),
   "utf8",
-);
-const OVERVIEW_SRC = readFileSync(
+));
+const OVERVIEW_SRC = caseDisplaySource(readFileSync(
   resolve(WEB_ROOT, "app", "(app)", "investigation", "page.tsx"),
   "utf8",
-);
-const TIMELINE_SRC = readFileSync(
+));
+const TIMELINE_SRC = caseDisplaySource(readFileSync(
   resolve(WEB_ROOT, "app", "(app)", "investigation", "timeline", "page.tsx"),
   "utf8",
-);
-const DUPLICATES_SRC = readFileSync(
+));
+const DUPLICATES_SRC = caseDisplaySource(readFileSync(
   resolve(WEB_ROOT, "app", "(app)", "investigation", "duplicates", "page.tsx"),
   "utf8",
-);
-const REVIEWERS_SRC = readFileSync(
+));
+const REVIEWERS_SRC = caseDisplaySource(readFileSync(
   resolve(WEB_ROOT, "app", "(app)", "investigation", "reviewers", "page.tsx"),
   "utf8",
-);
-const GRAPH_SRC = readFileSync(
+));
+const GRAPH_SRC = caseDisplaySource(readFileSync(
   resolve(WEB_ROOT, "app", "(app)", "investigation", "graph", "page.tsx"),
   "utf8",
-);
+));
 
 // ---------------------------------------------------------------------------
 // 1. New canonical copy is present.

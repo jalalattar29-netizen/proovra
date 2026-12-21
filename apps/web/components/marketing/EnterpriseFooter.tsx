@@ -1,3 +1,9 @@
+"use client";
+
+import "./home-german.css";
+
+import { useHomeMarketingCopy } from "../../lib/marketing/use-home-marketing-copy";
+
 import Link from "next/link";
 import { MARKETING_COPY, MARKETING_LINKS } from "./tokens";
 
@@ -70,8 +76,9 @@ const COLUMNS: FooterCol[] = [
 ];
 
 export function EnterpriseFooter() {
+  const marketingCopy = useHomeMarketingCopy();
   return (
-    <footer
+    <footer lang={marketingCopy.locale} data-home-marketing={marketingCopy.locale}
       className="relative overflow-hidden text-white"
       style={{
         fontFamily: "var(--font-jakarta), Inter, system-ui, sans-serif",
@@ -102,6 +109,7 @@ export function EnterpriseFooter() {
         }}
       />
 
+      {marketingCopy.locale === "de" ? <p className="relative mx-auto max-w-[1480px] px-5 pt-6 text-sm text-white/85">Rechtstexte und verlinkte Unterseiten sind teilweise weiterhin auf Englisch verfügbar.</p> : null}
       <div className="relative mx-auto max-w-[1480px] px-5 md:px-7 pt-16 lg:px-10 2xl:px-12 lg:pt-20">
         <div className="grid grid-cols-1 gap-12 lg:grid-cols-[1.1fr_3fr] lg:gap-16">
           <div className="flex flex-col gap-5">
@@ -109,26 +117,23 @@ export function EnterpriseFooter() {
                 longer compose mark + typeset text inline. */}
             <Link
               href="/"
-              aria-label={MARKETING_COPY.brandName}
+              aria-label={marketingCopy.text(MARKETING_COPY.brandName)}
               className="inline-flex w-fit items-center"
             >
               <img
                 src="/assets/branding/footer-logo.png"
-                alt={MARKETING_COPY.brandName}
+                alt={marketingCopy.text(MARKETING_COPY.brandName)}
                 className="h-auto w-[220px] max-w-full object-contain"
                 style={{ objectFit: "contain" }}
               />
             </Link>
 
-            <p className="max-w-[290px] text-[13px] leading-[1.65] text-white/70">
-              Enterprise infrastructure for digital evidence integrity,
-              verification, and governance.
-            </p>
+            <p className="max-w-[290px] text-[13px] leading-[1.65] text-white/70">{marketingCopy.text("Enterprise infrastructure for digital evidence integrity, verification, and governance.")}</p>
             <a
               href={`mailto:${MARKETING_COPY.supportEmail}`}
               className="inline-flex w-fit items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-3.5 py-1.5 text-[12.5px] font-medium text-white/85 transition-all hover:bg-white/10"
             >
-              {MARKETING_COPY.supportEmail}
+              {marketingCopy.text(MARKETING_COPY.supportEmail)}
             </a>
             {/* PRO-PW-12 (WS-ENT) — the social icons linked the bare linkedin.com / x.com /
                 youtube.com home pages (no PROOVRA profile exists in source); removed
@@ -139,7 +144,7 @@ export function EnterpriseFooter() {
             {COLUMNS.map((col) => (
               <div key={col.title} className="flex flex-col gap-3">
                 <h4 className="text-[12px] font-bold uppercase tracking-[0.16em] text-white">
-                  {col.title}
+                  {marketingCopy.text(col.title)}
                 </h4>
                 <ul className="flex flex-col gap-2.5">
                   {col.links.map((link) => (
@@ -148,7 +153,7 @@ export function EnterpriseFooter() {
                         href={link.href}
                         className="text-[13px] text-white/65 transition-colors hover:text-white"
                       >
-                        {link.label}
+                        {marketingCopy.text(link.label)}
                       </Link>
                     </li>
                   ))}
@@ -163,21 +168,13 @@ export function EnterpriseFooter() {
             {/* The privacy preferences control renders here, in the footer's
                 flow, instead of floating over the page. */}
             <span data-privacy-preferences-slot="" className="inline-flex" />
-            <span>© {new Date().getFullYear()} {MARKETING_COPY.brandName}. All rights reserved.</span>
+            <span>{marketingCopy.text("© ")}{new Date().getFullYear()} {marketingCopy.text(MARKETING_COPY.brandName)}{marketingCopy.text(". All rights reserved.")}</span>
           </span>
           <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-            <Link href="/legal/privacy" className="transition-colors hover:text-white">
-              Privacy Policy
-            </Link>
-            <Link href="/legal/terms" className="transition-colors hover:text-white">
-              Terms of Service
-            </Link>
-            <Link href="/legal/security" className="transition-colors hover:text-white">
-              Security
-            </Link>
-            <Link href={MARKETING_LINKS.trustCenter} className="transition-colors hover:text-white">
-              Trust Center
-            </Link>
+            <Link href="/legal/privacy" className="transition-colors hover:text-white">{marketingCopy.text("Privacy Policy")}</Link>
+            <Link href="/legal/terms" className="transition-colors hover:text-white">{marketingCopy.text("Terms of Service")}</Link>
+            <Link href="/legal/security" className="transition-colors hover:text-white">{marketingCopy.text("Security")}</Link>
+            <Link href={MARKETING_LINKS.trustCenter} className="transition-colors hover:text-white">{marketingCopy.text("Trust Center")}</Link>
           </div>
         </div>
       </div>

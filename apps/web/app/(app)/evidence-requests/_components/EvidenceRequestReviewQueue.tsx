@@ -1,4 +1,5 @@
 "use client";
+import {usePublicCompletionCopy as useExpansionCopy} from "../../../../lib/public-completion-copy/use-public-completion-copy";
 
 /**
  * PHASE 12B (Evidence Operations) — evidence-request review queue panel.
@@ -101,6 +102,7 @@ export function EvidenceRequestReviewQueue({
   teamId: string | null;
   activeTeamRef: { readonly current: string | null };
 }) {
+  const expansionCopy = useExpansionCopy();
   const [state, setState] = useState<PanelState>({ kind: "LOADING" });
   const [status, setStatus] = useState<EvidenceRequestStatus | typeof AWAITING_REVIEW | typeof ANY_STATUS>(AWAITING_REVIEW);
   // T-133 — only the newest request may write the panel (a slow answer for an
@@ -194,36 +196,30 @@ export function EvidenceRequestReviewQueue({
     >
       <div className="app-panel__head">
         <div>
-          <h2 className="app-panel__title" id="evidence-request-queue-title">
-            Evidence requests awaiting review
-          </h2>
-          <p className="app-field-help">
-            Requests you sent to contributors in this workspace, with the
-            responses waiting for your review. Reviews of evidence are in the
-            Review Inbox.
-          </p>
+          <h2 className="app-panel__title" id="evidence-request-queue-title">{expansionCopy.text("Evidence requests awaiting review")}</h2>
+          <p className="app-field-help">{expansionCopy.text("Requests you sent to contributors in this workspace, with the responses waiting for your review. Reviews of evidence are in the Review Inbox.")}</p>
         </div>
       </div>
       <div className="app-panel__body review-panel-stack">
         <div className="review-toolbar review-toolbar--flush">
-          <span className="review-toolbar__label">Status</span>
+          <span className="review-toolbar__label">{expansionCopy.text("Status")}</span>
           <AppListbox
             value={status}
-            ariaLabel="Status"
+            ariaLabel={expansionCopy.text("Status")}
             options={[
-              { value: AWAITING_REVIEW, label: "Awaiting review" },
-              { value: ANY_STATUS, label: "Any status" },
+              { value: AWAITING_REVIEW, label: expansionCopy.text("Awaiting review") },
+              { value: ANY_STATUS, label: expansionCopy.text("Any status") },
               ...EVIDENCE_REQUEST_STATUSES.map((s) => ({ value: s, label: identifierLabel(s) })),
             ]}
             onChange={(next) => setStatus(next as EvidenceRequestStatus | typeof AWAITING_REVIEW | typeof ANY_STATUS)}
             triggerProps={{ "data-evidence-request-queue-status": "" }}
           />
-          <span className="review-toolbar__label">Priority</span>
+          <span className="review-toolbar__label">{expansionCopy.text("Priority")}</span>
           <AppListbox
             value={priority}
-            ariaLabel="Priority"
+            ariaLabel={expansionCopy.text("Priority")}
             options={[
-              { value: "", label: "Any" },
+              { value: "", label: expansionCopy.text("Any") },
               ...EVIDENCE_REQUEST_PRIORITIES.map((p) => ({ value: p, label: identifierLabel(p) })),
             ]}
             onChange={(next) => setPriority(next as EvidenceRequestPriority | "")}
@@ -236,15 +232,11 @@ export function EvidenceRequestReviewQueue({
               data-evidence-request-queue-unassigned
               checked={unassignedOnly}
               onChange={(e) => setUnassignedOnly(e.target.checked)}
-            />
-            Unassigned only
-          </label>
+            />{expansionCopy.text("Unassigned only")}</label>
         </div>
 
         {state.kind === "LOADING" ? (
-          <p className="app-field-help" data-evidence-request-queue-loading>
-            Loading evidence requests…
-          </p>
+          <p className="app-field-help" data-evidence-request-queue-loading>{expansionCopy.text("Loading evidence requests…")}</p>
         ) : null}
 
         {state.kind === "FORBIDDEN" || state.kind === "ERROR" ? (
@@ -263,9 +255,7 @@ export function EvidenceRequestReviewQueue({
                   className="app-secondary-action"
                   data-evidence-request-queue-retry
                   onClick={() => void load()}
-                >
-                  Retry
-                </button>
+                >{expansionCopy.text("Retry")}</button>
               </>
             ) : null}
           </div>
@@ -277,14 +267,14 @@ export function EvidenceRequestReviewQueue({
           filtersNarrowed ? (
             <div data-evidence-request-queue-empty="filtered">
               <EmptyState
-                title="No evidence requests match these filters"
+                title={expansionCopy.text("No evidence requests match these filters")}
                 purpose="Change or clear the filters to see other requests."
               />
             </div>
           ) : (
             <div data-evidence-request-queue-empty="none">
               <EmptyState
-                title="No evidence requests are awaiting review"
+                title={expansionCopy.text("No evidence requests are awaiting review")}
                 purpose="Requests appear here once a contributor responds and a reviewer is needed."
               />
             </div>
@@ -297,13 +287,13 @@ export function EvidenceRequestReviewQueue({
               <table className="app-table" data-responsive data-evidence-request-queue-table>
                 <thead>
                   <tr>
-                    <th>Request</th>
-                    <th>Type</th>
-                    <th>Status</th>
-                    <th>Priority</th>
-                    <th>Assignee</th>
-                    <th>Due</th>
-                    <th>Actions</th>
+                    <th>{expansionCopy.text("Request")}</th>
+                    <th>{expansionCopy.text("Type")}</th>
+                    <th>{expansionCopy.text("Status")}</th>
+                    <th>{expansionCopy.text("Priority")}</th>
+                    <th>{expansionCopy.text("Assignee")}</th>
+                    <th>{expansionCopy.text("Due")}</th>
+                    <th>{expansionCopy.text("Actions")}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -313,19 +303,19 @@ export function EvidenceRequestReviewQueue({
                         <span className="app-table__primary">{item.title}</span>
                       </td>
                       <td data-label="Type">
-                        <span className="app-table__muted">{identifierLabel(item.requestType)}</span>
+                        <span className="app-table__muted">{expansionCopy.text(identifierLabel(item.requestType))}</span>
                       </td>
                       <td data-label="Status">
-                        <AppStatusText tone="slate">{identifierLabel(item.status)}</AppStatusText>
+                        <AppStatusText tone="slate">{expansionCopy.text(identifierLabel(item.status))}</AppStatusText>
                       </td>
                       <td data-label="Priority">
-                        <AppStatusText tone={priorityTone(item.priority)}>{identifierLabel(item.priority)}</AppStatusText>
+                        <AppStatusText tone={priorityTone(item.priority)}>{expansionCopy.text(identifierLabel(item.priority))}</AppStatusText>
                       </td>
                       <td data-label="Assignee">
                         <span className="app-table__muted">
                           {item.assignedReviewerUserId
-                            ? (item.assignedReviewerDisplayName ?? "Workspace member")
-                            : "Unassigned"}
+                            ? (item.assignedReviewerDisplayName ?? expansionCopy.text("Workspace member"))
+                            : expansionCopy.text("Unassigned")}
                         </span>
                       </td>
                       <td data-label="Due">
@@ -338,9 +328,7 @@ export function EvidenceRequestReviewQueue({
                           href={`/evidence-requests/${item.id}`}
                           className="app-ghost-action"
                           data-evidence-request-queue-open={item.id}
-                        >
-                          Review
-                        </Link>
+                        >{expansionCopy.text("Review")}</Link>
                       </td>
                     </tr>
                   ))}
@@ -348,10 +336,9 @@ export function EvidenceRequestReviewQueue({
               </table>
             </div>
             <p className="app-field-help">
-              {state.items.length} request{state.items.length === 1 ? "" : "s"} ·
-              server-projected · loaded {formatUserDate(state.loadedAt)}
+              {state.items.length}{expansionCopy.text(" ")}{expansionCopy.text("request" + (state.items.length === 1 ? "" : "s"))}{expansionCopy.text(" · server-projected · loaded ")}{formatUserDate(state.loadedAt)}
               {state.items.length >= REVIEW_QUEUE_LIMIT
-                ? ` · showing the first ${REVIEW_QUEUE_LIMIT}; narrow the filters to see the rest`
+                ? expansionCopy.text(` · showing the first ${REVIEW_QUEUE_LIMIT}; narrow the filters to see the rest`)
                 : ""}
             </p>
           </div>

@@ -1,6 +1,8 @@
 "use client";
+import { sectorText } from "../lib/sector-copy/text";
+import { useSectorCopy } from "../lib/sector-copy/use-sector-copy";
 
-import { type ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -162,6 +164,7 @@ function AccentEyebrow({
   accent: SectionAccent;
   children: ReactNode;
 }) {
+  const sectorCopy = useSectorCopy();
   const a = SECTION_ACCENTS[accent];
   return (
     <span
@@ -177,7 +180,7 @@ function AccentEyebrow({
         className="h-1.5 w-1.5 rounded-full"
         style={{ background: a.accent }}
       />
-      {children}
+      {sectorCopy.text(children)}
     </span>
   );
 }
@@ -196,6 +199,7 @@ function Eyebrow({
   center?: boolean;
   tone?: "light" | "dark";
 }) {
+  const sectorCopy = useSectorCopy();
   const wrapClass = center ? "flex justify-center" : "";
   const inner =
     tone === "dark"
@@ -208,7 +212,7 @@ function Eyebrow({
         className={`inline-flex items-center gap-2 rounded-full border px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.16em] ${inner}`}
       >
         <span className={`h-1.5 w-1.5 rounded-full ${dot}`} />
-        {children}
+        {sectorCopy.text(children)}
       </span>
     </div>
   );
@@ -223,12 +227,13 @@ function SectionTitle({
   center?: boolean;
   tone?: "light" | "dark";
 }) {
+  const sectorCopy = useSectorCopy();
   const color = tone === "dark" ? "text-[#edf3f0]" : "text-[#0F172A]";
   return (
     <h2
       className={`${center ? "mx-auto text-center" : ""} mt-3 max-w-[760px] text-[1.7rem] font-semibold leading-[1.18] tracking-[-0.02em] ${color} md:text-[2rem]`}
     >
-      {children}
+      {sectorCopy.text(children)}
     </h2>
   );
 }
@@ -242,12 +247,13 @@ function SectionSubtitle({
   center?: boolean;
   tone?: "light" | "dark";
 }) {
+  const sectorCopy = useSectorCopy();
   const color = tone === "dark" ? "text-[#c2cdc6]" : "text-[#475569]";
   return (
     <p
       className={`${center ? "mx-auto text-center" : ""} mt-3 max-w-[680px] text-[14.5px] leading-[1.65] ${color}`}
     >
-      {children}
+      {sectorCopy.text(children)}
     </p>
   );
 }
@@ -414,6 +420,7 @@ function iconForOperationTitle(title: string) {
 // =========================================================================
 
 function Hero({ content }: { content: UseCasePageContent }) {
+  const sectorCopy = useSectorCopy();
   // Sizing strategy copied from PlatformHero (apps/web/app/platform/page.tsx
   // L91-103): no forced height (content-driven section), and the background
   // image is sized with backgroundSize: "100% 100%" — NOT "cover".
@@ -471,14 +478,14 @@ function Hero({ content }: { content: UseCasePageContent }) {
               }}
             >
               <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-[#6D28D9]" />
-              {content.eyebrow}
+              {sectorCopy.text(content.eyebrow)}
             </span>
 
             <h1
               className="mt-5 text-[2.05rem] font-semibold leading-[1.06] tracking-[-0.025em] md:text-[2.7rem] lg:text-[3.05rem]"
               style={{ color: "#07152E" }}
             >
-              {content.headline}{" "}
+              {sectorCopy.text(content.headline)}{sectorCopy.text(" ")}
               <span
                 className="bg-clip-text text-transparent"
                 style={{
@@ -486,7 +493,7 @@ function Hero({ content }: { content: UseCasePageContent }) {
                     "linear-gradient(90deg,#F97316 0%,#DB2777 50%,#6D28D9 100%)",
                 }}
               >
-                {content.headlineHighlight}
+                {sectorCopy.text(content.headlineHighlight)}
               </span>
             </h1>
 
@@ -494,7 +501,7 @@ function Hero({ content }: { content: UseCasePageContent }) {
               className="mt-5 max-w-[640px] text-[15px] leading-[1.65] md:text-[15.5px]"
               style={{ color: "#24324A", fontWeight: 500 }}
             >
-              {content.subhead}
+              {sectorCopy.text(content.subhead)}
             </p>
 
             <div className="mt-7 flex flex-wrap items-center justify-start gap-x-2.5 gap-y-2">
@@ -508,8 +515,8 @@ function Hero({ content }: { content: UseCasePageContent }) {
                     borderColor: "rgba(11,31,58,0.14)",
                   }}
                 >
-                  <span className="mr-2 text-[#0F766E]">✓</span>
-                  {p}
+                  <span className="mr-2 text-[#0F766E]">{sectorCopy.text("✓")}</span>
+                  {sectorCopy.text(p)}
                 </span>
               ))}
             </div>
@@ -518,17 +525,13 @@ function Hero({ content }: { content: UseCasePageContent }) {
               <Link
                 href={SALES_ASSETS.requestDemoUrl}
                 className={MARKETING_BTN.heroSecondary}
-              >
-                Request Demo
-              </Link>
+              >{sectorCopy.text(" Request Demo ")}</Link>
               <a
                 href={SALES_ASSETS.sampleReportUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 className={MARKETING_BTN.primaryDark}
-              >
-                View Sample Report
-              </a>
+              >{sectorCopy.text(" View Sample Report ")}</a>
             </div>
           </div>
         </section>
@@ -546,6 +549,7 @@ function IndustryChallengesSection({
 }: {
   content: UseCasePageContent;
 }) {
+  const sectorCopy = useSectorCopy();
   return (
     <section
       className="relative bg-[#F5F7FA] py-20 md:py-24"
@@ -559,9 +563,7 @@ function IndustryChallengesSection({
       />
       {/* Section corner label — frames the failure chain as a risk map,
           not a generic problem list. Mobile-hidden to keep density. */}
-      <div className="absolute inset-x-0 top-6 hidden justify-center text-[10.5px] font-semibold uppercase tracking-[0.22em] text-[#94A3B8] md:flex">
-        Failure chain · risk map
-      </div>
+      <div className="absolute inset-x-0 top-6 hidden justify-center text-[10.5px] font-semibold uppercase tracking-[0.22em] text-[#94A3B8] md:flex">{sectorCopy.text(" Failure chain · risk map ")}</div>
       <div className="mx-auto max-w-[1240px] px-6 md:px-8">
         {/* PROBLEM MAP — left narrative, right vertical "failure chain".
             Each challenge is a node on a connected chain, NOT an isolated
@@ -570,9 +572,9 @@ function IndustryChallengesSection({
         <div className="grid gap-12 lg:grid-cols-[38fr_62fr] lg:items-start lg:gap-16">
           <div className="lg:sticky lg:top-24">
             <AccentEyebrow accent="problem">
-              {content.challengesEyebrow}
+              {sectorCopy.text(content.challengesEyebrow)}
             </AccentEyebrow>
-            <SectionTitle>{content.challengesTitle}</SectionTitle>
+            <SectionTitle>{sectorCopy.text(content.challengesTitle)}</SectionTitle>
 
             <div className="mt-7 space-y-4">
               {content.challengesNarrative.map((p, i) => (
@@ -580,7 +582,7 @@ function IndustryChallengesSection({
                   key={i}
                   className="text-[15px] leading-[1.7] text-[#475569]"
                 >
-                  {p}
+                  {sectorCopy.text(p)}
                 </p>
               ))}
             </div>
@@ -592,9 +594,7 @@ function IndustryChallengesSection({
                 aria-hidden="true"
                 className="h-px w-8"
                 style={{ background: "var(--section-accent-border)" }}
-              />
-              Failure chain · how risk compounds
-            </div>
+              />{sectorCopy.text(" Failure chain · how risk compounds ")}</div>
           </div>
 
           {/* Vertical failure chain — single column. A thin connector line
@@ -633,10 +633,10 @@ function IndustryChallengesSection({
                   </span>
                   <div>
                     <h3 className="text-[16px] font-semibold tracking-[-0.01em] text-[#0F172A]">
-                      {c.title}
+                      {sectorCopy.text(c.title)}
                     </h3>
                     <p className="mt-2.5 text-[14.5px] leading-[1.75] text-[#526173]">
-                      {c.body}
+                      {sectorCopy.text(c.body)}
                     </p>
                   </div>
                 </li>
@@ -654,6 +654,7 @@ function IndustryChallengesSection({
 // =========================================================================
 
 function WorkflowSection({ content }: { content: UseCasePageContent }) {
+  const sectorCopy = useSectorCopy();
   return (
     <section
       className="relative bg-white py-20 md:py-24"
@@ -664,9 +665,9 @@ function WorkflowSection({ content }: { content: UseCasePageContent }) {
             full-width underneath. */}
         <div className="mx-auto flex max-w-[760px] flex-col items-center text-center">
           <AccentEyebrow accent="workflow">
-            {content.workflowEyebrow}
+            {sectorCopy.text(content.workflowEyebrow)}
           </AccentEyebrow>
-          <SectionTitle center>{content.workflowTitle}</SectionTitle>
+          <SectionTitle center>{sectorCopy.text(content.workflowTitle)}</SectionTitle>
 
           <div className="mt-7 space-y-4">
             {content.workflowNarrative.map((p, i) => (
@@ -674,7 +675,7 @@ function WorkflowSection({ content }: { content: UseCasePageContent }) {
                 key={i}
                 className="text-[15px] leading-[1.7] text-[#475569]"
               >
-                {p}
+                {sectorCopy.text(p)}
               </p>
             ))}
           </div>
@@ -693,9 +694,7 @@ function WorkflowSection({ content }: { content: UseCasePageContent }) {
               className="h-px w-10"
               style={{ background: "var(--section-accent-border)" }}
             />
-            <span className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#64748B]">
-              Evidence handling pipeline
-            </span>
+            <span className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#64748B]">{sectorCopy.text(" Evidence handling pipeline ")}</span>
             <span
               aria-hidden="true"
               className="h-px w-10"
@@ -739,10 +738,10 @@ function WorkflowSection({ content }: { content: UseCasePageContent }) {
 
                   <div className="flex-1 lg:mt-6 lg:px-2 lg:text-center">
                     <div className="text-[12.5px] font-semibold uppercase tracking-[0.14em] text-[#071124]">
-                      {step.label}
+                      {sectorCopy.text(step.label)}
                     </div>
                     <p className="mt-2 text-[13.5px] leading-[1.6] text-[#526173] lg:max-w-[200px]">
-                      {step.body}
+                      {sectorCopy.text(step.body)}
                     </p>
                   </div>
                 </div>
@@ -760,6 +759,7 @@ function WorkflowSection({ content }: { content: UseCasePageContent }) {
 // =========================================================================
 
 function PlatformCapabilitiesSection() {
+  const sectorCopy = useSectorCopy();
   const groups = (
     ["Evidence", "Integrity", "Output", "Governance", "Workflow"] as const
   ).map((tag) => ({
@@ -776,26 +776,16 @@ function PlatformCapabilitiesSection() {
       <div className="relative mx-auto max-w-[1240px] px-6 md:px-8">
         {/* Intro centered above the architecture map. */}
         <div className="mx-auto flex max-w-[760px] flex-col items-center text-center">
-          <AccentEyebrow accent="platform">Platform capabilities</AccentEyebrow>
-          <SectionTitle center>
-            The full platform behind every evidence record.
-          </SectionTitle>
-          <SectionSubtitle center>
-            PROOVRA is the same platform on every page — what changes is how
-            each team uses it. The operational capability matrix below applies
-            to every record.
-          </SectionSubtitle>
+          <AccentEyebrow accent="platform">{sectorCopy.text("Platform capabilities")}</AccentEyebrow>
+          <SectionTitle center>{sectorCopy.text(" The full platform behind every evidence record. ")}</SectionTitle>
+          <SectionSubtitle center>{sectorCopy.text(" PROOVRA is the same platform on every page — what changes is how each team uses it. The operational capability matrix below applies to every record. ")}</SectionSubtitle>
 
           {/* Single clean architecture caption above the panel — replaces
               the prior dark-bar header strip + duplicated labels. */}
           <div className="mt-7 flex flex-col items-center gap-3">
             <span className="inline-flex items-center gap-2 rounded-full border border-[#CBD5E1] bg-white px-3 py-1 text-[10.5px] font-semibold uppercase tracking-[0.20em] text-[#475569]">
-              <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-[#475569]" />
-              Architecture view
-            </span>
-            <p className="text-center text-[13.5px] leading-[1.6] text-[#475569]">
-              PROOVRA evidence operations architecture — every record carries these layers.
-            </p>
+              <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-[#475569]" />{sectorCopy.text(" Architecture view ")}</span>
+            <p className="text-center text-[13.5px] leading-[1.6] text-[#475569]">{sectorCopy.text(" PROOVRA evidence operations architecture — every record carries these layers. ")}</p>
           </div>
         </div>
 
@@ -857,7 +847,7 @@ function PlatformCapabilitiesSection() {
                         className="text-[11px] font-semibold uppercase tracking-[0.18em]"
                         style={{ color: g.style.tagText }}
                       >
-                        {g.tag}
+                        {sectorCopy.text(g.tag)}
                       </div>
                     </div>
                   </div>
@@ -870,10 +860,10 @@ function PlatformCapabilitiesSection() {
                         className="grid gap-y-1 md:grid-cols-[230px_1fr] md:gap-x-6"
                       >
                         <span className="text-[15px] font-semibold tracking-[-0.01em] text-[#071124]">
-                          {cap.name}
+                          {sectorCopy.text(cap.name)}
                         </span>
                         <span className="text-[14px] leading-[1.65] text-[#526173]">
-                          {cap.description}
+                          {sectorCopy.text(cap.description)}
                         </span>
                       </li>
                     ))}
@@ -893,6 +883,7 @@ function PlatformCapabilitiesSection() {
 // =========================================================================
 
 function ComparisonSection({ content }: { content: UseCasePageContent }) {
+  const sectorCopy = useSectorCopy();
   return (
     <section
       className="relative overflow-hidden py-20 md:py-24"
@@ -919,14 +910,14 @@ function ComparisonSection({ content }: { content: UseCasePageContent }) {
         {/* Intro centered above the transformation model per spec. */}
         <div className="mx-auto flex max-w-[720px] flex-col items-center text-center">
           <AccentEyebrow accent="comparison">
-            {content.comparisonEyebrow}
+            {sectorCopy.text(content.comparisonEyebrow)}
           </AccentEyebrow>
           <h2 className="mx-auto mt-3 max-w-[760px] text-center text-[1.7rem] font-semibold leading-[1.18] tracking-[-0.02em] text-[#F1F5FF] md:text-[2rem]">
-            {content.comparisonTitle}
+            {sectorCopy.text(content.comparisonTitle)}
           </h2>
           {content.comparisonIntro ? (
             <p className="mx-auto mt-3 max-w-[680px] text-center text-[14.5px] leading-[1.65] text-[#CBD5F5]">
-              {content.comparisonIntro}
+              {sectorCopy.text(content.comparisonIntro)}
             </p>
           ) : null}
         </div>
@@ -953,9 +944,7 @@ function ComparisonSection({ content }: { content: UseCasePageContent }) {
                 borderColor: "rgba(251,191,36,0.28)",
                 background: "rgba(251,191,36,0.10)",
               }}
-            >
-              Traditional approach
-            </div>
+            >{sectorCopy.text(" Traditional approach ")}</div>
             <ul
               className="divide-y"
               style={{ borderColor: "rgba(255,255,255,0.10)" }}
@@ -975,7 +964,7 @@ function ComparisonSection({ content }: { content: UseCasePageContent }) {
                       <path d="M2 4.5h5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
                     </svg>
                   </span>
-                  <span>{row.traditional}</span>
+                  <span>{sectorCopy.text(row.traditional)}</span>
                 </li>
               ))}
             </ul>
@@ -993,9 +982,7 @@ function ComparisonSection({ content }: { content: UseCasePageContent }) {
                 className="h-px w-12"
                 style={{ background: "rgba(255,255,255,0.22)" }}
               />
-              <span className="text-[10.5px] font-semibold uppercase tracking-[0.18em] text-white">
-                PROOVRA replaces the ad-hoc chain
-              </span>
+              <span className="text-[10.5px] font-semibold uppercase tracking-[0.18em] text-white">{sectorCopy.text(" PROOVRA replaces the ad-hoc chain ")}</span>
               <span
                 aria-hidden="true"
                 className="h-px w-12"
@@ -1022,9 +1009,7 @@ function ComparisonSection({ content }: { content: UseCasePageContent }) {
                     background: "rgba(5,15,51,0.55)",
                     backdropFilter: "blur(2px)",
                   }}
-                >
-                  PROOVRA replaces the ad-hoc chain
-                </div>
+                >{sectorCopy.text(" PROOVRA replaces the ad-hoc chain ")}</div>
               </div>
             </div>
           </div>
@@ -1044,9 +1029,7 @@ function ComparisonSection({ content }: { content: UseCasePageContent }) {
                 borderColor: "rgba(16,185,129,0.32)",
                 background: "rgba(16,185,129,0.12)",
               }}
-            >
-              PROOVRA evidence layer
-            </div>
+            >{sectorCopy.text(" PROOVRA evidence layer ")}</div>
             <ul
               className="divide-y"
               style={{ borderColor: "rgba(255,255,255,0.10)" }}
@@ -1072,7 +1055,7 @@ function ComparisonSection({ content }: { content: UseCasePageContent }) {
                       />
                     </svg>
                   </span>
-                  <span>{row.proovra}</span>
+                  <span>{sectorCopy.text(row.proovra)}</span>
                 </li>
               ))}
             </ul>
@@ -1089,6 +1072,7 @@ function ComparisonSection({ content }: { content: UseCasePageContent }) {
 // =========================================================================
 
 function OperationsSection({ content }: { content: UseCasePageContent }) {
+  const sectorCopy = useSectorCopy();
   // OPERATIONAL USE MODEL — present operations as a single board where
   // each operation is a row in a structured ledger, not an isolated card
   // in a grid. The board is two columns wide so the page rhythm matches
@@ -1116,10 +1100,10 @@ function OperationsSection({ content }: { content: UseCasePageContent }) {
         </div>
         <div>
           <h3 className="text-[16px] font-semibold tracking-[-0.01em] text-[#071124]">
-            {it.title}
+            {sectorCopy.text(it.title)}
           </h3>
           <p className="mt-2 text-[14.5px] leading-[1.7] text-[#526173]">
-            {it.body}
+            {sectorCopy.text(it.body)}
           </p>
         </div>
       </div>
@@ -1135,12 +1119,12 @@ function OperationsSection({ content }: { content: UseCasePageContent }) {
         {/* Intro centered above the operations board. */}
         <div className="mx-auto flex max-w-[720px] flex-col items-center text-center">
           <AccentEyebrow accent="operations">
-            {content.operationsEyebrow}
+            {sectorCopy.text(content.operationsEyebrow)}
           </AccentEyebrow>
-          <SectionTitle center>{content.operationsTitle}</SectionTitle>
+          <SectionTitle center>{sectorCopy.text(content.operationsTitle)}</SectionTitle>
           {content.operationsIntro ? (
             <SectionSubtitle center>
-              {content.operationsIntro}
+              {sectorCopy.text(content.operationsIntro)}
             </SectionSubtitle>
           ) : null}
         </div>
@@ -1159,12 +1143,9 @@ function OperationsSection({ content }: { content: UseCasePageContent }) {
             style={{ background: "var(--section-accent)" }}
           />
           <div className="flex items-center justify-between border-b border-[#E2E8F0] bg-[#F8FAFC] px-6 py-3">
-            <span className="text-[11px] font-semibold uppercase tracking-[0.18em]" style={{ color: "var(--section-accent)" }}>
-              Operations board
-            </span>
+            <span className="text-[11px] font-semibold uppercase tracking-[0.18em]" style={{ color: "var(--section-accent)" }}>{sectorCopy.text(" Operations board ")}</span>
             <span className="font-mono text-[11px] text-[#64748B]">
-              {String(content.operationsItems.length).padStart(2, "0")} operations
-            </span>
+              {String(content.operationsItems.length).padStart(2, "0")}{sectorCopy.text(" operations ")}</span>
           </div>
 
           <div className="grid md:grid-cols-2 md:divide-x md:divide-[#E2E8F0]">
@@ -1190,6 +1171,7 @@ function OperationsSection({ content }: { content: UseCasePageContent }) {
 // =========================================================================
 
 function GovernanceSection({ content }: { content: UseCasePageContent }) {
+  const sectorCopy = useSectorCopy();
   return (
     <section
       className="relative bg-[#F5F7FA] py-20 md:py-24"
@@ -1199,12 +1181,12 @@ function GovernanceSection({ content }: { content: UseCasePageContent }) {
         {/* Intro centered above the items + panel grid per spec. */}
         <div className="mx-auto flex max-w-[720px] flex-col items-center text-center">
           <AccentEyebrow accent="governance">
-            {content.governanceEyebrow}
+            {sectorCopy.text(content.governanceEyebrow)}
           </AccentEyebrow>
-          <SectionTitle center>{content.governanceTitle}</SectionTitle>
+          <SectionTitle center>{sectorCopy.text(content.governanceTitle)}</SectionTitle>
           {content.governanceIntro ? (
             <SectionSubtitle center>
-              {content.governanceIntro}
+              {sectorCopy.text(content.governanceIntro)}
             </SectionSubtitle>
           ) : null}
         </div>
@@ -1212,9 +1194,7 @@ function GovernanceSection({ content }: { content: UseCasePageContent }) {
         {/* Single clean centered caption above the governance composition
             (replaces the prior dark-bar header strip + 3 duplicated
             labels that lived inside the panel). */}
-        <p className="mx-auto mt-7 max-w-[680px] text-center text-[13.5px] leading-[1.6] text-[#475569]">
-          Governance is attached to the evidence record, not added later.
-        </p>
+        <p className="mx-auto mt-7 max-w-[680px] text-center text-[13.5px] leading-[1.6] text-[#475569]">{sectorCopy.text(" Governance is attached to the evidence record, not added later. ")}</p>
 
         <div className="mt-12 grid gap-10 lg:grid-cols-[1.05fr_1fr] lg:gap-10">
           {/* GOVERNANCE STACK — vertical layered stack with subtle
@@ -1253,10 +1233,10 @@ function GovernanceSection({ content }: { content: UseCasePageContent }) {
                   </span>
                   <div className="rounded-[14px] border border-[#E2E8F0] bg-white px-5 py-4 shadow-[0_6px_18px_rgba(15,23,42,0.04)]">
                     <h3 className="text-[16px] font-semibold tracking-[-0.01em] text-[#071124]">
-                      {it.title}
+                      {sectorCopy.text(it.title)}
                     </h3>
                     <p className="mt-2 text-[14.5px] leading-[1.75] text-[#526173]">
-                      {it.body}
+                      {sectorCopy.text(it.body)}
                     </p>
                   </div>
                 </li>
@@ -1275,20 +1255,14 @@ function GovernanceSection({ content }: { content: UseCasePageContent }) {
             }}
           >
             <div className="flex items-center justify-between">
-              <span className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#5B21B6]">
-                Governance controls
-              </span>
-              <span className="font-mono text-[12px] text-[#64748B]">
-                Workspace · matter-014
-              </span>
+              <span className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#5B21B6]">{sectorCopy.text(" Governance controls ")}</span>
+              <span className="font-mono text-[12px] text-[#64748B]">{sectorCopy.text(" Workspace · matter-014 ")}</span>
             </div>
 
             <div className="mt-5 space-y-3">
               <div className="rounded-[12px] border border-[#E2E8F0] bg-white p-4">
                 <div className="flex items-center justify-between">
-                  <span className="text-[14px] font-medium text-[#0F172A]">
-                    Retention policy
-                  </span>
+                  <span className="text-[14px] font-medium text-[#0F172A]">{sectorCopy.text(" Retention policy ")}</span>
                   <span
                     className="rounded-full border px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-[0.12em]"
                     style={{
@@ -1296,20 +1270,14 @@ function GovernanceSection({ content }: { content: UseCasePageContent }) {
                       background: SECTION_ACCENTS.governance.eyebrowBg,
                       borderColor: SECTION_ACCENTS.governance.eyebrowBorder,
                     }}
-                  >
-                    7 years
-                  </span>
+                  >{sectorCopy.text(" 7 years ")}</span>
                 </div>
-                <p className="mt-2 text-[12.5px] text-[#64748B]">
-                  Disposition · matter-aligned
-                </p>
+                <p className="mt-2 text-[12.5px] text-[#64748B]">{sectorCopy.text(" Disposition · matter-aligned ")}</p>
               </div>
 
               <div className="rounded-[12px] border border-[#E2E8F0] bg-white p-4">
                 <div className="flex items-center justify-between">
-                  <span className="text-[14px] font-medium text-[#0F172A]">
-                    Legal hold
-                  </span>
+                  <span className="text-[14px] font-medium text-[#0F172A]">{sectorCopy.text(" Legal hold ")}</span>
                   <span
                     className="rounded-full border px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-[0.12em]"
                     style={{
@@ -1317,21 +1285,15 @@ function GovernanceSection({ content }: { content: UseCasePageContent }) {
                       background: SECTION_ACCENTS.governance.eyebrowBg,
                       borderColor: SECTION_ACCENTS.governance.eyebrowBorder,
                     }}
-                  >
-                    Active
-                  </span>
+                  >{sectorCopy.text(" Active ")}</span>
                 </div>
-                <p className="mt-2 text-[12.5px] text-[#64748B]">
-                  Retention suspended · placed 2026-04-08
-                </p>
+                <p className="mt-2 text-[12.5px] text-[#64748B]">{sectorCopy.text(" Retention suspended · placed 2026-04-08 ")}</p>
               </div>
 
               <div className="rounded-[12px] border border-[#E2E8F0] bg-white p-4">
                 <div className="flex items-center justify-between">
-                  <span className="text-[14px] font-medium text-[#0F172A]">
-                    Access roles
-                  </span>
-                  <span className="text-[12.5px] text-[#64748B]">5 roles</span>
+                  <span className="text-[14px] font-medium text-[#0F172A]">{sectorCopy.text(" Access roles ")}</span>
+                  <span className="text-[12.5px] text-[#64748B]">{sectorCopy.text("5 roles")}</span>
                 </div>
                 <div className="mt-2 flex flex-wrap gap-2">
                   {[
@@ -1345,7 +1307,7 @@ function GovernanceSection({ content }: { content: UseCasePageContent }) {
                       key={r}
                       className="rounded-full border border-[#E2E8F0] bg-[#F8FAFC] px-2.5 py-0.5 text-[11.5px] text-[#0F172A]"
                     >
-                      {r}
+                      {sectorCopy.text(r)}
                     </span>
                   ))}
                 </div>
@@ -1353,17 +1315,13 @@ function GovernanceSection({ content }: { content: UseCasePageContent }) {
 
               <div className="rounded-[12px] border border-[#E2E8F0] bg-white p-4">
                 <div className="flex items-center justify-between">
-                  <span className="text-[14px] font-medium text-[#0F172A]">
-                    Audit trail
-                  </span>
-                  <span className="text-[12.5px] text-[#64748B]">
-                    Last 30 days · 142 events
-                  </span>
+                  <span className="text-[14px] font-medium text-[#0F172A]">{sectorCopy.text(" Audit trail ")}</span>
+                  <span className="text-[12.5px] text-[#64748B]">{sectorCopy.text(" Last 30 days · 142 events ")}</span>
                 </div>
                 <ul className="mt-2 space-y-1 text-[12px] text-[#64748B]">
-                  <li>· Reviewer access · 14:32 UTC</li>
-                  <li>· Report generated · 09:18 UTC</li>
-                  <li>· Retention applied · 09:14 UTC</li>
+                  <li>{sectorCopy.text("· Reviewer access · 14:32 UTC")}</li>
+                  <li>{sectorCopy.text("· Report generated · 09:18 UTC")}</li>
+                  <li>{sectorCopy.text("· Retention applied · 09:14 UTC")}</li>
                 </ul>
               </div>
             </div>
@@ -1383,6 +1341,7 @@ function VerificationSurfacePanel({
 }: {
   content: UseCasePageContent;
 }) {
+  const sectorCopy = useSectorCopy();
   return (
     <section
       className="relative overflow-hidden py-24 md:py-28"
@@ -1408,18 +1367,16 @@ function VerificationSurfacePanel({
       <div className="relative z-10 mx-auto max-w-[1280px] px-6 md:px-8">
         <div className="grid items-center gap-12 lg:grid-cols-[1.05fr_1fr]">
           <div>
-            <Eyebrow tone="dark">The verification surface</Eyebrow>
-            <h2 className="mt-3 max-w-[640px] text-[1.7rem] font-semibold leading-[1.18] tracking-[-0.02em] text-[#edf3f0] md:text-[2.1rem]">
-              One reviewer-facing layer for every record.
-            </h2>
+            <Eyebrow tone="dark">{sectorCopy.text("The verification surface")}</Eyebrow>
+            <h2 className="mt-3 max-w-[640px] text-[1.7rem] font-semibold leading-[1.18] tracking-[-0.02em] text-[#edf3f0] md:text-[2.1rem]">{sectorCopy.text(" One reviewer-facing layer for every record. ")}</h2>
             <p className="mt-4 max-w-[560px] text-[15px] leading-[1.65] text-[#CBD5F5]">
-              {content.visualCaption}
+              {sectorCopy.text(content.visualCaption)}
             </p>
 
             <div className="mt-8 overflow-hidden rounded-[20px] border border-white/12 bg-white shadow-[0_30px_80px_rgba(0,0,0,0.40)]">
               <img
                 src={content.verificationImage}
-                alt=""
+                alt={sectorCopy.text("")}
                 className="block h-auto w-full object-contain"
               />
             </div>
@@ -1431,81 +1388,53 @@ function VerificationSurfacePanel({
                 Subtle white hairline border kept for structure only. */}
             <div className="rounded-[20px] border border-white/12 bg-transparent p-6">
               <div className="flex items-center justify-between">
-                <span className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#00D4FF]">
-                  Evidence record
-                </span>
-                <span className="font-mono text-[12px] text-[#CBD5F5]">
-                  ER-2026-04812
-                </span>
+                <span className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#00D4FF]">{sectorCopy.text(" Evidence record ")}</span>
+                <span className="font-mono text-[12px] text-[#CBD5F5]">{sectorCopy.text(" ER-2026-04812 ")}</span>
               </div>
 
               <div className="mt-5 grid gap-4">
                 <div className="flex items-center gap-3 border-b border-white/8 pb-3">
                   <span className="h-2 w-2 shrink-0 rounded-full bg-[#00D4FF]" />
-                  <span className="text-[14px] font-medium text-[#edf3f0]">
-                    Integrity state
-                  </span>
-                  <span className="ml-auto text-[13px] text-[#CBD5F5]">
-                    Match · captured at completion
-                  </span>
+                  <span className="text-[14px] font-medium text-[#edf3f0]">{sectorCopy.text(" Integrity state ")}</span>
+                  <span className="ml-auto text-[13px] text-[#CBD5F5]">{sectorCopy.text(" Match · captured at completion ")}</span>
                 </div>
 
                 <div className="flex items-center gap-3 border-b border-white/8 pb-3">
                   <span className="h-2 w-2 shrink-0 rounded-full bg-[#00D4FF]" />
-                  <span className="text-[14px] font-medium text-[#edf3f0]">
-                    Hash · SHA-256
-                  </span>
-                  <span className="ml-auto font-mono text-[12px] text-[#CBD5F5]">
-                    9e3a…f04b
-                  </span>
+                  <span className="text-[14px] font-medium text-[#edf3f0]">{sectorCopy.text(" Hash · SHA-256 ")}</span>
+                  <span className="ml-auto font-mono text-[12px] text-[#CBD5F5]">{sectorCopy.text(" 9e3a…f04b ")}</span>
                 </div>
 
                 <div className="flex items-center gap-3 border-b border-white/8 pb-3">
                   <span className="h-2 w-2 shrink-0 rounded-full bg-[#00D4FF]" />
-                  <span className="text-[14px] font-medium text-[#edf3f0]">
-                    Timestamp context
-                  </span>
-                  <span className="ml-auto text-[13px] text-[#CBD5F5]">
-                    RFC 3161 · OpenTimestamps
-                  </span>
+                  <span className="text-[14px] font-medium text-[#edf3f0]">{sectorCopy.text(" Timestamp context ")}</span>
+                  <span className="ml-auto text-[13px] text-[#CBD5F5]">{sectorCopy.text(" RFC 3161 · OpenTimestamps ")}</span>
                 </div>
 
                 <div className="border-b border-white/8 pb-3">
                   <div className="flex items-center gap-3">
                     <span className="h-2 w-2 shrink-0 rounded-full bg-[#00D4FF]" />
-                    <span className="text-[14px] font-medium text-[#edf3f0]">
-                      Custody history
-                    </span>
-                    <span className="ml-auto text-[13px] text-[#CBD5F5]">
-                      4 events
-                    </span>
+                    <span className="text-[14px] font-medium text-[#edf3f0]">{sectorCopy.text(" Custody history ")}</span>
+                    <span className="ml-auto text-[13px] text-[#CBD5F5]">{sectorCopy.text(" 4 events ")}</span>
                   </div>
                   <ul className="mt-2 space-y-1 pl-5 text-[12.5px] text-[#CBD5F5]">
-                    <li>Created · 2026-04-12 09:14</li>
-                    <li>Upload completed · 2026-04-12 09:14</li>
-                    <li>Report generated · 2026-04-12 09:18</li>
-                    <li>Reviewer accessed · 2026-04-12 14:32</li>
+                    <li>{sectorCopy.text("Created · 2026-04-12 09:14")}</li>
+                    <li>{sectorCopy.text("Upload completed · 2026-04-12 09:14")}</li>
+                    <li>{sectorCopy.text("Report generated · 2026-04-12 09:18")}</li>
+                    <li>{sectorCopy.text("Reviewer accessed · 2026-04-12 14:32")}</li>
                   </ul>
                 </div>
 
                 <div className="flex items-center gap-3 border-b border-white/8 pb-3">
                   <span className="h-2 w-2 shrink-0 rounded-full bg-[#00D4FF]" />
-                  <span className="text-[14px] font-medium text-[#edf3f0]">
-                    Report
-                  </span>
-                  <span className="ml-auto text-[13px] text-[#CBD5F5]">
-                    PDF · ready
-                  </span>
+                  <span className="text-[14px] font-medium text-[#edf3f0]">{sectorCopy.text(" Report ")}</span>
+                  <span className="ml-auto text-[13px] text-[#CBD5F5]">{sectorCopy.text(" PDF · ready ")}</span>
                 </div>
 
                 <div className="flex items-center gap-3">
                   <span className="h-2 w-2 shrink-0 rounded-full bg-[#00D4FF]" />
-                  <span className="text-[14px] font-medium text-[#edf3f0]">
-                    Verification package
-                  </span>
-                  <span className="ml-auto text-[13px] text-[#CBD5F5]">
-                    Shareable
-                  </span>
+                  <span className="text-[14px] font-medium text-[#edf3f0]">{sectorCopy.text(" Verification package ")}</span>
+                  <span className="ml-auto text-[13px] text-[#CBD5F5]">{sectorCopy.text(" Shareable ")}</span>
                 </div>
               </div>
             </div>
@@ -1522,6 +1451,7 @@ function VerificationSurfacePanel({
 // =========================================================================
 
 function ReportingSection({ content }: { content: UseCasePageContent }) {
+  const sectorCopy = useSectorCopy();
   return (
     <section
       className="relative bg-[#F8FAFC] py-20 md:py-24"
@@ -1531,12 +1461,12 @@ function ReportingSection({ content }: { content: UseCasePageContent }) {
         {/* Intro centered above the layout per spec. */}
         <div className="mx-auto flex max-w-[760px] flex-col items-center text-center">
           <AccentEyebrow accent="reporting">
-            {content.reportingEyebrow}
+            {sectorCopy.text(content.reportingEyebrow)}
           </AccentEyebrow>
-          <SectionTitle center>{content.reportingTitle}</SectionTitle>
+          <SectionTitle center>{sectorCopy.text(content.reportingTitle)}</SectionTitle>
           {content.reportingIntro ? (
             <SectionSubtitle center>
-              {content.reportingIntro}
+              {sectorCopy.text(content.reportingIntro)}
             </SectionSubtitle>
           ) : null}
         </div>
@@ -1548,10 +1478,10 @@ function ReportingSection({ content }: { content: UseCasePageContent }) {
           {["Record", "Page", "Package", "Report", "Review"].map((label, i) => (
             <span key={label} className="flex items-center gap-2">
               <span className="rounded-full border border-[#E2E8F0] bg-white px-2.5 py-1 text-[#475569]">
-                {label}
+                {sectorCopy.text(label)}
               </span>
               {i < 4 ? (
-                <span aria-hidden className="text-[#CBD5E1]">→</span>
+                <span aria-hidden className="text-[#CBD5E1]">{sectorCopy.text("→")}</span>
               ) : null}
             </span>
           ))}
@@ -1574,10 +1504,10 @@ function ReportingSection({ content }: { content: UseCasePageContent }) {
                   style={{ background: "var(--section-accent)" }}
                 />
                 <h3 className="text-[15.5px] font-semibold tracking-[-0.01em] text-[#071124]">
-                  {it.title}
+                  {sectorCopy.text(it.title)}
                 </h3>
                 <p className="mt-2 text-[14.5px] leading-[1.7] text-[#526173]">
-                  {it.body}
+                  {sectorCopy.text(it.body)}
                 </p>
               </li>
             ))}
@@ -1593,45 +1523,35 @@ function ReportingSection({ content }: { content: UseCasePageContent }) {
                   aria-hidden="true"
                   className="h-1.5 w-1.5 rounded-full bg-[#7A1F3D]"
                 />
-                <div className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#5E1730]">
-                  Output · Verification Page
-                </div>
+                <div className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#5E1730]">{sectorCopy.text(" Output · Verification Page ")}</div>
               </div>
-              <span className="font-mono text-[10.5px] text-[#5E1730]/80">
-                Live
-              </span>
+              <span className="font-mono text-[10.5px] text-[#5E1730]/80">{sectorCopy.text(" Live ")}</span>
             </div>
             <div className="p-5">
               <div className="flex items-baseline justify-between">
-                <span className="text-[12px] font-semibold uppercase tracking-[0.16em] text-[#071124]">
-                  Record
-                </span>
-                <span className="font-mono text-[12px] text-[#64748B]">
-                  ER-04812
-                </span>
+                <span className="text-[12px] font-semibold uppercase tracking-[0.16em] text-[#071124]">{sectorCopy.text(" Record ")}</span>
+                <span className="font-mono text-[12px] text-[#64748B]">{sectorCopy.text(" ER-04812 ")}</span>
               </div>
               <div className="mt-4 space-y-2 text-[13.5px] text-[#526173]">
                 <div className="flex items-center justify-between border-b border-[#EEF2F6] pb-2">
-                  <span>Integrity</span>
+                  <span>{sectorCopy.text("Integrity")}</span>
                   <span className="inline-flex items-center gap-1.5 rounded-full border border-[rgba(122,31,61,0.22)] bg-[#F8EEF3] px-2 py-0.5 text-[11px] font-semibold uppercase tracking-[0.10em] text-[#5E1730]">
                     <span
                       aria-hidden="true"
                       className="h-1.5 w-1.5 rounded-full bg-[#7A1F3D]"
-                    />
-                    Match
-                  </span>
+                    />{sectorCopy.text(" Match ")}</span>
                 </div>
                 <div className="flex items-center justify-between border-b border-[#EEF2F6] pb-2">
-                  <span>Timestamp</span>
-                  <span className="font-medium text-[#071124]">RFC 3161</span>
+                  <span>{sectorCopy.text("Timestamp")}</span>
+                  <span className="font-medium text-[#071124]">{sectorCopy.text("RFC 3161")}</span>
                 </div>
                 <div className="flex items-center justify-between border-b border-[#EEF2F6] pb-2">
-                  <span>Custody</span>
-                  <span className="font-medium text-[#071124]">4 events</span>
+                  <span>{sectorCopy.text("Custody")}</span>
+                  <span className="font-medium text-[#071124]">{sectorCopy.text("4 events")}</span>
                 </div>
                 <div className="flex items-center justify-between">
-                  <span>Re-check</span>
-                  <span className="font-medium text-[#5E1730]">Available →</span>
+                  <span>{sectorCopy.text("Re-check")}</span>
+                  <span className="font-medium text-[#5E1730]">{sectorCopy.text("Available →")}</span>
                 </div>
               </div>
             </div>
@@ -1645,41 +1565,31 @@ function ReportingSection({ content }: { content: UseCasePageContent }) {
                   aria-hidden="true"
                   className="h-1.5 w-1.5 rounded-full bg-[#7A1F3D]"
                 />
-                <div className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#5E1730]">
-                  Output · Verification Package
-                </div>
+                <div className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#5E1730]">{sectorCopy.text(" Output · Verification Package ")}</div>
               </div>
-              <span className="font-mono text-[10.5px] text-[#5E1730]/80">
-                Signed
-              </span>
+              <span className="font-mono text-[10.5px] text-[#5E1730]/80">{sectorCopy.text(" Signed ")}</span>
             </div>
             <div className="p-5">
               <div className="flex items-baseline justify-between">
-                <span className="text-[12px] font-semibold uppercase tracking-[0.16em] text-[#071124]">
-                  Bundle
-                </span>
-                <span className="font-mono text-[12px] text-[#64748B]">
-                  PKG-1042
-                </span>
+                <span className="text-[12px] font-semibold uppercase tracking-[0.16em] text-[#071124]">{sectorCopy.text(" Bundle ")}</span>
+                <span className="font-mono text-[12px] text-[#64748B]">{sectorCopy.text(" PKG-1042 ")}</span>
               </div>
               <div className="mt-4 space-y-2 text-[13.5px] text-[#526173]">
                 <div className="flex items-center justify-between border-b border-[#EEF2F6] pb-2">
-                  <span>· Evidence record</span>
-                  <span className="font-medium text-[#071124]">1</span>
+                  <span>{sectorCopy.text("· Evidence record")}</span>
+                  <span className="font-medium text-[#071124]">{sectorCopy.text("1")}</span>
                 </div>
                 <div className="flex items-center justify-between border-b border-[#EEF2F6] pb-2">
-                  <span>· PDF report</span>
-                  <span className="font-medium text-[#071124]">1</span>
+                  <span>{sectorCopy.text("· PDF report")}</span>
+                  <span className="font-medium text-[#071124]">{sectorCopy.text("1")}</span>
                 </div>
                 <div className="flex items-center justify-between border-b border-[#EEF2F6] pb-2">
-                  <span>· Technical materials</span>
-                  <span className="font-medium text-[#071124]">3</span>
+                  <span>{sectorCopy.text("· Technical materials")}</span>
+                  <span className="font-medium text-[#071124]">{sectorCopy.text("3")}</span>
                 </div>
                 <div className="flex items-center justify-between">
-                  <span>· Verification page link</span>
-                  <span className="inline-flex items-center gap-1 rounded-full border border-[rgba(122,31,61,0.22)] bg-[#F8EEF3] px-2 py-0.5 text-[11px] font-semibold uppercase tracking-[0.10em] text-[#5E1730]">
-                    Shareable
-                  </span>
+                  <span>{sectorCopy.text("· Verification page link")}</span>
+                  <span className="inline-flex items-center gap-1 rounded-full border border-[rgba(122,31,61,0.22)] bg-[#F8EEF3] px-2 py-0.5 text-[11px] font-semibold uppercase tracking-[0.10em] text-[#5E1730]">{sectorCopy.text(" Shareable ")}</span>
                 </div>
               </div>
             </div>
@@ -1693,22 +1603,14 @@ function ReportingSection({ content }: { content: UseCasePageContent }) {
                   aria-hidden="true"
                   className="h-1.5 w-1.5 rounded-full bg-[#7A1F3D]"
                 />
-                <div className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#5E1730]">
-                  Output · PDF Report
-                </div>
+                <div className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#5E1730]">{sectorCopy.text(" Output · PDF Report ")}</div>
               </div>
-              <span className="font-mono text-[10.5px] text-[#5E1730]/80">
-                7 pp
-              </span>
+              <span className="font-mono text-[10.5px] text-[#5E1730]/80">{sectorCopy.text(" 7 pp ")}</span>
             </div>
             <div className="p-5">
               <div className="rounded-[10px] border border-[#E2E8F0] bg-[#F8FAFC] p-4">
-                <div className="text-[12px] font-semibold uppercase tracking-[0.14em] text-[#071124]">
-                  Evidence Record Report
-                </div>
-                <div className="mt-1 font-mono text-[11.5px] text-[#64748B]">
-                  ER-2026-04812 · 7 pages
-                </div>
+                <div className="text-[12px] font-semibold uppercase tracking-[0.14em] text-[#071124]">{sectorCopy.text(" Evidence Record Report ")}</div>
+                <div className="mt-1 font-mono text-[11.5px] text-[#64748B]">{sectorCopy.text(" ER-2026-04812 · 7 pages ")}</div>
                 <div className="mt-4 space-y-1.5">
                   <div className="h-1.5 w-[88%] rounded bg-[#CBD5E1]" />
                   <div className="h-1.5 w-[74%] rounded bg-[#CBD5E1]" />
@@ -1721,10 +1623,8 @@ function ReportingSection({ content }: { content: UseCasePageContent }) {
                     <span
                       aria-hidden="true"
                       className="h-1.5 w-1.5 rounded-full bg-[#7A1F3D]"
-                    />
-                    Signed · digital signature
-                  </span>
-                  <span className="font-mono">9e3a…f04b</span>
+                    />{sectorCopy.text(" Signed · digital signature ")}</span>
+                  <span className="font-mono">{sectorCopy.text("9e3a…f04b")}</span>
                 </div>
               </div>
             </div>
@@ -1741,6 +1641,7 @@ function ReportingSection({ content }: { content: UseCasePageContent }) {
 // =========================================================================
 
 function FAQSection({ content }: { content: UseCasePageContent }) {
+  const sectorCopy = useSectorCopy();
   return (
     <section
       className="relative py-20 md:py-24"
@@ -1758,10 +1659,10 @@ function FAQSection({ content }: { content: UseCasePageContent }) {
       <div className="mx-auto max-w-[1280px] px-6 md:px-8">
         {/* Intro centered above the two-column accordion. */}
         <div className="mx-auto flex max-w-[760px] flex-col items-center text-center">
-          <AccentEyebrow accent="faq">{content.faqEyebrow}</AccentEyebrow>
-          <SectionTitle center>{content.faqTitle}</SectionTitle>
+          <AccentEyebrow accent="faq">{sectorCopy.text(content.faqEyebrow)}</AccentEyebrow>
+          <SectionTitle center>{sectorCopy.text(content.faqTitle)}</SectionTitle>
           {content.faqIntro ? (
-            <SectionSubtitle center>{content.faqIntro}</SectionSubtitle>
+            <SectionSubtitle center>{sectorCopy.text(content.faqIntro)}</SectionSubtitle>
           ) : null}
         </div>
 
@@ -1780,7 +1681,7 @@ function FAQSection({ content }: { content: UseCasePageContent }) {
               style={{ borderColor: "var(--section-accent-border)" }}
             >
               <summary className="flex cursor-pointer list-none items-center justify-between gap-4 px-5 py-4 text-[15px] font-semibold text-[#071124] transition-colors hover:text-[#0F172A]">
-                <span>{f.q}</span>
+                <span>{sectorCopy.text(f.q)}</span>
                 <span
                   aria-hidden="true"
                   className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border text-[15px] font-semibold transition-all duration-200 group-open:rotate-45 group-open:text-white"
@@ -1789,12 +1690,10 @@ function FAQSection({ content }: { content: UseCasePageContent }) {
                     background: "var(--section-accent-soft)",
                     color: "var(--section-accent)",
                   }}
-                >
-                  +
-                </span>
+                >{sectorCopy.text(" + ")}</span>
               </summary>
               <div className="border-t border-[#EEF2F6] px-5 py-4 text-[14.5px] leading-[1.7] text-[#526173]">
-                {f.a}
+                {sectorCopy.text(f.a)}
               </div>
             </details>
           );
@@ -1819,17 +1718,16 @@ function FAQSection({ content }: { content: UseCasePageContent }) {
 }
 
 function LimitationNote() {
+  const sectorCopy = useSectorCopy();
   // Top spacing reserved so the bordered notice no longer touches the
   // section above it — purely additive padding above the existing box.
   return (
     <section className="bg-white pt-8 pb-14 md:pt-10">
       <div className="mx-auto max-w-[820px] px-6 md:px-8">
         <div className="rounded-[14px] border border-[#E2E8F0] bg-[#F8FAFC] px-5 py-4">
-          <div className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#64748B]">
-            Important limitation
-          </div>
+          <div className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#64748B]">{sectorCopy.text(" Important limitation ")}</div>
           <p className="mt-2 text-[13.5px] leading-[1.7] text-[#475569]">
-            {LIMITATION_COPY}
+            {sectorCopy.text(LIMITATION_COPY)}
           </p>
         </div>
       </div>
@@ -1842,6 +1740,7 @@ function LimitationNote() {
 // =========================================================================
 
 function FinalCTA({ content }: { content: UseCasePageContent }) {
+  const sectorCopy = useSectorCopy();
   // Final CTA — matches the Platform-page CTA design system exactly
   // (apps/web/app/platform/page.tsx ~L2030-2086): navy → indigo → wine
   // → violet gradient, rounded-[28px], compact p-7/md:p-9, navy chip
@@ -1865,20 +1764,18 @@ function FinalCTA({ content }: { content: UseCasePageContent }) {
                 className="inline-flex items-center gap-2 rounded-full border border-white/15 px-3 py-1 text-[10.5px] font-semibold uppercase tracking-[0.18em]"
                 style={{ background: "rgba(11,31,91,0.35)", color: "#FFFFFF" }}
               >
-                <span className="h-1.5 w-1.5 rounded-full bg-white/90" />
-                Enterprise digital evidence
-              </div>
+                <span className="h-1.5 w-1.5 rounded-full bg-white/90" />{sectorCopy.text(" Enterprise digital evidence ")}</div>
               <h2
                 className="mt-3 max-w-[560px] text-[1.55rem] font-semibold leading-[1.18] tracking-[-0.02em] md:text-[1.85rem]"
                 style={{ color: "#FFFFFF" }}
               >
-                {content.ctaTitle}
+                {sectorCopy.text(content.ctaTitle)}
               </h2>
               <p
                 className="mt-2.5 max-w-[560px] text-[13.5px] leading-[1.6]"
                 style={{ color: "rgba(255,255,255,0.88)" }}
               >
-                {content.ctaBody}
+                {sectorCopy.text(content.ctaBody)}
               </p>
             </div>
             <div className="flex flex-col gap-3 md:flex-row md:justify-end">
@@ -1886,18 +1783,14 @@ function FinalCTA({ content }: { content: UseCasePageContent }) {
                 href={SALES_ASSETS.requestDemoUrl}
                 className="inline-flex h-11 items-center justify-center gap-2 rounded-[14px] bg-white px-5 text-[13.5px] font-semibold text-[#6A35C9] transition-all duration-200 hover:-translate-y-0.5 hover:text-[#5A2CC0]"
                 style={{ fontWeight: 600 }}
-              >
-                Request Demo
-                <ArrowRight size={14} />
+              >{sectorCopy.text(" Request Demo ")}<ArrowRight size={14} />
               </Link>
               <a
                 href={SALES_ASSETS.sampleReportUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex h-11 items-center justify-center gap-2 rounded-[14px] border border-white/40 px-5 text-[13.5px] font-semibold text-white transition-all duration-200 hover:-translate-y-0.5 hover:bg-white/10"
-              >
-                View Sample Report
-              </a>
+              >{sectorCopy.text(" View Sample Report ")}</a>
             </div>
           </div>
         </div>
@@ -1911,8 +1804,15 @@ function FinalCTA({ content }: { content: UseCasePageContent }) {
 // =========================================================================
 
 export function UseCasePage({ content }: { content: UseCasePageContent }) {
+  const sectorCopy = useSectorCopy();
+  const locale = sectorCopy.locale;
+  useEffect(() => {
+    document.title = `${sectorText(content.eyebrow, locale)} | PROOVRA`;
+    const description = document.querySelector('meta[name="description"]');
+    description?.setAttribute("content", sectorText(content.subhead, locale));
+  }, [locale, content.eyebrow, content.subhead]);
   return (
-    <div className="page landing-page bg-[var(--proovra-page-bg)]">
+    <div data-sector-ui={sectorCopy.locale === "de" ? "de" : undefined} className="page landing-page bg-[var(--proovra-page-bg)]">
       <Hero content={content} />
       <RevealSection direction="up"><IndustryChallengesSection content={content} /></RevealSection>
       <RevealSection direction="right"><WorkflowSection content={content} /></RevealSection>

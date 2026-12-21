@@ -1,3 +1,7 @@
+"use client";
+
+import { useHomeMarketingCopy } from "../../lib/marketing/use-home-marketing-copy";
+
 import { scrollRegionProps } from "../../lib/ui/scrollRegion";
 import {
   ArrowRight,
@@ -101,8 +105,9 @@ const TRUST_ITEMS: { Icon: LucideIcon; title: string; body: string }[] = [
 ];
 
 export function EvidenceLifecycle() {
+  const marketingCopy = useHomeMarketingCopy();
   return (
-    <section
+    <section lang={marketingCopy.locale} data-home-marketing={marketingCopy.locale}
       id="evidence-lifecycle"
       className="relative bg-[var(--proovra-page-bg)]"
       style={{ fontFamily: "var(--font-jakarta), Inter, system-ui, sans-serif" }}
@@ -110,29 +115,22 @@ export function EvidenceLifecycle() {
       <div className="mx-auto max-w-[1560px] px-5 py-20 md:px-7 lg:px-10 lg:py-24 2xl:px-12">
         {/* Header */}
         <div className="flex flex-col items-center text-center">
-          <SectionBadge>Complete Evidence Lifecycle</SectionBadge>
-          <h2 className="mt-5 max-w-[1000px] text-[30px] font-extrabold leading-[1.08] tracking-[-0.02em] text-[#0F172A] md:text-[40px] lg:text-[46px]">
-            From capture to proof.
-            <br />
+          <SectionBadge>{marketingCopy.text("Complete Evidence Lifecycle")}</SectionBadge>
+          <h2 className="mt-5 max-w-[1000px] text-[30px] font-extrabold leading-[1.08] tracking-[-0.02em] text-[#0F172A] md:text-[40px] lg:text-[46px]">{marketingCopy.text("From capture to proof.")}<br />
             <span
               className="bg-clip-text text-transparent"
               style={{
                 backgroundImage:
                   "linear-gradient(90deg,#2563EB 0%,#7C3AED 50%,#DB2777 100%)",
               }}
-            >
-              Every step. Every signal. Every time.
-            </span>
+            >{marketingCopy.text("Every step. Every signal. Every time.")}</span>
           </h2>
-          <p className="mt-5 max-w-[720px] text-[15.5px] leading-[1.7] text-[#475569]">
-            PROOVRA connects every stage of the evidence lifecycle into a secure,
-            verifiable, and audit-ready workflow you can trust.
-          </p>
+          <p className="mt-5 max-w-[720px] text-[15.5px] leading-[1.7] text-[#475569]">{marketingCopy.text("PROOVRA connects every stage of the evidence lifecycle into a secure, verifiable, and audit-ready workflow you can trust.")}</p>
         </div>
 
         {/* 7-card row. AUD-0061 — scrolls sideways at phone width; focusable + named so a keyboard can scroll it (lib/ui/scrollRegion). */}
         <div
-          {...scrollRegionProps("Evidence lifecycle stages")}
+          {...scrollRegionProps(marketingCopy.text("Evidence lifecycle stages"))}
           className="mt-12 -mx-5 overflow-x-auto px-5 pb-2 md:mx-0 md:overflow-visible md:px-0"
         >
           <div className="grid min-w-[1180px] grid-cols-7 gap-4 md:min-w-0 md:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7">
@@ -152,10 +150,10 @@ export function EvidenceLifecycle() {
                 </span>
                 <div className="min-w-0">
                   <div className="text-[13.5px] font-bold leading-[1.25] text-[#0F172A]">
-                    {title}
+                    {marketingCopy.text(title)}
                   </div>
                   <div className="mt-1 text-[12px] leading-[1.45] text-[#64748B]">
-                    {body}
+                    {marketingCopy.text(body)}
                   </div>
                 </div>
               </div>
@@ -168,6 +166,7 @@ export function EvidenceLifecycle() {
 }
 
 function LifecycleCard({ stage, showArrow }: { stage: Stage; showArrow: boolean }) {
+  const marketingCopy = useHomeMarketingCopy();
   const { n, title, body, Icon, accent, accentSoft, preview } = stage;
   return (
     <div className="relative">
@@ -178,7 +177,7 @@ function LifecycleCard({ stage, showArrow }: { stage: Stage; showArrow: boolean 
             className="rounded-md px-2 py-0.5 text-[11px] font-extrabold tracking-[0.04em]"
             style={{ color: accent, background: accentSoft }}
           >
-            {n}
+            {marketingCopy.text(n)}
           </span>
         </div>
 
@@ -198,17 +197,17 @@ function LifecycleCard({ stage, showArrow }: { stage: Stage; showArrow: boolean 
             className="w-full overflow-hidden rounded-[10px] border border-[#E5E7EB] bg-white px-2.5 py-2 shadow-[0_1px_2px_rgba(15,23,42,0.04)]"
             style={{ minHeight: 96 }}
           >
-            {preview}
+            {marketingCopy.text(preview)}
           </div>
         </div>
 
         {/* Title + body */}
         <div className="mt-3 flex flex-1 flex-col">
           <h3 className="text-[15px] font-bold tracking-[-0.005em] text-[#0F172A]">
-            {title}
+            {marketingCopy.text(title)}
           </h3>
           <p className="mt-1 text-[12px] leading-[1.5] text-[#475569]">
-            {body}
+            {marketingCopy.text(body)}
           </p>
         </div>
 
@@ -236,11 +235,12 @@ function LifecycleCard({ stage, showArrow }: { stage: Stage; showArrow: boolean 
 /* ─── Mini UI previews ────────────────────────────────────────────────── */
 
 function CapturePreview() {
+  const marketingCopy = useHomeMarketingCopy();
   return (
     <div className="relative -m-2.5 h-[120px] overflow-hidden rounded-[8px]">
       <img
         src="/assets/use-cases/verification-car-rental-return.png"
-        alt=""
+        alt={marketingCopy.text("")}
         className="h-full w-full object-cover"
         style={{ objectPosition: "center 28%" }}
         loading="lazy"
@@ -257,25 +257,21 @@ function CapturePreview() {
 }
 
 function IntakePreview() {
+  const marketingCopy = useHomeMarketingCopy();
   return (
     <div className="space-y-1.5">
-      <div className="text-[8.5px] font-semibold uppercase tracking-[0.10em] text-[#64748B]">
-        Intake Link
-      </div>
-      <div className="truncate rounded border border-[#E5E7EB] bg-[#F8FAFC] px-1.5 py-1 text-[8px] font-mono text-[#475569]">
-        proovra.com/intake/abc123
-      </div>
+      <div className="text-[8.5px] font-semibold uppercase tracking-[0.10em] text-[#64748B]">{marketingCopy.text("Intake Link")}</div>
+      <div className="truncate rounded border border-[#E5E7EB] bg-[#F8FAFC] px-1.5 py-1 text-[8px] font-mono text-[#475569]">{marketingCopy.text("proovra.com/intake/abc123")}</div>
       <div
         className="rounded px-1.5 py-1 text-center text-[8.5px] font-bold text-white"
         style={{ background: "#2563EB" }}
-      >
-        Copy Link
-      </div>
+      >{marketingCopy.text("Copy Link")}</div>
     </div>
   );
 }
 
 function AIReviewPreview() {
+  const marketingCopy = useHomeMarketingCopy();
   const items: { dot: string; label: string }[] = [
     { dot: "#EF4444", label: "Missing location" },
     { dot: "#F97316", label: "No timestamp" },
@@ -283,13 +279,11 @@ function AIReviewPreview() {
   ];
   return (
     <div className="space-y-1.5">
-      <div className="text-[8.5px] font-semibold uppercase tracking-[0.10em] text-[#64748B]">
-        AI Review
-      </div>
+      <div className="text-[8.5px] font-semibold uppercase tracking-[0.10em] text-[#64748B]">{marketingCopy.text("AI Review")}</div>
       {items.map((it) => (
         <div key={it.label} className="flex items-center gap-1.5 text-[8.5px] text-[#0F172A]">
           <span className="h-1.5 w-1.5 rounded-full" style={{ background: it.dot }} />
-          <span className="truncate">{it.label}</span>
+          <span className="truncate">{marketingCopy.text(it.label)}</span>
         </div>
       ))}
     </div>
@@ -297,6 +291,7 @@ function AIReviewPreview() {
 }
 
 function VerifyPreview() {
+  const marketingCopy = useHomeMarketingCopy();
   const rows: { label: string; right: string }[] = [
     { label: "Integrity", right: "SHA-256" },
     { label: "Timestamp", right: "RFC 3161" },
@@ -308,10 +303,10 @@ function VerifyPreview() {
         <div key={r.label} className="flex items-center justify-between gap-1.5 text-[8.5px]">
           <span className="flex items-center gap-1 truncate text-[#0F172A]">
             <CheckCircle2 size={9} strokeWidth={2.6} className="text-[#047857]" />
-            {r.label}
+            {marketingCopy.text(r.label)}
           </span>
           <span className="rounded bg-[#F1F5F9] px-1 py-0.5 font-mono text-[7.5px] text-[#475569]">
-            {r.right}
+            {marketingCopy.text(r.right)}
           </span>
         </div>
       ))}
@@ -337,20 +332,18 @@ function ReportPreview() {
 }
 
 function PackagePreview() {
+  const marketingCopy = useHomeMarketingCopy();
   return (
     <div className="space-y-1.5">
-      <div className="text-[8.5px] font-semibold uppercase tracking-[0.10em] text-[#64748B]">
-        Verification Package
-      </div>
+      <div className="text-[8.5px] font-semibold uppercase tracking-[0.10em] text-[#64748B]">{marketingCopy.text("Verification Package")}</div>
       <div className="flex items-center gap-1 rounded border border-[#E5E7EB] bg-[#F8FAFC] px-1.5 py-1 font-mono text-[8px] text-[#475569]">
-        <Lock size={7.5} strokeWidth={2.2} className="text-[#64748B]" />
-        7A3F-9B21-EFC0-…
-      </div>
+        <Lock size={7.5} strokeWidth={2.2} className="text-[#64748B]" />{marketingCopy.text("7A3F-9B21-EFC0-…")}</div>
     </div>
   );
 }
 
 function GovernPreview() {
+  const marketingCopy = useHomeMarketingCopy();
   const rows: { label: string; right: string; rightColor: string }[] = [
     { label: "Retention", right: "7 years", rightColor: "#0F172A" },
     { label: "Legal Hold", right: "Active", rightColor: "#047857" },
@@ -360,9 +353,9 @@ function GovernPreview() {
     <div className="space-y-1">
       {rows.map((r) => (
         <div key={r.label} className="flex items-center justify-between text-[8.5px]">
-          <span className="text-[#475569]">{r.label}</span>
+          <span className="text-[#475569]">{marketingCopy.text(r.label)}</span>
           <span className="font-semibold" style={{ color: r.rightColor }}>
-            {r.right}
+            {marketingCopy.text(r.right)}
           </span>
         </div>
       ))}

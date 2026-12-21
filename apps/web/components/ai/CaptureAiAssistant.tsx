@@ -1,4 +1,5 @@
 "use client";
+import {useClosureCopy} from "../../lib/closure-copy/use-closure-copy";
 
 import { identifierLabel } from "@proovra/shared";
 import { useMemo, useState } from "react";
@@ -88,6 +89,7 @@ export function CaptureAiAssistant({
   summary,
   sessionItems,
 }: CaptureAiAssistantProps) {
+  const closureCopy = useClosureCopy();
   const [analysis, setAnalysis] = useState<AiResult | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -389,10 +391,10 @@ export function CaptureAiAssistant({
         className={`capture-phase7-ai-toggle ${workflowState.tone}`}
       >
         <div>
-<span className="capture-phase7-ai-title">AI Review</span>
+<span className="capture-phase7-ai-title">{closureCopy.text("AI Review")}</span>
         </div>
 <span className="capture-ai-count-pill">
-  {isOpen ? "Hide" : qaIssueCount > 0 ? qaIssueCount : "Open"}
+  {isOpen ? closureCopy.text("Hide") : qaIssueCount > 0 ? qaIssueCount : closureCopy.text("Open")}
 </span>
       </button>
 
@@ -403,51 +405,46 @@ export function CaptureAiAssistant({
               <strong>{workflowState.label}</strong>
               <span>{workflowState.detail}</span>
             </div>
-            <span>{analysis ? "Analyzed" : "Pre-check"}</span>
+            <span>{analysis ? closureCopy.text("Analyzed") : closureCopy.text("Pre-check")}</span>
           </div>
 
           <div className="capture-phase7-ai-context-grid">
             <div>
-              <span>Workflow</span>
-              <strong>{collectionPlan?.name ?? "No plan selected"}</strong>
-              <small>{summary.planMode === "CHECKLIST_REQUIRED" ? "Checklist required" : "Flexible intake"}</small>
+              <span>{closureCopy.text("Workflow")}</span>
+              <strong>{collectionPlan?.name ?? closureCopy.text("No plan selected")}</strong>
+              <small>{summary.planMode === "CHECKLIST_REQUIRED" ? closureCopy.text("Checklist required") : closureCopy.text("Flexible intake")}</small>
             </div>
             <div>
-              <span>Coverage</span>
-              <strong>{summary.requiredStepsCompleted}/{summary.requiredStepsTotal}</strong>
-              <small>{requiredCoveragePercent}% required coverage</small>
+              <span>{closureCopy.text("Coverage")}</span>
+              <strong>{summary.requiredStepsCompleted}{closureCopy.text("/")}{summary.requiredStepsTotal}</strong>
+              <small>{requiredCoveragePercent}{closureCopy.text("% required coverage")}</small>
             </div>
             <div>
-              <span>Materials</span>
+              <span>{closureCopy.text("Materials")}</span>
               <strong>{summary.totalItems}</strong>
-              <small>{signalSummary.locationIncludedItems} with location signal</small>
+              <small>{signalSummary.locationIncludedItems}{closureCopy.text(" with location signal")}</small>
             </div>
             <div>
-              <span>Signals</span>
+              <span>{closureCopy.text("Signals")}</span>
               <strong>{clientSignalIssueCount}</strong>
-              <small>{sortedAiFlags.length} AI flag(s)</small>
+              <small>{sortedAiFlags.length}{closureCopy.text(" AI flag(s)")}</small>
             </div>
           </div>
 
           {error ? (
             <div className="rounded-3xl border border-rose-500/20 bg-rose-50 p-3 text-sm text-rose-800">
-              {error}
+              {closureCopy.text(error)}
             </div>
           ) : null}
 
           {unavailable ? (
-            <div className="rounded-3xl border border-[rgba(183,157,132,0.22)] bg-[#faf6f1] p-3 text-sm text-[#705f50]">
-              AI assistant unavailable. Continue capture and finish normally.
-            </div>
+            <div className="rounded-3xl border border-[rgba(183,157,132,0.22)] bg-[#faf6f1] p-3 text-sm text-[#705f50]">{closureCopy.text("AI assistant unavailable. Continue capture and finish normally.")}</div>
           ) : null}
 
           <div className="capture-phase5-ai-action-shell capture-phase7-ai-action-shell">
             <div className="capture-ai-review-copy">
-              <strong>Advisory workflow gate</strong>
-              <span>
-                Run after mapping evidence. The review checks coverage, metadata signals,
-                and suggested next actions before the human Review & Sign decision.
-              </span>
+              <strong>{closureCopy.text("Advisory workflow gate")}</strong>
+              <span>{closureCopy.text("Run after mapping evidence. The review checks coverage, metadata signals, and suggested next actions before the human Review & Sign decision.")}</span>
             </div>
 
             <button
@@ -479,76 +476,71 @@ export function CaptureAiAssistant({
               >
                 <div className="capture-ai-modal-header capture-phase7-ai-modal-header">
                   <div>
-                    <div className="capture-section-label">AI workflow quality control</div>
-                    <h2>Session readiness review</h2>
-                    <p>
-                      Advisory metadata-based review only. This assistant does not determine
-                      factual truth, authenticity, authorship, or legal admissibility.
-                    </p>
+                    <div className="capture-section-label">{closureCopy.text("AI workflow quality control")}</div>
+                    <h2>{closureCopy.text("Session readiness review")}</h2>
+                    <p>{closureCopy.text("Advisory metadata-based review only. This assistant does not determine factual truth, authenticity, authorship, or legal admissibility.")}</p>
                   </div>
 
                   <button
                     type="button"
                     className="capture-ai-modal-close"
                     onClick={() => setIsReviewModalOpen(false)}
-                  >
-                    Close
-                  </button>
+                  >{closureCopy.text("Close")}</button>
                 </div>
 
                 <div className="capture-ai-modal-body capture-phase7-ai-modal-body">
                   {loading ? (
                     <div className="capture-ai-section capture-phase7-ai-loading">
-                      <h3>Reviewing workflow…</h3>
-                      <p>Checking metadata, mappings, missing requirements, and risk flags.</p>
+                      <h3>{closureCopy.text("Reviewing workflow…")}</h3>
+                      <p>{closureCopy.text("Checking metadata, mappings, missing requirements, and risk flags.")}</p>
                     </div>
                   ) : error ? (
                     <div className="capture-ai-section">
-                      <h3>AI unavailable</h3>
-                      <p>{error}</p>
+                      <h3>{closureCopy.text("AI unavailable")}</h3>
+                      <p>{closureCopy.text(error)}</p>
                     </div>
                   ) : (
                     <>
                       <div className="capture-phase7-ai-review-strip">
                         <div>
-                          <span>Current QA state</span>
+                          <span>{closureCopy.text("Current QA state")}</span>
                           <strong>{workflowState.label}</strong>
                         </div>
                         <div>
-                          <span>Required coverage</span>
-                          <strong>{requiredCoveragePercent}%</strong>
+                          <span>{closureCopy.text("Required coverage")}</span>
+                          <strong>{requiredCoveragePercent}{closureCopy.text("%")}</strong>
                         </div>
                         <div>
-                          <span>Workflow signals</span>
+                          <span>{closureCopy.text("Workflow signals")}</span>
                           <strong>{qaIssueCount}</strong>
                         </div>
                       </div>
 
                       <div className="capture-ai-severity-grid capture-phase7-ai-severity-grid">
                         <div className={`capture-ai-severity-card ${requiredMissingCount > 0 ? "critical" : "success"}`}>
-                          <strong>Coverage gate</strong>
+                          <strong>{closureCopy.text("Coverage gate")}</strong>
                           <span>{missingCard[0]}</span>
                         </div>
 
                         <div className={`capture-ai-severity-card ${riskCard.length > 1 || clientSignalIssueCount > 0 ? "warning" : "success"}`}>
-                          <strong>Risk signals</strong>
-                          <span>{riskCard.length} workflow note(s).</span>
+                          <strong>{closureCopy.text("Risk signals")}</strong>
+                          <span>{riskCard.length}{closureCopy.text(" workflow note(s).")}</span>
                         </div>
 
                         <div className="capture-ai-severity-card info">
-                          <strong>Metadata review</strong>
-                          <span>{sortedAiFlags.length} metadata flag(s).</span>
+                          <strong>{closureCopy.text("Metadata review")}</strong>
+                          <span>{sortedAiFlags.length}{closureCopy.text(" metadata flag(s).")}</span>
                         </div>
 
                         <div className="capture-ai-severity-card critical">
-                          <strong>Human gate</strong>
-                          <span>Reviewer confirmation is still required.</span>
+                          <strong>{closureCopy.text("Human gate")}</strong>
+                          <span>{closureCopy.text("Reviewer confirmation is still required.")}</span>
                         </div>
                       </div>
 
                       <div className="capture-phase7-ai-workflow-grid">
                         <div className="capture-ai-section">
-                          <h3>Coverage requirements</h3>
+                          <h3>{closureCopy.text("Coverage requirements")}</h3>
                           <ul>
                             {missingCard.map((item, index) => (
                               <li key={index}>{item}</li>
@@ -557,7 +549,7 @@ export function CaptureAiAssistant({
                         </div>
 
                         <div className="capture-ai-section">
-                          <h3>Risk signals</h3>
+                          <h3>{closureCopy.text("Risk signals")}</h3>
                           <ul>
                             {riskCard.map((item, index) => (
                               <li key={index}>{item}</li>
@@ -568,11 +560,10 @@ export function CaptureAiAssistant({
 
                       {sortedAiFlags.length > 0 ? (
                         <div className="capture-ai-section">
-                          <h3>Metadata review</h3>
+                          <h3>{closureCopy.text("Metadata review")}</h3>
                           <ul>
                             {sortedAiFlags.map((flag, index) => (
-                              <li key={`${flag.title}-${index}`}>
-                                [{identifierLabel(flag.severity)}] {flag.title}: {flag.detail}
+                              <li key={`${flag.title}-${index}`}>{closureCopy.text("[")}{closureCopy.text(identifierLabel(flag.severity))}{closureCopy.text("] ")}{flag.title}{closureCopy.text(": ")}{flag.detail}
                               </li>
                             ))}
                           </ul>
@@ -580,12 +571,12 @@ export function CaptureAiAssistant({
                       ) : null}
 
                       <div className="capture-ai-section capture-phase7-ai-next-actions">
-                        <h3>Workflow next actions</h3>
+                        <h3>{closureCopy.text("Workflow next actions")}</h3>
 
                         <div className="capture-ai-action-groups">
                           {groupedActions.high.length > 0 ? (
                             <div className="capture-ai-action-group high">
-                              <strong>Resolve before final review</strong>
+                              <strong>{closureCopy.text("Resolve before final review")}</strong>
                               <ul>
                                 {groupedActions.high.map((item, index) => (
                                   <li key={`high-${index}`}>{item}</li>
@@ -596,7 +587,7 @@ export function CaptureAiAssistant({
 
                           {groupedActions.recommended.length > 0 ? (
                             <div className="capture-ai-action-group recommended">
-                              <strong>Recommended QA check</strong>
+                              <strong>{closureCopy.text("Recommended QA check")}</strong>
                               <ul>
                                 {groupedActions.recommended.map((item, index) => (
                                   <li key={`recommended-${index}`}>{item}</li>
@@ -607,7 +598,7 @@ export function CaptureAiAssistant({
 
                           {groupedActions.info.length > 0 ? (
                             <div className="capture-ai-action-group info">
-                              <strong>Informational</strong>
+                              <strong>{closureCopy.text("Informational")}</strong>
                               <ul>
                                 {groupedActions.info.map((item, index) => (
                                   <li key={`info-${index}`}>{item}</li>
@@ -619,10 +610,10 @@ export function CaptureAiAssistant({
                       </div>
 
                       <div className="capture-ai-section capture-phase7-ai-limitation">
-                        <h3>Legal limitation</h3>
+                        <h3>{closureCopy.text("Legal limitation")}</h3>
                         <p>
                           {analysis?.legalDisclaimer ??
-                            "AI assistance is advisory and does not determine factual truth, authorship, authenticity, or legal admissibility."}
+                            closureCopy.text("AI assistance is advisory and does not determine factual truth, authorship, authenticity, or legal admissibility.")}
                         </p>
                       </div>
 
@@ -645,14 +636,7 @@ export function CaptureAiAssistant({
                         }}
                       >
                         <p style={{ margin: 0, fontSize: 12.5, color: "#64748b" }}>
-                          <strong>AI advisory is not saved.</strong>{" "}
-                          This review runs against your session
-                          metadata only (uploaded contents are never
-                          sent). Output is not persisted on the
-                          evidence record, the report, or the
-                          verification package. Re-run to see fresh
-                          guidance after editing materials.
-                        </p>
+                          <strong>{closureCopy.text("AI advisory is not saved.")}</strong>{" "}{closureCopy.text("This review runs against your session metadata only (uploaded contents are never sent). Output is not persisted on the evidence record, the report, or the verification package. Re-run to see fresh guidance after editing materials.")}</p>
                       </div>
                     </>
                   )}

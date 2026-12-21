@@ -1,4 +1,5 @@
 "use client";
+import { useAccountCopy } from "../../../lib/account-copy/use-account-copy";
 
 import { useState } from "react";
 import { Plus, Minus } from "lucide-react";
@@ -13,30 +14,31 @@ export type FAQAccordionProps = {
 };
 
 export function FAQAccordion({ eyebrow, title, description, items }: FAQAccordionProps) {
+  const accountCopy = useAccountCopy();
   const [openIdx, setOpenIdx] = useState<number | null>(0);
 
   return (
-    <section className="relative bg-[var(--proovra-page-bg)]">
+    <section data-german-flow={accountCopy.locale === "de" ? "de" : undefined} className="relative bg-[var(--proovra-page-bg)]">
       <div className="mx-auto max-w-[1040px] px-5 py-16 md:px-7 lg:py-24">
         {/* Centered section header (eyebrow + heading + optional description) */}
         <div className="mx-auto max-w-[900px] text-center">
-          {eyebrow ? (
+          {accountCopy.text(eyebrow ? (
             <span className="inline-flex items-center gap-2 text-[11.5px] font-semibold uppercase tracking-[0.22em] text-[#7C3AED]">
-              {eyebrow}
+              {accountCopy.text(eyebrow)}
             </span>
-          ) : null}
+          ) : null)}
           <h2 className="mt-3 text-[28px] font-extrabold leading-[1.1] tracking-[-0.02em] text-[#0F172A] md:text-[34px] lg:text-[40px]">
-            {title}
+            {accountCopy.text(title)}
           </h2>
-          {description ? (
+          {accountCopy.text(description ? (
             <p className="mx-auto mt-3 max-w-[760px] text-[16px] leading-[1.6] text-[#475569]">
-              {description}
+              {accountCopy.text(description)}
             </p>
-          ) : null}
+          ) : null)}
         </div>
 
         <div className="mt-10 overflow-hidden rounded-[24px] border border-[var(--proovra-border-warm)] bg-[var(--proovra-surface)]">
-          {items.map((item, idx) => {
+          {accountCopy.text(items.map((item, idx) => {
             const open = openIdx === idx;
             return (
               <div
@@ -52,7 +54,7 @@ export function FAQAccordion({ eyebrow, title, description, items }: FAQAccordio
                   aria-expanded={open}
                 >
                   <span className="flex-1 text-left text-[15.5px] font-semibold leading-snug text-[#0F172A]">
-                    {item.q}
+                    {accountCopy.text(item.q)}
                   </span>
                   <span
                     className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full transition-colors ${
@@ -61,17 +63,17 @@ export function FAQAccordion({ eyebrow, title, description, items }: FAQAccordio
                         : "bg-[#F1F5F9] text-[#475569]"
                     }`}
                   >
-                    {open ? <Minus size={14} /> : <Plus size={14} />}
+                    {accountCopy.text(open ? <Minus size={14} /> : <Plus size={14} />)}
                   </span>
                 </button>
-                {open ? (
+                {accountCopy.text(open ? (
                   <div className="px-6 pb-7 text-[14px] leading-[1.7] text-[#475569] md:px-8">
-                    <p className="max-w-[900px] text-left">{item.a}</p>
+                    <p className="max-w-[900px] text-left">{accountCopy.text(item.a)}</p>
                   </div>
-                ) : null}
+                ) : null)}
               </div>
             );
-          })}
+          }))}
         </div>
       </div>
     </section>

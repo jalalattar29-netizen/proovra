@@ -1,4 +1,5 @@
 "use client";
+import { useCasesCopy as useExpansionCopy } from "../../../lib/cases-copy/use-cases-copy";
 
 /**
  * Phase CASES-STATUS-LISTBOX (§22) — accessible custom status listbox.
@@ -176,6 +177,7 @@ export function CaseStatusSelect({
   /** Optional native tooltip forwarded to the trigger (e.g. disabled reason). */
   title?: string;
 }) {
+  const expansionCopy = useExpansionCopy();
   const [open, setOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
   const [activeIndex, setActiveIndex] = useState<number>(() =>
@@ -370,7 +372,7 @@ export function CaseStatusSelect({
       <ul
         ref={listRef}
         role="listbox"
-        aria-label="Case status"
+        aria-label={expansionCopy.text("Case status")}
         aria-activedescendant={optionId(activeIndex)}
         tabIndex={-1}
         data-case-status-select-listbox
@@ -393,7 +395,7 @@ export function CaseStatusSelect({
           outline: "none",
         }}
       >
-        {options.map((opt, idx) => {
+        {expansionCopy.text(options.map((opt, idx) => {
           const isCurrent = opt.value === value;
           // §11 — the SELECTED row is the only persistent highlight.
           // Keyboard/pointer navigation over a non-selected option gets a
@@ -433,13 +435,13 @@ export function CaseStatusSelect({
               </span>
               <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 2 }}>
                 <span style={{ fontSize: 13.5, fontWeight: isCurrent ? 650 : 560, lineHeight: 1.2 }}>
-                  {opt.label}
+                  {expansionCopy.text(opt.label)}
                 </span>
                 <span style={{ fontSize: 11.5, fontWeight: 500, color: isCurrent ? "#6E68B0" : "#8793A6", lineHeight: 1.25 }}>
-                  {statusMeta(opt.value).description}
+                  {expansionCopy.text(statusMeta(opt.value).description)}
                 </span>
               </span>
-              {isCurrent ? (
+              {expansionCopy.text(isCurrent ? (
                 <span
                   aria-hidden
                   style={{ color: "#6D28D9", display: "inline-flex", marginTop: 1 }}
@@ -454,10 +456,10 @@ export function CaseStatusSelect({
                     />
                   </svg>
                 </span>
-              ) : null}
+              ) : null)}
             </li>
           );
-        })}
+        }))}
       </ul>
     ) : null;
 
@@ -470,7 +472,7 @@ export function CaseStatusSelect({
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-controls={open ? listboxId : undefined}
-        aria-label="Case status"
+        aria-label={expansionCopy.text("Case status")}
         disabled={disabled}
         title={title}
         onClick={() => (open ? closeMenu(false) : openMenu())}
@@ -505,7 +507,7 @@ export function CaseStatusSelect({
             whiteSpace: "nowrap",
           }}
         >
-          {selectedLabel}
+          {expansionCopy.text(selectedLabel)}
         </span>
         <span
           aria-hidden
@@ -528,7 +530,7 @@ export function CaseStatusSelect({
           </svg>
         </span>
       </button>
-      {mounted && menu ? createPortal(menu, document.body) : null}
+      {expansionCopy.text(mounted && menu ? createPortal(menu, document.body) : null)}
     </>
   );
 }

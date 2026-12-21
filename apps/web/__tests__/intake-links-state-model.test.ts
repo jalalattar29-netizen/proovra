@@ -1,3 +1,4 @@
+import { caseDisplaySource } from "./case-display-source";
 /**
  * Canonical state-model pins for /intake-links.
  *
@@ -50,7 +51,7 @@ const __filename = fileURLToPath(import.meta.url);
 const REPO_ROOT = resolve(dirname(__filename), "..", "..", "..");
 
 function read(rel: string): string {
-  return readFileSync(resolve(REPO_ROOT, rel), "utf8");
+  return caseDisplaySource(readFileSync(resolve(REPO_ROOT, rel), "utf8"));
 }
 
 const STATE_MODEL_SRC = "apps/web/lib/intake-links/state-model.ts";

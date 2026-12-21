@@ -1,4 +1,6 @@
 "use client";
+import {RouteErrorLocaleScope} from "../lib/public-completion-copy/RouteErrorLocaleScope";
+import {usePublicCompletionCopy as useExpansionCopy} from "../lib/public-completion-copy/use-public-completion-copy";
 
 import { useEffect } from "react";
 
@@ -12,13 +14,14 @@ import { captureException } from "../lib/sentry";
  * surfaces the trace id only as a copyable support reference (never a
  * raw message/stack).
  */
-export default function RootError({
+function RootErrorContent({
   error,
   reset,
 }: {
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  const expansionCopy = useExpansionCopy();
   useEffect(() => {
     captureException(error, { feature: "web_root_error" });
   }, [error]);
@@ -30,10 +33,12 @@ export default function RootError({
       testId="root-error"
       supportReference={error.digest}
       actions={[
-        { label: "Try again", onClick: () => reset(), variant: "primary" },
-        { label: "Go to homepage", href: "/", variant: "secondary" },
-        { label: "Contact support", href: "/support", variant: "text" },
+        { label: expansionCopy.text("Try again"), onClick: () => reset(), variant: "primary" },
+        { label: expansionCopy.text("Go to homepage"), href: "/", variant: "secondary" },
+        { label: expansionCopy.text("Contact support"), href: "/support", variant: "text" },
       ]}
     />
   );
 }
+
+export default function RootError(props:Parameters<typeof RootErrorContent>[0]){return <RouteErrorLocaleScope><RootErrorContent {...props}/></RouteErrorLocaleScope>;}

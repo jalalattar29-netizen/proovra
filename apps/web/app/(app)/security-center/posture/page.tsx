@@ -1,4 +1,5 @@
 "use client";
+import { useAssuranceCopy as useExpansionCopy } from "../../../../lib/assurance-copy/use-assurance-copy";
 
 /**
  * WORKSPACE SECURITY — orchestrator.
@@ -59,15 +60,16 @@ import { WorkspaceSecurityPostureSection } from "./_sections/WorkspaceSecurityPo
  * to know about it.
  */
 export default function WorkspaceSecurityPage() {
+  const expansionCopy = useExpansionCopy();
   return (
     <PageRouteGate routeId="security_center.posture">
       <AdminVisualSystem>
         <PageShell width="full">
           <PageHeader
-            eyebrow="Workspace security"
-            title="Workspace security"
+            eyebrow={expansionCopy.text("Workspace security")}
+            title={expansionCopy.text("Workspace security")}
             subtitle={
-              <SectionDescription text="Multi-factor posture, member factor lifecycle and security events for the workspace you are currently in. No secrets, authenticator seeds, recovery codes, session tokens or device fingerprints are surfaced here — every change is authorized, step-up gated and audited on the server." />
+              <SectionDescription text={expansionCopy.text("Multi-factor posture, member factor lifecycle and security events for the workspace you are currently in. No secrets, authenticator seeds, recovery codes, session tokens or device fingerprints are surfaced here — every change is authorized, step-up gated and audited on the server.")} />
             }
           />
 

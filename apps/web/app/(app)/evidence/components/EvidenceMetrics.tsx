@@ -1,3 +1,5 @@
+"use client";
+import { useEvidenceCopy as useExpansionCopy } from "../../../../lib/evidence-copy/use-evidence-copy";
 type MetricItem = {
   label: string;
   value: string;
@@ -36,8 +38,9 @@ const TONE_TO_VALUE: Partial<
 };
 
 function MetricCard({ label, value, detail, tone = "default" }: MetricItem) {
+  const expansionCopy = useExpansionCopy();
   return (
-    <div className="app-kpi-card" data-evidence-metric={label}>
+    <div data-evidence-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} className="app-kpi-card" data-evidence-metric={label}>
       <span className="app-kpi-card__label">{label}</span>
       <span
         className="app-kpi-card__value"
@@ -45,7 +48,7 @@ function MetricCard({ label, value, detail, tone = "default" }: MetricItem) {
       >
         {value}
       </span>
-      {detail ? <span className="app-kpi-card__meta">{detail}</span> : null}
+      {expansionCopy.text(detail ? <span className="app-kpi-card__meta">{detail}</span> : null)}
     </div>
   );
 }

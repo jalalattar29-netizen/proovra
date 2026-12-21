@@ -1,4 +1,5 @@
 "use client";
+import {useCollaborationCopy as useExpansionCopy} from "../../../../../../lib/collaboration-copy/use-collaboration-copy";
 
 /**
  * Phase 8 (Enterprise Production Readiness) — SCOPE D/E — Org admin /
@@ -176,6 +177,7 @@ export default function OrganizationAdminReadinessPage() {
 }
 
 function ReadinessTab() {
+  const expansionCopy = useExpansionCopy();
   const params = useParams<{ id: string }>();
   const orgId = params?.id ?? "";
   // The Operations panels' failure sentences, in the reader's language. Read
@@ -341,15 +343,9 @@ function ReadinessTab() {
       <Card
         variant="admin"
         data-section="readiness-intro"
-        title="Operational readiness"
+        title={expansionCopy.text("Operational readiness")}
         subtitle={
-          <>
-            Live operational health for a workspace in this organization,
-            read directly from the platform&apos;s health endpoints. Every
-            status below reflects a real signal at the time shown next to
-            &ldquo;Last checked&rdquo; — there are no fabricated availability
-            figures.
-          </>
+          <>{expansionCopy.text("Live operational health for a workspace in this organization, read directly from the platform's health endpoints. Every status below reflects a real signal at the time shown next to “Last checked” — there are no fabricated availability figures.")}</>
         }
       >
         <WorkspacePicker
@@ -372,7 +368,7 @@ function ReadinessTab() {
       ) : workspacesPanel.status === "ready" ? (
         <Card variant="admin" data-section="readiness-no-workspace">
           <EmptyState
-            title="Select a workspace"
+            title={expansionCopy.text("Select a workspace")}
             purpose="Choose a workspace above to view its operational readiness."
           />
         </Card>
@@ -567,6 +563,7 @@ function OrganizationIncidentList({
   orgId: string;
   workspaces: OperationsRollup["workspaces"];
 }) {
+  const expansionCopy = useExpansionCopy();
   const router = useRouter();
   const copy = useOpsCopy();
   const { switchWorkspace } = usePlatformContext();
@@ -731,7 +728,7 @@ function OrganizationIncidentList({
               {i.title}
             </button>{" "}
             <span style={mutedStyle}>
-              {i.workspaceName ?? "—"} · {severityEntry(i.severity, copy).label} ·{" "}
+              {i.workspaceName ?? "—"}{expansionCopy.text(" · ")}{severityEntry(i.severity, copy).label}{expansionCopy.text(" ·")}{" "}
               {statusEntry(i.status, copy).label}
             </span>
           </li>
@@ -767,8 +764,9 @@ function WorkspacePicker({
   onSelect: (id: string) => void;
   workspaces: WorkspaceRow[];
 }) {
+  const expansionCopy = useExpansionCopy();
   if (panel.status === "loading") {
-    return <p style={mutedStyle}>Loading workspaces…</p>;
+    return <p style={mutedStyle}>{expansionCopy.text("Loading workspaces…")}</p>;
   }
   if (panel.status === "error") {
     return (
@@ -780,18 +778,16 @@ function WorkspacePicker({
   if (workspaces.length === 0) {
     return (
       <EmptyState
-        title="No workspaces"
+        title={expansionCopy.text("No workspaces")}
         purpose="This organization has no workspaces to report readiness for yet."
       />
     );
   }
   return (
     <label style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-      <span style={{ fontSize: 12, fontWeight: 600, color: "var(--ink-secondary, #475569)" }}>
-        Workspace
-      </span>
+      <span style={{ fontSize: 12, fontWeight: 600, color: "var(--ink-secondary, #475569)" }}>{expansionCopy.text("Workspace")}</span>
       <AppListbox
-        ariaLabel="Workspace"
+        ariaLabel={expansionCopy.text("Workspace")}
         value={selected ?? ""}
         onChange={onSelect}
         options={workspaces.map((w) => ({
@@ -876,20 +872,21 @@ const CERT_TONE: Record<SsoConnectionHealth["cert"]["expiryBand"], BadgeTone> = 
 };
 
 function SsoHealthSection({ panel }: { panel: PanelState<SsoHealthSnapshot> }) {
+  const expansionCopy = useExpansionCopy();
   // When SSO is not configured for the workspace the endpoint still
   // responds with an UNCONFIGURED overall status and no connections — we
   // render that honestly rather than hiding the section.
   return (
     <SectionCard
       section="sso-health"
-      title="Identity & SSO health"
+      title={expansionCopy.text("Identity & SSO health")}
       panel={panel}
     >
       {panel.status === "ready" ? (
         panel.data.connections.length === 0 ? (
           <>
             <EmptyState
-              title="No SSO connections"
+              title={expansionCopy.text("No SSO connections")}
               purpose="This workspace has no configured SSO connections. Federated sign-in health will appear here once a SAML or OIDC connection is bound."
             />
             <LastChecked at={panel.checkedAt} />
@@ -897,7 +894,7 @@ function SsoHealthSection({ panel }: { panel: PanelState<SsoHealthSnapshot> }) {
         ) : (
           <>
             <div style={{ marginBottom: 12 }}>
-              <span style={labelStyle}>Overall</span>{" "}
+              <span style={labelStyle}>{expansionCopy.text("Overall")}</span>{" "}
               <Badge tone={SSO_TONE[panel.data.overallStatus]}>
                 {panel.data.overallStatus}
               </Badge>
@@ -909,8 +906,7 @@ function SsoHealthSection({ panel }: { panel: PanelState<SsoHealthSnapshot> }) {
                     <div style={{ fontWeight: 600 }}>
                       {identityProviderLabel(c.provider)}
                     </div>
-                    <div style={mutedStyle}>
-                      Cert{" "}
+                    <div style={mutedStyle}>{expansionCopy.text("Cert")}{" "}
                       <Badge tone={CERT_TONE[c.cert.expiryBand]} subtle>
                         {c.cert.expiryBand}
                         {c.cert.daysUntilExpiry != null
@@ -941,17 +937,18 @@ function IntegrationsHealthSection({
 }: {
   panel: PanelState<IntegrationsHealth>;
 }) {
+  const expansionCopy = useExpansionCopy();
   return (
     <SectionCard
       section="integrations-health"
-      title="Integrations health"
+      title={expansionCopy.text("Integrations health")}
       panel={panel}
     >
       {panel.status === "ready" ? (
         <>
           <div style={gridStyle}>
             <StatCell
-              label="Delivery success (24h)"
+              label={expansionCopy.text("Delivery success (24h)")}
               badge={
                 panel.data.successRateLast24h == null
                   ? { tone: "neutral", text: "—" } // honest null: no deliveries
@@ -967,21 +964,21 @@ function IntegrationsHealthSection({
               }
             />
             <StatCell
-              label="Endpoints failing"
+              label={expansionCopy.text("Endpoints failing")}
               badge={{
                 tone: panel.data.endpointsCurrentlyFailing > 0 ? "risk" : "verified",
                 text: String(panel.data.endpointsCurrentlyFailing),
               }}
             />
             <StatCell
-              label="Failed deliveries (24h)"
+              label={expansionCopy.text("Failed deliveries (24h)")}
               badge={{
                 tone: panel.data.failedDeliveriesLast24h > 0 ? "pending" : "verified",
                 text: String(panel.data.failedDeliveriesLast24h),
               }}
             />
             <StatCell
-              label="Avg latency (24h)"
+              label={expansionCopy.text("Avg latency (24h)")}
               badge={{
                 tone: "neutral",
                 text:
@@ -991,19 +988,15 @@ function IntegrationsHealthSection({
               }}
             />
             <StatCell
-              label="Active webhooks"
+              label={expansionCopy.text("Active webhooks")}
               badge={{ tone: "neutral", text: String(panel.data.activeWebhooks) }}
             />
             <StatCell
-              label="Active API keys"
+              label={expansionCopy.text("Active API keys")}
               badge={{ tone: "neutral", text: String(panel.data.activeApiKeys) }}
             />
           </div>
-          <p style={mutedStyle}>
-            Delivery success rate and average latency show &ldquo;—&rdquo;
-            when there were no deliveries in the last 24 hours (no data,
-            not zero).
-          </p>
+          <p style={mutedStyle}>{expansionCopy.text("Delivery success rate and average latency show “—” when there were no deliveries in the last 24 hours (no data, not zero).")}</p>
           <LastChecked at={panel.checkedAt} />
         </>
       ) : null}
@@ -1060,6 +1053,7 @@ const EVIDENCE_SURFACES: ReadonlyArray<{
 ];
 
 function EvidenceOperationsSection({ panel }: { panel: PanelState<IncidentRow[]> }) {
+  const expansionCopy = useExpansionCopy();
   const copy = useOpsCopy();
   const fmt = useOpsNumber();
   const bySurface = useMemo(() => {
@@ -1116,7 +1110,7 @@ function EvidenceOperationsSection({ panel }: { panel: PanelState<IncidentRow[]>
                     <div style={mutedStyle}>{words?.description ?? surface.description}</div>
                     {incidents.slice(0, 3).map((i) => (
                       <div key={i.id} style={{ ...mutedStyle, marginTop: 4 }}>
-                        {i.title} ·{" "}
+                        {i.title}{expansionCopy.text(" ·")}{" "}
                         {fillOperationsCopy(copy.readiness.lastSeenAt, {
                           when: formatUserDateTime(i.lastSeenAtUtc),
                         })}

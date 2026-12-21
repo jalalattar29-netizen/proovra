@@ -1,4 +1,5 @@
-"use client";
+"use client"; import { ownedPresentationText } from "../../../../lib/owned-presentation-copy";
+import { useIntakeVerifyCopy as useExpansionCopy } from "../../../../lib/intake-verify-copy/use-intake-verify-copy";
 
 /**
  * PROOVRA'S PUBLIC PACKAGE RECORD — a Public Verify page.
@@ -79,6 +80,7 @@ const FILE_UNREADABLE_MESSAGE =
   "This file could not be read in this browser, so nothing was compared. Choose the package ZIP again, or try another browser.";
 
 export default function PackageRecordPage() {
+  const expansionCopy = useExpansionCopy();
   const params = useParams<{ packageId: string }>();
   const packageId = params?.packageId ?? "";
   const [record, setRecord] = useState<PublicPackageRecord | null>(null);
@@ -141,48 +143,39 @@ export default function PackageRecordPage() {
 
   return (
     <VerifyMain testId="package-record-root" tier="package">
-      <h1 style={{ fontSize: 26, lineHeight: 1.25, margin: "0 0 8px" }}>Check a verification package with PROOVRA</h1>
-      <p style={{ color: "#475569", margin: "0 0 20px" }}>
-        A key found only inside a package vouches for nothing: anyone can reseal an altered package with their own
-        key. This page states what PROOVRA recorded about the package it issued, so you can bind your copy to PROOVRA.
-      </p>
+      <h1 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ fontSize: 26, lineHeight: 1.25, margin: "0 0 8px" }}>{expansionCopy.text("Check a verification package with PROOVRA")}</h1>
+      <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ color: "#475569", margin: "0 0 20px" }}>{expansionCopy.text("A key found only inside a package vouches for nothing: anyone can reseal an altered package with their own key. This page states what PROOVRA recorded about the package it issued, so you can bind your copy to PROOVRA.")}</p>
 
-      {state === "loading" ? (
-        <p role="status" aria-live="polite" style={{ color: "#475569" }}>
-          Loading the package record…
+      {expansionCopy.text(state === "loading" ? (
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} role="status" aria-live="polite" style={{ color: "#475569" }}>{expansionCopy.text("Loading the package record…")}</p>
+      ) : null)}
+      {expansionCopy.text(state === "not_found" ? (
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} role="alert" data-testid="package-record-not-found" style={{ color: "#9b1c1c", fontWeight: 600 }}>{expansionCopy.text("No PROOVRA package record matches this package ID. Check the ID in the package's README.")}</p>
+      ) : null)}
+      {expansionCopy.text(state === "error" ? (
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} role="alert" data-testid="package-record-unavailable" style={{ color: "#9b1c1c", fontWeight: 600 }}>
+          {expansionCopy.text(errorMessage)}
         </p>
-      ) : null}
-      {state === "not_found" ? (
-        <p role="alert" data-testid="package-record-not-found" style={{ color: "#9b1c1c", fontWeight: 600 }}>
-          No PROOVRA package record matches this package ID. Check the ID in the package&apos;s README.
-        </p>
-      ) : null}
-      {state === "error" ? (
-        <p role="alert" data-testid="package-record-unavailable" style={{ color: "#9b1c1c", fontWeight: 600 }}>
-          {errorMessage}
-        </p>
-      ) : null}
+      ) : null)}
 
       {state === "ready" && record ? (
         <>
-          <VerifyCard id="package-identity" title="Package">
+          <VerifyCard id="package-identity" title={expansionCopy.text("Package")}>
             <Row
               testId="package-record-profile"
-              label="Disclosure profile"
+              label={expansionCopy.text("Disclosure profile")}
               state="not_checked"
               tone="neutral"
               badge={DISCLOSURE_PROFILE_LABELS[record.disclosureProfile]}
               detail={
-                <>
-                  Package ID <code dir="ltr" data-testid="package-record-id">{record.packageId}</code>, certifying{" "}
-                  {record.reportVersion != null ? `report version ${record.reportVersion}` : "a report whose version was not recorded"}, issued{" "}
-                  {record.issuedAtUtc ? fmt(record.issuedAtUtc) : "at a time that was not recorded"}.
-                  {record.packageIdRecordedInPackage ? "" : " This package was issued before package IDs were sealed inside packages."}
+                <>{expansionCopy.text("Package ID ")}<code dir="ltr" data-testid="package-record-id">{record.packageId}</code>{expansionCopy.text(", certifying")}{expansionCopy.text(" ")}
+                  {expansionCopy.text(record.reportVersion != null ? `report version ${record.reportVersion}` : "a report whose version was not recorded")}{expansionCopy.text(", issued")}{expansionCopy.text(" ")}
+                  {expansionCopy.text(record.issuedAtUtc ? fmt(record.issuedAtUtc) : "at a time that was not recorded")}{expansionCopy.text(".")}{expansionCopy.text(record.packageIdRecordedInPackage ? "" : " This package was issued before package IDs were sealed inside packages.")}
                 </>
               }
             />
             <Row
-              label="Package file SHA-256"
+              label={expansionCopy.text("Package file SHA-256")}
               state={record.packageSha256 ? "not_checked" : "not_issued"}
               tone={record.packageSha256 ? "neutral" : undefined}
               badge={record.packageSha256 ? "Recorded" : undefined}
@@ -196,45 +189,39 @@ export default function PackageRecordPage() {
             />
             <div data-testid="package-record-binding" data-key-binding={record.keyBinding}>
             <Row
-              label="Seal key"
+              label={expansionCopy.text("Seal key")}
               state={BINDING_STATE[record.keyBinding]}
               badge={BINDING_BADGE[record.keyBinding]}
               detail={
                 <>
-                  <span data-testid="package-record-binding-text">{PUBLIC_PACKAGE_KEY_BINDING_TEXT[record.keyBinding]}</span>
-                  {record.sealKey ? (
-                    <span style={{ display: "block", marginTop: 6 }} data-testid="package-record-seal-key">
-                      Purpose: package seal · {record.sealKey.algorithm} · key {record.sealKey.keyId} version{" "}
-                      {record.sealKey.version} · fingerprint <code dir="ltr">{record.sealKey.fingerprintSha256}</code> ·
-                      valid from {fmt(record.sealKey.validFromUtc)}
-                      {record.sealKey.validUntilUtc ? ` until ${fmt(record.sealKey.validUntilUtc)}` : ""}
-                      {record.sealKey.status === "SUPERSEDED" && record.sealKey.supersededByVersion != null
+                  <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} data-testid="package-record-binding-text">{expansionCopy.text(PUBLIC_PACKAGE_KEY_BINDING_TEXT[record.keyBinding])}</span>
+                  {expansionCopy.text(record.sealKey ? (
+                    <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ display: "block", marginTop: 6 }} data-testid="package-record-seal-key">{expansionCopy.text("Purpose: package seal · ")}{record.sealKey.algorithm}{expansionCopy.text(" · key ")}{record.sealKey.keyId}{expansionCopy.text(" version")}{expansionCopy.text(" ")}
+                      {record.sealKey.version}{expansionCopy.text(" · fingerprint ")}<code dir="ltr">{record.sealKey.fingerprintSha256}</code>{expansionCopy.text(" · valid from ")}{fmt(record.sealKey.validFromUtc)}
+                      {expansionCopy.text(record.sealKey.validUntilUtc ? ` until ${fmt(record.sealKey.validUntilUtc)}` : "")}
+                      {expansionCopy.text(record.sealKey.status === "SUPERSEDED" && record.sealKey.supersededByVersion != null
                         ? ` · rotated to version ${record.sealKey.supersededByVersion}`
-                        : ""}
-                      {record.sealKey.revokedAtUtc ? ` · revoked ${fmt(record.sealKey.revokedAtUtc)}` : ""}.
-                    </span>
+                        : "")}
+                      {expansionCopy.text(record.sealKey.revokedAtUtc ? ` · revoked ${fmt(record.sealKey.revokedAtUtc)}` : "")}{expansionCopy.text(".")}</span>
                   ) : record.sealKeyFingerprintSha256 ? (
-                    <span style={{ display: "block", marginTop: 6 }}>
-                      The package records a seal key with fingerprint{" "}
-                      <code dir="ltr">{record.sealKeyFingerprintSha256}</code>.
-                    </span>
-                  ) : null}
+                    <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ display: "block", marginTop: 6 }}>{expansionCopy.text("The package records a seal key with fingerprint")}{expansionCopy.text(" ")}
+                      <code dir="ltr">{record.sealKeyFingerprintSha256}</code>{expansionCopy.text(".")}</span>
+                  ) : null)}
                 </>
               }
             />
             </div>
           </VerifyCard>
 
-          <VerifyCard id="package-file" title="Check your copy" style={{ marginTop: 16 }}>
-            <p style={{ fontSize: 14, color: "#475569", margin: "8px 0" }}>
-              Choose the package ZIP you hold. It is hashed in this browser and is not uploaded.
-            </p>
-            <label style={{ display: "inline-block", fontWeight: 600 }}>
-              <span>Package ZIP</span>{" "}
+          <VerifyCard id="package-file" title={expansionCopy.text("Check your copy")} style={{ marginTop: 16 }}>
+            <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ fontSize: 14, color: "#475569", margin: "8px 0" }}>{expansionCopy.text("Choose the package ZIP you hold. It is hashed in this browser and is not uploaded.")}</p>
+            <label data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ display: "block", width: "100%", maxWidth: "100%", minWidth: 0, fontWeight: 600 }}>
+              <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Package ZIP")}</span>{expansionCopy.text(" ")}
               <input
                 type="file"
                 accept=".zip,application/zip"
                 data-testid="package-record-file"
+                style={{ display: "block", width: "100%", maxWidth: "100%", minWidth: 0, boxSizing: "border-box", marginTop: 8 }}
                 onChange={async (e) => {
                   const file = e.target.files?.[0];
                   if (!file) return;
@@ -253,8 +240,8 @@ export default function PackageRecordPage() {
               />
             </label>
             <div aria-live="polite" role="status" style={{ marginTop: 10 }}>
-              {hashing ? "Computing SHA-256…" : null}
-              {fileError && !hashing ? <p data-testid="package-record-file-error">{fileError}</p> : null}
+              {expansionCopy.text(hashing ? "Computing SHA-256…" : null)}
+              {expansionCopy.text(fileError && !hashing ? <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} data-testid="package-record-file-error">{expansionCopy.text(fileError)}</p> : null)}
               {fileCheck && !hashing ? (
                 <div data-testid="package-record-file-result" data-match={match === null ? "unknown" : String(match)}>
                 <Row
@@ -262,13 +249,12 @@ export default function PackageRecordPage() {
                   state={match === true ? "verified" : match === false ? "failed" : "not_checked"}
                   badge={match === true ? "Matches" : match === false ? "Does not match" : undefined}
                   detail={
-                    <>
-                      SHA-256 <code dir="ltr">{fileCheck.sha256}</code>.{" "}
-                      {match === true
+                    <>{expansionCopy.text("SHA-256 ")}<code dir="ltr">{fileCheck.sha256}</code>{expansionCopy.text(".")}{expansionCopy.text(" ")}
+                      {expansionCopy.text(match === true
                         ? "Your copy is byte-for-byte the package PROOVRA issued. Check its seal with the commands in its README."
                         : match === false
                           ? "Your copy is not the package PROOVRA issued under this ID."
-                          : "PROOVRA recorded no digest to compare with."}
+                          : "PROOVRA recorded no digest to compare with.")}
                     </>
                   }
                 />
@@ -277,23 +263,23 @@ export default function PackageRecordPage() {
             </div>
           </VerifyCard>
 
-          <VerifyCard id="package-related" title="Related packages" style={{ marginTop: 16 }}>
+          <VerifyCard id="package-related" title={expansionCopy.text("Related packages")} style={{ marginTop: 16 }}>
             <Row
-              label="Issued with"
+              label={expansionCopy.text("Issued with")}
               state={record.issuedWith.length ? "not_checked" : "not_issued"}
               tone={record.issuedWith.length ? "neutral" : undefined}
               badge={record.issuedWith.length ? `${record.issuedWith.length}` : "None"}
               detail={
                 record.issuedWith.length ? (
                   <ul style={{ margin: 0, paddingInlineStart: 18 }}>
-                    {record.issuedWith.map((p) => (
+                    {expansionCopy.text(record.issuedWith.map((p) => (
                       <li key={p.packageId}>
-                        {DISCLOSURE_PROFILE_LABELS[p.disclosureProfile]}:{" "}
+                        {expansionCopy.text(DISCLOSURE_PROFILE_LABELS[p.disclosureProfile])}{expansionCopy.text(":")}{expansionCopy.text(" ")}
                         <a href={recordHref(p.packageId)}>
                           <code dir="ltr">{p.packageId}</code>
                         </a>
                       </li>
-                    ))}
+                    )))}
                   </ul>
                 ) : (
                   "No other package was issued with this one."
@@ -301,7 +287,7 @@ export default function PackageRecordPage() {
               }
             />
             <Row
-              label="Supersedes"
+              label={expansionCopy.text("Supersedes")}
               state={record.supersedes ? "not_checked" : "not_issued"}
               tone={record.supersedes ? "neutral" : undefined}
               badge={record.supersedes ? (record.supersedes.reportVersion != null ? `Report v${record.supersedes.reportVersion}` : "Earlier package") : "None"}
@@ -311,24 +297,21 @@ export default function PackageRecordPage() {
                     <code dir="ltr">{record.supersedes.packageId}</code>
                   </a>
                 ) : (
-                  "This is the first package of its profile for the record."
+                  ownedPresentationText("This is the first package of its profile for the record.", expansionCopy.locale)
                 )
               }
             />
             <Row
               testId="package-record-superseded-by"
-              label="Superseded by"
+              label={expansionCopy.text("Superseded by")}
               state={record.supersededBy ? "pending" : "not_issued"}
               badge={record.supersededBy ? (record.supersededBy.reportVersion != null ? `Report v${record.supersededBy.reportVersion}` : "Later package") : "Current"}
               detail={
                 record.supersededBy ? (
-                  <>
-                    A later package of the same profile was issued:{" "}
+                  <>{expansionCopy.text("A later package of the same profile was issued:")}{expansionCopy.text(" ")}
                     <a href={recordHref(record.supersededBy.packageId)}>
                       <code dir="ltr">{record.supersededBy.packageId}</code>
-                    </a>
-                    . A later package does not alter this one; check its seal with the commands in its README.
-                  </>
+                    </a>{expansionCopy.text(". A later package does not alter this one; check its seal with the commands in its README.")}</>
                 ) : (
                   "No later package of this profile has been issued."
                 )
@@ -336,8 +319,8 @@ export default function PackageRecordPage() {
             />
           </VerifyCard>
 
-          <p style={{ fontSize: 13, color: "#475569", marginTop: 16 }} data-testid="package-record-statement">
-            {record.statement}
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ fontSize: 13, color: "#475569", marginTop: 16 }} data-testid="package-record-statement">
+            {expansionCopy.text(record.statement)}
           </p>
         </>
       ) : null}

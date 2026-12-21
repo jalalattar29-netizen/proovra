@@ -10,6 +10,7 @@
  */
 
 "use client";
+import { useEvidenceCopy as useExpansionCopy } from "../../../../../../lib/evidence-copy/use-evidence-copy";
 
 import { MapPin } from "lucide-react";
 import { TechnicalAppendixCard } from "./TechnicalAppendixCard";
@@ -49,6 +50,7 @@ export function LocationContextCard({
   location: SourceCaptureLocation;
   locationState?: LocationStateView | null;
 }) {
+  const expansionCopy = useExpansionCopy();
   const state = readLocationState(locationState, recorded, useOptionalLocale());
   // Coordinates only for the canonical RECORDED state.
   const location = state.state === "RECORDED" ? recorded : null;
@@ -87,36 +89,34 @@ export function LocationContextCard({
   return (
     <TechnicalAppendixCard
       icon={MapPin}
-      title="Location"
+      title={expansionCopy.text("Location")}
       subtitle={state.label}
       testId="ta-section-location"
     >
-      {!location ? (
+      {expansionCopy.text(!location ? (
         <div className="ta-empty" data-testid="ta-empty">
           <LocationStateNote location={state} />
         </div>
       ) : (
         <>
           <MetadataRows rows={bodyRows} empty="Location was not provided." />
-          {coordString ? (
+          {expansionCopy.text(coordString ? (
             <div className="ta-location-actions">
               <span className="ta-location-coords ta-mono">{coordString}</span>
-              <CopyButton value={coordString} label="Copy coordinates" />
-              {location.externalMapUrl ? (
-                <a
+              <CopyButton value={coordString} label={expansionCopy.text("Copy coordinates")} />
+              {expansionCopy.text(location.externalMapUrl ? (
+                <a data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                   className="ta-link-btn"
                   href={location.externalMapUrl}
                   target="_blank"
                   rel="noreferrer noopener"
-                >
-                  Open map
-                </a>
-              ) : null}
+                >{expansionCopy.text("Open map")}</a>
+              ) : null)}
             </div>
-          ) : null}
-          <AdvisoryNote>{location.legalBoundary || DEFAULT_BOUNDARY}</AdvisoryNote>
+          ) : null)}
+          <AdvisoryNote>{expansionCopy.text(location.legalBoundary || DEFAULT_BOUNDARY)}</AdvisoryNote>
         </>
-      )}
+      ))}
     </TechnicalAppendixCard>
   );
 }

@@ -1,3 +1,7 @@
+"use client"; import { ownedPresentationText } from "../../../lib/owned-presentation-copy";
+
+import { useHomeMarketingCopy } from "../../../lib/marketing/use-home-marketing-copy";
+
 import type { CSSProperties, ReactNode } from "react";
 import Image from "next/image";
 import Link from "next/link";
@@ -354,10 +358,11 @@ function Tick() {
 }
 
 function StatusPill({ children, className }: { children: ReactNode; className?: string }) {
+  const marketingCopy = useHomeMarketingCopy();
   return (
     <span className={`hv2-pill ${className ?? ""}`}>
       <Tick />
-      {children}
+      {marketingCopy.text(children)}
     </span>
   );
 }
@@ -370,20 +375,21 @@ function StatusPill({ children, className }: { children: ReactNode; className?: 
  * .source), hinged on its right edge so the flow line's start never moves.
  */
 function SourceCard({ source, style }: { source: Source; style?: CSSProperties }) {
+  const marketingCopy = useHomeMarketingCopy();
   const { Icon } = source;
   return (
     <div className="hv2-source" style={style}>
       <div className="hv2-sourceMedia">
-        <Image src={source.image} alt="" fill sizes="220px" style={{ objectPosition: source.focus }} />
+        <Image src={source.image} alt={marketingCopy.text("")} fill sizes="220px" style={{ objectPosition: source.focus }} />
       </div>
       <div className="hv2-sourceFormats">
         {source.formats.map((f) => (
-          <span key={f}>{f}</span>
+          <span key={f}>{marketingCopy.text(f)}</span>
         ))}
       </div>
       <span className="hv2-sourceLabel">
         <Icon strokeWidth={STROKE} aria-hidden="true" />
-        {source.label}
+        {marketingCopy.text(source.label)}
       </span>
     </div>
   );
@@ -400,49 +406,49 @@ function RecordRow({
   value: string;
   trail?: ReactNode;
 }) {
+  const marketingCopy = useHomeMarketingCopy();
   return (
     <li className="hv2-recordRow">
       <span className="hv2-recordRowIcon">
         <Icon strokeWidth={STROKE} aria-hidden="true" />
       </span>
       <span className="hv2-recordRowText">
-        <span className="hv2-recordRowTitle">{title}</span>
-        <span className="hv2-recordRowValue">{value}</span>
+        <span className="hv2-recordRowTitle">{marketingCopy.text(title)}</span>
+        <span className="hv2-recordRowValue">{marketingCopy.text(value)}</span>
       </span>
-      {trail}
+      {marketingCopy.text(trail)}
     </li>
   );
 }
 
 function EvidenceRecord({ style, priority }: { style?: CSSProperties; priority?: boolean }) {
+  const marketingCopy = useHomeMarketingCopy();
   return (
     <div className="hv2-record" style={style}>
       <div className="hv2-recordFrame" />
       <div className="hv2-recordCard">
         <div className="hv2-recordHead">
           <span className="hv2-recordBrand">
-            <img src={MARKETING_ASSETS.brand.mark} alt="" />
-            PROOVRA
-          </span>
+            <img src={MARKETING_ASSETS.brand.mark} alt={marketingCopy.text("")} />{marketingCopy.text("PROOVRA")}</span>
           {/* Per-signal wording: the record's integrity check, not an overall verdict. */}
-          <StatusPill>Integrity verified</StatusPill>
+          <StatusPill>{marketingCopy.text("Integrity verified")}</StatusPill>
         </div>
 
         <div className="hv2-recordMedia">
-          <Image src={IMG.scene} alt="" fill sizes="(min-width: 1024px) 260px, 320px" priority={priority} />
+          <Image src={IMG.scene} alt={marketingCopy.text("")} fill sizes="(min-width: 1024px) 260px, 320px" priority={priority} />
           <div className="hv2-recordMediaShade" />
           <span className="hv2-play">
             <Play strokeWidth={STROKE} fill="currentColor" aria-hidden="true" />
           </span>
         </div>
 
-        <p className="hv2-recordName">IMG_7421.MP4</p>
-        <p className="hv2-recordMeta">24.6 MB&nbsp;&nbsp;•&nbsp;&nbsp;3840 × 2160&nbsp;&nbsp;•&nbsp;&nbsp;00:28</p>
+        <p className="hv2-recordName">{marketingCopy.text("IMG_7421.MP4")}</p>
+        <p className="hv2-recordMeta">{marketingCopy.text("24.6 MB  •  3840 × 2160  •  00:28")}</p>
 
         <ul className="hv2-recordRows">
           <RecordRow
             Icon={Fingerprint}
-            title="Cryptographic Hash"
+            title={marketingCopy.text("Cryptographic Hash")}
             value="SHA-256 · 3f2a8e0c4f9…9d4c1b82"
             trail={
               <span className="hv2-recordRowTrail">
@@ -452,7 +458,7 @@ function EvidenceRecord({ style, priority }: { style?: CSSProperties; priority?:
           />
           <RecordRow
             Icon={Clock}
-            title="Timestamp (TSA)"
+            title={marketingCopy.text("Timestamp (TSA)")}
             value="Apr 14, 2025 10:24:17 UTC"
             trail={
               <span className={`hv2-recordRowTrail hv2-trailOk`}>
@@ -462,7 +468,7 @@ function EvidenceRecord({ style, priority }: { style?: CSSProperties; priority?:
           />
           <RecordRow
             Icon={Link2}
-            title="Chain of Custody"
+            title={marketingCopy.text("Chain of Custody")}
             value="3 events"
             trail={
               <span className={`hv2-recordRowTrail hv2-trailAction`}>
@@ -473,9 +479,9 @@ function EvidenceRecord({ style, priority }: { style?: CSSProperties; priority?:
           <RecordRow
             Icon={MapPin}
             title={
-              <>
-                Location <em>(optional)</em>
-              </>
+              marketingCopy.text(<>
+                {ownedPresentationText("Location", marketingCopy.locale)}{" "}<em>{ownedPresentationText("(optional)", marketingCopy.locale)}</em>
+              </>)
             }
             value="Essen, Germany"
             trail={
@@ -486,7 +492,7 @@ function EvidenceRecord({ style, priority }: { style?: CSSProperties; priority?:
           />
           <RecordRow
             Icon={FileText}
-            title="Verification Package"
+            title={marketingCopy.text("Verification Package")}
             value="PDF report + QR code"
             trail={
               <span className={`hv2-recordRowTrail hv2-trailAction`}>
@@ -496,9 +502,7 @@ function EvidenceRecord({ style, priority }: { style?: CSSProperties; priority?:
           />
         </ul>
 
-        <span className="hv2-recordButton">
-          View Verification Page
-          <ArrowRight strokeWidth={STROKE} aria-hidden="true" />
+        <span className="hv2-recordButton">{marketingCopy.text("View Verification Page")}<ArrowRight strokeWidth={STROKE} aria-hidden="true" />
         </span>
       </div>
     </div>
@@ -522,40 +526,42 @@ function OutputCard({
   bodyClassName?: string;
   style?: CSSProperties;
 }) {
+  const marketingCopy = useHomeMarketingCopy();
   return (
     <div className={`hv2-output hv2-glassCard`} style={style}>
-      {aside}
+      {marketingCopy.text(aside)}
       <div className="hv2-outputHead">
         <span className="hv2-badgeIcon">
           <Icon strokeWidth={STROKE} aria-hidden="true" />
         </span>
         <div>
-          <p className="hv2-outputTitle">{title}</p>
-          <p className={`hv2-outputBody ${bodyClassName ?? ""}`}>{body}</p>
+          <p className="hv2-outputTitle">{marketingCopy.text(title)}</p>
+          <p className={`hv2-outputBody ${bodyClassName ?? ""}`}>{marketingCopy.text(body)}</p>
         </div>
       </div>
-      {children}
+      {marketingCopy.text(children)}
     </div>
   );
 }
 
 function VerificationOutput({ style }: { style?: CSSProperties }) {
+  const marketingCopy = useHomeMarketingCopy();
   return (
     <OutputCard
       style={style}
       Icon={Globe}
-      title="Verification Page"
+      title={marketingCopy.text("Verification Page")}
       body={
-        <>
-          Independent verification
-          <br />
-          with full evidence details
-        </>
+        marketingCopy.text(<>
+          {ownedPresentationText("Independent verification", marketingCopy.locale)}
+        <br />
+          {ownedPresentationText("with full evidence details", marketingCopy.locale)}
+        </>)
       }
     >
       <div className="hv2-verifyRow">
         <div className="hv2-verifyThumb">
-          <Image src={IMG.scene} alt="" fill sizes="200px" />
+          <Image src={IMG.scene} alt={marketingCopy.text("")} fill sizes="200px" />
         </div>
         <div className="hv2-qr">
           <QRCodeSVG value={SAMPLE_LINK} level="M" bgColor="#ffffff" fgColor="#0b1433" />
@@ -566,26 +572,25 @@ function VerificationOutput({ style }: { style?: CSSProperties }) {
 }
 
 function ReportsOutput({ style }: { style?: CSSProperties }) {
+  const marketingCopy = useHomeMarketingCopy();
   return (
     <OutputCard
       style={style}
       Icon={FileCheck2}
-      title="Professional Reports"
+      title={marketingCopy.text("Professional Reports")}
       bodyClassName="hv2-reportsBody"
       body={
-        <>
-          Generate detailed reports
+        marketingCopy.text(<>
+          {ownedPresentationText("Generate detailed reports", marketingCopy.locale)}
           <br />
-          with verification materials
-        </>
+          {ownedPresentationText("with verification materials", marketingCopy.locale)}
+        </>)
       }
       aside={
         <div className="hv2-reportShot">
-          <Image src={IMG.report} alt="" fill sizes="140px" />
+          <Image src={IMG.report} alt={marketingCopy.text("")} fill sizes="140px" />
           <span className="hv2-pdfTag">
-            <FileText strokeWidth={STROKE} aria-hidden="true" />
-            PDF
-          </span>
+            <FileText strokeWidth={STROKE} aria-hidden="true" />{marketingCopy.text("PDF")}</span>
         </div>
       }
     />
@@ -593,48 +598,50 @@ function ReportsOutput({ style }: { style?: CSSProperties }) {
 }
 
 function SharingOutput({ style }: { style?: CSSProperties }) {
+  const marketingCopy = useHomeMarketingCopy();
   return (
     <OutputCard
       style={style}
       Icon={Link2}
-      title="Secure Sharing"
+      title={marketingCopy.text("Secure Sharing")}
       body={
-        <>
-          Share with clients, authorities
+        marketingCopy.text(<>
+          {ownedPresentationText("Share with clients, authorities", marketingCopy.locale)}
           <br />
-          or stakeholders
-        </>
+          {ownedPresentationText("or stakeholders", marketingCopy.locale)}
+        </>)
       }
     >
       <div className="hv2-shareField">
-        <span>{SAMPLE_LINK}</span>
-        <span className="hv2-shareCopy">Copy</span>
+        <span>{marketingCopy.text(SAMPLE_LINK)}</span>
+        <span className="hv2-shareCopy">{marketingCopy.text("Copy")}</span>
       </div>
     </OutputCard>
   );
 }
 
 function WorkspaceOutput({ style }: { style?: CSSProperties }) {
+  const marketingCopy = useHomeMarketingCopy();
   return (
     <OutputCard
       style={style}
       Icon={Users}
-      title="Workspace Collaboration"
+      title={marketingCopy.text("Workspace Collaboration")}
       body={
-        <>
-          Workspaces, permissions
+        marketingCopy.text(<>
+          {ownedPresentationText("Workspaces, permissions", marketingCopy.locale)}
           <br />
-          and audit trails
-        </>
+          {ownedPresentationText("and audit trails", marketingCopy.locale)}
+        </>)
       }
     >
       <div className="hv2-avatars">
         {AVATARS.map((src) => (
           <span key={src} className="hv2-avatar">
-            <Image src={src} alt="" fill sizes="40px" />
+            <Image src={src} alt={marketingCopy.text("")} fill sizes="40px" />
           </span>
         ))}
-        <span className="hv2-avatarMore">+8</span>
+        <span className="hv2-avatarMore">{marketingCopy.text("+8")}</span>
       </div>
     </OutputCard>
   );
@@ -682,6 +689,7 @@ const FACE_PATH = [
 ].join(" ");
 
 function PedestalLabels() {
+  const marketingCopy = useHomeMarketingCopy();
   return (
     <svg className="hv2-flow" viewBox="0 0 1020 610" aria-hidden="true" focusable="false">
       <defs>
@@ -696,7 +704,7 @@ function PedestalLabels() {
         <textPath href="#hv2-label-arc" startOffset="50%" textAnchor="middle">
           {WORKFLOW.map((step, i) => (
             <tspan key={step}>
-              {i > 0 && <tspan className="hv2-pedestalTextDot">{"  •  "}</tspan>}
+              {i > 0 && <tspan className="hv2-pedestalTextDot">{marketingCopy.text("  •  ")}</tspan>}
               {step.toUpperCase()}
             </tspan>
           ))}
@@ -708,11 +716,12 @@ function PedestalLabels() {
 
 /* Desktop composition, drawn in the reference's 1020 × 610 coordinates. */
 function Stage() {
+  const marketingCopy = useHomeMarketingCopy();
   return (
     <div className="hv2-stageWrap" aria-hidden="true">
       <div className="hv2-stage">
-        <Image className={`hv2-at hv2-pedestal`} src={IMG.pedestal} alt="" width={1774} height={887} style={place(PEDESTAL.x, PEDESTAL.y, PEDESTAL.w, PEDESTAL.h)} sizes="620px" />
-        <Image className={`hv2-at hv2-glow`} src={IMG.glow} alt="" width={1536} height={1024} style={place(114, 104, 760, 506)} sizes="800px" />
+        <Image className={`hv2-at hv2-pedestal`} src={IMG.pedestal} alt={marketingCopy.text("")} width={1774} height={887} style={place(PEDESTAL.x, PEDESTAL.y, PEDESTAL.w, PEDESTAL.h)} sizes="620px" />
+        <Image className={`hv2-at hv2-glow`} src={IMG.glow} alt={marketingCopy.text("")} width={1536} height={1024} style={place(114, 104, 760, 506)} sizes="800px" />
         <PedestalLabels />
 
         <FlowLines />
@@ -740,6 +749,7 @@ function Stage() {
 
 /* Same cards, stacked for tablet and phone. */
 function Stack() {
+  const marketingCopy = useHomeMarketingCopy();
   return (
     <div className="hv2-stack" aria-hidden="true">
       <div className="hv2-stackRecord">
@@ -748,7 +758,7 @@ function Stack() {
       <div className="hv2-stackFlow">
         <WorkflowLabels />
       </div>
-      <p className="hv2-stackHeading">Evidence sources</p>
+      <p className="hv2-stackHeading">{marketingCopy.text("Evidence sources")}</p>
       <div className="hv2-stackScroller">
         {SOURCES.map((src) => (
           <div key={src.key} className="hv2-stackSource">
@@ -756,7 +766,7 @@ function Stack() {
           </div>
         ))}
       </div>
-      <p className="hv2-stackHeading">Outputs</p>
+      <p className="hv2-stackHeading">{marketingCopy.text("Outputs")}</p>
       <div className="hv2-stackOutputs">
         <div className="hv2-stackOutput">
           <VerificationOutput />
@@ -776,57 +786,46 @@ function Stack() {
 }
 
 export function HeroV2() {
+  const marketingCopy = useHomeMarketingCopy();
   return (
-    <section className="hv2-hero" aria-labelledby="hero-v2-title">
+    <section lang={marketingCopy.locale} data-home-marketing={marketingCopy.locale} className="hv2-hero" aria-labelledby="hero-v2-title">
       {/* React hoists this into <head> once, keyed by href (see heroV2.styles.ts). */}
       <style href="proovra-hero-v2" precedence="default">
         {HERO_V2_CSS}
       </style>
       <div className="hv2-backdrop" aria-hidden="true">
-        <Image className="hv2-city" src={IMG.city} alt="" width={1983} height={793} sizes="100vw" priority />
+        <Image className="hv2-city" src={IMG.city} alt={marketingCopy.text("")} width={1983} height={793} sizes="100vw" priority />
         <div className="hv2-backdropWash" />
       </div>
 
       <div className="hv2-inner">
         <div className="hv2-top">
           <div className="hv2-copy">
-            <p className="hv2-eyebrow">Digital Evidence Operations Platform</p>
+            <p className="hv2-eyebrow">{marketingCopy.text("Digital Evidence Operations Platform")}</p>
             {/* The production homepage copy, carried over verbatim from the hero this replaced. */}
             <h1 id="hero-v2-title" className="hv2-headline">
-              <span className="hv2-headlineLines">
-                Evidence integrity.
-                <br />
-                Verifiable facts.
-                <br />
-                Operational trust.
-              </span>
-              <span className="hv2-headlineAccent">Digital evidence infrastructure for high-trust operations.</span>
+              <span className="hv2-headlineLines">{marketingCopy.text("Evidence integrity.")}<br />{marketingCopy.text("Verifiable facts.")}<br />{marketingCopy.text("Operational trust.")}</span>
+              <span className="hv2-headlineAccent">{marketingCopy.text("Digital evidence infrastructure for high-trust operations.")}</span>
             </h1>
-            <p className="hv2-lede">
-              Digital evidence infrastructure for legal, insurance, investigation, compliance, and public-sector teams
-              that require trusted records, verification, and audit-ready reporting.
-            </p>
+            <p className="hv2-lede">{marketingCopy.text("Digital evidence infrastructure for legal, insurance, investigation, compliance, and public-sector teams that require trusted records, verification, and audit-ready reporting.")}</p>
             <div className="hv2-ctas">
               <a
                 href={MARKETING_LINKS.sampleReport}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="hv2-ctaPrimary"
-              >
-                View sample report
-                <ArrowRight size={18} strokeWidth={STROKE} aria-hidden="true" />
+              >{marketingCopy.text("View sample report")}<ArrowRight size={18} strokeWidth={STROKE} aria-hidden="true" />
               </a>
-              <Link href={MARKETING_LINKS.requestDemo} className="hv2-ctaSecondary">
-                Request a demo
-              </Link>
+              <Link href={MARKETING_LINKS.requestDemo} className="hv2-ctaSecondary">{marketingCopy.text("Request a demo")}</Link>
             </div>
+            {marketingCopy.locale === "de" ? <p className="mt-3 text-sm text-slate-600">Beispielbericht auf Englisch. Verlinkte Unterseiten sind teilweise noch nicht übersetzt.</p> : null}
             <ul className="hv2-assurances">
               {ASSURANCES.map((label) => (
                 <li key={label} className="hv2-assurance">
                   <span className="hv2-assuranceMark">
                     <Check size={13} strokeWidth={TICK_STROKE} aria-hidden="true" />
                   </span>
-                  {label}
+                  {marketingCopy.text(label)}
                 </li>
               ))}
             </ul>
@@ -836,14 +835,14 @@ export function HeroV2() {
           <Stack />
         </div>
 
-        <ul className="hv2-industries" aria-label="Industries">
+        <ul className="hv2-industries" aria-label={marketingCopy.text("Industries")}>
           {INDUSTRIES.map(({ title, body, Icon, image, focus, href }) => (
             <li key={title}>
               <Link href={href} className="hv2-industry">
                 <span className="hv2-industryMedia">
                   <Image
                     src={image}
-                    alt=""
+                    alt={marketingCopy.text("")}
                     fill
                     sizes="(min-width: 1200px) 17vw, (min-width: 768px) 32vw, 260px"
                     style={{ objectPosition: focus }}
@@ -855,10 +854,10 @@ export function HeroV2() {
                   </span>
                   <span>
                     <span className="hv2-industryTitle" style={{ display: "block" }}>
-                      {title}
+                      {marketingCopy.text(title)}
                     </span>
                     <span className="hv2-industryText" style={{ display: "block" }}>
-                      {body}
+                      {marketingCopy.text(body)}
                     </span>
                   </span>
                   <span className="hv2-industryArrow">
@@ -871,18 +870,16 @@ export function HeroV2() {
         </ul>
 
         <div className="hv2-audience">
-          <p className="hv2-audienceLabel">Built for professionals in</p>
+          <p className="hv2-audienceLabel">{marketingCopy.text("Built for professionals in")}</p>
           <ul className="hv2-audienceList">
             {AUDIENCE.map(({ label, Icon }) => (
               <li key={label} className="hv2-audienceItem">
                 <Icon size={21} strokeWidth={STROKE} aria-hidden="true" />
-                {label}
+                {marketingCopy.text(label)}
               </li>
             ))}
             <li className={`hv2-audienceItem hv2-audienceMore`}>
-              <Ellipsis size={21} strokeWidth={STROKE} aria-hidden="true" />
-              and more…
-            </li>
+              <Ellipsis size={21} strokeWidth={STROKE} aria-hidden="true" />{marketingCopy.text("and more…")}</li>
           </ul>
         </div>
       </div>

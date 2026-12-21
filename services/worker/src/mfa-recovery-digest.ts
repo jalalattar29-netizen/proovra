@@ -1,3 +1,4 @@
+import { germanMfaDigest, storedDigestLocale } from "./customer-email-presentation.js";
 /**
  * PHASE R8.1.6 / R8.1.7 — Pending MFA recovery digest worker.
  *
@@ -212,20 +213,20 @@ export async function runMfaRecoveryDigest(
       },
       select: {
         teamId: true,
-        user: { select: { id: true, email: true } },
+        user: { select: { id: true, email: true, locale: true } },
       },
     });
     // Build admin → set<teamId> map; skip users without email.
     const teamsByAdmin = new Map<
       string,
-      { email: string; teams: Set<string> }
+      { email: string; teams: Set<string>; locale?: "de" }
     >();
     for (const m of memberships) {
       const u = m.user;
       if (!u?.email) continue;
       let bucket = teamsByAdmin.get(u.id);
       if (!bucket) {
-        bucket = { email: u.email, teams: new Set() };
+        bucket = { email: u.email, teams: new Set(), ...(u.locale === "de" ? { locale: "de" as const } : {}) };
         teamsByAdmin.set(u.id, bucket);
       }
       bucket.teams.add(m.teamId);
@@ -308,6 +309,7 @@ export async function runMfaRecoveryDigest(
       const claim = await acquireDigestClaim({
         adminUserId,
         adminEmail: bucket.email,
+        ...(bucket.locale === "de" ? { locale: "de" as const } : {}),
         sentDate,
         teamCount: includedSummaries.length,
         requestCount: totalPending,
@@ -331,6 +333,7 @@ export async function runMfaRecoveryDigest(
         totalPending,
         snoozeUrl,
         idempotencyKey: claim.idempotencyKey,
+        ...(claim.locale === "de" ? { locale: "de" as const } : {}),
       });
 
       // 4e. Project the outcome onto the durable authority. Nothing below
@@ -462,6 +465,7 @@ export async function runMfaRecoveryDigest(
 type DigestClaim =
   | {
       kind: "leased";
+      locale?: "de";
       logId: string;
       deliveryId: string;
       /** Stable across every attempt on this delivery row. */
@@ -496,6 +500,7 @@ type DigestClaim =
 async function acquireDigestClaim(input: {
   adminUserId: string;
   adminEmail: string;
+  locale?: "de";
   sentDate: string;
   teamCount: number;
   requestCount: number;
@@ -511,6 +516,7 @@ async function acquireDigestClaim(input: {
    * rotation cannot change the key an in-flight message was already sent with.
    */
   let storedKey: string;
+  let locale: "en" | "de" = input.locale === "de" ? "de" : "en";
 
   const existingLog = await prisma.mfaRecoveryAdminDigestLog.findUnique({
     where: {
@@ -539,6 +545,7 @@ async function acquireDigestClaim(input: {
       return { kind: "unavailable" };
     }
     deliveryId = existingDelivery.id;
+    locale = storedDigestLocale(existingDelivery.metadata);
     // The key this intent was ALREADY sent with. Loaded, never re-derived: a
     // key that changes when the signing secret rotates is not a retry key.
     // A row written before this authority existed has none, so one is minted
@@ -587,6 +594,7 @@ async function acquireDigestClaim(input: {
             // from the instant it exists.
             nextAttemptAtUtc: now,
             metadata: {
+              ...(locale === "de" ? { locale: "de" } : {}),
               claimLogId: logId,
               digestSentDate: input.sentDate,
               teamCount: input.teamCount,
@@ -624,6 +632,7 @@ async function acquireDigestClaim(input: {
       nextAttemptAtUtc: new Date(now.getTime() + ATTEMPT_LEASE_MS),
       retryCount: { increment: 1 },
       metadata: {
+        ...(locale === "de" ? { locale: "de" } : {}),
         claimLogId: logId,
         digestSentDate: input.sentDate,
         teamCount: input.teamCount,
@@ -642,7 +651,7 @@ async function acquireDigestClaim(input: {
   });
   if (leased.count !== 1) return { kind: "unavailable" };
 
-  return { kind: "leased", logId, deliveryId, idempotencyKey };
+  return { kind: "leased", logId, deliveryId, idempotencyKey, ...(locale === "de" ? { locale: "de" as const } : {}) };
 }
 
 /** Postgres bind-parameter headroom for the `IN (...)` lists below. */
@@ -938,6 +947,7 @@ function buildDigestSnoozeUrl(
 }
 
 interface SendAdminDigestInput {
+  locale?: "de";
   adminEmail: string;
   adminSpaUrl: string;
   teams: ReadonlyArray<TeamSummary>;
@@ -1064,12 +1074,13 @@ async function sendAdminDigest(
   </div>
 </body></html>`;
 
+  const german = germanMfaDigest(input);
   return deliverEmail({
     from: canonicalEmailFrom(),
     to: input.adminEmail,
-    subject,
-    text,
-    html,
+    subject: german?.subject ?? subject,
+    text: german?.text ?? text,
+    html: german?.html ?? html,
     idempotencyKey: input.idempotencyKey,
   });
 }

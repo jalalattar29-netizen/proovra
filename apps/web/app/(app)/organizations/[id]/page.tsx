@@ -1,4 +1,5 @@
 "use client";
+import {useCollaborationCopy as useExpansionCopy} from "../../../../lib/collaboration-copy/use-collaboration-copy";
 import { AppListbox } from "../../../../components/app-primitives/AppListbox";
 import { toSafeUserError } from "../../../../lib/feedback/toSafeUserError";
 
@@ -237,6 +238,7 @@ export default function OrganizationDetailPage() {
 }
 
 function OrganizationDetailInner() {
+  const expansionCopy = useExpansionCopy();
   const params = useParams<{ id: string }>();
   const orgId = params?.id ?? "";
 
@@ -454,10 +456,10 @@ function OrganizationDetailInner() {
   const leaveOrganization = useCallback(async () => {
     if (org.kind !== "ready" || leaveBusy) return;
     const ok = await confirm({
-      title: `Leave ${org.data.name}?`,
+      title: expansionCopy.text(`Leave ${org.data.name}?`),
       description:
-        "You will immediately lose access to this organization and its workspaces. Your past activity remains attributed to you in the organization's audit records. An owner or admin must re-invite you to return.",
-      confirmLabel: "Leave organization",
+        expansionCopy.text("You will immediately lose access to this organization and its workspaces. Your past activity remains attributed to you in the organization's audit records. An owner or admin must re-invite you to return."),
+      confirmLabel: expansionCopy.text("Leave organization"),
       tone: "danger",
       testId: "org-leave-confirm",
     });
@@ -473,10 +475,10 @@ function OrganizationDetailInner() {
         const f = first as { code?: string; body?: { error?: { code?: string } } };
         if ((f.body?.error?.code ?? f.code) !== "PAYER_OBLIGATION_ACKNOWLEDGEMENT_REQUIRED") throw first;
         const stillLeave = await confirm({
-          title: "You still pay for this organization",
+          title: expansionCopy.text("You still pay for this organization"),
           description:
-            "Leaving ends your access, not your payments. You will keep being billed until you cancel the subscription in your own Billing page, or until a handover is arranged with your account manager. Leave anyway?",
-          confirmLabel: "Leave and keep paying",
+            expansionCopy.text("Leaving ends your access, not your payments. You will keep being billed until you cancel the subscription in your own Billing page, or until a handover is arranged with your account manager. Leave anyway?"),
+          confirmLabel: expansionCopy.text("Leave and keep paying"),
           tone: "danger",
           testId: "org-leave-payer-confirm",
         });
@@ -510,7 +512,7 @@ function OrganizationDetailInner() {
     } finally {
       setLeaveBusy(false);
     }
-  }, [org, orgId, leaveBusy, confirm, platformCtx, router]);
+  }, [org, orgId, leaveBusy, confirm, platformCtx, router, expansionCopy]);
 
   // ---------------------------------------------------------------------------
   // Render.
@@ -518,23 +520,20 @@ function OrganizationDetailInner() {
   const contextStrip =
     org.kind === "ready" ? (
       <>
-        <Badge tone={roleBadgeTone(org.data.callerRole)} subtle>
-          Your role · {ROLE_LABELS[org.data.callerRole]}
+        <Badge tone={roleBadgeTone(org.data.callerRole)} subtle>{expansionCopy.text("Your role · ")}{expansionCopy.text(ROLE_LABELS[org.data.callerRole])}
         </Badge>
         <span data-pill="status">
           <Badge tone="verified" subtle>
-            {identifierLabel(org.data.status)}
+            {expansionCopy.text(identifierLabel(org.data.status))}
           </Badge>
         </span>
         <span style={{ fontSize: 12.5, color: "var(--ink-muted, #94a3b8)" }}>
-          {org.data.summary.memberCount} member
-          {org.data.summary.memberCount === 1 ? "" : "s"} ·{" "}
-          {org.data.summary.workspaceCount} workspace
-          {org.data.summary.workspaceCount === 1 ? "" : "s"}
+          {org.data.summary.memberCount}{expansionCopy.text(" ")}{expansionCopy.text("member" + (org.data.summary.memberCount === 1 ? "" : "s"))}{expansionCopy.text(" ·")}{" "}
+          {org.data.summary.workspaceCount}{expansionCopy.text(" ")}{expansionCopy.text("workspace" + (org.data.summary.workspaceCount === 1 ? "" : "s"))}
         </span>
         {(org.data.legalName || org.data.legalEmail) && (
           <span style={{ fontSize: 12, color: "var(--ink-muted, #94a3b8)" }}>
-            {org.data.legalName ? `Legal: ${org.data.legalName}` : null}
+            {org.data.legalName ? expansionCopy.text(`Legal: ${org.data.legalName}`) : null}
             {org.data.legalName && org.data.legalEmail ? " · " : ""}
             {org.data.legalEmail ?? null}
           </span>
@@ -549,9 +548,9 @@ function OrganizationDetailInner() {
       data-caller-role={callerRole ?? ""}
       header={
         <PageHeader
-          eyebrow="Organization · Governance"
-          title={org.kind === "ready" ? org.data.name : "Organization"}
-          subtitle="Governance and identity tenant — members, roles, invites, audit timeline, and legal metadata. Workspace evidence access is managed separately."
+          eyebrow={expansionCopy.text("Organization · Governance")}
+          title={org.kind === "ready" ? org.data.name : expansionCopy.text("Organization")}
+          subtitle={expansionCopy.text("Governance and identity tenant — members, roles, invites, audit timeline, and legal metadata. Workspace evidence access is managed separately.")}
           contextStrip={contextStrip}
           secondaryActions={
             <>
@@ -560,9 +559,7 @@ function OrganizationDetailInner() {
                 data-action="breadcrumb-organizations"
                 style={linkReset}
               >
-                <Button variant="ghost" size="sm">
-                  ← All organizations
-                </Button>
+                <Button variant="ghost" size="sm">{expansionCopy.text("← All organizations")}</Button>
               </Link>
               {org.kind === "ready" && (
                 <Link
@@ -570,9 +567,7 @@ function OrganizationDetailInner() {
                   data-action="cross-link-workspace-admin"
                   style={linkReset}
                 >
-                  <Button variant="secondary" size="sm">
-                    Workspace administration →
-                  </Button>
+                  <Button variant="secondary" size="sm">{expansionCopy.text("Workspace administration →")}</Button>
                 </Link>
               )}
               {/* Leave — hidden for ORG_OWNER (must transfer or close first;
@@ -586,9 +581,7 @@ function OrganizationDetailInner() {
                     loading={leaveBusy}
                     disabled={leaveBusy}
                     data-action="leave-organization"
-                  >
-                    Leave organization
-                  </Button>
+                  >{expansionCopy.text("Leave organization")}</Button>
                 )}
             </>
           }
@@ -606,9 +599,7 @@ function OrganizationDetailInner() {
                     data-org-id={org.data.organizationId}
                     style={linkReset}
                   >
-                    <Button variant="enterprise" size="sm">
-                      Enterprise setup →
-                    </Button>
+                    <Button variant="enterprise" size="sm">{expansionCopy.text("Enterprise setup →")}</Button>
                   </Link>
                 )}
                 {org.data.organizationKind !== "SYSTEM" ? (
@@ -618,9 +609,7 @@ function OrganizationDetailInner() {
                     data-org-id={org.data.organizationId}
                     style={linkReset}
                   >
-                    <Button variant="primary" size="sm">
-                      Open Admin →
-                    </Button>
+                    <Button variant="primary" size="sm">{expansionCopy.text("Open Admin →")}</Button>
                   </Link>
                 ) : null}
               </div>
@@ -673,8 +662,8 @@ function OrganizationDetailInner() {
             variant="status"
             tone="governance"
             data-section="org-onboarding-next-steps"
-            title="Next steps for this organization"
-            subtitle="Three steps that turn a single-owner organization into a shared one. Each one is recorded in the audit log."
+            title={expansionCopy.text("Next steps for this organization")}
+            subtitle={expansionCopy.text("Three steps that turn a single-owner organization into a shared one. Each one is recorded in the audit log.")}
           >
             <ol
               data-onboarding-steps
@@ -687,33 +676,19 @@ function OrganizationDetailInner() {
               }}
             >
               <li data-onboarding-step="invite-first-member">
-                <strong>Invite the first member.</strong> Open{" "}
+                <strong>{expansionCopy.text("Invite the first member.")}</strong>{expansionCopy.text(" Open")}{" "}
                 <Link
                   href={`/organizations/${orgId}/admin/members`}
                   data-action="onboarding-open-admin-members"
-                >
-                  Members in the Admin console
-                </Link>
-                , pick a role, and share the invitation link. Each
-                invitation is recorded in the audit timeline.
-              </li>
+                >{expansionCopy.text("Members in the Admin console")}</Link>{expansionCopy.text(", pick a role, and share the invitation link. Each invitation is recorded in the audit timeline.")}</li>
               <li data-onboarding-step="set-legal-metadata">
-                <strong>Set legal metadata.</strong> Fill name, legal name,
-                and legal email in the <strong>Settings</strong> panel below
-                so audit timeline events and exports carry your org’s
-                identity. Each change is recorded in the audit timeline.
-              </li>
+                <strong>{expansionCopy.text("Set legal metadata.")}</strong>{expansionCopy.text(" Fill name, legal name, and legal email in the ")}<strong>{expansionCopy.text("Settings")}</strong>{expansionCopy.text(" panel below so audit timeline events and exports carry your org’s identity. Each change is recorded in the audit timeline.")}</li>
               <li data-onboarding-step="bind-workspace">
-                <strong>Bind a workspace.</strong> Workspaces are where
-                evidence and cases live. Create one in{" "}
+                <strong>{expansionCopy.text("Bind a workspace.")}</strong>{expansionCopy.text(" Workspaces are where evidence and cases live. Create one in")}{" "}
                 <Link
                   href="/workspaces"
                   data-action="onboarding-open-workspace-admin"
-                >
-                  Workspace administration
-                </Link>
-                ; the binding shows up in this org’s Workspaces panel below.
-              </li>
+                >{expansionCopy.text("Workspace administration")}</Link>{expansionCopy.text("; the binding shows up in this org’s Workspaces panel below.")}</li>
             </ol>
           </Card>
         )}
@@ -729,7 +704,7 @@ function OrganizationDetailInner() {
       >
         <OverviewTile
           dataAttr="tile-governance"
-          title="Governance"
+          title={expansionCopy.text("Governance")}
           primary={
             org.kind === "ready"
               ? `${org.data.summary.memberCount} member${org.data.summary.memberCount === 1 ? "" : "s"}`
@@ -748,7 +723,7 @@ function OrganizationDetailInner() {
         />
         <OverviewTile
           dataAttr="tile-workspaces"
-          title="Workspaces"
+          title={expansionCopy.text("Workspaces")}
           primary={
             org.kind === "ready"
               ? `${org.data.summary.workspaceCount}`
@@ -767,14 +742,12 @@ function OrganizationDetailInner() {
               href="/workspaces"
               data-action="overview-open-workspace-admin"
               style={tileLink}
-            >
-              Open in Workspace administration →
-            </Link>
+            >{expansionCopy.text("Open in Workspace administration →")}</Link>
           }
         />
         <OverviewTile
           dataAttr="tile-billing"
-          title="Billing"
+          title={expansionCopy.text("Billing")}
           primary={
             workspaces.kind === "ready" &&
             workspaces.data.callerCanSeeBilling &&
@@ -792,14 +765,12 @@ function OrganizationDetailInner() {
               href="/billing"
               data-action="overview-open-billing"
               style={tileLink}
-            >
-              Open billing →
-            </Link>
+            >{expansionCopy.text("Open billing →")}</Link>
           }
         />
         <OverviewTile
           dataAttr="tile-audit"
-          title="Audit"
+          title={expansionCopy.text("Audit")}
           primary={
             audit.kind === "ready"
               ? // PRO-T2-10 — `totalEvents` is the length of the returned page, not a total.
@@ -824,14 +795,11 @@ function OrganizationDetailInner() {
       <Card
         variant="admin"
         data-section="org-settings"
-        title="Settings"
-        subtitle="Organization details. Requires the Organization admin role or higher."
+        title={expansionCopy.text("Settings")}
+        subtitle={expansionCopy.text("Organization details. Requires the Organization admin role or higher.")}
       >
         {!canMutate && (
-          <div data-state="forbidden" style={{ fontSize: 13, color: "var(--ink-secondary, #475569)" }}>
-            You don’t have permission to change settings. Ask an
-            organization admin.
-          </div>
+          <div data-state="forbidden" style={{ fontSize: 13, color: "var(--ink-secondary, #475569)" }}>{expansionCopy.text("You don’t have permission to change settings. Ask an organization admin.")}</div>
         )}
         {canMutate && org.kind === "ready" && (
           <form
@@ -842,9 +810,7 @@ function OrganizationDetailInner() {
             }}
             style={{ display: "grid", gap: 10, maxWidth: 540 }}
           >
-            <label style={settingsLabel}>
-              Name
-              <input
+            <label style={settingsLabel}>{expansionCopy.text("Name")}<input
                 type="text"
                 value={settingsName}
                 onChange={(e) => setSettingsName(e.target.value)}
@@ -855,8 +821,7 @@ function OrganizationDetailInner() {
                 style={modalInput}
               />
             </label>
-            <label style={settingsLabel}>
-              Legal name <small style={{ opacity: 0.7 }}>(optional)</small>
+            <label style={settingsLabel}>{expansionCopy.text("Legal name ")}<small style={{ opacity: 0.7 }}>{expansionCopy.text("(optional)")}</small>
               <input
                 type="text"
                 value={settingsLegalName}
@@ -867,8 +832,7 @@ function OrganizationDetailInner() {
                 style={modalInput}
               />
             </label>
-            <label style={settingsLabel}>
-              Legal email <small style={{ opacity: 0.7 }}>(optional)</small>
+            <label style={settingsLabel}>{expansionCopy.text("Legal email ")}<small style={{ opacity: 0.7 }}>{expansionCopy.text("(optional)")}</small>
               <input
                 type="email"
                 value={settingsLegalEmail}
@@ -878,8 +842,7 @@ function OrganizationDetailInner() {
                 style={modalInput}
               />
             </label>
-            <label style={settingsLabel}>
-              Mailing address <small style={{ opacity: 0.7 }}>(optional)</small>
+            <label style={settingsLabel}>{expansionCopy.text("Mailing address ")}<small style={{ opacity: 0.7 }}>{expansionCopy.text("(optional)")}</small>
               <input
                 type="text"
                 value={settingsAddress}
@@ -889,11 +852,8 @@ function OrganizationDetailInner() {
                 style={modalInput}
               />
             </label>
-            <label style={settingsLabel}>
-              Timezone{" "}
-              <small style={{ opacity: 0.7 }}>
-                (IANA, e.g. America/Los_Angeles)
-              </small>
+            <label style={settingsLabel}>{expansionCopy.text("Timezone")}{" "}
+              <small style={{ opacity: 0.7 }}>{expansionCopy.text("(IANA, e.g. America/Los_Angeles)")}</small>
               <input
                 type="text"
                 value={settingsTimezone}
@@ -905,14 +865,13 @@ function OrganizationDetailInner() {
                 spellCheck={false}
               />
             </label>
-            <label style={settingsLabel}>
-              Logo URL <small style={{ opacity: 0.7 }}>(optional)</small>
+            <label style={settingsLabel}>{expansionCopy.text("Logo URL ")}<small style={{ opacity: 0.7 }}>{expansionCopy.text("(optional)")}</small>
               <input
                 type="url"
                 value={settingsLogoUrl}
                 onChange={(e) => setSettingsLogoUrl(e.target.value)}
                 disabled={settingsBusy}
-                placeholder="https://"
+                placeholder={expansionCopy.text("https://")}
                 data-input="settings-logo-url"
                 style={modalInput}
                 spellCheck={false}
@@ -934,9 +893,7 @@ function OrganizationDetailInner() {
                   color: "var(--status-verified-fg, #065f46)",
                   background: "var(--status-verified-bg, #ecfdf5)",
                 }}
-              >
-                Saved at {formatUserTime(settingsSavedAt)}.
-              </div>
+              >{expansionCopy.text("Saved at ")}{formatUserTime(settingsSavedAt)}{expansionCopy.text(".")}</div>
             )}
             <div>
               <Button
@@ -947,7 +904,7 @@ function OrganizationDetailInner() {
                 disabled={settingsBusy || !settingsName.trim()}
                 data-action="submit-settings"
               >
-                {settingsBusy ? "Saving…" : "Save settings"}
+                {settingsBusy ? expansionCopy.text("Saving…") : expansionCopy.text("Save settings")}
               </Button>
             </div>
           </form>
@@ -971,8 +928,8 @@ function OrganizationDetailInner() {
         data-section="org-members-deeplink"
         header={
           <SectionHeader
-            title="Members & invites"
-            subtitle="Managing members, roles, and pending invites moved to the Admin console — one canonical surface for member governance."
+            title={expansionCopy.text("Members & invites")}
+            subtitle={expansionCopy.text("Managing members, roles, and pending invites moved to the Admin console — one canonical surface for member governance.")}
             right={
               isSystemOrganization ? undefined : (
                 <Link
@@ -980,9 +937,7 @@ function OrganizationDetailInner() {
                   data-action="open-admin-members"
                   style={linkReset}
                 >
-                  <Button variant="primary" size="sm">
-                    Manage members →
-                  </Button>
+                  <Button variant="primary" size="sm">{expansionCopy.text("Manage members →")}</Button>
                 </Link>
               )
             }
@@ -992,19 +947,17 @@ function OrganizationDetailInner() {
         <div style={{ fontSize: 13, color: "var(--ink-secondary, #475569)" }}>
           {org.kind === "ready" ? (
             <>
-              {org.data.summary.memberCount} member
-              {org.data.summary.memberCount === 1 ? "" : "s"}
+              {org.data.summary.memberCount}{expansionCopy.text(" ")}{expansionCopy.text("member" + (org.data.summary.memberCount === 1 ? "" : "s"))}
               {pendingCount !== null ? (
                 <>
                   {" · "}
-                  {pendingCount} pending invite
-                  {pendingCount === 1 ? "" : "s"}
+                  {pendingCount}{expansionCopy.text(" pending ")}{expansionCopy.text("invite" + (pendingCount === 1 ? "" : "s"))}
                 </>
               ) : null}
-              {roleTally ? <> · {roleTallyShort(roleTally)}</> : null}
+              {roleTally ? <>{expansionCopy.text(" · ")}{roleTallyShort(roleTally)}</> : null}
             </>
           ) : (
-            "Loading member summary…"
+            expansionCopy.text("Loading member summary…")
           )}
         </div>
       </Card>
@@ -1015,17 +968,15 @@ function OrganizationDetailInner() {
         data-section="org-workspaces"
         header={
           <SectionHeader
-            title="Workspaces"
-            subtitle="Operational evidence, cases, and reviewer queues live inside each workspace. Org-level membership does not grant workspace access — that is workspace-scoped."
+            title={expansionCopy.text("Workspaces")}
+            subtitle={expansionCopy.text("Operational evidence, cases, and reviewer queues live inside each workspace. Org-level membership does not grant workspace access — that is workspace-scoped.")}
             right={
               <Link
                 href="/workspaces"
                 data-action="workspaces-open-admin"
                 style={linkReset}
               >
-                <Button variant="secondary" size="sm">
-                  Workspace administration →
-                </Button>
+                <Button variant="secondary" size="sm">{expansionCopy.text("Workspace administration →")}</Button>
               </Link>
             }
           />
@@ -1048,7 +999,7 @@ function OrganizationDetailInner() {
               <li style={{ listStyle: "none" }}>
                 <EmptyState
                   compact
-                  title="No workspaces bound to this organization."
+                  title={expansionCopy.text("No workspaces bound to this organization.")}
                   purpose="Workspaces hold this organization’s evidence, cases, and reviewer queues. Bind one in Workspace administration to start capturing."
                   action={
                     <Link
@@ -1056,9 +1007,7 @@ function OrganizationDetailInner() {
                       data-action="workspaces-empty-open-admin"
                       style={linkReset}
                     >
-                      <Button variant="secondary" size="sm">
-                        Open Workspace administration →
-                      </Button>
+                      <Button variant="secondary" size="sm">{expansionCopy.text("Open Workspace administration →")}</Button>
                     </Link>
                   }
                 />
@@ -1086,9 +1035,7 @@ function OrganizationDetailInner() {
                   >
                     <span style={{ fontWeight: 600 }}>{w.name}</span>
                     {w.isPersonal ? (
-                      <Badge tone="neutral" subtle>
-                        personal
-                      </Badge>
+                      <Badge tone="neutral" subtle>{expansionCopy.text("personal")}</Badge>
                     ) : null}
                     {w.billing && (
                       <>
@@ -1106,21 +1053,20 @@ function OrganizationDetailInner() {
                             }
                             subtle
                           >
-                            {workspaceBillingStatusLabel(w.billing.status)}
+                            {expansionCopy.text(workspaceBillingStatusLabel(w.billing.status))}
                           </Badge>
                         </span>
                         {w.billing.overSeatLimit && (
                           <span data-pill="workspace-over-seat">
-                            <Badge tone="risk">OVER SEAT LIMIT</Badge>
+                            <Badge tone="risk">{expansionCopy.text("OVER SEAT LIMIT")}</Badge>
                           </span>
                         )}
                       </>
                     )}
                   </div>
-                  <div style={{ fontSize: 12, color: "var(--ink-muted, #94a3b8)" }}>
-                    Created {formatUserDate(w.createdAt)}
+                  <div style={{ fontSize: 12, color: "var(--ink-muted, #94a3b8)" }}>{expansionCopy.text("Created ")}{formatUserDate(w.createdAt)}
                     {w.billing
-                      ? ` · ${w.billing.includedSeats} included seat${w.billing.includedSeats === 1 ? "" : "s"}`
+                      ? expansionCopy.text(` · ${w.billing.includedSeats} included seat${w.billing.includedSeats === 1 ? "" : "s"}`)
                       : ""}
                   </div>
                 </div>
@@ -1131,9 +1077,7 @@ function OrganizationDetailInner() {
                     data-workspace-id={w.workspaceId}
                     style={linkReset}
                   >
-                    <Button variant="secondary" size="sm">
-                      Open workspace
-                    </Button>
+                    <Button variant="secondary" size="sm">{expansionCopy.text("Open workspace")}</Button>
                   </Link>
                   {/* Phase 4 §7.5 — reversible org-workspace suspension. */}
                   <OrgWorkspaceLifecycleControls
@@ -1164,8 +1108,8 @@ function OrganizationDetailInner() {
         data-section="org-audit-deeplink"
         header={
           <SectionHeader
-            title="Audit timeline"
-            subtitle="Organization governance events moved to the Admin console, with event type, actor and date filters and CSV export. Requires the Auditor role or higher."
+            title={expansionCopy.text("Audit timeline")}
+            subtitle={expansionCopy.text("Organization governance events moved to the Admin console, with event type, actor and date filters and CSV export. Requires the Auditor role or higher.")}
             right={
               isSystemOrganization ? undefined : (
                 <Link
@@ -1173,9 +1117,7 @@ function OrganizationDetailInner() {
                   data-action="open-admin-audit"
                   style={linkReset}
                 >
-                  <Button variant="primary" size="sm">
-                    Open audit timeline →
-                  </Button>
+                  <Button variant="primary" size="sm">{expansionCopy.text("Open audit timeline →")}</Button>
                 </Link>
               )
             }
@@ -1184,17 +1126,15 @@ function OrganizationDetailInner() {
       >
         <div style={{ fontSize: 13, color: "var(--ink-secondary, #475569)" }}>
           {audit.kind === "ready" ? (
-            <>
-              Latest {audit.data.summary.totalEvents} event
-              {audit.data.summary.totalEvents === 1 ? "" : "s"}
+            <>{expansionCopy.text("Latest ")}{audit.data.summary.totalEvents}{expansionCopy.text(" ")}{expansionCopy.text("event" + (audit.data.summary.totalEvents === 1 ? "" : "s"))}
               {lastAuditAt
-                ? ` · latest ${formatUtcAuditDateTime(lastAuditAt)}`
+                ? expansionCopy.text(` · latest ${formatUtcAuditDateTime(lastAuditAt)}`)
                 : ""}
             </>
           ) : audit.kind === "error" && audit.status === 403 ? (
-            "Only auditors, admins and owners can see the audit log."
+            expansionCopy.text("Only auditors, admins and owners can see the audit log.")
           ) : (
-            "Loading audit summary…"
+            expansionCopy.text("Loading audit summary…")
           )}
         </div>
       </Card>
@@ -1203,8 +1143,8 @@ function OrganizationDetailInner() {
       <Card
         variant="admin"
         data-section="org-scope-hierarchy"
-        title="Scope — what lives where"
-        subtitle="The platform uses three tenancy scopes. Each one owns a specific category of operational data and a specific category of identity."
+        title={expansionCopy.text("Scope — what lives where")}
+        subtitle={expansionCopy.text("The platform uses three tenancy scopes. Each one owns a specific category of operational data and a specific category of identity.")}
       >
         <div
           style={{
@@ -1215,28 +1155,16 @@ function OrganizationDetailInner() {
           }}
         >
           <div data-scope="personal" style={scopeCard}>
-            <div style={scopeTitle}>Personal Space</div>
-            <div style={{ color: "var(--ink-secondary, #475569)" }}>
-              Private to you. Your own evidence, drafts, and integrations.
-              Never shared. Lives outside any organization.
-            </div>
+            <div style={scopeTitle}>{expansionCopy.text("Personal Space")}</div>
+            <div style={{ color: "var(--ink-secondary, #475569)" }}>{expansionCopy.text("Private to you. Your own evidence, drafts, and integrations. Never shared. Lives outside any organization.")}</div>
           </div>
           <div data-scope="organization" style={scopeCard}>
-            <div style={scopeTitle}>Organization (you are here)</div>
-            <div style={{ color: "var(--ink-secondary, #475569)" }}>
-              Governance + identity tenant. Members, roles, invites, audit
-              timeline, legal metadata. Does NOT grant workspace data access
-              on its own.
-            </div>
+            <div style={scopeTitle}>{expansionCopy.text("Organization (you are here)")}</div>
+            <div style={{ color: "var(--ink-secondary, #475569)" }}>{expansionCopy.text("Governance + identity tenant. Members, roles, invites, audit timeline, legal metadata. Does NOT grant workspace data access on its own.")}</div>
           </div>
           <div data-scope="workspace" style={scopeCard}>
-            <div style={scopeTitle}>Workspace</div>
-            <div style={{ color: "var(--ink-secondary, #475569)" }}>
-              Where the work happens: evidence, cases, reviewer queues, retention
-              policy, plan and seats. Each workspace belongs to exactly one
-              organization. Workspace roles are independent of
-              organization role.
-            </div>
+            <div style={scopeTitle}>{expansionCopy.text("Workspace")}</div>
+            <div style={{ color: "var(--ink-secondary, #475569)" }}>{expansionCopy.text("Where the work happens: evidence, cases, reviewer queues, retention policy, plan and seats. Each workspace belongs to exactly one organization. Workspace roles are independent of organization role.")}</div>
           </div>
         </div>
       </Card>
@@ -1246,8 +1174,8 @@ function OrganizationDetailInner() {
         variant="status"
         tone="risk"
         data-section="org-danger-zone"
-        title="Organization lifecycle"
-        subtitle="Owner-only, verified lifecycle actions. Non-owner members leave from the page header; owners must transfer ownership (or close the organization) first."
+        title={expansionCopy.text("Organization lifecycle")}
+        subtitle={expansionCopy.text("Owner-only, verified lifecycle actions. Non-owner members leave from the page header; owners must transfer ownership (or close the organization) first.")}
       >
         {/* NEW-RG-26-4 — a pending ownership offer, for its two parties only. */}
         <div style={{ marginBottom: 12 }}>
@@ -1288,12 +1216,8 @@ function OrganizationDetailInner() {
           <div
             data-control="lifecycle-owner-only-note"
             style={{ fontSize: 13, color: "var(--ink-secondary, #475569)" }}
-          >
-            Ownership transfer, the organization data export and organization
-            closure are available to the organization owner only. To leave this
-            organization, use{" "}
-            <strong>Leave organization</strong> in the page header.
-          </div>
+          >{expansionCopy.text("Ownership transfer, the organization data export and organization closure are available to the organization owner only. To leave this organization, use")}{" "}
+            <strong>{expansionCopy.text("Leave organization")}</strong>{expansionCopy.text(" in the page header.")}</div>
         )}
       </Card>
     </PageShell>
@@ -1354,6 +1278,7 @@ function OrgLifecycleControls({
   /** NEW-RG-26-4 — an offer was made; the offer panel re-reads. */
   onOffered?: () => void;
 }) {
+  const expansionCopy = useExpansionCopy();
   const { confirm } = useConfirmAction();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -1430,11 +1355,11 @@ function OrgLifecycleControls({
       if (!proof) {
         const target = eligibleTargets.find((m) => m.userId === targetUserId);
         const ok = await confirm({
-          title: `Offer ownership of ${orgName}?`,
-          description: `${
+          title: expansionCopy.text(`Offer ownership of ${orgName}?`),
+          description: expansionCopy.text(`${
             target?.displayName ?? target?.email ?? "The selected member"
-          } is offered ownership. Nothing changes until they accept with their own verification; then they become the organization owner and you become an admin. Billing ownership does not move: the organization keeps its current billing owner. The offer is open for 7 days and you can withdraw it.`,
-          confirmLabel: "Send offer",
+          } is offered ownership. Nothing changes until they accept with their own verification; then they become the organization owner and you become an admin. Billing ownership does not move: the organization keeps its current billing owner. The offer is open for 7 days and you can withdraw it.`),
+          confirmLabel: expansionCopy.text("Send offer"),
           tone: "danger",
           testId: "org-transfer-confirm",
         });
@@ -1483,7 +1408,7 @@ function OrgLifecycleControls({
         setBusy(false);
       }
     },
-    [targetUserId, eligibleTargets, confirm, orgName, orgId, onChanged, onOffered],
+    [targetUserId, eligibleTargets, confirm, orgName, orgId, onChanged, onOffered, expansionCopy],
   );
 
   const requestClosure = useCallback(
@@ -1568,26 +1493,18 @@ function OrgLifecycleControls({
     <div style={{ display: "grid", gap: 16, fontSize: 13 }}>
       {/* ------------------------- Transfer ownership ------------------------- */}
       <div data-control="transfer-ownership">
-        <strong>Transfer ownership.</strong>{" "}
-        <span style={{ color: "var(--ink-secondary, #475569)" }}>
-          The new owner must already be a member and must accept the offer
-          with their own verification. When they accept you become an admin;
-          the organization is never left without an owner. Billing ownership
-          does not move with it.
-        </span>
+        <strong>{expansionCopy.text("Transfer ownership.")}</strong>{" "}
+        <span style={{ color: "var(--ink-secondary, #475569)" }}>{expansionCopy.text("The new owner must already be a member and must accept the offer with their own verification. When they accept you become an admin; the organization is never left without an owner. Billing ownership does not move with it.")}</span>
         {!hasOtherMembers ? (
-          <p style={{ margin: "6px 0 0", color: "var(--ink-secondary, #475569)" }}>
-            No other members yet — invite a member before transferring
-            ownership.
-          </p>
+          <p style={{ margin: "6px 0 0", color: "var(--ink-secondary, #475569)" }}>{expansionCopy.text("No other members yet — invite a member before transferring ownership.")}</p>
         ) : (
           <div style={{ display: "flex", gap: 8, marginTop: 8, flexWrap: "wrap" }}>
             <input
               type="search"
               value={memberQuery}
               onChange={(e) => setMemberQuery(e.target.value)}
-              placeholder="Search members"
-              aria-label="Search members for the new owner"
+              placeholder={expansionCopy.text("Search members")}
+              aria-label={expansionCopy.text("Search members for the new owner")}
               data-control="transfer-ownership-search"
               autoComplete="off"
               style={{
@@ -1608,7 +1525,7 @@ function OrgLifecycleControls({
                 setTargetUserId(next);
                 setChosen(eligibleTargets.find((m) => m.userId === next) ?? null);
               }}
-              ariaLabel={"New owner"}
+              ariaLabel={expansionCopy.text("New owner")}
               style={{ width: "auto", minWidth: 220, maxWidth: "100%" }}
               triggerProps={{ "data-control": "transfer-ownership-target" }}
             />
@@ -1619,34 +1536,28 @@ function OrgLifecycleControls({
               loading={busy}
               disabled={busy || !targetUserId}
               data-action="transfer-ownership"
-            >
-              Offer ownership
-            </Button>
+            >{expansionCopy.text("Offer ownership")}</Button>
           </div>
         )}
       </div>
 
       {/* ------------------------- Close organization ------------------------- */}
       <div data-control="close-organization">
-        <strong>Close organization.</strong>{" "}
+        <strong>{expansionCopy.text("Close organization.")}</strong>{" "}
         <span style={{ color: "var(--ink-secondary, #475569)" }}>
           {closure?.contractManaged
-            ? "This organization is under contract, so closing it is arranged with your account manager."
-            : `Archives the organization after a ${closure?.coolingOffDays ?? 7}-day cancellation window. Workspace access and machine credentials are revoked; evidence is never deleted by closure — it stays governed by retention and legal-hold rules.`}
+            ? expansionCopy.text("This organization is under contract, so closing it is arranged with your account manager.")
+            : expansionCopy.text(`Archives the organization after a ${closure?.coolingOffDays ?? 7}-day cancellation window. Workspace access and machine credentials are revoked; evidence is never deleted by closure — it stays governed by retention and legal-hold rules.`)}
         </span>
 
         {req?.kind === "CONTRACT_TERMINATION" && openClosure ? (
-          <p style={{ margin: "6px 0 0" }} data-org-closure-status="CONTRACT_TERMINATION">
-            Your contract is ending
-            {req.coolingOffEndsAtUtc ? ` and this organization closes on ${formatUserDate(req.coolingOffEndsAtUtc)}` : ""}
-            . Export what you need before then, and contact your account manager with any questions.
-          </p>
+          <p style={{ margin: "6px 0 0" }} data-org-closure-status="CONTRACT_TERMINATION">{expansionCopy.text("Your contract is ending")}{req.coolingOffEndsAtUtc ? expansionCopy.text(` and this organization closes on ${formatUserDate(req.coolingOffEndsAtUtc)}`) : ""}{expansionCopy.text(". Export what you need before then, and contact your account manager with any questions.")}</p>
         ) : closure?.contractManaged ? null : openClosure && req ? (
           <div className="mt-2" data-org-closure-status={req.status}>
             <p style={{ margin: "6px 0 0" }}>
-              {ORG_CLOSURE_STATUS_LABEL[req.status] ?? identifierLabel(req.status)}
+              {ORG_CLOSURE_STATUS_LABEL[req.status] ?? expansionCopy.text(identifierLabel(req.status))}
               {req.status === "COOLING_OFF" && req.coolingOffEndsAtUtc
-                ? ` — closes after ${formatUserDate(req.coolingOffEndsAtUtc)} unless cancelled.`
+                ? expansionCopy.text(` — closes after ${formatUserDate(req.coolingOffEndsAtUtc)} unless cancelled.`)
                 : ""}
             </p>
             {req.status === "BLOCKED" && req.blockersJson ? (
@@ -1665,9 +1576,7 @@ function OrgLifecycleControls({
                   loading={busy}
                   disabled={busy}
                   data-action="cancel-organization-closure"
-                >
-                  Cancel closure request
-                </Button>
+                >{expansionCopy.text("Cancel closure request")}</Button>
               </div>
             ) : null}
           </div>
@@ -1691,18 +1600,14 @@ function OrgLifecycleControls({
                   onClick={() => setShowClosureForm(true)}
                   disabled={busy}
                   data-action="open-organization-closure"
-                >
-                  Close this organization…
-                </Button>
+                >{expansionCopy.text("Close this organization…")}</Button>
               </div>
             ) : (
               <div style={{ marginTop: 8 }} data-org-closure-form>
                 <label
                   htmlFor="org-closure-confirm"
                   style={{ display: "block", marginBottom: 6, color: "var(--ink-secondary, #475569)" }}
-                >
-                  Type <strong>{phraseExpected}</strong> to confirm.
-                </label>
+                >{expansionCopy.text("Type ")}<strong>{phraseExpected}</strong>{expansionCopy.text(" to confirm.")}</label>
                 <input
                   id="org-closure-confirm"
                   type="text"
@@ -1728,9 +1633,7 @@ function OrgLifecycleControls({
                       busy || phrase.trim().toLowerCase() !== phraseExpected
                     }
                     data-action="request-organization-closure"
-                  >
-                    Request closure
-                  </Button>
+                  >{expansionCopy.text("Request closure")}</Button>
                   <Button
                     variant="ghost"
                     size="sm"
@@ -1740,9 +1643,7 @@ function OrgLifecycleControls({
                       setError(null);
                     }}
                     disabled={busy}
-                  >
-                    Keep the organization
-                  </Button>
+                  >{expansionCopy.text("Keep the organization")}</Button>
                 </div>
               </div>
             )}
@@ -1754,8 +1655,8 @@ function OrgLifecycleControls({
         <StepUpVerify
           title={
             stepUpFor === "transfer"
-              ? "Confirm offering ownership of this organization."
-              : "Confirm closing this organization."
+              ? expansionCopy.text("Confirm offering ownership of this organization.")
+              : expansionCopy.text("Confirm closing this organization.")
           }
           methods={stepUpMethods}
           initialError={stepUpMsg}
@@ -1784,7 +1685,7 @@ function OrgLifecycleControls({
             fontSize: 12,
           }}
         >
-          {error}
+          {expansionCopy.text(error)}
         </div>
       ) : null}
       {notice ? (
@@ -1930,15 +1831,14 @@ function SectionHeader({
 }
 
 function SectionLoading({ dataSection }: { dataSection: string }) {
+  const expansionCopy = useExpansionCopy();
   return (
     <Card
       variant="summary"
       data-section={dataSection}
       data-state="loading"
       style={{ opacity: 0.75 }}
-    >
-      Loading…
-    </Card>
+    >{expansionCopy.text("Loading…")}</Card>
   );
 }
 
@@ -1953,6 +1853,7 @@ function SectionError({
   message: string;
   forbiddenMessage: string;
 }) {
+  const expansionCopy = useExpansionCopy();
   return (
     <Card
       variant="status"
@@ -1961,21 +1862,20 @@ function SectionError({
       data-state="error"
       role="alert"
     >
-      <strong>Couldn’t load.</strong>
+      <strong>{expansionCopy.text("Couldn’t load.")}</strong>
       <div style={{ fontSize: 13, marginTop: 4 }}>
         {status === 403
           ? forbiddenMessage
-          : message}
+          : expansionCopy.text(message)}
       </div>
     </Card>
   );
 }
 
 function RowLoading() {
+  const expansionCopy = useExpansionCopy();
   return (
-    <div data-state="loading" style={{ opacity: 0.7, fontSize: 13 }}>
-      Loading…
-    </div>
+    <div data-state="loading" style={{ opacity: 0.7, fontSize: 13 }}>{expansionCopy.text("Loading…")}</div>
   );
 }
 
@@ -1986,9 +1886,10 @@ function RowError({
   status: number;
   forbiddenMessage: string;
 }) {
+  const expansionCopy = useExpansionCopy();
   return (
     <div data-state="error" style={{ fontSize: 13, color: "var(--ink-secondary, #475569)" }}>
-      {status === 403 ? forbiddenMessage : "Couldn’t load."}
+      {status === 403 ? forbiddenMessage : expansionCopy.text("Couldn’t load.")}
     </div>
   );
 }

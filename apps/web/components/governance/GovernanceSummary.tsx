@@ -1,4 +1,5 @@
 "use client";
+import {useAdvancedCopy as useExpansionCopy} from "../../lib/advanced-copy/use-advanced-copy";
 
 /**
  * Phase G1 (F.2) — Governance summary panel.
@@ -95,6 +96,7 @@ export function GovernanceSummary({
   retentionConflicts = [],
   variant = "evidence",
 }: GovernanceSummaryProps) {
+  const expansionCopy = useExpansionCopy();
   return (
     <section
       data-governance-summary
@@ -108,10 +110,8 @@ export function GovernanceSummary({
       }}
     >
       <header style={{ marginBottom: 8 }}>
-        <strong style={{ fontSize: 13 }}>Governance summary</strong>
-        <p style={{ ...mutedStyle, margin: "2px 0 0" }}>
-          Operational governance posture. Not a legal admissibility statement.
-        </p>
+        <strong style={{ fontSize: 13 }}>{expansionCopy.text("Governance summary")}</strong>
+        <p style={{ ...mutedStyle, margin: "2px 0 0" }}>{expansionCopy.text("Operational governance posture. Not a legal admissibility statement.")}</p>
       </header>
 
       <ul
@@ -132,7 +132,7 @@ export function GovernanceSummary({
             data-governance-row="lifecycle"
             style={{ display: "flex", alignItems: "center", gap: 8 }}
           >
-            <span style={labelStyle}>Lifecycle</span>
+            <span style={labelStyle}>{expansionCopy.text("Lifecycle")}</span>
             <LifecycleStateBadge
               state={lifecycleState}
               inheritanceSource={retentionSource}
@@ -146,8 +146,8 @@ export function GovernanceSummary({
             data-governance-row="retention"
             style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}
           >
-            <span style={labelStyle}>Retention</span>
-            <span>{RETENTION_SOURCE_LABEL[retentionSource]}</span>
+            <span style={labelStyle}>{expansionCopy.text("Retention")}</span>
+            <span>{expansionCopy.text(RETENTION_SOURCE_LABEL[retentionSource])}</span>
             {retentionSource === "team_policy" && retentionPolicyName ? (
               <code style={{ fontSize: 12 }}>{retentionPolicyName}</code>
             ) : null}
@@ -158,7 +158,7 @@ export function GovernanceSummary({
           data-governance-row="holds"
           style={{ display: "flex", alignItems: "center", gap: 8 }}
         >
-          <span style={labelStyle}>Legal holds</span>
+          <span style={labelStyle}>{expansionCopy.text("Legal holds")}</span>
           {activeHoldCount > 0 ? (
             <span
               data-governance-holds-count={activeHoldCount}
@@ -172,10 +172,9 @@ export function GovernanceSummary({
                 border: "1px solid #fcd34d",
               }}
             >
-              {activeHoldCount} active
-            </span>
+              {activeHoldCount}{expansionCopy.text(" active")}</span>
           ) : (
-            <span style={mutedStyle}>None active</span>
+            <span style={mutedStyle}>{expansionCopy.text("None active")}</span>
           )}
         </li>
 
@@ -184,7 +183,7 @@ export function GovernanceSummary({
             data-governance-row="destruction"
             style={{ display: "flex", alignItems: "center", gap: 8 }}
           >
-            <span style={labelStyle}>Destruction</span>
+            <span style={labelStyle}>{expansionCopy.text("Destruction")}</span>
             <span
               style={{
                 fontSize: 12,
@@ -195,9 +194,7 @@ export function GovernanceSummary({
                 fontWeight: 600,
                 border: "1px solid #fca5a5",
               }}
-            >
-              Review in flight
-            </span>
+            >{expansionCopy.text("Review in flight")}</span>
           </li>
         ) : null}
 
@@ -207,8 +204,8 @@ export function GovernanceSummary({
             data-governance-export-outcome={exportEligibility}
             style={{ display: "flex", alignItems: "center", gap: 8 }}
           >
-            <span style={labelStyle}>Exports</span>
-            <span>{EXPORT_LABEL[exportEligibility]}</span>
+            <span style={labelStyle}>{expansionCopy.text("Exports")}</span>
+            <span>{expansionCopy.text(EXPORT_LABEL[exportEligibility])}</span>
           </li>
         ) : null}
 
@@ -224,9 +221,7 @@ export function GovernanceSummary({
               fontSize: 12.5,
             }}
           >
-            <strong style={{ display: "block", marginBottom: 4 }}>
-              Retention conflicts ({retentionConflicts.length})
-            </strong>
+            <strong style={{ display: "block", marginBottom: 4 }}>{expansionCopy.text("Retention conflicts (")}{retentionConflicts.length}{expansionCopy.text(")")}</strong>
             <ul
               data-governance-conflict-list
               style={{ margin: 0, paddingLeft: 16 }}
@@ -236,7 +231,7 @@ export function GovernanceSummary({
                   key={`${c.code}:${idx}`}
                   data-governance-conflict={c.code}
                 >
-                  <strong>{CONFLICT_LABEL[c.code] ?? identifierLabel(c.code)}.</strong>{" "}
+                  <strong>{CONFLICT_LABEL[c.code] ?? expansionCopy.text(identifierLabel(c.code))}{expansionCopy.text(".")}</strong>{" "}
                   {c.detail}
                 </li>
               ))}

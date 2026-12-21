@@ -1,3 +1,5 @@
+import { reportLanguageStatement } from "./report-language-statements.js";
+import type { ReportLanguage } from "./report-language.js";
 /**
  * CANONICAL ARTIFACT FACTS — what a report or verification package MUST say,
  * derived independently of the projection that rendered it (2026-10-07).
@@ -310,9 +312,12 @@ const norm = (s: string) => s.replace(/(?<=\w)-\s+(?=\w)/g, "-").replace(/\s+/g,
 export function checkRenderedReportText(
   rawText: string,
   facts: CanonicalArtifactFacts,
-  expect: { reportVersion: number },
+  expect: { reportVersion: number; reportLocale?: ReportLanguage },
 ): CanonicalFactsFinding[] {
   const text = norm(rawText);
+  const locale = expect.reportLocale ?? "en";
+  const localized = (english:string) => reportLanguageStatement(english,locale);
+  const hasEither = (english:string) => text.includes(norm(english)) || text.includes(norm(reportLanguageStatement(english,"de")));
   const out: CanonicalFactsFinding[] = [];
   // THE BITCOIN ANCHORING CARD: the report states the record's verification
   // label and, for an anchored proof, its boundary once. Only a chain-verified
@@ -321,31 +326,31 @@ export function checkRenderedReportText(
   if (facts.otsState === "ANCHORED") {
     // AUD-48 — an issued report states an outage at render time as of issue.
     const label = otsReportVerificationLabel(facts.otsVerification);
-    if (!text.includes("Bitcoin anchoring") || !text.includes(label)) {
+    if (!text.includes(localized("Bitcoin anchoring")) || !text.includes(localized(label))) {
       out.push({ check: "OTS_ANCHORED", detail: `does not state "Bitcoin anchoring" with "${label}"` });
     }
     const boundary = otsReportBoundaryFor({ verification: facts.otsVerification });
-    if (boundary && !text.includes(norm(boundary))) out.push({ check: "OTS_BOUNDARY", detail: "the anchoring boundary is not stated" });
+    if (boundary && !text.includes(norm(localized(boundary)))) out.push({ check: "OTS_BOUNDARY", detail: "the anchoring boundary is not stated" });
   }
-  if (facts.otsVerification !== "CHAIN_VERIFIED" && text.includes(verifiedLabel)) {
+  if (facts.otsVerification !== "CHAIN_VERIFIED" && hasEither(verifiedLabel)) {
     out.push({ check: "OTS_OVERCLAIM", detail: `states "${verifiedLabel}" while anchoring is ${facts.otsVerification}` });
   }
-  if (facts.otsState !== "PENDING" && text.includes(OTS_STATE_SENTENCES.PENDING)) {
+  if (facts.otsState !== "PENDING" && hasEither(OTS_STATE_SENTENCES.PENDING)) {
     out.push({ check: "OTS_CONTRADICTION", detail: `states "${OTS_STATE_SENTENCES.PENDING}" while the proof is ${facts.otsState}` });
   }
   // (2026-10-13) The report states the evidence's eight verification layers;
   // the expanded matrix's product-mechanics cards are retired from it.
   for (const card of RETIRED_REPORT_CARDS) {
-    if (text.includes(card)) out.push({ check: "RETIRED_SIGNAL", detail: `states the retired "${card}" card` });
+    if (hasEither(card)) out.push({ check: "RETIRED_SIGNAL", detail: `states the retired "${card}" card` });
   }
-  for (const p of OTS_RETIRED_PHRASES) {
+  for (const p of [...OTS_RETIRED_PHRASES,/Bitcoin-(?:Verankerung|Attestierung) unabhängig verifiziert/i,/OpenTimestamps-Nachweis in Bitcoin verankert/i,/an einen Bitcoin-Block verankert/i,/OTS-Verankerungszeit/i]) {
     const m = text.match(p);
     if (m) out.push({ check: "OTS_RETIRED_WORDING", detail: `states "${m[0]}"` });
   }
   if (facts.tsaState === "PASSED") {
-    for (const p of TSA_VALIDATED_PHRASES) if (!text.includes(norm(p))) out.push({ check: "TSA_VALIDATED", detail: `does not state "${p}"` });
+    for (const p of TSA_VALIDATED_PHRASES) if (!text.includes(norm(localized(p)))) out.push({ check: "TSA_VALIDATED", detail: `does not state "${p}"` });
   } else {
-    for (const p of TSA_VALIDATED_PHRASES) if (text.includes(norm(p))) out.push({ check: "TSA_OVERCLAIM", detail: `states "${p}" while the timestamp is ${facts.tsaState}` });
+    for (const p of TSA_VALIDATED_PHRASES) if (hasEither(p)) out.push({ check: "TSA_OVERCLAIM", detail: `states "${p}" while the timestamp is ${facts.tsaState}` });
   }
   if (facts.evidenceFileSha256 && !text.replace(/\s/g, "").includes(facts.evidenceFileSha256)) {
     out.push({ check: "EVIDENCE_DIGEST", detail: "the original file's SHA-256 is not stated" });
@@ -356,7 +361,7 @@ export function checkRenderedReportText(
   // "Verified" when the submission-time snapshot verifies the account, and
   // never otherwise.
   const accountVerified = isAccountAuthenticationVerified(facts.acquisition);
-  if (accountVerified !== text.includes(ACCOUNT_AUTHENTICATION_VERIFIED)) {
+  if (accountVerified ? !text.includes(localized(ACCOUNT_AUTHENTICATION_VERIFIED)) : hasEither(ACCOUNT_AUTHENTICATION_VERIFIED)) {
     out.push({
       check: "IDENTITY_STATUS",
       detail: accountVerified
@@ -365,21 +370,22 @@ export function checkRenderedReportText(
     });
   }
   // The paired package is sealed after the report: a report never verifies it.
-  if (text.includes(PACKAGE_SELF_ATTESTATION)) {
+  if (hasEither(PACKAGE_SELF_ATTESTATION)) {
     out.push({ check: "PACKAGE_SELF_ATTESTATION", detail: `states "${PACKAGE_SELF_ATTESTATION}" for a package sealed after it` });
   }
   for (const phrase of RETIRED_REPORT_SECTIONS) {
-    if (text.includes(phrase)) out.push({ check: "RETIRED_SECTION", detail: `states the retired "${clipPhrase(phrase)}"` });
+    if (hasEither(phrase)) out.push({ check: "RETIRED_SECTION", detail: `states the retired "${clipPhrase(phrase)}"` });
   }
   const raw = text.match(RAW_CODES);
   if (raw) out.push({ check: "RAW_CODE", detail: `raw code "${raw[0]}"` });
   if (STORAGE_KEY.test(text)) out.push({ check: "INFRASTRUCTURE", detail: "a storage key is printed" });
   // No score, weighted point or overall verdict; the bounded limitation is stated.
   for (const claim of findForbiddenCustomerClaims(text)) out.push({ check: "FORBIDDEN_CLAIM", detail: `states ${claim}` });
-  if (!text.includes(norm(VERIFICATION_LIMITATION))) out.push({ check: "LIMITATION", detail: "the verification limitation is not stated" });
+  if (!text.includes(norm(localized(VERIFICATION_LIMITATION)))) out.push({ check: "LIMITATION", detail: "the verification limitation is not stated" });
+  if(locale === "de" && /\bstark verifiziert\b|\bVertrauens(?:punktzahl|score)\b|\bgewichtete Punkte\b|\bBestandene Signale\b|\bKeine beeinträchtigten Signale\b|\bVerlässlichkeitsstufe\b/i.test(text)) out.push({check:"FORBIDDEN_CLAIM",detail:"states an unqualified German verification claim"});
   // AUD-015 — the pre-PROOVRA boundary: stated, and stated once.
   if (facts.acquisitionBoundary) {
-    const times = text.split(norm(facts.acquisitionBoundary)).length - 1;
+    const times = text.split(norm(localized(facts.acquisitionBoundary))).length - 1;
     if (times !== 1) {
       out.push({
         check: "ACQUISITION_BOUNDARY",

@@ -1,4 +1,5 @@
 "use client";
+import { useExpansionCopy } from "../../../../lib/expansion-copy/use-expansion-copy";
 
 /**
  * Capture — blockers and warnings, with the zero state compressed.
@@ -59,25 +60,26 @@ function IssueGroup({
   onSelectIssue?: (issue: ReadinessIssue) => void;
   itemLabel?: (itemId: string) => string | undefined;
 }) {
+  const expansionCopy = useExpansionCopy();
   const visible = issues.slice(0, VISIBLE_LIMIT);
   const overflow = issues.length - visible.length;
   return (
-    <section
+    <section data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       className="capture-signal-group"
       data-capture-signal-group={kind}
-      aria-label={`${title}: ${issues.length}`}
+      aria-label={expansionCopy.text(`${expansionCopy.text(title)}: ${issues.length}`)}
     >
       <h3 className="capture-signal-group__head">
         {icon}
-        <span>{title}</span>
+        <span>{expansionCopy.text(title)}</span>
         <span className="capture-signal-group__count">{issues.length}</span>
       </h3>
       <ul className="capture-signal-list">
-        {visible.map((issue) => (
+        {expansionCopy.text(visible.map((issue) => (
           <li key={issueKey(issue)}>
             {/* A route to the fix, when the page can offer one: the row, the
                 requirement or the setting the issue is about. */}
-            {onSelectIssue ? (
+            {expansionCopy.text(onSelectIssue ? (
               <button
                 type="button"
                 className="capture-signal-link"
@@ -85,22 +87,21 @@ function IssueGroup({
                 data-capture-signal-issue={issue.code}
               >
                 <strong>{issue.label}</strong>
-                <small>{describe(issue, itemLabel)}</small>
+                <small data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text(describe(issue, itemLabel))}</small>
               </button>
             ) : (
               <>
                 <strong>{issue.label}</strong>
-                <small>{describe(issue, itemLabel)}</small>
+                <small data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text(describe(issue, itemLabel))}</small>
               </>
-            )}
+            ))}
           </li>
-        ))}
+        )))}
       </ul>
-      {overflow > 0 ? (
-        <p className="capture-signal-overflow">
-          +{overflow} more {title.toLowerCase()}
+      {expansionCopy.text(overflow > 0 ? (
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="capture-signal-overflow">{expansionCopy.text("+")}{overflow}{expansionCopy.text(" more ")}{expansionCopy.text(title.toLowerCase())}
         </p>
-      ) : null}
+      ) : null)}
     </section>
   );
 }
@@ -140,6 +141,7 @@ export function CaptureReadinessSignals({
   /** Optional: the file name for an item-level issue. */
   itemLabel?: (itemId: string) => string | undefined;
 }) {
+  const expansionCopy = useExpansionCopy();
   // A NEW DRAFT IS NOT AN ERROR. With nothing staged, the authority's
   // "add at least one material" blocker is simply the next step, and any
   // per-session warning (e.g. a recommended setting) is premature. Both are
@@ -161,10 +163,8 @@ export function CaptureReadinessSignals({
         data-capture-blocker-count={readiness.blockers.length}
         data-capture-warning-count="0"
       >
-        <span className="capture-signal-empty">
-          <CircleDashed size={14} strokeWidth={2.2} aria-hidden="true" />
-          Nothing added yet. Add your first file to get started.
-        </span>
+        <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="capture-signal-empty">
+          <CircleDashed size={14} strokeWidth={2.2} aria-hidden="true" />{expansionCopy.text("Nothing added yet. Add your first file to get started.")}</span>
       </div>
     );
   }
@@ -180,41 +180,37 @@ export function CaptureReadinessSignals({
         {/* Text AND icon. A tick alone would carry the state in colour and
             shape only, which is exactly what a screen reader and a
             monochrome display cannot use. */}
-        <span className="capture-signal-clear">
-          <Check size={14} strokeWidth={2.4} aria-hidden="true" />
-          No blockers
-        </span>
-        <span className="capture-signal-clear">
-          <Check size={14} strokeWidth={2.4} aria-hidden="true" />
-          No warnings
-        </span>
+        <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="capture-signal-clear">
+          <Check size={14} strokeWidth={2.4} aria-hidden="true" />{expansionCopy.text("No blockers")}</span>
+        <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="capture-signal-clear">
+          <Check size={14} strokeWidth={2.4} aria-hidden="true" />{expansionCopy.text("No warnings")}</span>
       </div>
     );
   }
 
   return (
-    <div className="capture-signals" data-capture-signals="present">
-      {blockers.length > 0 ? (
+    <div data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} className="capture-signals" data-capture-signals="present">
+      {expansionCopy.text(blockers.length > 0 ? (
         <IssueGroup
           kind="blockers"
-          title="Blockers"
+          title={expansionCopy.text("Blockers")}
           icon={<OctagonAlert size={15} strokeWidth={2.2} aria-hidden="true" />}
           issues={blockers}
           onSelectIssue={onSelectIssue}
           itemLabel={itemLabel}
         />
-      ) : null}
+      ) : null)}
 
-      {warnings.length > 0 ? (
+      {expansionCopy.text(warnings.length > 0 ? (
         <IssueGroup
           kind="warnings"
-          title="Warnings"
+          title={expansionCopy.text("Warnings")}
           icon={<AlertTriangle size={15} strokeWidth={2.2} aria-hidden="true" />}
           issues={warnings}
           onSelectIssue={onSelectIssue}
           itemLabel={itemLabel}
         />
-      ) : null}
+      ) : null)}
     </div>
   );
 }

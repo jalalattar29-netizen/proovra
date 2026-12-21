@@ -1,4 +1,5 @@
 "use client";
+import {useAdvancedCopy as useExpansionCopy} from "../../lib/advanced-copy/use-advanced-copy";
 
 /**
  * PHASE 13 — POST /v1/governance/access-reviews/campaigns.
@@ -56,6 +57,7 @@ export function AccessReviewCampaignForm({
 }: {
   onCreated: () => Promise<void> | void;
 }) {
+  const expansionCopy = useExpansionCopy();
   const uid = useId();
   const { busy, outcome, reset, run } = useGovernanceAction();
   const org = useGovernanceOrganization();
@@ -192,15 +194,15 @@ export function AccessReviewCampaignForm({
   return (
     <Card
       variant="admin"
-      title="Open an access-review campaign"
-      subtitle="A campaign collects the grants to be certified, and the reviewer decisions taken on them. It is created as DRAFT."
+      title={expansionCopy.text("Open an access-review campaign")}
+      subtitle={expansionCopy.text("A campaign collects the grants to be certified, and the reviewer decisions taken on them. It is created as DRAFT.")}
       data-access-review-campaign-form
     >
       <form onSubmit={submit} noValidate>
         <div style={governanceFieldGridStyle}>
           <GovernanceTextField
             id={`${uid}-name`}
-            label="Campaign name"
+            label={expansionCopy.text("Campaign name")}
             value={name}
             onChange={(v) => {
               setName(v);
@@ -214,7 +216,7 @@ export function AccessReviewCampaignForm({
           />
           <GovernanceSelectField
             id={`${uid}-kind`}
-            label="Campaign kind"
+            label={expansionCopy.text("Campaign kind")}
             value={kind}
             onChange={(v) => {
               setKind(v as AccessReviewCampaignKind);
@@ -227,7 +229,7 @@ export function AccessReviewCampaignForm({
           />
           <GovernanceTextField
             id={`${uid}-start`}
-            label="Scheduled start"
+            label={expansionCopy.text("Scheduled start")}
             type="datetime-local"
             value={start}
             onChange={(v) => {
@@ -240,7 +242,7 @@ export function AccessReviewCampaignForm({
           />
           <GovernanceTextField
             id={`${uid}-end`}
-            label="Scheduled end"
+            label={expansionCopy.text("Scheduled end")}
             type="datetime-local"
             value={end}
             onChange={(v) => {
@@ -253,7 +255,7 @@ export function AccessReviewCampaignForm({
           />
           <GovernanceSelectField
             id={`${uid}-department`}
-            label="Department (optional)"
+            label={expansionCopy.text("Department (optional)")}
             value={departmentId}
             onChange={(v) => {
               setDepartmentId(v);
@@ -273,11 +275,11 @@ export function AccessReviewCampaignForm({
             a DRAFT campaign with no items is legitimate, and the server caps
             the list at 500. */}
         <fieldset style={fieldsetStyle} disabled={!permitted || busy}>
-          <legend style={legendStyle}>Grants to review ({items.length})</legend>
+          <legend style={legendStyle}>{expansionCopy.text("Grants to review (")}{items.length}{expansionCopy.text(")")}</legend>
           <div style={governanceFieldGridStyle}>
             <GovernanceSelectField
               id={`${uid}-subject`}
-              label="Subject"
+              label={expansionCopy.text("Subject")}
               value={subjectDraft}
               onChange={(v) => setSubjectDraft(v)}
               options={memberOptions}
@@ -291,12 +293,12 @@ export function AccessReviewCampaignForm({
             />
             <GovernanceTextField
               id={`${uid}-grantref`}
-              label="Grant reference"
+              label={expansionCopy.text("Grant reference")}
               value={grantRefDraft}
               onChange={(v) => setGrantRefDraft(v)}
               error={errors[`${uid}-grantref`]}
               hint="The reference of the grant under review, copied from that grant."
-              placeholder="Grant reference"
+              placeholder={expansionCopy.text("Grant reference")}
               maxLength={200}
               testAttr="data-access-review-item-grantref"
             />
@@ -308,16 +310,14 @@ export function AccessReviewCampaignForm({
               size="sm"
               onClick={addItem}
               data-access-review-item-add
-            >
-              Add grant to campaign
-            </Button>
+            >{expansionCopy.text("Add grant to campaign")}</Button>
           </div>
           {items.length === 0 ? (
             <div data-access-review-items-empty>
               <EmptyState
                 compact
                 framed
-                title="No grants attached yet"
+                title={expansionCopy.text("No grants attached yet")}
                 purpose="A campaign can be created empty and have its grants attached before it is opened."
               />
             </div>
@@ -326,7 +326,7 @@ export function AccessReviewCampaignForm({
               {items.map((item, index) => (
                 <li key={`${item.subjectUserId}-${item.grantRef}-${index}`} style={itemRowStyle}>
                   <code style={{ fontSize: 12 }}>
-                    {item.subjectUserId.slice(0, 8)}… · {item.grantRef}
+                    {item.subjectUserId.slice(0, 8)}{expansionCopy.text("… · ")}{item.grantRef}
                   </code>
                   <Button
                     type="button"
@@ -334,9 +334,7 @@ export function AccessReviewCampaignForm({
                     size="sm"
                     onClick={() => removeItem(index)}
                     data-access-review-item-remove={String(index)}
-                  >
-                    Remove
-                  </Button>
+                  >{expansionCopy.text("Remove")}</Button>
                 </li>
               ))}
             </ul>
@@ -351,10 +349,10 @@ export function AccessReviewCampaignForm({
             disabled={!canSubmit}
             data-access-review-campaign-submit
           >
-            {busy ? "Creating…" : "Create campaign"}
+            {busy ? expansionCopy.text("Creating…") : expansionCopy.text("Create campaign")}
           </Button>
           {!access.ready ? (
-            <span style={noteStyle}>Checking your permissions…</span>
+            <span style={noteStyle}>{expansionCopy.text("Checking your permissions…")}</span>
           ) : !permitted ? (
             <span style={noteStyle} data-access-review-campaign-blocked="permission">
               {permissionRequiredDetail(CAMPAIGN_PERMISSION)}

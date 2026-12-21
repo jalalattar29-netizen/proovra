@@ -1,4 +1,6 @@
 "use client";
+import {RouteErrorLocaleScope} from "../../lib/public-completion-copy/RouteErrorLocaleScope";
+import {usePublicCompletionCopy as useExpansionCopy} from "../../lib/public-completion-copy/use-public-completion-copy";
 
 import { useRouter } from "next/navigation";
 
@@ -11,7 +13,8 @@ import { ProovraSystemState } from "../../components/feedback/ProovraSystemState
  * `(app)/layout.tsx`). Recovery actions stay in-app — never the public
  * marketing site — so the user never appears signed out.
  */
-export default function AppNotFound() {
+function AppNotFoundContent() {
+  const expansionCopy = useExpansionCopy();
   const router = useRouter();
 
   return (
@@ -19,12 +22,12 @@ export default function AppNotFound() {
       kind="not-found"
       context="authenticated"
       testId="app-not-found"
-      message="The page may have moved or been renamed, or you may not have access to it in this workspace. Your session and evidence data are unaffected."
+      message={expansionCopy.text("The page may have moved or been renamed, or you may not have access to it in this workspace. Your session and evidence data are unaffected.")}
       actions={[
-        { label: "Return to dashboard", href: "/home", variant: "primary" },
-        { label: "Go back", onClick: () => router.back(), variant: "secondary" },
+        { label: expansionCopy.text("Return to dashboard"), href: "/home", variant: "primary" },
+        { label: expansionCopy.text("Go back"), onClick: () => router.back(), variant: "secondary" },
         {
-          label: "Contact support",
+          label: expansionCopy.text("Contact support"),
           href: "/support",
           variant: "text",
           external: true,
@@ -33,3 +36,5 @@ export default function AppNotFound() {
     />
   );
 }
+
+export default function AppNotFound(){return <RouteErrorLocaleScope><AppNotFoundContent/></RouteErrorLocaleScope>;}

@@ -1,4 +1,5 @@
 "use client";
+import {useClosureCopy} from "../../lib/closure-copy/use-closure-copy";
 
 /**
  * Contextual help component.
@@ -117,6 +118,7 @@ export function ContextualHelp({
    */
   collapsedByDefault?: boolean;
 }) {
+  const closureCopy = useClosureCopy();
   const entry = SURFACE_HELP[surface];
   const dismissKey = `${DISMISS_KEY_PREFIX}${surface}`;
   const [dismissed, setDismissed] = useState(false);
@@ -142,9 +144,9 @@ export function ContextualHelp({
   }
 
   return (
-    <section
+    <section data-closure-ui={closureCopy.locale}
       role="region"
-      aria-label={`Contextual help: ${entry.title}`}
+      aria-label={closureCopy.text(`Contextual help: ${entry.title}`)}
       data-contextual-help
       data-contextual-help-surface={surface}
       data-contextual-help-state-note-count={
@@ -191,12 +193,12 @@ export function ContextualHelp({
           }}
         >
           <span aria-hidden="true">{expanded ? "▾" : "▸"}</span>
-          <span>Help · {entry.title}</span>
+          <span>{closureCopy.text("Help · ")}{closureCopy.text(entry.title)}</span>
         </button>
         <button
           type="button"
           onClick={dismiss}
-          aria-label="Dismiss contextual help"
+          aria-label={closureCopy.text("Dismiss contextual help")}
           data-contextual-help-dismiss
           style={{
             background: "transparent",
@@ -207,9 +209,7 @@ export function ContextualHelp({
             color: "#1e40af",
             cursor: "pointer",
           }}
-        >
-          Hide
-        </button>
+        >{closureCopy.text("Hide")}</button>
       </header>
 
       {expanded ? (
@@ -227,7 +227,7 @@ export function ContextualHelp({
               color: "#1e293b",
             }}
           >
-            {entry.body}
+            {closureCopy.text(entry.body)}
           </p>
           {stateNotes && stateNotes.length > 0 ? (
             <ul

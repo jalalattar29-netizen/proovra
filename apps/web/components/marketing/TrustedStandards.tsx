@@ -1,3 +1,7 @@
+"use client";
+
+import { useHomeMarketingCopy } from "../../lib/marketing/use-home-marketing-copy";
+
 import {
   FingerprintPattern,
   Clock,
@@ -17,17 +21,16 @@ const STANDARDS = [
 ];
 
 export function TrustedStandards() {
+  const marketingCopy = useHomeMarketingCopy();
   return (
-    <section
+    <section lang={marketingCopy.locale} data-home-marketing={marketingCopy.locale}
       className="relative border-y border-[var(--proovra-border-warm)] bg-[var(--proovra-page-bg)]"
       style={{ fontFamily: "var(--font-jakarta), Inter, system-ui, sans-serif" }}
     >
       <div className="mx-auto max-w-[1480px] px-5 md:px-7 py-8 lg:px-10 2xl:px-12 lg:py-10">
         <div className="mb-5 flex items-center justify-center gap-3">
           <span className="h-px w-10 bg-[#CBD5E1]" />
-          <p className="text-center text-[11px] font-semibold uppercase tracking-[0.22em] text-[#475569]">
-            Built on trusted standards
-          </p>
+          <p className="text-center text-[11px] font-semibold uppercase tracking-[0.22em] text-[#475569]">{marketingCopy.text("Built on trusted standards")}</p>
           <span className="h-px w-10 bg-[#CBD5E1]" />
         </div>
 
@@ -48,9 +51,9 @@ export function TrustedStandards() {
               </span>
               <div className="flex flex-col leading-tight">
                 <span className="whitespace-nowrap text-[12.5px] font-bold tracking-tight text-[#0F172A]">
-                  {label}
+                  {marketingCopy.text(label)}
                 </span>
-                <span className="text-[10.5px] text-[#64748B]">{sub}</span>
+                <span className="text-[10.5px] text-[#64748B]">{marketingCopy.text(sub)}</span>
               </div>
             </div>
           ))}

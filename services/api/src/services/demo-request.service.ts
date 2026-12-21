@@ -1,3 +1,4 @@
+import { emailLocaleArgs, emailLocaleFields } from "./customer-email-locale.js";
 import { createHash } from "node:crypto";
 import * as prismaPkg from "@prisma/client";
 import { z } from "zod";
@@ -50,6 +51,7 @@ export type CreateDemoRequestInput = z.infer<typeof createDemoRequestSchema>;
 export type CreateDemoRequestContext = {
   ipAddress?: string | null;
   userAgent?: string | null;
+  locale?: "en" | "de";
 };
 
 function envNumber(name: string, fallback: number): number {
@@ -99,10 +101,10 @@ function countUppercaseRatio(text: string): number {
  * PRO-P1-03 — the greeting token of an auto-reply: letters (any script),
  * apostrophes and hyphens only, at most 40 characters; otherwise "there".
  */
-function firstNameFromFullName(fullName: string): string {
+function firstNameFromFullName(fullName: string, locale?: "de"): string {
   const first = (fullName.trim().split(/\s+/)[0] ?? "").trim();
-  if (first.length === 0 || first.length > 40) return "there";
-  return /^[\p{L}\p{M}'’-]+$/u.test(first) ? first : "there";
+  if (first.length === 0 || first.length > 40) return locale === "de" ? "" : "there";
+  return /^[\p{L}\p{M}'’-]+$/u.test(first) ? first : (locale === "de" ? "" : "there");
 }
 
 function inferPriority(input: {
@@ -396,6 +398,7 @@ export async function createDemoRequest(
 
       ipAddress: normalizeText(context.ipAddress),
       userAgent: normalizeText(context.userAgent),
+      ...(context.locale === "de" ? { emailLocale: "de" } : {}),
     },
   });
 
@@ -496,7 +499,8 @@ export async function createDemoRequest(
       try {
         autoReply = leadOutcomeFromEmail(await emailService.sendDemoRequestAutoReply({
         to: created.workEmail,
-        fullName: firstNameFromFullName(created.fullName),
+        ...emailLocaleFields(created.emailLocale),
+        fullName: firstNameFromFullName(created.fullName, ...emailLocaleArgs(created.emailLocale)),
         responseWindowText:
           created.leadTrack === prismaPkg.DemoLeadTrack.ENTERPRISE
             ? "within 4 business hours"

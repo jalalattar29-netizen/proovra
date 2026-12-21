@@ -1,4 +1,5 @@
 "use client";
+import { useAssuranceCopy as useExpansionCopy } from "../../../../../lib/assurance-copy/use-assurance-copy";
 
 /**
  * PHASE 12B — Recovery-digest notification preferences. Product surface for
@@ -68,6 +69,7 @@ type DigestState = {
 const SNOOZE_DAYS = 15;
 
 export function MfaDigestPreferencesSection() {
+  const expansionCopy = useExpansionCopy();
   const teamId = useTeamId();
   const { stamp, isStale } = useTenantGuard();
   const { addToast } = useToast();
@@ -142,10 +144,10 @@ export function MfaDigestPreferencesSection() {
 
   const sendTest = useCallback(async () => {
     const ok = await confirm({
-      title: "Send a test digest to your own address?",
+      title: expansionCopy.text("Send a test digest to your own address?"),
       description:
-        "We email the digest you would receive on the next scheduled run to your own account address. It is subject-prefixed [TEST] and does not affect the real digest. You can send at most 3 tests a day.",
-      confirmLabel: "Send test digest",
+        expansionCopy.text("We email the digest you would receive on the next scheduled run to your own account address. It is subject-prefixed [TEST] and does not affect the real digest. You can send at most 3 tests a day."),
+      confirmLabel: expansionCopy.text("Send test digest"),
       testId: "mfa-digest-send-test",
     });
     if (!ok) return;
@@ -168,22 +170,22 @@ export function MfaDigestPreferencesSection() {
     } finally {
       setBusy(null);
     }
-  }, [confirm, stamp, isStale, addToast, load]);
+  }, [confirm, stamp, isStale, addToast, load, expansionCopy]);
 
   const description = (
-    <SectionDescription text="Your own notification settings for the lost-factor recovery digest. Snoozing or turning the digest off suppresses EMAIL only — security events and audit records are never suppressed. Test sends always go to your own account address and never to anyone else." />
+    <SectionDescription text={expansionCopy.text("Your own notification settings for the lost-factor recovery digest. Snoozing or turning the digest off suppresses EMAIL only — security events and audit records are never suppressed. Test sends always go to your own account address and never to anyone else.")} />
   );
 
   if (state.kind === "loading") {
     return (
-      <PageSection title="Recovery digest notifications" description={description}>
-        <SectionLoading label="Reading your digest preferences…" />
+      <PageSection title={expansionCopy.text("Recovery digest notifications")} description={description}>
+        <SectionLoading label={expansionCopy.text("Reading your digest preferences…")} />
       </PageSection>
     );
   }
   if (state.kind === "denied") {
     return (
-      <PageSection title="Recovery digest notifications" description={description}>
+      <PageSection title={expansionCopy.text("Recovery digest notifications")} description={description}>
         <SectionDenied
           message={state.message}
           hint="The recovery digest is only offered to owners and admins of at least one workspace."
@@ -193,7 +195,7 @@ export function MfaDigestPreferencesSection() {
   }
   if (state.kind === "plan_gated") {
     return (
-      <PageSection title="Recovery digest notifications" description={description}>
+      <PageSection title={expansionCopy.text("Recovery digest notifications")} description={description}>
         <SectionPlanGated
             message={state.message}
             feature={state.feature}
@@ -204,7 +206,7 @@ export function MfaDigestPreferencesSection() {
   }
   if (state.kind === "error") {
     return (
-      <PageSection title="Recovery digest notifications" description={description}>
+      <PageSection title={expansionCopy.text("Recovery digest notifications")} description={description}>
         <SectionError message={state.message} onRetry={() => void load()} />
       </PageSection>
     );
@@ -229,17 +231,16 @@ export function MfaDigestPreferencesSection() {
       suppressedUntil !== null && new Date(suppressedUntil).getTime() > Date.now();
     return (
       <Card padding="comfortable" key={keyPrefix}>
-        <div style={{ fontSize: 13, fontWeight: 600 }}>{label}</div>
+        <div style={{ fontSize: 13, fontWeight: 600 }}>{expansionCopy.text(label)}</div>
         <div style={{ ...sectionMuted, marginTop: 2 }}>{hint}</div>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 10 }}>
           <Badge tone={enabled ? "verified" : "neutral"}>
-            {enabled ? "Digest on" : "Digest off"}
+            {expansionCopy.text(enabled ? "Digest on" : "Digest off")}
           </Badge>
-          {suppressedNow ? (
-            <Badge tone="pending">
-              Snoozed until {formatUserDateTime(suppressedUntil as string)}
+          {expansionCopy.text(suppressedNow ? (
+            <Badge tone="pending">{expansionCopy.text("Snoozed until ")}{expansionCopy.text(formatUserDateTime(suppressedUntil as string))}
             </Badge>
-          ) : null}
+          ) : null)}
         </div>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 10 }}>
           <Button
@@ -256,9 +257,9 @@ export function MfaDigestPreferencesSection() {
               )
             }
           >
-            {enabled ? "Turn digest off" : "Turn digest on"}
+            {expansionCopy.text(enabled ? "Turn digest off" : "Turn digest on")}
           </Button>
-          {suppressedNow ? (
+          {expansionCopy.text(suppressedNow ? (
             <Button
               variant="secondary"
               size="sm"
@@ -272,9 +273,7 @@ export function MfaDigestPreferencesSection() {
                   "We couldn't resume the digest.",
                 )
               }
-            >
-              Resume now
-            </Button>
+            >{expansionCopy.text("Resume now")}</Button>
           ) : (
             <Button
               variant="secondary"
@@ -294,10 +293,8 @@ export function MfaDigestPreferencesSection() {
                   "We couldn't snooze the digest.",
                 )
               }
-            >
-              Snooze {SNOOZE_DAYS} days
-            </Button>
-          )}
+            >{expansionCopy.text("Snooze ")}{SNOOZE_DAYS}{expansionCopy.text(" days")}</Button>
+          ))}
         </div>
       </Card>
     );
@@ -305,46 +302,37 @@ export function MfaDigestPreferencesSection() {
 
   return (
     <PageSection
-      title="Recovery digest notifications"
+      title={expansionCopy.text("Recovery digest notifications")}
       description={description}
       data-mfa-digest-section
       action={
         <div style={{ display: "flex", gap: 8 }}>
-          <Button variant="secondary" onClick={() => void load()}>
-            Refresh
-          </Button>
+          <Button variant="secondary" onClick={() => void load()}>{expansionCopy.text("Refresh")}</Button>
           <Button
             variant="primary"
             loading={busy === "send-test"}
             disabled={busy !== null}
             onClick={() => void sendTest()}
             data-mfa-digest-send-test
-          >
-            Send test digest
-          </Button>
+          >{expansionCopy.text("Send test digest")}</Button>
         </div>
       }
       >
-      {preview ? (
+      {expansionCopy.text(preview ? (
         <Card padding="compact" style={{ marginBottom: 12 }}>
-          <p style={{ margin: 0, fontSize: 13 }}>
-            Your next digest would cover <strong>{preview.requestCount}</strong> pending
-            recovery request{preview.requestCount === 1 ? "" : "s"} across{" "}
-            <strong>{preview.teamCount}</strong> workspace
-            {preview.teamCount === 1 ? "" : "s"}
-            {preview.suppressedTeamCount > 0
+          <p style={{ margin: 0, fontSize: 13 }}>{expansionCopy.text("Your next digest would cover ")}<strong>{preview.requestCount}</strong>{expansionCopy.text(" pending recovery ")}{expansionCopy.plural("request", preview.requestCount === 1)}{expansionCopy.text(" across")}{expansionCopy.text(" ")}
+            <strong>{preview.teamCount}</strong>{expansionCopy.text(" workspace")}{expansionCopy.text(preview.teamCount === 1 ? "" : "s")}
+            {expansionCopy.text(preview.suppressedTeamCount > 0
               ? `, with ${preview.suppressedTeamCount} suppressed by your own settings`
-              : ""}
-            .
-          </p>
+              : "")}{expansionCopy.text(".")}</p>
         </Card>
       ) : (
         <EmptyState variant="inline"
-          title="No digest preview available"
+          title={expansionCopy.text("No digest preview available")}
           purpose="The server could not build a digest preview for your account right now. Your preferences below are still accurate."
           style={{ marginBottom: 12 }}
         />
-      )}
+      ))}
 
       <div
         style={{
@@ -353,14 +341,14 @@ export function MfaDigestPreferencesSection() {
           gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))",
         }}
       >
-        {renderPref(
+        {expansionCopy.text(renderPref(
           "All workspaces",
           "Applies wherever you do not have a workspace-specific setting.",
           globalPref,
           null,
           "digest-global",
-        )}
-        {teamId
+        ))}
+        {expansionCopy.text(teamId
           ? renderPref(
               "This workspace only",
               "Overrides the all-workspaces setting for the workspace you are currently in.",
@@ -368,7 +356,7 @@ export function MfaDigestPreferencesSection() {
               teamId,
               "digest-workspace",
             )
-          : null}
+          : null)}
       </div>
     </PageSection>
   );

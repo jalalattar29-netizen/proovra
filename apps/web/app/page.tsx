@@ -1,3 +1,7 @@
+import type { Metadata } from "next";
+import { cookies } from "next/headers";
+import { localeFromCookies } from "../lib/i18n";
+import "../components/marketing/home-german.css";
 import { MarketingHeader } from "../components/marketing/MarketingHeader";
 import { HeroV2 } from "../components/marketing/hero-v2/HeroV2";
 import { TrustedStandards } from "../components/marketing/TrustedStandards";
@@ -14,11 +18,19 @@ import { ImportantClarification } from "../components/marketing/ImportantClarifi
 import { EnterpriseFooter } from "../components/marketing/EnterpriseFooter";
 import { RevealSection } from "../components/motion";
 
+export async function generateMetadata(): Promise<Metadata> {
+  const jar = await cookies();
+  const { locale } = localeFromCookies((name) => jar.get(name)?.value);
+  return { description: locale === "de"
+    ? "Digitale Beweisinfrastruktur für verlässliche Abläufe."
+    : "Digital evidence infrastructure for high-trust operations." };
+}
+
 export default function HomePage() {
   return (
     <main
       className="min-h-screen w-full bg-[var(--proovra-page-bg)] text-[#0F172A]"
-      style={{ fontFamily: "var(--font-jakarta), Inter, system-ui, sans-serif" }}
+      style={{ fontFamily: "var(--font-jakarta), Inter, system-ui, sans-serif", overflowX: "clip" }}
     >
       <MarketingHeader />
       <HeroV2 />

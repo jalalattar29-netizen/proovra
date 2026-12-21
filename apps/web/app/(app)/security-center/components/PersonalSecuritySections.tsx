@@ -1,4 +1,5 @@
 "use client";
+import { useAssuranceCopy as useExpansionCopy } from "../../../../lib/assurance-copy/use-assurance-copy";
 
 /**
  * Personal account security sections — canonical `/settings/security` body.
@@ -266,6 +267,7 @@ function SummaryStrip({
   sessions: MySession[] | null;
   loginMethods: LoginMethodsState | null;
 }) {
+  const expansionCopy = useExpansionCopy();
   const { user } = useAuth();
   const providerKey = (user?.provider ?? "").toLowerCase();
   // Real linked-method data wins; the account provider is the fallback
@@ -302,7 +304,7 @@ function SummaryStrip({
           gap: 12,
         }}
       >
-        {items.map((it) => (
+        {expansionCopy.text(items.map((it) => (
           <div key={it.label}>
             <div style={mutedStyle}>{it.label}</div>
             <div
@@ -317,7 +319,7 @@ function SummaryStrip({
               {it.value}
             </div>
           </div>
-        ))}
+        )))}
       </div>
     </Card>
   );
@@ -355,6 +357,7 @@ function PasswordChangeCard({
 }: {
   passwordConfigured: boolean | null;
 }) {
+  const expansionCopy = useExpansionCopy();
   // 2026-07-17 remediation — this card exists ONLY for accounts that
   // actually have a password to change. Accounts without one manage all
   // sign-in methods (including "Add password") in the unified Login
@@ -426,11 +429,8 @@ function PasswordChangeCard({
 
   return (
     <Card variant="admin" style={{ marginBottom: 14 }} data-cc-password-change-card>
-      <h2 style={sectionTitleStyle}>Change password</h2>
-      <p style={mutedStyle}>
-        Use at least 12 characters with upper- and lower-case letters and a
-        number. Your current password is required.
-      </p>
+      <h2 style={sectionTitleStyle}>{expansionCopy.text("Change password")}</h2>
+      <p style={mutedStyle}>{expansionCopy.text("Use at least 12 characters with upper- and lower-case letters and a number. Your current password is required.")}</p>
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -438,9 +438,7 @@ function PasswordChangeCard({
         }}
         autoComplete="off"
       >
-        <label style={labelStyle}>
-          Current password
-          <input
+        <label style={labelStyle}>{expansionCopy.text("Current password")}<input
             type="password"
             autoComplete="current-password"
             value={currentPassword}
@@ -450,9 +448,7 @@ function PasswordChangeCard({
             data-cc-password-current
           />
         </label>
-        <label style={labelStyle}>
-          New password
-          <input
+        <label style={labelStyle}>{expansionCopy.text("New password")}<input
             type="password"
             autoComplete="new-password"
             value={newPassword}
@@ -462,9 +458,7 @@ function PasswordChangeCard({
             data-cc-password-new
           />
         </label>
-        <label style={labelStyle}>
-          Confirm new password
-          <input
+        <label style={labelStyle}>{expansionCopy.text("Confirm new password")}<input
             type="password"
             autoComplete="new-password"
             value={confirmPassword}
@@ -489,12 +483,10 @@ function PasswordChangeCard({
             checked={revokeOthers}
             onChange={(e) => setRevokeOthers(e.target.checked)}
             disabled={busy}
-          />
-          Sign out my other sessions after the change
-        </label>
+          />{expansionCopy.text("Sign out my other sessions after the change")}</label>
 
-        {error ? <div style={errorBox}>{error}</div> : null}
-        {ok ? <div style={okBox}>{ok}</div> : null}
+        {expansionCopy.text(error ? <div style={errorBox}>{expansionCopy.text(error)}</div> : null)}
+        {expansionCopy.text(ok ? <div style={okBox}>{ok}</div> : null)}
 
         <div style={{ marginTop: 12 }}>
           <Button
@@ -515,9 +507,7 @@ function PasswordChangeCard({
             }
             loading={busy}
             data-cc-password-submit
-          >
-            Change password
-          </Button>
+          >{expansionCopy.text("Change password")}</Button>
         </div>
       </form>
     </Card>
@@ -568,15 +558,16 @@ export function StepUpVerify({
   onSubmit: (proof: StepUpProof) => void;
   onCancel: () => void;
 }) {
+  const expansionCopy = useExpansionCopy();
   const usePassword = methods.includes("password");
   const useMfa = !usePassword && methods.includes("mfa");
   const [value, setValue] = useState("");
 
   return (
-    <div
+    <div data-assurance-ui={expansionCopy.locale === "de" ? "de" : undefined}
       data-cc-step-up-verify
       role="group"
-      aria-label="Verify it's you"
+      aria-label={expansionCopy.text("Verify it's you")}
       style={{
         marginTop: 10,
         padding: "10px 12px",
@@ -591,13 +582,11 @@ export function StepUpVerify({
           fontWeight: 700,
           color: "var(--ink-primary, #0f172a)",
         }}
-      >
-        Verify it&apos;s you
-      </div>
+      >{expansionCopy.text("Verify it's you")}</div>
       <p style={{ ...mutedStyle, marginTop: 4 }}>{title}</p>
-      {initialError ? <div style={errorBox}>{initialError}</div> : null}
+      {expansionCopy.text(initialError ? <div style={errorBox}>{initialError}</div> : null)}
 
-      {usePassword || useMfa ? (
+      {expansionCopy.text(usePassword || useMfa ? (
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -609,7 +598,7 @@ export function StepUpVerify({
           }}
         >
           <label style={labelStyle}>
-            {usePassword ? "Current password" : "6-digit code from your authenticator app"}
+            {expansionCopy.text(usePassword ? "Current password" : "6-digit code from your authenticator app")}
             <input
               type={usePassword ? "password" : "text"}
               inputMode={usePassword ? undefined : "numeric"}
@@ -636,29 +625,20 @@ export function StepUpVerify({
               disabled={busy || value.length === 0}
               disabledReason={value.length === 0 ? "Enter the verification code first." : undefined}
               data-cc-step-up-submit
-            >
-              Verify &amp; continue
-            </Button>
-            <Button variant="secondary" size="sm" onClick={onCancel} disabled={busy}>
-              Cancel
-            </Button>
+            >{expansionCopy.text("Verify & continue")}</Button>
+            <Button variant="secondary" size="sm" onClick={onCancel} disabled={busy}>{expansionCopy.text("Cancel")}</Button>
           </div>
         </form>
       ) : (
         <>
           {/* OAuth-only account without MFA — no in-app secret to verify.
               A fresh sign-in establishes recent authentication. */}
-          <p style={{ ...mutedStyle, marginTop: 6 }}>
-            For this change, please sign out and sign back in with your
-            identity provider, then retry within 10 minutes.
-          </p>
+          <p style={{ ...mutedStyle, marginTop: 6 }}>{expansionCopy.text("For this change, please sign out and sign back in with your identity provider, then retry within 10 minutes.")}</p>
           <div style={{ marginTop: 10 }}>
-            <Button variant="secondary" size="sm" onClick={onCancel}>
-              Close
-            </Button>
+            <Button variant="secondary" size="sm" onClick={onCancel}>{expansionCopy.text("Close")}</Button>
           </div>
         </>
-      )}
+      ))}
     </div>
   );
 }
@@ -688,6 +668,7 @@ function LoginMethodsCard({
   stateError: string | null;
   reload: () => Promise<void>;
 }) {
+  const expansionCopy = useExpansionCopy();
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -885,10 +866,10 @@ function LoginMethodsCard({
     async (linkId: string, provider: string, proof?: StepUpProof) => {
       if (!proof) {
         const ok = await confirm({
-          title: `Disconnect ${provider === "GOOGLE" ? "Google" : provider === "APPLE" ? "Apple" : provider}?`,
+          title: expansionCopy.text(`Disconnect ${provider === "GOOGLE" ? "Google" : provider === "APPLE" ? "Apple" : provider}?`),
           description:
-            "You will no longer be able to sign in with this method. At least one other usable login method must remain.",
-          confirmLabel: "Disconnect",
+            expansionCopy.text("You will no longer be able to sign in with this method. At least one other usable login method must remain."),
+          confirmLabel: expansionCopy.text("Disconnect"),
           tone: "danger",
           testId: "unlink-login-method",
         });
@@ -911,7 +892,7 @@ function LoginMethodsCard({
         setBusy(false);
       }
     },
-    [confirm, reload, surfaceOrStepUp],
+    [confirm, reload, surfaceOrStepUp, expansionCopy],
   );
 
   // Unified presentation — every personal method renders as ONE row shape
@@ -946,27 +927,21 @@ function LoginMethodsCard({
           methods is refused. So connecting Google or Apple adds a way into
           THIS account — the copy now says so, because "Login methods" beside
           a Connect button invites exactly the opposite reading. */}
-      <h2 style={sectionTitleStyle}>Sign-in methods</h2>
-      <p style={mutedStyle}>
-        Choose which verified methods can sign in to this same PROOVRA account.
-        Connecting Google or Apple does not create a second account.
-        {oauthProviderLabel && state && !state.passwordConfigured
+      <h2 style={sectionTitleStyle}>{expansionCopy.text("Sign-in methods")}</h2>
+      <p style={mutedStyle}>{expansionCopy.text("Choose which verified methods can sign in to this same PROOVRA account. Connecting Google or Apple does not create a second account.")}{oauthProviderLabel && state && !state.passwordConfigured
           ? ` Your ${oauthProviderLabel} password is managed in your ${oauthProviderLabel} account; add a PROOVRA password below if you also want to sign in with email.`
-          : ""}{" "}
-        Organization single sign-on is managed by your organization and never
-        appears here.
-      </p>
+          : ""}{expansionCopy.text(" ")}{expansionCopy.text("Organization single sign-on is managed by your organization and never appears here.")}</p>
 
       {state === null ? (
         <p style={mutedStyle} aria-live="polite">
-          {stateError ?? "Loading…"}
+          {expansionCopy.text(stateError ?? "Loading…")}
         </p>
       ) : (
         <ul style={{ listStyle: "none", margin: "10px 0 0", padding: 0 }}>
           {rows!.map((row) => (
             <li key={row.key} data-cc-login-method={row.key} style={rowStyle}>
               <span style={{ minWidth: 0 }}>
-                {row.label}{" "}
+                {row.label}{expansionCopy.text(" ")}
                 {/* WORDS, NOT A CAPSULE. Three grey pills down a three-row list made
                     the status the shape rather than the word, and "Configured"
                     read the same as "Not connected" until you looked closely.
@@ -979,27 +954,26 @@ function LoginMethodsCard({
                   className="set-method-status"
                   data-cc-login-method-status={row.key}
                 >
-                  {row.status === "configured"
+                  {expansionCopy.text(row.status === "configured"
                     ? "Configured"
                     : row.status === "connected"
                       ? "Connected"
                       : row.key === "password"
                         ? "Not configured"
-                        : "Not connected"}
+                        : "Not connected")}
                 </AppStatusText>
-                {row.lastUsedAtUtc ? (
-                  <span style={{ ...mutedStyle, display: "inline", marginLeft: 8 }}>
-                    last used {fmt(row.lastUsedAtUtc)}
+                {expansionCopy.text(row.lastUsedAtUtc ? (
+                  <span style={{ ...mutedStyle, display: "inline", marginLeft: 8 }}>{expansionCopy.text("last used ")}{expansionCopy.text(fmt(row.lastUsedAtUtc))}
                   </span>
-                ) : null}
-                {row.disconnectBlocked && row.blockedReason ? (
+                ) : null)}
+                {expansionCopy.text(row.disconnectBlocked && row.blockedReason ? (
                   <span
                     style={{ ...mutedStyle, display: "block", marginTop: 2 }}
                     data-cc-login-method-blocked={row.key}
                   >
                     {row.blockedReason}
                   </span>
-                ) : null}
+                ) : null)}
               </span>
               {row.action === "add_password" ? (
                 <button
@@ -1007,9 +981,7 @@ function LoginMethodsCard({
                   className="app-secondary-action app-secondary-action--lg"
                   onClick={() => setAddPwOpen((v) => !v)}
                   data-cc-add-password-toggle
-                >
-                  Add password
-                </button>
+                >{expansionCopy.text("Add password")}</button>
               ) : row.action === "connect" ? (
                 <Button
                   variant="secondary"
@@ -1022,9 +994,7 @@ function LoginMethodsCard({
                   disabled={busy}
                   data-cc-connect-google={row.key === "google" ? "true" : undefined}
                   data-cc-connect-apple={row.key === "apple" ? "true" : undefined}
-                >
-                  Connect
-                </Button>
+                >{expansionCopy.text("Connect")}</Button>
               ) : row.action === "disconnect" ? (
                 // The final usable method never offers an ENABLED disconnect
                 // — the UI mirrors the backend `last_login_method_protected`
@@ -1037,27 +1007,23 @@ function LoginMethodsCard({
                   }
                   disabled={busy || row.disconnectBlocked}
                   aria-disabled={row.disconnectBlocked || undefined}
-                  title={row.blockedReason ?? undefined}
+                  title={expansionCopy.text(row.blockedReason ?? undefined)}
                   data-cc-unlink={row.linkId ?? "blocked"}
-                >
-                  Disconnect
-                </Button>
+                >{expansionCopy.text("Disconnect")}</Button>
               ) : null}
             </li>
           ))}
         </ul>
       )}
 
-      {addPwOpen && !state?.passwordConfigured ? (
+      {expansionCopy.text(addPwOpen && !state?.passwordConfigured ? (
         <form
           onSubmit={(e) => {
             e.preventDefault();
             void submitAddPassword();
           }}
         >
-          <label style={labelStyle}>
-            New password (12+ chars, upper- and lower-case, a number)
-            <input
+          <label style={labelStyle}>{expansionCopy.text("New password (12+ chars, upper- and lower-case, a number)")}<input
               type="password"
               autoComplete="new-password"
               value={newPw}
@@ -1073,27 +1039,27 @@ function LoginMethodsCard({
               className="app-secondary-action app-secondary-action--lg"
               disabled={busy || !meetsPolicy(newPw)}
               title={
-                !busy && !meetsPolicy(newPw)
+                expansionCopy.text(!busy && !meetsPolicy(newPw)
                   ? "Choose a password that meets the requirements shown above."
-                  : undefined
+                  : undefined)
               }
               aria-busy={busy || undefined}
               data-cc-add-password-submit
             >
-              {busy ? "Adding…" : "Add password"}
+              {expansionCopy.text(busy ? "Adding…" : "Add password")}
             </button>
           </div>
         </form>
-      ) : null}
+      ) : null)}
 
-      {stepUpAction ? (
+      {expansionCopy.text(stepUpAction ? (
         <StepUpVerify
           title={
-            stepUpAction.kind === "unlink"
+            expansionCopy.text(stepUpAction.kind === "unlink"
               ? "Confirm disconnecting this login method."
               : stepUpAction.kind === "add-password"
                 ? "Confirm adding a password to your account."
-                : "Confirm connecting this login method."
+                : "Confirm connecting this login method.")
           }
           methods={stepUpMethods}
           initialError={stepUpMsg}
@@ -1112,10 +1078,10 @@ function LoginMethodsCard({
             setStepUpMsg("");
           }}
         />
-      ) : null}
+      ) : null)}
 
-      {error ? <div style={errorBox}>{error}</div> : null}
-      {notice ? <div style={okBox}>{notice}</div> : null}
+      {expansionCopy.text(error ? <div style={errorBox}>{expansionCopy.text(error)}</div> : null)}
+      {expansionCopy.text(notice ? <div style={okBox}>{notice}</div> : null)}
     </Card>
   );
 }
@@ -1152,6 +1118,7 @@ function MfaCard({
   mfaError: string | null;
   reloadMfa: () => Promise<void>;
 }) {
+  const expansionCopy = useExpansionCopy();
   const { confirm } = useConfirmAction();
   const [phase, setPhase] = useState<MfaUiPhase>({ kind: "status" });
   const [code, setCode] = useState("");
@@ -1274,18 +1241,18 @@ function MfaCard({
         const ok = await confirm(
           replacing
             ? {
-                title: "Regenerate recovery codes?",
+                title: expansionCopy.text("Regenerate recovery codes?"),
                 description:
-                  "Your existing recovery codes stop working immediately. New codes are shown once — store them in a safe place.",
-                confirmLabel: "Regenerate",
+                  expansionCopy.text("Your existing recovery codes stop working immediately. New codes are shown once — store them in a safe place."),
+                confirmLabel: expansionCopy.text("Regenerate"),
                 tone: "warning",
                 testId: "mfa-regenerate-recovery-codes",
               }
             : {
-                title: "Generate recovery codes?",
+                title: expansionCopy.text("Generate recovery codes?"),
                 description:
-                  "Each code signs you in once if you lose your second factor. They are shown once — store them in a safe place.",
-                confirmLabel: "Generate",
+                  expansionCopy.text("Each code signs you in once if you lose your second factor. They are shown once — store them in a safe place."),
+                confirmLabel: expansionCopy.text("Generate"),
                 tone: "warning",
                 testId: "mfa-regenerate-recovery-codes",
               },
@@ -1328,17 +1295,17 @@ function MfaCard({
         setBusy(false);
       }
     },
-    [confirm, reloadMfa, mfa],
+    [confirm, reloadMfa, mfa, expansionCopy],
   );
 
   const removeFactor = useCallback(
     async (factor: MfaFactorRow, proof?: StepUpProof) => {
       if (!proof) {
         const ok = await confirm({
-          title: "Remove two-factor authentication?",
+          title: expansionCopy.text("Remove two-factor authentication?"),
           description:
-            "Your account will no longer require a second factor at sign-in. If your organization requires MFA, you will be asked to re-enroll on your next sign-in.",
-          confirmLabel: "Remove factor",
+            expansionCopy.text("Your account will no longer require a second factor at sign-in. If your organization requires MFA, you will be asked to re-enroll on your next sign-in."),
+          confirmLabel: expansionCopy.text("Remove factor"),
           tone: "danger",
           testId: "mfa-remove-factor",
         });
@@ -1371,7 +1338,7 @@ function MfaCard({
         setBusy(false);
       }
     },
-    [confirm, reloadMfa],
+    [confirm, reloadMfa, expansionCopy],
   );
 
   const acknowledgeCodes = useCallback(() => {
@@ -1384,27 +1351,23 @@ function MfaCard({
 
   return (
     <Card variant="admin" style={{ marginBottom: 14 }} data-cc-mfa-card>
-      <h2 style={sectionTitleStyle}>Two-factor authentication</h2>
+      <h2 style={sectionTitleStyle}>{expansionCopy.text("Two-factor authentication")}</h2>
 
-      {mfaError ? <div style={errorBox}>{mfaError}</div> : null}
+      {expansionCopy.text(mfaError ? <div style={errorBox}>{mfaError}</div> : null)}
       {/* PRO-A2U-01 — a refused Set up / Remove / Regenerate is announced in
           the status phase too (the enrolling phase renders its own below). */}
-      {phase.kind !== "enrolling" && error ? (
+      {expansionCopy.text(phase.kind !== "enrolling" && error ? (
         <div style={errorBox} role="alert" data-cc-mfa-action-error>
-          {error}
+          {expansionCopy.text(error)}
         </div>
-      ) : null}
+      ) : null)}
 
-      {phase.kind === "status" ? (
+      {expansionCopy.text(phase.kind === "status" ? (
         mfa === null ? (
-          <p style={mutedStyle}>Loading…</p>
+          <p style={mutedStyle}>{expansionCopy.text("Loading…")}</p>
         ) : activeFactors.length === 0 ? (
           <>
-            <p style={mutedStyle}>
-              Protect your account with an authenticator app. After setup,
-              sign-ins require a 6-digit code in addition to your login
-              method — however you sign in.
-            </p>
+            <p style={mutedStyle}>{expansionCopy.text("Protect your account with an authenticator app. After setup, sign-ins require a 6-digit code in addition to your login method — however you sign in.")}</p>
             <div style={{ marginTop: 12 }}>
               <button
                 type="button"
@@ -1414,18 +1377,15 @@ function MfaCard({
                 aria-busy={busy || undefined}
                 data-cc-mfa-enroll-start
               >
-                {busy ? "Starting…" : "Set up two-factor authentication"}
+                {expansionCopy.text(busy ? "Starting…" : "Set up two-factor authentication")}
               </button>
             </div>
           </>
         ) : (
           <>
-            <p style={mutedStyle}>
-              Two-factor authentication is <strong>enabled</strong>. Recovery
-              codes remaining: {mfa.recoveryCodesRemaining}.
-            </p>
+            <p style={mutedStyle}>{expansionCopy.text("Two-factor authentication is ")}<strong>{expansionCopy.text("enabled")}</strong>{expansionCopy.text(". Recovery codes remaining: ")}{mfa.recoveryCodesRemaining}{expansionCopy.text(".")}</p>
             <ul style={{ listStyle: "none", margin: "10px 0 0", padding: 0 }}>
-              {activeFactors.map((f) => (
+              {expansionCopy.text(activeFactors.map((f) => (
                 <li
                   key={f.id}
                   data-cc-mfa-factor-row={f.id}
@@ -1443,10 +1403,8 @@ function MfaCard({
                   }}
                 >
                   <span>
-                    {f.label || "Authenticator app"}{" "}
-                    <Badge tone="verified" subtle style={{ marginLeft: 6 }}>
-                      Active
-                    </Badge>
+                    {f.label || expansionCopy.text("Authenticator app")}{expansionCopy.text(" ")}
+                    <Badge tone="verified" subtle style={{ marginLeft: 6 }}>{expansionCopy.text("Active")}</Badge>
                   </span>
                   <Button
                     variant="secondary"
@@ -1454,11 +1412,9 @@ function MfaCard({
                     onClick={() => void removeFactor(f)}
                     disabled={busy}
                     data-cc-mfa-remove-factor={f.id}
-                  >
-                    Remove
-                  </Button>
+                  >{expansionCopy.text("Remove")}</Button>
                 </li>
-              ))}
+              )))}
             </ul>
             <RecoveryCodesNotice
               activeFactorCount={activeFactors.length}
@@ -1472,20 +1428,16 @@ function MfaCard({
                 disabled={busy}
                 data-cc-mfa-regenerate-codes
               >
-                {recoveryCodesActionLabel(mfa.recoveryCodesRemaining)}
+                {expansionCopy.text(recoveryCodesActionLabel(mfa.recoveryCodesRemaining))}
               </Button>
             </div>
           </>
         )
-      ) : null}
+      ) : null)}
 
-      {phase.kind === "enrolling" ? (
+      {expansionCopy.text(phase.kind === "enrolling" ? (
         <div data-cc-mfa-enrolling>
-          <p style={mutedStyle}>
-            Scan this QR code with your authenticator app (Google
-            Authenticator, 1Password, Authy, …), then enter the 6-digit code
-            it shows.
-          </p>
+          <p style={mutedStyle}>{expansionCopy.text("Scan this QR code with your authenticator app (Google Authenticator, 1Password, Authy, …), then enter the 6-digit code it shows.")}</p>
           <div
             style={{
               display: "flex",
@@ -1509,9 +1461,7 @@ function MfaCard({
             <div style={{ minWidth: 220, flex: 1 }}>
               {/* Accessible fallback — the manual secret works without
                   scanning. Rendered as selectable text for screen readers. */}
-              <div style={labelStyle}>
-                Can&apos;t scan? Enter this setup key manually:
-              </div>
+              <div style={labelStyle}>{expansionCopy.text("Can't scan? Enter this setup key manually:")}</div>
               <code
                 data-cc-mfa-manual-secret
                 style={{
@@ -1529,9 +1479,7 @@ function MfaCard({
                 {phase.secretBase32}
               </code>
 
-              <label style={labelStyle}>
-                6-digit code from your app
-                <input
+              <label style={labelStyle}>{expansionCopy.text("6-digit code from your app")}<input
                   inputMode="numeric"
                   autoComplete="one-time-code"
                   value={code}
@@ -1544,7 +1492,7 @@ function MfaCard({
                 />
               </label>
 
-              {error ? <div style={errorBox}>{error}</div> : null}
+              {expansionCopy.text(error ? <div style={errorBox}>{expansionCopy.text(error)}</div> : null)}
 
               <div style={{ display: "flex", gap: 8, marginTop: 12 }}>
                 <Button
@@ -1559,35 +1507,28 @@ function MfaCard({
                       : undefined
                   }
                   data-cc-mfa-verify-submit
-                >
-                  Verify &amp; enable
-                </Button>
+                >{expansionCopy.text("Verify & enable")}</Button>
                 <Button
                   variant="secondary"
                   size="sm"
                   onClick={() => void cancelEnrollment()}
                   disabled={busy}
                   data-cc-mfa-enroll-cancel
-                >
-                  Cancel
-                </Button>
+                >{expansionCopy.text("Cancel")}</Button>
               </div>
             </div>
           </div>
         </div>
-      ) : null}
+      ) : null)}
 
-      {phase.kind === "recovery-codes" ? (
+      {expansionCopy.text(phase.kind === "recovery-codes" ? (
         <div data-cc-mfa-recovery-codes>
           <p style={{ ...mutedStyle, fontWeight: 650 }}>
-            {phase.context === "enroll"
+            {expansionCopy.text(phase.context === "enroll"
               ? "Two-factor authentication is now enabled."
-              : "New recovery codes generated."}{" "}
-            Store these recovery codes somewhere safe — each works once, and
-            they will <strong>never be shown again</strong>.
-          </p>
+              : "New recovery codes generated.")}{expansionCopy.text(" ")}{expansionCopy.text("Store these recovery codes somewhere safe — each works once, and they will ")}<strong>{expansionCopy.text("never be shown again")}</strong>{expansionCopy.text(".")}</p>
           <ul
-            aria-label="Recovery codes — shown once"
+            aria-label={expansionCopy.text("Recovery codes — shown once")}
             style={{
               listStyle: "none",
               margin: "10px 0 0",
@@ -1602,9 +1543,9 @@ function MfaCard({
               color: "var(--ink-primary, #0f172a)",
             }}
           >
-            {phase.codes.map((c) => (
+            {expansionCopy.text(phase.codes.map((c) => (
               <li key={c}>{c}</li>
-            ))}
+            )))}
           </ul>
           <label
             style={{
@@ -1620,9 +1561,7 @@ function MfaCard({
               checked={codesAcknowledged}
               onChange={(e) => setCodesAcknowledged(e.target.checked)}
               data-cc-mfa-codes-acknowledge
-            />
-            I saved these recovery codes in a safe place.
-          </label>
+            />{expansionCopy.text("I saved these recovery codes in a safe place.")}</label>
           <div style={{ marginTop: 10 }}>
             <Button
               variant="secondary"
@@ -1633,21 +1572,19 @@ function MfaCard({
                 !codesAcknowledged ? "Confirm you have saved your recovery codes first." : undefined
               }
               data-cc-mfa-codes-done
-            >
-              Done
-            </Button>
+            >{expansionCopy.text("Done")}</Button>
           </div>
         </div>
-      ) : null}
+      ) : null)}
 
-      {stepUpFor ? (
+      {expansionCopy.text(stepUpFor ? (
         <StepUpVerify
           title={
-            stepUpFor.kind === "remove"
+            expansionCopy.text(stepUpFor.kind === "remove"
               ? "Confirm removing two-factor authentication from your account."
               : stepUpFor.kind === "enroll"
                 ? "Confirm adding an authenticator app to your account."
-                : "Confirm regenerating your recovery codes (existing codes stop working)."
+                : "Confirm regenerating your recovery codes (existing codes stop working).")
           }
           methods={stepUpMethods}
           initialError={stepUpMsg}
@@ -1664,9 +1601,9 @@ function MfaCard({
             setStepUpMsg("");
           }}
         />
-      ) : null}
+      ) : null)}
 
-      {notice ? <div style={okBox}>{notice}</div> : null}
+      {expansionCopy.text(notice ? <div style={okBox}>{notice}</div> : null)}
     </Card>
   );
 }
@@ -1684,6 +1621,7 @@ function ActiveSessionsCard({
   sessionsError: string | null;
   reloadSessions: () => Promise<void>;
 }) {
+  const expansionCopy = useExpansionCopy();
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -1704,9 +1642,9 @@ function ActiveSessionsCard({
     async (proof?: StepUpProof) => {
       if (!proof) {
         const ok = await confirm({
-          title: "Sign out other sessions?",
-          description: `Every active session except this one will be terminated (${others.length} session(s)). You will not be signed out from this device.`,
-          confirmLabel: "Sign out others",
+          title: expansionCopy.text("Sign out other sessions?"),
+          description: expansionCopy.text(`Every active session except this one will be terminated (${others.length} session(s)). You will not be signed out from this device.`),
+          confirmLabel: expansionCopy.text("Sign out others"),
           tone: "warning",
           testId: "security-center-self-revoke-others",
         });
@@ -1741,17 +1679,17 @@ function ActiveSessionsCard({
         setBusy(false);
       }
     },
-    [confirm, others.length, reloadSessions],
+    [confirm, others.length, reloadSessions, expansionCopy],
   );
 
   const revokeSingle = useCallback(
     async (sessionId: string, deviceLabel: string, proof?: StepUpProof) => {
       if (!proof) {
         const ok = await confirm({
-          title: `Sign out ${deviceLabel}?`,
+          title: expansionCopy.text(`Sign out ${deviceLabel}?`),
           description:
-            "That session ends immediately. You stay signed in on this device.",
-          confirmLabel: "Sign out session",
+            expansionCopy.text("That session ends immediately. You stay signed in on this device."),
+          confirmLabel: expansionCopy.text("Sign out session"),
           tone: "warning",
           testId: "security-revoke-single-session",
         });
@@ -1785,7 +1723,7 @@ function ActiveSessionsCard({
         setBusy(false);
       }
     },
-    [confirm, reloadSessions],
+    [confirm, reloadSessions, expansionCopy],
   );
 
   const sessionRow = (s: MySession) => {
@@ -1824,51 +1762,41 @@ function ActiveSessionsCard({
         >
           <div style={{ fontWeight: 700, color: "var(--ink-primary, #0f172a)" }}>
             {device}
-            {s.isCurrent ? (
-              <Badge tone="verified" subtle style={{ marginLeft: 8 }}>
-                Current session
-              </Badge>
-            ) : null}
-            {s.quarantined ? (
-              <Badge tone="pending" subtle style={{ marginLeft: 8 }}>
-                Restricted
-              </Badge>
-            ) : null}
+            {expansionCopy.text(s.isCurrent ? (
+              <Badge tone="verified" subtle style={{ marginLeft: 8 }}>{expansionCopy.text("Current session")}</Badge>
+            ) : null)}
+            {expansionCopy.text(s.quarantined ? (
+              <Badge tone="pending" subtle style={{ marginLeft: 8 }}>{expansionCopy.text("Restricted")}</Badge>
+            ) : null)}
           </div>
           {/* The current session carries no individual revoke — signing out
               of THIS device is the product sign-out action, not a session
               mutation. */}
-          {!s.isCurrent ? (
+          {expansionCopy.text(!s.isCurrent ? (
             <Button
               variant="secondary"
               size="sm"
               onClick={() => void revokeSingle(s.id, device)}
               disabled={busy}
               data-cc-revoke-session={s.id}
-            >
-              Sign out
-            </Button>
-          ) : null}
+            >{expansionCopy.text("Sign out")}</Button>
+          ) : null)}
         </div>
         <div style={mutedStyle} data-cc-session-meta={s.id}>
-          {location ?? "Location unavailable"} · last active {fmt(s.lastSeenAtUtc)}
+          {expansionCopy.text(location ?? "Location unavailable")}{expansionCopy.text(" · last active ")}{expansionCopy.text(fmt(s.lastSeenAtUtc))}
         </div>
-        <div style={{ ...mutedStyle, marginTop: 2 }}>
-          Signed in {fmt(s.issuedAtUtc)}
+        <div style={{ ...mutedStyle, marginTop: 2 }}>{expansionCopy.text("Signed in ")}{expansionCopy.text(fmt(s.issuedAtUtc))}
         </div>
         <details style={{ marginTop: 4 }}>
           <summary
             style={{ ...mutedStyle, cursor: "pointer" }}
             data-cc-session-details={s.id}
-          >
-            Technical details
-          </summary>
+          >{expansionCopy.text("Technical details")}</summary>
           <div style={{ ...mutedStyle, marginTop: 4 }}>
-            {s.uaPreview ? <div>User agent: {s.uaPreview}</div> : null}
-            {s.ipPreview ? <div>IP (masked): {s.ipPreview}</div> : null}
-            <div>Session reference: {s.id}</div>
-            <div>
-              Issued {fmt(s.issuedAtUtc)} · expires {fmt(s.expiresAtUtc)}
+            {expansionCopy.text(s.uaPreview ? <div>{expansionCopy.text("User agent: ")}{s.uaPreview}</div> : null)}
+            {expansionCopy.text(s.ipPreview ? <div>{expansionCopy.text("IP (masked): ")}{s.ipPreview}</div> : null)}
+            <div>{expansionCopy.text("Session reference: ")}{s.id}</div>
+            <div>{expansionCopy.text("Issued ")}{expansionCopy.text(fmt(s.issuedAtUtc))}{expansionCopy.text(" · expires ")}{expansionCopy.text(fmt(s.expiresAtUtc))}
             </div>
           </div>
         </details>
@@ -1888,12 +1816,10 @@ function ActiveSessionsCard({
           flexWrap: "wrap",
         }}
       >
-        <h2 style={{ ...sectionTitleStyle, marginBottom: 0 }}>
-          Your active sessions
-        </h2>
+        <h2 style={{ ...sectionTitleStyle, marginBottom: 0 }}>{expansionCopy.text("Your active sessions")}</h2>
         {/* "Sign out other sessions" renders ONLY when another revocable
             session actually exists — never as a dead control. */}
-        {others.length > 0 ? (
+        {expansionCopy.text(others.length > 0 ? (
           <Button
             variant="secondary"
             size="sm"
@@ -1901,22 +1827,17 @@ function ActiveSessionsCard({
             loading={busy}
             disabled={busy}
             data-cc-revoke-others
-          >
-            Sign out other sessions
-          </Button>
-        ) : null}
+          >{expansionCopy.text("Sign out other sessions")}</Button>
+        ) : null)}
       </div>
-      <p style={mutedStyle}>
-        Sessions you are signed into right now. Your current session is listed
-        first and is never revoked by &ldquo;Sign out other sessions&rdquo;.
-      </p>
+      <p style={mutedStyle}>{expansionCopy.text("Sessions you are signed into right now. Your current session is listed first and is never revoked by “Sign out other sessions”.")}</p>
 
-      {sessions === null ? (
-        <p style={mutedStyle}>Loading…</p>
+      {expansionCopy.text(sessions === null ? (
+        <p style={mutedStyle}>{expansionCopy.text("Loading…")}</p>
       ) : sessions.length === 0 ? (
         <EmptyState
           compact
-          title="Session inventory unavailable"
+          title={expansionCopy.text("Session inventory unavailable")}
           purpose="Your current sign-in is active, but no session records could be listed right now. Try again shortly."
         />
       ) : (
@@ -1927,18 +1848,16 @@ function ActiveSessionsCard({
               without a long scroll past information nobody had asked for. The
               current session is always among the three. */}
           <ul style={{ listStyle: "none", margin: 0, padding: 0, marginTop: 10 }}>
-            {current.map(sessionRow)}
-            {others.length > 0 ? (
+            {expansionCopy.text(current.map(sessionRow))}
+            {expansionCopy.text(others.length > 0 ? (
               (sessionsExpanded ? others : others.slice(0, Math.max(0, 3 - current.length))).map(
                 sessionRow,
               )
             ) : (
-              <li style={{ ...mutedStyle, padding: "6px 2px" }} data-cc-no-other-sessions>
-                No other active sessions.
-              </li>
-            )}
+              <li style={{ ...mutedStyle, padding: "6px 2px" }} data-cc-no-other-sessions>{expansionCopy.text("No other active sessions.")}</li>
+            ))}
           </ul>
-          {others.length > Math.max(0, 3 - current.length) ? (
+          {expansionCopy.text(others.length > Math.max(0, 3 - current.length) ? (
             <button
               type="button"
               className="set-disclosure"
@@ -1946,21 +1865,21 @@ function ActiveSessionsCard({
               onClick={() => setSessionsExpanded((open) => !open)}
               data-cc-sessions-toggle
             >
-              {sessionsExpanded
+              {expansionCopy.text(sessionsExpanded
                 ? "Show fewer sessions"
                 : `Show ${others.length - Math.max(0, 3 - current.length)} more ${
                     others.length - Math.max(0, 3 - current.length) === 1
                       ? "session"
                       : "sessions"
-                  }`}
+                  }`)}
             </button>
-          ) : null}
+          ) : null)}
         </>
-      )}
+      ))}
 
-      {stepUpOpen ? (
+      {expansionCopy.text(stepUpOpen ? (
         <StepUpVerify
-          title="Confirm signing out every other session on your account."
+          title={expansionCopy.text("Confirm signing out every other session on your account.")}
           methods={stepUpMethods}
           initialError={stepUpMsg}
           busy={busy}
@@ -1970,10 +1889,10 @@ function ActiveSessionsCard({
             setStepUpMsg("");
           }}
         />
-      ) : null}
+      ) : null)}
       {singleStepUp ? (
         <StepUpVerify
-          title={`Confirm signing out ${singleStepUp.deviceLabel}.`}
+          title={expansionCopy.text(`Confirm signing out ${singleStepUp.deviceLabel}.`)}
           methods={stepUpMethods}
           initialError={stepUpMsg}
           busy={busy}
@@ -1987,10 +1906,10 @@ function ActiveSessionsCard({
         />
       ) : null}
 
-      {(error ?? sessionsError) ? (
-        <div style={errorBox}>{error ?? sessionsError}</div>
-      ) : null}
-      {notice ? <div style={okBox}>{notice}</div> : null}
+      {expansionCopy.text((error ?? sessionsError) ? (
+        <div style={errorBox}>{expansionCopy.text(error ?? sessionsError)}</div>
+      ) : null)}
+      {expansionCopy.text(notice ? <div style={okBox}>{notice}</div> : null)}
     </Card>
   );
 }
@@ -2036,6 +1955,7 @@ const EVENTS_FIRST = 3;
 const EVENTS_PAGE = 8;
 
 function SecurityEventsCard() {
+  const expansionCopy = useExpansionCopy();
   const [events, setEvents] = useState<SecurityEvent[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   // Progressive disclosure (2026-07-17): latest N events render in the
@@ -2062,21 +1982,17 @@ function SecurityEventsCard() {
 
   return (
     <Card variant="admin" style={{ marginBottom: 14 }} data-cc-security-events-card>
-      <h2 style={sectionTitleStyle}>Account &amp; security activity</h2>
-      <p style={mutedStyle}>
-        Bounded timeline of authentication, profile, preference, and
-        membership events tied to your account. Older events live in the
-        platform audit log.
-      </p>
+      <h2 style={sectionTitleStyle}>{expansionCopy.text("Account & security activity")}</h2>
+      <p style={mutedStyle}>{expansionCopy.text("Bounded timeline of authentication, profile, preference, and membership events tied to your account. Older events live in the platform audit log.")}</p>
 
-      {error ? <div style={errorBox}>{error}</div> : null}
+      {expansionCopy.text(error ? <div style={errorBox}>{expansionCopy.text(error)}</div> : null)}
 
-      {events === null ? (
-        <p style={mutedStyle}>Loading…</p>
+      {expansionCopy.text(events === null ? (
+        <p style={mutedStyle}>{expansionCopy.text("Loading…")}</p>
       ) : rows.length === 0 ? (
         <EmptyState
           compact
-          title="No security events in the recent window"
+          title={expansionCopy.text("No security events in the recent window")}
           purpose="Identity and auth events tied to your account appear here as they occur."
         />
       ) : (
@@ -2088,7 +2004,7 @@ function SecurityEventsCard() {
             marginTop: 10,
           }}
         >
-          {rows.slice(0, visibleCount).map((ev) => (
+          {expansionCopy.text(rows.slice(0, visibleCount).map((ev) => (
             <li
               key={ev.id}
               data-cc-security-event-row={ev.id}
@@ -2112,24 +2028,24 @@ function SecurityEventsCard() {
                     the label was read. The outcome string is unchanged; the
                     tone now follows it, and the word still carries it for
                     anyone who cannot see the colour. */}
-                {presentOutcome(ev.outcome) ? (
+                {expansionCopy.text(presentOutcome(ev.outcome) ? (
                   <span
                     className="set-event-outcome"
                     data-cc-security-event-outcome
                     data-outcome={String(ev.outcome ?? "").toUpperCase()}
                     style={{ marginLeft: 8 }}
                   >
-                    {presentOutcome(ev.outcome)}
+                    {expansionCopy.text(presentOutcome(ev.outcome))}
                   </span>
-                ) : null}
+                ) : null)}
               </div>
-              {presentSecurityEvent(ev.action).description ? (
+              {expansionCopy.text(presentSecurityEvent(ev.action).description ? (
                 <div style={{ ...mutedStyle, marginTop: 2 }}>
                   {presentSecurityEvent(ev.action).description}
                 </div>
-              ) : null}
+              ) : null)}
               <div style={{ ...mutedStyle, marginTop: 2 }}>
-                {fmt(ev.occurredAtUtc)}
+                {expansionCopy.text(fmt(ev.occurredAtUtc))}
               </div>
               {/* Forensic detail is preserved, not removed — moved behind a
                   deliberate disclosure (§8). The exact internal key stays
@@ -2138,34 +2054,30 @@ function SecurityEventsCard() {
                 <summary
                   style={{ ...mutedStyle, cursor: "pointer" }}
                   data-cc-security-event-details={ev.id}
-                >
-                  Technical details
-                </summary>
+                >{expansionCopy.text("Technical details")}</summary>
                 <div style={{ ...mutedStyle, marginTop: 4 }}>
-                  <div>Event key: {ev.action}</div>
-                  {ev.outcome ? <div>Outcome: {identifierLabel(ev.outcome)}</div> : null}
-                  {ev.severity ? <div>Severity: {identifierLabel(ev.severity)}</div> : null}
-                  {ev.ipPreview ? <div>IP: {ev.ipPreview}</div> : null}
-                  {ev.resourceType ? <div>Resource: {identifierLabel(ev.resourceType)}</div> : null}
+                  <div>{expansionCopy.text("Event key: ")}{ev.action}</div>
+                  {expansionCopy.text(ev.outcome ? <div>{expansionCopy.text("Outcome: ")}{expansionCopy.text(identifierLabel(ev.outcome))}</div> : null)}
+                  {expansionCopy.text(ev.severity ? <div>{expansionCopy.text("Severity: ")}{expansionCopy.text(identifierLabel(ev.severity))}</div> : null)}
+                  {expansionCopy.text(ev.ipPreview ? <div>{expansionCopy.text("IP: ")}{ev.ipPreview}</div> : null)}
+                  {expansionCopy.text(ev.resourceType ? <div>{expansionCopy.text("Resource: ")}{expansionCopy.text(identifierLabel(ev.resourceType))}</div> : null)}
                 </div>
               </details>
             </li>
-          ))}
+          )))}
         </ul>
-      )}
+      ))}
 
-      {events !== null && rows.length > visibleCount ? (
+      {expansionCopy.text(events !== null && rows.length > visibleCount ? (
         <div style={{ marginTop: 10 }}>
           <Button
             variant="secondary"
             size="sm"
             onClick={() => setVisibleCount((v) => v + EVENTS_PAGE)}
             data-cc-security-events-more
-          >
-            View more ({rows.length - visibleCount} older)
-          </Button>
+          >{expansionCopy.text("View more (")}{expansionCopy.text(rows.length - visibleCount)}{expansionCopy.text(" older)")}</Button>
         </div>
-      ) : null}
+      ) : null)}
     </Card>
   );
 }
@@ -2175,6 +2087,7 @@ function SecurityEventsCard() {
 // -----------------------------------------------------------------------------
 
 export function PersonalSecuritySections() {
+  const expansionCopy = useExpansionCopy();
   // The FACTOR is account-owned, but the verification attempt that proves it
   // is tenant-scoped (its rate limit and audit trail are), so the enrolment
   // routes require a workspace the caller belongs to. Null while the platform
@@ -2241,9 +2154,9 @@ export function PersonalSecuritySections() {
           policy update, department membership grant and revoke — is a
           workspace operation, so a personal space has nothing to step up FOR.
           Hidden there rather than shown broken. */}
-      {contactFactorTeamId ? (
+      {expansionCopy.text(contactFactorTeamId ? (
         <ContactFactorEnrollmentPanel teamId={contactFactorTeamId} StepUpPrompt={StepUpVerify} />
-      ) : null}
+      ) : null)}
       <ActiveSessionsCard
         sessions={sessions}
         sessionsError={sessionsError}

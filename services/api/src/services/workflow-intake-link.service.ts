@@ -1,3 +1,4 @@
+import { verifiedRecipientEmailLocaleArgs } from "./customer-email-locale.js";
 /**
  * Phase 4 — Workflow intake link CRUD service.
  *
@@ -866,7 +867,7 @@ export async function sendIntakeLinkViaEmail(
     intakeUrl: input.intakeUrl,
     expiresAtUtc: link.expiresAtUtc.toISOString(),
     channel: "EMAIL",
-    locale: "en",
+    locale: (await verifiedRecipientEmailLocaleArgs(client, email))[0] ?? "en",
   });
 
   // SECURITY: bodyPreview goes through the sanitizer so the raw token

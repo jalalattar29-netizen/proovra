@@ -1,0 +1,10 @@
+/* Scoped translated UI wrapping; no clipping or smaller fonts. */
+[data-business-ui="de"] {min-width:0;overflow-wrap:anywhere;hyphens:auto;}
+[data-business-ui="de"] .grid > * {min-width:0;}
+[data-business-ui="de"] [data-owned-german-copy="true"] {max-width:100%;box-sizing:border-box;}
+[data-business-ui="de"] input[type="file"] {display:block;width:100%;max-width:100%;min-width:0;box-sizing:border-box;}
+
+/* A translated component can return a fragment. Its owned copy still needs
+   safe wrapping even when no native ancestor carries the scope marker. */
+[data-owned-german-copy="true"]:not(.sr-only):not(.app-visually-hidden):not(.capture-visually-hidden) {overflow-wrap:anywhere;max-width:100%;}
+:is(button,a)[data-owned-german-copy="true"]:not(.sr-only):not(.app-visually-hidden) {white-space:normal;height:auto;min-height:40px;}

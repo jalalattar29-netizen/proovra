@@ -1,4 +1,5 @@
 "use client";
+import {useClosureCopy} from "../../lib/closure-copy/use-closure-copy";
 
 /**
  * PROOVRA Phase 12 — EntityChipGroup display component.
@@ -70,13 +71,14 @@ function formatConfidence(confidence: number | null): string {
 }
 
 export function EntityChipGroup({ entities, emptyMessage }: Props) {
+  const closureCopy = useClosureCopy();
   const grouped = useMemo(() => groupEntitiesByKind(entities), [entities]);
 
   if (grouped.size === 0) {
     return (
-      <p style={emptyStyle}>
+      <p data-closure-ui={closureCopy.locale} style={emptyStyle}>
         {emptyMessage ??
-          "No entities have been extracted from OCR or transcript text for this record yet."}
+          closureCopy.text("No entities have been extracted from OCR or transcript text for this record yet.")}
       </p>
     );
   }
@@ -85,11 +87,11 @@ export function EntityChipGroup({ entities, emptyMessage }: Props) {
   const orderedKinds = Array.from(grouped.keys()).sort();
 
   return (
-    <div style={groupStyle}>
+    <div data-closure-ui={closureCopy.locale} style={groupStyle}>
       {orderedKinds.map((kind) => {
         const bucket = grouped.get(kind) ?? [];
         return (
-          <section key={kind} style={kindSectionStyle}>
+          <section data-closure-ui={closureCopy.locale} key={kind} style={kindSectionStyle}>
             <div style={kindHeadingStyle}>
               <span>{kindLabel(kind)}</span>
               <span style={kindCountStyle}>{bucket.length}</span>
@@ -102,11 +104,11 @@ export function EntityChipGroup({ entities, emptyMessage }: Props) {
                 // for that value. The visible chip text is unchanged.
                 const queryValue = entity.normalizedValue ?? entity.value;
                 return (
-                  <li key={entity.id} style={chipListItemStyle}>
+                  <li data-closure-ui={closureCopy.locale} key={entity.id} style={chipListItemStyle}>
                     <Link
                       href={`/search?q=${encodeURIComponent(queryValue)}`}
                       style={chipStyle}
-                      title={`Search workspace for "${queryValue}"`}
+                      title={closureCopy.text(`Search workspace for "${queryValue}"`)}
                     >
                       <span style={chipValueStyle}>{queryValue}</span>
                       <span style={chipSourceStyle}>
@@ -123,11 +125,7 @@ export function EntityChipGroup({ entities, emptyMessage }: Props) {
           </section>
         );
       })}
-      <p style={disclaimerStyle}>
-        Extracted entities are advisory observations from OCR and
-        transcript text. They do not classify the recorded material
-        and they do not establish legal weight.
-      </p>
+      <p style={disclaimerStyle}>{closureCopy.text("Extracted entities are advisory observations from OCR and transcript text. They do not classify the recorded material and they do not establish legal weight.")}</p>
     </div>
   );
 }

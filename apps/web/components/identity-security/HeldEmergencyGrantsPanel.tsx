@@ -1,4 +1,5 @@
 "use client";
+import {useClosureCopy} from "../../lib/closure-copy/use-closure-copy";
 
 /**
  * AUD-0037 — THE HOLDER'S SURFACE FOR BREAK-GLASS EMERGENCY ACCESS.
@@ -102,6 +103,7 @@ function plural(n: number, one: string, many: string): string {
 }
 
 export function HeldEmergencyGrantsPanel({ organizationId }: { organizationId?: string }) {
+  const closureCopy = useClosureCopy();
   const currentTeamId = useTeamId();
   const stepUp = useStepUpAction({ teamId: currentTeamId });
   const [grants, setGrants] = useState<HeldEmergencyGrant[] | null>(null);
@@ -129,7 +131,7 @@ export function HeldEmergencyGrantsPanel({ organizationId }: { organizationId?: 
   if (!grants || grants.length === 0) return null;
 
   return (
-    <section data-held-emergency-grants aria-label="Emergency access you hold" style={{ display: "grid", gap: 12, marginBottom: 16 }}>
+    <section data-closure-ui={closureCopy.locale} data-held-emergency-grants aria-label={closureCopy.text("Emergency access you hold")} style={{ display: "grid", gap: 12, marginBottom: 16 }}>
       {grants.map((g) => (
         <HeldGrantRow
           key={g.id}
@@ -155,6 +157,7 @@ function HeldGrantRow({
   stepUp: ReturnType<typeof useStepUpAction>;
   onStale: () => Promise<void>;
 }) {
+  const closureCopy = useClosureCopy();
   const ids = useId();
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState("");
@@ -241,15 +244,12 @@ function HeldGrantRow({
       tone="risk"
       padding="compact"
       data-held-emergency-grant={grant.id}
-      title={`Emergency access to ${orgLabel}`}
-      subtitle={`${ROLE_LABEL[grant.grantedRole] ?? grant.grantedRole} · until ${formatUserDateTime(grant.expiresAtUtc)}`}
+      title={closureCopy.text(`Emergency access to ${orgLabel}`)}
+      subtitle={closureCopy.text(`${ROLE_LABEL[grant.grantedRole] ?? grant.grantedRole} · until ${formatUserDateTime(grant.expiresAtUtc)}`)}
     >
       <div style={{ display: "grid", gap: 10 }}>
-        <p style={muted}>
-          A PROOVRA operator named you as the holder of this access. Everything you do with it is
-          recorded against you and visible on the organization&apos;s audit trail.
-        </p>
-        {grant.reason ? <p style={muted}>Reason given: {grant.reason}</p> : null}
+        <p style={muted}>{closureCopy.text("A PROOVRA operator named you as the holder of this access. Everything you do with it is recorded against you and visible on the organization's audit trail.")}</p>
+        {grant.reason ? <p style={muted}>{closureCopy.text("Reason given: ")}{grant.reason}</p> : null}
 
         {outcome ? (
           <ProovraAlert severity={outcome.kind === "done" ? "success" : "error"} variant="inline">
@@ -258,9 +258,9 @@ function HeldGrantRow({
         ) : null}
 
         {!canEndSessions ? (
-          <p style={muted}>This access is read-only: it does not include ending sessions.</p>
+          <p style={muted}>{closureCopy.text("This access is read-only: it does not include ending sessions.")}</p>
         ) : grant.workspaces.length === 0 ? (
-          <p style={muted}>This organization has no open workspace whose sessions could be ended.</p>
+          <p style={muted}>{closureCopy.text("This organization has no open workspace whose sessions could be ended.")}</p>
         ) : !open ? (
           <div>
             <Button
@@ -283,13 +283,10 @@ function HeldGrantRow({
               void submit();
             }}
           >
-            <p style={muted}>
-              Everyone signed in to {single ? orgLabel : "the workspace you choose"} is signed out at
-              once, including administrators. You will be asked to confirm your identity first.
-            </p>
+            <p style={muted}>{closureCopy.text("Everyone signed in to ")}{single ? orgLabel : closureCopy.text("the workspace you choose")}{closureCopy.text(" is signed out at once, including administrators. You will be asked to confirm your identity first.")}</p>
             {!single ? (
               <div style={fieldLabel}>
-                <span id={`${ids}-ws-label`}>Workspace</span>
+                <span id={`${ids}-ws-label`}>{closureCopy.text("Workspace")}</span>
                 <AppListbox
                   ariaLabelledby={`${ids}-ws-label`}
                   value={workspaceId}
@@ -299,9 +296,7 @@ function HeldGrantRow({
                 />
               </div>
             ) : null}
-            <label style={fieldLabel} htmlFor={`${ids}-reason`}>
-              Reason (recorded on the audit trail)
-              <textarea
+            <label style={fieldLabel} htmlFor={`${ids}-reason`}>{closureCopy.text("Reason (recorded on the audit trail)")}<textarea
                 id={`${ids}-reason`}
                 data-held-emergency-reason
                 value={reason}
@@ -332,9 +327,7 @@ function HeldGrantRow({
                   setOpen(false);
                   setReason("");
                 }}
-              >
-                Cancel
-              </Button>
+              >{closureCopy.text("Cancel")}</Button>
             </div>
           </form>
         )}

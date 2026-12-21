@@ -1,4 +1,5 @@
 "use client";
+import { useBusinessCopy as useExpansionCopy } from "../../lib/business-copy/use-business-copy";
 
 /**
  * SERVICE STATUS INDICATOR — the header's global service status for users
@@ -31,6 +32,7 @@ import { useServiceStatus } from "../../lib/useServiceStatus";
 import { OPS_INK, OPS_SURFACE, OPS_TONES } from "./tokens";
 
 export function ServiceStatusIndicator() {
+  const expansionCopy = useExpansionCopy();
   const { status, error, settled } = useServiceStatus();
   const healthDestination = useHealthDestination();
   const [open, setOpen] = useState(false);
@@ -66,7 +68,7 @@ export function ServiceStatusIndicator() {
   const Icon = issue ? AlertTriangle : CircleHelp;
 
   return (
-    <div
+    <div data-business-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       ref={containerRef}
       className="app-topbar-v2-runtime"
       data-service-status-indicator={summary.level}
@@ -77,7 +79,7 @@ export function ServiceStatusIndicator() {
         type="button"
         aria-haspopup="dialog"
         aria-expanded={open}
-        aria-label={`Service status: ${summary.label}`}
+        aria-label={expansionCopy.text(`Service status: ${summary.label}`)}
         onClick={() => setOpen((v) => !v)}
         style={{
           display: "inline-flex",
@@ -97,12 +99,12 @@ export function ServiceStatusIndicator() {
         }}
       >
         <Icon size={13} strokeWidth={2.2} aria-hidden="true" />
-        <span>{summary.label}</span>
+        <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text(summary.label)}</span>
       </button>
-      {open ? (
+      {expansionCopy.text(open ? (
         <div
           role="dialog"
-          aria-label="Service status"
+          aria-label={expansionCopy.text("Service status")}
           data-service-status-dropdown
           style={{
             position: "absolute",
@@ -123,31 +125,29 @@ export function ServiceStatusIndicator() {
             lineHeight: 1.5,
           }}
         >
-          {summary.notices.length > 0 ? (
+          {expansionCopy.text(summary.notices.length > 0 ? (
             <ul style={{ margin: 0, paddingLeft: 18, display: "grid", gap: 4 }}>
-              {summary.notices.map((n) => (
+              {expansionCopy.text(summary.notices.map((n) => (
                 <li key={n.capability} data-service-status-capability={n.capability}>
-                  {n.message}
+                  {expansionCopy.text(n.message)}
                 </li>
-              ))}
+              )))}
             </ul>
           ) : (
-            <span>Service status can&apos;t be confirmed right now. We&apos;ll keep checking.</span>
-          )}
-          <span style={{ fontSize: 11.5, color: OPS_INK.muted }}>
-            {status?.checkedAt ? `Last checked ${formatUserTime(status.checkedAt)}. ` : ""}
-            Evidence you have already recorded is not changed by a service issue.
-          </span>
-          {healthDestination ? (
-            <a
+            <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Service status can't be confirmed right now. We'll keep checking.")}</span>
+          ))}
+          <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ fontSize: 11.5, color: OPS_INK.muted }}>
+            {expansionCopy.text(status?.checkedAt ? `Last checked ${formatUserTime(status.checkedAt)}. ` : "")}{expansionCopy.text("Evidence you have already recorded is not changed by a service issue.")}</span>
+          {expansionCopy.text(healthDestination ? (
+            <a data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
               href={healthDestination.href}
               style={{ fontWeight: 700, color: OPS_TONES.warning.link, fontSize: 12.5 }}
             >
-              {healthDestination.label}
+              {expansionCopy.text(healthDestination.label)}
             </a>
-          ) : null}
+          ) : null)}
         </div>
-      ) : null}
+      ) : null)}
     </div>
   );
 }

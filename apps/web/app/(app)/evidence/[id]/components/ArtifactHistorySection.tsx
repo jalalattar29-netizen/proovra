@@ -1,13 +1,15 @@
 "use client";
+import { useEvidenceCopy as useExpansionCopy } from "../../../../../lib/evidence-copy/use-evidence-copy";
 
 import type { ReactNode } from "react";
 import { FileText, ShieldCheck } from "lucide-react";
+import { useOptionalLocale } from "../../../../../lib/locale-context";
+import { useSharedUiCopy } from "../../../../../lib/use-shared-ui-copy";
 import { GovernedExportAction } from "../../../../../components/governance/GovernedExportAction";
 // RELIABILITY CLOSURE (2026-09-09) — the canonical download names, shared with
 // the page header and the Reports page.
 import {
-  DOWNLOAD_PACKAGE_LABEL,
-  DOWNLOAD_REPORT_LABEL,
+  artifactDownloadLabel,
 } from "../../../../../lib/evidence/generation-labels";
 
 type ReportVersion = {
@@ -83,6 +85,8 @@ function ArtifactFamilyCard({
   teamId?: string | null;
   renderMeta: (version: ReportVersion) => ReactNode;
 }) {
+  const expansionCopy = useExpansionCopy();
+  const sharedCopy = useSharedUiCopy();
   const downloadButton = (extraDisabled: boolean, onClick: () => void) => {
     const disabled = extraDisabled || !downloadable;
     return (
@@ -93,7 +97,7 @@ function ArtifactFamilyCard({
         disabled={disabled}
         aria-disabled={disabled}
         aria-describedby={disabled && disabledReason ? `${testid}-reason` : undefined}
-        title={disabled ? (disabledReason ?? undefined) : undefined}
+        title={expansionCopy.text(disabled ? (disabledReason ?? undefined) : undefined)}
         data-evidence-artifact-download={testid}
         data-evidence-artifact-downloadable={downloadable ? "true" : "false"}
       >
@@ -114,7 +118,7 @@ function ArtifactFamilyCard({
   };
 
   return (
-    <article
+    <article data-evidence-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       className="evidence-detail-artifact-card"
       data-evidence-artifact-family={testid}
     >
@@ -141,7 +145,7 @@ function ArtifactFamilyCard({
 
       {/* The reason the control is disabled is exposed as text, not only as a
           title attribute, so assistive technology reaches it. */}
-      {!downloadable && disabledReason ? (
+      {expansionCopy.text(!downloadable && disabledReason ? (
         <p
           id={`${testid}-reason`}
           className="evidence-detail-artifact-card__reason"
@@ -149,7 +153,7 @@ function ArtifactFamilyCard({
         >
           {disabledReason}
         </p>
-      ) : null}
+      ) : null)}
 
       {versions.length === 0 ? (
         <p
@@ -167,7 +171,7 @@ function ArtifactFamilyCard({
               data-evidence-artifact-version={item.version}
               data-evidence-artifact-latest={item.latest ? "true" : "false"}
             >
-              {renderMeta(item)}
+              {expansionCopy.text(renderMeta(item))}
               {/*
                 Gated on the SAME `downloadable` verdict as the card action, so
                 history is never offered on a record whose artifacts governance
@@ -181,20 +185,20 @@ function ArtifactFamilyCard({
                 legal hold) decides each request. Hiding it here made the
                 "earlier version stays downloadable" sentence false on web.
               */}
-              {(
+              {expansionCopy.text((
                 <button
                   type="button"
                   className="app-secondary-action evidence-detail-artifact-version__action"
                   onClick={() => onDownloadVersion(item.version)}
                   disabled={versionBlockedReason !== null}
-                  title={versionBlockedReason ?? undefined}
+                  title={expansionCopy.text(versionBlockedReason ?? undefined)}
                   data-evidence-disabled-reason={versionBlockedReason ?? undefined}
                   data-evidence-artifact-version-download={testid}
                   data-evidence-artifact-version-number={item.version}
                 >
-                  Download v{item.version}
+                  {sharedCopy.downloadVersion}{item.version}
                 </button>
-              )}
+              ))}
             </li>
           ))}
         </ul>
@@ -255,21 +259,24 @@ export function ArtifactHistorySection({
   /** T-139 — the page header's record-level download gates. */
   versionDownloadBlock?: { report: string | null; package: string | null };
 }) {
+  const expansionCopy = useExpansionCopy();
+  const locale = useOptionalLocale();
+  const sharedCopy = useSharedUiCopy();
   const reports = history?.reports ?? [];
   const packages = history?.verificationPackages ?? [];
   const governed = Boolean(evidenceId && teamId);
 
   const metaChip = (item: ReportVersion, extra?: string | null) => (
     <>
-      <span className="evidence-detail-artifact-version__label">v{item.version}</span>
+      <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-detail-artifact-version__label">{expansionCopy.text("v")}{item.version}</span>
       <span className="evidence-detail-artifact-version__meta">
         <span className="evidence-detail-artifact-version__text">{formatDateTime(item.generatedAtUtc)}</span>
       </span>
-      {extra ? (
+      {expansionCopy.text(extra ? (
         <span className="evidence-detail-artifact-version__meta">
         <span className="evidence-detail-artifact-version__text">{extra}</span>
       </span>
-      ) : null}
+      ) : null)}
       <span className="evidence-detail-artifact-version__meta">
         <span className="evidence-detail-artifact-version__text">{formatBytes(item.sizeBytes)}</span>
       </span>
@@ -278,48 +285,48 @@ export function ArtifactHistorySection({
           green badge, which reads as a quality verdict rather than a position
           in the version list. "Immutable recorded" renders ONLY when the
           backend recorded it; its absence is not a claim either way. */}
-      {item.latest ? (
+      {expansionCopy.text(item.latest ? (
         <span
           className="evidence-detail-artifact-version__meta"
           data-evidence-artifact-marker="latest"
         >
-          <span className="evidence-detail-artifact-version__text">Latest</span>
+          <span className="evidence-detail-artifact-version__text">{sharedCopy.latest}</span>
         </span>
-      ) : null}
-      {item.immutableRecorded ? (
+      ) : null)}
+      {expansionCopy.text(item.immutableRecorded ? (
         <span
           className="evidence-detail-artifact-version__meta"
           data-evidence-artifact-marker="immutable"
         >
-          <span className="evidence-detail-artifact-version__text">Immutable recorded</span>
+          <span className="evidence-detail-artifact-version__text">{sharedCopy.immutableRecorded}</span>
         </span>
-      ) : null}
+      ) : null)}
     </>
   );
 
   return (
-    <section id="artifacts" className="evidence-detail-artifacts">
+    <section data-evidence-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} id="artifacts" className="evidence-detail-artifacts">
       <div className="evidence-detail-artifacts__head">
         <span className="evidence-detail-artifacts__icon" aria-hidden="true">
           <FileText size={20} strokeWidth={2} />
         </span>
         <div className="evidence-detail-artifacts__copy">
-          <h2 className="evidence-detail-artifacts__title">Artifacts &amp; Versions</h2>
+          <h2 className="evidence-detail-artifacts__title">{sharedCopy.artifactsTitle}</h2>
           <p className="evidence-detail-artifacts__description">
-            Latest and prior generated materials
+            {sharedCopy.artifactsDescription}
           </p>
         </div>
       </div>
 
       <ArtifactFamilyCard
-        title="PDF reports"
+        title={sharedCopy.pdfReports}
         icon={FileText}
         testid="report"
         versions={reports}
-        emptyMessage="No report versions are recorded in the current response."
+        emptyMessage={sharedCopy.noReportVersions}
         downloadable={reportDownloadable}
         disabledReason={reportDisabledReason}
-        actionLabel={DOWNLOAD_REPORT_LABEL}
+        actionLabel={artifactDownloadLabel("report", locale)}
         onDownload={onDownloadReport}
         onDownloadVersion={onDownloadReportVersion}
         versionBlockedReason={versionDownloadBlock.report}
@@ -330,14 +337,14 @@ export function ArtifactHistorySection({
       />
 
       <ArtifactFamilyCard
-        title="Verification Packages"
+        title={sharedCopy.verificationPackages}
         icon={ShieldCheck}
         testid="package"
         versions={packages}
-        emptyMessage="No verification package versions are recorded in the current response."
+        emptyMessage={sharedCopy.noPackageVersions}
         downloadable={packageDownloadable}
         disabledReason={packageDisabledReason}
-        actionLabel={DOWNLOAD_PACKAGE_LABEL}
+        actionLabel={artifactDownloadLabel("verificationPackage", locale)}
         onDownload={onDownloadVerificationPackage}
         onDownloadVersion={onDownloadVerificationPackageVersion}
         versionBlockedReason={versionDownloadBlock.package}
@@ -352,7 +359,7 @@ export function ArtifactHistorySection({
             // A package issued before format 5 is immutable and is not rewritten:
             // its signed anchoring statement predates the chain-check rule
             // (2026-09-29), so the reader says so instead of repeating it.
-            `Certifies report v${certifies} · ${pkg.sealed ? "sealed" : "older format; anchoring not chain-checked"}`,
+            `${sharedCopy.certifiesReport}${certifies} · ${pkg.sealed ? sharedCopy.sealed : sharedCopy.olderFormat}`,
           );
         }}
       />

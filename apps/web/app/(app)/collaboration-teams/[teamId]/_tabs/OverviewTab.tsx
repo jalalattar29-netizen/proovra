@@ -1,4 +1,5 @@
 "use client";
+import {useCollaborationCopy as useExpansionCopy} from "../../../../../lib/collaboration-copy/use-collaboration-copy";
 
 /**
  * OVERVIEW — is this team operationally healthy, and what needs attention now?
@@ -68,6 +69,7 @@ function OverviewTab({
   team: CollaborationTeamDetail;
   onJumpTab: (t: TabId) => void;
 }) {
+  const expansionCopy = useExpansionCopy();
   const [overview, setOverview] = useState<CollaborationTeamOverview | null>(
     null,
   );
@@ -117,39 +119,33 @@ function OverviewTab({
       {/* Needs attention ------------------------------------------------- */}
       <div className="app-panel" data-testid="overview-needs-attention">
         <div className="app-panel__head">
-          <h2 className="app-panel__title">Needs attention</h2>
+          <h2 className="app-panel__title">{expansionCopy.text("Needs attention")}</h2>
           <button
             type="button"
             className="app-ghost-action"
             onClick={() => onJumpTab("work")}
             data-testid="overview-open-work"
-          >
-            Open work
-          </button>
+          >{expansionCopy.text("Open work")}</button>
         </div>
         <div className="app-panel__body">
           {error ? (
             <p className="app-table__muted" style={{ margin: 0 }}>
-              {error}
+              {expansionCopy.text(error)}
             </p>
           ) : w === null ? (
-            <p className="app-table__muted" style={{ margin: 0 }}>
-              Loading this team&rsquo;s work…
-            </p>
+            <p className="app-table__muted" style={{ margin: 0 }}>{expansionCopy.text("Loading this team’s work…")}</p>
           ) : w.overdue === 0 &&
             w.dueSoon === 0 &&
             w.highPriority === 0 &&
             w.unassigned === 0 ? (
-            <p className="app-table__muted" style={{ margin: 0 }}>
-              Nothing is overdue, due soon, high priority or unassigned.
-            </p>
+            <p className="app-table__muted" style={{ margin: 0 }}>{expansionCopy.text("Nothing is overdue, due soon, high priority or unassigned.")}</p>
           ) : (
             <ul className="overview-action-list">
               {w.overdue > 0 ? (
                 <AttentionRow
                   tone="red"
                   count={w.overdue}
-                  label={w.overdue === 1 ? "item is overdue" : "items are overdue"}
+                  label={w.overdue === 1 ? expansionCopy.text("item is overdue") : expansionCopy.text("items are overdue")}
                   hint="Past its due date and still open."
                   testId="overview-attention-overdue"
                   onOpen={() => onJumpTab("work")}
@@ -159,7 +155,7 @@ function OverviewTab({
                 <AttentionRow
                   tone="amber"
                   count={w.dueSoon}
-                  label={w.dueSoon === 1 ? "item is due soon" : "items are due soon"}
+                  label={w.dueSoon === 1 ? expansionCopy.text("item is due soon") : expansionCopy.text("items are due soon")}
                   hint="Due within the next three days."
                   testId="overview-attention-due-soon"
                   onOpen={() => onJumpTab("work")}
@@ -169,7 +165,7 @@ function OverviewTab({
                 <AttentionRow
                   tone="amber"
                   count={w.highPriority}
-                  label="high or urgent priority"
+                  label={expansionCopy.text("high or urgent priority")}
                   hint="Open work the team marked as needing to go first."
                   testId="overview-attention-priority"
                   onOpen={() => onJumpTab("work")}
@@ -179,7 +175,7 @@ function OverviewTab({
                 <AttentionRow
                   tone="indigo"
                   count={w.unassigned}
-                  label="not assigned to anyone"
+                  label={expansionCopy.text("not assigned to anyone")}
                   hint="Work the team holds but nobody has picked up."
                   testId="overview-attention-unassigned"
                   onOpen={() => onJumpTab("work")}
@@ -193,12 +189,12 @@ function OverviewTab({
       {/* Work ------------------------------------------------------------ */}
       <div className="app-panel" data-testid="overview-work">
         <div className="app-panel__head">
-          <h2 className="app-panel__title">Work</h2>
+          <h2 className="app-panel__title">{expansionCopy.text("Work")}</h2>
         </div>
         <div className="app-panel__body">
           {w === null ? (
             <p className="app-table__muted" style={{ margin: 0 }}>
-              {error ?? "Loading…"}
+              {error ?? expansionCopy.text("Loading…")}
             </p>
           ) : (
             /*
@@ -213,33 +209,33 @@ function OverviewTab({
               in the product.
             */
             <ul className="app-grid-kpis app-grid-kpis--dense">
-              <Kpi label="Open" value={w.open} tone="info" testId="overview-kpi-open" />
+              <Kpi label={expansionCopy.text("Open")} value={w.open} tone="info" testId="overview-kpi-open" />
               <Kpi
-                label="In progress"
+                label={expansionCopy.text("In progress")}
                 value={w.inProgress}
                 tone="accent"
                 testId="overview-kpi-in-progress"
               />
               <Kpi
-                label="Completed"
+                label={expansionCopy.text("Completed")}
                 value={w.completed}
                 tone="success"
                 testId="overview-kpi-completed"
               />
               <Kpi
-                label="Cases"
+                label={expansionCopy.text("Cases")}
                 value={w.byTargetType.CASE}
                 tone="accent"
                 testId="overview-kpi-cases"
               />
               <Kpi
-                label="Evidence"
+                label={expansionCopy.text("Evidence")}
                 value={w.byTargetType.EVIDENCE}
                 tone="info"
                 testId="overview-kpi-evidence"
               />
               <Kpi
-                label="Reviews"
+                label={expansionCopy.text("Reviews")}
                 value={w.byTargetType.REVIEW}
                 tone="warning"
                 testId="overview-kpi-reviews"
@@ -271,24 +267,20 @@ function OverviewTab({
       {/* Member workload -------------------------------------------------- */}
       <div className="app-panel" data-testid="overview-workload">
         <div className="app-panel__head">
-          <h2 className="app-panel__title">Who is carrying what</h2>
+          <h2 className="app-panel__title">{expansionCopy.text("Who is carrying what")}</h2>
           <button
             type="button"
             className="app-ghost-action"
             onClick={() => onJumpTab("members")}
-          >
-            Members
-          </button>
+          >{expansionCopy.text("Members")}</button>
         </div>
         <div className="app-panel__body">
           {overview === null ? (
             <p className="app-table__muted" style={{ margin: 0 }}>
-              {error ?? "Loading…"}
+              {error ?? expansionCopy.text("Loading…")}
             </p>
           ) : overview.workload.length === 0 ? (
-            <p className="app-table__muted" style={{ margin: 0 }}>
-              No open work is assigned to a specific member yet.
-            </p>
+            <p className="app-table__muted" style={{ margin: 0 }}>{expansionCopy.text("No open work is assigned to a specific member yet.")}</p>
           ) : (
             <ul
               style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gap: 8 }}
@@ -304,12 +296,10 @@ function OverviewTab({
                     {memberLabel(team.members, row.userId)}
                   </span>
                   <span className="app-table__muted">
-                    {row.open} open
-                  </span>
+                    {row.open}{expansionCopy.text(" open")}</span>
                   {row.overdue > 0 ? (
                     <AppStatusBadge tone="red">
-                      {row.overdue} overdue
-                    </AppStatusBadge>
+                      {row.overdue}{expansionCopy.text(" overdue")}</AppStatusBadge>
                   ) : null}
                 </li>
               ))}
@@ -318,33 +308,30 @@ function OverviewTab({
           <p
             className="app-table__muted"
             style={{ margin: "10px 0 0", fontSize: 12 }}
-          >
-            Counted from work assigned to this team only. A person&rsquo;s full
-            review workload across the workspace lives in reviewer operations.
-          </p>
+          >{expansionCopy.text("Counted from work assigned to this team only. A person’s full review workload across the workspace lives in reviewer operations.")}</p>
         </div>
       </div>
 
       {/* Team ------------------------------------------------------------- */}
       <div className="app-panel" data-testid="overview-team-health">
         <div className="app-panel__head">
-          <h2 className="app-panel__title">Team health</h2>
+          <h2 className="app-panel__title">{expansionCopy.text("Team health")}</h2>
         </div>
         <div className="app-panel__body">
           {overview === null ? (
             <p className="app-table__muted" style={{ margin: 0 }}>
-              {error ?? "Loading…"}
+              {error ?? expansionCopy.text("Loading…")}
             </p>
           ) : (
             <ul className="overview-health-list">
               <HealthRow
-                label="Active members"
+                label={expansionCopy.text("Active members")}
                 tone={overview.members.active > 0 ? "green" : "amber"}
                 badge={`${overview.members.active} active`}
                 detail="People currently able to participate in this team."
               />
               <HealthRow
-                label="Role coverage"
+                label={expansionCopy.text("Role coverage")}
                 tone={overview.members.managers > 0 ? "green" : "amber"}
                 badge={
                   overview.members.managers > 0
@@ -358,7 +345,7 @@ function OverviewTab({
                 }
               />
               <HealthRow
-                label="Suspended members"
+                label={expansionCopy.text("Suspended members")}
                 tone={overview.members.suspended > 0 ? "amber" : "green"}
                 badge={`${overview.members.suspended} suspended`}
                 detail="Members suspended from participation."
@@ -390,7 +377,7 @@ function OverviewTab({
       */}
       <div className="app-panel" data-testid="overview-your-role">
         <div className="app-panel__head app-panel__head-row">
-          <h2 className="app-panel__title">Your role</h2>
+          <h2 className="app-panel__title">{expansionCopy.text("Your role")}</h2>
           <AppStatusText
             tone={
               team.viewerRole === "LEAD" || team.viewerRole === "ADMIN"
@@ -407,16 +394,14 @@ function OverviewTab({
           </p>
           {permissionGroups.length > 0 ? (
             <details className="overview-perm-details">
-              <summary data-testid="overview-perm-toggle">
-                View all permissions ({permissions.length})
-              </summary>
+              <summary data-testid="overview-perm-toggle">{expansionCopy.text("View all permissions (")}{permissions.length}{expansionCopy.text(")")}</summary>
               <div className="overview-perm-groups">
                 {permissionGroups.map((group) => (
                   <div key={group.title} className="overview-perm-group">
                     <h3 className="overview-perm-group__title">{group.title}</h3>
                     <ul className="overview-perm-list">
                       {group.items.map((p) => (
-                        <li key={p}>{humanizePermission(p, isArchived)}</li>
+                        <li key={p}>{expansionCopy.text(humanizePermission(p, isArchived))}</li>
                       ))}
                     </ul>
                   </div>
@@ -468,6 +453,7 @@ function AttentionRow({
   testId: string;
   onOpen: () => void;
 }) {
+  const expansionCopy = useExpansionCopy();
   return (
     <li className="overview-action-row" data-testid={testId}>
       <div style={{ minWidth: 0, display: "flex", alignItems: "center", gap: 12 }}>
@@ -481,9 +467,7 @@ function AttentionRow({
           <p className="overview-action-hint">{hint}</p>
         </div>
       </div>
-      <button type="button" className="app-secondary-action" onClick={onOpen}>
-        Review
-      </button>
+      <button type="button" className="app-secondary-action" onClick={onOpen}>{expansionCopy.text("Review")}</button>
     </li>
   );
 }

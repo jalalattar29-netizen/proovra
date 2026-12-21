@@ -1,4 +1,5 @@
 "use client";
+import { useBusinessCopy as useExpansionCopy } from "../../../../lib/business-copy/use-business-copy";
 
 /**
  * BILLING COMMERCIAL CORRECTNESS (2026-08-27) — the Billing drawer.
@@ -42,6 +43,7 @@ export function BillingDrawer({
   footer?: React.ReactNode;
   testId?: string;
 }) {
+  const expansionCopy = useExpansionCopy();
   const panelRef = useRef<HTMLDivElement | null>(null);
   const restoreRef = useRef<HTMLElement | null>(null);
   const titleId = useRef(`billing-drawer-${Math.random().toString(36).slice(2)}`);
@@ -108,7 +110,7 @@ export function BillingDrawer({
   if (!open) return null;
 
   return (
-    <div
+    <div data-business-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       style={{
         position: "fixed",
         inset: 0,
@@ -162,7 +164,7 @@ export function BillingDrawer({
           }}
         >
           <div style={{ flex: 1, minWidth: 0 }}>
-            <h2
+            <h2 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
               id={titleId.current}
               style={{
                 margin: 0,
@@ -172,10 +174,10 @@ export function BillingDrawer({
                 color: "var(--ink-primary)",
               }}
             >
-              {title}
+              {expansionCopy.text(title)}
             </h2>
-            {description ? (
-              <p
+            {expansionCopy.text(description ? (
+              <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                 style={{
                   margin: "6px 0 0",
                   fontSize: "0.88rem",
@@ -183,14 +185,14 @@ export function BillingDrawer({
                   color: "var(--silver-ink)",
                 }}
               >
-                {description}
+                {expansionCopy.text(description)}
               </p>
-            ) : null}
+            ) : null)}
           </div>
-          <button
+          <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
             type="button"
             onClick={close}
-            aria-label="Close"
+            aria-label={expansionCopy.text("Close")}
             data-billing-drawer-close
             style={{
               minWidth: 44,
@@ -203,16 +205,14 @@ export function BillingDrawer({
               lineHeight: 1,
               color: "var(--silver-ink)",
             }}
-          >
-            ×
-          </button>
+          >{expansionCopy.text("×")}</button>
         </div>
 
         <div style={{ flex: 1, overflowY: "auto", padding: "18px 22px" }}>
           {children}
         </div>
 
-        {footer ? (
+        {expansionCopy.text(footer ? (
           <div
             style={{
               padding: "14px 22px 20px",
@@ -224,7 +224,7 @@ export function BillingDrawer({
           >
             {footer}
           </div>
-        ) : null}
+        ) : null)}
       </div>
     </div>
   );

@@ -8,6 +8,7 @@
  */
 
 "use client";
+import { useEvidenceCopy as useExpansionCopy } from "../../../../../../lib/evidence-copy/use-evidence-copy";
 
 import { MetadataRows } from "./MetadataRow";
 import { TechnicalDisclosure } from "./TechnicalDisclosure";
@@ -20,17 +21,14 @@ export function FullExifAccordion({
   rows: AppendixRow[];
   multipart: boolean;
 }) {
+  const expansionCopy = useExpansionCopy();
   if (rows.length === 0) return null;
   return (
-    <TechnicalDisclosure title="View full EXIF" data-testid="ta-full-exif">
+    <TechnicalDisclosure title={expansionCopy.text("View full EXIF")} data-testid="ta-full-exif">
       <MetadataRows rows={rows} empty="No EXIF metadata recorded." />
-      {multipart ? (
-        <p className="ta-advisory">
-          Representative EXIF is shown for the primary media item. Full
-          per-file EXIF for every part is included in the Verification
-          Package.
-        </p>
-      ) : null}
+      {expansionCopy.text(multipart ? (
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="ta-advisory">{expansionCopy.text("Representative EXIF is shown for the primary media item. Full per-file EXIF for every part is included in the Verification Package.")}</p>
+      ) : null)}
     </TechnicalDisclosure>
   );
 }

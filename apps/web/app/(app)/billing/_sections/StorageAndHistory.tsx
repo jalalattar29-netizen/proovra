@@ -1,4 +1,6 @@
 "use client";
+import {useClosureCopy} from "../../../../lib/closure-copy/use-closure-copy";
+import { useBusinessCopy as useExpansionCopy } from "../../../../lib/business-copy/use-business-copy";
 
 /**
  * BILLING COMMERCIAL CORRECTNESS (2026-08-27) — storage add-ons and billing
@@ -95,32 +97,33 @@ export function StorageAddonsSection({
   onCancelAddon: (addonId: string) => void;
   cancelBusyId: string | null;
 }) {
+  const expansionCopy = useExpansionCopy();
   const meter = projection.usage.storage;
   const locked = projection.storageAddonsLocked;
 
   if (locked) {
     return (
       <section className="bill-panel" data-billing-storage-locked>
-        <h3 className="bill-panel__title">Storage</h3>
+        <h3 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="bill-panel__title">{expansionCopy.text("Storage")}</h3>
         {/* One isolated run: "0 B of 100 GB" reorders to "100 GB of 0 B" in an
             RTL paragraph when only the numbers are isolated. The USED figure
             is the metric and the total is the context it is measured against,
             so they are separate spans inside that one run. */}
-        {meter.state === "MEASURED" ? (
+        {expansionCopy.text(meter.state === "MEASURED" ? (
           <p className="bill-panel__lead">
             <bdi>
               <span className="bill-lead__used" data-billing-storage-used>
                 {meter.usedLabel}
               </span>
-              <span className="bill-lead__of">{` of ${meter.limitLabel} used`}</span>
+              <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="bill-lead__of">{expansionCopy.text(` of ${meter.limitLabel} used`)}</span>
             </bdi>
           </p>
-        ) : null}
+        ) : null)}
         <p className="bill-panel__note">{locked.reason}</p>
-        {locked.unlockedByPlan ? (
+        {expansionCopy.text(locked.unlockedByPlan ? (
           projection.actions.planManagement.enabled && (
           <div className="bill-panel__actions">
-            <button
+            <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
               type="button"
               /*
                * "View plans", not "Add storage" or "Manage storage": this
@@ -152,12 +155,10 @@ export function StorageAddonsSection({
               className="app-secondary-action app-secondary-action--filled app-secondary-action--lg"
               onClick={onChoosePlan}
               data-billing-storage-upgrade
-            >
-              View plans
-            </button>
+            >{expansionCopy.text("View plans")}</button>
           </div>
           )
-        ) : null}
+        ) : null)}
       </section>
     );
   }
@@ -195,11 +196,11 @@ export function StorageAddonsSection({
     .join(", ");
 
   return (
-    <section className="bill-panel" data-billing-storage-addons>
-      <h3 className="bill-panel__title">Storage</h3>
+    <section data-business-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} className="bill-panel" data-billing-storage-addons>
+      <h3 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="bill-panel__title">{expansionCopy.text("Storage")}</h3>
 
       {/* What the account HAS, before what it could buy. */}
-      {meter.state === "MEASURED" ? (
+      {expansionCopy.text(meter.state === "MEASURED" ? (
         <>
           {/* One isolated run: "0 B of 100 GB" reorders to "100 GB of 0 B"
               in an RTL paragraph when only the numbers are isolated. The USED
@@ -210,48 +211,48 @@ export function StorageAddonsSection({
               <span className="bill-lead__used" data-billing-storage-used>
                 {meter.usedLabel}
               </span>
-              <span className="bill-lead__of">{` of ${meter.limitLabel}`}</span>
+              <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="bill-lead__of">{expansionCopy.text(` of ${meter.limitLabel}`)}</span>
             </bdi>
           </p>
           <dl className="bill-facts">
             <div className="bill-facts__row">
-              <dt className="bill-facts__label">Included with your plan</dt>
+              <dt data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="bill-facts__label">{expansionCopy.text("Included with your plan")}</dt>
               <dd className="bill-facts__value">
                 <bdi>{meter.baseLabel}</bdi>
               </dd>
             </div>
-            {meter.recurringAddonBytes !== "0" ? (
+            {expansionCopy.text(meter.recurringAddonBytes !== "0" ? (
               <div className="bill-facts__row">
-                <dt className="bill-facts__label">Add-ons</dt>
+                <dt data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="bill-facts__label">{expansionCopy.text("Add-ons")}</dt>
                 <dd className="bill-facts__value">
                   <bdi>{meter.recurringAddonLabel}</bdi>
                 </dd>
               </div>
-            ) : null}
-            {meter.legacyAddonBytes !== "0" ? (
+            ) : null)}
+            {expansionCopy.text(meter.legacyAddonBytes !== "0" ? (
               <div className="bill-facts__row">
-                <dt className="bill-facts__label">Kept from earlier purchases</dt>
+                <dt data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="bill-facts__label">{expansionCopy.text("Kept from earlier purchases")}</dt>
                 <dd className="bill-facts__value">
                   <bdi>{meter.legacyAddonLabel}</bdi>
                 </dd>
               </div>
-            ) : null}
+            ) : null)}
           </dl>
           {/* B6-F-66 — D-03 (2026-11-15): on Free, a record's FIRST issued
               report and verification package are left out of this figure.
               Stated from the server's own access kind, never a plan name. */}
-          {projection.plan.accessKind === "FREE" ? (
+          {expansionCopy.text(projection.plan.accessKind === "FREE" ? (
             <p className="bill-panel__note" data-billing-storage-first-issuance-note>
               {FREE_FIRST_ISSUANCE_STORAGE_NOTE}
             </p>
-          ) : null}
+          ) : null)}
         </>
-      ) : null}
+      ) : null)}
 
       {/* The ACTIVE add-ons, each with the action the server allows on it. */}
-      {hasRows ? (
+      {expansionCopy.text(hasRows ? (
         <ul className="bill-addon-list">
-          {capacityRows.map((addon) => {
+          {expansionCopy.text(capacityRows.map((addon) => {
             const price = formatMoney(addon.priceCents ?? null, addon.currency ?? null);
             return (
               <li
@@ -260,79 +261,73 @@ export function StorageAddonsSection({
                 data-billing-addon={addon.addonKey}
               >
                 <div className="bill-addon__facts">
-                  <span className="bill-addon__size">
+                  <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="bill-addon__size">
                     <bdi>{addon.storageLabel}</bdi>
-                    {price ? (
+                    {expansionCopy.text(price ? (
                       <>
-                        {" · "}
+                        {expansionCopy.text(" · ")}
                         <bdi>
                           {price}
-                          {addon.legacyOneTime ? "" : " / month"}
+                          {expansionCopy.text(addon.legacyOneTime ? "" : " / month")}
                         </bdi>
                       </>
-                    ) : null}
+                    ) : null)}
                   </span>
-                  {addon.legacyWorkspace ? (
-                    <span className="bill-addon__meta" data-billing-addon-legacy>
-                      {addon.legacyWorkspaceName ? (
-                        <>
-                          Bought for <bdi>{addon.legacyWorkspaceName}</bdi>, an older workspace. Its storage applies there.
-                        </>
+                  {expansionCopy.text(addon.legacyWorkspace ? (
+                    <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="bill-addon__meta" data-billing-addon-legacy>
+                      {expansionCopy.text(addon.legacyWorkspaceName ? (
+                        <>{expansionCopy.text("Bought for ")}<bdi>{addon.legacyWorkspaceName}</bdi>{expansionCopy.text(", an older workspace. Its storage applies there.")}</>
                       ) : (
                         "Bought for an older workspace. Its storage applies there."
-                      )}
+                      ))}
                     </span>
-                  ) : null}
-                  {addon.endingReason ? (
-                    <span className="bill-addon__meta" data-billing-addon-ending-reason={addon.endingReason}>
-                      {addon.endingReason === "PLAN_CHANGE"
+                  ) : null)}
+                  {expansionCopy.text(addon.endingReason ? (
+                    <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="bill-addon__meta" data-billing-addon-ending-reason={addon.endingReason}>
+                      {expansionCopy.text(addon.endingReason === "PLAN_CHANGE"
                         ? "Your plan change does not include this size, so it will not renew."
-                        : "The access that included this size has ended, so it will not renew."}
+                        : "The access that included this size has ended, so it will not renew.")}
                     </span>
-                  ) : null}
+                  ) : null)}
                   {/* B6-F-61 — an ending add-on says when it ends, never "Renews". */}
-                  <span
+                  <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                     className="bill-addon__meta"
                     data-billing-addon-term={addon.ending ? "ending" : "renewing"}
                   >
-                    {addonTermLine(addon)}
+                    {expansionCopy.text(addonTermLine(addon))}
                   </span>
                 </div>
                 <div className="bill-addon__actions">
                   <Badge tone={statusTone(addon.status)} dot>
-                    {statusLabel(addon.status)}
+                    {expansionCopy.text(statusLabel(addon.status))}
                   </Badge>
                   {/* The SERVER decides whether this add-on can be cancelled:
                       it depends on the viewer's capability, on whether the row
                       is a grandfathered one-time purchase, and on the
                       subscription's state. B6-F-61/62: never on an ending
                       row, and on BILLING_CANCEL (the route's capability). */}
-                  {addonCancelOffered(addon, projection.account) ? (
-                    <Button
+                  {expansionCopy.text(addonCancelOffered(addon, projection.account) ? (
+                    <Button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                       variant="ghost"
                       size="sm"
                       onClick={() => onCancelAddon(addon.id)}
                       loading={cancelBusyId === addon.id}
                       disabled={cancelBusyId === addon.id}
                       data-billing-cancel-addon={addon.id}
-                    >
-                      Cancel
-                    </Button>
-                  ) : null}
+                    >{expansionCopy.text("Cancel")}</Button>
+                  ) : null)}
                 </div>
               </li>
             );
-          })}
+          }))}
         </ul>
-      ) : null}
+      ) : null)}
 
       {/* Each older workspace has its own quota, so its figures are stated
           beside it and never added to the meter above. */}
       {legacyWorkspaces.length > 0 ? (
         <div data-billing-storage-legacy-workspaces>
-          <p className="bill-panel__note">
-            Separate from the storage above. Each older workspace has its own limit.
-          </p>
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="bill-panel__note">{expansionCopy.text("Separate from the storage above. Each older workspace has its own limit.")}</p>
           <ul className="bill-addon-list">
             {legacyWorkspaces.map((workspace, index) => {
               const monthly = workspaceMonthlyLabel(workspace);
@@ -340,34 +335,27 @@ export function StorageAddonsSection({
                 <li key={workspace.name ?? index} className="bill-addon" data-billing-storage-legacy-workspace>
                   <span className="bill-addon__meta">
                     <strong>
-                      <bdi>{workspace.name ?? "Older workspace"}</bdi>
+                      <bdi>{workspace.name ?? expansionCopy.text("Older workspace")}</bdi>
                     </strong>
                   </span>
-                  <span className="bill-addon__meta" data-billing-storage-legacy-usage>
-                    {workspace.countedByNoQuota ? (
+                  <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="bill-addon__meta" data-billing-storage-legacy-usage>
+                    {expansionCopy.text(workspace.countedByNoQuota ? (
                       <>
-                        <bdi>{workspace.addonLabel}</bdi> of add-ons. This workspace now has another owner, so this
-                        storage counts toward no limit. It still bills you until you cancel it.
-                      </>
+                        <bdi>{workspace.addonLabel}</bdi>{expansionCopy.text(" of add-ons. This workspace now has another owner, so this storage counts toward no limit. It still bills you until you cancel it.")}</>
                     ) : workspace.usedLabel && workspace.limitLabel && workspace.planLabel ? (
                       <>
                         <bdi>
-                          {workspace.usedLabel} of {workspace.limitLabel}
-                        </bdi>{" "}
-                        used, with <bdi>{workspace.planLabel}</bdi> from its plan and{" "}
-                        <bdi>{workspace.addonLabel}</bdi> of add-ons
-                      </>
+                          {workspace.usedLabel}{expansionCopy.text(" of ")}{workspace.limitLabel}
+                        </bdi>{expansionCopy.text(" ")}{expansionCopy.text("used, with ")}<bdi>{workspace.planLabel}</bdi>{expansionCopy.text(" from its plan and")}{expansionCopy.text(" ")}
+                        <bdi>{workspace.addonLabel}</bdi>{expansionCopy.text(" of add-ons")}</>
                     ) : (
                       <>
-                        <bdi>{workspace.addonLabel}</bdi> of add-ons. Its usage could not be read.
-                      </>
-                    )}
+                        <bdi>{workspace.addonLabel}</bdi>{expansionCopy.text(" of add-ons. Its usage could not be read.")}</>
+                    ))}
                   </span>
-                  {monthly ? (
-                    <span className="bill-addon__meta" data-billing-storage-legacy-monthly>
-                      Billed to you: <bdi>{monthly}</bdi> / month
-                    </span>
-                  ) : null}
+                  {expansionCopy.text(monthly ? (
+                    <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="bill-addon__meta" data-billing-storage-legacy-monthly>{expansionCopy.text("Billed to you: ")}<bdi>{monthly}</bdi>{expansionCopy.text(" / month")}</span>
+                  ) : null)}
                 </li>
               );
             })}
@@ -375,22 +363,21 @@ export function StorageAddonsSection({
         </div>
       ) : null}
 
-      {capacityRows.length > 1 && holdings.monthlyTotals && holdings.monthlyTotals.length > 0 ? (
-        <p className="bill-panel__note" data-billing-storage-commitment>
-          {legacyWorkspaces.length > 0 ? "All add-ons billed monthly, older workspaces included: " : "Add-ons billed monthly: "}
-          <bdi>{holdings.monthlyTotals.join(" + ")}</bdi> / month
-        </p>
-      ) : null}
+      {expansionCopy.text(capacityRows.length > 1 && holdings.monthlyTotals && holdings.monthlyTotals.length > 0 ? (
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="bill-panel__note" data-billing-storage-commitment>
+          {expansionCopy.text(legacyWorkspaces.length > 0 ? "All add-ons billed monthly, older workspaces included: " : "Add-ons billed monthly: ")}
+          <bdi>{expansionCopy.text(holdings.monthlyTotals.join(" + "))}</bdi>{expansionCopy.text(" / month")}</p>
+      ) : null)}
 
-      {openAttempts > 0 ? (
-        <p className="bill-panel__note" data-billing-storage-open-attempts>
-          {openAttempts === 1
+      {expansionCopy.text(openAttempts > 0 ? (
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="bill-panel__note" data-billing-storage-open-attempts>
+          {expansionCopy.text(openAttempts === 1
             ? `1 storage purchase (${pendingSizes}) has not completed yet and is not counted in your capacity. See Billing activity below.`
-            : `${openAttempts} storage purchases (${pendingSizes}) have not completed yet and are not counted in your capacity. See Billing activity below.`}
+            : `${openAttempts} storage purchases (${pendingSizes}) have not completed yet and are not counted in your capacity. See Billing activity below.`)}
         </p>
-      ) : null}
+      ) : null)}
 
-      {hasOffers ? (
+      {expansionCopy.text(hasOffers ? (
         <div className="bill-panel__actions">
           {/*
             ONE button into ONE selection flow. The capacities and their prices
@@ -398,7 +385,7 @@ export function StorageAddonsSection({
             three cards each carrying its own button that called this same
             handler.
           */}
-          <button
+          <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
             type="button"
             /*
              * The SAME treatment as "Buy credits" in the card beside it.
@@ -413,16 +400,14 @@ export function StorageAddonsSection({
             onClick={onManageStorage}
             data-billing-manage-storage
           >
-            {hasBillableActive ? "Manage storage" : "Add storage"}
+            {expansionCopy.text(hasBillableActive ? "Manage storage" : "Add storage")}
           </button>
         </div>
-      ) : null}
+      ) : null)}
 
-      {!hasRows && !hasOffers ? (
-        <p className="bill-panel__note" data-billing-no-addons>
-          No extra storage yet.
-        </p>
-      ) : null}
+      {expansionCopy.text(!hasRows && !hasOffers ? (
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="bill-panel__note" data-billing-no-addons>{expansionCopy.text("No extra storage yet.")}</p>
+      ) : null)}
     </section>
   );
 }
@@ -509,38 +494,34 @@ export function BillingHistorySection({
   /** What the provider said each attempt is waiting for, at the latest check. */
   attemptWaitingFor?: Record<string, AttemptWaitingFor>;
 }) {
+  const closureCopy = useClosureCopy();
+  const expansionCopy = useExpansionCopy();
   if (state === "DENIED") {
     return (
-      <Card variant="summary" title="Billing history" data-billing-history-denied>
-        <p
+      <Card variant="summary" title={expansionCopy.text("Billing history")} data-billing-history-denied>
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
           style={{
             margin: 0,
             fontSize: "0.9rem",
             lineHeight: 1.65,
             color: "var(--silver-ink)",
           }}
-        >
-          Payment records for this account are visible to its billing owner.
-        </p>
+        >{expansionCopy.text("Payment records for this account are visible to its billing owner.")}</p>
       </Card>
     );
   }
 
   if (state === "ERROR") {
     return (
-      <Card variant="summary" title="Billing history" data-billing-history-error>
-        <p
+      <Card variant="summary" title={expansionCopy.text("Billing history")} data-billing-history-error>
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
           style={{
             margin: "0 0 12px",
             fontSize: "0.9rem",
             color: "var(--silver-ink)",
           }}
-        >
-          We could not load payment history just now.
-        </p>
-        <Button variant="secondary" size="sm" onClick={onRetry}>
-          Try again
-        </Button>
+        >{expansionCopy.text("We could not load payment history just now.")}</p>
+        <Button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} variant="secondary" size="sm" onClick={onRetry}>{expansionCopy.text("Try again")}</Button>
       </Card>
     );
   }
@@ -562,16 +543,16 @@ export function BillingHistorySection({
   return (
     <Card
       variant="summary"
-      title="Billing history"
+      title={expansionCopy.text("Billing history")}
       subtitle={
         providerBacked
-          ? "Checks your payment provider for anything we have not recorded on this account, and completes a purchase you already approved."
-          : "Payments recorded against your organization's agreement."
+          ? closureCopy.text("Checks your payment provider for anything we have not recorded on this account, and completes a purchase you already approved.")
+          : closureCopy.text("Payments recorded against your organization's agreement.")
       }
       headerAction={
         providerBacked ? (
           canRecheck && (
-          <button
+          <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
             type="button"
             className="app-secondary-action app-secondary-action--lg app-secondary-action--filled"
             onClick={onRecheck}
@@ -579,7 +560,7 @@ export function BillingHistorySection({
             aria-busy={recheckBusy || undefined}
             data-billing-recheck
           >
-            {recheckBusy ? "Re-checking…" : "Re-check purchases and billing"}
+            {expansionCopy.text(recheckBusy ? "Re-checking…" : "Re-check purchases and billing")}
           </button>
           )
         ) : null
@@ -590,7 +571,7 @@ export function BillingHistorySection({
          Billing panels take, applied where it can actually land. */
       style={{ borderColor: "var(--border-strong, rgba(15, 23, 42, 0.14))" }}
     >
-      {activity.length > 0 ? (
+      {expansionCopy.text(activity.length > 0 ? (
         <BillingActivityList
           items={activity}
           onRecheck={onRecheckAttempt}
@@ -599,18 +580,16 @@ export function BillingHistorySection({
           resumeUrls={attemptResumeUrls}
           waitingFor={attemptWaitingFor}
         />
-      ) : null}
-      {activity.length > 0 ? (
-        <h4 className="bill-section__heading" data-billing-payments-heading>
-          Payments
-        </h4>
-      ) : null}
+      ) : null)}
+      {expansionCopy.text(activity.length > 0 ? (
+        <h4 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="bill-section__heading" data-billing-payments-heading>{expansionCopy.text("Payments")}</h4>
+      ) : null)}
       {state === "LOADING" ? (
-        <p style={{ margin: 0, color: "var(--silver-ink)" }}>Loading…</p>
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ margin: 0, color: "var(--silver-ink)" }}>{expansionCopy.text("Loading…")}</p>
       ) : entries.length === 0 ? (
         <EmptyState
           compact
-          title="No payments yet"
+          title={expansionCopy.text("No payments yet")}
           purpose={
             activity.length > 0
               ? "No payment has been completed on this account yet. The purchases above appear here once the provider confirms a payment."
@@ -634,19 +613,19 @@ export function BillingHistorySection({
         */
         <div
           className="app-table-surface app-table-surface--scroll"
-          {...scrollRegionProps("Billing history")}
+          {...scrollRegionProps(expansionCopy.text("Billing history"))}
         >
           <table className="app-table" data-responsive data-billing-history-table>
             <thead>
               <tr>
-                <th scope="col">Payment</th>
-                <th scope="col">Method</th>
-                <th scope="col">Amount</th>
-                <th scope="col">Status</th>
+                <th scope="col">{expansionCopy.text("Payment")}</th>
+                <th scope="col">{expansionCopy.text("Method")}</th>
+                <th scope="col">{expansionCopy.text("Amount")}</th>
+                <th scope="col">{expansionCopy.text("Status")}</th>
                 <th scope="col">
                   {/* The actions column has no useful label, and an empty
                       header is announced as such rather than guessed at. */}
-                  <span className="app-visually-hidden">Actions</span>
+                  <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-visually-hidden">{expansionCopy.text("Actions")}</span>
                 </th>
               </tr>
             </thead>
@@ -666,32 +645,32 @@ export function BillingHistorySection({
                   resumeUrl !== null && entry.status.toUpperCase() === "PENDING";
 
                 return (
-                  <tr key={entry.id} data-billing-history-row>
+                  <tr data-closure-ui={closureCopy.locale} key={entry.id} data-billing-history-row>
                     <td data-label="Payment">
                       <div className="bill-history__what">
-                        <span className="app-table__primary">
+                        <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-table__primary">
                           {entry.description}
-                          {entry.legacyWorkspaceName ? (
+                          {expansionCopy.text(entry.legacyWorkspaceName ? (
                             <>
-                              {" · "}
+                              {expansionCopy.text(" · ")}
                               <bdi data-billing-history-workspace>{entry.legacyWorkspaceName}</bdi>
                             </>
-                          ) : null}
+                          ) : null)}
                         </span>
-                        <span className="bill-history__when">
-                          {when ?? "Date unavailable"}
+                        <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="bill-history__when">
+                          {expansionCopy.text(when ?? "Date unavailable")}
                         </span>
                       </div>
                     </td>
                     <td data-label="Method" className="app-table__muted">
-                      {entry.providerLabel ?? "—"}
+                      {expansionCopy.text(entry.providerLabel ?? "—")}
                     </td>
                     <td data-label="Amount">
-                      {amount ? (
+                      {expansionCopy.text(amount ? (
                         <bdi className="bill-history__amount">{amount}</bdi>
                       ) : (
-                        <span className="app-table__muted">—</span>
-                      )}
+                        <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-table__muted">{expansionCopy.text("—")}</span>
+                      ))}
                     </td>
                     <td data-label="Status">
                       {/* WORDS, NOT A CAPSULE.
@@ -711,26 +690,24 @@ export function BillingHistorySection({
                           awaitingCustomer ? "ACTION_NEEDED" : entry.status
                         }
                       >
-                        {awaitingCustomer
+                        {expansionCopy.text(awaitingCustomer
                           ? "Action needed"
-                          : statusLabel(entry.status)}
+                          : statusLabel(entry.status))}
                       </AppStatusText>
                     </td>
                     <td data-label="">
                       <div className="bill-history__actions">
-                        {resumeUrl ? (
-                          <a
+                        {expansionCopy.text(resumeUrl ? (
+                          <a data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                             href={resumeUrl}
                             target="_blank"
                             rel="noopener noreferrer"
                             className="bill-resume-link"
                             data-billing-payment-resume
-                          >
-                            Resume payment
-                          </a>
-                        ) : null}
+                          >{expansionCopy.text("Resume payment")}</a>
+                        ) : null)}
                         {entry.actions?.canRecheck ? (
-                          <Button
+                          <Button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                             variant="secondary"
                             size="sm"
                             className="bill-secondary-action"
@@ -738,23 +715,19 @@ export function BillingHistorySection({
                             loading={busy}
                             disabled={busy}
                             data-billing-payment-recheck={entry.id}
-                          >
-                            Re-check
-                          </Button>
+                          >{expansionCopy.text("Re-check")}</Button>
                         ) : null}
                         {entry.actions?.canCancel ? (
-                          <Button
+                          <Button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                             variant="secondary"
                             size="sm"
                             onClick={() => onCancelPayment(entry)}
                             disabled={busy}
                             data-billing-payment-cancel={entry.id}
-                          >
-                            Cancel payment
-                          </Button>
+                          >{expansionCopy.text("Cancel payment")}</Button>
                         ) : null}
                         {entry.actions?.canAbandon ? (
-                          <Button
+                          <Button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                             variant="secondary"
                             size="sm"
                             onClick={() => onAbandonPayment(entry)}
@@ -768,9 +741,7 @@ export function BillingHistorySection({
                               their provider had stopped something it had not.
                               This is the customer's own decision, and the
                               words say whose it is.
-                            */}
-                            Abandon payment attempt
-                          </Button>
+                            */}{expansionCopy.text("Abandon payment attempt")}</Button>
                         ) : null}
                       </div>
                     </td>
@@ -838,16 +809,11 @@ export function BillingActivityList({
   resumeUrls: Record<string, string>;
   waitingFor?: Record<string, AttemptWaitingFor>;
 }) {
+  const expansionCopy = useExpansionCopy();
   return (
-    <section aria-labelledby="billing-activity-heading" data-billing-activity>
-      <h4 id="billing-activity-heading" className="bill-section__heading">
-        Billing activity
-      </h4>
-      <p className="bill-panel__note" data-billing-activity-note>
-        Purchases you started that have not produced a completed payment. A
-        purchase moves to Payments, and is added to your account, only after the
-        payment provider confirms it.
-      </p>
+    <section data-business-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} aria-labelledby="billing-activity-heading" data-billing-activity>
+      <h4 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} id="billing-activity-heading" className="bill-section__heading">{expansionCopy.text("Billing activity")}</h4>
+      <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="bill-panel__note" data-billing-activity-note>{expansionCopy.text("Purchases you started that have not produced a completed payment. A purchase moves to Payments, and is added to your account, only after the payment provider confirms it.")}</p>
       <ul className="bill-addon-list" data-billing-activity-list>
         {items.map((item) => {
           const amount = formatMoney(item.amountCents ?? null, item.currency ?? null);
@@ -863,68 +829,64 @@ export function BillingActivityList({
               data-billing-activity-state={state}
             >
               <div className="bill-addon__facts">
-                <span className="bill-addon__size">
+                <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="bill-addon__size">
                   <bdi>{item.description}</bdi>
-                  {amount ? (
+                  {expansionCopy.text(amount ? (
                     <>
-                      {" · "}
+                      {expansionCopy.text(" · ")}
                       <bdi>
                         {amount}
-                        {item.recurring ? " / month" : ""}
+                        {expansionCopy.text(item.recurring ? " / month" : "")}
                       </bdi>
                     </>
-                  ) : null}
+                  ) : null)}
                 </span>
-                <span className="bill-addon__meta">
-                  {[item.providerLabel, `Started ${formatDate(item.createdAtUtc) ?? ""}`.trim()]
+                <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="bill-addon__meta">
+                  {expansionCopy.text([item.providerLabel, `Started ${formatDate(item.createdAtUtc) ?? ""}`.trim()]
                     .filter(Boolean)
-                    .join(" · ")}
+                    .join(" · "))}
                 </span>
-                <span className="bill-addon__meta" data-billing-activity-explanation>
-                  {approved
+                <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="bill-addon__meta" data-billing-activity-explanation>
+                  {expansionCopy.text(approved
                     ? `You approved this at ${item.providerLabel ?? "your payment provider"}, and it has not been activated yet. It is added when the provider activates it. PROOVRA keeps checking automatically.`
-                    : item.explanation}
+                    : item.explanation)}
                 </span>
               </div>
               <div className="bill-addon__actions">
                 <AppStatusText tone={activityTone(state)} data-billing-activity-status={state}>
-                  {approved ? "Activating" : item.statusLabel}
+                  {expansionCopy.text(approved ? "Activating" : item.statusLabel)}
                 </AppStatusText>
                 {resumeUrl ? (
-                  <a
+                  <a data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                     href={resumeUrl}
                     className="bill-resume-link"
                     rel="noopener noreferrer"
                     data-billing-activity-resume={item.id}
                   >
-                    {item.providerLabel === "PayPal" ? "Continue at PayPal" : "Continue checkout"}
+                    {expansionCopy.text(item.providerLabel === "PayPal" ? "Continue at PayPal" : "Continue checkout")}
                   </a>
                 ) : null}
                 {item.actions.canRecheck && onRecheck ? (
-                  <Button
+                  <Button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                     variant="secondary"
                     size="sm"
                     className="bill-secondary-action"
                     onClick={() => onRecheck(item)}
                     loading={busy}
                     disabled={busy}
-                    aria-label={`Check status of ${item.description}`}
+                    aria-label={expansionCopy.text(`Check status of ${item.description}`)}
                     data-billing-activity-recheck={item.id}
-                  >
-                    Check status
-                  </Button>
+                  >{expansionCopy.text("Check status")}</Button>
                 ) : null}
                 {item.actions.canAbandon && onAbandon && !approved ? (
-                  <Button
+                  <Button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                     variant="ghost"
                     size="sm"
                     onClick={() => onAbandon(item)}
                     disabled={busy}
-                    aria-label={`Abandon ${item.description}`}
+                    aria-label={expansionCopy.text(`Abandon ${item.description}`)}
                     data-billing-activity-abandon={item.id}
-                  >
-                    Abandon
-                  </Button>
+                  >{expansionCopy.text("Abandon")}</Button>
                 ) : null}
               </div>
             </li>

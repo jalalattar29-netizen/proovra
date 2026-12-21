@@ -1,4 +1,5 @@
-"use client";
+"use client"; import { ownedPresentationText } from "../../lib/owned-presentation-copy";
+import { useCasesCopy as useExpansionCopy } from "../../lib/cases-copy/use-cases-copy";
 
 /**
  * Phase C1 — Matter Workspace (canonical tabbed surface).
@@ -455,6 +456,7 @@ export function MatterWorkspace({
   /** Open an evidence detail page from a Matter Workspace row. */
   onOpenEvidence?: (evidenceId: string) => void;
 }) {
+  const expansionCopy = useExpansionCopy();
   const [envelope, setEnvelope] = useState<MatterEnvelope | null>(null);
   const platformEnvelope = usePlatformContext().envelope;
   const [loading, setLoading] = useState(true);
@@ -598,9 +600,9 @@ export function MatterWorkspace({
       setLinkNotice("");
       setLinkError("");
       const ok = await confirm({
-        title: "Unlink this evidence from the matter?",
-        description: `"${row.title}" is removed from this matter only. The evidence record itself, its custody history and its outputs are kept.`,
-        confirmLabel: "Unlink evidence",
+        title: expansionCopy.text("Unlink this evidence from the matter?"),
+        description: expansionCopy.text(`"${row.title}" is removed from this matter only. The evidence record itself, its custody history and its outputs are kept.`),
+        confirmLabel: expansionCopy.text("Unlink evidence"),
         tone: "danger",
       });
       if (!ok) return;
@@ -636,7 +638,7 @@ export function MatterWorkspace({
         linkFeedbackRef.current?.focus();
       }
     },
-    [caseId, confirm, linkBusyId, rereadEnvelope],
+    [caseId, confirm, linkBusyId, rereadEnvelope, expansionCopy],
   );
 
   // Phase G2 (C1.5) — Matter Workspace keyboard shortcuts. Handler
@@ -778,14 +780,12 @@ export function MatterWorkspace({
     return (
       <PageShell width="full" className="cc-page matter-workspace matter-workspace--loading">
         <div className="app-panel app-panel__body">
-          <p className="app-visually-hidden">
-            Loading matter workspace…
-          </p>
+          <p className="app-visually-hidden">{expansionCopy.text("Loading matter workspace…")}</p>
           <div
             className="case-detail-skel"
             role="status"
             aria-live="polite"
-            aria-label="Loading matter workspace"
+            aria-label={expansionCopy.text("Loading matter workspace")}
           >
             <span className="app-skeleton case-detail-skel-bar" />
             <span className="app-skeleton case-detail-skel-bar" />
@@ -801,8 +801,8 @@ export function MatterWorkspace({
     return (
       <PageShell width="full" className="cc-page matter-workspace matter-workspace--error">
         <div className="app-empty" data-tone="danger" role="alert">
-          <strong>Matter workspace unavailable</strong>
-          <p>{error ?? "Matter workspace unavailable."}</p>
+          <strong>{expansionCopy.text("Matter workspace unavailable")}</strong>
+          <p>{expansionCopy.text(error ?? "Matter workspace unavailable.")}</p>
         </div>
       </PageShell>
     );
@@ -872,8 +872,7 @@ export function MatterWorkspace({
           <>
             <span className="case-detail-meta-item">
               <span className="case-detail-dot" aria-hidden />
-              <span data-matter-case-priority>
-                Priority {identifierLabel(envelope.case.priority)}
+              <span data-matter-case-priority>{expansionCopy.text("Priority ")}{expansionCopy.text(identifierLabel(envelope.case.priority))}
               </span>
             </span>
             {/* Phase G3.1 — polling-based presence chip. Workspace +
@@ -895,9 +894,7 @@ export function MatterWorkspace({
             className="app-secondary-action"
             data-cases-detail-search-pivot
           >
-            <Search size={16} strokeWidth={1.9} aria-hidden="true" />
-            View evidence in Search
-          </Link>
+            <Search size={16} strokeWidth={1.9} aria-hidden="true" />{expansionCopy.text("View evidence in Search")}</Link>
         }
       />
       {/* CANONICAL TABS — `.app-tabs` / `.app-tab`, the same strip the
@@ -909,10 +906,10 @@ export function MatterWorkspace({
       <nav
         className="app-tabs app-tabs--wrap"
         role="tablist"
-        aria-label="Case sections"
+        aria-label={expansionCopy.text("Case sections")}
         data-matter-case-tabs
       >
-        {visibleTabs.map((tab) => {
+        {expansionCopy.text(visibleTabs.map((tab) => {
           const status = sectionStatus[tab.id];
           const isActive = activeTab === tab.id;
           return (
@@ -924,28 +921,26 @@ export function MatterWorkspace({
               className={isActive ? "app-tab is-active" : "app-tab"}
               data-section-status={status}
               data-tab-id={tab.id}
-              title={tab.description}
+              title={expansionCopy.text(tab.description)}
               onClick={() => setActiveTab(tab.id)}
             >
-              {tab.label}
-              {status === "degraded" ? (
+              {expansionCopy.text(tab.label)}
+              {expansionCopy.text(status === "degraded" ? (
                 <span
                   className="app-tab__count"
                   data-matter-tab-degraded
-                  title="This section is degraded"
-                >
-                  !
-                </span>
-              ) : null}
+                  title={expansionCopy.text("This section is degraded")}
+                >{expansionCopy.text("!")}</span>
+              ) : null)}
             </button>
           );
-        })}
+        }))}
       </nav>
 
       {/* Phase G2 (C1.3 + C1.5) — per-tab filter input + keyboard
           shortcut help. The filter is suppressed on the Overview /
           Graph / Risk tabs where it does not apply. */}
-      {activeTab !== "overview" &&
+      {expansionCopy.text(activeTab !== "overview" &&
       activeTab !== "graph" &&
       activeTab !== "risk" &&
       activeTab !== "access" ? (
@@ -956,8 +951,7 @@ export function MatterWorkspace({
           <span className="app-search-icon" aria-hidden="true">
             <Search size={16} strokeWidth={1.9} />
           </span>
-          <label htmlFor="matter-workspace-filter" className="app-visually-hidden">
-            Filter {activeTab}
+          <label htmlFor="matter-workspace-filter" className="app-visually-hidden">{expansionCopy.text("Filter ")}{activeTab}
           </label>
           <input
             id="matter-workspace-filter"
@@ -967,20 +961,18 @@ export function MatterWorkspace({
             type="search"
             value={filterText}
             onChange={(e) => setFilterText(e.target.value)}
-            placeholder={`Filter ${activeTab}… ( / to focus, Esc to clear)`}
+            placeholder={expansionCopy.text(`Filter ${activeTab}… ( / to focus, Esc to clear)`)}
           />
           <span
             data-matter-keyboard-hint
             className="app-chip"
-            title="g + letter to jump tabs (g+e Evidence, g+t Timeline, g+a Audit, g+x Export). / to filter. Esc to clear."
-          >
-            g+key · / filter · Esc
-          </span>
+            title={expansionCopy.text("g + letter to jump tabs (g+e Evidence, g+t Timeline, g+a Audit, g+x Export). / to filter. Esc to clear.")}
+          >{expansionCopy.text("g+key · / filter · Esc")}</span>
         </div>
-      ) : null}
+      ) : null)}
 
       <div className="case-detail-split-main" data-matter-workspace-body>
-        {activeTab === "overview" ? (
+        {expansionCopy.text(activeTab === "overview" ? (
           <>
             <OverviewTab envelope={envelope} />
             {/*
@@ -1002,8 +994,8 @@ export function MatterWorkspace({
               targetId={envelope.case.id}
             />
           </>
-        ) : null}
-        {activeTab === "evidence" ? (
+        ) : null)}
+        {expansionCopy.text(activeTab === "evidence" ? (
           <EvidenceTab
             envelope={envelope}
             onOpenEvidence={onOpenEvidence}
@@ -1018,23 +1010,23 @@ export function MatterWorkspace({
               onUnlink: (row) => void unlinkEvidence(row),
             }}
           />
-        ) : null}
+        ) : null)}
         <div
           ref={linkFeedbackRef}
           tabIndex={-1}
           className="case-detail-stack"
           data-matter-evidence-link-feedback
         >
-          {linkNotice ? (
+          {expansionCopy.text(linkNotice ? (
             <p className="app-alert app-alert--ok" role="status">
               {linkNotice}
             </p>
-          ) : null}
-          {linkError ? (
+          ) : null)}
+          {expansionCopy.text(linkError ? (
             <p className="app-alert app-alert--danger" role="alert">
               {linkError}
             </p>
-          ) : null}
+          ) : null)}
         </div>
         <EvidenceLinkModal
           open={linkModalOpen && canLinkEvidence}
@@ -1042,37 +1034,37 @@ export function MatterWorkspace({
           onClose={() => setLinkModalOpen(false)}
           onSubmit={linkEvidence}
         />
-        {activeTab === "timeline" ? (
+        {expansionCopy.text(activeTab === "timeline" ? (
           <TimelineTab envelope={envelope} filterText={filterText} />
-        ) : null}
-        {activeTab === "graph" ? <GraphTab envelope={envelope} /> : null}
-        {activeTab === "holds" ? (
+        ) : null)}
+        {expansionCopy.text(activeTab === "graph" ? <GraphTab envelope={envelope} /> : null)}
+        {expansionCopy.text(activeTab === "holds" ? (
           <HoldsTab envelope={envelope} filterText={filterText} />
-        ) : null}
-        {activeTab === "decisions" ? (
+        ) : null)}
+        {expansionCopy.text(activeTab === "decisions" ? (
           <DecisionsTab envelope={envelope} filterText={filterText} />
-        ) : null}
-        {activeTab === "risk" ? <RiskTab envelope={envelope} /> : null}
-        {activeTab === "communications" ? (
+        ) : null)}
+        {expansionCopy.text(activeTab === "risk" ? <RiskTab envelope={envelope} /> : null)}
+        {expansionCopy.text(activeTab === "communications" ? (
           <CommunicationsTab envelope={envelope} filterText={filterText} />
-        ) : null}
-        {activeTab === "assignments" ? (
+        ) : null)}
+        {expansionCopy.text(activeTab === "assignments" ? (
           <AssignmentsTab
             envelope={envelope}
             filterText={filterText}
             caseId={caseId}
             onChanged={() => void load()}
           />
-        ) : null}
-        {activeTab === "access" ? (
+        ) : null)}
+        {expansionCopy.text(activeTab === "access" ? (
           <MatterAccessTab
             caseId={caseId}
             teamId={envelope.case.teamId}
             caseOwnerUserId={envelope.case.ownerUserId}
             viewer={envelope.viewer}
           />
-        ) : null}
-        {activeTab === "siu" ? (
+        ) : null)}
+        {expansionCopy.text(activeTab === "siu" ? (
           <div className="case-detail-split-main" data-cc-matter-siu-tab>
             <SiuPanel
               caseId={envelope.case.id}
@@ -1088,14 +1080,14 @@ export function MatterWorkspace({
                 every claim matching the same operational condition. */}
             <SiuWorklistPanel teamId={envelope.case.teamId ?? null} />
           </div>
-        ) : null}
-        {activeTab === "audit" ? (
+        ) : null)}
+        {expansionCopy.text(activeTab === "audit" ? (
           <AuditTab envelope={envelope} filterText={filterText} />
-        ) : null}
-        {activeTab === "export" ? (
+        ) : null)}
+        {expansionCopy.text(activeTab === "export" ? (
           <ExportTab envelope={envelope} filterText={filterText} />
-        ) : null}
-        {activeTab === "settings" && caseSettingsOffered ? (
+        ) : null)}
+        {expansionCopy.text(activeTab === "settings" && caseSettingsOffered ? (
           // PRO-K1-09 — the same Settings panel the simple case page uses;
           // access has its own tab here.
           <SettingsTab
@@ -1112,7 +1104,7 @@ export function MatterWorkspace({
             focusName={focusName}
             showAccess={false}
           />
-        ) : null}
+        ) : null)}
       </div>
     </PageShell>
   );
@@ -1123,6 +1115,7 @@ export function MatterWorkspace({
 // =============================================================================
 
 function OverviewTab({ envelope }: { envelope: MatterEnvelope }) {
+  const expansionCopy = useExpansionCopy();
   const s = envelope.sections.commandSummary.data;
   if (!s) {
     // Phase IA-self-serve-completion — rewrote degraded-state copy to
@@ -1130,8 +1123,8 @@ function OverviewTab({ envelope }: { envelope: MatterEnvelope }) {
     // Other tabs still render even when this summary is unavailable.
     return (
       <EmptyState
-        title="Case summary unavailable"
-        body="The case summary couldn't load. Other tabs may still work. Try reloading the page; if this section stays empty, the case summary data may be temporarily unavailable."
+        title={expansionCopy.text("Case summary unavailable")}
+        body={expansionCopy.text("The case summary couldn't load. Other tabs may still work. Try reloading the page; if this section stays empty, the case summary data may be temporarily unavailable.")}
       />
     );
   }
@@ -1147,22 +1140,22 @@ function OverviewTab({ envelope }: { envelope: MatterEnvelope }) {
   const totalHolds =
     (gov.caseHolds?.length ?? 0) + (gov.evidenceHolds?.length ?? 0);
   return (
-    <div className="app-panel app-panel__body case-detail-stack">
+    <div data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} className="app-panel app-panel__body case-detail-stack">
       <Grid>
-        <Tile label="Linked evidence" value={s.linkedEvidenceCount} />
-        <Tile label="Recently linked" value={s.recentlyLinkedCount} />
-        <Tile label="Active case holds" value={s.activeCaseHoldsCount} />
+        <Tile label={expansionCopy.text("Linked evidence")} value={s.linkedEvidenceCount} />
+        <Tile label={expansionCopy.text("Recently linked")} value={s.recentlyLinkedCount} />
+        <Tile label={expansionCopy.text("Active case holds")} value={s.activeCaseHoldsCount} />
         <Tile
-          label="Affected evidence holds"
+          label={expansionCopy.text("Affected evidence holds")}
           value={s.affectedEvidenceHoldsCount}
         />
-        <Tile label="Pending review" value={s.pendingReviewCount} />
+        <Tile label={expansionCopy.text("Pending review")} value={s.pendingReviewCount} />
         <Tile
-          label="Open escalations"
+          label={expansionCopy.text("Open escalations")}
           value={s.openEscalationsCount}
           tone={s.openEscalationsCount > 0 ? "warning" : "neutral"}
         />
-        <Tile label="Active assignments" value={s.activeAssignmentCount} />
+        <Tile label={expansionCopy.text("Active assignments")} value={s.activeAssignmentCount} />
       </Grid>
 
       {/* Phase G2 (G1.1) — matter-level governance summary. Aggregates
@@ -1179,10 +1172,7 @@ function OverviewTab({ envelope }: { envelope: MatterEnvelope }) {
         />
       </div>
 
-      <p className="app-hint">
-        Sampled {formatRelative(envelope.generatedAt)}. Drill into individual
-        tabs for the underlying records.
-      </p>
+      <p className="app-hint">{expansionCopy.text("Sampled ")}{expansionCopy.text(formatRelative(envelope.generatedAt))}{expansionCopy.text(". Drill into individual tabs for the underlying records.")}</p>
 
       {/* Phase Final-Hidden-Feature-Surfacing — durable matter risk
           snapshot. Real backend; bounded; loading/empty/error states. */}
@@ -1252,6 +1242,7 @@ type EvidenceLinkControls = {
 };
 
 function LinkEvidenceButton({ links }: { links: EvidenceLinkControls }) {
+  const expansionCopy = useExpansionCopy();
   return (
     <Button
       variant="secondary"
@@ -1260,9 +1251,7 @@ function LinkEvidenceButton({ links }: { links: EvidenceLinkControls }) {
       disabled={!links.canLink}
       disabledReason={links.linkDisabledReason}
       data-matter-evidence-link-open
-    >
-      Link evidence
-    </Button>
+    >{expansionCopy.text("Link evidence")}</Button>
   );
 }
 
@@ -1277,6 +1266,7 @@ function EvidenceTab({
   filterText?: string;
   links: EvidenceLinkControls;
 }) {
+  const expansionCopy = useExpansionCopy();
   const ev = envelope.sections.evidence;
 
   // Phase C3 — surface the matter's evidence requests above the
@@ -1313,33 +1303,27 @@ function EvidenceTab({
     return (
       <div className="case-detail-stack">
         <EmptyState
-          title="No evidence linked yet"
-          body="Link workspace evidence to this matter, or issue an Evidence Request via the intake operations surface. Evidence linked here forms the operational basis for review, hold, and export decisions."
+          title={expansionCopy.text("No evidence linked yet")}
+          body={expansionCopy.text("Link workspace evidence to this matter, or issue an Evidence Request via the intake operations surface. Evidence linked here forms the operational basis for review, hold, and export decisions.")}
         />
         <LinkEvidenceButton links={links} />
       </div>
     );
   }
   return (
-    <div className="app-panel app-panel__body case-detail-stack">
+    <div data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} className="app-panel app-panel__body case-detail-stack">
       {/* Phase C3 — Evidence Requests sub-section. Bounded surfacing
           of operational intake readiness for this matter. */}
-      <h3>
-        Evidence requests ({requestRows.length}
-        {requestCounts && requestCounts.needsMoreInfo > 0
+      <h3>{expansionCopy.text("Evidence requests (")}{requestRows.length}
+        {expansionCopy.text(requestCounts && requestCounts.needsMoreInfo > 0
           ? ` · ${requestCounts.needsMoreInfo} needs more info`
-          : ""}
-        )
-      </h3>
+          : "")}{expansionCopy.text(")")}</h3>
       {requests && "error" in requests ? (
         <p className="app-hint">{requests.error}</p>
       ) : !requests ? (
-        <p className="app-hint">Loading requests…</p>
+        <p className="app-hint">{expansionCopy.text("Loading requests…")}</p>
       ) : requestRows.length === 0 ? (
-        <p className="app-hint">
-          No evidence requests for this matter. Issue a request from the
-          intake operations surface to drive structured evidence collection.
-        </p>
+        <p className="app-hint">{expansionCopy.text("No evidence requests for this matter. Issue a request from the intake operations surface to drive structured evidence collection.")}</p>
       ) : (
         <ul data-matter-evidence-requests>
           {requestRows.slice(0, 25).map((r) => (
@@ -1354,15 +1338,12 @@ function EvidenceTab({
                 <strong>{r.title}</strong>
               </a>
               <span>
-                {" · "}
-                {identifierLabel(r.status)}
-                {" · "}
-                {r.completion.requiredFulfilled}/{r.completion.requiredTotal}{" "}
-                required
-                {" · "}
-                {r.completion.completionPercent}% complete
-                {r.completion.needsMoreInfo ? " · needs more info" : ""}
-                {r.completion.reviewReady ? " · review-ready" : ""}
+                {expansionCopy.text(" · ")}
+                {expansionCopy.text(identifierLabel(r.status))}
+                {expansionCopy.text(" · ")}
+                {r.completion.requiredFulfilled}{expansionCopy.text("/")}{r.completion.requiredTotal}{expansionCopy.text(" ")}{expansionCopy.text("required")}{expansionCopy.text(" · ")}
+                {r.completion.completionPercent}{expansionCopy.text("% complete")}{expansionCopy.text(r.completion.needsMoreInfo ? " · needs more info" : "")}
+                {expansionCopy.text(r.completion.reviewReady ? " · review-ready" : "")}
               </span>
             </li>
           ))}
@@ -1370,34 +1351,30 @@ function EvidenceTab({
       )}
 
       {/* Existing C1 linked-evidence table. */}
-      <h3>Linked evidence ({typeof (ev as { totalCount?: number }).totalCount === "number" ? (ev as { totalCount?: number }).totalCount : ev.items.length})</h3>
-      {(ev as { truncated?: boolean }).truncated ? (
+      <h3>{expansionCopy.text("Linked evidence (")}{expansionCopy.text(typeof (ev as { totalCount?: number }).totalCount === "number" ? (ev as { totalCount?: number }).totalCount : ev.items.length)}{expansionCopy.text(")")}</h3>
+      {expansionCopy.text((ev as { truncated?: boolean }).truncated ? (
         // PRO-K1-07 — the board shows the newest records; the count above is
         // the case's, and the rest are reachable through Search.
-        <p className="app-hint" role="status" data-matter-evidence-truncated>
-          Showing the newest {ev.items.length}. <Link href={`/search?caseId=${encodeURIComponent(envelope.case.id)}`}>See every record of this case in Search</Link>
+        <p className="app-hint" role="status" data-matter-evidence-truncated>{expansionCopy.text("Showing the newest ")}{ev.items.length}{expansionCopy.text(". ")}<Link href={`/search?caseId=${encodeURIComponent(envelope.case.id)}`}>{expansionCopy.text("See every record of this case in Search")}</Link>
         </p>
-      ) : null}
+      ) : null)}
       <LinkEvidenceButton links={links} />
       {ev.items.length === 0 ? (
-        <p className="app-hint">
-          No evidence linked yet. Use Link evidence to choose workspace
-          evidence for this matter.
-        </p>
+        <p className="app-hint">{expansionCopy.text("No evidence linked yet. Use Link evidence to choose workspace evidence for this matter.")}</p>
       ) : (
         <div className="app-table-surface">
         <table className="app-table" role="grid">
           <thead>
             <tr>
-              <th>Title</th>
-              <th>Type</th>
-              <th>Status</th>
-              <th>Verification</th>
-              <th>Lifecycle</th>
-              <th>Link role</th>
-              <th>Artifacts</th>
+              <th>{expansionCopy.text("Title")}</th>
+              <th>{expansionCopy.text("Type")}</th>
+              <th>{expansionCopy.text("Status")}</th>
+              <th>{expansionCopy.text("Verification")}</th>
+              <th>{expansionCopy.text("Lifecycle")}</th>
+              <th>{expansionCopy.text("Link role")}</th>
+              <th>{expansionCopy.text("Artifacts")}</th>
               <th>
-                <span className="app-visually-hidden">Actions</span>
+                <span className="app-visually-hidden">{expansionCopy.text("Actions")}</span>
               </th>
             </tr>
           </thead>
@@ -1418,27 +1395,27 @@ function EvidenceTab({
                     onClick={(event) => event.stopPropagation()}
                     data-matter-evidence-open={it.id}
                   >
-                    {evidenceRowTitle(it)}
+                    {expansionCopy.text(evidenceRowTitle(it))}
                   </Link>
                 </td>
-                <td>{identifierLabel(it.type)}</td>
-                <td>{identifierLabel(it.status)}</td>
-                <td>{it.verificationStatus ? identifierLabel(it.verificationStatus) : "—"}</td>
-                <td>{it.lifecycleState ? identifierLabel(it.lifecycleState) : "—"}</td>
-                <td>{it.linkRole ? identifierLabel(it.linkRole) : "—"}</td>
+                <td>{expansionCopy.text(identifierLabel(it.type))}</td>
+                <td>{expansionCopy.text(identifierLabel(it.status))}</td>
+                <td>{expansionCopy.text(it.verificationStatus ? identifierLabel(it.verificationStatus) : "—")}</td>
+                <td>{expansionCopy.text(it.lifecycleState ? identifierLabel(it.lifecycleState) : "—")}</td>
+                <td>{expansionCopy.text(it.linkRole ? identifierLabel(it.linkRole) : "—")}</td>
                 <td>
-                  {it.reportReady ? "Report PDF" : "—"}
-                  {it.packageReady ? " · Verification Package ZIP" : ""}
+                  {expansionCopy.text(it.reportReady ? "Report PDF" : "—")}
+                  {expansionCopy.text(it.packageReady ? " · Verification Package ZIP" : "")}
                 </td>
                 <td onClick={(event) => event.stopPropagation()}>
-                  {it.linkId ? (
+                  {expansionCopy.text(it.linkId ? (
                     <Button
                       variant="ghost"
                       size="sm"
                       loading={links.busyLinkId === it.linkId}
                       disabled={!links.canUnlink || links.busyLinkId !== null}
                       disabledReason={links.unlinkDisabledReason}
-                      aria-label={`Unlink ${evidenceRowTitle(it)}`}
+                      aria-label={expansionCopy.text(`Unlink ${evidenceRowTitle(it)}`)}
                       onClick={() =>
                         links.onUnlink({
                           linkId: it.linkId as string,
@@ -1446,12 +1423,10 @@ function EvidenceTab({
                         })
                       }
                       data-matter-evidence-unlink={it.linkId}
-                    >
-                      Unlink
-                    </Button>
+                    >{expansionCopy.text("Unlink")}</Button>
                   ) : (
-                    <span className="app-hint">Attached directly</span>
-                  )}
+                    <span className="app-hint">{expansionCopy.text("Attached directly")}</span>
+                  ))}
                 </td>
               </tr>
             ))}
@@ -1470,18 +1445,19 @@ function TimelineTab({
   envelope: MatterEnvelope;
   filterText?: string;
 }) {
+  const expansionCopy = useExpansionCopy();
   const tl = envelope.sections.timeline;
   if (tl.items.length === 0) {
     return (
       <EmptyState
-        title="No events recorded yet"
-        body="Operational events appear here as evidence is linked, reviews progress, holds are placed, and exports are generated. The timeline orders events deterministically by occurrence time."
+        title={expansionCopy.text("No events recorded yet")}
+        body={expansionCopy.text("Operational events appear here as evidence is linked, reviews progress, holds are placed, and exports are generated. The timeline orders events deterministically by occurrence time.")}
       />
     );
   }
   return (
-    <ol className="case-detail-rows">
-      {matchesFilter(
+    <ol data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} className="case-detail-rows">
+      {expansionCopy.text(matchesFilter(
         tl.items,
         filterText,
         (e) => `${e.family} ${e.eventType} ${e.severity} ${e.summary}`,
@@ -1494,44 +1470,42 @@ function TimelineTab({
           <div className="case-detail-row-main">
             <div className="case-detail-row-meta">
               <time dateTime={ev.occurredAtUtc}>
-                {formatRelative(ev.occurredAtUtc)}
+                {expansionCopy.text(formatRelative(ev.occurredAtUtc))}
               </time>
               <span className="app-chip">{ev.family}</span>
-              <span className="app-chip">{identifierLabel(ev.eventType)}</span>
+              <span className="app-chip">{expansionCopy.text(identifierLabel(ev.eventType))}</span>
             </div>
             <p className="app-hint">{ev.summary}</p>
           </div>
         </li>
-      ))}
+      )))}
     </ol>
   );
 }
 
 function GraphTab({ envelope }: { envelope: MatterEnvelope }) {
+  const expansionCopy = useExpansionCopy();
   const rel = envelope.sections.relationships;
   if (rel.relationships.length === 0 && rel.links.length === 0) {
     return (
       <EmptyState
-        title="No relationships mapped yet"
-        body="The relationship graph is populated when reviewers explicitly link evidence (e.g., 'primary', 'supporting', 'derived') or when the analyzer detects similarity. Empty here means no relationships have been recorded — not that the underlying evidence is unrelated."
+        title={expansionCopy.text("No relationships mapped yet")}
+        body={expansionCopy.text("The relationship graph is populated when reviewers explicitly link evidence (e.g., 'primary', 'supporting', 'derived') or when the analyzer detects similarity. Empty here means no relationships have been recorded — not that the underlying evidence is unrelated.")}
       />
     );
   }
   return (
-    <div className="app-panel app-panel__body case-detail-stack">
+    <div data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} className="app-panel app-panel__body case-detail-stack">
       <Grid>
-        <Tile label="Primary" value={rel.counts.primary} />
-        <Tile label="Supporting" value={rel.counts.supporting} />
-        <Tile label="Related" value={rel.counts.related} />
-        <Tile label="Duplicate" value={rel.counts.duplicate} />
-        <Tile label="Derived" value={rel.counts.derived} />
-        <Tile label="Context" value={rel.counts.context} />
+        <Tile label={expansionCopy.text("Primary")} value={rel.counts.primary} />
+        <Tile label={expansionCopy.text("Supporting")} value={rel.counts.supporting} />
+        <Tile label={expansionCopy.text("Related")} value={rel.counts.related} />
+        <Tile label={expansionCopy.text("Duplicate")} value={rel.counts.duplicate} />
+        <Tile label={expansionCopy.text("Derived")} value={rel.counts.derived} />
+        <Tile label={expansionCopy.text("Context")} value={rel.counts.context} />
       </Grid>
       <p className="app-hint">
-        {rel.relationships.length} relationships across {rel.links.length}{" "}
-        linked items. The interactive graph view lives in the Investigation
-        Graph surface.
-      </p>
+        {rel.relationships.length}{expansionCopy.text(" relationships across ")}{rel.links.length}{expansionCopy.text(" ")}{expansionCopy.text("linked items. The interactive graph view lives in the Investigation Graph surface.")}</p>
     </div>
   );
 }
@@ -1543,6 +1517,7 @@ function HoldsTab({
   envelope: MatterEnvelope;
   filterText?: string;
 }) {
+  const expansionCopy = useExpansionCopy();
   const gov = envelope.sections.governance;
   if (gov.caseHolds.length === 0 && gov.evidenceHolds.length === 0) {
     // Phase IA-self-serve-completion — dropped the references to
@@ -1554,15 +1529,13 @@ function HoldsTab({
     return (
       <div className="app-panel app-panel__body case-detail-stack">
         <EmptyState
-          title="No holds active"
-          body="No legal or retention holds apply to this case or its evidence. Place a hold when you need to stop records being deleted or destroyed."
+          title={expansionCopy.text("No holds active")}
+          body={expansionCopy.text("No legal or retention holds apply to this case or its evidence. Place a hold when you need to stop records being deleted or destroyed.")}
         />
         {/* PHASE 12B CLUSTER 8 — ONE Legal-Hold surface. Placing and
             releasing holds happens in one place for every scope. */}
         <p className="app-hint">
-          <a href="/evidence-lifecycle/legal-holds" data-legal-holds-link>
-            Manage legal holds
-          </a>
+          <a href="/evidence-lifecycle/legal-holds" data-legal-holds-link>{expansionCopy.text("Manage legal holds")}</a>
         </p>
       </div>
     );
@@ -1580,63 +1553,56 @@ function HoldsTab({
     (h) => `${h.evidenceId ?? ""} ${h.status ?? ""}`,
   );
   return (
-    <div className="app-panel app-panel__body case-detail-stack">
+    <div data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} className="app-panel app-panel__body case-detail-stack">
       {/* PHASE 12B CLUSTER 8 — case-level holds now come from the ONE
           canonical Legal-Hold authority (canonical CASE-scoped rows plus any
           legacy row not yet converted), and placing/releasing happens on the
           single Legal Holds surface. */}
       <p className="app-hint">
-        <a href="/evidence-lifecycle/legal-holds" data-legal-holds-link>
-          Manage legal holds
-        </a>
+        <a href="/evidence-lifecycle/legal-holds" data-legal-holds-link>{expansionCopy.text("Manage legal holds")}</a>
       </p>
-      <h3>Case-level holds</h3>
-      {filteredCaseHolds.length === 0 ? (
-        <p className="app-hint">No case-level holds.</p>
+      <h3>{expansionCopy.text("Case-level holds")}</h3>
+      {expansionCopy.text(filteredCaseHolds.length === 0 ? (
+        <p className="app-hint">{expansionCopy.text("No case-level holds.")}</p>
       ) : (
         <ul className="case-detail-rows">
-          {filteredCaseHolds.map((h) => (
+          {expansionCopy.text(filteredCaseHolds.map((h) => (
             <li key={h.id}>
               <strong>{h.title}</strong>
               <span>
-                {" · "}
-                {identifierLabel(h.status)}
-                {" · placed "}
-                {formatRelative(h.placedAtUtc)}
-                {h.releasedAtUtc
+                {expansionCopy.text(" · ")}
+                {expansionCopy.text(identifierLabel(h.status))}
+                {expansionCopy.text(" · placed ")}
+                {expansionCopy.text(formatRelative(h.placedAtUtc))}
+                {expansionCopy.text(h.releasedAtUtc
                   ? ` · released ${formatRelative(h.releasedAtUtc)}`
-                  : ""}
+                  : "")}
               </span>
             </li>
-          ))}
+          )))}
         </ul>
-      )}
-      <h3>Evidence-level holds ({filteredEvidenceHolds.length})</h3>
+      ))}
+      <h3>{expansionCopy.text("Evidence-level holds (")}{filteredEvidenceHolds.length}{expansionCopy.text(")")}</h3>
       {filteredEvidenceHolds.length === 0 ? (
-        <p className="app-hint">
-          No evidence-level holds inherited or applied.
-        </p>
+        <p className="app-hint">{expansionCopy.text("No evidence-level holds inherited or applied.")}</p>
       ) : (
         <ul className="case-detail-rows">
           {filteredEvidenceHolds.slice(0, 25).map((h) => (
             <li key={h.id}>
               <code>{h.evidenceId}</code>
               <span>
-                {" · "}
-                {identifierLabel(h.status)}
-                {" · "}
-                {formatRelative(h.createdAt)}
+                {expansionCopy.text(" · ")}
+                {expansionCopy.text(identifierLabel(h.status))}
+                {expansionCopy.text(" · ")}
+                {expansionCopy.text(formatRelative(h.createdAt))}
               </span>
             </li>
           ))}
         </ul>
       )}
-      {typeof gov.auditReadinessScore === "number" ? (
-        <p className="app-hint">
-          Audit readiness score: {gov.auditReadinessScore} (
-          {gov.blockerCount} blockers).
-        </p>
-      ) : null}
+      {expansionCopy.text(typeof gov.auditReadinessScore === "number" ? (
+        <p className="app-hint">{expansionCopy.text("Audit readiness score: ")}{gov.auditReadinessScore}{expansionCopy.text(" (")}{gov.blockerCount}{expansionCopy.text(" blockers).")}</p>
+      ) : null)}
     </div>
   );
 }
@@ -1648,6 +1614,7 @@ function DecisionsTab({
   envelope: MatterEnvelope;
   filterText?: string;
 }) {
+  const expansionCopy = useExpansionCopy();
   const wf = envelope.sections.workflows;
   const escalations = envelope.sections.reviewerCoordination.escalations;
   if (wf.items.length === 0 && escalations.length === 0) {
@@ -1658,8 +1625,8 @@ function DecisionsTab({
     // describes it in words a lawyer / journalist can act on.
     return (
       <EmptyState
-        title="No review decisions yet"
-        body="Decisions and escalations appear here once people act on linked evidence. Sensitive decisions (approval, rejection) may require an additional confirmation step when configured by your team."
+        title={expansionCopy.text("No review decisions yet")}
+        body={expansionCopy.text("Decisions and escalations appear here once people act on linked evidence. Sensitive decisions (approval, rejection) may require an additional confirmation step when configured by your team.")}
       />
     );
   }
@@ -1675,43 +1642,43 @@ function DecisionsTab({
     (e) => `${e.evidenceId ?? ""} ${e.severity ?? ""} ${e.status ?? ""}`,
   );
   return (
-    <div className="app-panel app-panel__body case-detail-stack">
-      <h3>Active workflows ({filteredWorkflows.length})</h3>
-      {filteredWorkflows.length === 0 ? (
-        <p className="app-hint">No active review workflows.</p>
+    <div data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} className="app-panel app-panel__body case-detail-stack">
+      <h3>{expansionCopy.text("Active workflows (")}{filteredWorkflows.length}{expansionCopy.text(")")}</h3>
+      {expansionCopy.text(filteredWorkflows.length === 0 ? (
+        <p className="app-hint">{expansionCopy.text("No active review workflows.")}</p>
       ) : (
         <ul className="case-detail-rows">
-          {filteredWorkflows.slice(0, 25).map((w) => (
+          {expansionCopy.text(filteredWorkflows.slice(0, 25).map((w) => (
             <li key={w.id}>
               <strong>{w.title}</strong>
               <span>
-                {" · "}
-                {identifierLabel(w.workflowType)}
-                {" · "}
-                {identifierLabel(w.status)}
-                {" · priority "}
-                {identifierLabel(w.priority)}
-                {w.dueAtUtc ? ` · due ${formatRelative(w.dueAtUtc)}` : ""}
+                {expansionCopy.text(" · ")}
+                {expansionCopy.text(identifierLabel(w.workflowType))}
+                {expansionCopy.text(" · ")}
+                {expansionCopy.text(identifierLabel(w.status))}
+                {expansionCopy.text(" · priority ")}
+                {expansionCopy.text(identifierLabel(w.priority))}
+                {expansionCopy.text(w.dueAtUtc ? ` · due ${formatRelative(w.dueAtUtc)}` : "")}
               </span>
             </li>
-          ))}
+          )))}
         </ul>
-      )}
-      <h3>Open escalations ({filteredEscalations.length})</h3>
+      ))}
+      <h3>{expansionCopy.text("Open escalations (")}{filteredEscalations.length}{expansionCopy.text(")")}</h3>
       {filteredEscalations.length === 0 ? (
-        <p className="app-hint">No open escalations.</p>
+        <p className="app-hint">{expansionCopy.text("No open escalations.")}</p>
       ) : (
         <ul className="case-detail-rows">
           {filteredEscalations.slice(0, 25).map((e) => (
             <li key={e.id} data-severity={e.severity}>
               <code>{e.evidenceId}</code>
               <span>
-                {" · "}
-                {identifierLabel(e.severity)}
-                {" · "}
-                {identifierLabel(e.status)}
-                {" · "}
-                {formatRelative(e.createdAt)}
+                {expansionCopy.text(" · ")}
+                {expansionCopy.text(identifierLabel(e.severity))}
+                {expansionCopy.text(" · ")}
+                {expansionCopy.text(identifierLabel(e.status))}
+                {expansionCopy.text(" · ")}
+                {expansionCopy.text(formatRelative(e.createdAt))}
               </span>
             </li>
           ))}
@@ -1722,44 +1689,40 @@ function DecisionsTab({
 }
 
 function RiskTab({ envelope }: { envelope: MatterEnvelope }) {
+  const expansionCopy = useExpansionCopy();
   const r = envelope.risk;
   if (!r.data) {
     return (
       <EmptyState
-        title="Risk projection unavailable"
-        body="The risk projection is a deterministic, explainable rollup of integrity, custody, review, escalation, SLA, governance, and export-readiness signals. It refreshes periodically; if it is unavailable here, retry shortly. The matter's evidence remains operational regardless of this projection."
+        title={expansionCopy.text("Risk projection unavailable")}
+        body={expansionCopy.text("The risk projection is a deterministic, explainable rollup of integrity, custody, review, escalation, SLA, governance, and export-readiness signals. It refreshes periodically; if it is unavailable here, retry shortly. The matter's evidence remains operational regardless of this projection.")}
       />
     );
   }
   return (
-    <div className="app-panel app-panel__body case-detail-stack">
+    <div data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} className="app-panel app-panel__body case-detail-stack">
       <p>
-        <strong>Risk level:</strong> {identifierLabel(r.data.riskLevel ?? "—")}
-        {typeof r.data.riskScore === "number"
+        <strong>{expansionCopy.text("Risk level:")}</strong> {expansionCopy.text(identifierLabel(r.data.riskLevel ?? "—"))}
+        {expansionCopy.text(typeof r.data.riskScore === "number"
           ? ` (score ${r.data.riskScore})`
-          : ""}
+          : "")}
       </p>
-      {r.data.recommendedAction ? (
-        <p className="app-hint">
-          Recommended next operational action: {r.data.recommendedAction}
+      {expansionCopy.text(r.data.recommendedAction ? (
+        <p className="app-hint">{expansionCopy.text("Recommended next operational action: ")}{r.data.recommendedAction}
         </p>
-      ) : null}
-      {r.data.reasonCodes && r.data.reasonCodes.length > 0 ? (
+      ) : null)}
+      {expansionCopy.text(r.data.reasonCodes && r.data.reasonCodes.length > 0 ? (
         <ul className="app-chip-row">
-          {r.data.reasonCodes.map((c) => (
+          {expansionCopy.text(r.data.reasonCodes.map((c) => (
             <li key={c}>
               <code>{c}</code>
             </li>
-          ))}
+          )))}
         </ul>
       ) : (
-        <p className="app-hint">No reason codes recorded.</p>
-      )}
-      <p className="app-hint">
-        Sampled {formatRelative(r.sampledAtUtc)}. This projection is operational
-        decision support — it never asserts factual truth, authorship, or legal
-        status.
-      </p>
+        <p className="app-hint">{expansionCopy.text("No reason codes recorded.")}</p>
+      ))}
+      <p className="app-hint">{expansionCopy.text("Sampled ")}{expansionCopy.text(formatRelative(r.sampledAtUtc))}{expansionCopy.text(". This projection is operational decision support — it never asserts factual truth, authorship, or legal status.")}</p>
     </div>
   );
 }
@@ -1798,6 +1761,7 @@ function CommunicationsTab({
   envelope: MatterEnvelope;
   filterText?: string;
 }) {
+  const expansionCopy = useExpansionCopy();
   const n = envelope.sections.notes;
   // PRO-K1-07 — the newest page plus any older pages the reader loaded.
   const caseNotes = useOlderCaseNotes(envelope.case.id, n);
@@ -1865,27 +1829,21 @@ function CommunicationsTab({
       // tab. This copy is honest about that pattern instead of
       // implying case-level thread creation exists.
       <EmptyState
-        title="No discussion activity yet"
-        body="Start a discussion from an evidence record in this case. Discussion threads, case-level comments, reviewer comments, and evidence annotations all surface here once they exist. Activity is workspace-scoped and audit-safe — it never appears on public verify pages."
+        title={expansionCopy.text("No discussion activity yet")}
+        body={expansionCopy.text("Start a discussion from an evidence record in this case. Discussion threads, case-level comments, reviewer comments, and evidence annotations all surface here once they exist. Activity is workspace-scoped and audit-safe — it never appears on public verify pages.")}
       />
     );
   }
   return (
-    <div className="app-panel app-panel__body case-detail-stack">
-      <h3>
-        Discussion threads ({discussionThreads.length}
-        {discussionCounts ? ` · ${discussionCounts.escalated} escalated` : ""})
-      </h3>
+    <div data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} className="app-panel app-panel__body case-detail-stack">
+      <h3>{expansionCopy.text("Discussion threads (")}{discussionThreads.length}
+        {expansionCopy.text(discussionCounts ? ` · ${discussionCounts.escalated} escalated` : "")}{expansionCopy.text(")")}</h3>
       {threads && "error" in threads ? (
         <p className="app-hint">{threads.error}</p>
       ) : !threads ? (
-        <p className="app-hint">Loading threads…</p>
+        <p className="app-hint">{expansionCopy.text("Loading threads…")}</p>
       ) : discussionThreads.length === 0 ? (
-        <p className="app-hint">
-          No discussion threads on linked evidence yet. Reviewers can open
-          a thread from any evidence's Discussion tab to coordinate
-          operationally without leaving the matter context.
-        </p>
+        <p className="app-hint">{expansionCopy.text("No discussion threads on linked evidence yet. Reviewers can open a thread from any evidence's Discussion tab to coordinate operationally without leaving the matter context.")}</p>
       ) : (
         <ul data-matter-discussion-threads>
           {filteredThreads.slice(0, 25).map((t) => (
@@ -1903,43 +1861,40 @@ function CommunicationsTab({
                 <strong>{t.title}</strong>
               </a>
               <span>
-                {" · "}
-                {identifierLabel(t.kind)}
-                {" · "}
-                {identifierLabel(t.status)}
-                {t.escalatedAtUtc ? " · escalated" : ""}
-                {" · updated "}
-                {formatRelative(t.updatedAt)}
+                {expansionCopy.text(" · ")}
+                {expansionCopy.text(identifierLabel(t.kind))}
+                {expansionCopy.text(" · ")}
+                {expansionCopy.text(identifierLabel(t.status))}
+                {expansionCopy.text(t.escalatedAtUtc ? " · escalated" : "")}
+                {expansionCopy.text(" · updated ")}
+                {expansionCopy.text(formatRelative(t.updatedAt))}
               </span>
             </li>
           ))}
         </ul>
       )}
 
-      <h3>
-        Case-level comments (
-        {filterText.trim() ? filteredCaseComments.length : notesPage.total})
-      </h3>
-      {notesTruncation ? (
+      <h3>{expansionCopy.text("Case-level comments (")}{expansionCopy.text(filterText.trim() ? filteredCaseComments.length : notesPage.total)}{expansionCopy.text(")")}</h3>
+      {expansionCopy.text(notesTruncation ? (
         <p className="app-hint" data-matter-case-comments-truncated role="note">
           {notesTruncation}
-          {filterText.trim() ? ` ${CASE_NOTES_FILTER_SCOPE_MESSAGE}` : ""}
+          {expansionCopy.text(filterText.trim() ? ` ${CASE_NOTES_FILTER_SCOPE_MESSAGE}` : "")}
         </p>
-      ) : null}
+      ) : null)}
       {filteredCaseComments.length === 0 ? (
-        <p className="app-hint">No case-level comments.</p>
+        <p className="app-hint">{expansionCopy.text("No case-level comments.")}</p>
       ) : (
         <ul className="case-detail-rows">
-          {filteredCaseComments.map((c) => (
+          {expansionCopy.text(filteredCaseComments.map((c) => (
             <li key={c.id}>
               <em>{c.visibility}</em>
-              <span> · {formatRelative(c.createdAt)}</span>
+              <span>{expansionCopy.text(" · ")}{expansionCopy.text(formatRelative(c.createdAt))}</span>
               <p>{c.body}</p>
-              {c.resolvedAtUtc ? (
-                <small>resolved {formatRelative(c.resolvedAtUtc)}</small>
-              ) : null}
+              {expansionCopy.text(c.resolvedAtUtc ? (
+                <small>{expansionCopy.text("resolved ")}{expansionCopy.text(formatRelative(c.resolvedAtUtc))}</small>
+              ) : null)}
             </li>
-          ))}
+          )))}
         </ul>
       )}
       {notesPage.canLoadOlder ? (
@@ -1951,28 +1906,24 @@ function CommunicationsTab({
             disabled={caseNotes.loading}
             data-matter-case-comments-load-older
           >
-            {caseNotes.loading ? "Loading older notes…" : LOAD_OLDER_NOTES_LABEL}
+            {caseNotes.loading ? ownedPresentationText("Loading older notes…", expansionCopy.locale) : expansionCopy.text(LOAD_OLDER_NOTES_LABEL)}
           </button>
         </p>
       ) : null}
-      {caseNotes.error ? (
+      {expansionCopy.text(caseNotes.error ? (
         <p className="app-hint" role="alert" data-matter-case-comments-load-older-error>
           {caseNotes.error}
         </p>
-      ) : null}
-      <h3>
-        Unresolved reviewer comments ({filteredReviewerComments.length})
-      </h3>
+      ) : null)}
+      <h3>{expansionCopy.text("Unresolved reviewer comments (")}{filteredReviewerComments.length}{expansionCopy.text(")")}</h3>
       {filteredReviewerComments.length === 0 ? (
-        <p className="app-hint">
-          No unresolved reviewer comments.
-        </p>
+        <p className="app-hint">{expansionCopy.text("No unresolved reviewer comments.")}</p>
       ) : (
         <ul className="case-detail-rows">
           {filteredReviewerComments.slice(0, 25).map((c) => (
             <li key={c.id}>
               <code>{c.evidenceId}</code>
-              <span> · {formatRelative(c.createdAt)}</span>
+              <span>{expansionCopy.text(" · ")}{expansionCopy.text(formatRelative(c.createdAt))}</span>
             </li>
           ))}
         </ul>
@@ -2012,6 +1963,7 @@ export function AssignmentsTab({
   caseId: string;
   onChanged: () => void;
 }) {
+  const expansionCopy = useExpansionCopy();
   const assignments = envelope.assignments;
   // Phase 6 (SCOPE B) — the backend already emits `viewer.canAssign`
   // from the SAME canonical guard the write routes enforce
@@ -2114,9 +2066,7 @@ export function AssignmentsTab({
       size="sm"
       data-matter-assignments-add
       onClick={() => setPickerOpen(true)}
-    >
-      Assign teammate
-    </Button>
+    >{expansionCopy.text("Assign teammate")}</Button>
   ) : (
     <div>
       <ReasonedActionButton
@@ -2125,20 +2075,18 @@ export function AssignmentsTab({
         data-disabled="true"
         disabled
         disabledReason={assignDisabledReason}
-      >
-        Assign teammate
-      </ReasonedActionButton>
+      >{expansionCopy.text("Assign teammate")}</ReasonedActionButton>
     </div>
   );
 
   return (
-    <div className="app-panel app-panel__body case-detail-stack">
+    <div data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} className="app-panel app-panel__body case-detail-stack">
       <div className="app-panel__head-row">
-        <h3>Active assignments ({active.length})</h3>
+        <h3>{expansionCopy.text("Active assignments (")}{active.length}{expansionCopy.text(")")}</h3>
         {assignButton}
       </div>
 
-      {banner ? (
+      {expansionCopy.text(banner ? (
         <div
           className="app-alert app-alert--warn"
           role="alert"
@@ -2146,30 +2094,30 @@ export function AssignmentsTab({
         >
           {banner}
         </div>
-      ) : null}
+      ) : null)}
 
-      {active.length === 0 ? (
+      {expansionCopy.text(active.length === 0 ? (
         <EmptyState
-          title="No assignments yet"
+          title={expansionCopy.text("No assignments yet")}
           body={
-            canAssign
+            expansionCopy.text(canAssign
               ? "Assign a teammate to this case using the button above. The assignment history shows here once someone is assigned."
-              : "No one is assigned to this case yet. A workspace Owner or Admin (or the case OWNER) can assign teammates."
+              : "No one is assigned to this case yet. A workspace Owner or Admin (or the case OWNER) can assign teammates.")
           }
         />
       ) : (
         <ul className="case-detail-rows">
-          {active.map((a) => (
+          {expansionCopy.text(active.map((a) => (
             <li
               key={a.id}
               className="app-inner-surface case-detail-row"
               data-matter-assignment-row={a.id}
             >
-              <strong>{identifierLabel(a.role)}</strong>
-              <span> · {a.assignedToUserId}</span>
-              <small> · assigned {formatRelative(a.assignedAtUtc)}</small>
-              {a.note ? <p>{a.note}</p> : null}
-              {canAssign ? (
+              <strong>{expansionCopy.text(identifierLabel(a.role))}</strong>
+              <span>{expansionCopy.text(" · ")}{a.assignedToUserId}</span>
+              <small>{expansionCopy.text(" · assigned ")}{expansionCopy.text(formatRelative(a.assignedAtUtc))}</small>
+              {expansionCopy.text(a.note ? <p>{a.note}</p> : null)}
+              {expansionCopy.text(canAssign ? (
                 <Button
                   variant="secondary"
                   size="sm"
@@ -2177,30 +2125,30 @@ export function AssignmentsTab({
                   disabled={removingId === a.id}
                   onClick={() => void unassign(a.id)}
                 >
-                  {removingId === a.id ? "Removing…" : "Unassign"}
+                  {expansionCopy.text(removingId === a.id ? "Removing…" : "Unassign")}
                 </Button>
-              ) : null}
+              ) : null)}
             </li>
-          ))}
+          )))}
         </ul>
-      )}
+      ))}
 
-      {removed.length > 0 ? (
+      {expansionCopy.text(removed.length > 0 ? (
         <>
-          <h3>History ({removed.length})</h3>
+          <h3>{expansionCopy.text("History (")}{removed.length}{expansionCopy.text(")")}</h3>
           <ul className="case-detail-rows">
-            {removed.slice(0, 25).map((a) => (
+            {expansionCopy.text(removed.slice(0, 25).map((a) => (
               <li key={a.id}>
-                <span>{identifierLabel(a.role)}</span>
-                <span> · {a.assignedToUserId}</span>
-                {a.removedAtUtc ? (
-                  <small> · removed {formatRelative(a.removedAtUtc)}</small>
-                ) : null}
+                <span>{expansionCopy.text(identifierLabel(a.role))}</span>
+                <span>{expansionCopy.text(" · ")}{a.assignedToUserId}</span>
+                {expansionCopy.text(a.removedAtUtc ? (
+                  <small>{expansionCopy.text(" · removed ")}{expansionCopy.text(formatRelative(a.removedAtUtc))}</small>
+                ) : null)}
               </li>
-            ))}
+            )))}
           </ul>
         </>
-      ) : null}
+      ) : null)}
 
       <AssignmentPickerModal
         open={pickerOpen}
@@ -2219,6 +2167,7 @@ function AuditTab({
   envelope: MatterEnvelope;
   filterText?: string;
 }) {
+  const expansionCopy = useExpansionCopy();
   const ci = envelope.sections.custodyAndIntegrity;
   const filteredSnapshots = matchesFilter(
     ci.integritySnapshots,
@@ -2242,63 +2191,57 @@ function AuditTab({
   ) {
     return (
       <EmptyState
-        title="No audit activity in the last 30 days"
-        body="Audit visibility consolidates custody events, integrity snapshots, and lifecycle counts. Quiet here means no recorded changes — not that the matter is inactive. Recent activity from the broader workspace appears in the Timeline tab."
+        title={expansionCopy.text("No audit activity in the last 30 days")}
+        body={expansionCopy.text("Audit visibility consolidates custody events, integrity snapshots, and lifecycle counts. Quiet here means no recorded changes — not that the matter is inactive. Recent activity from the broader workspace appears in the Timeline tab.")}
       />
     );
   }
   return (
-    <div className="app-panel app-panel__body case-detail-stack">
+    <div data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} className="app-panel app-panel__body case-detail-stack">
       <Grid>
         <Tile
-          label="Custody events (30d)"
+          label={expansionCopy.text("Custody events (30d)")}
           value={ci.custodyEventTotals.eventsLast30d}
         />
       </Grid>
-      <h3>Lifecycle states</h3>
-      {filteredLifecycle.length === 0 ? (
-        <p className="app-hint">
-          No lifecycle state breakdown available.
-        </p>
+      <h3>{expansionCopy.text("Lifecycle states")}</h3>
+      {expansionCopy.text(filteredLifecycle.length === 0 ? (
+        <p className="app-hint">{expansionCopy.text("No lifecycle state breakdown available.")}</p>
       ) : (
         <ul className="app-chip-row">
-          {filteredLifecycle.map((c) => (
+          {expansionCopy.text(filteredLifecycle.map((c) => (
             <li key={c.lifecycleState}>
-              <span>{identifierLabel(c.lifecycleState)}</span>
-              <span> · {c.count}</span>
+              <span>{expansionCopy.text(identifierLabel(c.lifecycleState))}</span>
+              <span>{expansionCopy.text(" · ")}{c.count}</span>
             </li>
-          ))}
+          )))}
         </ul>
-      )}
-      <h3>Verification statuses</h3>
-      {filteredVerification.length === 0 ? (
-        <p className="app-hint">
-          No verification status breakdown available.
-        </p>
+      ))}
+      <h3>{expansionCopy.text("Verification statuses")}</h3>
+      {expansionCopy.text(filteredVerification.length === 0 ? (
+        <p className="app-hint">{expansionCopy.text("No verification status breakdown available.")}</p>
       ) : (
         <ul className="app-chip-row">
-          {filteredVerification.map((c) => (
+          {expansionCopy.text(filteredVerification.map((c) => (
             <li key={c.verificationStatus}>
-              <span>{identifierLabel(c.verificationStatus)}</span>
-              <span> · {c.count}</span>
+              <span>{expansionCopy.text(identifierLabel(c.verificationStatus))}</span>
+              <span>{expansionCopy.text(" · ")}{c.count}</span>
             </li>
-          ))}
+          )))}
         </ul>
-      )}
-      <h3>Integrity snapshots ({filteredSnapshots.length})</h3>
+      ))}
+      <h3>{expansionCopy.text("Integrity snapshots (")}{filteredSnapshots.length}{expansionCopy.text(")")}</h3>
       {filteredSnapshots.length === 0 ? (
-        <p className="app-hint">
-          No integrity snapshots recorded.
-        </p>
+        <p className="app-hint">{expansionCopy.text("No integrity snapshots recorded.")}</p>
       ) : (
         <ul className="case-detail-rows">
           {filteredSnapshots.slice(0, 25).map((s) => (
             <li key={s.evidenceId} data-status={s.overallStatus}>
               <code>{s.evidenceId}</code>
-              <span> · {s.overallStatus}</span>
-              {s.reasonCodes.length > 0 ? (
-                <small> · {s.reasonCodes.join(", ")}</small>
-              ) : null}
+              <span>{expansionCopy.text(" · ")}{s.overallStatus}</span>
+              {expansionCopy.text(s.reasonCodes.length > 0 ? (
+                <small>{expansionCopy.text(" · ")}{expansionCopy.text(s.reasonCodes.join(", "))}</small>
+              ) : null)}
             </li>
           ))}
         </ul>
@@ -2314,6 +2257,7 @@ function ExportTab({
   envelope: MatterEnvelope;
   filterText?: string;
 }) {
+  const expansionCopy = useExpansionCopy();
   const d = envelope.sections.deliverables;
   const filteredReports = matchesFilter(
     d.reports,
@@ -2337,71 +2281,69 @@ function ExportTab({
   ) {
     return (
       <EmptyState
-        title="No deliverables ready"
-        body="Report PDFs and Verification Package ZIPs are generated per-evidence after finalization. When ready, they appear here with their version + generation time. The Report PDF and the Verification Package ZIP are separate artifacts — neither is a substitute for the other."
+        title={expansionCopy.text("No deliverables ready")}
+        body={expansionCopy.text("Report PDFs and Verification Package ZIPs are generated per-evidence after finalization. When ready, they appear here with their version + generation time. The Report PDF and the Verification Package ZIP are separate artifacts — neither is a substitute for the other.")}
       />
     );
   }
   return (
-    <div className="app-panel app-panel__body case-detail-stack">
+    <div data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} className="app-panel app-panel__body case-detail-stack">
       <Grid>
-        <Tile label="Report PDFs ready" value={d.counts.reportsReady} />
+        <Tile label={expansionCopy.text("Report PDFs ready")} value={d.counts.reportsReady} />
         <Tile
-          label="Verification Package ZIPs ready"
+          label={expansionCopy.text("Verification Package ZIPs ready")}
           value={d.counts.packagesReady}
         />
-        <Tile label="Pending deliverables" value={d.counts.deliverablesPending} />
+        <Tile label={expansionCopy.text("Pending deliverables")} value={d.counts.deliverablesPending} />
       </Grid>
-      <h3>Report PDFs ({filteredReports.length})</h3>
+      <h3>{expansionCopy.text("Report PDFs (")}{filteredReports.length}{expansionCopy.text(")")}</h3>
       {filteredReports.length === 0 ? (
-        <p className="app-hint">No Report PDFs generated.</p>
+        <p className="app-hint">{expansionCopy.text("No Report PDFs generated.")}</p>
       ) : (
         <ul className="case-detail-rows">
           {filteredReports.slice(0, 25).map((r) => (
             <li key={r.id}>
               <code>{r.evidenceId}</code>
               <span>
-                {" · v"}
+                {expansionCopy.text(" · v")}
                 {r.version}
-                {r.generatedAtUtc
+                {expansionCopy.text(r.generatedAtUtc
                   ? ` · ${formatRelative(r.generatedAtUtc)}`
-                  : ""}
+                  : "")}
               </span>
             </li>
           ))}
         </ul>
       )}
-      <h3>Verification Package ZIPs ({filteredPackages.length})</h3>
+      <h3>{expansionCopy.text("Verification Package ZIPs (")}{filteredPackages.length}{expansionCopy.text(")")}</h3>
       {filteredPackages.length === 0 ? (
-        <p className="app-hint">
-          No Verification Package ZIPs generated.
-        </p>
+        <p className="app-hint">{expansionCopy.text("No Verification Package ZIPs generated.")}</p>
       ) : (
         <ul className="case-detail-rows">
           {filteredPackages.slice(0, 25).map((p) => (
             <li key={p.id}>
               <code>{p.evidenceId}</code>
               <span>
-                {" · v"}
+                {expansionCopy.text(" · v")}
                 {p.version}
-                {p.generatedAtUtc
+                {expansionCopy.text(p.generatedAtUtc
                   ? ` · ${formatRelative(p.generatedAtUtc)}`
-                  : ""}
+                  : "")}
               </span>
             </li>
           ))}
         </ul>
       )}
-      <h3>External review links ({filteredLinks.length})</h3>
+      <h3>{expansionCopy.text("External review links (")}{filteredLinks.length}{expansionCopy.text(")")}</h3>
       {filteredLinks.length === 0 ? (
-        <p className="app-hint">No external review links.</p>
+        <p className="app-hint">{expansionCopy.text("No external review links.")}</p>
       ) : (
         <ul className="case-detail-rows">
           {filteredLinks.slice(0, 25).map((l) => (
             <li key={l.id}>
               <code>{l.evidenceId}</code>
-              <span> · {l.viewerType}</span>
-              <small> · {formatRelative(l.createdAt)}</small>
+              <span>{expansionCopy.text(" · ")}{l.viewerType}</span>
+              <small>{expansionCopy.text(" · ")}{expansionCopy.text(formatRelative(l.createdAt))}</small>
             </li>
           ))}
         </ul>
@@ -2423,12 +2365,13 @@ function Tile({
   value: number;
   tone?: "neutral" | "warning";
 }) {
+  const expansionCopy = useExpansionCopy();
   // CANONICAL KPI CARD — the same `.app-kpi-card` the Personal Overview and
   // the operational dashboards render. `tone` is SEMANTIC (a warning count is
   // a warning on every surface), never a workspace-kind variant.
   return (
-    <div className="app-kpi-card" data-tone={tone === "warning" ? "amber" : "slate"}>
-      <span className="app-kpi-card__label">{label}</span>
+    <div data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} className="app-kpi-card" data-tone={tone === "warning" ? "amber" : "slate"}>
+      <span className="app-kpi-card__label">{expansionCopy.text(label)}</span>
       <span className="app-kpi-card__value">{value}</span>
     </div>
   );
@@ -2443,11 +2386,12 @@ function Grid({ children }: { children: React.ReactNode }) {
 }
 
 function EmptyState({ title, body }: { title: string; body: string }) {
+  const expansionCopy = useExpansionCopy();
   // Phase 7B — visual shell now delegates to the shared design-system
   // EmptyState (framed, token-driven). Copy + honesty discipline is
   // unchanged; `body` maps to the shared `purpose` slot.
   return (
-    <div data-matter-empty role="status">
+    <div data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} data-matter-empty role="status">
       <UiEmptyState title={title} purpose={body} framed compact />
     </div>
   );

@@ -1,4 +1,5 @@
 "use client";
+import { useBusinessCopy as useExpansionCopy } from "../../../../../lib/business-copy/use-business-copy";
 
 /**
  * Phase 8.5 — Notification log / admin UI.
@@ -122,6 +123,7 @@ export default function NotificationsPage() {
 }
 
 function NotificationsPageInner() {
+  const expansionCopy = useExpansionCopy();
   const teamId = useTeamId();
   const [items, setItems] = useState<Delivery[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -190,103 +192,92 @@ const queryString = useMemo(() => {
   return (
     <PageShell>
       <PageHeader
-        title="Notification deliveries"
+        title={expansionCopy.text("Notification deliveries")}
         subtitle={
-          <>
-            Outbound delivery log for this workspace — sent, queued, failed, and
-            retried communications with resend controls. Available to workspace
-            owners and admins. This is a delivery-debugging surface, not your
-            notifications: those live in the Operations Center.
-          </>
+          <>{expansionCopy.text("Outbound delivery log for this workspace — sent, queued, failed, and retried communications with resend controls. Available to workspace owners and admins. This is a delivery-debugging surface, not your notifications: those live in the Operations Center.")}</>
         }
       />
 
       <section
         style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap" }}
       >
-        <label className="ops-filter-label" id="notifications-status-filter-label">
-          Status
-        </label>
+        <label data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="ops-filter-label" id="notifications-status-filter-label">{expansionCopy.text("Status")}</label>
         <AppListbox
           value={statusFilter}
-          options={STATUS_FILTERS}
+          options={STATUS_FILTERS.map(o => ({...o, label: expansionCopy.text(o.label)}))}
           onChange={(v) => setStatusFilter(v)}
-          ariaLabelledby="notifications-status-filter-label"
+          ariaLabelledby="notifications-status-filter-label" wrapValue={expansionCopy.locale === "de"}
         />
 
-        <label className="ops-filter-label" id="notifications-event-filter-label">
-          Event
-        </label>
+        <label data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="ops-filter-label" id="notifications-event-filter-label">{expansionCopy.text("Event")}</label>
         <AppListbox
           value={eventFilter}
-          options={EVENT_FILTERS}
+          options={EVENT_FILTERS.map(o => ({...o, label: expansionCopy.text(o.label)}))}
           onChange={(v) => setEventFilter(v)}
-          ariaLabelledby="notifications-event-filter-label"
+          ariaLabelledby="notifications-event-filter-label" wrapValue={expansionCopy.locale === "de"}
         />
       </section>
 
-      {error ? <div className="ops-error-box">{error}</div> : null}
+      {expansionCopy.text(error ? <div className="ops-error-box">{expansionCopy.text(error)}</div> : null)}
 
-      {!teamId ? (
-        <p className="ops-muted">Switch to a workspace to view notifications.</p>
+      {expansionCopy.text(!teamId ? (
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="ops-muted">{expansionCopy.text("Switch to a workspace to view notifications.")}</p>
       ) : items === null ? (
-        <p className="ops-muted">Loading…</p>
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="ops-muted">{expansionCopy.text("Loading…")}</p>
       ) : items.length === 0 ? (
-        <p className="ops-muted">No notifications match the current filters.</p>
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="ops-muted">{expansionCopy.text("No notifications match the current filters.")}</p>
       ) : (
         <ul style={{ listStyle: "none", padding: 0, margin: 0 }}>
-          {items.map((it) => (
+          {expansionCopy.text(items.map((it) => (
             <li key={it.id} className="ops-log-row">
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div className="ops-log-row__subject">
-                  {it.subject ?? "(no subject)"}
+                  {expansionCopy.text(it.subject ?? "(no subject)")}
                 </div>
                 <div className="ops-muted">
-                  {optionLabel(EVENT_FILTERS, it.eventType)} ·{" "}
-                  {identifierLabel(it.channel)} via{" "}
-                  {identifierLabel(it.provider)} · {it.recipient}
+                  {expansionCopy.text(optionLabel(EVENT_FILTERS, it.eventType))}{expansionCopy.text(" ·")}{expansionCopy.text(" ")}
+                  {expansionCopy.text(identifierLabel(it.channel))}{expansionCopy.text(" via")}{expansionCopy.text(" ")}
+                  {expansionCopy.text(identifierLabel(it.provider))}{expansionCopy.text(" · ")}{it.recipient}
                 </div>
-                <div className="ops-muted">
-                  Created {formatUserDateTime(it.createdAt)}
-                  {it.sentAtUtc
+                <div className="ops-muted">{expansionCopy.text("Created ")}{formatUserDateTime(it.createdAt)}
+                  {expansionCopy.text(it.sentAtUtc
                     ? ` · sent ${formatUserDateTime(it.sentAtUtc)}`
-                    : ""}
-                  {it.failedAtUtc
+                    : "")}
+                  {expansionCopy.text(it.failedAtUtc
                     ? ` · failed ${formatUserDateTime(it.failedAtUtc)}`
-                    : ""}
+                    : "")}
                 </div>
-                {it.errorCode || it.errorMessage ? (
+                {expansionCopy.text(it.errorCode || it.errorMessage ? (
                   <div className="ops-error">
-                    {it.errorCode ? `${it.errorCode}: ` : ""}
-                    {it.errorMessage ?? ""}
+                    {expansionCopy.text(it.errorCode ? `${it.errorCode}: ` : "")}
+                    {expansionCopy.text(it.errorMessage ?? "")}
                   </div>
-                ) : null}
-                {it.retryCount > 0 ? (
-                  <div className="ops-muted">
-                    Retry attempts: {it.retryCount}
-                    {it.nextAttemptAtUtc
+                ) : null)}
+                {expansionCopy.text(it.retryCount > 0 ? (
+                  <div className="ops-muted">{expansionCopy.text("Retry attempts: ")}{it.retryCount}
+                    {expansionCopy.text(it.nextAttemptAtUtc
                       ? ` · next ${formatUserDateTime(it.nextAttemptAtUtc)}`
-                      : ""}
+                      : "")}
                   </div>
-                ) : null}
+                ) : null)}
               </div>
               <AppStatusBadge tone={deliveryTone(it.status)}>
-                {optionLabel(STATUS_FILTERS, it.status)}
+                {expansionCopy.text(optionLabel(STATUS_FILTERS, it.status))}
               </AppStatusBadge>
-              {RESEND_ELIGIBLE.has(it.status) ? (
-                <button
+              {expansionCopy.text(RESEND_ELIGIBLE.has(it.status) ? (
+                <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                   type="button"
                   className="ops-retry-btn"
                   onClick={() => resend(it.id)}
                   disabled={resendBusyId === it.id}
                 >
-                  {resendBusyId === it.id ? "Sending…" : "Resend"}
+                  {expansionCopy.text(resendBusyId === it.id ? "Sending…" : "Resend")}
                 </button>
-              ) : null}
+              ) : null)}
             </li>
-          ))}
+          )))}
         </ul>
-      )}
+      ))}
     </PageShell>
   );
 }

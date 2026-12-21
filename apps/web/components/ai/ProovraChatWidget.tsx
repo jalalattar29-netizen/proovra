@@ -1,4 +1,5 @@
 "use client";
+import {useClosureCopy} from "../../lib/closure-copy/use-closure-copy";
 
 /**
  * THE AUTHENTICATED ASSISTANT.
@@ -117,6 +118,7 @@ const OPENING_QUESTIONS = [
 ];
 
 export function ProovraChatWidget() {
+  const closureCopy = useClosureCopy();
   const [open, setOpen] = useState(false);
   const [turns, setTurns] = useState<Turn[]>([]);
   const [draft, setDraft] = useState("");
@@ -438,12 +440,12 @@ export function ProovraChatWidget() {
   const canSend = Boolean(draft.trim()) && !busy && state.canSend;
 
   return (
-    <div className="assistant-dock" ref={dockRef}>
+    <div data-closure-ui={closureCopy.locale} className="assistant-dock" ref={dockRef}>
       {open ? (
         <div
           className="assistant-panel"
           role="dialog"
-          aria-label="PROOVRA assistant"
+          aria-label={closureCopy.text("PROOVRA assistant")}
           data-assistant-panel
           onKeyDown={
             inline
@@ -460,7 +462,7 @@ export function ProovraChatWidget() {
         >
           <div className="assistant-panel__header">
             <div>
-              <div className="assistant-panel__title">PROOVRA Assistant</div>
+              <div className="assistant-panel__title">{closureCopy.text("PROOVRA Assistant")}</div>
               {/*
                 The disclosure says the same thing the old one did — "Advisory
                 support only. Not legal or factual determination." — in words
@@ -469,16 +471,13 @@ export function ProovraChatWidget() {
                 and what it does not determine is now named rather than left as
                 an abstraction.
               */}
-              <p className="assistant-panel__disclosure">
-                Advisory only. It answers questions about using PROOVRA and does
-                not determine whether evidence is authentic, or give legal advice.
-              </p>
+              <p className="assistant-panel__disclosure">{closureCopy.text("Advisory only. It answers questions about using PROOVRA and does not determine whether evidence is authentic, or give legal advice.")}</p>
             </div>
             <button
               type="button"
               className="assistant-panel__close"
               onClick={() => setOpen(false)}
-              aria-label="Close assistant"
+              aria-label={closureCopy.text("Close assistant")}
             >
               <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true">
                 <path
@@ -496,13 +495,11 @@ export function ProovraChatWidget() {
             ref={logRef}
             role="log"
             aria-live="polite"
-            aria-label="Assistant conversation"
+            aria-label={closureCopy.text("Assistant conversation")}
           >
             {turns.length === 0 ? (
               <div>
-                <p className="assistant-empty__lead">
-                  Ask anything about capturing, organising or verifying evidence.
-                </p>
+                <p className="assistant-empty__lead">{closureCopy.text("Ask anything about capturing, organising or verifying evidence.")}</p>
                 <div className="assistant-empty__list">
                   {OPENING_QUESTIONS.map((q) => (
                     <button
@@ -544,7 +541,7 @@ export function ProovraChatWidget() {
             )}
 
             {busy ? (
-              <div className="assistant-typing" aria-label="Assistant is answering">
+              <div className="assistant-typing" aria-label={closureCopy.text("Assistant is answering")}>
                 <span />
                 <span />
                 <span />
@@ -579,22 +576,18 @@ export function ProovraChatWidget() {
                 }
               }}
               rows={2}
-              placeholder="Ask a question…"
+              placeholder={closureCopy.text("Ask a question…")}
               disabled={busy || !state.canSend}
-              aria-label="Ask the assistant"
+              aria-label={closureCopy.text("Ask the assistant")}
             />
             <div className="assistant-composer__row">
-              <span className="assistant-composer__hint">
-                Enter to send · Shift + Enter for a new line
-              </span>
+              <span className="assistant-composer__hint">{closureCopy.text("Enter to send · Shift + Enter for a new line")}</span>
               <button
                 type="button"
                 className="app-primary-action"
                 onClick={() => void send(draft)}
                 disabled={!canSend}
-              >
-                Send
-              </button>
+              >{closureCopy.text("Send")}</button>
             </div>
           </div>
         </div>
@@ -603,15 +596,13 @@ export function ProovraChatWidget() {
       {inline ? null : (
       <div className="assistant-launcher-slot" data-assistant-yield={yielded ? "true" : undefined}>
         {showHint && !open ? (
-          <div className="assistant-hint" role="status">
-            Need help?
-          </div>
+          <div className="assistant-hint" role="status">{closureCopy.text("Need help?")}</div>
         ) : null}
         <button
           type="button"
           className="assistant-launcher"
           onClick={() => setOpen((prev) => !prev)}
-          aria-label={open ? "Close assistant" : "Open assistant"}
+          aria-label={open ? closureCopy.text("Close assistant") : closureCopy.text("Open assistant")}
           aria-expanded={open}
         >
           <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">

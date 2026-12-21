@@ -1,4 +1,5 @@
 "use client";
+import { useIntakeVerifyCopy as useExpansionCopy } from "../../../../lib/intake-verify-copy/use-intake-verify-copy";
 
 /**
  * Intake links — the link details drawer.
@@ -19,10 +20,11 @@ import { buildRowModel } from "../_lib/rowModel";
 import { Drawer } from "./Drawer";
 
 function TimelineRow({ label, iso }: { label: string; iso: string | null }) {
+  const expansionCopy = useExpansionCopy();
   return (
-    <li className="ilk-timeline__row">
-      <span className="ilk-timeline__label">{label}</span>
-      <span className="ilk-ltr">{iso ? formatUserDateTime(iso) : "—"}</span>
+    <li data-intake-verify-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} className="ilk-timeline__row">
+      <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="ilk-timeline__label">{expansionCopy.text(label)}</span>
+      <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="ilk-ltr">{expansionCopy.text(iso ? formatUserDateTime(iso) : "—")}</span>
     </li>
   );
 }
@@ -46,6 +48,7 @@ export function DetailsDrawer({
   archivePending: boolean;
   now?: number;
 }) {
+  const expansionCopy = useExpansionCopy();
   const row = React.useMemo(() => buildRowModel(item, now), [item, now]);
   const { link, delivery, activity } = item;
 
@@ -53,146 +56,138 @@ export function DetailsDrawer({
     <Drawer
       title={row.requestName}
       subtitle={
-        <>
-          Link ID <span className="ilk-ltr">{link.id.slice(0, 8)}…</span>
+        <>{expansionCopy.text("Link ID ")}<span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="ilk-ltr">{link.id.slice(0, 8)}{expansionCopy.text("…")}</span>
         </>
       }
       onClose={onClose}
       testId="intake-links-details-drawer"
     >
       <section className="ilk-drawer__section" data-intake-links-details-overview>
-        <h3 className="ilk-drawer__section-title">Overview</h3>
+        <h3 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="ilk-drawer__section-title">{expansionCopy.text("Overview")}</h3>
         <div className="ilk-status__line">
           <AppStatusBadge
             tone={row.lifecycleVocab.tone}
             fill="solid"
             data-intake-links-details-link-state={row.lifecycle}
           >
-            {row.lifecycleVocab.label}
+            {expansionCopy.text(row.lifecycleVocab.label)}
           </AppStatusBadge>
           <AppStatusBadge
             tone={row.activityVocab.tone}
             fill="solid"
             data-intake-links-details-session-state={row.activity}
           >
-            {row.activityVocab.label}
+            {expansionCopy.text(row.activityVocab.label)}
           </AppStatusBadge>
         </div>
-        <p className="ilk-note">{row.lifecycleVocab.explanation}</p>
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="ilk-note">{expansionCopy.text(row.lifecycleVocab.explanation)}</p>
         <dl className="ilk-facts">
-          <dt>Request</dt>
+          <dt data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Request")}</dt>
           <dd>
-            {row.requestName}{" "}
+            {row.requestName}{expansionCopy.text(" ")}
             <span className="ilk-ltr app-table__muted">
               {link.workflowTemplateSlug}
             </span>
           </dd>
-          <dt>Link type</dt>
-          <dd>{intakeModeLabel(link.intakeMode)}</dd>
-          <dt>Customer ID</dt>
+          <dt data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Link type")}</dt>
+          <dd>{expansionCopy.text(intakeModeLabel(link.intakeMode))}</dd>
+          <dt data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Customer ID")}</dt>
           <dd className="ilk-ltr">
-            {row.customerId ?? <span className="ilk-empty">Not set</span>}
+            {expansionCopy.text(row.customerId ?? <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="ilk-empty">{expansionCopy.text("Not set")}</span>)}
           </dd>
-          <dt>Recipient</dt>
+          <dt data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Recipient")}</dt>
           <dd>
-            {row.recipientIsPlaceholder ? (
-              <span className="ilk-empty">No recipient</span>
+            {expansionCopy.text(row.recipientIsPlaceholder ? (
+              <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="ilk-empty">{expansionCopy.text("No recipient")}</span>
             ) : (
               <div className="ilk-recipient">
-                {row.recipientName ? (
+                {expansionCopy.text(row.recipientName ? (
                   <span className="ilk-recipient__name">{row.recipientName}</span>
-                ) : null}
-                {row.recipientEmail ? (
+                ) : null)}
+                {expansionCopy.text(row.recipientEmail ? (
                   <span className="ilk-recipient__line ilk-ltr">
                     {row.recipientEmail}
                   </span>
-                ) : null}
-                {row.recipientPhone ? (
+                ) : null)}
+                {expansionCopy.text(row.recipientPhone ? (
                   <span className="ilk-recipient__line ilk-ltr">
                     {row.recipientPhone}
                   </span>
-                ) : null}
+                ) : null)}
               </div>
-            )}
+            ))}
           </dd>
-          <dt>Channel</dt>
-          <dd>{row.channelLabel}</dd>
-          <dt>Submissions used</dt>
+          <dt data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Channel")}</dt>
+          <dd>{expansionCopy.text(row.channelLabel)}</dd>
+          <dt data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Submissions used")}</dt>
           <dd>
-            {link.usedCount} of {link.maxUses}
+            {link.usedCount}{expansionCopy.text(" of ")}{link.maxUses}
           </dd>
-          <dt>Created</dt>
+          <dt data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Created")}</dt>
           <dd className="ilk-ltr">{formatUserDateTime(link.createdAt)}</dd>
-          <dt>{row.expiryState === "expired" ? "Expired" : "Expires"}</dt>
+          <dt data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text(row.expiryState === "expired" ? "Expired" : "Expires")}</dt>
           <dd className="ilk-ltr">{row.expiryAbsolute}</dd>
-          {link.revokedAtUtc ? (
+          {expansionCopy.text(link.revokedAtUtc ? (
             <>
-              <dt>Disabled</dt>
+              <dt data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Disabled")}</dt>
               <dd className="ilk-ltr">
                 {formatUserDateTime(link.revokedAtUtc)}
-                {link.revokedReason ? ` · ${link.revokedReason}` : ""}
+                {expansionCopy.text(link.revokedReason ? ` · ${link.revokedReason}` : "")}
               </dd>
             </>
-          ) : null}
-          {link.archivedAtUtc ? (
+          ) : null)}
+          {expansionCopy.text(link.archivedAtUtc ? (
             <>
-              <dt>Archived</dt>
+              <dt data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Archived")}</dt>
               <dd className="ilk-ltr">
                 {formatUserDateTime(link.archivedAtUtc)}
               </dd>
             </>
-          ) : null}
+          ) : null)}
         </dl>
       </section>
 
       <section className="ilk-drawer__section" data-intake-links-details-delivery>
-        <h3 className="ilk-drawer__section-title">Delivery</h3>
-        {row.hasDeliveryHistory ? (
+        <h3 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="ilk-drawer__section-title">{expansionCopy.text("Delivery")}</h3>
+        {expansionCopy.text(row.hasDeliveryHistory ? (
           <>
-            <p className="ilk-note">
-              {row.deliveryVocab.label} via {row.channelLabel} ·{" "}
-              {row.deliveryVocab.explanation}
+            <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="ilk-note">
+              {expansionCopy.text(row.deliveryVocab.label)}{expansionCopy.text(" via ")}{expansionCopy.text(row.channelLabel)}{expansionCopy.text(" ·")}{expansionCopy.text(" ")}
+              {expansionCopy.text(row.deliveryVocab.explanation)}
             </p>
-            <p className="ilk-note">
-              {delivery.attemptCount} attempt
-              {delivery.attemptCount === 1 ? "" : "s"} across{" "}
-              {delivery.channelsAttempted.length} channel
-              {delivery.channelsAttempted.length === 1 ? "" : "s"}.
-            </p>
+            <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="ilk-note">
+              {delivery.attemptCount}{expansionCopy.text(" attempt")}{expansionCopy.text(delivery.attemptCount === 1 ? "" : "s")}{expansionCopy.text(" across")}{expansionCopy.text(" ")}
+              {delivery.channelsAttempted.length}{expansionCopy.text(" channel")}{expansionCopy.text(delivery.channelsAttempted.length === 1 ? "" : "s")}{expansionCopy.text(".")}</p>
             <div>
-              <button
+              <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                 type="button"
                 className="app-secondary-action"
                 onClick={onOpenDelivery}
-              >
-                Open delivery history
-              </button>
+              >{expansionCopy.text("Open delivery history")}</button>
             </div>
           </>
         ) : (
-          <p className="ilk-note">
-            Nothing has been sent for this link — it is shared manually.
-          </p>
-        )}
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="ilk-note">{expansionCopy.text("Nothing has been sent for this link — it is shared manually.")}</p>
+        ))}
       </section>
 
       <section className="ilk-drawer__section" data-intake-links-details-activity>
-        <h3 className="ilk-drawer__section-title">Activity</h3>
+        <h3 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="ilk-drawer__section-title">{expansionCopy.text("Activity")}</h3>
         <ul className="ilk-timeline">
-          <TimelineRow label="Created" iso={link.createdAt} />
+          <TimelineRow label={expansionCopy.text("Created")} iso={link.createdAt} />
           <TimelineRow
-            label="Sent"
+            label={expansionCopy.text("Sent")}
             iso={delivery.latestSentAtUtc ?? delivery.latestAtUtc}
           />
-          <TimelineRow label="Opened" iso={activity.firstOpenedAtUtc} />
-          <TimelineRow label="Upload started" iso={activity.firstStartedAtUtc} />
-          <TimelineRow label="Submitted" iso={activity.firstSubmittedAtUtc} />
-          {link.revokedAtUtc ? (
-            <TimelineRow label="Disabled" iso={link.revokedAtUtc} />
-          ) : null}
-          {link.archivedAtUtc ? (
-            <TimelineRow label="Archived" iso={link.archivedAtUtc} />
-          ) : null}
+          <TimelineRow label={expansionCopy.text("Opened")} iso={activity.firstOpenedAtUtc} />
+          <TimelineRow label={expansionCopy.text("Upload started")} iso={activity.firstStartedAtUtc} />
+          <TimelineRow label={expansionCopy.text("Submitted")} iso={activity.firstSubmittedAtUtc} />
+          {expansionCopy.text(link.revokedAtUtc ? (
+            <TimelineRow label={expansionCopy.text("Disabled")} iso={link.revokedAtUtc} />
+          ) : null)}
+          {expansionCopy.text(link.archivedAtUtc ? (
+            <TimelineRow label={expansionCopy.text("Archived")} iso={link.archivedAtUtc} />
+          ) : null)}
         </ul>
       </section>
 
@@ -200,34 +195,25 @@ export function DetailsDrawer({
         className="ilk-drawer__section"
         data-intake-links-details-submissions
       >
-        <h3 className="ilk-drawer__section-title">Submissions</h3>
-        <p className="ilk-note">
-          {activity.sessionsSubmitted} submitted · {row.inProgressCount} in
-          progress · {activity.evidenceCount} evidence record
-          {activity.evidenceCount === 1 ? "" : "s"} produced.
-        </p>
-        {row.hasSessions ? (
+        <h3 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="ilk-drawer__section-title">{expansionCopy.text("Submissions")}</h3>
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="ilk-note">
+          {activity.sessionsSubmitted}{expansionCopy.text(" submitted · ")}{row.inProgressCount}{expansionCopy.text(" in progress · ")}{activity.evidenceCount}{expansionCopy.text(" evidence ")}{expansionCopy.plural("record", activity.evidenceCount === 1)}{expansionCopy.text(" produced.")}</p>
+        {expansionCopy.text(row.hasSessions ? (
           <div>
-            <button
+            <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
               type="button"
               className="app-secondary-action"
               onClick={onOpenSubmissions}
-            >
-              View submissions
-            </button>
+            >{expansionCopy.text("View submissions")}</button>
           </div>
-        ) : null}
+        ) : null)}
       </section>
 
       <section className="ilk-drawer__section" data-intake-links-details-safety>
-        <h3 className="ilk-drawer__section-title">Access</h3>
-        <p className="ilk-note">
-          The secure link is shown once, immediately after creation, and is
-          never stored or shown again. Contributors submit files without
-          accessing this workspace.
-        </p>
+        <h3 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="ilk-drawer__section-title">{expansionCopy.text("Access")}</h3>
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="ilk-note">{expansionCopy.text("The secure link is shown once, immediately after creation, and is never stored or shown again. Contributors submit files without accessing this workspace.")}</p>
         <div className="ilk-card__foot">
-          <button
+          <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
             type="button"
             className="app-secondary-action"
             onClick={onArchive}
@@ -235,28 +221,24 @@ export function DetailsDrawer({
             aria-busy={archivePending || undefined}
             data-intake-links-details-archive
           >
-            {archivePending
+            {expansionCopy.text(archivePending
               ? "Working…"
               : row.canUnarchive
                 ? "Restore from archive"
-                : "Archive"}
+                : "Archive")}
           </button>
-          {row.canDisable ? (
-            <button
+          {expansionCopy.text(row.canDisable ? (
+            <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
               type="button"
               className="app-danger-action"
               onClick={onDisable}
               data-intake-links-details-revoke
-            >
-              Disable link
-            </button>
-          ) : null}
+            >{expansionCopy.text("Disable link")}</button>
+          ) : null)}
         </div>
-        {row.canDisable ? (
-          <p className="ilk-note">
-            Disabling refuses everyone holding the link. It cannot be undone.
-          </p>
-        ) : null}
+        {expansionCopy.text(row.canDisable ? (
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="ilk-note">{expansionCopy.text("Disabling refuses everyone holding the link. It cannot be undone.")}</p>
+        ) : null)}
       </section>
     </Drawer>
   );

@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
+import { useOptionalLocale } from "../../lib/locale-context";
+import { privacyUiCopy } from "../../lib/privacy-ui-copy";
 import { openCookiePreferences } from "../../lib/consent";
 
 export const PRIVACY_LAUNCHER_TEST_ID = "privacy-preferences-launcher";
@@ -55,6 +57,8 @@ export const PRIVACY_PREFERENCES_SLOT = "data-privacy-preferences-slot";
  * page with no slot keeps the corner button, so it is never unreachable.
  */
 export default function PrivacyPreferencesLauncher() {
+  const locale = useOptionalLocale();
+  const copy = privacyUiCopy(locale);
   const [mounted, setMounted] = useState(false);
   const [slot, setSlot] = useState<Element | null>(null);
 
@@ -96,8 +100,9 @@ export default function PrivacyPreferencesLauncher() {
       onMouseLeave={() => setHovered(false)}
       onFocus={() => setFocused(true)}
       onBlur={() => setFocused(false)}
-      aria-label="Open privacy preferences"
-      title="Privacy preferences"
+      aria-label={copy.open}
+      lang={locale === "de" ? "de" : "en"}
+      title={copy.title}
       data-testid={PRIVACY_LAUNCHER_TEST_ID}
       style={{
         ...(docked ? { position: "static" as const } : { position: "fixed" as const, insetInlineStart: 16, bottom: 16 }),

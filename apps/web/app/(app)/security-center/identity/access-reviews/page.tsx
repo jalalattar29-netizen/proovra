@@ -1,4 +1,6 @@
 "use client";
+import {useClosureCopy} from "../../../../../lib/closure-copy/use-closure-copy";
+import { useAssuranceCopy as useExpansionCopy } from "../../../../../lib/assurance-copy/use-assurance-copy";
 
 /**
  * PHASE 12B — Access reviews.
@@ -141,6 +143,8 @@ function orderLinkedFirst(rows: AccessReview[], linkedId: string | null): Access
 }
 
 export default function AccessReviewsPage() {
+  const closureCopy = useClosureCopy();
+  const expansionCopy = useExpansionCopy();
   const teamId = useTeamId();
   const { stamp, isStale } = useTenantGuard();
   const stepUp = useStepUpAction({ teamId });
@@ -199,10 +203,10 @@ export default function AccessReviewsPage() {
 
   const regenerate = useCallback(async () => {
     const ok = await confirm({
-      title: "Regenerate the review queue?",
+      title: expansionCopy.text("Regenerate the review queue?"),
       description:
-        "The platform re-scans this workspace for access that needs certifying — stale memberships, unused service accounts, expiring temporary access — and adds any newly-detected items. Existing decisions are untouched.",
-      confirmLabel: "Regenerate queue",
+        expansionCopy.text("The platform re-scans this workspace for access that needs certifying — stale memberships, unused service accounts, expiring temporary access — and adds any newly-detected items. Existing decisions are untouched."),
+      confirmLabel: expansionCopy.text("Regenerate queue"),
       tone: "warning",
       testId: "identity-access-review-regenerate",
     });
@@ -233,7 +237,7 @@ export default function AccessReviewsPage() {
     } finally {
       if (!isStale(captured)) setRegenBusy(false);
     }
-  }, [confirm, load, stamp, isStale]);
+  }, [confirm, load, stamp, isStale, expansionCopy]);
 
   const decide = useCallback(
     async (review: AccessReview, option: (typeof DECISIONS)[number]) => {
@@ -247,8 +251,8 @@ export default function AccessReviewsPage() {
         return;
       }
       const ok = await confirm({
-        title: `${option.label} this access?`,
-        description: option.confirm,
+        title: expansionCopy.text(`${option.label} this access?`),
+        description: expansionCopy.text(option.confirm),
         confirmLabel: option.label,
         tone: option.decision === "REVOKE_MEMBER" ? "danger" : "warning",
         testId: `identity-access-review-${option.decision.toLowerCase()}`,
@@ -308,19 +312,19 @@ export default function AccessReviewsPage() {
         if (!isStale(captured)) setBusyRow(null);
       }
     },
-    [note, confirm, load, stepUp, stamp, isStale],
+    [note, confirm, load, stepUp, stamp, isStale, expansionCopy],
   );
 
   if (!teamId) {
     return (
       <PageShell
         header={
-          <PageHeader eyebrow="Identity operations" title="Access reviews" />
+          expansionCopy.text(<PageHeader eyebrow={expansionCopy.text("Identity operations")} title={expansionCopy.text("Access reviews")} />)
         }
       >
         <EmptyState variant="inline"
           framed
-          title="No workspace selected"
+          title={expansionCopy.text("No workspace selected")}
           purpose="Switch to a workspace to view and act on its access-review queue."
         />
       </PageShell>
@@ -330,40 +334,38 @@ export default function AccessReviewsPage() {
   const columns: DataTableColumn<AccessReview>[] = [
     {
       key: "kind",
-      header: "Kind",
+      header: expansionCopy.text("Kind"),
       render: (r) => (
         <div data-access-review-row={r.id} data-access-review-linked={r.id === linkedReviewId ? "true" : undefined}>
-          {r.id === linkedReviewId ? (
-            <span className="adm-help" style={{ fontSize: 11, fontWeight: 600, display: "block" }}>
-              Opened from your notification
-            </span>
-          ) : null}
+          {expansionCopy.text(r.id === linkedReviewId ? (
+            <span className="adm-help" style={{ fontSize: 11, fontWeight: 600, display: "block" }}>{expansionCopy.text("Opened from your notification")}</span>
+          ) : null)}
           <span className="adm-help" style={{ fontSize: 11 }}>
-            {accessReviewKindLabel(r.kind)}
+            {expansionCopy.text(accessReviewKindLabel(r.kind))}
           </span>
-          {rowResult && rowResult.rowId === r.id ? (
+          {expansionCopy.text(rowResult && rowResult.rowId === r.id ? (
             <div
               data-access-review-result={rowResult.ok ? "ok" : "failed"}
               className="adm-help" style={{ color: rowResult.ok ? "var(--success-strong)" : "var(--danger-strong)" }}
             >
               {rowResult.message}
             </div>
-          ) : null}
+          ) : null)}
         </div>
       ),
     },
     {
       key: "status",
-      header: "Status",
+      header: expansionCopy.text("Status"),
       render: (r) => (
         <Badge tone={reviewStatusTone(r.status)}>
-          {r.status.toLowerCase().replace(/_/g, " ")}
+          {expansionCopy.text(r.status.toLowerCase().replace(/_/g, " "))}
         </Badge>
       ),
     },
     {
       key: "subject",
-      header: "Subject",
+      header: expansionCopy.text("Subject"),
       render: (r) => (
         <code
           style={{
@@ -372,28 +374,27 @@ export default function AccessReviewsPage() {
             fontSize: 11,
           }}
         >
-          {r.subjectKind}{" "}
-          {(r.subjectUserId ?? r.subjectApiCredentialId ?? "").slice(0, 8)}…
-        </code>
+          {r.subjectKind}{expansionCopy.text(" ")}
+          {expansionCopy.text((r.subjectUserId ?? r.subjectApiCredentialId ?? "").slice(0, 8))}{expansionCopy.text("…")}</code>
       ),
     },
     {
       key: "initiated",
-      header: "Initiated",
+      header: expansionCopy.text("Initiated"),
       nowrap: true,
       render: (r) => (
-        <span className="adm-help">{formatCellDateTime(r.initiatedAtUtc)}</span>
+        <span className="adm-help">{expansionCopy.text(formatCellDateTime(r.initiatedAtUtc))}</span>
       ),
     },
     {
       key: "due",
-      header: "Due",
+      header: expansionCopy.text("Due"),
       nowrap: true,
-      render: (r) => <span className="adm-help">{formatCellDateTime(r.dueAtUtc)}</span>,
+      render: (r) => <span className="adm-help">{expansionCopy.text(formatCellDateTime(r.dueAtUtc))}</span>,
     },
     {
       key: "note",
-      header: "Note",
+      header: expansionCopy.text("Note"),
       render: (r) => (
         <span
           className="adm-help"
@@ -403,7 +404,7 @@ export default function AccessReviewsPage() {
             display: "block",
           }}
         >
-          {r.decisionNote ?? "—"}
+          {expansionCopy.text(r.decisionNote ?? "—")}
         </span>
       ),
     },
@@ -413,19 +414,17 @@ export default function AccessReviewsPage() {
     <PageShell
       data-access-reviews-page
       header={
-        <PageHeader
-          eyebrow="Identity operations"
-          title="Access reviews"
-          subtitle="Periodic and triggered certification of the access people and machines still hold. Every decision is recorded in the immutable audit trail with your identity and the subject's."
+        expansionCopy.text(<PageHeader
+          eyebrow={expansionCopy.text("Identity operations")}
+          title={expansionCopy.text("Access reviews")}
+          subtitle={closureCopy.text("Periodic and triggered certification of the access people and machines still hold. Every decision is recorded in the immutable audit trail with your identity and the subject's.")}
           contextStrip={
             <Link
               href="/security-center/identity"
               // 44px hit box; the header keeps its height (admin-console.css).
               className="admin-hit-link"
               style={{ fontSize: 12 }}
-            >
-              ← Back to identity administration
-            </Link>
+            >{expansionCopy.text("← Back to identity administration")}</Link>
           }
           primaryAction={
             /* DISABLED WITH THE REASON, when the surface has been refused.
@@ -440,24 +439,20 @@ export default function AccessReviewsPage() {
               loading={regenBusy}
               disabled={regenBusy || failure !== null}
               title={
-                failure
+                expansionCopy.text(failure
                   ? failure.message
-                  : undefined
+                  : undefined)
               }
               onClick={() => void regenerate()}
-            >
-              Regenerate queue
-            </Button>
+            >{expansionCopy.text("Regenerate queue")}</Button>
           }
           secondaryActions={
-            <Button variant="secondary" onClick={() => void load()}>
-              Refresh
-            </Button>
+            <Button variant="secondary" onClick={() => void load()}>{expansionCopy.text("Refresh")}</Button>
           }
-        />
+        />)
       }
       >
-      {failure ? (
+      {expansionCopy.text(failure ? (
         <Card
           variant="status"
           tone="risk"
@@ -465,17 +460,17 @@ export default function AccessReviewsPage() {
           data-access-reviews-failure={failure.kind}
         >
           <strong>
-            {failure.kind === "denied"
+            {expansionCopy.text(failure.kind === "denied"
               ? "Not available to you"
               : failure.kind === "blocked"
                 ? "Refused"
-                : "Could not load"}
+                : "Could not load")}
           </strong>
           <div style={{ marginTop: 4 }}>{failure.message}</div>
         </Card>
-      ) : null}
+      ) : null)}
 
-      {regenFailure ? (
+      {expansionCopy.text(regenFailure ? (
         <Card
           variant="status"
           tone="risk"
@@ -484,8 +479,8 @@ export default function AccessReviewsPage() {
         >
           {regenFailure.message}
         </Card>
-      ) : null}
-      {regenNotice ? (
+      ) : null)}
+      {expansionCopy.text(regenNotice ? (
         <Card
           variant="status"
           tone="verified"
@@ -494,7 +489,7 @@ export default function AccessReviewsPage() {
         >
           {regenNotice}
         </Card>
-      ) : null}
+      ) : null)}
 
       {/* A REFUSED SURFACE STOPS HERE.
           This rendered the refusal FOUR TIMES — the card above, the table's
@@ -507,14 +502,14 @@ export default function AccessReviewsPage() {
 
           The refusal is stated once, by the card above, and everything that
           depends on the data it refused is not rendered. */}
-      {failure ? null : (
+      {expansionCopy.text(failure ? null : (
       <PageSection>
         <FilterBar
           filtered={statusFilter !== ""}
           onReset={() => setStatusFilter("")}
         >
           <FilterBar.Select
-            label="Status"
+            label={expansionCopy.text("Status")}
             showLabel
             value={statusFilter}
             onChange={setStatusFilter}
@@ -529,40 +524,35 @@ export default function AccessReviewsPage() {
           <label
             htmlFor="access-review-note"
             className="adm-help" style={{ display: "block", marginBottom: 4 }}
-          >
-            Decision note — required for Suspend, Revoke and No action. Applied
-            to the next decision you record.
-          </label>
+          >{expansionCopy.text("Decision note — required for Suspend, Revoke and No action. Applied to the next decision you record.")}</label>
           <input
             id="access-review-note"
             data-access-review-note
             className="adm-input" style={{ maxWidth: 560 }}
             value={note}
             maxLength={2000}
-            placeholder="e.g. contractor rolled off, confirmed with the engagement lead"
+            placeholder={expansionCopy.text("e.g. contractor rolled off, confirmed with the engagement lead")}
             onChange={(e) => setNote(e.target.value)}
           />
         </Card>
 
         <div style={{ marginTop: 12 }} data-access-reviews-table>
-          {reviews !== null && linkedReviewId && !reviews.some((r) => r.id === linkedReviewId) ? (
-            <p className="adm-help" data-access-review-linked-missing="true">
-              The review your notification pointed to is not in this queue. It may already be decided, or it belongs to another workspace.
-            </p>
-          ) : null}
+          {expansionCopy.text(reviews !== null && linkedReviewId && !reviews.some((r) => r.id === linkedReviewId) ? (
+            <p className="adm-help" data-access-review-linked-missing="true">{expansionCopy.text("The review your notification pointed to is not in this queue. It may already be decided, or it belongs to another workspace.")}</p>
+          ) : null)}
           <DataTable<AccessReview>
-            columns={columns}
+            columns={closureCopy.columns(columns)}
             rows={orderLinkedFirst((reviews ?? []) as AccessReview[], linkedReviewId)}
             getRowId={(r) => r.id}
             loading={reviews === null}
-            ariaLabel="Access reviews"
+            ariaLabel={expansionCopy.text("Access reviews")}
             emptyState={
               /* No `failure` branch: the table is not rendered at all when the
                  read was refused, so this only ever describes a genuine
                  emptiness. */
               <EmptyState
                 variant="inline"
-                title="Nothing to certify"
+                title={expansionCopy.text("Nothing to certify")}
                 purpose="No access reviews match this filter. Regenerate the queue to re-scan for stale access, unused service accounts and expiring temporary access."
               />
             }
@@ -576,7 +566,7 @@ export default function AccessReviewsPage() {
                     justifyContent: "flex-end",
                   }}
                 >
-                  {DECISIONS.map((option) => (
+                  {expansionCopy.text(DECISIONS.map((option) => (
                     <Button
                       key={option.decision}
                       variant={option.tone}
@@ -585,9 +575,9 @@ export default function AccessReviewsPage() {
                       disabled={busyRow === r.id}
                       onClick={() => void decide(r, option)}
                     >
-                      {option.label}
+                      {expansionCopy.text(option.label)}
                     </Button>
-                  ))}
+                  )))}
                 </div>
               ) : null
             }
@@ -605,7 +595,7 @@ export default function AccessReviewsPage() {
           />
         </div>
       </PageSection>
-      )}
+      ))}
 
       <StepUpModal control={stepUp} />
     </PageShell>

@@ -1,4 +1,5 @@
 "use client";
+import { useBusinessCopy as useExpansionCopy } from "../../../../lib/business-copy/use-business-copy";
 
 /**
  * Settings → AI (2026-07-17 Settings remediation, §9).
@@ -133,6 +134,7 @@ function resetDateLabel(monthUtc: string): string | null {
 }
 
 export function AiSection() {
+  const expansionCopy = useExpansionCopy();
   const teamId = useActiveWorkspaceId();
   const { envelope } = usePlatformContext();
 
@@ -354,7 +356,7 @@ export function AiSection() {
   }, [teamId, draft, envelopeState, dirty, runGuarded]);
 
   if (!teamId) {
-    return <p style={muted}>Select a workspace to manage its AI settings.</p>;
+    return <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={muted}>{expansionCopy.text("Select a workspace to manage its AI settings.")}</p>;
   }
 
   // Transparency without authority: the member-safe four-card view.
@@ -368,18 +370,16 @@ export function AiSection() {
           workspaceKind={isOrg ? "ORGANIZATION" : "PERSONAL"}
           canManage={canManageWorkspaceAiPolicy}
         />
-        {showReviewerCopilot && isCopilotState(copilotState) ? (
+        {expansionCopy.text(showReviewerCopilot && isCopilotState(copilotState) ? (
           <section className="set-card" data-cc-ai-review-assistance-readonly>
-            <h3>Review assistance</h3>
-            <p style={muted}>
-              {TEAM_REVIEWER_COPILOT_FEATURE.label}:{" "}
-              <strong data-cc-ai-reviewer-copilot-state>
-                {reviewerCopilotSettingLabel(copilotState)}
-              </strong>
-              . A workspace owner or admin decides this setting.
-            </p>
+            <h3 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Review assistance")}</h3>
+            <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={muted}>
+              {expansionCopy.text(TEAM_REVIEWER_COPILOT_FEATURE.label)}{expansionCopy.text(":")}{expansionCopy.text(" ")}
+              <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} data-cc-ai-reviewer-copilot-state>
+                {expansionCopy.text(reviewerCopilotSettingLabel(copilotState))}
+              </strong>{expansionCopy.text(". A workspace owner or admin decides this setting.")}</p>
           </section>
-        ) : null}
+        ) : null)}
       </>
     );
   }
@@ -397,16 +397,10 @@ export function AiSection() {
         canManage={false}
       />
       <section className="set-card" data-cc-ai-not-included>
-        <p style={muted}>
-          AI assistance is not included in your plan. Plans with AI
-          assistance include a monthly operation allowance for advisory
-          features like the support assistant and capture assistance.
-        </p>
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={muted}>{expansionCopy.text("AI assistance is not included in your plan. Plans with AI assistance include a monthly operation allowance for advisory features like the support assistant and capture assistance.")}</p>
         <div className="mt-4">
           <Link href="/billing">
-            <Button variant="secondary" size="sm">
-              See plans
-            </Button>
+            <Button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} variant="secondary" size="sm">{expansionCopy.text("See plans")}</Button>
           </Link>
         </div>
       </section>
@@ -438,7 +432,7 @@ export function AiSection() {
   // B6-F-27 — the member-safe view is the only one this member gets; until it
   // has loaded (or if it failed) there are no switches to show.
   if (mode === "personal-readonly") {
-    return <p style={muted}>{message ?? "Loading AI settings…"}</p>;
+    return <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={muted}>{expansionCopy.text(message ?? "Loading AI settings…")}</p>;
   }
 
   // ---------------------------------------------------------------------
@@ -448,13 +442,13 @@ export function AiSection() {
   const reset = usage ? resetDateLabel(usage.monthUtc) : null;
 
   return (
-    <div className="set-stack" data-cc-ai-personal>
+    <div data-business-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} className="set-stack" data-cc-ai-personal>
         {/* PHASE 7 §10.5 — AI policy is workspace-scoped; show the owning
             workspace/org so a policy change lands in the intended context. */}
         <WorkspaceContextBanner action="AI settings for" />
         {/* The effective answer, before any switch. The toggles below say what
             is SET; this says whether it would work. */}
-        {envelopeState?.assistance ? (
+        {expansionCopy.text(envelopeState?.assistance ? (
           <AiStatusRow
             status={envelopeState.assistance.status}
             enabled={envelopeState.assistance.enabled}
@@ -463,13 +457,9 @@ export function AiSection() {
             workspaceKind={isOrg ? "ORGANIZATION" : "PERSONAL"}
             canManage
           />
-        ) : null}
-        <p style={{ ...muted, maxWidth: 680 }}>
-          Control the AI-assisted features available in your Personal Space.
-          AI provides advisory support only and never determines truth,
-          authenticity, or admissibility.
-        </p>
-        {message ? (
+        ) : null)}
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ ...muted, maxWidth: 680 }}>{expansionCopy.text("Control the AI-assisted features available in your Personal Space. AI provides advisory support only and never determines truth, authenticity, or admissibility.")}</p>
+        {expansionCopy.text(message ? (
           <div
             role="status"
             aria-live="polite"
@@ -488,71 +478,69 @@ export function AiSection() {
                   }
             }
           >
-            {message}
-            {status === "conflict" ? (
-              <Button
+            {expansionCopy.text(message)}
+            {expansionCopy.text(status === "conflict" ? (
+              <Button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                 variant="ghost"
                 size="sm"
                 onClick={() => void load()}
                 style={{ marginLeft: 8 }}
-              >
-                Reload latest
-              </Button>
-            ) : null}
+              >{expansionCopy.text("Reload latest")}</Button>
+            ) : null)}
           </div>
-        ) : null}
+        ) : null)}
 
         {/* USAGE — plan allowance from the enforcement ledger. No internal
             dollar costs, no copilot counters. */}
         <section className="set-card" data-cc-ai-usage-card>
-          <h3>Monthly usage</h3>
-          {allowance ? (
+          <h3 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Monthly usage")}</h3>
+          {expansionCopy.text(allowance ? (
             <>
               <div className="grid gap-1.5 text-[13px]">
                 <div className="flex items-center justify-between gap-3">
-                  <span style={muted}>Current plan</span>
-                  <span style={{ color: "var(--ink-primary, #0f172a)", fontWeight: 600 }}>
-                    {allowance.plan === "PAYG"
+                  <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={muted}>{expansionCopy.text("Current plan")}</span>
+                  <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ color: "var(--ink-primary, #0f172a)", fontWeight: 600 }}>
+                    {expansionCopy.text(allowance.plan === "PAYG"
                       ? "Pay per evidence"
                       : allowance.plan.charAt(0) +
-                        allowance.plan.slice(1).toLowerCase()}
+                        allowance.plan.slice(1).toLowerCase())}
                   </span>
                 </div>
                 <div className="flex items-center justify-between gap-3">
-                  <span style={muted}>Monthly allowance</span>
-                  <span style={{ color: "var(--ink-primary, #0f172a)", fontWeight: 600 }}>
-                    {allowance.monthlyOperations === null
+                  <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={muted}>{expansionCopy.text("Monthly allowance")}</span>
+                  <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ color: "var(--ink-primary, #0f172a)", fontWeight: 600 }}>
+                    {expansionCopy.text(allowance.monthlyOperations === null
                       ? "Custom"
-                      : `${allowance.monthlyOperations} operations`}
+                      : `${allowance.monthlyOperations} operations`)}
                   </span>
                 </div>
                 <div className="flex items-center justify-between gap-3">
-                  <span style={muted}>Used</span>
-                  <span
+                  <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={muted}>{expansionCopy.text("Used")}</span>
+                  <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                     style={{ color: "var(--ink-primary, #0f172a)", fontWeight: 600 }}
                     data-cc-ai-usage-consumed
                   >
-                    {allowance.monthlyOperations === null
+                    {expansionCopy.text(allowance.monthlyOperations === null
                       ? `${allowance.consumed} operations`
-                      : `${allowance.consumed} of ${allowance.monthlyOperations}`}
+                      : `${allowance.consumed} of ${allowance.monthlyOperations}`)}
                   </span>
                 </div>
-                {allowance.remaining !== null ? (
+                {expansionCopy.text(allowance.remaining !== null ? (
                   <div className="flex items-center justify-between gap-3">
-                    <span style={muted}>Remaining</span>
+                    <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={muted}>{expansionCopy.text("Remaining")}</span>
                     <span style={{ color: "var(--ink-primary, #0f172a)" }}>
                       {allowance.remaining}
                     </span>
                   </div>
-                ) : null}
-                {reset ? (
+                ) : null)}
+                {expansionCopy.text(reset ? (
                   <div className="flex items-center justify-between gap-3">
-                    <span style={muted}>Resets on</span>
+                    <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={muted}>{expansionCopy.text("Resets on")}</span>
                     <span style={{ color: "var(--ink-primary, #0f172a)" }}>{reset}</span>
                   </div>
-                ) : null}
+                ) : null)}
               </div>
-              {allowance.monthlyOperations !== null &&
+              {expansionCopy.text(allowance.monthlyOperations !== null &&
               allowance.monthlyOperations > 0 ? (
                 <div
                   role="progressbar"
@@ -562,7 +550,7 @@ export function AiSection() {
                     allowance.consumed,
                     allowance.monthlyOperations,
                   )}
-                  aria-label="Monthly AI operations used"
+                  aria-label={expansionCopy.text("Monthly AI operations used")}
                   style={{
                     marginTop: 12,
                     height: 8,
@@ -583,16 +571,16 @@ export function AiSection() {
                     }}
                   />
                 </div>
-              ) : null}
+              ) : null)}
             </>
           ) : (
-            <p style={muted}>Usage is unavailable right now.</p>
-          )}
+            <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={muted}>{expansionCopy.text("Usage is unavailable right now.")}</p>
+          ))}
         </section>
 
         {/* MASTER CONTROL */}
         <section className="set-card" data-cc-ai-master-card>
-          <h3>AI assistance</h3>
+          <h3 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("AI assistance")}</h3>
           <label
             style={{
               display: "flex",
@@ -606,28 +594,24 @@ export function AiSection() {
               type="checkbox"
               checked={draft?.aiEnabled ?? false}
               disabled={!draft || status === "saving"}
-              title={!draft ? "Your AI settings are still loading." : undefined}
+              title={expansionCopy.text(!draft ? "Your AI settings are still loading." : undefined)}
               onChange={(e) =>
                 draft && setDraft({ ...draft, aiEnabled: e.target.checked })
               }
               data-cc-ai-master-toggle
             />
             <span>
-              <strong>Enable AI assistance in this workspace</strong>
-              <span style={{ ...muted, display: "block", marginTop: 2 }}>
-                Turning this off stops every AI-assisted feature immediately —
-                enforcement is server-side on each request, not just in this
-                page.
-              </span>
+              <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Enable AI assistance in this workspace")}</strong>
+              <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ ...muted, display: "block", marginTop: 2 }}>{expansionCopy.text("Turning this off stops every AI-assisted feature immediately — enforcement is server-side on each request, not just in this page.")}</span>
             </span>
           </label>
         </section>
 
         {/* AVAILABLE FEATURES — launched personal features only. */}
         <section className="set-card" data-cc-ai-features-card>
-          <h3>Available features</h3>
+          <h3 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Available features")}</h3>
           <div style={{ display: "grid", gap: 10 }}>
-            {LAUNCHED_PERSONAL_AI_FEATURES.map((f) => (
+            {expansionCopy.text(LAUNCHED_PERSONAL_AI_FEATURES.map((f) => (
               <label
                 key={f.key}
                 style={{
@@ -645,9 +629,9 @@ export function AiSection() {
                   checked={Boolean(draft?.[f.key])}
                   disabled={!draft || !draft.aiEnabled || status === "saving"}
                   title={
-                    draft && !draft.aiEnabled
+                    expansionCopy.text(draft && !draft.aiEnabled
                       ? "Turn on AI assistance above to choose features."
-                      : undefined
+                      : undefined)
                   }
                   onChange={(e) =>
                     draft && setDraft({ ...draft, [f.key]: e.target.checked })
@@ -655,25 +639,25 @@ export function AiSection() {
                   aria-describedby={`ai-feature-${f.key}`}
                 />
                 <span>
-                  <strong>{f.label}</strong>
-                  <span
+                  <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text(f.label)}</strong>
+                  <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                     id={`ai-feature-${f.key}`}
                     style={{ ...muted, display: "block", marginTop: 2 }}
                   >
-                    {f.description}
+                    {expansionCopy.text(f.description)}
                   </span>
                 </span>
               </label>
-            ))}
+            )))}
           </div>
         </section>
 
         {/* REVIEW ASSISTANCE — Team reviewer operations only. Advisory: the
             copilot never records a decision, changes evidence or creates
             criteria; the PUT route still enforces OWNER/ADMIN and the plan. */}
-        {showReviewerCopilot ? (
+        {expansionCopy.text(showReviewerCopilot ? (
           <section className="set-card" data-cc-ai-review-assistance-card>
-            <h3>Review assistance</h3>
+            <h3 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Review assistance")}</h3>
             <label
               style={{
                 display: "flex",
@@ -695,53 +679,49 @@ export function AiSection() {
                   planLocked.has(TEAM_REVIEWER_COPILOT_FEATURE.key)
                 }
                 title={
-                  planLocked.has(TEAM_REVIEWER_COPILOT_FEATURE.key)
+                  expansionCopy.text(planLocked.has(TEAM_REVIEWER_COPILOT_FEATURE.key)
                     ? AI_SWITCH_NOT_INCLUDED_COPY
                     : draft && !draft.aiEnabled
                       ? "Turn on AI assistance above to choose features."
-                      : undefined
+                      : undefined)
                 }
                 onChange={(e) =>
                   draft && setDraft({ ...draft, reviewerCopilotEnabled: e.target.checked })
                 }
                 aria-describedby="ai-feature-reviewerCopilotEnabled"
               />
-              <span>
-                <strong>{TEAM_REVIEWER_COPILOT_FEATURE.label}</strong>
-                {planLocked.has(TEAM_REVIEWER_COPILOT_FEATURE.key) ? (
+              <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>
+                <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text(TEAM_REVIEWER_COPILOT_FEATURE.label)}</strong>
+                {expansionCopy.text(planLocked.has(TEAM_REVIEWER_COPILOT_FEATURE.key) ? (
                   <>
-                    {" "}
+                    {expansionCopy.text(" ")}
                     <Badge tone="neutral" data-cc-ai-plan-locked>
-                      {AI_SWITCH_NOT_INCLUDED_COPY}
+                      {expansionCopy.text(AI_SWITCH_NOT_INCLUDED_COPY)}
                     </Badge>
                   </>
-                ) : null}
-                <span
+                ) : null)}
+                <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                   id="ai-feature-reviewerCopilotEnabled"
                   style={{ ...muted, display: "block", marginTop: 2 }}
                 >
-                  {TEAM_REVIEWER_COPILOT_FEATURE.description}{" "}
-                  {TEAM_REVIEWER_COPILOT_FEATURE.disclosure}
+                  {expansionCopy.text(TEAM_REVIEWER_COPILOT_FEATURE.description)}{expansionCopy.text(" ")}
+                  {expansionCopy.text(TEAM_REVIEWER_COPILOT_FEATURE.disclosure)}
                 </span>
               </span>
             </label>
           </section>
-        ) : null}
+        ) : null)}
 
         {/* DATA USE SUMMARY */}
         <section className="set-card" data-cc-ai-data-use-card>
-          <h3>How AI uses your data</h3>
+          <h3 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("How AI uses your data")}</h3>
           <ul style={{ ...muted, margin: 0, paddingLeft: 18, display: "grid", gap: 4 }}>
-            <li>These features use metadata only — never your evidence files.</li>
-            <li>
-              AI output is advisory only. It never determines authenticity,
-              truth, or admissibility, and never blocks capture, reports, or
-              verification.
-            </li>
-            <li>Each feature runs only when you have it enabled here.</li>
+            <li>{expansionCopy.text("These features use metadata only — never your evidence files.")}</li>
+            <li>{expansionCopy.text("AI output is advisory only. It never determines authenticity, truth, or admissibility, and never blocks capture, reports, or verification.")}</li>
+            <li>{expansionCopy.text("Each feature runs only when you have it enabled here.")}</li>
           </ul>
           <div className="mt-3">
-            <Link
+            <Link data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
               href="/trust-center/ai-disclosure"
               style={{
                 fontSize: 13,
@@ -750,23 +730,19 @@ export function AiSection() {
                 textDecoration: "underline",
               }}
               data-cc-ai-transparency-link
-            >
-              Review AI transparency and subprocessors →
-            </Link>
+            >{expansionCopy.text("Review AI transparency and subprocessors →")}</Link>
           </div>
         </section>
 
         <div>
-          <Button
+          <Button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
             variant="secondary"
             onClick={() => void save()}
             loading={status === "saving"}
             disabled={status === "saving" || !dirty}
             disabledReason={!dirty ? "There are no changes to save." : undefined}
             data-cc-ai-save
-          >
-            Save changes
-          </Button>
+          >{expansionCopy.text("Save changes")}</Button>
         </div>
     </div>
   );
@@ -816,11 +792,12 @@ function OrgAiView({
   onSave: () => Promise<void>;
   onReload: () => Promise<void>;
 }) {
+  const expansionCopy = useExpansionCopy();
   const canEdit = mode === "org-governance";
   const usd = (micros: string) => `$${(Number(micros) / 1_000_000).toFixed(2)}`;
 
   return (
-      <div
+      <div data-business-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
         /*
          * `minmax(0, 1fr)` rather than the default implicit `auto` track.
          *
@@ -839,7 +816,7 @@ function OrgAiView({
         style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 14, maxWidth: 860 }}
         data-cc-ai-org={mode}
       >
-        {envelopeState?.assistance ? (
+        {expansionCopy.text(envelopeState?.assistance ? (
           <AiStatusRow
             status={envelopeState.assistance.status}
             enabled={envelopeState.assistance.enabled}
@@ -848,13 +825,13 @@ function OrgAiView({
             workspaceKind="ORGANIZATION"
             canManage={canEdit}
           />
-        ) : null}
-        <p style={{ ...muted, maxWidth: 720 }}>
-          {canEdit
+        ) : null)}
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ ...muted, maxWidth: 720 }}>
+          {expansionCopy.text(canEdit
             ? "Organization-level AI policy for this workspace. Disabling a capability immediately prevents backend provider calls — enforcement is server-side. AI stays advisory: it never determines truth, authenticity, or admissibility."
-            : "Your organization's AI policy for this workspace. These settings are managed by your organization's workspace admins."}
+            : "Your organization's AI policy for this workspace. These settings are managed by your organization's workspace admins.")}
         </p>
-        {message ? (
+        {expansionCopy.text(message ? (
           <div
             role="status"
             aria-live="polite"
@@ -865,26 +842,24 @@ function OrgAiView({
               color: "var(--ink-primary, #0f172a)",
             }}
           >
-            {message}
-            {status === "conflict" ? (
-              <Button
+            {expansionCopy.text(message)}
+            {expansionCopy.text(status === "conflict" ? (
+              <Button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                 variant="ghost"
                 size="sm"
                 onClick={() => void onReload()}
                 style={{ marginLeft: 8 }}
-              >
-                Reload latest
-              </Button>
-            ) : null}
+              >{expansionCopy.text("Reload latest")}</Button>
+            ) : null)}
           </div>
-        ) : null}
+        ) : null)}
 
-        {draft ? (
+        {expansionCopy.text(draft ? (
           <>
             <section className="set-card" data-cc-ai-org-master>
-              <h3>Master AI policy</h3>
-              {canEdit ? (
-                <label
+              <h3 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Master AI policy")}</h3>
+              {expansionCopy.text(canEdit ? (
+                <label data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                   style={{
                     display: "flex",
                     gap: 10,
@@ -901,25 +876,21 @@ function OrgAiView({
                     onChange={(e) =>
                       setDraft({ ...draft, aiEnabled: e.target.checked })
                     }
-                  />
-                  AI capabilities may run in this workspace (per the policy
-                  below)
-                </label>
+                  />{expansionCopy.text("AI capabilities may run in this workspace (per the policy below)")}</label>
               ) : (
-                <p style={{ ...muted, display: "flex", alignItems: "center", gap: 8 }}>
-                  AI in this workspace is{" "}
+                <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ ...muted, display: "flex", alignItems: "center", gap: 8 }}>{expansionCopy.text("AI in this workspace is")}{expansionCopy.text(" ")}
                   <Badge tone={draft.aiEnabled ? "verified" : "neutral"} subtle>
-                    {draft.aiEnabled ? "Enabled" : "Disabled"}
+                    {expansionCopy.text(draft.aiEnabled ? "Enabled" : "Disabled")}
                   </Badge>
-                  <span>— managed by your organization.</span>
+                  <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("— managed by your organization.")}</span>
                 </p>
-              )}
+              ))}
             </section>
 
             <section className="set-card" data-cc-ai-org-capabilities>
-              <h3>Capabilities &amp; data classes</h3>
+              <h3 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Capabilities & data classes")}</h3>
               <div style={{ display: "grid", gap: 8, opacity: draft.aiEnabled ? 1 : 0.55 }}>
-                {GOVERNANCE_TOGGLES.map(({ key, label, hint }) => {
+                {expansionCopy.text(GOVERNANCE_TOGGLES.map(({ key, label, hint }) => {
                   /*
                    * B6-F-22 / B6-F-46 — a paid switch the plan does not include
                    * cannot be switched ON (the server refuses with
@@ -943,11 +914,11 @@ function OrgAiView({
                         type="checkbox"
                         disabled={locked || !draft.aiEnabled || status === "saving"}
                         title={
-                          locked
+                          expansionCopy.text(locked
                             ? AI_SWITCH_NOT_INCLUDED_COPY
                             : !draft.aiEnabled
                               ? "Turn on AI assistance above to choose this."
-                              : undefined
+                              : undefined)
                         }
                         checked={locked ? false : Boolean(draft[key])}
                         onChange={(e) =>
@@ -955,9 +926,9 @@ function OrgAiView({
                         }
                       />
                       <span>
-                        <span style={{ fontWeight: 600 }}>{label}</span>
-                        <span style={{ ...muted, display: "block" }}>
-                          {locked ? AI_SWITCH_NOT_INCLUDED_COPY : hint}
+                        <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ fontWeight: 600 }}>{expansionCopy.text(label)}</span>
+                        <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ ...muted, display: "block" }}>
+                          {expansionCopy.text(locked ? AI_SWITCH_NOT_INCLUDED_COPY : hint)}
                         </span>
                       </span>
                     </label>
@@ -972,42 +943,37 @@ function OrgAiView({
                         color: "var(--ink-primary, #0f172a)",
                       }}
                     >
-                      <span>{label}</span>
+                      <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text(label)}</span>
                       <Badge tone={draft[key] && !locked ? "verified" : "neutral"} subtle>
-                        {locked ? AI_SWITCH_NOT_INCLUDED_COPY : draft[key] ? "Enabled" : "Disabled"}
+                        {expansionCopy.text(locked ? AI_SWITCH_NOT_INCLUDED_COPY : draft[key] ? "Enabled" : "Disabled")}
                       </Badge>
                     </div>
                   );
-                })}
+                }))}
               </div>
             </section>
 
-            {canEdit ? (
+            {expansionCopy.text(canEdit ? (
               <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
-                <Button
+                <Button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                   variant="secondary"
                   onClick={() => void onSave()}
                   loading={status === "saving"}
                   disabled={status === "saving" || !dirty}
                   disabledReason={!dirty ? "There are no changes to save." : undefined}
                   data-cc-ai-org-save
-                >
-                  Save AI policy
-                </Button>
-                <span style={muted}>
-                  Policy version {envelopeState?.version ?? 1}
-                  {envelopeState?.lastModifiedAtUtc
+                >{expansionCopy.text("Save AI policy")}</Button>
+                <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={muted}>{expansionCopy.text("Policy version ")}{expansionCopy.text(envelopeState?.version ?? 1)}
+                  {expansionCopy.text(envelopeState?.lastModifiedAtUtc
                     ? ` · last changed ${formatUserDateTime(envelopeState.lastModifiedAtUtc)}`
-                    : ""}
+                    : "")}
                 </span>
               </div>
-            ) : null}
+            ) : null)}
           </>
         ) : (
-          <p style={muted} aria-live="polite">
-            Loading policy…
-          </p>
-        )}
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={muted} aria-live="polite">{expansionCopy.text("Loading policy…")}</p>
+        ))}
 
         {/* Usage & governance counters — an ORGANIZATION admin surface
             (cost visibility is a governance duty here, unlike the personal
@@ -1017,45 +983,41 @@ function OrgAiView({
             body lacked the counters read `undefined.operations` and took the
             whole Enterprise pane down to the 500 boundary. A missing counter is
             a missing number, not a broken page. */}
-        {canEdit && usage?.monthly && usage?.daily ? (
+        {expansionCopy.text(canEdit && usage?.monthly && usage?.daily ? (
           <section className="set-card" data-cc-ai-org-usage>
-            <h3>Usage &amp; governance</h3>
-            {usage.ledgerAvailable === false ? (
-              <p style={muted}>
-                The durable usage ledger is not active in this environment yet.
-              </p>
-            ) : null}
+            <h3 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Usage & governance")}</h3>
+            {expansionCopy.text(usage.ledgerAvailable === false ? (
+              <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={muted}>{expansionCopy.text("The durable usage ledger is not active in this environment yet.")}</p>
+            ) : null)}
             <div style={{ display: "flex", gap: 24, flexWrap: "wrap", fontSize: 13 }}>
               <div>
-                <strong>This month ({usage.monthUtc})</strong>
+                <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("This month (")}{usage.monthUtc}{expansionCopy.text(")")}</strong>
                 <div style={muted}>
-                  {usage.monthly.operations} operations · {usd(usage.monthly.costUsdMicros)}
+                  {usage.monthly.operations}{expansionCopy.text(" operations · ")}{expansionCopy.text(usd(usage.monthly.costUsdMicros))}
                 </div>
               </div>
               <div>
-                <strong>Today ({usage.dayUtc})</strong>
+                <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Today (")}{usage.dayUtc}{expansionCopy.text(")")}</strong>
                 <div style={muted}>
-                  {usage.daily.operations} operations · {usd(usage.daily.costUsdMicros)}
+                  {usage.daily.operations}{expansionCopy.text(" operations · ")}{expansionCopy.text(usd(usage.daily.costUsdMicros))}
                 </div>
               </div>
               <div>
-                <strong>Copilot runs</strong>
+                <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Copilot runs")}</strong>
                 <div style={muted}>{usage.copilotRuns}</div>
               </div>
               <div>
-                <strong>Blocked claims</strong>
+                <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Blocked claims")}</strong>
                 <div style={muted}>{usage.blockedProhibitedClaims}</div>
               </div>
             </div>
-            <p style={{ ...muted, marginTop: 8 }}>
-              No prompts or evidence content are stored or shown here.
-            </p>
+            <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ ...muted, marginTop: 8 }}>{expansionCopy.text("No prompts or evidence content are stored or shown here.")}</p>
           </section>
-        ) : null}
+        ) : null)}
 
         {/* Runtime capability disclosure — governance/audit surface for
             org admins only. Personal users never see this table. */}
-        {canEdit ? (
+        {expansionCopy.text(canEdit ? (
           <div
             data-cc-ai-org-disclosure
             /*
@@ -1069,10 +1031,10 @@ function OrgAiView({
           >
             <AiCapabilityStatusTable />
           </div>
-        ) : null}
+        ) : null)}
 
         <div>
-          <Link
+          <Link data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
             href="/trust-center/ai-disclosure"
             style={{
               fontSize: 13,
@@ -1081,9 +1043,7 @@ function OrgAiView({
               textDecoration: "underline",
             }}
             data-cc-ai-transparency-link
-          >
-            Review AI transparency and subprocessors →
-          </Link>
+          >{expansionCopy.text("Review AI transparency and subprocessors →")}</Link>
         </div>
       </div>
   );

@@ -1,4 +1,5 @@
 "use client";
+import { useBusinessCopy as useExpansionCopy } from "../../../../lib/business-copy/use-business-copy";
 
 /**
  * PHASE 12 VERTICAL A (2026-07-30) — legal acceptance STATUS.
@@ -80,6 +81,7 @@ export function LegalAcceptanceStatusCard({
   /** Lets the parent re-read its own acceptance-history projection. */
   onAccepted?: () => void;
 }) {
+  const expansionCopy = useExpansionCopy();
   const { stamp, isStale } = useTenantGuard();
   const [state, setState] = useState<State>({ kind: "LOADING" });
   const [busy, setBusy] = useState(false);
@@ -142,40 +144,31 @@ export function LegalAcceptanceStatusCard({
   }, [state, stamp, isStale, load, onAccepted]);
 
   return (
-    <div className="set-privacy__status" data-cc-legal-status={state.kind}>
+    <div data-business-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} className="set-privacy__status" data-cc-legal-status={state.kind}>
 
-      {state.kind === "LOADING" ? (
-        <p style={muted} data-cc-legal-status-loading>
-          Checking which policies your account has accepted…
-        </p>
+      {expansionCopy.text(state.kind === "LOADING" ? (
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={muted} data-cc-legal-status-loading>{expansionCopy.text("Checking which policies your account has accepted…")}</p>
       ) : state.kind === "ERROR" ? (
         <div data-cc-legal-status-error>
-          <p style={{ ...muted, color: "var(--ink-primary, #0f172a)", fontWeight: 600 }}>
-            {state.title}
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ ...muted, color: "var(--ink-primary, #0f172a)", fontWeight: 600 }}>
+            {expansionCopy.text(state.title)}
           </p>
-          <p style={{ ...muted, marginTop: 4 }}>{state.message}</p>
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ ...muted, marginTop: 4 }}>{expansionCopy.text(state.message)}</p>
           <div className="mt-3">
-            <Button
+            <Button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
               variant="secondary"
               size="sm"
               onClick={() => void load()}
               data-cc-legal-status-retry
-            >
-              Check again
-            </Button>
+            >{expansionCopy.text("Check again")}</Button>
           </div>
         </div>
       ) : state.status.requiresReacceptance ? (
         <div data-cc-legal-status-action-required>
-          <p style={{ ...muted, color: "var(--ink-primary, #0f172a)" }}>
-            <AppStatusText tone="amber" size="sm">
-              Action needed
-            </AppStatusText>{" "}
-            Some parts of the product — including billing and checkout — stay
-            locked until these are accepted.
-          </p>
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ ...muted, color: "var(--ink-primary, #0f172a)" }}>
+            <AppStatusText tone="amber" size="sm">{expansionCopy.text("Action needed")}</AppStatusText>{expansionCopy.text(" ")}{expansionCopy.text("Some parts of the product — including billing and checkout — stay locked until these are accepted.")}</p>
           <ul style={{ listStyle: "none", margin: "10px 0 0", padding: 0 }}>
-            {state.status.missingPolicies.map((key) => (
+            {expansionCopy.text(state.status.missingPolicies.map((key) => (
               <li
                 key={key}
                 data-cc-legal-status-missing={key}
@@ -190,37 +183,33 @@ export function LegalAcceptanceStatusCard({
                   fontSize: 13,
                 }}
               >
-                <Link
+                <Link data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                   href={POLICY_HREF[key] ?? "/settings#privacy"}
                   style={{
                     color: "var(--ink-primary, #0f172a)",
                     fontWeight: 600,
                     textDecoration: "underline",
                   }}
-                >
-                  Read the {labelFor(key)} →
-                </Link>
-                <span style={muted}>
-                  {state.status.acceptedVersions[key]
+                >{expansionCopy.text("Read the ")}{expansionCopy.text(labelFor(key))}{expansionCopy.text(" →")}</Link>
+                <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={muted}>
+                  {expansionCopy.text(state.status.acceptedVersions[key]
                     ? `You accepted v${state.status.acceptedVersions[key]} · v${state.status.requiredVersions[key]} is now required`
-                    : `Never accepted · v${state.status.requiredVersions[key]} required`}
+                    : `Never accepted · v${state.status.requiredVersions[key]} required`)}
                 </span>
               </li>
-            ))}
+            )))}
           </ul>
           <div className="mt-4">
-            <Button
+            <Button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
               variant="secondary"
               size="sm"
               onClick={() => void accept()}
               loading={busy}
               disabled={busy}
               data-cc-legal-status-accept
-            >
-              I have read and accept these
-            </Button>
+            >{expansionCopy.text("I have read and accept these")}</Button>
           </div>
-          {actionError ? (
+          {expansionCopy.text(actionError ? (
             <div
               role="alert"
               className="mt-3 rounded-lg border px-3 py-2 text-[12px]"
@@ -233,16 +222,12 @@ export function LegalAcceptanceStatusCard({
             >
               {actionError}
             </div>
-          ) : null}
+          ) : null)}
         </div>
       ) : (
         <div data-cc-legal-status-current>
-          <p style={{ ...muted, color: "var(--ink-primary, #0f172a)" }}>
-            <AppStatusText tone="green" size="sm">
-              Up to date
-            </AppStatusText>{" "}
-            Your account has accepted every policy version currently required.
-          </p>
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ ...muted, color: "var(--ink-primary, #0f172a)" }}>
+            <AppStatusText tone="green" size="sm">{expansionCopy.text("Up to date")}</AppStatusText>{expansionCopy.text(" ")}{expansionCopy.text("Your account has accepted every policy version currently required.")}</p>
           {/*
             A GRID, because the columns have to agree with each other.
 
@@ -259,26 +244,23 @@ export function LegalAcceptanceStatusCard({
             all three rows line up because they are literally the same tracks.
           */}
           <ul className="set-policy-rows">
-            {Object.keys(state.status.requiredVersions).map((key) => (
+            {expansionCopy.text(Object.keys(state.status.requiredVersions).map((key) => (
               <li
                 key={key}
                 className="set-policy-row"
                 data-cc-legal-status-current-row={key}
               >
-                <span className="set-policy-row__name">{labelFor(key)}</span>
+                <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="set-policy-row__name">{expansionCopy.text(labelFor(key))}</span>
                 <span className="set-policy-row__status">
-                  <AppStatusText tone="green" size="sm">
-                    Up to date
-                  </AppStatusText>
+                  <AppStatusText tone="green" size="sm">{expansionCopy.text("Up to date")}</AppStatusText>
                 </span>
-                <span className="set-policy-row__version" style={muted}>
-                  v{state.status.requiredVersions[key]}
+                <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="set-policy-row__version" style={muted}>{expansionCopy.text("v")}{expansionCopy.text(state.status.requiredVersions[key])}
                 </span>
               </li>
-            ))}
+            )))}
           </ul>
         </div>
-      )}
+      ))}
     </div>
   );
 }

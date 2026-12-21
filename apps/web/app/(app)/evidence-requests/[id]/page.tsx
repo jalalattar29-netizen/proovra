@@ -1,4 +1,5 @@
 "use client";
+import {usePublicCompletionCopy as useExpansionCopy} from "../../../../lib/public-completion-copy/use-public-completion-copy";
 
 /**
  * Phase C3 — Evidence Request inspector.
@@ -138,6 +139,7 @@ export default function EvidenceRequestInspectorPage() {
 }
 
 function Inner() {
+  const expansionCopy = useExpansionCopy();
   const params = useParams<{ id?: string | string[] }>();
   const router = useRouter();
   const raw = params?.id;
@@ -220,10 +222,10 @@ function Inner() {
     async (deliverableId: string) => {
       if (!requestId) return;
       const reason = await askReason({
-        title: "Waive this deliverable?",
-        description: "The reason is visible only to workspace members.",
+        title: expansionCopy.text("Waive this deliverable?"),
+        description: expansionCopy.text("The reason is visible only to workspace members."),
         reasonLabel: "Reason for waiving",
-        confirmLabel: "Waive",
+        confirmLabel: expansionCopy.text("Waive"),
         testId: "evidence-request-waive",
       });
       if (!reason) return;
@@ -247,7 +249,7 @@ function Inner() {
         setActionBusy(null);
       }
     },
-    [load, requestId, askReason],
+    [load, requestId, askReason, expansionCopy],
   );
 
   const reviewResponse = useCallback(
@@ -257,11 +259,11 @@ function Inner() {
         status === "ACCEPTED"
           ? null
           : await askReason({
-              title: "Reviewer note",
-              description: "Internal: visible only to workspace members. You may leave it empty.",
+              title: expansionCopy.text("Reviewer note"),
+              description: expansionCopy.text("Internal: visible only to workspace members. You may leave it empty."),
               reasonLabel: "Note",
               reasonOptional: true,
-              confirmLabel: "Record decision",
+              confirmLabel: expansionCopy.text("Record decision"),
               testId: "evidence-request-review-note",
             });
       if (status !== "ACCEPTED" && note === null) return;
@@ -271,11 +273,11 @@ function Inner() {
       const notifyContributor =
         status === "REJECTED"
           ? await confirm({
-              title: "Notify the contributor?",
+              title: expansionCopy.text("Notify the contributor?"),
               description:
-                "Send an SMS letting the contributor know their submission was not accepted. The reviewer note stays internal — the SMS only carries a short, neutral message.",
-              confirmLabel: "Notify by SMS",
-              cancelLabel: "Don't notify",
+                expansionCopy.text("Send an SMS letting the contributor know their submission was not accepted. The reviewer note stays internal — the SMS only carries a short, neutral message."),
+              confirmLabel: expansionCopy.text("Notify by SMS"),
+              cancelLabel: expansionCopy.text("Don't notify"),
               tone: "danger",
               testId: "evidence-request-reject-notify",
             })
@@ -306,7 +308,7 @@ function Inner() {
       }
     },
     // `confirm` is memoised once by ConfirmActionProvider — stable identity.
-    [load, requestId, confirm, askReason],
+    [load, requestId, confirm, askReason, expansionCopy],
   );
 
   const [requestMoreReveal, setRequestMoreReveal] = useState<{
@@ -318,20 +320,20 @@ function Inner() {
     async (responseId: string) => {
       if (!requestId) return;
       const note = await askReason({
-        title: "Request more information",
-        description: "An internal note, not sent to the contributor. You may leave it empty.",
+        title: expansionCopy.text("Request more information"),
+        description: expansionCopy.text("An internal note, not sent to the contributor. You may leave it empty."),
         reasonLabel: "What additional information do you need?",
         reasonOptional: true,
-        confirmLabel: "Continue",
+        confirmLabel: expansionCopy.text("Continue"),
         testId: "evidence-request-request-more",
       });
       if (note === null) return;
       const notifyContributor = await confirm({
-        title: "Send the new link to the contributor?",
+        title: expansionCopy.text("Send the new link to the contributor?"),
         description:
-          "We'll text the contributor a fresh intake link so they can respond with the additional information you need.",
-        confirmLabel: "Send by SMS",
-        cancelLabel: "I'll share the link manually",
+          expansionCopy.text("We'll text the contributor a fresh intake link so they can respond with the additional information you need."),
+        confirmLabel: expansionCopy.text("Send by SMS"),
+        cancelLabel: expansionCopy.text("I'll share the link manually"),
         tone: "neutral",
         testId: "evidence-request-request-more-notify",
       });
@@ -371,25 +373,23 @@ function Inner() {
         setActionBusy(null);
       }
     },
-    [load, requestId, confirm],
+    [load, requestId, confirm, askReason, expansionCopy],
   );
 
   if (loading) {
     return (
       <div style={mainStyle} data-evidence-request-loading>
-        <p>Loading evidence request…</p>
+        <p>{expansionCopy.text("Loading evidence request…")}</p>
       </div>
     );
   }
   if (error || !data) {
     return (
       <div style={mainStyle} data-evidence-request-error role="alert">
-        <h1 style={titleStyle}>Evidence request unavailable</h1>
-        <p>{error ?? "Not found."}</p>
+        <h1 style={titleStyle}>{expansionCopy.text("Evidence request unavailable")}</h1>
+        <p>{error ?? expansionCopy.text("Not found.")}</p>
         {data?.caseId ? (
-          <Link href={`/cases/${encodeURIComponent(data.caseId)}`}>
-            Return to matter
-          </Link>
+          <Link href={`/cases/${encodeURIComponent(data.caseId)}`}>{expansionCopy.text("Return to matter")}</Link>
         ) : null}
       </div>
     );
@@ -427,7 +427,7 @@ function Inner() {
           ...(data.caseId
             ? [
                 {
-                  label: "Case",
+                  label: expansionCopy.text("Case"),
                   href: `/cases/${encodeURIComponent(data.caseId)}`,
                 },
               ]
@@ -436,8 +436,7 @@ function Inner() {
         ]}
       />
       <header style={{ marginBottom: 16 }}>
-        <p style={mutedStyle}>
-          Evidence Request · {data.requestType.toLowerCase().replace(/_/g, " ")}
+        <p style={mutedStyle}>{expansionCopy.text("Evidence Request · ")}{data.requestType.toLowerCase().replace(/_/g, " ")}
         </p>
         <h1 style={titleStyle}>{data.title}</h1>
         <div
@@ -450,18 +449,18 @@ function Inner() {
             fontSize: 13,
           }}
         >
-          <Chip label={`Status: ${identifierLabel(data.status)}`} tone="info" />
-          <Chip label={`Priority: ${identifierLabel(data.priority)}`} tone="info" />
+          <Chip label={expansionCopy.text(`Status: ${identifierLabel(data.status)}`)} tone="info" />
+          <Chip label={expansionCopy.text(`Priority: ${identifierLabel(data.priority)}`)} tone="info" />
           {data.dueAtUtc ? (
-            <Chip label={`Due ${formatDateTime(data.dueAtUtc)}`} tone="warning" />
+            <Chip label={expansionCopy.text(`Due ${formatDateTime(data.dueAtUtc)}`)} tone="warning" />
           ) : null}
           {reviewReady ? (
-            <Chip label="Review-ready" tone="success" />
+            <Chip label={expansionCopy.text("Review-ready")} tone="success" />
           ) : (
-            <Chip label="Required items remaining" tone="warning" />
+            <Chip label={expansionCopy.text("Required items remaining")} tone="warning" />
           )}
           {data.status === "NEEDS_MORE_INFO" ? (
-            <Chip label="Needs more info" tone="danger" />
+            <Chip label={expansionCopy.text("Needs more info")} tone="danger" />
           ) : null}
         </div>
       </header>
@@ -478,9 +477,7 @@ function Inner() {
           onClick={() => setEditingDraft(true)}
           style={secondaryButtonStyle}
           data-action="edit-draft"
-        >
-          Edit draft
-        </button>
+        >{expansionCopy.text("Edit draft")}</button>
       ) : null}
       {editingDraft ? (
         <EditDraftRequestDialog
@@ -507,11 +504,7 @@ function Inner() {
           }}
         />
       ) : (
-        <p style={mutedStyle} data-evidence-request-read-only>
-          You can view this request. Assigning, reviewing and re-requesting are
-          done by the workspace&rsquo;s owners, admins and members on a plan that
-          includes intake.
-        </p>
+        <p style={mutedStyle} data-evidence-request-read-only>{expansionCopy.text("You can view this request. Assigning, reviewing and re-requesting are done by the workspace’s owners, admins and members on a plan that includes intake.")}</p>
       )}
 
       {/* Reviewer action — mark as needs-more-info */}
@@ -527,13 +520,10 @@ function Inner() {
             marginTop: 16,
           }}
         >
-          <strong style={{ fontSize: 14 }}>Request more information</strong>
-          <p style={{ ...mutedStyle, margin: "4px 0 8px" }}>
-            Flag this request as needing more information from the contributor.
-            The contributor's intake page will show a re-request banner pointing
-            at the unfulfilled deliverables.{" "}
+          <strong style={{ fontSize: 14 }}>{expansionCopy.text("Request more information")}</strong>
+          <p style={{ ...mutedStyle, margin: "4px 0 8px" }}>{expansionCopy.text("Flag this request as needing more information from the contributor. The contributor's intake page will show a re-request banner pointing at the unfulfilled deliverables.")}{" "}
             {noteStaysInternal
-              ? "When the request has an email recipient, they are told more is needed: with your message to the contributor if you write one, otherwise with a standard sentence. The reviewer note stays inside the workspace and is attached to the audit event."
+              ? expansionCopy.text("When the request has an email recipient, they are told more is needed: with your message to the contributor if you write one, otherwise with a standard sentence. The reviewer note stays inside the workspace and is attached to the audit event.")
               : LEGACY_NEEDS_MORE_INFO_COPY.explanation}
           </p>
           <textarea
@@ -541,12 +531,12 @@ function Inner() {
             onChange={(e) => setReviewerNote(e.target.value)}
             placeholder={
               noteStaysInternal
-                ? "Reviewer note (workspace-internal, optional)"
+                ? expansionCopy.text("Reviewer note (workspace-internal, optional)")
                 : LEGACY_NEEDS_MORE_INFO_COPY.noteLabel
             }
             aria-label={
               noteStaysInternal
-                ? "Reviewer note (workspace-internal, optional)"
+                ? expansionCopy.text("Reviewer note (workspace-internal, optional)")
                 : LEGACY_NEEDS_MORE_INFO_COPY.noteLabel
             }
             rows={2}
@@ -559,8 +549,8 @@ function Inner() {
             <textarea
               value={contributorMessage}
               onChange={(e) => setContributorMessage(e.target.value)}
-              placeholder="Message to the contributor (sent by email, optional)"
-              aria-label="Message to the contributor (sent by email, optional)"
+              placeholder={expansionCopy.text("Message to the contributor (sent by email, optional)")}
+              aria-label={expansionCopy.text("Message to the contributor (sent by email, optional)")}
               rows={2}
               maxLength={1000}
               style={textareaStyle}
@@ -579,8 +569,8 @@ function Inner() {
             data-action="mark-needs-more-info"
           >
             {actionBusy === "needs-more-info"
-              ? "Recording…"
-              : "Mark as needs more info"}
+              ? expansionCopy.text("Recording…")
+              : expansionCopy.text("Mark as needs more info")}
           </button>
         </section>
       ) : null}
@@ -602,8 +592,8 @@ function Inner() {
             marginBottom: 6,
           }}
         >
-          <strong>Completion</strong>
-          <span>{completionPercent}%</span>
+          <strong>{expansionCopy.text("Completion")}</strong>
+          <span>{completionPercent}{expansionCopy.text("%")}</span>
         </div>
         <div
           aria-hidden="true"
@@ -632,23 +622,18 @@ function Inner() {
             color: "#475569",
           }}
         >
-          <span>
-            Required: {requiredFulfilled} / {required.length}
+          <span>{expansionCopy.text("Required: ")}{requiredFulfilled}{expansionCopy.text(" / ")}{required.length}
           </span>
-          <span>
-            Optional: {optionalFulfilled} / {optional.length}
+          <span>{expansionCopy.text("Optional: ")}{optionalFulfilled}{expansionCopy.text(" / ")}{optional.length}
           </span>
         </div>
       </section>
 
       {/* Deliverables */}
       <section style={{ marginTop: 16 }}>
-        <h2 style={sectionTitleStyle}>Deliverables</h2>
+        <h2 style={sectionTitleStyle}>{expansionCopy.text("Deliverables")}</h2>
         {data.deliverables.length === 0 ? (
-          <p style={mutedStyle} data-evidence-request-empty="no-deliverables">
-            This request has no deliverable checklist. It accepts free-form
-            uploads only.
-          </p>
+          <p style={mutedStyle} data-evidence-request-empty="no-deliverables">{expansionCopy.text("This request has no deliverable checklist. It accepts free-form uploads only.")}</p>
         ) : (
           <ol
             data-evidence-request-deliverables
@@ -684,10 +669,10 @@ function Inner() {
                 >
                   <strong>{d.title}</strong>
                   <Chip
-                    label={d.required ? "Required" : "Optional"}
+                    label={d.required ? expansionCopy.text("Required") : expansionCopy.text("Optional")}
                     tone={d.required ? "danger" : "neutral"}
                   />
-                  <Chip label={identifierLabel(d.status)} tone="info" />
+                  <Chip label={expansionCopy.text(identifierLabel(d.status))} tone="info" />
                 </div>
                 {d.description ? (
                   <p style={paragraphStyle}>{d.description}</p>
@@ -695,15 +680,14 @@ function Inner() {
                 <div
                   style={{ fontSize: 12, color: "#475569", marginTop: 4 }}
                 >
-                  {d.fulfilledCount} of {d.minCount} received
-                  {typeof d.maxCount === "number" && d.maxCount > 0
-                    ? ` (up to ${d.maxCount})`
+                  {d.fulfilledCount}{expansionCopy.text(" of ")}{d.minCount}{expansionCopy.text(" received")}{typeof d.maxCount === "number" && d.maxCount > 0
+                    ? expansionCopy.text(` (up to ${d.maxCount})`)
                     : ""}
                   {d.acceptedKinds.length > 0
-                    ? ` · Accepts ${d.acceptedKinds.join(", ")}`
+                    ? expansionCopy.text(` · Accepts ${d.acceptedKinds.join(", ")}`)
                     : ""}
                   {d.waivedReason
-                    ? ` · Waived: ${d.waivedReason}`
+                    ? expansionCopy.text(` · Waived: ${d.waivedReason}`)
                     : ""}
                 </div>
                 {canManage &&
@@ -717,7 +701,7 @@ function Inner() {
                     style={secondaryButtonStyle}
                     data-action={`waive:${d.id}`}
                   >
-                    {actionBusy === `waive:${d.id}` ? "Waiving…" : "Waive"}
+                    {actionBusy === `waive:${d.id}` ? expansionCopy.text("Waiving…") : expansionCopy.text("Waive")}
                   </button>
                 ) : null}
               </li>
@@ -728,12 +712,9 @@ function Inner() {
 
       {/* Responses */}
       <section style={{ marginTop: 16 }}>
-        <h2 style={sectionTitleStyle}>Responses received</h2>
+        <h2 style={sectionTitleStyle}>{expansionCopy.text("Responses received")}</h2>
         {data.responses.length === 0 ? (
-          <p style={mutedStyle} data-evidence-request-empty="no-responses">
-            No responses received yet. Responses appear here once the
-            contributor submits via the intake link.
-          </p>
+          <p style={mutedStyle} data-evidence-request-empty="no-responses">{expansionCopy.text("No responses received yet. Responses appear here once the contributor submits via the intake link.")}</p>
         ) : (
           <ol
             data-evidence-request-responses
@@ -762,9 +743,9 @@ function Inner() {
                   <strong style={{ fontSize: 13 }}>
                     {r.submittedByUserId ??
                       r.submittedByExternalLabel ??
-                      "External contributor"}
+                      expansionCopy.text("External contributor")}
                   </strong>
-                  <Chip label={identifierLabel(r.status)} tone="info" />
+                  <Chip label={expansionCopy.text(identifierLabel(r.status))} tone="info" />
                   <span style={mutedStyle}>
                     {formatDateTime(r.submittedAtUtc)}
                   </span>
@@ -773,9 +754,7 @@ function Inner() {
                   <Link
                     href={`/evidence/${encodeURIComponent(r.responseEvidenceId)}`}
                     style={{ fontSize: 13 }}
-                  >
-                    Open evidence
-                  </Link>
+                  >{expansionCopy.text("Open evidence")}</Link>
                 ) : null}
                 {r.reviewerNote ? (
                   <p
@@ -785,8 +764,7 @@ function Inner() {
                       borderLeft: "2px solid #cbd5e1",
                       paddingLeft: 8,
                     }}
-                  >
-                    Reviewer note: {r.reviewerNote}
+                  >{expansionCopy.text("Reviewer note: ")}{r.reviewerNote}
                   </p>
                 ) : null}
                 {canManage && (r.status === "RECEIVED" || r.status === "UNDER_REVIEW") ? (
@@ -800,27 +778,21 @@ function Inner() {
                       disabled={actionBusy !== null}
                       style={primaryButtonStyle}
                       data-action={`accept:${r.id}`}
-                    >
-                      Accept
-                    </button>
+                    >{expansionCopy.text("Accept")}</button>
                     <button
                       type="button"
                       onClick={() => requestMoreEvidence(r.id)}
                       disabled={actionBusy !== null}
                       style={secondaryButtonStyle}
                       data-action={`request-more:${r.id}`}
-                    >
-                      Request more
-                    </button>
+                    >{expansionCopy.text("Request more")}</button>
                     <button
                       type="button"
                       onClick={() => reviewResponse(r.id, "REJECTED")}
                       disabled={actionBusy !== null}
                       style={secondaryButtonStyle}
                       data-action={`reject:${r.id}`}
-                    >
-                      Reject
-                    </button>
+                    >{expansionCopy.text("Reject")}</button>
                   </div>
                 ) : null}
               </li>
@@ -842,17 +814,13 @@ function Inner() {
           <Link
             href={`/cases/${encodeURIComponent(data.caseId)}`}
             data-action="back-to-matter"
-          >
-            ← Back to matter
-          </Link>
+          >{expansionCopy.text("← Back to matter")}</Link>
         ) : (
           <button
             type="button"
             onClick={() => router.back()}
             style={secondaryButtonStyle}
-          >
-            Back
-          </button>
+          >{expansionCopy.text("Back")}</button>
         )}
       </footer>
 
@@ -864,13 +832,11 @@ function Inner() {
           style={revealBackdropStyle}
         >
           <div style={revealCardStyle}>
-            <h2 style={{ margin: 0, fontSize: 18, fontWeight: 700 }}>
-              Follow-up link created
-            </h2>
+            <h2 style={{ margin: 0, fontSize: 18, fontWeight: 700 }}>{expansionCopy.text("Follow-up link created")}</h2>
             <p style={{ marginTop: 8, fontSize: 14, color: "#475569" }}>
               {requestMoreReveal.sentViaMessage
-                ? "An SMS with this link has been queued for the contributor. You can also share it directly:"
-                : "Copy the link below and share it directly with the contributor. This link will not be shown again."}
+                ? expansionCopy.text("An SMS with this link has been queued for the contributor. You can also share it directly:")
+                : expansionCopy.text("Copy the link below and share it directly with the contributor. This link will not be shown again.")}
             </p>
             <input
               readOnly
@@ -907,16 +873,12 @@ function Inner() {
                     /* clipboard may be unavailable */
                   }
                 }}
-              >
-                Copy link
-              </button>
+              >{expansionCopy.text("Copy link")}</button>
               <button
                 type="button"
                 style={secondaryButtonStyle}
                 onClick={() => setRequestMoreReveal(null)}
-              >
-                Close
-              </button>
+              >{expansionCopy.text("Close")}</button>
             </div>
           </div>
         </div>

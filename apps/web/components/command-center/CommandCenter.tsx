@@ -1,4 +1,5 @@
 "use client";
+import {useClosureCopy} from "../../lib/closure-copy/use-closure-copy";
 
 /**
  * Phase 32.8C (Full Rebuild) — Enterprise Evidence Operations Command Center.
@@ -216,6 +217,7 @@ export function CommandCenter() {
 // ---------------------------------------------------------------------------
 
 function CommandCenterReady({ envelope }: { envelope: CommandCenterEnvelope }) {
+  const closureCopy = useClosureCopy();
   const ctx = usePlatformContext();
   const { workspace, sections } = envelope;
   // Phase 32.8 Foundation cleanup — capability-derived visibility.
@@ -329,7 +331,7 @@ function CommandCenterReady({ envelope }: { envelope: CommandCenterEnvelope }) {
   const activeSection = useActiveSection(sectionOrder);
 
   return (
-    <div
+    <div data-closure-ui={closureCopy.locale}
       className="ec-page"
       data-command-center
       data-cc-persona={persona ?? "VIEWER"}
@@ -341,23 +343,18 @@ function CommandCenterReady({ envelope }: { envelope: CommandCenterEnvelope }) {
       {/* HERO STRIP */}
       <header className="ec-hero">
         <div className="ec-hero-titles">
-          <div className="ec-kicker">Evidence Operations Center</div>
-          <h1 className="ec-title">Operations overview</h1>
-          <p className="ec-subtitle">
-            Operational pressure, investigation status, reviewer coordination,
-            governance posture, and audit readiness — sourced from real
-            workspace state.
-          </p>
+          <div className="ec-kicker">{closureCopy.text("Evidence Operations Center")}</div>
+          <h1 className="ec-title">{closureCopy.text("Operations overview")}</h1>
+          <p className="ec-subtitle">{closureCopy.text("Operational pressure, investigation status, reviewer coordination, governance posture, and audit readiness — sourced from real workspace state.")}</p>
         </div>
         <div className="ec-hero-meta" data-cc-meta>
           <span data-cc-workspace-scope={workspace.scope}>
             {workspace.scope === "SINGLE_OCCUPANT"
-              ? "Personal workspace"
-              : `Team · ${workspace.memberCount} members`}
+              ? closureCopy.text("Personal workspace")
+              : closureCopy.text(`Team · ${workspace.memberCount} members`)}
           </span>
-          <span data-cc-role={role}>Role · {humaniseCode(role)}</span>
-          <span title={envelope.generatedAt}>
-            Refreshed {relTime(envelope.generatedAt)}
+          <span data-cc-role={role}>{closureCopy.text("Role · ")}{humaniseCode(role)}</span>
+          <span title={envelope.generatedAt}>{closureCopy.text("Refreshed ")}{relTime(envelope.generatedAt)}
           </span>
         </div>
         {/* R3 — contextual quick actions. Bounded shortcuts to
@@ -400,16 +397,14 @@ function CommandCenterReady({ envelope }: { envelope: CommandCenterEnvelope }) {
         <nav
           className="ec-persona-priority"
           data-cc-persona-priority
-          aria-label="Priority sections for this persona"
+          aria-label={closureCopy.text("Priority sections for this persona")}
         >
-          <span className="ec-chip-faint" data-cc-persona-priority-label>
-            Priority sections
-          </span>
+          <span className="ec-chip-faint" data-cc-persona-priority-label>{closureCopy.text("Priority sections")}</span>
           <ul className="ec-persona-priority-list">
             {sectionOrder.slice(0, 8).map((sectionId, idx) => {
               const isActive = activeSection === sectionId;
               return (
-                <li
+                <li data-closure-ui={closureCopy.locale}
                   key={sectionId}
                   data-cc-persona-priority-item={sectionId}
                   data-cc-persona-priority-rank={idx + 1}
@@ -508,7 +503,7 @@ function CommandCenterReady({ envelope }: { envelope: CommandCenterEnvelope }) {
           });
           if (!node) return null;
           return (
-            <div
+            <div data-closure-ui={closureCopy.locale}
               key={sectionId}
               id={sectionId}
               data-section={sectionId}
@@ -537,7 +532,7 @@ function CommandCenterReady({ envelope }: { envelope: CommandCenterEnvelope }) {
         // Single-column band: render children directly.
         if (!band.gridGroup || cleaned.length === 1) {
           return (
-            <div
+            <div data-closure-ui={closureCopy.locale}
               key={`band-${bandIdx}`}
               data-section-band={band.gridGroup ?? "single"}
             >
@@ -549,7 +544,7 @@ function CommandCenterReady({ envelope }: { envelope: CommandCenterEnvelope }) {
         const gridClass =
           cleaned.length >= 3 ? "ec-grid-3col" : "ec-grid-2col";
         return (
-          <div
+          <div data-closure-ui={closureCopy.locale}
             key={`band-${bandIdx}`}
             className={gridClass}
             data-section-band={band.gridGroup}
@@ -975,12 +970,13 @@ function ReviewerCapacityBoard({
 }: {
   section: CommandCenterEnvelope["sections"]["reviewerCapacity"];
 }) {
+  const closureCopy = useClosureCopy();
   if (!section) return null;
   if (section.meta.status === "not_applicable") {
     return (
       <SectionShell
         kicker="Reviewer Capacity"
-        title="Personal workspace — capacity board not applicable"
+        title={closureCopy.text("Personal workspace — capacity board not applicable")}
       >
         <PersonalNote subsystem="reviewer" />
       </SectionShell>
@@ -990,7 +986,7 @@ function ReviewerCapacityBoard({
     return (
       <SectionShell
         kicker="Reviewer Capacity"
-        title="Capacity read degraded"
+        title={closureCopy.text("Capacity read degraded")}
         severity="warning"
       >
         <SectionNote status="unavailable" kind="workload-engine" />
@@ -1003,11 +999,11 @@ function ReviewerCapacityBoard({
     return (
       <SectionShell
         kicker="Reviewer Capacity"
-        title="No active reviewer load"
+        title={closureCopy.text("No active reviewer load")}
       >
         <EnterpriseEmpty
-          title="No reviewer with active assignments"
-          body="No review is currently assigned, in review or waiting for information, so no reviewer carries an active workload."
+          title={closureCopy.text("No reviewer with active assignments")}
+          body={closureCopy.text("No review is currently assigned, in review or waiting for information, so no reviewer carries an active workload.")}
           hint="Suggestions to reassign, escalate or split work appear only when a reviewer is close to capacity."
         />
       </SectionShell>
@@ -1016,7 +1012,7 @@ function ReviewerCapacityBoard({
   return (
     <SectionShell
       kicker="Reviewer Capacity"
-      title={`Capacity · ${reviewers.length} reviewer${reviewers.length === 1 ? "" : "s"}${recs.length > 0 ? ` · ${recs.length} recommendation${recs.length === 1 ? "" : "s"}` : ""}`}
+      title={closureCopy.text(`Capacity · ${reviewers.length} reviewer${reviewers.length === 1 ? "" : "s"}${recs.length > 0 ? ` · ${recs.length} recommendation${recs.length === 1 ? "" : "s"}` : ""}`)}
       severity={
         reviewers.some((r) => r.saturationLevel === "CRITICAL")
           ? "high"
@@ -1039,8 +1035,7 @@ function ReviewerCapacityBoard({
             }
           >
             <div className="ec-telemetry-row-main">
-              <span className="ec-telemetry-label">
-                Reviewer {r.reviewerUserId.slice(0, 8)}
+              <span className="ec-telemetry-label">{closureCopy.text("Reviewer ")}{r.reviewerUserId.slice(0, 8)}
               </span>
               <span
                 className="ec-chip"
@@ -1052,25 +1047,23 @@ function ReviewerCapacityBoard({
               >
                 {r.saturationLevel}
               </span>
-              <span className="ec-chip-faint">capacity {r.capacityScore}</span>
+              <span className="ec-chip-faint">{closureCopy.text("capacity ")}{r.capacityScore}</span>
             </div>
             <div className="ec-telemetry-meta">
-              <span>{r.assignedCount} assigned</span>
+              <span>{r.assignedCount}{closureCopy.text(" assigned")}</span>
               {r.overdueCount > 0 ? (
                 <span className="ec-chip" data-cc-tile-severe="true">
-                  {r.overdueCount} overdue
-                </span>
+                  {r.overdueCount}{closureCopy.text(" overdue")}</span>
               ) : null}
               {r.dueSoonCount > 0 ? (
-                <span>{r.dueSoonCount} due soon</span>
+                <span>{r.dueSoonCount}{closureCopy.text(" due soon")}</span>
               ) : null}
               {r.staleCount > 0 ? (
-                <span>{r.staleCount} stale</span>
+                <span>{r.staleCount}{closureCopy.text(" stale")}</span>
               ) : null}
-              <span>{r.completed7d} done · 7d</span>
-              <span>{r.completed30d} done · 30d</span>
-              <time className="ec-chip-faint" dateTime={r.sampledAtUtc}>
-                sampled {relTime(r.sampledAtUtc)}
+              <span>{r.completed7d}{closureCopy.text(" done · 7d")}</span>
+              <span>{r.completed30d}{closureCopy.text(" done · 30d")}</span>
+              <time className="ec-chip-faint" dateTime={r.sampledAtUtc}>{closureCopy.text("sampled ")}{relTime(r.sampledAtUtc)}
               </time>
             </div>
           </li>
@@ -1080,10 +1073,10 @@ function ReviewerCapacityBoard({
         <div
           className="ec-subsection"
           data-cc-reviewer-recommendations-block
-          aria-label="Routing recommendations"
+          aria-label={closureCopy.text("Routing recommendations")}
         >
           <div className="ec-subsection-head">
-            <h3 className="ec-subsection-title">Routing recommendations</h3>
+            <h3 className="ec-subsection-title">{closureCopy.text("Routing recommendations")}</h3>
             <span className="ec-chip-faint">{recs.length}</span>
           </div>
           <ul className="ec-coord-list" data-cc-reviewer-recommendations>
@@ -1096,7 +1089,7 @@ function ReviewerCapacityBoard({
                 data-cc-rec-severity={r.severity}
               >
                 <div className="ec-coord-row-main">
-                  <span className="ec-coord-type">{identifierLabel(r.recommendationType)}</span>
+                  <span className="ec-coord-type">{closureCopy.text(identifierLabel(r.recommendationType))}</span>
                   <span
                     className="ec-chip"
                     data-cc-tile-severe={
@@ -1105,7 +1098,7 @@ function ReviewerCapacityBoard({
                         : "false"
                     }
                   >
-                    {identifierLabel(r.reasonCode)}
+                    {closureCopy.text(identifierLabel(r.reasonCode))}
                   </span>
                 </div>
                 <div className="ec-coord-explanation">{identifierTextLabel(r.explanation)}</div>
@@ -1126,12 +1119,13 @@ function OperationalGraphSummaryBoard({
 }: {
   section: CommandCenterEnvelope["sections"]["operationalGraph"];
 }) {
+  const closureCopy = useClosureCopy();
   if (!section) return null;
   if (section.meta.status === "unavailable") {
     return (
       <SectionShell
         kicker="Operational Graph"
-        title="Graph read degraded"
+        title={closureCopy.text("Graph read degraded")}
         severity="warning"
       >
         <SectionNote status="unavailable" kind="relationships" />
@@ -1142,10 +1136,10 @@ function OperationalGraphSummaryBoard({
   const totalNodes = d.nodeCountsByType.reduce((acc, n) => acc + n.count, 0);
   if (totalNodes === 0 && d.topRootCauses.length === 0) {
     return (
-      <SectionShell kicker="Operational Graph" title="No graph topology yet">
+      <SectionShell kicker="Operational Graph" title={closureCopy.text("No graph topology yet")}>
         <EnterpriseEmpty
-          title="Graph empty — no incidents or workflows to project"
-          body="The graph projects every active incident, workflow, correlation, and their linked cases / evidence / reviewers / queues. A 0-result state means the workspace currently has no operational pressure to model."
+          title={closureCopy.text("Graph empty — no incidents or workflows to project")}
+          body={closureCopy.text("The graph projects every active incident, workflow, correlation, and their linked cases / evidence / reviewers / queues. A 0-result state means the workspace currently has no operational pressure to model.")}
         />
       </SectionShell>
     );
@@ -1153,7 +1147,7 @@ function OperationalGraphSummaryBoard({
   return (
     <SectionShell
       kicker="Operational Graph"
-      title={`${totalNodes} nodes · ${d.edgeCountsByType.reduce((a, e) => a + e.count, 0)} edges`}
+      title={closureCopy.text(`${totalNodes} nodes · ${d.edgeCountsByType.reduce((a, e) => a + e.count, 0)} edges`)}
     >
       <div className="ec-tile-grid" data-cc-graph-counts>
         {d.nodeCountsByType.map((n) => (
@@ -1163,32 +1157,32 @@ function OperationalGraphSummaryBoard({
             data-cc-graph-node-type={n.nodeType}
           >
             <span className="ec-tile-value">{n.count}</span>
-            <span className="ec-tile-label">{identifierLabel(n.nodeType)}</span>
+            <span className="ec-tile-label">{closureCopy.text(identifierLabel(n.nodeType))}</span>
           </div>
         ))}
       </div>
       <div className="ec-tile-grid" data-cc-graph-blast-radius>
         <div className="ec-tile" data-cc-blast-evidence>
           <span className="ec-tile-value">{d.blastRadius.impactedEvidenceCount}</span>
-          <span className="ec-tile-label">Impacted evidence</span>
+          <span className="ec-tile-label">{closureCopy.text("Impacted evidence")}</span>
         </div>
         <div className="ec-tile" data-cc-blast-cases>
           <span className="ec-tile-value">{d.blastRadius.impactedCaseCount}</span>
-          <span className="ec-tile-label">Impacted cases</span>
+          <span className="ec-tile-label">{closureCopy.text("Impacted cases")}</span>
         </div>
         <div className="ec-tile" data-cc-blast-reviewers>
           <span className="ec-tile-value">{d.blastRadius.impactedReviewerCount}</span>
-          <span className="ec-tile-label">Impacted reviewers</span>
+          <span className="ec-tile-label">{closureCopy.text("Impacted reviewers")}</span>
         </div>
       </div>
       {d.topRootCauses.length > 0 ? (
         <div
           className="ec-subsection"
           data-cc-graph-root-causes-block
-          aria-label="Top root causes"
+          aria-label={closureCopy.text("Top root causes")}
         >
           <div className="ec-subsection-head">
-            <h3 className="ec-subsection-title">Top root causes</h3>
+            <h3 className="ec-subsection-title">{closureCopy.text("Top root causes")}</h3>
             <span className="ec-chip-faint">{d.topRootCauses.length}</span>
           </div>
           <ul className="ec-telemetry-list" data-cc-graph-root-causes>
@@ -1201,7 +1195,7 @@ function OperationalGraphSummaryBoard({
               >
                 <div className="ec-telemetry-row-main">
                   <span className="ec-telemetry-label">{r.label}</span>
-                  <span className="ec-chip-faint">{identifierLabel(r.nodeType)}</span>
+                  <span className="ec-chip-faint">{closureCopy.text(identifierLabel(r.nodeType))}</span>
                   <span
                     className="ec-chip"
                     data-cc-tile-severe={
@@ -1210,12 +1204,12 @@ function OperationalGraphSummaryBoard({
                         : "false"
                     }
                   >
-                    {identifierLabel(r.severity)}
+                    {closureCopy.text(identifierLabel(r.severity))}
                   </span>
                 </div>
                 <div className="ec-telemetry-meta">
-                  <span>out-degree {r.outDegree}</span>
-                  <span className="ec-chip-faint">{identifierLabel(r.status)}</span>
+                  <span>{closureCopy.text("out-degree ")}{r.outDegree}</span>
+                  <span className="ec-chip-faint">{closureCopy.text(identifierLabel(r.status))}</span>
                 </div>
               </li>
             ))}
@@ -1231,12 +1225,13 @@ function OrganizationalHealthBoard({
 }: {
   section: CommandCenterEnvelope["sections"]["organizationalHealth"];
 }) {
+  const closureCopy = useClosureCopy();
   if (!section) return null;
   if (section.meta.status === "unavailable") {
     return (
       <SectionShell
         kicker="Organizational Health"
-        title="Health read degraded"
+        title={closureCopy.text("Health read degraded")}
         severity="warning"
       >
         <SectionNote status="unavailable" kind="org-intelligence-v2" />
@@ -1246,10 +1241,10 @@ function OrganizationalHealthBoard({
   const d = section.data;
   if (d.healthScore === null) {
     return (
-      <SectionShell kicker="Organizational Health" title="No health snapshot yet">
+      <SectionShell kicker="Organizational Health" title={closureCopy.text("No health snapshot yet")}>
         <EnterpriseEmpty
-          title="Organizational health snapshot not yet computed"
-          body="The maturity engine computes a deterministic 0..100 score per workspace from real counters (open incidents, active workflows, resolved-in-7d, queue freshness, audit-readiness blockers, reviewer overload). The first snapshot is written lazily on the next dashboard load."
+          title={closureCopy.text("Organizational health snapshot not yet computed")}
+          body={closureCopy.text("The maturity engine computes a deterministic 0..100 score per workspace from real counters (open incidents, active workflows, resolved-in-7d, queue freshness, audit-readiness blockers, reviewer overload). The first snapshot is written lazily on the next dashboard load.")}
         />
       </SectionShell>
     );
@@ -1257,7 +1252,7 @@ function OrganizationalHealthBoard({
   return (
     <SectionShell
       kicker="Organizational Health"
-      title={`Health · ${d.healthScore}/100`}
+      title={closureCopy.text(`Health · ${d.healthScore}/100`)}
       severity={
         d.healthScore !== null && d.healthScore < 40
           ? "high"
@@ -1269,46 +1264,43 @@ function OrganizationalHealthBoard({
       <div className="ec-tile-grid" data-cc-org-health-tiles>
         <div className="ec-tile" data-cc-health-key="health">
           <span className="ec-tile-value">{d.healthScore}</span>
-          <span className="ec-tile-label">Overall health</span>
+          <span className="ec-tile-label">{closureCopy.text("Overall health")}</span>
         </div>
         <div className="ec-tile" data-cc-health-key="operational">
           <span className="ec-tile-value">{d.operationalMaturityScore ?? "—"}</span>
-          <span className="ec-tile-label">Operational maturity</span>
+          <span className="ec-tile-label">{closureCopy.text("Operational maturity")}</span>
         </div>
         <div className="ec-tile" data-cc-health-key="governance">
           <span className="ec-tile-value">{d.governanceMaturityScore ?? "—"}</span>
-          <span className="ec-tile-label">Governance maturity</span>
+          <span className="ec-tile-label">{closureCopy.text("Governance maturity")}</span>
         </div>
         <div className="ec-tile" data-cc-health-key="audit">
           <span className="ec-tile-value">{d.auditReadinessScore ?? "—"}</span>
-          <span className="ec-tile-label">Audit readiness</span>
+          <span className="ec-tile-label">{closureCopy.text("Audit readiness")}</span>
         </div>
         <div className="ec-tile" data-cc-health-key="reviewer">
           <span className="ec-tile-value">{d.reviewerMaturityScore ?? "—"}</span>
-          <span className="ec-tile-label">Reviewer maturity</span>
+          <span className="ec-tile-label">{closureCopy.text("Reviewer maturity")}</span>
         </div>
         <div className="ec-tile" data-cc-health-key="queue-reliability">
           <span className="ec-tile-value">{d.queueReliabilityScore ?? "—"}</span>
-          <span className="ec-tile-label">Queue reliability</span>
+          <span className="ec-tile-label">{closureCopy.text("Queue reliability")}</span>
         </div>
         <div className="ec-tile" data-cc-health-key="artifact-reliability">
           <span className="ec-tile-value">{d.artifactReliabilityScore ?? "—"}</span>
-          <span className="ec-tile-label">Artifact reliability</span>
+          <span className="ec-tile-label">{closureCopy.text("Artifact reliability")}</span>
         </div>
         <div className="ec-tile" data-cc-health-key="workflow-completion">
           <span className="ec-tile-value">{d.workflowCompletion7d ?? "—"}</span>
-          <span className="ec-tile-label">Workflows resolved · 7d</span>
+          <span className="ec-tile-label">{closureCopy.text("Workflows resolved · 7d")}</span>
         </div>
         <div className="ec-tile" data-cc-health-key="incident-frequency">
           <span className="ec-tile-value">{d.incidentFrequency7d ?? "—"}</span>
-          <span className="ec-tile-label">Active incidents</span>
+          <span className="ec-tile-label">{closureCopy.text("Active incidents")}</span>
         </div>
       </div>
-      <div className="ec-section-foot">
-        Scores derive from real counters via deterministic thresholds — no
-        AI/ML, no fabricated metrics. Snapshot sampled{" "}
-        {d.sampledAtUtc ? relTime(d.sampledAtUtc) : "—"}.
-      </div>
+      <div className="ec-section-foot">{closureCopy.text("Scores derive from real counters via deterministic thresholds — no AI/ML, no fabricated metrics. Snapshot sampled")}{" "}
+        {d.sampledAtUtc ? relTime(d.sampledAtUtc) : "—"}{closureCopy.text(".")}</div>
     </SectionShell>
   );
 }
@@ -1322,9 +1314,10 @@ function PredictiveRiskBoard({
 }: {
   section: CommandCenterEnvelope["sections"]["predictiveRisk"];
 }) {
+  const closureCopy = useClosureCopy();
   if (section.meta.status === "unavailable") {
     return (
-      <SectionShell kicker="Predictive Risk Forecast" title="Forecast read degraded" severity="warning">
+      <SectionShell kicker="Predictive Risk Forecast" title={closureCopy.text("Forecast read degraded")} severity="warning">
         <SectionNote status="unavailable" kind="predictive-risk" />
       </SectionShell>
     );
@@ -1333,11 +1326,11 @@ function PredictiveRiskBoard({
     return (
       <SectionShell
         kicker="Predictive Risk Forecast"
-        title="No risk forecasts based on current signals"
+        title={closureCopy.text("No risk forecasts based on current signals")}
       >
         <EnterpriseEmpty
-          title="No deterministic risk signals firing"
-          body="The forecast is computed from real engine outputs (reviewer + governance + pipeline + audit signals). Forecasts appear here when concrete thresholds are crossed."
+          title={closureCopy.text("No deterministic risk signals firing")}
+          body={closureCopy.text("The forecast is computed from real engine outputs (reviewer + governance + pipeline + audit signals). Forecasts appear here when concrete thresholds are crossed.")}
           hint="This is a deterministic heuristic forecast — not an ML prediction or AI insight."
         />
       </SectionShell>
@@ -1346,7 +1339,7 @@ function PredictiveRiskBoard({
   return (
     <SectionShell
       kicker="Predictive Risk Forecast"
-      title={`${section.forecasts.length} deterministic risk forecast${section.forecasts.length === 1 ? "" : "s"}`}
+      title={closureCopy.text(`${section.forecasts.length} deterministic risk forecast${section.forecasts.length === 1 ? "" : "s"}`)}
       severity={
         section.forecasts.some((f) => f.severity === "critical")
           ? "critical"
@@ -1366,25 +1359,21 @@ function PredictiveRiskBoard({
             data-cc-forecast-confidence={f.confidence}
           >
             <div className="ec-forecast-row-head">
-              <span className="ec-forecast-type">{identifierLabel(f.forecastType)}</span>
+              <span className="ec-forecast-type">{closureCopy.text(identifierLabel(f.forecastType))}</span>
               <span className="ec-chip" data-cc-tile-severe={f.severity === "high" || f.severity === "critical" ? "true" : "false"}>
                 {f.severity.toUpperCase()}
               </span>
-              <span className="ec-chip-faint">confidence · {identifierLabel(f.confidence)}</span>
+              <span className="ec-chip-faint">{closureCopy.text("confidence · ")}{closureCopy.text(identifierLabel(f.confidence))}</span>
             </div>
             <div className="ec-forecast-reason">{identifierTextLabel(f.reason)}</div>
-            <div className="ec-forecast-impact">
-              Likely impact: {f.likelyImpact}
+            <div className="ec-forecast-impact">{closureCopy.text("Likely impact: ")}{f.likelyImpact}
             </div>
-            <div className="ec-forecast-action">
-              Recommended: {f.recommendedAction}
+            <div className="ec-forecast-action">{closureCopy.text("Recommended: ")}{f.recommendedAction}
             </div>
           </li>
         ))}
       </ul>
-      <div className="ec-section-foot">
-        Forecasts are derived from real engine outputs — no ML, no AI claims.
-      </div>
+      <div className="ec-section-foot">{closureCopy.text("Forecasts are derived from real engine outputs — no ML, no AI claims.")}</div>
     </SectionShell>
   );
 }
@@ -1394,11 +1383,12 @@ function OrgIntelligenceV2Board({
 }: {
   section: CommandCenterEnvelope["sections"]["organizationalIntelligenceV2"];
 }) {
+  const closureCopy = useClosureCopy();
   if (section.meta.status === "unavailable") {
     return (
       <SectionShell
         kicker="Organizational Intelligence V2"
-        title="Org intelligence read degraded"
+        title={closureCopy.text("Org intelligence read degraded")}
         severity="warning"
       >
         <SectionNote status="unavailable" kind="org-intelligence-v2" />
@@ -1417,26 +1407,26 @@ function OrgIntelligenceV2Board({
   return (
     <SectionShell
       kicker="Organizational Intelligence V2"
-      title={`Org health · ${d.orgHealth}`}
+      title={closureCopy.text(`Org health · ${d.orgHealth}`)}
       severity={healthSeverity}
     >
       <div className="ec-tile-grid" data-cc-org-v2-tiles>
         <div className="ec-tile" data-cc-org-v2-tile="evidence_24h">
           <span className="ec-tile-value">{d.throughputWindows.last24h}</span>
-          <span className="ec-tile-label">Evidence · 24h</span>
+          <span className="ec-tile-label">{closureCopy.text("Evidence · 24h")}</span>
         </div>
         <div className="ec-tile" data-cc-org-v2-tile="evidence_7d">
           <span className="ec-tile-value">{d.throughputWindows.last7d}</span>
-          <span className="ec-tile-label">Evidence · 7d</span>
+          <span className="ec-tile-label">{closureCopy.text("Evidence · 7d")}</span>
         </div>
         <div className="ec-tile" data-cc-org-v2-tile="evidence_30d">
           <span className="ec-tile-value">{d.throughputWindows.last30d}</span>
-          <span className="ec-tile-label">Evidence · 30d</span>
+          <span className="ec-tile-label">{closureCopy.text("Evidence · 30d")}</span>
         </div>
       </div>
       {d.bottleneckDomains.length > 0 ? (
         <div className="ec-bottleneck-grid">
-          <h4 className="ec-bottleneck-title">Bottleneck domains</h4>
+          <h4 className="ec-bottleneck-title">{closureCopy.text("Bottleneck domains")}</h4>
           <ul className="ec-bottleneck-list" data-cc-bottleneck-list>
             {d.bottleneckDomains.map((b) => (
               <li
@@ -1446,7 +1436,7 @@ function OrgIntelligenceV2Board({
               >
                 <span>{b.domain}</span>
                 <span className="ec-chip">
-                  {b.pressureItems} pressure item{b.pressureItems === 1 ? "" : "s"}
+                  {b.pressureItems}{closureCopy.text(" pressure item" + (b.pressureItems === 1 ? "" : "s"))}
                 </span>
               </li>
             ))}
@@ -1455,7 +1445,7 @@ function OrgIntelligenceV2Board({
       ) : null}
       {d.topPressureSources.length > 0 ? (
         <div className="ec-bottleneck-grid">
-          <h4 className="ec-bottleneck-title">Top pressure sources</h4>
+          <h4 className="ec-bottleneck-title">{closureCopy.text("Top pressure sources")}</h4>
           <ul className="ec-bottleneck-list" data-cc-top-sources-list>
             {d.topPressureSources.map((s) => (
               <li
@@ -1473,8 +1463,7 @@ function OrgIntelligenceV2Board({
       {d.recommendedActions.length > 0 ? (
         <ul className="ec-recommended-actions" data-cc-org-recommended-actions>
           {d.recommendedActions.map((a, i) => (
-            <li key={i} className="ec-recommended-action-row">
-              · {a}
+            <li key={i} className="ec-recommended-action-row">{closureCopy.text("· ")}{a}
             </li>
           ))}
         </ul>
@@ -1488,11 +1477,12 @@ function RelationshipIntelligenceBoard({
 }: {
   section: CommandCenterEnvelope["sections"]["relationshipIntelligence"];
 }) {
+  const closureCopy = useClosureCopy();
   if (section.meta.status === "unavailable") {
     return (
       <SectionShell
         kicker="Evidence Relationship Intelligence"
-        title="Relationship intelligence read degraded"
+        title={closureCopy.text("Relationship intelligence read degraded")}
         severity="warning"
       >
         <SectionNote status="unavailable" kind="relationships" />
@@ -1503,11 +1493,11 @@ function RelationshipIntelligenceBoard({
     return (
       <SectionShell
         kicker="Evidence Relationship Intelligence"
-        title="No relationship clusters detected"
+        title={closureCopy.text("No relationship clusters detected")}
       >
         <EnterpriseEmpty
-          title="No evidence relationship clusters"
-          body="Relationship clusters surface when ≥ 2 evidence records share a real signal (file hash, submitter, explicit EvidenceRelationship row). The full graph view is deferred — see unsupported signals."
+          title={closureCopy.text("No evidence relationship clusters")}
+          body={closureCopy.text("Relationship clusters surface when ≥ 2 evidence records share a real signal (file hash, submitter, explicit EvidenceRelationship row). The full graph view is deferred — see unsupported signals.")}
         />
       </SectionShell>
     );
@@ -1515,7 +1505,7 @@ function RelationshipIntelligenceBoard({
   return (
     <SectionShell
       kicker="Evidence Relationship Intelligence"
-      title={`${section.clusters.length} relationship cluster${section.clusters.length === 1 ? "" : "s"}`}
+      title={closureCopy.text(`${section.clusters.length} relationship cluster${section.clusters.length === 1 ? "" : "s"}`)}
     >
       <ul className="ec-cluster-list" data-cc-cluster-list>
         {section.clusters.map((c) => (
@@ -1527,21 +1517,19 @@ function RelationshipIntelligenceBoard({
             data-cc-cluster-severity={c.severity}
           >
             <div className="ec-cluster-row-main">
-              <span className="ec-cluster-kind">{identifierLabel(c.kind)}</span>
+              <span className="ec-cluster-kind">{closureCopy.text(identifierLabel(c.kind))}</span>
               <span className="ec-chip" data-cc-tile-severe={c.severity === "high" || c.severity === "critical" ? "true" : "false"}>
-                {identifierLabel(c.reasonCode)}
+                {closureCopy.text(identifierLabel(c.reasonCode))}
               </span>
-              <span className="ec-chip-faint">{identifierLabel(c.confidence)}</span>
+              <span className="ec-chip-faint">{closureCopy.text(identifierLabel(c.confidence))}</span>
             </div>
             <div className="ec-cluster-explanation">
               {c.operationalExplanation}
             </div>
-            <div className="ec-cluster-action">
-              Recommended: {c.recommendedAction}
+            <div className="ec-cluster-action">{closureCopy.text("Recommended: ")}{c.recommendedAction}
             </div>
             <div className="ec-cluster-meta">
-              {c.evidenceIds.length} evidence
-              {c.caseIds.length > 0 ? ` · ${c.caseIds.length} case${c.caseIds.length === 1 ? "" : "s"}` : ""}
+              {c.evidenceIds.length}{closureCopy.text(" evidence")}{c.caseIds.length > 0 ? closureCopy.text(` · ${c.caseIds.length} case${c.caseIds.length === 1 ? "" : "s"}`) : ""}
             </div>
           </li>
         ))}
@@ -1555,11 +1543,12 @@ function CrossCaseIntelligenceV2Board({
 }: {
   section: CommandCenterEnvelope["sections"]["crossCaseIntelligenceV2"];
 }) {
+  const closureCopy = useClosureCopy();
   if (section.meta.status === "not_applicable") {
     return (
       <SectionShell
         kicker="Cross-Case Intelligence"
-        title="Personal workspace"
+        title={closureCopy.text("Personal workspace")}
       >
         <PersonalNote subsystem="reviewer" />
       </SectionShell>
@@ -1569,7 +1558,7 @@ function CrossCaseIntelligenceV2Board({
     return (
       <SectionShell
         kicker="Cross-Case Intelligence"
-        title="Cross-case intelligence read degraded"
+        title={closureCopy.text("Cross-case intelligence read degraded")}
         severity="warning"
       >
         <SectionNote status="unavailable" kind="cross-case-v2" />
@@ -1580,11 +1569,11 @@ function CrossCaseIntelligenceV2Board({
     return (
       <SectionShell
         kicker="Cross-Case Intelligence"
-        title="No cross-case signals firing"
+        title={closureCopy.text("No cross-case signals firing")}
       >
         <EnterpriseEmpty
-          title="No cross-case patterns detected"
-          body="Cross-case signals fire when ≥ 2 cases share a real operational condition (governance block, reviewer overload, failed pipeline pattern, stale preservation)."
+          title={closureCopy.text("No cross-case patterns detected")}
+          body={closureCopy.text("Cross-case signals fire when ≥ 2 cases share a real operational condition (governance block, reviewer overload, failed pipeline pattern, stale preservation).")}
         />
       </SectionShell>
     );
@@ -1592,7 +1581,7 @@ function CrossCaseIntelligenceV2Board({
   return (
     <SectionShell
       kicker="Cross-Case Intelligence"
-      title={`${section.signals.length} cross-case signal${section.signals.length === 1 ? "" : "s"}`}
+      title={closureCopy.text(`${section.signals.length} cross-case signal${section.signals.length === 1 ? "" : "s"}`)}
     >
       <ul className="ec-cross-list" data-cc-cross-list>
         {section.signals.map((s) => (
@@ -1604,23 +1593,20 @@ function CrossCaseIntelligenceV2Board({
             data-cc-cross-severity={s.severity}
           >
             <div className="ec-cross-row-main">
-              <span className="ec-cross-type">{identifierLabel(s.signalType)}</span>
+              <span className="ec-cross-type">{closureCopy.text(identifierLabel(s.signalType))}</span>
               <span className="ec-chip" data-cc-tile-severe={s.severity === "high" || s.severity === "critical" ? "true" : "false"}>
                 {s.severity.toUpperCase()}
               </span>
             </div>
             <div className="ec-cross-meaning">{s.operationalMeaning}</div>
-            <div className="ec-cross-action">Recommended: {s.recommendedAction}</div>
+            <div className="ec-cross-action">{closureCopy.text("Recommended: ")}{s.recommendedAction}</div>
             <div className="ec-cross-meta">
-              {s.affectedCaseIds.length} affected case
-              {s.affectedCaseIds.length === 1 ? "" : "s"}
+              {s.affectedCaseIds.length}{closureCopy.text(" affected case" + (s.affectedCaseIds.length === 1 ? "" : "s"))}
               {s.affectedEvidenceIds.length > 0
-                ? ` · ${s.affectedEvidenceIds.length} evidence`
+                ? closureCopy.text(` · ${s.affectedEvidenceIds.length} evidence`)
                 : ""}
             </div>
-            <Link href={s.route} className="ec-cross-route">
-              Open
-            </Link>
+            <Link href={s.route} className="ec-cross-route">{closureCopy.text("Open")}</Link>
           </li>
         ))}
       </ul>
@@ -1633,11 +1619,12 @@ function DeepIntegrityWatch({
 }: {
   section: CommandCenterEnvelope["sections"]["deepIntegrityWatch"];
 }) {
+  const closureCopy = useClosureCopy();
   if (section.meta.status === "unavailable") {
     return (
       <SectionShell
         kicker="Deep Integrity Watch"
-        title="Deep integrity read degraded"
+        title={closureCopy.text("Deep integrity read degraded")}
         severity="warning"
       >
         <SectionNote status="unavailable" kind="deep-integrity" />
@@ -1648,11 +1635,11 @@ function DeepIntegrityWatch({
     return (
       <SectionShell
         kicker="Deep Integrity Watch"
-        title="No deep integrity signals require review"
+        title={closureCopy.text("No deep integrity signals require review")}
       >
         <EnterpriseEmpty
-          title="No deep integrity anomalies detected"
-          body="This check reads each record’s verification result, timestamp, anchoring status, report and package. Full hash checks run separately in the background."
+          title={closureCopy.text("No deep integrity anomalies detected")}
+          body={closureCopy.text("This check reads each record’s verification result, timestamp, anchoring status, report and package. Full hash checks run separately in the background.")}
         />
       </SectionShell>
     );
@@ -1660,7 +1647,7 @@ function DeepIntegrityWatch({
   return (
     <SectionShell
       kicker="Deep Integrity Watch"
-      title={`${section.items.length} integrity signal${section.items.length === 1 ? "" : "s"}`}
+      title={closureCopy.text(`${section.items.length} integrity signal${section.items.length === 1 ? "" : "s"}`)}
       severity={section.items.some((i) => i.severity === "critical") ? "critical" : "high"}
     >
       <ul className="ec-deep-integrity-list" data-cc-deep-integrity-list>
@@ -1671,7 +1658,7 @@ function DeepIntegrityWatch({
           // We NEVER fabricate issuer values; nulls render as "—".
           const renderTsa = tsa && tsa.parseStatus !== null;
           return (
-            <li
+            <li data-closure-ui={closureCopy.locale}
               key={`${it.evidenceId}:${it.reasonCode}`}
               className="ec-deep-integrity-row"
               data-cc-deep-integrity-reason={it.reasonCode}
@@ -1686,7 +1673,7 @@ function DeepIntegrityWatch({
                     className="ec-chip"
                     data-cc-tile-severe={it.severity === "critical" || it.severity === "high" ? "true" : "false"}
                   >
-                    {identifierLabel(it.reasonCode)}
+                    {closureCopy.text(identifierLabel(it.reasonCode))}
                   </span>
                 </div>
                 <div className="ec-deep-integrity-explanation">
@@ -1696,9 +1683,9 @@ function DeepIntegrityWatch({
                   <div
                     className="ec-tsa-intel"
                     data-cc-tsa-intel
-                    aria-label="TSA timestamp intelligence"
+                    aria-label={closureCopy.text("TSA timestamp intelligence")}
                   >
-                    <span className="ec-chip-faint">TSA</span>
+                    <span className="ec-chip-faint">{closureCopy.text("TSA")}</span>
                     {tsa!.parseStatus === "PARSED" ? (
                       <>
                         <span data-cc-tsa-issuer-cn>
@@ -1708,38 +1695,29 @@ function DeepIntegrityWatch({
                           {tsa!.issuerOrganization ?? "—"}
                         </span>
                         {tsa!.policyOid ? (
-                          <span className="ec-chip-faint" data-cc-tsa-policy-oid>
-                            policy · <code>{tsa!.policyOid}</code>
+                          <span className="ec-chip-faint" data-cc-tsa-policy-oid>{closureCopy.text("policy · ")}<code>{tsa!.policyOid}</code>
                           </span>
                         ) : null}
                       </>
                     ) : tsa!.parseStatus === "UNAVAILABLE" ? (
-                      <span className="ec-chip-faint" data-cc-tsa-unavailable>
-                        TSA issuer parsing not yet available
-                        {tsa!.parseErrorCode ? ` (${tsa!.parseErrorCode})` : ""}
+                      <span className="ec-chip-faint" data-cc-tsa-unavailable>{closureCopy.text("TSA issuer parsing not yet available")}{tsa!.parseErrorCode ? ` (${tsa!.parseErrorCode})` : ""}
                       </span>
                     ) : tsa!.parseStatus === "FAILED" ? (
-                      <span className="ec-chip" data-cc-tsa-failed data-cc-tile-severe="true">
-                        TSA parse failed
-                        {tsa!.parseErrorCode ? ` · ${tsa!.parseErrorCode}` : ""}
+                      <span className="ec-chip" data-cc-tsa-failed data-cc-tile-severe="true">{closureCopy.text("TSA parse failed")}{tsa!.parseErrorCode ? ` · ${tsa!.parseErrorCode}` : ""}
                       </span>
                     ) : (
-                      <span className="ec-chip-faint">TSA · {identifierLabel(tsa!.parseStatus ?? "unknown")}</span>
+                      <span className="ec-chip-faint">{closureCopy.text("TSA · ")}{closureCopy.text(identifierLabel(tsa!.parseStatus ?? "unknown"))}</span>
                     )}
                   </div>
                 ) : null}
-                <div className="ec-deep-integrity-source">
-                  Source · {it.sourceFields.map(sourceTraceLabel).join(", ")}
+                <div className="ec-deep-integrity-source">{closureCopy.text("Source · ")}{it.sourceFields.map(sourceTraceLabel).join(", ")}
                 </div>
               </Link>
             </li>
           );
         })}
       </ul>
-      <div className="ec-section-foot">
-        Each signal names the record it was read from. These are prompts for review,
-        not a claim of authenticity or admissibility.
-      </div>
+      <div className="ec-section-foot">{closureCopy.text("Each signal names the record it was read from. These are prompts for review, not a claim of authenticity or admissibility.")}</div>
     </SectionShell>
   );
 }
@@ -1754,6 +1732,7 @@ function AccessSecurityClassifierBoard({
    *  (red), as long as the canonical SecurityEvent log is alive. */
   rollupHealth?: NonNullable<CommandCenterEnvelope["opsHealth"]>["securityRollup"] | null;
 }) {
+  const closureCopy = useClosureCopy();
   // Phase 32.8C closure pass — distinguish:
   //   (a) classifier read failed AND no anomalies in this fetch    → degraded read
   //   (b) classifier read succeeded but returned 0 anomalies       → healthy (no incidents)
@@ -1770,20 +1749,17 @@ function AccessSecurityClassifierBoard({
         kicker="Security Anomaly Classifier"
         title={
           canonicalAlive
-            ? "Detection running · rollup delayed"
-            : "Detection running · classifier read degraded"
+            ? closureCopy.text("Detection running · rollup delayed")
+            : closureCopy.text("Detection running · classifier read degraded")
         }
         severity={canonicalAlive ? "warning" : "high"}
       >
         <OpsHealthBanner
-          title="Security rollup"
+          title={closureCopy.text("Security rollup")}
           kind="security-rollup"
           health={rollupHealth ?? null}
         />
-        <div className="ec-section-foot" data-cc-classifier-fallback>
-          Detection still runs from the security audit log. This summary
-          updates on the next refresh.
-        </div>
+        <div className="ec-section-foot" data-cc-classifier-fallback>{closureCopy.text("Detection still runs from the security audit log. This summary updates on the next refresh.")}</div>
       </SectionShell>
     );
   }
@@ -1791,11 +1767,11 @@ function AccessSecurityClassifierBoard({
     return (
       <SectionShell
         kicker="Security Anomaly Classifier"
-        title="No security anomalies detected · 24h"
+        title={closureCopy.text("No security anomalies detected · 24h")}
       >
         <EnterpriseEmpty
-          title="No suspicious activity in the last 24h"
-          body="The last 24 hours of the security audit log show no repeated failed access, blocked exports, API credential changes, webhook failure spikes, step-up failures, permission-denied bursts or unusual admin role changes."
+          title={closureCopy.text("No suspicious activity in the last 24h")}
+          body={closureCopy.text("The last 24 hours of the security audit log show no repeated failed access, blocked exports, API credential changes, webhook failure spikes, step-up failures, permission-denied bursts or unusual admin role changes.")}
           hint="This check follows fixed rules. The full trail stays in the security audit log."
         />
       </SectionShell>
@@ -1804,7 +1780,7 @@ function AccessSecurityClassifierBoard({
   return (
     <SectionShell
       kicker="Security Anomaly Classifier"
-      title={`${section.anomalies.length} classified anomal${section.anomalies.length === 1 ? "y" : "ies"} · 24h`}
+      title={closureCopy.text(`${section.anomalies.length} classified anomal${section.anomalies.length === 1 ? "y" : "ies"} · 24h`)}
       severity={section.anomalies.some((a) => a.severity === "high") ? "high" : "warning"}
     >
       <ul className="ec-classifier-list" data-cc-classifier-list>
@@ -1817,8 +1793,8 @@ function AccessSecurityClassifierBoard({
             data-cc-classifier-count={a.count}
           >
             <div className="ec-classifier-row-main">
-              <span className="ec-classifier-category">{identifierLabel(a.category)}</span>
-              <span className="ec-chip">{a.count}× · {a.timeWindow}</span>
+              <span className="ec-classifier-category">{closureCopy.text(identifierLabel(a.category))}</span>
+              <span className="ec-chip">{a.count}{closureCopy.text("× · ")}{a.timeWindow}</span>
               <span
                 className="ec-chip"
                 data-cc-tile-severe={a.severity === "high" ? "true" : "false"}
@@ -1827,12 +1803,10 @@ function AccessSecurityClassifierBoard({
               </span>
             </div>
             <div className="ec-classifier-explanation">{identifierTextLabel(a.explanation)}</div>
-            <div className="ec-classifier-action">
-              Recommended: {a.recommendedAction}
+            <div className="ec-classifier-action">{closureCopy.text("Recommended: ")}{a.recommendedAction}
             </div>
-            <div className="ec-classifier-source">
-              Source: {sourceTraceLabel(a.sourceTable)} ·{" "}
-              {identifierLabel(a.eventType)}
+            <div className="ec-classifier-source">{closureCopy.text("Source: ")}{sourceTraceLabel(a.sourceTable)}{closureCopy.text(" ·")}{" "}
+              {closureCopy.text(identifierLabel(a.eventType))}
             </div>
           </li>
         ))}
@@ -1852,6 +1826,7 @@ function QueueWorkerTelemetryBoard({
   telemetryHealth?: NonNullable<CommandCenterEnvelope["opsHealth"]>["telemetry"] | null;
   reconcileHealth?: NonNullable<CommandCenterEnvelope["opsHealth"]>["reconcile"] | null;
 }) {
+  const closureCopy = useClosureCopy();
   const d = section.data;
   if (section.meta.status === "unavailable") {
     // The section's own read failed. There are no snapshot or heartbeat rows
@@ -1860,7 +1835,7 @@ function QueueWorkerTelemetryBoard({
     return (
       <SectionShell
         kicker="Queue / Worker Telemetry"
-        title="Telemetry read degraded"
+        title={closureCopy.text("Telemetry read degraded")}
       >
         <SectionNote status="unavailable" kind="queue-worker-telemetry" />
       </SectionShell>
@@ -1881,7 +1856,7 @@ function QueueWorkerTelemetryBoard({
   return (
     <SectionShell
       kicker="Queue / Worker Telemetry"
-      title={`Reconcile · ${reconcileLabel}`}
+      title={closureCopy.text(`Reconcile · ${reconcileLabel}`)}
       severity={sectionSeverity}
     >
       {/* Phase 32.8C+++++++ — render the structured ops-health banner
@@ -1889,12 +1864,12 @@ function QueueWorkerTelemetryBoard({
           This replaces the earlier raw `UNAVAILABLE` red wall when the
           subsystem is alive but the reconcile heartbeat is stale. */}
       <OpsHealthBanner
-        title="Reviewer reconcile"
+        title={closureCopy.text("Reviewer reconcile")}
         kind="reconcile"
         health={reconcileHealth ?? null}
       />
       <OpsHealthBanner
-        title="Worker/queue telemetry"
+        title={closureCopy.text("Worker/queue telemetry")}
         kind="telemetry"
         health={telemetryHealth ?? null}
       />
@@ -1902,7 +1877,7 @@ function QueueWorkerTelemetryBoard({
       <div className="ec-tile-grid" data-cc-queue-telemetry-tiles>
         <div className="ec-tile" data-cc-queue-telemetry-tile="heartbeat" data-cc-tile-severe={d.reconcileHealth === "UNAVAILABLE" || d.reconcileHealth === "STALE" ? "true" : "false"}>
           <span className="ec-tile-value">{d.reconcileHealth}</span>
-          <span className="ec-tile-label">Reconcile health</span>
+          <span className="ec-tile-label">{closureCopy.text("Reconcile health")}</span>
         </div>
         <div className="ec-tile" data-cc-queue-telemetry-tile="freshness">
           <span className="ec-tile-value">
@@ -1910,19 +1885,19 @@ function QueueWorkerTelemetryBoard({
               ? `${d.reconcileFreshnessHours.toFixed(2)}h`
               : "—"}
           </span>
-          <span className="ec-tile-label">Heartbeat age</span>
+          <span className="ec-tile-label">{closureCopy.text("Heartbeat age")}</span>
         </div>
         <div className="ec-tile" data-cc-queue-telemetry-tile="review_queue">
           <span className="ec-tile-value">{d.reviewQueueDepth}</span>
-          <span className="ec-tile-label">Review queue depth</span>
+          <span className="ec-tile-label">{closureCopy.text("Review queue depth")}</span>
         </div>
         <div className="ec-tile" data-cc-queue-telemetry-tile="report_queue">
           <span className="ec-tile-value">{d.reportQueuePending}</span>
-          <span className="ec-tile-label">Report queue pending</span>
+          <span className="ec-tile-label">{closureCopy.text("Report queue pending")}</span>
         </div>
         <div className="ec-tile" data-cc-queue-telemetry-tile="package_queue">
           <span className="ec-tile-value">{d.packageQueuePending}</span>
-          <span className="ec-tile-label">Package queue pending</span>
+          <span className="ec-tile-label">{closureCopy.text("Package queue pending")}</span>
         </div>
       </div>
 
@@ -1938,17 +1913,18 @@ function CoordinationBacklogTiles({
 }: {
   backlog: CommandCenterEnvelope["sections"]["coordinationSignals"]["backlog"];
 }) {
+  const closureCopy = useClosureCopy();
   // Phase 32.8C++++++ — bounded backlog counts from CaseComment +
   // resolvedAtUtc-tracked reviewer comments + annotations.
   return (
-    <div className="ec-tile-grid" data-cc-coordination-backlog>
+    <div data-closure-ui={closureCopy.locale} className="ec-tile-grid" data-cc-coordination-backlog>
       <div
         className="ec-tile"
         data-cc-backlog-tile="case_comment_open"
         data-cc-tile-severe={backlog.caseCommentOpenCount > 0 ? "true" : "false"}
       >
         <span className="ec-tile-value">{backlog.caseCommentOpenCount}</span>
-        <span className="ec-tile-label">Case comments open</span>
+        <span className="ec-tile-label">{closureCopy.text("Case comments open")}</span>
       </div>
       <div
         className="ec-tile"
@@ -1956,14 +1932,14 @@ function CoordinationBacklogTiles({
         data-cc-tile-severe={backlog.caseCommentStaleOpenCount > 0 ? "true" : "false"}
       >
         <span className="ec-tile-value">{backlog.caseCommentStaleOpenCount}</span>
-        <span className="ec-tile-label">Case comments stale</span>
+        <span className="ec-tile-label">{closureCopy.text("Case comments stale")}</span>
       </div>
       <div
         className="ec-tile"
         data-cc-backlog-tile="case_comment_resolved"
       >
         <span className="ec-tile-value">{backlog.caseCommentResolvedCount}</span>
-        <span className="ec-tile-label">Case comments resolved</span>
+        <span className="ec-tile-label">{closureCopy.text("Case comments resolved")}</span>
       </div>
       <div
         className="ec-tile"
@@ -1971,7 +1947,7 @@ function CoordinationBacklogTiles({
         data-cc-tile-severe={backlog.reviewerCommentOpenCount > 0 ? "true" : "false"}
       >
         <span className="ec-tile-value">{backlog.reviewerCommentOpenCount}</span>
-        <span className="ec-tile-label">Reviewer comments open</span>
+        <span className="ec-tile-label">{closureCopy.text("Reviewer comments open")}</span>
       </div>
       <div
         className="ec-tile"
@@ -1979,7 +1955,7 @@ function CoordinationBacklogTiles({
         data-cc-tile-severe={backlog.annotationOpenCount > 0 ? "true" : "false"}
       >
         <span className="ec-tile-value">{backlog.annotationOpenCount}</span>
-        <span className="ec-tile-label">Annotations open</span>
+        <span className="ec-tile-label">{closureCopy.text("Annotations open")}</span>
       </div>
     </div>
   );
@@ -1990,9 +1966,10 @@ function CoordinationSignalsBoard({
 }: {
   section: CommandCenterEnvelope["sections"]["coordinationSignals"];
 }) {
+  const closureCopy = useClosureCopy();
   if (section.meta.status === "not_applicable") {
     return (
-      <SectionShell kicker="Coordination Signals" title="Personal workspace">
+      <SectionShell kicker="Coordination Signals" title={closureCopy.text("Personal workspace")}>
         <PersonalNote subsystem="reviewer" />
       </SectionShell>
     );
@@ -2001,7 +1978,7 @@ function CoordinationSignalsBoard({
     return (
       <SectionShell
         kicker="Coordination Signals"
-        title="Coordination read degraded"
+        title={closureCopy.text("Coordination read degraded")}
         severity="warning"
       >
         <SectionNote status="unavailable" kind="coordination" />
@@ -2011,11 +1988,11 @@ function CoordinationSignalsBoard({
   const backlog = section.backlog;
   if (section.signals.length === 0) {
     return (
-      <SectionShell kicker="Coordination Signals" title="No coordination signals">
+      <SectionShell kicker="Coordination Signals" title={closureCopy.text("No coordination signals")}>
         <CoordinationBacklogTiles backlog={backlog} />
         <EnterpriseEmpty
-          title="No unresolved coordination items"
-          body="Coordination signals surface unowned escalations, unresolved reviewer comments, unresolved annotations, unresolved case comments, recent legal notes, and stale assigned reviews."
+          title={closureCopy.text("No unresolved coordination items")}
+          body={closureCopy.text("Coordination signals surface unowned escalations, unresolved reviewer comments, unresolved annotations, unresolved case comments, recent legal notes, and stale assigned reviews.")}
         />
       </SectionShell>
     );
@@ -2023,7 +2000,7 @@ function CoordinationSignalsBoard({
   return (
     <SectionShell
       kicker="Coordination Signals"
-      title={`${section.signals.length} coordination signal${section.signals.length === 1 ? "" : "s"}`}
+      title={closureCopy.text(`${section.signals.length} coordination signal${section.signals.length === 1 ? "" : "s"}`)}
     >
       <CoordinationBacklogTiles backlog={backlog} />
       <ul className="ec-coord-list" data-cc-coord-list>
@@ -2038,12 +2015,12 @@ function CoordinationSignalsBoard({
           >
             <Link href={s.route} className="ec-coord-link">
               <div className="ec-coord-row-main">
-                <span className="ec-coord-type">{identifierLabel(s.signalType)}</span>
+                <span className="ec-coord-type">{closureCopy.text(identifierLabel(s.signalType))}</span>
                 <span
                   className="ec-chip"
                   data-cc-tile-severe={s.severity === "critical" || s.severity === "high" ? "true" : "false"}
                 >
-                  {identifierLabel(s.reasonCode)}
+                  {closureCopy.text(identifierLabel(s.reasonCode))}
                 </span>
               </div>
               <div className="ec-coord-explanation">{identifierTextLabel(s.explanation)}</div>
@@ -2063,11 +2040,12 @@ function ReconstructedTimelineSection({
 }: {
   section: CommandCenterEnvelope["sections"]["reconstructedTimeline"];
 }) {
+  const closureCopy = useClosureCopy();
   if (section.meta.status === "unavailable") {
     return (
       <SectionShell
         kicker="Reconstructed Operational Timeline"
-        title="Reconstructed timeline read degraded"
+        title={closureCopy.text("Reconstructed timeline read degraded")}
         severity="warning"
       >
         <SectionNote status="unavailable" kind="reconstructed-timeline" />
@@ -2078,11 +2056,11 @@ function ReconstructedTimelineSection({
     return (
       <SectionShell
         kicker="Reconstructed Operational Timeline"
-        title="No reconstructed events · 14d"
+        title={closureCopy.text("No reconstructed events · 14d")}
       >
         <EnterpriseEmpty
-          title="Reconstructed timeline empty"
-          body="This timeline brings together reports, verification packages, evidence lifecycle events, reviewer escalations, operational incidents and security events."
+          title={closureCopy.text("Reconstructed timeline empty")}
+          body={closureCopy.text("This timeline brings together reports, verification packages, evidence lifecycle events, reviewer escalations, operational incidents and security events.")}
         />
       </SectionShell>
     );
@@ -2090,7 +2068,7 @@ function ReconstructedTimelineSection({
   return (
     <SectionShell
       kicker="Reconstructed Operational Timeline"
-      title={`Reconstructed heartbeat · ${section.events.length} events · last 14d`}
+      title={closureCopy.text(`Reconstructed heartbeat · ${section.events.length} events · last 14d`)}
     >
       <ul className="ec-reconstructed-timeline" data-cc-reconstructed-list>
         {section.events.map((ev) => (
@@ -2117,9 +2095,9 @@ function ReconstructedTimelineSection({
                 </span>
               )}
               <span className="ec-reconstructed-meta">
-                {identifierLabel(ev.family)} · {identifierLabel(ev.type)}
-                {ev.actor ? ` · actor ${ev.actor}` : ""}
-                {" · source: "}
+                {closureCopy.text(identifierLabel(ev.family))}{closureCopy.text(" · ")}{closureCopy.text(identifierLabel(ev.type))}
+                {ev.actor ? closureCopy.text(` · actor ${ev.actor}`) : ""}
+                {closureCopy.text(" · source: ")}
                 {sourceTraceLabel(ev.sourceTable)}
               </span>
             </div>
@@ -2146,6 +2124,7 @@ function CriticalOperationsBar({
 }: {
   envelope: CommandCenterEnvelope;
 }) {
+  const closureCopy = useClosureCopy();
   const pressure = envelope.sections.operationalPressure;
   const workload = envelope.sections.workloadEngine;
   const investigation = envelope.sections.investigationIntelligence;
@@ -2185,7 +2164,7 @@ function CriticalOperationsBar({
     service.settled && serviceSummary.level === "ISSUE" ? serviceSummary.notices : [];
 
   return (
-    <div
+    <div data-closure-ui={closureCopy.locale}
       className="ec-critical-bar"
       data-cc-critical-bar
       data-cc-critical-tone={healthTone}
@@ -2194,17 +2173,14 @@ function CriticalOperationsBar({
         <span className="ec-critical-bar-headline" data-cc-critical-headline>
           {headline}
         </span>
-        <span className="ec-critical-bar-meta">
-          Health · {workload.health} · {investigationCritical} cases at risk ·{" "}
-          {pressure.items.length} pressure items
-        </span>
+        <span className="ec-critical-bar-meta">{closureCopy.text("Health · ")}{workload.health}{closureCopy.text(" · ")}{investigationCritical}{closureCopy.text(" cases at risk ·")}{" "}
+          {pressure.items.length}{closureCopy.text(" pressure items")}</span>
         {serviceImpact.length > 0 ? (
           <span
             className="ec-critical-bar-meta"
             role="status"
             data-cc-service-impact={serviceImpact.map((n) => n.capability).join(" ")}
-          >
-            Service impact · {serviceImpact.map((n) => n.message).join(" ")}
+          >{closureCopy.text("Service impact · ")}{serviceImpact.map((n) => n.message).join(" ")}
           </span>
         ) : null}
       </div>
@@ -2213,8 +2189,7 @@ function CriticalOperationsBar({
           href={topAction.primaryRoute}
           className="ec-critical-bar-action"
           data-cc-critical-action-route={topAction.primaryRoute}
-        >
-          Next: {topAction.recommendedAction}
+        >{closureCopy.text("Next: ")}{topAction.recommendedAction}
         </Link>
       ) : null}
     </div>
@@ -2230,11 +2205,12 @@ function RoutingQueueSection({
 }: {
   section: CommandCenterEnvelope["sections"]["routingQueue"];
 }) {
+  const closureCopy = useClosureCopy();
   if (section.meta.status === "unavailable") {
     return (
       <SectionShell
         kicker="Routing · Actionable Queue"
-        title="Routing read degraded"
+        title={closureCopy.text("Routing read degraded")}
         severity="warning"
       >
         <SectionNote status="unavailable" kind="routing" />
@@ -2245,11 +2221,11 @@ function RoutingQueueSection({
     return (
       <SectionShell
         kicker="Routing · Actionable Queue"
-        title="No actionable items in the routing queue"
+        title={closureCopy.text("No actionable items in the routing queue")}
       >
         <EnterpriseEmpty
-          title="Routing queue clear · no operator action required"
-          body="No operational pressure items above WARNING severity are currently routed. The routing engine scans every pressure source (overdue reviews, stalled workflows, missing reports/packages, retry storms, governance conflicts, queue saturation, integrity anomalies, escalations) and routes only items that exceed threshold."
+          title={closureCopy.text("Routing queue clear · no operator action required")}
+          body={closureCopy.text("No operational pressure items above WARNING severity are currently routed. The routing engine scans every pressure source (overdue reviews, stalled workflows, missing reports/packages, retry storms, governance conflicts, queue saturation, integrity anomalies, escalations) and routes only items that exceed threshold.")}
           hint="The catalog of pressure sources is unchanged; new actionable items appear as soon as their threshold is crossed."
         />
       </SectionShell>
@@ -2258,7 +2234,7 @@ function RoutingQueueSection({
   return (
     <SectionShell
       kicker="Routing · Actionable Queue"
-      title={`Routing queue · ${section.items.length} actionable item${section.items.length === 1 ? "" : "s"}`}
+      title={closureCopy.text(`Routing queue · ${section.items.length} actionable item${section.items.length === 1 ? "" : "s"}`)}
       severity={section.items.some((i) => i.severity === "critical") ? "critical" : section.items.some((i) => i.severity === "high") ? "high" : "warning"}
     >
       <ul className="ec-routing-list" data-cc-routing-list>
@@ -2271,8 +2247,9 @@ function RoutingQueueSection({
 }
 
 function RoutingRow({ item }: { item: OperationalPressureItem }) {
+  const closureCopy = useClosureCopy();
   return (
-    <li
+    <li data-closure-ui={closureCopy.locale}
       className="ec-routing-row"
       data-cc-routing-id={item.id}
       data-cc-routing-reason={item.reasonCode}
@@ -2292,7 +2269,7 @@ function RoutingRow({ item }: { item: OperationalPressureItem }) {
             {identifierTextLabel(item.operationalExplanation)}
           </span>
           <span className="ec-routing-meta">
-            {humaniseCode(item.reasonCode)} · {humaniseCode(item.affectedDomain)}
+            {humaniseCode(item.reasonCode)}{closureCopy.text(" · ")}{humaniseCode(item.affectedDomain)}
             {item.ageMs !== null ? ` · ${formatAge(item.ageMs)}` : ""}
           </span>
         </div>
@@ -2312,7 +2289,7 @@ function RoutingRow({ item }: { item: OperationalPressureItem }) {
             className="ec-routing-cannot-act"
             data-cc-can-act="false"
             data-cc-required-roles={item.requiredRoles.join(",")}
-            title={`Requires ${item.requiredRoles.map(humaniseCode).join(" or ")}`}
+            title={closureCopy.text(`Requires ${item.requiredRoles.map(humaniseCode).join(" or ")}`)}
           >
             {/* The server writes role names in capitals into this label. */}
             {item.safeActionLabel.replace(/\b[A-Z][A-Z_]+\b/g, humaniseCode)}
@@ -2323,9 +2300,7 @@ function RoutingRow({ item }: { item: OperationalPressureItem }) {
             href={item.secondaryRoute}
             className="ec-routing-secondary"
             data-cc-routing-secondary-route
-          >
-            Open runbook
-          </Link>
+          >{closureCopy.text("Open runbook")}</Link>
         ) : null}
       </div>
     </li>
@@ -2351,11 +2326,12 @@ function InvestigationRiskBoard({
 }: {
   section: CommandCenterEnvelope["sections"]["investigationIntelligence"];
 }) {
+  const closureCopy = useClosureCopy();
   if (section.meta.status === "unavailable") {
     return (
       <SectionShell
         kicker="Investigation Risk Board"
-        title="Investigation read degraded"
+        title={closureCopy.text("Investigation read degraded")}
         severity="warning"
       >
         <SectionNote status="unavailable" kind="investigation" />
@@ -2366,11 +2342,11 @@ function InvestigationRiskBoard({
     return (
       <SectionShell
         kicker="Investigation Risk Board"
-        title="No active investigations under risk"
+        title={closureCopy.text("No active investigations under risk")}
       >
         <EnterpriseEmpty
-          title="No investigations flagged"
-          body="Investigation risk reads case-level evidence + reviewer + governance signals. New flagged cases will surface here as their risk score crosses the LOW threshold."
+          title={closureCopy.text("No investigations flagged")}
+          body={closureCopy.text("Investigation risk reads case-level evidence + reviewer + governance signals. New flagged cases will surface here as their risk score crosses the LOW threshold.")}
         />
       </SectionShell>
     );
@@ -2382,7 +2358,7 @@ function InvestigationRiskBoard({
   return (
     <SectionShell
       kicker="Investigation Risk Board"
-      title={`${section.items.length} cases scored · ${critical} critical · ${high} high`}
+      title={closureCopy.text(`${section.items.length} cases scored · ${critical} critical · ${high} high`)}
       severity={critical > 0 ? "critical" : high > 0 ? "high" : "warning"}
     >
       <ul className="ec-risk-list" data-cc-investigation-list>
@@ -2405,18 +2381,17 @@ function InvestigationRiskBoard({
                       : "false"
                   }
                 >
-                  {identifierLabel(c.riskLevel)}
+                  {closureCopy.text(identifierLabel(c.riskLevel))}
                 </span>
               </div>
               <div className="ec-risk-meta">
-                {c.evidenceCount} evidence
-                {c.overdueReviewCount > 0
-                  ? ` · ${c.overdueReviewCount} overdue review${c.overdueReviewCount === 1 ? "" : "s"}`
+                {c.evidenceCount}{closureCopy.text(" evidence")}{c.overdueReviewCount > 0
+                  ? closureCopy.text(` · ${c.overdueReviewCount} overdue review${c.overdueReviewCount === 1 ? "" : "s"}`)
                   : ""}
                 {c.openEscalationsCount > 0
-                  ? ` · ${c.openEscalationsCount} escalation${c.openEscalationsCount === 1 ? "" : "s"}`
+                  ? closureCopy.text(` · ${c.openEscalationsCount} escalation${c.openEscalationsCount === 1 ? "" : "s"}`)
                   : ""}
-                {c.hasActiveLegalHold ? " · legal preservation" : ""}
+                {c.hasActiveLegalHold ? closureCopy.text(" · legal preservation") : ""}
               </div>
               <div className="ec-risk-reasons">
                 {c.reasonCodes.map((r) => (
@@ -2425,8 +2400,7 @@ function InvestigationRiskBoard({
                   </span>
                 ))}
               </div>
-              <div className="ec-risk-action">
-                Recommended: {c.recommendedAction}
+              <div className="ec-risk-action">{closureCopy.text("Recommended: ")}{c.recommendedAction}
               </div>
             </Link>
           </li>
@@ -2434,7 +2408,7 @@ function InvestigationRiskBoard({
       </ul>
       {section.crossCaseSignals.length > 0 ? (
         <div className="ec-cross-case-signals" data-cc-cross-case-signals>
-          <h4 className="ec-cross-case-title">Cross-case signals</h4>
+          <h4 className="ec-cross-case-title">{closureCopy.text("Cross-case signals")}</h4>
           <ul className="ec-cross-case-list">
             {section.crossCaseSignals.map((s) => (
               <li
@@ -2450,9 +2424,7 @@ function InvestigationRiskBoard({
           </ul>
         </div>
       ) : null}
-      <div className="ec-section-foot">
-        Source: {section.meta.sourceSummary.map(sourceTraceLabel).join(", ")}.
-      </div>
+      <div className="ec-section-foot">{closureCopy.text("Source: ")}{section.meta.sourceSummary.map(sourceTraceLabel).join(", ")}{closureCopy.text(".")}</div>
     </SectionShell>
   );
 }
@@ -2466,16 +2438,17 @@ function WorkloadEngineBoard({
 }: {
   section: CommandCenterEnvelope["sections"]["workloadEngine"];
 }) {
+  const closureCopy = useClosureCopy();
   if (section.meta.status === "not_applicable") {
     return (
-      <SectionShell kicker="Workload Engine" title="Personal workspace">
+      <SectionShell kicker="Workload Engine" title={closureCopy.text("Personal workspace")}>
         <PersonalNote subsystem="reviewer" />
       </SectionShell>
     );
   }
   if (section.meta.status === "unavailable") {
     return (
-      <SectionShell kicker="Workload Engine" title="Workload read degraded" severity="warning">
+      <SectionShell kicker="Workload Engine" title={closureCopy.text("Workload read degraded")} severity="warning">
         <SectionNote status="unavailable" kind="workload-engine" />
       </SectionShell>
     );
@@ -2491,7 +2464,7 @@ function WorkloadEngineBoard({
   return (
     <SectionShell
       kicker="Workload Engine"
-      title={`Team health · ${section.health}`}
+      title={closureCopy.text(`Team health · ${section.health}`)}
       severity={healthSeverity}
     >
       <div className="ec-workload-strip" data-cc-workload-strip>
@@ -2501,7 +2474,7 @@ function WorkloadEngineBoard({
           data-cc-workload-health={section.health}
         >
           <span className="ec-workload-tile-value">{section.health}</span>
-          <span className="ec-workload-tile-label">Team health</span>
+          <span className="ec-workload-tile-label">{closureCopy.text("Team health")}</span>
         </div>
         <div
           className="ec-workload-tile"
@@ -2511,7 +2484,7 @@ function WorkloadEngineBoard({
           <span className="ec-workload-tile-value">
             {section.saturationScore.toFixed(1)}
           </span>
-          <span className="ec-workload-tile-label">Saturation (0–10)</span>
+          <span className="ec-workload-tile-label">{closureCopy.text("Saturation (0–10)")}</span>
         </div>
         <div
           className="ec-workload-tile"
@@ -2519,13 +2492,11 @@ function WorkloadEngineBoard({
           data-cc-tile-severe={section.bottlenecks > 0 ? "true" : "false"}
         >
           <span className="ec-workload-tile-value">{section.bottlenecks}</span>
-          <span className="ec-workload-tile-label">Bottlenecks</span>
+          <span className="ec-workload-tile-label">{closureCopy.text("Bottlenecks")}</span>
         </div>
       </div>
       {section.reviewers.length === 0 ? (
-        <div className="cc-section-note">
-          No reviewer assignments active. Workload engine has no data to score.
-        </div>
+        <div className="cc-section-note">{closureCopy.text("No reviewer assignments active. Workload engine has no data to score.")}</div>
       ) : (
         <ul className="ec-workload-list" data-cc-workload-list>
           {section.reviewers.map((r) => (
@@ -2543,26 +2514,20 @@ function WorkloadEngineBoard({
                 <span
                   className="ec-chip"
                   data-cc-tile-severe={r.saturationScore >= 7 ? "true" : "false"}
-                >
-                  saturation {r.saturationScore}
+                >{closureCopy.text("saturation ")}{r.saturationScore}
                 </span>
               </div>
               <div className="ec-workload-row-meta">
-                <span>{r.assignedCount} assigned</span>
+                <span>{r.assignedCount}{closureCopy.text(" assigned")}</span>
                 {r.overdueCount > 0 ? (
                   <span className="ec-chip" data-cc-tile-severe="true">
-                    {r.overdueCount} overdue
-                  </span>
+                    {r.overdueCount}{closureCopy.text(" overdue")}</span>
                 ) : null}
                 {r.bottleneck ? (
-                  <span className="ec-chip" data-cc-tile-severe="true">
-                    Bottleneck
-                  </span>
+                  <span className="ec-chip" data-cc-tile-severe="true">{closureCopy.text("Bottleneck")}</span>
                 ) : null}
                 {r.inactive ? (
-                  <span className="ec-chip" data-cc-reviewer-inactive-chip="true">
-                    Inactive
-                  </span>
+                  <span className="ec-chip" data-cc-reviewer-inactive-chip="true">{closureCopy.text("Inactive")}</span>
                 ) : null}
               </div>
             </li>
@@ -2582,11 +2547,12 @@ function QueueCongestionSection({
 }: {
   section: CommandCenterEnvelope["sections"]["queueCongestion"];
 }) {
+  const closureCopy = useClosureCopy();
   if (section.meta.status === "unavailable") {
     return (
       <SectionShell
         kicker="Queue Congestion"
-        title="Queue congestion read degraded"
+        title={closureCopy.text("Queue congestion read degraded")}
         severity="warning"
       >
         <SectionNote status="unavailable" kind="queue-congestion" />
@@ -2596,7 +2562,7 @@ function QueueCongestionSection({
   return (
     <SectionShell
       kicker="Queue Congestion"
-      title={`Workspace queues · ${section.items.length}`}
+      title={closureCopy.text(`Workspace queues · ${section.items.length}`)}
     >
       <div className="ec-queue-strip" data-cc-queue-strip>
         {section.items.map((q) => (
@@ -2618,10 +2584,7 @@ function QueueCongestionSection({
         ))}
       </div>
       {section.meta.unsupportedSignals.length > 0 ? (
-        <div className="ec-section-foot">
-          Remaining gaps are listed under Unsupported signals. Background
-          queue health is listed under Queue telemetry.
-        </div>
+        <div className="ec-section-foot">{closureCopy.text("Remaining gaps are listed under Unsupported signals. Background queue health is listed under Queue telemetry.")}</div>
       ) : null}
     </SectionShell>
   );
@@ -2636,11 +2599,12 @@ function CustodyIntegrityWatch({
 }: {
   section: CommandCenterEnvelope["sections"]["custodyIntegrityAnomalies"];
 }) {
+  const closureCopy = useClosureCopy();
   if (section.meta.status === "unavailable") {
     return (
       <SectionShell
         kicker="Custody / Integrity Watch"
-        title="Custody/integrity read degraded"
+        title={closureCopy.text("Custody/integrity read degraded")}
         severity="warning"
       >
         <SectionNote status="unavailable" kind="custody-integrity" />
@@ -2651,11 +2615,11 @@ function CustodyIntegrityWatch({
     return (
       <SectionShell
         kicker="Custody / Integrity Watch"
-        title="No integrity signals require review"
+        title={closureCopy.text("No integrity signals require review")}
       >
         <EnterpriseEmpty
-          title="No integrity anomalies detected"
-          body="Records whose integrity check failed or needs review appear here. This page shows the recorded result; it does not recompute hashes."
+          title={closureCopy.text("No integrity anomalies detected")}
+          body={closureCopy.text("Records whose integrity check failed or needs review appear here. This page shows the recorded result; it does not recompute hashes.")}
           hint="Full custody-chain checks run in the background."
         />
       </SectionShell>
@@ -2664,7 +2628,7 @@ function CustodyIntegrityWatch({
   return (
     <SectionShell
       kicker="Custody / Integrity Watch"
-      title={`${section.items.length} integrity signal${section.items.length === 1 ? "" : "s"} require review`}
+      title={closureCopy.text(`${section.items.length} integrity signal${section.items.length === 1 ? "" : "s"} require review`)}
       severity={section.items.some((i) => i.severity === "critical") ? "critical" : "high"}
     >
       <ul className="ec-integrity-list" data-cc-integrity-list>
@@ -2682,7 +2646,7 @@ function CustodyIntegrityWatch({
                 className="ec-chip"
                 data-cc-tile-severe={it.severity === "critical" || it.severity === "high" ? "true" : "false"}
               >
-                {identifierLabel(it.reasonCode)}
+                {closureCopy.text(identifierLabel(it.reasonCode))}
               </span>
               <time className="ec-chip-faint" dateTime={it.detectedAt}>
                 {relTime(it.detectedAt)}
@@ -2691,10 +2655,7 @@ function CustodyIntegrityWatch({
           </li>
         ))}
       </ul>
-      <div className="ec-section-foot">
-        Bounded language: each signal reports an operator-side review request,
-        not a claim of authenticity or admissibility.
-      </div>
+      <div className="ec-section-foot">{closureCopy.text("Bounded language: each signal reports an operator-side review request, not a claim of authenticity or admissibility.")}</div>
     </SectionShell>
   );
 }
@@ -2708,6 +2669,7 @@ function AccessSecurityWatch({
 }: {
   section: CommandCenterEnvelope["sections"]["accessSecurityAnomalies"];
 }) {
+  const closureCopy = useClosureCopy();
   // Phase 32.8C closure pass — read failure is rendered as a localized
   // degraded read, not as a platform outage. The canonical SecurityEvent
   // log remains operational regardless of this dashboard rollup.
@@ -2715,7 +2677,7 @@ function AccessSecurityWatch({
     return (
       <SectionShell
         kicker="Access / Security Watch"
-        title="Security watch rollup degraded"
+        title={closureCopy.text("Security watch rollup degraded")}
         severity="warning"
       >
         <SectionNote status="unavailable" kind="security" />
@@ -2726,11 +2688,11 @@ function AccessSecurityWatch({
     return (
       <SectionShell
         kicker="Access / Security Watch"
-        title="No high-severity security events · 24h"
+        title={closureCopy.text("No high-severity security events · 24h")}
       >
         <EnterpriseEmpty
-          title="No suspicious access activity in the last 24 hours"
-          body="The watch reads warning and high-severity entries from the last 24 hours of the security audit log. A 0-result state means: no impossible-travel sessions, no suspicious export spikes, no excessive failed access attempts, no admin-role escalations above the threshold."
+          title={closureCopy.text("No suspicious access activity in the last 24 hours")}
+          body={closureCopy.text("The watch reads warning and high-severity entries from the last 24 hours of the security audit log. A 0-result state means: no impossible-travel sessions, no suspicious export spikes, no excessive failed access attempts, no admin-role escalations above the threshold.")}
           hint="The full security audit log remains the record. Review it for the complete picture."
         />
       </SectionShell>
@@ -2739,7 +2701,7 @@ function AccessSecurityWatch({
   return (
     <SectionShell
       kicker="Access / Security Watch"
-      title={`${section.items.length} security event${section.items.length === 1 ? "" : "s"} · 24h`}
+      title={closureCopy.text(`${section.items.length} security event${section.items.length === 1 ? "" : "s"} · 24h`)}
       severity={section.items.some((i) => i.severity === "high") ? "high" : "warning"}
     >
       <ul className="ec-security-list" data-cc-security-list>
@@ -2750,7 +2712,7 @@ function AccessSecurityWatch({
             data-cc-security-event-id={s.eventId}
             data-cc-security-severity={s.severity}
           >
-            <span className="ec-security-event-type">{identifierLabel(s.eventType)}</span>
+            <span className="ec-security-event-type">{closureCopy.text(identifierLabel(s.eventType))}</span>
             <span
               className="ec-chip"
               data-cc-tile-severe={s.severity === "high" ? "true" : "false"}
@@ -2758,7 +2720,7 @@ function AccessSecurityWatch({
               {s.severity.toUpperCase()}
             </span>
             {s.userId ? (
-              <span className="ec-chip-faint">user {s.userId.slice(0, 8)}</span>
+              <span className="ec-chip-faint">{closureCopy.text("user ")}{s.userId.slice(0, 8)}</span>
             ) : null}
             <time className="ec-chip-faint" dateTime={s.detectedAt}>
               {relTime(s.detectedAt)}
@@ -2779,12 +2741,12 @@ function UnsupportedSignalsSection({
 }: {
   signals: CommandCenterEnvelope["unsupportedSignals"];
 }) {
+  const closureCopy = useClosureCopy();
   if (signals.length === 0) return null;
   return (
-    <details className="ec-unsupported" data-cc-unsupported-signals>
-      <summary className="ec-unsupported-summary" data-cc-diagnostics-disclosure>
-        Signals not yet available · {signals.length}
-        <small> (intelligence signals the platform does not yet compute — not a platform failure)</small>
+    <details data-closure-ui={closureCopy.locale} className="ec-unsupported" data-cc-unsupported-signals>
+      <summary className="ec-unsupported-summary" data-cc-diagnostics-disclosure>{closureCopy.text("Signals not yet available · ")}{signals.length}
+        <small>{closureCopy.text(" (intelligence signals the platform does not yet compute — not a platform failure)")}</small>
       </summary>
       <ul className="ec-unsupported-list">
         {signals.map((s, i) => (
@@ -2935,12 +2897,13 @@ function OperationalPressureSection({
   section: CommandCenterEnvelope["sections"]["operationalPressure"];
   canMutate: boolean;
 }) {
+  const closureCopy = useClosureCopy();
   if (section.status === "unavailable") {
     return (
       <SectionShell
         id="operational-pressure"
         kicker="Active Operational Pressure"
-        title="Operational pressure read degraded"
+        title={closureCopy.text("Operational pressure read degraded")}
         severity="warning"
       >
         <SectionNote status="unavailable" kind="pressure" />
@@ -2963,8 +2926,8 @@ function OperationalPressureSection({
       kicker="1 · Active Operational Pressure"
       title={
         empty
-          ? "No operational pressure detected"
-          : `${section.items.length} item${section.items.length === 1 ? "" : "s"} require attention`
+          ? closureCopy.text("No operational pressure detected")
+          : closureCopy.text(`${section.items.length} item${section.items.length === 1 ? "" : "s"} require attention`)
       }
       severity={empty ? "info" : heroSeverity}
       data-section="operational-pressure"
@@ -2975,33 +2938,29 @@ function OperationalPressureSection({
           data-cc-pressure-severity="critical"
           data-cc-tile-severe={section.counts.critical > 0 ? "true" : "false"}
         >
-          <strong>{section.counts.critical}</strong> Critical
-        </span>
+          <strong>{section.counts.critical}</strong>{closureCopy.text(" Critical")}</span>
         <span
           className="ec-severity-pill"
           data-cc-pressure-severity="high"
           data-cc-tile-severe={section.counts.high > 0 ? "true" : "false"}
         >
-          <strong>{section.counts.high}</strong> High
-        </span>
+          <strong>{section.counts.high}</strong>{closureCopy.text(" High")}</span>
         <span
           className="ec-severity-pill"
           data-cc-pressure-severity="warning"
           data-cc-tile-severe={section.counts.warning > 0 ? "true" : "false"}
         >
-          <strong>{section.counts.warning}</strong> Warning
-        </span>
+          <strong>{section.counts.warning}</strong>{closureCopy.text(" Warning")}</span>
         <span
           className="ec-severity-pill"
           data-cc-pressure-severity="info"
         >
-          <strong>{section.counts.info}</strong> Info
-        </span>
+          <strong>{section.counts.info}</strong>{closureCopy.text(" Info")}</span>
       </div>
       {empty ? (
         <EnterpriseEmpty
-          title="No operational pressure detected · workspace healthy"
-          body="The pressure engine scans every operational source — overdue reviews, stalled review workflows, unassigned reviews, open escalations, stuck uploads, missing reports, missing packages, failed report generations, failed package generations, retry storms, governance conflicts, policy conflicts, evidence without case linkage, unsigned aged evidence, blocked exports, and active operational incidents — and surfaces items above the severity threshold. A 0-result state means every one of these signals is currently within tolerance."
+          title={closureCopy.text("No operational pressure detected · workspace healthy")}
+          body={closureCopy.text("The pressure engine scans every operational source — overdue reviews, stalled review workflows, unassigned reviews, open escalations, stuck uploads, missing reports, missing packages, failed report generations, failed package generations, retry storms, governance conflicts, policy conflicts, evidence without case linkage, unsigned aged evidence, blocked exports, and active operational incidents — and surfaces items above the severity threshold. A 0-result state means every one of these signals is currently within tolerance.")}
           hint="Pressure is recomputed on every dashboard load from real platform state — there is no fake metric or cached score."
         />
       ) : (
@@ -3059,11 +3018,12 @@ function CaseOperationsSection({
 }: {
   section: CommandCenterEnvelope["sections"]["caseOperations"];
 }) {
+  const closureCopy = useClosureCopy();
   if (section.status !== "ok" || !section.data) {
     return (
       <SectionShell
         kicker="2 · Investigation & Case Operations"
-        title="Case operations read degraded"
+        title={closureCopy.text("Case operations read degraded")}
         severity="warning"
       >
         <SectionNote status={section.status} kind="case-operations" />
@@ -3077,31 +3037,31 @@ function CaseOperationsSection({
       kicker="2 · Investigation & Case Operations"
       title={
         empty
-          ? "No active investigations"
-          : `${d.activeCasesCount} active case${d.activeCasesCount === 1 ? "" : "s"}`
+          ? closureCopy.text("No active investigations")
+          : closureCopy.text(`${d.activeCasesCount} active case${d.activeCasesCount === 1 ? "" : "s"}`)
       }
     >
       <div className="ec-case-strip" data-cc-case-strip>
         <CaseStripTile
           keyId="evidence_gaps"
-          label="Cases with evidence gaps"
+          label={closureCopy.text("Cases with evidence gaps")}
           value={d.casesWithEvidenceGapsCount}
         />
         <CaseStripTile
           keyId="unreviewed"
-          label="Unreviewed evidence"
+          label={closureCopy.text("Unreviewed evidence")}
           value={d.unreviewedEvidenceCount}
         />
         <CaseStripTile
           keyId="unlinked"
-          label="Evidence without case"
+          label={closureCopy.text("Evidence without case")}
           value={d.unlinkedEvidenceCount}
         />
       </div>
       {empty ? (
         <EnterpriseEmpty
-          title="No investigations underway"
-          body="Cases coordinate evidence, review workflows, and legal preservation. Create the first case to begin tracking investigation pressure."
+          title={closureCopy.text("No investigations underway")}
+          body={closureCopy.text("Cases coordinate evidence, review workflows, and legal preservation. Create the first case to begin tracking investigation pressure.")}
           actionLabel="Open Cases"
           actionHref="/cases"
         />
@@ -3138,9 +3098,10 @@ function CaseStripTile({
 }
 
 function CaseRow({ caseRow }: { caseRow: CaseOperationsItem }) {
+  const closureCopy = useClosureCopy();
   const severe = caseRow.overdueReviewCount > 0 || caseRow.openEscalationsCount > 0;
   return (
-    <li
+    <li data-closure-ui={closureCopy.locale}
       className="ec-case-row"
       data-cc-case-row-id={caseRow.caseId}
       data-cc-case-row-severe={severe ? "true" : "false"}
@@ -3149,8 +3110,7 @@ function CaseRow({ caseRow }: { caseRow: CaseOperationsItem }) {
         <div className="ec-case-row-main">
           <span className="ec-case-row-title">{caseRow.caseName}</span>
           <span className="ec-case-row-meta">
-            {caseRow.evidenceCount} evidence
-          </span>
+            {caseRow.evidenceCount}{closureCopy.text(" evidence")}</span>
         </div>
         <div className="ec-case-row-meta-line">
           {caseRow.overdueReviewCount > 0 ? (
@@ -3159,8 +3119,7 @@ function CaseRow({ caseRow }: { caseRow: CaseOperationsItem }) {
               data-cc-case-chip="overdue"
               data-cc-tile-severe="true"
             >
-              {caseRow.overdueReviewCount} overdue
-            </span>
+              {caseRow.overdueReviewCount}{closureCopy.text(" overdue")}</span>
           ) : null}
           {caseRow.openEscalationsCount > 0 ? (
             <span
@@ -3168,21 +3127,17 @@ function CaseRow({ caseRow }: { caseRow: CaseOperationsItem }) {
               data-cc-case-chip="escalations"
               data-cc-tile-severe="true"
             >
-              {caseRow.openEscalationsCount} escalation
-              {caseRow.openEscalationsCount === 1 ? "" : "s"}
+              {caseRow.openEscalationsCount}{closureCopy.text(" escalation")}{caseRow.openEscalationsCount === 1 ? "" : closureCopy.text("s")}
             </span>
           ) : null}
           {caseRow.hasActiveLegalHold ? (
-            <span className="ec-chip" data-cc-case-chip="hold">
-              Legal preservation
-            </span>
+            <span className="ec-chip" data-cc-case-chip="hold">{closureCopy.text("Legal preservation")}</span>
           ) : null}
           {caseRow.lastActivityAtUtc ? (
             <time
               className="ec-chip-faint"
               dateTime={caseRow.lastActivityAtUtc}
-            >
-              Active {relTime(caseRow.lastActivityAtUtc)}
+            >{closureCopy.text("Active ")}{relTime(caseRow.lastActivityAtUtc)}
             </time>
           ) : null}
         </div>
@@ -3200,11 +3155,12 @@ function ReviewerOrchestrationSection({
 }: {
   section: CommandCenterEnvelope["sections"]["reviewerOrchestration"];
 }) {
+  const closureCopy = useClosureCopy();
   if (section.status === "not_applicable") {
     return (
       <SectionShell
         kicker="3 · Reviewer Orchestration"
-        title="Personal workspace"
+        title={closureCopy.text("Personal workspace")}
       >
         <PersonalNote subsystem="reviewer" />
       </SectionShell>
@@ -3214,7 +3170,7 @@ function ReviewerOrchestrationSection({
     return (
       <SectionShell
         kicker="3 · Reviewer Orchestration"
-        title="Reviewer orchestration read degraded"
+        title={closureCopy.text("Reviewer orchestration read degraded")}
         severity="warning"
       >
         <SectionNote status={section.status} kind="reviewer-orchestration" />
@@ -3228,59 +3184,55 @@ function ReviewerOrchestrationSection({
       kicker="3 · Reviewer Orchestration"
       title={
         d.queueDepth === 0
-          ? "All reviewer queues within SLA"
-          : `${d.queueDepth} workflow${d.queueDepth === 1 ? "" : "s"} in queue`
+          ? closureCopy.text("All reviewer queues within SLA")
+          : closureCopy.text(`${d.queueDepth} workflow${d.queueDepth === 1 ? "" : "s"} in queue`)
       }
     >
       <div className="ec-reviewer-strip" data-cc-reviewer-strip>
         <ReviewerStripTile
           keyId="queue_depth"
-          label="Open reviews"
+          label={closureCopy.text("Open reviews")}
           value={d.queueDepth}
         />
         <ReviewerStripTile
           keyId="overdue"
-          label="Overdue"
+          label={closureCopy.text("Overdue")}
           value={atLeastCount(d.overdueCount, d.slaCountsCapped)}
           severe={d.overdueCount > 0}
         />
         <ReviewerStripTile
           keyId="due_soon"
-          label="Due soon"
+          label={closureCopy.text("Due soon")}
           value={atLeastCount(d.dueSoonCount, d.slaCountsCapped)}
         />
         <ReviewerStripTile
           keyId="unassigned"
-          label="Unassigned"
+          label={closureCopy.text("Unassigned")}
           value={d.unassignedCount}
         />
         <ReviewerStripTile
           keyId="open_escalations"
-          label="Open escalations"
+          label={closureCopy.text("Open escalations")}
           value={d.openEscalationsCount}
           severe={d.openEscalationsCount > 0}
         />
         <ReviewerStripTile
           keyId="inactive_reviewers"
-          label="Inactive reviewers"
+          label={closureCopy.text("Inactive reviewers")}
           value={d.inactiveReviewerCount}
           severe={d.inactiveReviewerCount > 0}
         />
       </div>
       <div className="ec-throughput" data-cc-reviewer-throughput>
-        <span>
-          Throughput · last 7d: <strong>{d.completedLast7dCount}</strong>
+        <span>{closureCopy.text("Throughput · last 7d: ")}<strong>{d.completedLast7dCount}</strong>
         </span>
-        <span data-cc-reviewer-throughput-delta={throughputDelta >= 0 ? "up" : "down"}>
-          vs prev 7d: {d.completedPrev7dCount}{" "}
-          ({throughputDelta >= 0 ? "+" : ""}
-          {throughputDelta})
-        </span>
+        <span data-cc-reviewer-throughput-delta={throughputDelta >= 0 ? "up" : "down"}>{closureCopy.text("vs prev 7d: ")}{d.completedPrev7dCount}{" "}{closureCopy.text("(")}{throughputDelta >= 0 ? "+" : ""}
+          {throughputDelta}{closureCopy.text(")")}</span>
       </div>
       {d.topReviewers.length === 0 ? (
         <EnterpriseEmpty
-          title="No reviewer assignments active"
-          body="When workflows are assigned, this section will surface per-reviewer load, overdue counts, and inactivity flags."
+          title={closureCopy.text("No reviewer assignments active")}
+          body={closureCopy.text("When workflows are assigned, this section will surface per-reviewer load, overdue counts, and inactivity flags.")}
         />
       ) : (
         <ul className="ec-reviewer-list" data-cc-reviewer-list>
@@ -3289,10 +3241,8 @@ function ReviewerOrchestrationSection({
           ))}
         </ul>
       )}
-      <div className="ec-section-foot">
-        Full reviewer console at{" "}
-        <Link href="/reviewer-ops">Reviewer Ops</Link>.
-      </div>
+      <div className="ec-section-foot">{closureCopy.text("Full reviewer console at")}{" "}
+        <Link href="/reviewer-ops">{closureCopy.text("Reviewer Ops")}</Link>{closureCopy.text(".")}</div>
     </SectionShell>
   );
 }
@@ -3330,8 +3280,9 @@ function ReviewerStripTile({
 }
 
 function ReviewerRow({ reviewer, capped = false }: { reviewer: ReviewerOrchestrationRow; capped?: boolean }) {
+  const closureCopy = useClosureCopy();
   return (
-    <li
+    <li data-closure-ui={closureCopy.locale}
       className="ec-reviewer-row"
       data-cc-reviewer-user={reviewer.userId}
       data-cc-reviewer-inactive={reviewer.inactive ? "true" : "false"}
@@ -3341,25 +3292,20 @@ function ReviewerRow({ reviewer, capped = false }: { reviewer: ReviewerOrchestra
           {reviewer.displayName ?? reviewer.email ?? reviewer.userId.slice(0, 8)}
         </span>
         <span className="ec-reviewer-row-assigned">
-          {reviewer.assignedCount} assigned
-        </span>
+          {reviewer.assignedCount}{closureCopy.text(" assigned")}</span>
       </div>
       <div className="ec-reviewer-row-meta">
         {reviewer.overdueCount > 0 ? (
           <span className="ec-chip" data-cc-tile-severe="true">
-            {atLeastCount(reviewer.overdueCount, capped)} overdue
-          </span>
+            {atLeastCount(reviewer.overdueCount, capped)}{closureCopy.text(" overdue")}</span>
         ) : null}
         {reviewer.dueSoonCount > 0 ? (
-          <span className="ec-chip">{atLeastCount(reviewer.dueSoonCount, capped)} due soon</span>
+          <span className="ec-chip">{atLeastCount(reviewer.dueSoonCount, capped)}{closureCopy.text(" due soon")}</span>
         ) : null}
         {reviewer.inactive ? (
-          <span className="ec-chip" data-cc-reviewer-inactive-chip="true">
-            Inactive
-          </span>
+          <span className="ec-chip" data-cc-reviewer-inactive-chip="true">{closureCopy.text("Inactive")}</span>
         ) : reviewer.lastActionAtUtc ? (
-          <span className="ec-chip-faint">
-            Last action {relTime(reviewer.lastActionAtUtc)}
+          <span className="ec-chip-faint">{closureCopy.text("Last action ")}{relTime(reviewer.lastActionAtUtc)}
           </span>
         ) : null}
       </div>
@@ -3376,11 +3322,12 @@ function PipelineDetailSection({
 }: {
   section: CommandCenterEnvelope["sections"]["pipelineDetail"];
 }) {
+  const closureCopy = useClosureCopy();
   if (section.status !== "ok" || !section.data) {
     return (
       <SectionShell
         kicker="4 · Evidence Pipeline"
-        title="Pipeline read degraded"
+        title={closureCopy.text("Pipeline read degraded")}
         severity="warning"
       >
         <SectionNote status={section.status} kind="pipeline-detail" />
@@ -3389,42 +3336,42 @@ function PipelineDetailSection({
   }
   const d: PipelineDetail = section.data;
   return (
-    <SectionShell kicker="4 · Evidence Pipeline" title="Pipeline visibility">
-      <h3 className="ec-pipeline-heading">Evidence lifecycle</h3>
+    <SectionShell kicker="4 · Evidence Pipeline" title={closureCopy.text("Pipeline visibility")}>
+      <h3 className="ec-pipeline-heading">{closureCopy.text("Evidence lifecycle")}</h3>
       <div className="ec-pipeline-strip" data-cc-pipeline-evidence>
-        <PipelineStage label="Created" value={d.evidence.created} />
+        <PipelineStage label={closureCopy.text("Created")} value={d.evidence.created} />
         <PipelineStage
-          label="Uploading"
+          label={closureCopy.text("Uploading")}
           value={d.evidence.uploading}
           stuckBadge={d.evidence.stuckUploading}
         />
-        <PipelineStage label="Uploaded" value={d.evidence.uploaded} />
-        <PipelineStage label="Signed" value={d.evidence.signed} />
-        <PipelineStage label="Reported" value={d.evidence.reported} />
+        <PipelineStage label={closureCopy.text("Uploaded")} value={d.evidence.uploaded} />
+        <PipelineStage label={closureCopy.text("Signed")} value={d.evidence.signed} />
+        <PipelineStage label={closureCopy.text("Reported")} value={d.evidence.reported} />
       </div>
 
-      <h3 className="ec-pipeline-heading">Reports</h3>
+      <h3 className="ec-pipeline-heading">{closureCopy.text("Reports")}</h3>
       <div className="ec-pipeline-strip" data-cc-pipeline-reports>
-        <PipelineStage label="Ready" value={d.reports.ready} />
-        <PipelineStage label="Queued" value={d.reports.queued} />
+        <PipelineStage label={closureCopy.text("Ready")} value={d.reports.ready} />
+        <PipelineStage label={closureCopy.text("Queued")} value={d.reports.queued} />
         <PipelineStage
-          label="Failed"
+          label={closureCopy.text("Failed")}
           value={d.reports.failed}
           severe={d.reports.failed > 0}
         />
       </div>
 
-      <h3 className="ec-pipeline-heading">Verification packages</h3>
+      <h3 className="ec-pipeline-heading">{closureCopy.text("Verification packages")}</h3>
       <div className="ec-pipeline-strip" data-cc-pipeline-packages>
-        <PipelineStage label="Ready" value={d.packages.ready} />
-        <PipelineStage label="Queued" value={d.packages.queued} />
+        <PipelineStage label={closureCopy.text("Ready")} value={d.packages.ready} />
+        <PipelineStage label={closureCopy.text("Queued")} value={d.packages.queued} />
         <PipelineStage
-          label="Blocked"
+          label={closureCopy.text("Blocked")}
           value={d.packages.blocked}
           severe={d.packages.blocked > 0}
         />
         <PipelineStage
-          label="Failed"
+          label={closureCopy.text("Failed")}
           value={d.packages.failed}
           severe={d.packages.failed > 0}
         />
@@ -3433,12 +3380,12 @@ function PipelineDetailSection({
       {/* Every finalized record has a permanent verification page: the
           split is what the available pages disclose, and how many are
           withdrawn or suspended. There is nothing to "publish". */}
-      <h3 className="ec-pipeline-heading">Verification pages</h3>
+      <h3 className="ec-pipeline-heading">{closureCopy.text("Verification pages")}</h3>
       <div className="ec-pipeline-strip" data-cc-pipeline-verification-pages>
-        <PipelineStage label="Content preview" value={d.verificationPages.contentPreview} />
-        <PipelineStage label="Verification only" value={d.verificationPages.verificationOnly} />
+        <PipelineStage label={closureCopy.text("Content preview")} value={d.verificationPages.contentPreview} />
+        <PipelineStage label={closureCopy.text("Verification only")} value={d.verificationPages.verificationOnly} />
         <PipelineStage
-          label="Unavailable"
+          label={closureCopy.text("Unavailable")}
           value={d.verificationPages.unavailable}
           severe={d.verificationPages.unavailable > 0}
         />
@@ -3458,8 +3405,9 @@ function PipelineStage({
   severe?: boolean;
   stuckBadge?: number;
 }) {
+  const closureCopy = useClosureCopy();
   return (
-    <div
+    <div data-closure-ui={closureCopy.locale}
       className="ec-pipeline-stage"
       data-cc-pipeline-stage={label.toLowerCase().replace(/\s+/g, "_")}
       data-cc-tile-severe={severe ? "true" : "false"}
@@ -3472,8 +3420,7 @@ function PipelineStage({
           data-cc-tile-severe="true"
           data-cc-pipeline-stuck
         >
-          {stuckBadge} stuck
-        </span>
+          {stuckBadge}{closureCopy.text(" stuck")}</span>
       ) : null}
     </div>
   );
@@ -3490,11 +3437,12 @@ function GovernancePostureSection({
   section: CommandCenterEnvelope["sections"]["governancePosture"];
   isTeam: boolean;
 }) {
+  const closureCopy = useClosureCopy();
   if (section.status === "not_applicable" || !isTeam) {
     return (
       <SectionShell
         kicker="5 · Governance & Compliance"
-        title="Personal workspace"
+        title={closureCopy.text("Personal workspace")}
       >
         <PersonalNote subsystem="governance" />
       </SectionShell>
@@ -3504,7 +3452,7 @@ function GovernancePostureSection({
     return (
       <SectionShell
         kicker="5 · Governance & Compliance"
-        title="Governance read degraded"
+        title={closureCopy.text("Governance read degraded")}
         severity="warning"
       >
         <SectionNote status={section.status} kind="governance" />
@@ -3523,60 +3471,56 @@ function GovernancePostureSection({
       kicker="5 · Governance & Compliance"
       title={
         empty
-          ? "No governance conflicts detected"
-          : "Governance posture · active controls"
+          ? closureCopy.text("No governance conflicts detected")
+          : closureCopy.text("Governance posture · active controls")
       }
     >
       <div className="ec-tile-grid" data-cc-governance-tiles>
         <Tile
           keyId="evidence_holds"
-          label="Evidence-level holds"
+          label={closureCopy.text("Evidence-level holds")}
           value={d.activeLegalHoldsCount}
         />
         <Tile
           keyId="case_holds"
-          label="Case-level holds"
+          label={closureCopy.text("Case-level holds")}
           value={d.activeCaseLegalHoldsCount}
         />
         <Tile
           keyId="retention_candidates"
-          label="Retention candidates"
+          label={closureCopy.text("Retention candidates")}
           value={d.retentionCandidatesCount}
         />
         <Tile
           keyId="pending_destruction"
-          label="Pending destruction"
+          label={closureCopy.text("Pending destruction")}
           value={d.pendingDestructionReviewsCount}
         />
         <Tile
           keyId="active_policies"
-          label="Active policies"
+          label={closureCopy.text("Active policies")}
           value={d.activePoliciesCount}
         />
         <Tile
           keyId="policy_conflicts"
-          label="Policy conflicts"
+          label={closureCopy.text("Policy conflicts")}
           value={d.policyConflictsCount}
           severe={d.policyConflictsCount > 0}
         />
         <Tile
           keyId="blocked_exports"
-          label="Blocked exports"
+          label={closureCopy.text("Blocked exports")}
           value={d.blockedExportsCount}
           severe={d.blockedExportsCount > 0}
         />
         <Tile
           keyId="lifecycle_events_7d"
-          label="Lifecycle events · 7d"
+          label={closureCopy.text("Lifecycle events · 7d")}
           value={d.recentLifecycleEventsCount}
         />
       </div>
-      <div className="ec-section-foot">
-        Full control plane at{" "}
-        <Link href="/governance">Governance</Link>. Preservation controls are
-        workspace policy — they do not assert legal admissibility or
-        authenticity of any record.
-      </div>
+      <div className="ec-section-foot">{closureCopy.text("Full control plane at")}{" "}
+        <Link href="/governance">{closureCopy.text("Governance")}</Link>{closureCopy.text(". Preservation controls are workspace policy — they do not assert legal admissibility or authenticity of any record.")}</div>
       {section.status === "degraded" ? (
         <SectionNote status="degraded" kind="governance" />
       ) : null}
@@ -3593,11 +3537,12 @@ function OrganizationalIntelligenceSection({
 }: {
   section: CommandCenterEnvelope["sections"]["organizationalIntelligence"];
 }) {
+  const closureCopy = useClosureCopy();
   if (section.status !== "ok" || !section.data) {
     return (
       <SectionShell
         kicker="6 · Organizational Intelligence"
-        title="Throughput read degraded"
+        title={closureCopy.text("Throughput read degraded")}
         severity="warning"
       >
         <SectionNote status={section.status} kind="organizational" />
@@ -3608,45 +3553,41 @@ function OrganizationalIntelligenceSection({
   return (
     <SectionShell
       kicker="6 · Organizational Intelligence"
-      title="Workspace throughput"
+      title={closureCopy.text("Workspace throughput")}
     >
       <div className="ec-tile-grid" data-cc-organizational-tiles>
         <Tile
           keyId="evidence_24h"
-          label="Evidence created · 24h"
+          label={closureCopy.text("Evidence created · 24h")}
           value={d.evidenceCreatedLast24h}
         />
         <Tile
           keyId="evidence_7d"
-          label="Evidence created · 7d"
+          label={closureCopy.text("Evidence created · 7d")}
           value={d.evidenceCreatedLast7d}
         />
         <Tile
           keyId="evidence_finalized_7d"
-          label="Finalized · 7d"
+          label={closureCopy.text("Finalized · 7d")}
           value={d.evidenceFinalizedLast7d}
         />
         <Tile
           keyId="reports_7d"
-          label="Reports generated · 7d"
+          label={closureCopy.text("Reports generated · 7d")}
           value={d.reportsGeneratedLast7d}
         />
         <Tile
           keyId="packages_7d"
-          label="Packages generated · 7d"
+          label={closureCopy.text("Packages generated · 7d")}
           value={d.packagesGeneratedLast7d}
         />
         <Tile
           keyId="activity_7d"
-          label="Workspace activity · 7d"
+          label={closureCopy.text("Workspace activity · 7d")}
           value={d.activityLast7d}
         />
       </div>
-      <div className="ec-section-foot">
-        Throughput reflects realized workspace activity over the last 24 hours
-        and 7 days — sourced from real evidence + report + package + activity
-        records.
-      </div>
+      <div className="ec-section-foot">{closureCopy.text("Throughput reflects realized workspace activity over the last 24 hours and 7 days — sourced from real evidence + report + package + activity records.")}</div>
     </SectionShell>
   );
 }
@@ -3660,11 +3601,12 @@ function TimelineSection({
 }: {
   section: CommandCenterEnvelope["sections"]["timeline"];
 }) {
+  const closureCopy = useClosureCopy();
   if (section.status === "unavailable") {
     return (
       <SectionShell
         kicker="7 · Operational Timeline"
-        title="Timeline read degraded"
+        title={closureCopy.text("Timeline read degraded")}
         severity="warning"
       >
         <SectionNote status="unavailable" kind="timeline" />
@@ -3675,11 +3617,11 @@ function TimelineSection({
     return (
       <SectionShell
         kicker="7 · Operational Timeline"
-        title="No recent operational events · 14d window"
+        title={closureCopy.text("No recent operational events · 14d window")}
       >
         <EnterpriseEmpty
-          title="Operational heartbeat — no recent events in the last 14 days"
-          body="The timeline aggregates evidence finalizations, report + verification package generations, lifecycle transitions, legal hold actions, reviewer escalations, governance reviews, and operational incidents. A 0-result state in this window means the workspace had no operationally significant activity — not a missing log."
+          title={closureCopy.text("Operational heartbeat — no recent events in the last 14 days")}
+          body={closureCopy.text("The timeline aggregates evidence finalizations, report + verification package generations, lifecycle transitions, legal hold actions, reviewer escalations, governance reviews, and operational incidents. A 0-result state in this window means the workspace had no operationally significant activity — not a missing log.")}
           hint="The OperationalTimelineEvent projection is recomputed lazily on dashboard read; full audit trails remain on the per-evidence custody chain."
         />
       </SectionShell>
@@ -3688,7 +3630,7 @@ function TimelineSection({
   return (
     <SectionShell
       kicker="7 · Operational Timeline"
-      title={`Operational heartbeat · last 14d · ${section.items.length} events`}
+      title={closureCopy.text(`Operational heartbeat · last 14d · ${section.items.length} events`)}
     >
       <ul className="ec-timeline" data-cc-timeline-list>
         {section.items.map((ev) => (
@@ -3703,8 +3645,9 @@ function TimelineSection({
 }
 
 function TimelineRow({ ev }: { ev: TimelineEvent }) {
+  const closureCopy = useClosureCopy();
   return (
-    <li
+    <li data-closure-ui={closureCopy.locale}
       className="ec-timeline-row"
       data-cc-timeline-id={ev.id}
       data-cc-timeline-kind={ev.kind}
@@ -3724,7 +3667,7 @@ function TimelineRow({ ev }: { ev: TimelineEvent }) {
         )}
         <span className="ec-timeline-meta">
           {humanize(ev.kind)}
-          {ev.subtitle ? <> · {ev.subtitle}</> : null}
+          {ev.subtitle ? <>{closureCopy.text(" · ")}{ev.subtitle}</> : null}
         </span>
       </div>
       <time
@@ -3747,11 +3690,12 @@ function AuditReadinessSection({
 }: {
   section: CommandCenterEnvelope["sections"]["auditReadiness"];
 }) {
+  const closureCopy = useClosureCopy();
   if (section.status === "unavailable") {
     return (
       <SectionShell
         kicker="8 · Audit Readiness"
-        title="Audit readiness read degraded"
+        title={closureCopy.text("Audit readiness read degraded")}
         severity="warning"
       >
         <SectionNote status="unavailable" kind="audit-readiness" />
@@ -3766,14 +3710,14 @@ function AuditReadinessSection({
       kicker="8 · Audit Readiness"
       title={
         flagged.length === 0
-          ? "All audit-readiness signals nominal"
-          : `${flagged.length} signal${flagged.length === 1 ? "" : "s"} flagged`
+          ? closureCopy.text("All audit-readiness signals nominal")
+          : closureCopy.text(`${flagged.length} signal${flagged.length === 1 ? "" : "s"} flagged`)
       }
     >
       {section.counters.length === 0 ? (
         <EnterpriseEmpty
-          title="Audit readiness · no blockers detected"
-          body="The readiness engine inspects every audit-affecting source — unsigned finalized evidence, evidence missing verification packages, unresolved reviewer escalations, governance conflicts, incomplete lifecycle transitions, stale verification artifacts, and export governance failures. A 0-result state means every one of these surfaces is within the expected audit posture."
+          title={closureCopy.text("Audit readiness · no blockers detected")}
+          body={closureCopy.text("The readiness engine inspects every audit-affecting source — unsigned finalized evidence, evidence missing verification packages, unresolved reviewer escalations, governance conflicts, incomplete lifecycle transitions, stale verification artifacts, and export governance failures. A 0-result state means every one of these surfaces is within the expected audit posture.")}
           hint="Each counter sources from real workspace state — never from a cached or fabricated score."
         />
       ) : (
@@ -3783,10 +3727,7 @@ function AuditReadinessSection({
           ))}
         </ul>
       )}
-      <div className="ec-section-foot">
-        Audit-readiness counters surface gaps an external auditor would expect
-        to find resolved. Each row sources from real workspace state.
-      </div>
+      <div className="ec-section-foot">{closureCopy.text("Audit-readiness counters surface gaps an external auditor would expect to find resolved. Each row sources from real workspace state.")}</div>
     </SectionShell>
   );
 }
@@ -3815,19 +3756,20 @@ function RecentEvidenceSection({
 }: {
   section: CommandCenterEnvelope["sections"]["recentEvidence"];
 }) {
+  const closureCopy = useClosureCopy();
   if (section.status !== "ok") {
     return (
-      <SectionShell kicker="Recent" title="Recent evidence read degraded" severity="warning">
+      <SectionShell kicker="Recent" title={closureCopy.text("Recent evidence read degraded")} severity="warning">
         <SectionNote status={section.status} kind="recent-evidence" />
       </SectionShell>
     );
   }
   if (section.items.length === 0) {
     return (
-      <SectionShell kicker="Recent" title="No recent evidence">
+      <SectionShell kicker="Recent" title={closureCopy.text("No recent evidence")}>
         <EnterpriseEmpty
-          title="No evidence captured yet"
-          body="Capture or upload to populate the operational activity stream."
+          title={closureCopy.text("No evidence captured yet")}
+          body={closureCopy.text("Capture or upload to populate the operational activity stream.")}
           actionLabel="Capture evidence"
           actionHref="/capture"
         />
@@ -3835,7 +3777,7 @@ function RecentEvidenceSection({
     );
   }
   return (
-    <SectionShell kicker="Recent" title="Recent evidence">
+    <SectionShell kicker="Recent" title={closureCopy.text("Recent evidence")}>
       <ul className="ec-evidence-list" data-cc-recent-list>
         {section.items.map((e) => (
           <li
@@ -3875,17 +3817,18 @@ function CausalityChainsStrip({
 }: {
   chains: CommandCenterEnvelope["sections"]["incidents"]["causalityChains"];
 }) {
+  const closureCopy = useClosureCopy();
   if (!chains || chains.length === 0) return null;
   return (
-    <div
+    <div data-closure-ui={closureCopy.locale}
       className="ec-subsection"
       data-cc-causality-chains-block
-      aria-label="Root-cause causality chains"
+      aria-label={closureCopy.text("Root-cause causality chains")}
     >
       <div className="ec-subsection-head">
-        <h3 className="ec-subsection-title">Root-cause causality chains</h3>
+        <h3 className="ec-subsection-title">{closureCopy.text("Root-cause causality chains")}</h3>
         <span className="ec-chip-faint">
-          {chains.length} active chain{chains.length === 1 ? "" : "s"}
+          {chains.length}{closureCopy.text(" active chain")}{chains.length === 1 ? "" : closureCopy.text("s")}
         </span>
       </div>
       <ul className="ec-telemetry-list" data-cc-causality-chains>
@@ -3913,36 +3856,31 @@ function CausalityChainsStrip({
                     : "false"
                 }
               >
-                {identifierLabel(c.severity)}
+                {closureCopy.text(identifierLabel(c.severity))}
               </span>
-              <span className="ec-chip-faint">{identifierLabel(c.rootCauseType)}</span>
+              <span className="ec-chip-faint">{closureCopy.text(identifierLabel(c.rootCauseType))}</span>
             </div>
             <div className="ec-coord-explanation" data-cc-chain-summary>
               {c.summary}
             </div>
             <div className="ec-telemetry-meta">
               <span data-cc-chain-incident-count>
-                {c.linkedIncidentIds.length} incident
-                {c.linkedIncidentIds.length === 1 ? "" : "s"}
+                {c.linkedIncidentIds.length}{closureCopy.text(" incident")}{c.linkedIncidentIds.length === 1 ? "" : closureCopy.text("s")}
               </span>
               <span data-cc-chain-workflow-count>
-                {c.linkedWorkflowIds.length} workflow
-                {c.linkedWorkflowIds.length === 1 ? "" : "s"}
+                {c.linkedWorkflowIds.length}{closureCopy.text(" workflow")}{c.linkedWorkflowIds.length === 1 ? "" : closureCopy.text("s")}
               </span>
               {c.linkedCorrelationIds.length > 0 ? (
                 <span data-cc-chain-correlation-count>
-                  {c.linkedCorrelationIds.length} correlation
-                  {c.linkedCorrelationIds.length === 1 ? "" : "s"}
+                  {c.linkedCorrelationIds.length}{closureCopy.text(" correlation")}{c.linkedCorrelationIds.length === 1 ? "" : closureCopy.text("s")}
                 </span>
               ) : null}
               {c.linkedCaseIds.length > 0 ? (
                 <span data-cc-chain-case-count>
-                  {c.linkedCaseIds.length} case
-                  {c.linkedCaseIds.length === 1 ? "" : "s"}
+                  {c.linkedCaseIds.length}{closureCopy.text(" case" + (c.linkedCaseIds.length === 1 ? "" : "s"))}
                 </span>
               ) : null}
-              <time className="ec-chip-faint" dateTime={c.lastSeenAtUtc}>
-                last seen {relTime(c.lastSeenAtUtc)}
+              <time className="ec-chip-faint" dateTime={c.lastSeenAtUtc}>{closureCopy.text("last seen ")}{relTime(c.lastSeenAtUtc)}
               </time>
             </div>
           </li>
@@ -3967,21 +3905,21 @@ function WorkflowsStrip({
 }: {
   workflows: CommandCenterEnvelope["sections"]["incidents"]["workflows"];
 }) {
+  const closureCopy = useClosureCopy();
   if (!workflows || workflows.length === 0) return null;
   const overdue = workflows.filter(
     (w) => w.dueAtUtc && new Date(w.dueAtUtc).getTime() < Date.now(),
   ).length;
   return (
-    <div
+    <div data-closure-ui={closureCopy.locale}
       className="ec-subsection"
       data-cc-workflows-block
-      aria-label="Active operational workflows"
+      aria-label={closureCopy.text("Active operational workflows")}
     >
       <div className="ec-subsection-head">
-        <h3 className="ec-subsection-title">Active operational workflows</h3>
+        <h3 className="ec-subsection-title">{closureCopy.text("Active operational workflows")}</h3>
         <span className="ec-chip-faint">
-          {workflows.length} active
-          {overdue > 0 ? ` · ${overdue} overdue` : ""}
+          {workflows.length}{closureCopy.text(" active")}{overdue > 0 ? closureCopy.text(` · ${overdue} overdue`) : ""}
         </span>
       </div>
       <ul className="ec-telemetry-list" data-cc-workflows>
@@ -3990,7 +3928,7 @@ function WorkflowsStrip({
             !!w.dueAtUtc && new Date(w.dueAtUtc).getTime() < Date.now();
           const severe = w.severity === "CRITICAL" || w.severity === "HIGH";
           return (
-            <li
+            <li data-closure-ui={closureCopy.locale}
               key={w.id}
               className="ec-telemetry-row"
               data-cc-workflow-id={w.id}
@@ -4010,19 +3948,17 @@ function WorkflowsStrip({
                   className="ec-chip"
                   data-cc-tile-severe={severe ? "true" : "false"}
                 >
-                  {identifierLabel(w.severity)}
+                  {closureCopy.text(identifierLabel(w.severity))}
                 </span>
                 <span className="ec-chip-faint" data-cc-workflow-priority-chip>
-                  {identifierLabel(w.priority)}
+                  {closureCopy.text(identifierLabel(w.priority))}
                 </span>
-                <span className="ec-chip-faint">{identifierLabel(w.workflowType)}</span>
+                <span className="ec-chip-faint">{closureCopy.text(identifierLabel(w.workflowType))}</span>
                 <span className="ec-chip-faint" data-cc-workflow-status-chip>
-                  {identifierLabel(w.status)}
+                  {closureCopy.text(identifierLabel(w.status))}
                 </span>
                 {isOverdue ? (
-                  <span className="ec-chip" data-cc-tile-severe="true">
-                    Overdue
-                  </span>
+                  <span className="ec-chip" data-cc-tile-severe="true">{closureCopy.text("Overdue")}</span>
                 ) : null}
               </div>
               <div className="ec-coord-explanation" data-cc-workflow-summary>
@@ -4030,19 +3966,17 @@ function WorkflowsStrip({
               </div>
               <div className="ec-telemetry-meta">
                 {w.assignedOwnerUserId ? (
-                  <span data-cc-workflow-assignee>
-                    owner {w.assignedOwnerUserId.slice(0, 8)}
+                  <span data-cc-workflow-assignee>{closureCopy.text("owner ")}{w.assignedOwnerUserId.slice(0, 8)}
                   </span>
                 ) : (
-                  <span data-cc-workflow-unassigned>Unassigned</span>
+                  <span data-cc-workflow-unassigned>{closureCopy.text("Unassigned")}</span>
                 )}
                 {w.escalationLevel > 0 ? (
-                  <span data-cc-workflow-escalation>
-                    escalated ×{w.escalationLevel}
+                  <span data-cc-workflow-escalation>{closureCopy.text("escalated ×")}{w.escalationLevel}
                   </span>
                 ) : null}
                 {w.retryCount > 0 ? (
-                  <span data-cc-workflow-retry>retry ×{w.retryCount}</span>
+                  <span data-cc-workflow-retry>{closureCopy.text("retry ×")}{w.retryCount}</span>
                 ) : null}
                 {w.lastFailureCode ? (
                   <span className="ec-chip" data-cc-tile-severe="true">
@@ -4050,13 +3984,11 @@ function WorkflowsStrip({
                   </span>
                 ) : null}
                 {w.dueAtUtc ? (
-                  <time className="ec-chip-faint" dateTime={w.dueAtUtc}>
-                    due {relTime(w.dueAtUtc)}
+                  <time className="ec-chip-faint" dateTime={w.dueAtUtc}>{closureCopy.text("due ")}{relTime(w.dueAtUtc)}
                   </time>
                 ) : null}
                 {w.nextRetryAtUtc ? (
-                  <time className="ec-chip-faint" dateTime={w.nextRetryAtUtc}>
-                    next retry {relTime(w.nextRetryAtUtc)}
+                  <time className="ec-chip-faint" dateTime={w.nextRetryAtUtc}>{closureCopy.text("next retry ")}{relTime(w.nextRetryAtUtc)}
                   </time>
                 ) : null}
               </div>
@@ -4064,7 +3996,7 @@ function WorkflowsStrip({
                 <div
                   className="ec-telemetry-meta"
                   data-cc-workflow-actions
-                  aria-label="Available operator actions"
+                  aria-label={closureCopy.text("Available operator actions")}
                 >
                   {w.actions.map((a) => (
                     <span
@@ -4072,7 +4004,7 @@ function WorkflowsStrip({
                       className="ec-chip-faint"
                       data-cc-workflow-action={a.actionType}
                       data-cc-workflow-action-permission={a.permissionRequired}
-                      title={`Requires ${a.requiredRoles.map(humaniseCode).join(" or ")} · ${a.permissionRequired}`}
+                      title={closureCopy.text(`Requires ${a.requiredRoles.map(humaniseCode).join(" or ")} · ${a.permissionRequired}`)}
                     >
                       {a.safeActionLabel}
                     </span>
@@ -4099,13 +4031,14 @@ function IncidentCorrelations({
 }: {
   correlations: CommandCenterEnvelope["sections"]["incidents"]["correlations"];
 }) {
+  const closureCopy = useClosureCopy();
   if (!correlations || correlations.length === 0) return null;
   return (
-    <div className="ec-subsection" data-cc-incident-correlations-block aria-label="Cross-system correlations">
+    <div data-closure-ui={closureCopy.locale} className="ec-subsection" data-cc-incident-correlations-block aria-label={closureCopy.text("Cross-system correlations")}>
       <div className="ec-subsection-head">
-        <h3 className="ec-subsection-title">Root-cause correlations</h3>
+        <h3 className="ec-subsection-title">{closureCopy.text("Root-cause correlations")}</h3>
         <span className="ec-chip-faint">
-          {correlations.length} correlation{correlations.length === 1 ? "" : "s"}
+          {correlations.length}{closureCopy.text(" correlation")}{correlations.length === 1 ? "" : closureCopy.text("s")}
         </span>
       </div>
       <ul className="ec-telemetry-list" data-cc-incident-correlations>
@@ -4128,24 +4061,21 @@ function IncidentCorrelations({
                   c.severity === "CRITICAL" || c.severity === "HIGH" ? "true" : "false"
                 }
               >
-                {identifierLabel(c.severity)}
+                {closureCopy.text(identifierLabel(c.severity))}
               </span>
               <span className="ec-chip-faint">
-                {c.linkedIncidentIds.length} incident
-                {c.linkedIncidentIds.length === 1 ? "" : "s"}
+                {c.linkedIncidentIds.length}{closureCopy.text(" incident")}{c.linkedIncidentIds.length === 1 ? "" : closureCopy.text("s")}
               </span>
-              <span className="ec-chip-faint">{identifierLabel(c.confidence)} confidence</span>
+              <span className="ec-chip-faint">{closureCopy.text(identifierLabel(c.confidence))}{closureCopy.text(" confidence")}</span>
             </div>
             <div className="ec-coord-explanation" data-cc-correlation-root>
               {c.rootOperationalCause}
             </div>
             <div className="ec-telemetry-meta">
               <span data-cc-correlation-summary>{c.operationalSummary}</span>
-              <span className="ec-chip-faint" data-cc-correlation-action>
-                Recommended: {c.recommendedAction}
+              <span className="ec-chip-faint" data-cc-correlation-action>{closureCopy.text("Recommended: ")}{c.recommendedAction}
               </span>
-              <time className="ec-chip-faint" dateTime={c.lastDetectedAtUtc}>
-                detected {relTime(c.lastDetectedAtUtc)}
+              <time className="ec-chip-faint" dateTime={c.lastDetectedAtUtc}>{closureCopy.text("detected ")}{relTime(c.lastDetectedAtUtc)}
               </time>
             </div>
           </li>
@@ -4160,6 +4090,7 @@ function IncidentsSection({
 }: {
   section: CommandCenterEnvelope["sections"]["incidents"];
 }) {
+  const closureCopy = useClosureCopy();
   // Phase 32.8C closure pass — "unavailable" only when the read failed
   // AND there are no items AND no correlations AND no workflows AND no
   // chains. Otherwise show what we have.
@@ -4182,7 +4113,7 @@ function IncidentsSection({
     causalityChains.length === 0
   ) {
     return (
-      <SectionShell kicker="Incidents" title="Incidents read degraded" severity="warning">
+      <SectionShell kicker="Incidents" title={closureCopy.text("Incidents read degraded")} severity="warning">
         <SectionNote status="unavailable" kind="incidents" />
       </SectionShell>
     );
@@ -4194,10 +4125,10 @@ function IncidentsSection({
     causalityChains.length === 0
   ) {
     return (
-      <SectionShell kicker="Incidents" title="No open incidents · workspace healthy">
+      <SectionShell kicker="Incidents" title={closureCopy.text("No open incidents · workspace healthy")}>
         <EnterpriseEmpty
-          title="No open operational incidents"
-          body="Each time this page loads it checks report and package backlogs, stale review assignments, repeated retries, background processing, aged unsigned evidence and stale coordination work. All of them are currently within tolerance."
+          title={closureCopy.text("No open operational incidents")}
+          body={closureCopy.text("Each time this page loads it checks report and package backlogs, stale review assignments, repeated retries, background processing, aged unsigned evidence and stale coordination work. All of them are currently within tolerance.")}
           hint="Detailed health remains accessible from the Operations Center."
           actionLabel={healthDestination?.label}
           actionHref={healthDestination?.href}
@@ -4271,20 +4202,17 @@ function IncidentsSection({
                 <>
                   <span className="ec-incident-title">{i.title}</span>
                   <span className="ec-incident-meta">
-                    {identifierLabel(i.category)} · {identifierLabel(i.severity)} · {i.occurrenceCount}×
-                    {i.assignedOperatorUserId ? (
+                    {closureCopy.text(identifierLabel(i.category))}{closureCopy.text(" · ")}{closureCopy.text(identifierLabel(i.severity))}{closureCopy.text(" · ")}{i.occurrenceCount}{closureCopy.text("×")}{i.assignedOperatorUserId ? (
                       <>
                         {" · "}
-                        <span data-cc-incident-assigned-label>
-                          assigned {i.assignedOperatorUserId.slice(0, 8)}
+                        <span data-cc-incident-assigned-label>{closureCopy.text("assigned ")}{i.assignedOperatorUserId.slice(0, 8)}
                         </span>
                       </>
                     ) : null}
                     {i.acknowledgedByUserId && !i.assignedOperatorUserId ? (
                       <>
                         {" · "}
-                        <span data-cc-incident-ack-label>
-                          ack {i.acknowledgedByUserId.slice(0, 8)}
+                        <span data-cc-incident-ack-label>{closureCopy.text("ack ")}{i.acknowledgedByUserId.slice(0, 8)}
                         </span>
                       </>
                     ) : null}
@@ -4308,12 +4236,8 @@ function IncidentsSection({
             linked to /admin/platform/observability, which is neither. Operator
             actions on a workspace's own conditions live at /operations, and the
             sentence is unconditional now because that surface is reachable by
-            the same actors who can read the list above it. */}
-        Operator actions (acknowledge / assign / resolve / suppress, workflow
-        ownership transitions) live on the{" "}
-        <Link href="/operations">Operations Center</Link> incident + workflow
-        detail pages. The dashboard is read-only.
-      </div>
+            the same actors who can read the list above it. */}{closureCopy.text("Operator actions (acknowledge / assign / resolve / suppress, workflow ownership transitions) live on the")}{" "}
+        <Link href="/operations">{closureCopy.text("Operations Center")}</Link>{closureCopy.text(" incident + workflow detail pages. The dashboard is read-only.")}</div>
     </SectionShell>
   );
 }
@@ -4327,6 +4251,7 @@ function QuickActions({
   canMutate: boolean;
   canViewGovernance: boolean;
 }) {
+  const closureCopy = useClosureCopy();
   const actions: Array<{
     id: string;
     label: string;
@@ -4358,7 +4283,7 @@ function QuickActions({
     },
   ];
   return (
-    <SectionShell kicker="Quick actions" title="Operator actions">
+    <SectionShell kicker="Quick actions" title={closureCopy.text("Operator actions")}>
       <div className="ec-quick-grid" data-cc-quick-actions>
         {actions
           .filter((a) => a.visible)
@@ -4609,16 +4534,16 @@ function SectionNote({
 }
 
 function PersonalNote({ subsystem }: { subsystem: "reviewer" | "governance" }) {
+  const closureCopy = useClosureCopy();
   return (
-    <div
+    <div data-closure-ui={closureCopy.locale}
       className="ec-section-note"
       data-cc-personal-scope={subsystem}
       data-cc-section-status="not_applicable"
-    >
-      Personal workspace uses basic evidence controls.{" "}
+    >{closureCopy.text("Personal workspace uses basic evidence controls.")}{" "}
       {subsystem === "reviewer"
-        ? "Reviewer orchestration is a workspace feature."
-        : "Governance posture is a workspace feature."}
+        ? closureCopy.text("Reviewer orchestration is a workspace feature.")
+        : closureCopy.text("Governance posture is a workspace feature.")}
     </div>
   );
 }
@@ -4674,12 +4599,13 @@ function EnterpriseEmpty({
 }
 
 function CommandCenterLoading() {
+  const closureCopy = useClosureCopy();
   return (
-    <div className="ec-page" data-command-center-loading>
+    <div data-closure-ui={closureCopy.locale} className="ec-page" data-command-center-loading>
       <header className="ec-hero">
         <div className="ec-hero-titles">
-          <div className="ec-kicker">Evidence Operations Center</div>
-          <h1 className="ec-title">Loading workspace…</h1>
+          <div className="ec-kicker">{closureCopy.text("Evidence Operations Center")}</div>
+          <h1 className="ec-title">{closureCopy.text("Loading workspace…")}</h1>
         </div>
       </header>
       <section className="ec-section">
@@ -4690,6 +4616,7 @@ function CommandCenterLoading() {
 }
 
 function NoWorkspaceState() {
+  const closureCopy = useClosureCopy();
   // R1 Part 3 — neutral, actionable copy. After Bug A's fix this state
   // is only reachable when the envelope genuinely lacks an active
   // space (very rare; provider bootstraps Personal Space). Treat it
@@ -4701,20 +4628,15 @@ function NoWorkspaceState() {
   // user actually needs, with real registered destinations + the
   // workspace-administration deep link.
   return (
-    <div className="ec-page" data-command-center-empty>
+    <div data-closure-ui={closureCopy.locale} className="ec-page" data-command-center-empty>
       <header className="ec-hero">
         <div className="ec-hero-titles">
-          <div className="ec-kicker">Evidence Operations Center</div>
-          <h1 className="ec-title">Workspace setup incomplete</h1>
-          <p className="ec-subtitle">
-            Your workspace is still being prepared, or you can create or
-            join an organization to enable team operations. The account
-            priorities above show what is waiting for you across all
-            your contexts.
-          </p>
+          <div className="ec-kicker">{closureCopy.text("Evidence Operations Center")}</div>
+          <h1 className="ec-title">{closureCopy.text("Workspace setup incomplete")}</h1>
+          <p className="ec-subtitle">{closureCopy.text("Your workspace is still being prepared, or you can create or join an organization to enable team operations. The account priorities above show what is waiting for you across all your contexts.")}</p>
         </div>
       </header>
-      <SectionShell kicker="Get started" title="Three operational steps">
+      <SectionShell kicker="Get started" title={closureCopy.text("Three operational steps")}>
         <ol
           data-cc-empty-onboarding-steps
           style={{
@@ -4726,26 +4648,16 @@ function NoWorkspaceState() {
           }}
         >
           <li data-cc-empty-step="organize">
-            <strong>Create or join an organization.</strong>{" "}
-            Organizations are the governance + identity tenant.{" "}
-            <Link href="/organizations" data-action="empty-open-organizations">
-              Open Organizations →
-            </Link>
+            <strong>{closureCopy.text("Create or join an organization.")}</strong>{" "}{closureCopy.text("Organizations are the governance + identity tenant.")}{" "}
+            <Link href="/organizations" data-action="empty-open-organizations">{closureCopy.text("Open Organizations →")}</Link>
           </li>
           <li data-cc-empty-step="capture">
-            <strong>Capture evidence.</strong>{" "}
-            Personal workspace is available immediately — record
-            hashed, signed media without waiting for an org.{" "}
-            <Link href="/capture" data-action="empty-open-capture">
-              Start a capture →
-            </Link>
+            <strong>{closureCopy.text("Capture evidence.")}</strong>{" "}{closureCopy.text("Personal workspace is available immediately — record hashed, signed media without waiting for an org.")}{" "}
+            <Link href="/capture" data-action="empty-open-capture">{closureCopy.text("Start a capture →")}</Link>
           </li>
           <li data-cc-empty-step="govern">
-            <strong>Manage workspaces.</strong>{" "}
-            Set retention, invite members, configure governance from{" "}
-            <Link href="/workspaces" data-action="empty-open-teams">
-              Workspace administration →
-            </Link>
+            <strong>{closureCopy.text("Manage workspaces.")}</strong>{" "}{closureCopy.text("Set retention, invite members, configure governance from")}{" "}
+            <Link href="/workspaces" data-action="empty-open-teams">{closureCopy.text("Workspace administration →")}</Link>
           </li>
         </ol>
         <div
@@ -4756,16 +4668,12 @@ function NoWorkspaceState() {
             href="/organizations"
             className="ec-quick-action is-primary"
             data-cc-empty-primary-cta
-          >
-            Open Organizations
-          </Link>
+          >{closureCopy.text("Open Organizations")}</Link>
           <Link
             href="/capture"
             className="ec-quick-action"
             data-cc-empty-secondary-cta
-          >
-            Capture personal evidence
-          </Link>
+          >{closureCopy.text("Capture personal evidence")}</Link>
         </div>
       </SectionShell>
     </div>
@@ -4777,18 +4685,19 @@ function AuthErrorState({
 }: {
   code: "auth_required" | "permission_denied";
 }) {
+  const closureCopy = useClosureCopy();
   return (
-    <div className="ec-page" data-command-center-auth-error>
+    <div data-closure-ui={closureCopy.locale} className="ec-page" data-command-center-auth-error>
       <header className="ec-hero">
         <div className="ec-hero-titles">
-          <div className="ec-kicker">Evidence Operations Center</div>
+          <div className="ec-kicker">{closureCopy.text("Evidence Operations Center")}</div>
           <h1 className="ec-title">
-            {code === "auth_required" ? "Sign in required" : "Permission required"}
+            {code === "auth_required" ? closureCopy.text("Sign in required") : closureCopy.text("Permission required")}
           </h1>
           <p className="ec-subtitle">
             {code === "auth_required"
-              ? "Sign in to view this workspace's operational state."
-              : "You do not have permission to view this workspace."}
+              ? closureCopy.text("Sign in to view this workspace's operational state.")
+              : closureCopy.text("You do not have permission to view this workspace.")}
           </p>
         </div>
       </header>
@@ -4803,15 +4712,16 @@ function UnavailableState({
   message: string;
   requestId: string | null;
 }) {
+  const closureCopy = useClosureCopy();
   return (
-    <div className="ec-page" data-command-center-error>
+    <div data-closure-ui={closureCopy.locale} className="ec-page" data-command-center-error>
       <header className="ec-hero">
         <div className="ec-hero-titles">
-          <div className="ec-kicker">Evidence Operations Center</div>
-          <h1 className="ec-title">Dashboard read could not complete</h1>
-          <p className="ec-subtitle">{message}</p>
+          <div className="ec-kicker">{closureCopy.text("Evidence Operations Center")}</div>
+          <h1 className="ec-title">{closureCopy.text("Dashboard read could not complete")}</h1>
+          <p className="ec-subtitle">{closureCopy.text(message)}</p>
           {requestId ? (
-            <p className="ec-subtitle">Request ID: {requestId}</p>
+            <p className="ec-subtitle">{closureCopy.text("Request ID: ")}{requestId}</p>
           ) : null}
         </div>
       </header>
@@ -4856,10 +4766,11 @@ function OpsHealthBanner({
       }
     | null;
 }) {
+  const closureCopy = useClosureCopy();
   if (!health) return null;
   if (health.status === "HEALTHY") return null;
   return (
-    <div
+    <div data-closure-ui={closureCopy.locale}
       className="ec-section-note"
       data-cc-ops-health-banner
       data-cc-ops-health-kind={kind}
@@ -4872,16 +4783,15 @@ function OpsHealthBanner({
     >
       <div className="ec-ops-health-banner-head">
         <strong>
-          {title} · {humanizeOpsHealthStatus(health.status)}
+          {title}{closureCopy.text(" · ")}{humanizeOpsHealthStatus(health.status)}
         </strong>
         {health.canonicalSourceHealthy ? (
-          <span className="ec-chip-faint">canonical source healthy</span>
+          <span className="ec-chip-faint">{closureCopy.text("canonical source healthy")}</span>
         ) : null}
       </div>
       <div className="ec-ops-health-banner-reason">{health.reason}</div>
       {health.lastSuccessfulRunAt ? (
-        <small className="ec-chip-faint">
-          Last successful run:{" "}
+        <small className="ec-chip-faint">{closureCopy.text("Last successful run:")}{" "}
           <time dateTime={health.lastSuccessfulRunAt}>
             {relTime(health.lastSuccessfulRunAt)}
           </time>
@@ -5061,6 +4971,7 @@ function BulkActionsToolbar({
   >["capabilities"];
   scope: WorkspaceScope;
 }) {
+  const closureCopy = useClosureCopy();
   // ADM-013 PHASE 1 — every chip below pointed at /admin/platform/observability.
   // These are WORKSPACE bulk actions on WORKSPACE conditions, authorized by
   // `capabilities.bulkActions` (ADMIN or OWNER of the workspace) — a population
@@ -5173,21 +5084,21 @@ function BulkActionsToolbar({
   ];
   const anyAvailable = actions.some((a) => a.canAct);
   return (
-    <section
+    <section data-closure-ui={closureCopy.locale}
       className="ec-section"
       id="bulkActions"
       data-cc-bulk-actions-toolbar
       data-cc-bulk-actions-available={anyAvailable ? "true" : "false"}
-      aria-label="Bulk operator actions"
+      aria-label={closureCopy.text("Bulk operator actions")}
     >
       <div className="ec-section-head" data-cc-bulk-actions-head>
-        <span className="ec-kicker">Bulk operator actions</span>
+        <span className="ec-kicker">{closureCopy.text("Bulk operator actions")}</span>
         <span className="ec-chip-faint">
           {anyAvailable
-            ? `${actions.filter((a) => a.canAct).length} actions available`
+            ? closureCopy.text(`${actions.filter((a) => a.canAct).length} actions available`)
             : scope === "SINGLE_OCCUPANT"
-              ? "Switch to a workspace to unlock bulk actions"
-              : "Only workspace administrators can run these"}
+              ? closureCopy.text("Switch to a workspace to unlock bulk actions")
+              : closureCopy.text("Only workspace administrators can run these")}
         </span>
       </div>
       <ul
@@ -5215,25 +5126,20 @@ function BulkActionsToolbar({
                 data-cc-bulk-action-link
                 style={{ textDecoration: "none" }}
               >
-                {a.label} →
-              </Link>
+                {closureCopy.text(a.label)}{closureCopy.text(" →")}</Link>
             ) : (
               <span
                 className="ec-chip-faint"
                 data-cc-bulk-action-disabled
                 title={a.reason}
               >
-                {a.label} · {a.reason || "unavailable"}
+                {closureCopy.text(a.label)}{closureCopy.text(" · ")}{a.reason || closureCopy.text("unavailable")}
               </span>
             )}
           </li>
         ))}
       </ul>
-      <div className="ec-section-foot">
-        Bulk actions run on the <Link href="/operations">Operations Center</Link>.
-        This dashboard is read-only: the chips above take you there, and every
-        bulk run is audited for each record it touches.
-      </div>
+      <div className="ec-section-foot">{closureCopy.text("Bulk actions run on the ")}<Link href="/operations">{closureCopy.text("Operations Center")}</Link>{closureCopy.text(". This dashboard is read-only: the chips above take you there, and every bulk run is audited for each record it touches.")}</div>
     </section>
   );
 }

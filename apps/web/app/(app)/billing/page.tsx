@@ -1,4 +1,5 @@
 "use client";
+import { useBusinessCopy as useExpansionCopy } from "../../../lib/business-copy/use-business-copy";
 
 /**
  * BILLING COMMERCIAL CORRECTNESS (2026-08-27) — the Billing page, rebuilt
@@ -188,6 +189,7 @@ type Phase =
   | { kind: "ERROR"; title: string; message: string };
 
 function BillingPageInner() {
+  const expansionCopy = useExpansionCopy();
   const { addToast } = useToast();
   const { confirm } = useConfirmAction();
   const { stamp, isStale } = useTenantGuard();
@@ -547,9 +549,8 @@ function BillingPageInner() {
       title: `Cancel ${projection.plan.displayName} for ${selected.displayName}?`,
       description: (
         <div style={{ display: "grid", gap: 10 }} data-billing-cancel-consequences>
-          <p style={{ margin: 0 }}>
-            We will ask your payment provider to stop renewing it.{" "}
-            {paypal && projection.plan.cancellationKeepsPaidPeriod
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ margin: 0 }}>{expansionCopy.text("We will ask your payment provider to stop renewing it.")}{expansionCopy.text(" ")}
+            {expansionCopy.text(paypal && projection.plan.cancellationKeepsPaidPeriod
               ? paidUntil
                 ? `PayPal stops the subscription immediately and it cannot be restarted, but you keep ${projection.plan.displayName} until ${paidUntil}, the end of the period you have already paid for.`
                 : `PayPal stops the subscription immediately and it cannot be restarted, but you keep ${projection.plan.displayName} until the end of the period you have already paid for.`
@@ -557,32 +558,25 @@ function BillingPageInner() {
               ? `PayPal ends a subscription immediately: ${projection.plan.displayName} ends when PayPal confirms the cancellation, and it cannot be restarted.`
               : paidUntil
                 ? `You have paid through ${paidUntil}; where the provider supports it you keep ${projection.plan.displayName} until then, and we will confirm the exact date after they answer.`
-                : "Where the provider supports it you keep your current plan until the end of the period you have already paid for, and we will confirm the exact date after they answer."}{" "}
-            Nothing is charged again.
-          </p>
+                : "Where the provider supports it you keep your current plan until the end of the period you have already paid for, and we will confirm the exact date after they answer.")}{expansionCopy.text(" ")}{expansionCopy.text("Nothing is charged again.")}</p>
           <ul style={{ margin: 0, paddingInlineStart: 20, display: "grid", gap: 6 }}>
+            <li>{expansionCopy.text("Your evidence is not deleted. Records, custody history, hashes, signatures and verification packages all stay exactly as they are.")}</li>
             <li>
-              Your evidence is not deleted. Records, custody history, hashes,
-              signatures and verification packages all stay exactly as they are.
-            </li>
-            <li>
-              {recurringAddons.length > 0
+              {expansionCopy.text(recurringAddons.length > 0
                 ? `${recurringAddons.length} recurring storage add-on${
                     recurringAddons.length === 1 ? "" : "s"
                   } will be cancelled with it, so that extra capacity ends too.`
-                : "No storage add-on depends on this plan, so no storage is cancelled."}
+                : "No storage add-on depends on this plan, so no storage is cancelled.")}
             </li>
-            {reviewOpsNote ? (
+            {expansionCopy.text(reviewOpsNote ? (
               <li data-billing-cancel-review-ops-note>{reviewOpsNote}</li>
-            ) : null}
-            {keptAddons.length > 0 ? (
+            ) : null)}
+            {expansionCopy.text(keptAddons.length > 0 ? (
               <li>
-                {`${keptAddons.length} storage add-on${keptAddons.length === 1 ? "" : "s"} you can keep on Free ${keptAddons.length === 1 ? "stays" : "stay"} active and keep${keptAddons.length === 1 ? "s" : ""} renewing. Cancel ${keptAddons.length === 1 ? "it" : "them"} separately if you no longer want the capacity.`}
+                {expansionCopy.text(`${keptAddons.length} storage add-on${keptAddons.length === 1 ? "" : "s"} you can keep on Free ${keptAddons.length === 1 ? "stays" : "stay"} active and keep${keptAddons.length === 1 ? "s" : ""} renewing. Cancel ${keptAddons.length === 1 ? "it" : "them"} separately if you no longer want the capacity.`)}
               </li>
-            ) : null}
-            <li>
-              Your account moves to Free. You can subscribe again at any time.
-            </li>
+            ) : null)}
+            <li>{expansionCopy.text("Your account moves to Free. You can subscribe again at any time.")}</li>
           </ul>
         </div>
       ),
@@ -620,7 +614,7 @@ function BillingPageInner() {
     } finally {
       setCancelBusy(false);
     }
-  }, [selected, projection, confirm, addToast, refresh, showError]);
+  }, [selected, projection, confirm, addToast, refresh, showError, expansionCopy]);
 
   /**
    * Open whichever plan surface the SERVER says this account has.
@@ -1180,6 +1174,7 @@ function BillingPageInner() {
     Boolean(selected) &&
     projection?.plan.accessKind !== "CONTRACT";
 
+  const billingDisplayLocale = expansionCopy.locale;
   const header = useMemo(
     () => (
       <PageHeader
@@ -1198,14 +1193,10 @@ function BillingPageInner() {
             The class and the probe attribute are kept so the styling and the
             existing contract tests are unaffected.
           */
-          <span className="cc-title" data-billing-title>
-            Billing
-          </span>
+          expansionCopy.text(<span data-owned-german-copy={billingDisplayLocale === "de" ? "true" : undefined} className="cc-title" data-billing-title>{expansionCopy.text("Billing")}</span>)
         }
         subtitle={
-          <span className="cc-subtitle" data-billing-subtitle>
-            Your plan, what you have used, and what you have paid.
-          </span>
+          <span data-owned-german-copy={billingDisplayLocale === "de" ? "true" : undefined} className="cc-subtitle" data-billing-subtitle>{expansionCopy.text("Your plan, what you have used, and what you have paid.")}</span>
         }
         primaryAction={
           /*
@@ -1243,13 +1234,13 @@ function BillingPageInner() {
             className="app-header-primary-action"
             data-billing-view-pricing
           >
-            <span>View pricing</span>
+            <span data-owned-german-copy={billingDisplayLocale === "de" ? "true" : undefined}>{expansionCopy.text("View pricing")}</span>
           </a>
           ) : null
         }
       />
     ),
-    [selfServePricingRelevant],
+    [selfServePricingRelevant, billingDisplayLocale, expansionCopy],
   );
 
   if (phase.kind === "LOADING") {
@@ -1270,11 +1261,9 @@ function BillingPageInner() {
       <PageShell data-billing-page header={header}>
         <PageSection>
           <Card variant="status" tone="risk" role="alert" data-billing-error title={phase.title}>
-            <p style={{ margin: 0, color: "var(--silver-ink)" }}>{phase.message}</p>
+            <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ margin: 0, color: "var(--silver-ink)" }}>{expansionCopy.text(phase.message)}</p>
             <div style={{ marginTop: 14 }}>
-              <Button variant="secondary" size="sm" onClick={() => window.location.reload()}>
-                Try again
-              </Button>
+              <Button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} variant="secondary" size="sm" onClick={() => window.location.reload()}>{expansionCopy.text("Try again")}</Button>
             </div>
           </Card>
         </PageSection>
@@ -1291,7 +1280,7 @@ function BillingPageInner() {
           <div data-billing-no-accounts>
             <EmptyState
               framed
-              title="Billing is managed for you"
+              title={expansionCopy.text("Billing is managed for you")}
               purpose="Your organization looks after billing for this account. Your administrator can make changes."
             />
           </div>
@@ -1302,13 +1291,11 @@ function BillingPageInner() {
 
   return (
     <PageShell data-billing-page header={header}>
-      {paypalConfirming ? (
+      {expansionCopy.text(paypalConfirming ? (
         <PageSection>
-          <p role="status" aria-live="polite" data-billing-paypal-confirming>
-            Confirming your payment with your payment provider…
-          </p>
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} role="status" aria-live="polite" data-billing-paypal-confirming>{expansionCopy.text("Confirming your payment with your payment provider…")}</p>
         </PageSection>
-      ) : null}
+      ) : null)}
       {returnNotice ? (
         <PageSection>
           <Card
@@ -1320,21 +1307,18 @@ function BillingPageInner() {
             data-billing-return-notice-tone={returnNotice.tone ?? "pending"}
             title={returnNotice.title}
           >
-            <p style={{ margin: 0, color: "var(--silver-ink)" }}>{returnNotice.message}</p>
+            <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ margin: 0, color: "var(--silver-ink)" }}>{expansionCopy.text(returnNotice.message)}</p>
             {returnNotice.supportReference ? (
-              <p style={{ margin: "8px 0 0", color: "var(--silver-ink)" }} data-billing-return-reference>
-                Support reference: <bdi>{returnNotice.supportReference}</bdi>
+              <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ margin: "8px 0 0", color: "var(--silver-ink)" }} data-billing-return-reference>{expansionCopy.text("Support reference: ")}<bdi>{returnNotice.supportReference}</bdi>
               </p>
             ) : null}
             <div style={{ marginTop: 12 }}>
-              <Button variant="ghost" size="sm" onClick={dismissReturnNotice} data-billing-return-dismiss>
-                Dismiss
-              </Button>
+              <Button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} variant="ghost" size="sm" onClick={dismissReturnNotice} data-billing-return-dismiss>{expansionCopy.text("Dismiss")}</Button>
             </div>
           </Card>
         </PageSection>
       ) : null}
-      {accounts.length > 1 ? (
+      {expansionCopy.text(accounts.length > 1 ? (
         <PageSection>
           <AccountSelector
             accounts={accounts}
@@ -1342,7 +1326,7 @@ function BillingPageInner() {
             onSelect={selectAccount}
           />
         </PageSection>
-      ) : null}
+      ) : null)}
 
       {!projection ? (
         <PageSection>
@@ -1471,7 +1455,7 @@ function BillingPageInner() {
               registry's; RelatedToolLinks renders nothing otherwise).
             */}
             <RelatedToolLinks
-              label="Usage"
+              label={expansionCopy.text("Usage")}
               testId="billing-usage"
               entries={BILLING_USAGE_LINKS}
             />
@@ -1493,12 +1477,12 @@ function BillingPageInner() {
               <span className="bill-support-strip__icon" aria-hidden="true">
                 <LifeBuoy size={17} strokeWidth={2} />
               </span>
-              <p className="bill-support-strip__copy">
-                {projection.actions.contactAccountManager
+              <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="bill-support-strip__copy">
+                {expansionCopy.text(projection.actions.contactAccountManager
                   ? "Changes to your agreement go through your account manager."
-                  : "Something here not matching what you expected? We can look at it with you."}
+                  : "Something here not matching what you expected? We can look at it with you.")}
               </p>
-              <a
+              <a data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                 /*
                  * "/support" is the destination the rest of the app already
                  * uses for exactly this — the error boundaries, the not-found
@@ -1525,9 +1509,9 @@ function BillingPageInner() {
                 className="bill-support-strip__action ui-button bill-secondary-action"
                 data-billing-support-action
               >
-                {projection.actions.contactAccountManager
+                {expansionCopy.text(projection.actions.contactAccountManager
                   ? "Contact your account manager"
-                  : "Get help"}
+                  : "Get help")}
               </a>
             </div>
           </div>

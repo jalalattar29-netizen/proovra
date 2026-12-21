@@ -1,4 +1,5 @@
 "use client";
+import { useBusinessCopy as useExpansionCopy } from "../../lib/business-copy/use-business-copy";
 
 /**
  * OA-26 / OA-27 — the row of links a section offers to its own pages, and the
@@ -73,9 +74,10 @@ const linkStyle = (active: boolean): CSSProperties => ({
 });
 
 function Item({ item, active }: { item: ResolvedSectionNavItem; active: boolean }) {
+  const expansionCopy = useExpansionCopy();
   return (
-    <li style={{ listStyle: "none" }}>
-      <Link
+    <li data-business-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} style={{ listStyle: "none" }}>
+      <Link data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
         href={item.href}
         aria-current={active ? "page" : undefined}
         title={item.description}
@@ -83,7 +85,7 @@ function Item({ item, active }: { item: ResolvedSectionNavItem; active: boolean 
         data-section-subnav-group={item.group}
         style={linkStyle(active)}
       >
-        {item.label}
+        {expansionCopy.text(item.label)}
       </Link>
     </li>
   );
@@ -103,14 +105,15 @@ export function SectionSubNavView({
   relatedLabel?: string;
   testId?: string;
 }) {
+  const expansionCopy = useExpansionCopy();
   const all = [...nav.primary, ...nav.related];
   const activeKey = activeSectionNavKey(all, pathname);
   // A section with one page (or none) has nothing to navigate between.
   if (all.length < 2) return null;
   const relatedActive = nav.related.some((item) => item.key === activeKey);
   return (
-    <nav
-      aria-label={label}
+    <nav data-business-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
+      aria-label={expansionCopy.text(label)}
       data-section-subnav={testId ?? "section"}
       style={{
         display: "flex",
@@ -131,11 +134,11 @@ export function SectionSubNavView({
         data-section-subnav-list="primary"
         style={{ display: "flex", flexWrap: "wrap", gap: 8, margin: 0, padding: 0 }}
       >
-        {nav.primary.map((item) => (
+        {expansionCopy.text(nav.primary.map((item) => (
           <Item key={item.key} item={item} active={item.key === activeKey} />
-        ))}
+        )))}
       </ul>
-      {nav.related.length > 0 ? (
+      {expansionCopy.text(nav.related.length > 0 ? (
         <details data-section-subnav-related open={relatedActive || undefined} style={{ position: "relative" }}>
           <summary
             style={{
@@ -144,24 +147,24 @@ export function SectionSubNavView({
               listStyle: "none",
             }}
           >
-            {relatedLabel} ({nav.related.length})
-          </summary>
+            {relatedLabel}{expansionCopy.text(" (")}{nav.related.length}{expansionCopy.text(")")}</summary>
           <ul
             data-section-subnav-list="related"
             style={{ display: "flex", flexWrap: "wrap", gap: 8, margin: "8px 0 0", padding: 0 }}
           >
-            {nav.related.map((item) => (
+            {expansionCopy.text(nav.related.map((item) => (
               <Item key={item.key} item={item} active={item.key === activeKey} />
-            ))}
+            )))}
           </ul>
         </details>
-      ) : null}
+      ) : null)}
     </nav>
   );
 }
 
 /** The Operations section's sub-navigation (OA-27). */
 export function OperationsSubNav() {
+  const expansionCopy = useExpansionCopy();
   const actor = useSectionNavActor();
   const pathname = usePathname();
   const nav = useMemo(() => resolveOperationsSectionNavigation(actor), [actor]);
@@ -169,7 +172,7 @@ export function OperationsSubNav() {
     <SectionSubNavView
       nav={nav}
       pathname={pathname}
-      label="Operations sections"
+      label={expansionCopy.text("Operations sections")}
       testId="operations"
     />
   );
@@ -189,20 +192,21 @@ export function RelatedToolLinks({
   label: string;
   testId?: string;
 }) {
+  const expansionCopy = useExpansionCopy();
   const actor = useSectionNavActor();
   const items = useMemo(() => resolveSectionNavigation(actor, entries).primary, [actor, entries]);
   if (items.length === 0) return null;
   return (
-    <nav
-      aria-label={label}
+    <nav data-business-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
+      aria-label={expansionCopy.text(label)}
       data-related-tool-links={testId ?? "related"}
       style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8 }}
     >
-      <span style={{ fontSize: 13, color: "var(--app-ink-secondary, #475569)" }}>{label}:</span>
+      <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ fontSize: 13, color: "var(--app-ink-secondary, #475569)" }}>{expansionCopy.text(label)}{expansionCopy.text(":")}</span>
       <ul style={{ display: "flex", flexWrap: "wrap", gap: 8, margin: 0, padding: 0 }}>
-        {items.map((item) => (
+        {expansionCopy.text(items.map((item) => (
           <Item key={item.key} item={item} active={false} />
-        ))}
+        )))}
       </ul>
     </nav>
   );

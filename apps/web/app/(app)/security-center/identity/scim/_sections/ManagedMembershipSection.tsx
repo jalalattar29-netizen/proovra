@@ -1,4 +1,5 @@
 "use client";
+import { useAssuranceCopy as useExpansionCopy } from "../../../../../../lib/assurance-copy/use-assurance-copy";
 
 /**
  * PHASE 12B — SCIM managed-membership OWNERSHIP visibility.
@@ -91,6 +92,7 @@ type Phase =
   | { kind: "ready"; projection: ManagedMembershipProjection };
 
 export function ManagedMembershipSection({ teamId }: { teamId: string }) {
+  const expansionCopy = useExpansionCopy();
   const { stamp, isStale } = useTenantGuard();
   const [phase, setPhase] = useState<Phase>({ kind: "loading" });
 
@@ -153,7 +155,7 @@ export function ManagedMembershipSection({ teamId }: { teamId: string }) {
   const memberColumns: DataTableColumn<ManagedMember>[] = [
     {
       key: "person",
-      header: "Person",
+      header: expansionCopy.text("Person"),
       render: (m) => (
         <div style={{ fontSize: 12.5 }}>
           <div style={{ fontWeight: 600 }}>{m.displayName ?? m.email ?? "—"}</div>
@@ -163,7 +165,7 @@ export function ManagedMembershipSection({ teamId }: { teamId: string }) {
     },
     {
       key: "ownership",
-      header: "Ownership",
+      header: expansionCopy.text("Ownership"),
       render: (m) => {
         const copy = OWNERSHIP_COPY[m.ownership];
         return (
@@ -177,34 +179,34 @@ export function ManagedMembershipSection({ teamId }: { teamId: string }) {
     },
     {
       key: "link",
-      header: "Directory link",
+      header: expansionCopy.text("Directory link"),
       render: (m) => (
         <span className="adm-help" data-directory-link={m.directoryLink}>
-          {m.directoryLink === "LINKED"
+          {expansionCopy.text(m.directoryLink === "LINKED"
             ? "Linked"
             : m.directoryLink === "RELEASED"
               ? "Released by deactivation"
-              : "Never linked"}
+              : "Never linked")}
         </span>
       ),
     },
     {
       key: "access",
-      header: "Workspace access",
+      header: expansionCopy.text("Workspace access"),
       render: (m) => (
         <span className="adm-help">
-          {m.membershipStatus
+          {expansionCopy.text(m.membershipStatus
             ? `${m.membershipStatus.toLowerCase()} · ${(m.role ?? "").toLowerCase()}`
-            : "no membership"}
+            : "no membership")}
         </span>
       ),
     },
     {
       key: "subject",
-      header: "Directory id",
+      header: expansionCopy.text("Directory id"),
       render: (m) => (
         <code style={{ fontFamily: "monospace", fontSize: 11 }}>
-          {m.externalSubjectId ? `${m.externalSubjectId.slice(0, 24)}` : "—"}
+          {expansionCopy.text(m.externalSubjectId ? `${m.externalSubjectId.slice(0, 24)}` : "—")}
         </code>
       ),
     },
@@ -213,7 +215,7 @@ export function ManagedMembershipSection({ teamId }: { teamId: string }) {
   if (phase.kind === "loading") {
     return (
       <Card variant="summary" padding="comfortable" data-testid="scim-ownership-loading">
-        <p className="adm-help">Resolving directory ownership…</p>
+        <p className="adm-help">{expansionCopy.text("Resolving directory ownership…")}</p>
       </Card>
     );
   }
@@ -242,11 +244,9 @@ export function ManagedMembershipSection({ teamId }: { teamId: string }) {
         padding="comfortable"
         data-testid="scim-ownership-error"
       >
-        <strong style={{ fontSize: 14 }}>Ownership didn&apos;t load</strong>
+        <strong style={{ fontSize: 14 }}>{expansionCopy.text("Ownership didn't load")}</strong>
         <p className="adm-help" style={{ marginTop: 6, marginBottom: 10 }}>{phase.detail}</p>
-        <Button variant="secondary" size="sm" onClick={() => void load()}>
-          Try again
-        </Button>
+        <Button variant="secondary" size="sm" onClick={() => void load()}>{expansionCopy.text("Try again")}</Button>
       </Card>
     );
   }
@@ -254,7 +254,7 @@ export function ManagedMembershipSection({ teamId }: { teamId: string }) {
   const { projection } = phase;
 
   return (
-    <div
+    <div data-assurance-ui={expansionCopy.locale === "de" ? "de" : undefined}
       style={{ display: "flex", flexDirection: "column", gap: 12 }}
       data-testid="scim-ownership"
     >
@@ -267,15 +267,8 @@ export function ManagedMembershipSection({ teamId }: { teamId: string }) {
           flexWrap: "wrap",
         }}
       >
-        <p className="adm-help" style={{ maxWidth: 720 }}>
-          Who your identity provider actually owns in this workspace. A person
-          your directory deactivated keeps their account and their evidence — the
-          directory link is released and workspace access is suspended, never
-          deleted.
-        </p>
-        <Button variant="secondary" onClick={() => void load()}>
-          Refresh
-        </Button>
+        <p className="adm-help" style={{ maxWidth: 720 }}>{expansionCopy.text("Who your identity provider actually owns in this workspace. A person your directory deactivated keeps their account and their evidence — the directory link is released and workspace access is suspended, never deleted.")}</p>
+        <Button variant="secondary" onClick={() => void load()}>{expansionCopy.text("Refresh")}</Button>
       </div>
 
       <Card
@@ -285,13 +278,13 @@ export function ManagedMembershipSection({ teamId }: { teamId: string }) {
       >
         <div style={{ display: "flex", gap: 28, flexWrap: "wrap", alignItems: "flex-start" }}>
           <div>
-            <div className="adm-help">Owned by your directory</div>
+            <div className="adm-help">{expansionCopy.text("Owned by your directory")}</div>
             <div style={{ fontSize: 22, fontWeight: 700 }}>
               {projection.summary.managedByThisOrganization}
             </div>
           </div>
           <div>
-            <div className="adm-help">Needs attention</div>
+            <div className="adm-help">{expansionCopy.text("Needs attention")}</div>
             <div
               style={{
                 fontSize: 22,
@@ -304,42 +297,39 @@ export function ManagedMembershipSection({ teamId }: { teamId: string }) {
             </div>
           </div>
           <div>
-            <div className="adm-help">Released by deactivation</div>
+            <div className="adm-help">{expansionCopy.text("Released by deactivation")}</div>
             <div style={{ fontSize: 22, fontWeight: 700 }}>
               {projection.summary.released}
             </div>
           </div>
           <div>
-            <div className="adm-help">Managed identity</div>
+            <div className="adm-help">{expansionCopy.text("Managed identity")}</div>
             <div style={{ marginTop: 4 }}>
               <Badge
                 tone={projection.managedIdentityRequired ? "governance" : "neutral"}
                 subtle
               >
-                {projection.managedIdentityRequired
+                {expansionCopy.text(projection.managedIdentityRequired
                   ? "Required for every member"
-                  : "Not required"}
+                  : "Not required")}
               </Badge>
             </div>
           </div>
         </div>
       </Card>
 
-      {projection.truncated ? (
-        <p className="adm-help">
-          Showing the most recently linked identities only. Resolve the conflicts
-          above, then refresh.
-        </p>
-      ) : null}
+      {expansionCopy.text(projection.truncated ? (
+        <p className="adm-help">{expansionCopy.text("Showing the most recently linked identities only. Resolve the conflicts above, then refresh.")}</p>
+      ) : null)}
 
       <DataTable
         columns={memberColumns}
         rows={projection.members}
         getRowId={(m) => m.userId}
-        ariaLabel="Directory-managed membership"
+        ariaLabel={expansionCopy.text("Directory-managed membership")}
         emptyState={
           <EmptyState variant="inline"
-            title="No directory identities linked yet"
+            title={expansionCopy.text("No directory identities linked yet")}
             purpose="Once your identity provider pushes users over SCIM, each person it owns appears here with their ownership state, workspace access, and directory link."
           />
         }
@@ -348,31 +338,28 @@ export function ManagedMembershipSection({ teamId }: { teamId: string }) {
       <Card
         variant="admin"
         padding="comfortable"
-        title="What your groups grant"
+        title={expansionCopy.text("What your groups grant")}
         data-testid="scim-group-effects"
       >
-        {projection.groups.length === 0 ? (
+        {expansionCopy.text(projection.groups.length === 0 ? (
           <EmptyState variant="inline"
-            title="No SCIM groups"
+            title={expansionCopy.text("No SCIM groups")}
             purpose="Groups pushed by your identity provider map to a workspace role. Each group's effect on access appears here."
           />
         ) : (
           <ul style={{ margin: 0, paddingInlineStart: 0, listStyle: "none", display: "grid", gap: 10 }}>
-            {projection.groups.map((g) => (
+            {expansionCopy.text(projection.groups.map((g) => (
               <li key={g.id} style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
                 <strong style={{ fontSize: 13 }}>{g.displayName}</strong>
                 <Badge tone={g.status === "ACTIVE" ? "governance" : "neutral"} subtle>
-                  {g.status === "ACTIVE" ? "Active" : "Archived"}
+                  {expansionCopy.text(g.status === "ACTIVE" ? "Active" : "Archived")}
                 </Badge>
-                <span className="adm-help">
-                  grants the <strong>{g.mappedRole.toLowerCase()}</strong> role ·{" "}
-                  {g.memberCount} member{g.memberCount === 1 ? "" : "s"} hold it
-                  today
-                </span>
+                <span className="adm-help">{expansionCopy.text("grants the ")}<strong>{expansionCopy.text(g.mappedRole.toLowerCase())}</strong>{expansionCopy.text(" role ·")}{expansionCopy.text(" ")}
+                  {g.memberCount}{expansionCopy.text(" ")}{expansionCopy.plural("member", g.memberCount === 1)}{expansionCopy.text(" hold it today")}</span>
               </li>
-            ))}
+            )))}
           </ul>
-        )}
+        ))}
       </Card>
     </div>
   );

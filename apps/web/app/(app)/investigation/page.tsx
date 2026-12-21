@@ -1,4 +1,5 @@
 "use client";
+import {useAdvancedCopy as useExpansionCopy} from "../../../lib/advanced-copy/use-advanced-copy";
 /**
  * Phase 31.12 — Investigation Intelligence Overview dashboard.
  *
@@ -200,6 +201,7 @@ export default function InvestigationOverviewPage() {
 }
 
 function InvestigationOverviewPageInner() {
+  const expansionCopy = useExpansionCopy();
   const teamId = useTeamId();
   // ADM-013 PHASE 1 — TWO destinations, TWO gates, and they are not the same
   // gate. `/admin/platform/media-graph` is a platform-admin route and is gated
@@ -484,9 +486,9 @@ function InvestigationOverviewPageInner() {
     <PageShell
       header={
         <PageHeader
-          eyebrow="Investigation"
-          title="Investigation Intelligence Overview"
-          subtitle="Workspace-wide advisory observations and recent graph activity. Numbers are operational telemetry; they do not classify recorded material and they do not establish legal weight."
+          eyebrow={expansionCopy.text("Investigation")}
+          title={expansionCopy.text("Investigation Intelligence Overview")}
+          subtitle={expansionCopy.text("Workspace-wide advisory observations and recent graph activity. Numbers are operational telemetry; they do not classify recorded material and they do not establish legal weight.")}
           contextStrip={
             <Badge tone={freshnessTone} dot>
               {freshnessLabel}
@@ -504,7 +506,7 @@ function InvestigationOverviewPageInner() {
                 disabled={refreshBusy || !teamId}
                 loading={refreshBusy}
               >
-                {refreshBusy ? "Refreshing…" : "Run media intelligence refresh"}
+                {refreshBusy ? expansionCopy.text("Refreshing…") : expansionCopy.text("Run media intelligence refresh")}
               </Button>
             ) : undefined
           }
@@ -516,25 +518,25 @@ function InvestigationOverviewPageInner() {
           {refreshResult ? (
             <Badge tone="verified">
               {refreshResult.enqueued > 0
-                ? `Queued ${refreshResult.enqueued} of ${refreshResult.scanned} record${refreshResult.scanned === 1 ? "" : "s"}.`
-                : `No new analyses queued — scanned ${refreshResult.scanned} record${refreshResult.scanned === 1 ? "" : "s"}.`}
+                ? expansionCopy.text(`Queued ${refreshResult.enqueued} of ${refreshResult.scanned} record${refreshResult.scanned === 1 ? "" : "s"}.`)
+                : expansionCopy.text(`No new analyses queued — scanned ${refreshResult.scanned} record${refreshResult.scanned === 1 ? "" : "s"}.`)}
             </Badge>
           ) : null}
           {refreshError ? (
             <Badge tone="risk">
               {refreshError === "not_permitted"
-                ? "You do not have permission to run this action."
-                : "Unable to start refresh. Try again."}
+                ? expansionCopy.text("You do not have permission to run this action.")
+                : expansionCopy.text("Unable to start refresh. Try again.")}
             </Badge>
           ) : null}
         </div>
       ) : null}
 
-      <PageSection title="Signal totals">
+      <PageSection title={expansionCopy.text("Signal totals")}>
         <TotalsGrid totals={overview?.totals ?? null} />
       </PageSection>
 
-      <PageSection title="Recent observations">
+      <PageSection title={expansionCopy.text("Recent observations")}>
         {signalActionError ? (
           <p role="alert" data-investigation-signal-action-error style={emptyStyle}>
             {signalActionError}
@@ -551,7 +553,7 @@ function InvestigationOverviewPageInner() {
         />
       </PageSection>
 
-      <PageSection title="Recent graph activity">
+      <PageSection title={expansionCopy.text("Recent graph activity")}>
         <GraphActivityList
           events={overview?.recentGraphActivity ?? null}
           fetchError={fetchError}
@@ -562,18 +564,16 @@ function InvestigationOverviewPageInner() {
       {/* Phase 12 — Reviewer activity. Surfaces the bounded totals
           the existing /v1/investigation/reviewers endpoint returns,
           with a deep-link to the dedicated console. */}
-      <PageSection title="Reviewer activity">
+      <PageSection title={expansionCopy.text("Reviewer activity")}>
         <ReviewerActivityGrid activity={reviewerActivity} fetchError={reviewerActivityError} />
         <div style={pivotsStyle}>
-          <Link href="/investigation/reviewers" style={pivotLinkStyle}>
-            Open reviewer console →
-          </Link>
+          <Link href="/investigation/reviewers" style={pivotLinkStyle}>{expansionCopy.text("Open reviewer console →")}</Link>
         </div>
       </PageSection>
 
       {/* Phase 12 — Indexing progress. Surfaces the bounded indexing
           totals (OCR + transcript) that Phase 11 produces. */}
-      <PageSection title="Indexing progress">
+      <PageSection title={expansionCopy.text("Indexing progress")}>
         <IndexingProgressGrid totals={reviewerActivity?.indexingTotals ?? null} />
       </PageSection>
 
@@ -582,32 +582,25 @@ function InvestigationOverviewPageInner() {
           than one evidence record. Each chip deep-links into the
           existing /search surface so the operator can pivot to the
           full result set without leaving the page. */}
-      <PageSection title="Cross-Evidence Findings">
+      <PageSection title={expansionCopy.text("Cross-Evidence Findings")}>
         <CrossEvidenceFindingsCard findings={crossEvidence} fetchError={crossEvidenceError} />
       </PageSection>
 
-      <PageSection title="Queue health">
+      <PageSection title={expansionCopy.text("Queue health")}>
         <QueueHealthGrid metrics={metrics} state={metricsState} />
         {canPlatformTelemetry ? (
           <div style={pivotsStyle}>
-            <Link href="/admin/platform/media-graph" style={pivotLinkStyle}>
-              Open Media intelligence ops →
-            </Link>
+            <Link href="/admin/platform/media-graph" style={pivotLinkStyle}>{expansionCopy.text("Open Media intelligence ops →")}</Link>
           </div>
         ) : healthDestination ? (
           <div style={pivotsStyle}>
             <Link href={healthDestination.href} style={pivotLinkStyle}>
-              {healthDestination.label} →
-            </Link>
+              {expansionCopy.text(healthDestination.label)}{expansionCopy.text(" →")}</Link>
           </div>
         ) : null}
       </PageSection>
 
-      <p style={footerNoteStyle}>
-        This dashboard renders only data the workspace operator already has
-        access to. Originals are never mutated; the canonical custody record
-        remains the authoritative integrity artifact.
-      </p>
+      <p style={footerNoteStyle}>{expansionCopy.text("This dashboard renders only data the workspace operator already has access to. Originals are never mutated; the canonical custody record remains the authoritative integrity artifact.")}</p>
     </PageShell>
   );
 }
@@ -638,6 +631,7 @@ function MetricTile({
 }
 
 function TotalsGrid({ totals }: { totals: Totals | null }) {
+const expansionCopy = useExpansionCopy();
   const tiles: Array<{
     label: string;
     value: number | null;
@@ -663,8 +657,8 @@ function TotalsGrid({ totals }: { totals: Totals | null }) {
     <div style={gridStyle}>
       {tiles.map((t) => (
         <MetricTile
-          key={t.label}
-          label={t.label}
+          key={expansionCopy.text(t.label)}
+          label={expansionCopy.text(t.label)}
           tone={t.tone}
           value={t.value == null ? "—" : formatNumber(t.value)}
         />
@@ -690,13 +684,14 @@ function RecentSignalsList({
   onAck: (id: string) => void;
   onDismiss: (id: string) => void;
 }) {
+  const expansionCopy = useExpansionCopy();
   // ADM-013 PHASE 1 — resolved HERE rather than threaded down as two more
   // props. The destination is a property of the ACTOR, not of this section,
   // and it must be read before the early returns below: a hook called after a
   // conditional return is a hook-order violation.
   const sectionHealthDestination = useHealthDestination();
   if (signals == null && !fetchError) {
-    return <p style={emptyStyle}>Loading…</p>;
+    return <p style={emptyStyle}>{expansionCopy.text("Loading…")}</p>;
   }
   if (signals == null || signals.length === 0) {
     // Wave 2 Phase 4 — classifier-driven empty state.
@@ -722,20 +717,19 @@ function RecentSignalsList({
         <Card key={s.id} padding="comfortable">
           <div style={rowHeaderStyle}>
             <Badge tone={severityTone(s.severity)}>
-              {severityLabel(s.severity)}
+              {expansionCopy.text(severityLabel(s.severity))}
             </Badge>
             <Badge tone="neutral" subtle>
-              {confidenceLabel(s.confidence)}
+              {expansionCopy.text(confidenceLabel(s.confidence))}
             </Badge>
             <Badge tone={statusTone(s.status)} subtle>
-              {statusLabel(s.status)}
+              {expansionCopy.text(statusLabel(s.status))}
             </Badge>
-            <span style={signalTypeStyle}>{identifierLabel(s.signalType)}</span>
+            <span style={signalTypeStyle}>{expansionCopy.text(identifierLabel(s.signalType))}</span>
           </div>
           <p style={summaryTextStyle}>{s.safeSummary}</p>
           <div style={rowFooterStyle}>
-            <time style={timestampStyle} dateTime={s.createdAtUtc}>
-              Recorded {formatTimestamp(s.createdAtUtc)}
+            <time style={timestampStyle} dateTime={s.createdAtUtc}>{expansionCopy.text("Recorded ")}{formatTimestamp(s.createdAtUtc)}
             </time>
             <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
               {canMutate ? (
@@ -749,8 +743,8 @@ function RecentSignalsList({
                     loading={signalBusy[s.id] === "ACKNOWLEDGED"}
                   >
                     {signalBusy[s.id] === "ACKNOWLEDGED"
-                      ? "Acknowledging…"
-                      : "Acknowledge"}
+                      ? expansionCopy.text("Acknowledging…")
+                      : expansionCopy.text("Acknowledge")}
                   </Button>
                   <Button
                     size="sm"
@@ -761,17 +755,15 @@ function RecentSignalsList({
                     loading={signalBusy[s.id] === "DISMISSED"}
                   >
                     {signalBusy[s.id] === "DISMISSED"
-                      ? "Dismissing…"
-                      : "Dismiss"}
+                      ? expansionCopy.text("Dismissing…")
+                      : expansionCopy.text("Dismiss")}
                   </Button>
                 </>
               ) : null}
               <Link
                 href={`/evidence/${encodeURIComponent(s.evidenceId)}`}
                 style={pivotLinkStyle}
-              >
-                Open evidence →
-              </Link>
+              >{expansionCopy.text("Open evidence →")}</Link>
             </div>
           </div>
         </Card>
@@ -789,13 +781,14 @@ function GraphActivityList({
   fetchError: Error | null;
   isAdmin: boolean;
 }) {
+  const expansionCopy = useExpansionCopy();
   // ADM-013 PHASE 1 — resolved HERE rather than threaded down as two more
   // props. The destination is a property of the ACTOR, not of this section,
   // and it must be read before the early returns below: a hook called after a
   // conditional return is a hook-order violation.
   const sectionHealthDestination = useHealthDestination();
   if (events == null && !fetchError) {
-    return <p style={emptyStyle}>Loading…</p>;
+    return <p style={emptyStyle}>{expansionCopy.text("Loading…")}</p>;
   }
   if (events == null || events.length === 0) {
     // Wave 2 Phase 4 — classifier-driven empty state.
@@ -821,7 +814,7 @@ function GraphActivityList({
         {events.map((e) => (
           <li key={`${e.kind}:${e.id}`} className="inv-activity-row" style={activityRowStyle}>
             <Badge tone={e.kind === "NODE_CREATED" ? "info" : "verified"} subtle>
-              {e.kind === "NODE_CREATED" ? "Node" : "Edge"}
+              {e.kind === "NODE_CREATED" ? expansionCopy.text("Node") : expansionCopy.text("Edge")}
             </Badge>
             <span className="inv-activity-row__summary" style={activitySummaryStyle}>{e.summary}</span>
             <time style={timestampStyle} dateTime={e.atUtc}>
@@ -844,6 +837,7 @@ function ReviewerActivityGrid({
   activity: ReviewerActivitySummary | null;
   fetchError: Error | null;
 }) {
+const expansionCopy = useExpansionCopy();
   if (activity == null) {
     // Wave 2 Phase 4 — classifier-driven empty state. The reviewer
     // activity fetch is independent; failures collapse to null on
@@ -905,8 +899,8 @@ function ReviewerActivityGrid({
     <div style={gridStyle}>
       {tiles.map((t) => (
         <MetricTile
-          key={t.label}
-          label={t.label}
+          key={expansionCopy.text(t.label)}
+          label={expansionCopy.text(t.label)}
           tone={t.tone}
           detail={t.detail}
           value={t.value == null ? "—" : formatNumber(t.value)}
@@ -932,6 +926,7 @@ function IndexingProgressGrid({
 }: {
   totals: ReviewerActivitySummary["indexingTotals"] | null | undefined;
 }) {
+const expansionCopy = useExpansionCopy();
   // Only fall back to the "not recorded yet" empty state when the field is
   // literally absent. If the API returned the object but some properties
   // are missing/null, we still render the tiles (with 0s) — that is more
@@ -984,8 +979,8 @@ function IndexingProgressGrid({
     <div style={gridStyle}>
       {tiles.map((t) => (
         <MetricTile
-          key={t.label}
-          label={t.label}
+          key={expansionCopy.text(t.label)}
+          label={expansionCopy.text(t.label)}
           tone="info"
           detail={t.detail}
           value={formatNumber(t.value)}
@@ -1008,6 +1003,7 @@ function CrossEvidenceFindingsCard({
   findings: CrossEvidenceFinding[] | null;
   fetchError: Error | null;
 }) {
+  const expansionCopy = useExpansionCopy();
   if (fetchError) {
     const { classification, reason } = classifyInvestigationEmptyState(
       { data: null, fetchError, permission: "allowed" },
@@ -1016,7 +1012,7 @@ function CrossEvidenceFindingsCard({
     return <OperationalEmptyState classification={classification} reason={reason} />;
   }
   if (findings == null) {
-    return <p style={emptyStyle}>Loading…</p>;
+    return <p style={emptyStyle}>{expansionCopy.text("Loading…")}</p>;
   }
   if (findings.length === 0) {
     // Wave 2 Phase 4 — classifier-driven empty state.
@@ -1039,20 +1035,17 @@ function CrossEvidenceFindingsCard({
         return (
           <Card key={`${f.kind}:${f.normalizedValue}`} padding="comfortable">
             <div style={rowHeaderStyle}>
-              <span style={signalTypeStyle}>{entityKindLabel(f.kind)}</span>
+              <span style={signalTypeStyle}>{expansionCopy.text(entityKindLabel(f.kind))}</span>
               <Badge tone="neutral" subtle>
-                {f.evidenceCount} records
-              </Badge>
+                {f.evidenceCount}{expansionCopy.text(" records")}</Badge>
               <span style={crossEvidenceValueStyle}>{f.normalizedValue}</span>
             </div>
             <p style={summaryTextStyle}>{f.operatorSummary}</p>
             <div style={rowFooterStyle}>
               <span style={timestampStyle}>
-                {f.sampleEvidenceIds.length} sample{f.sampleEvidenceIds.length === 1 ? "" : "s"}
+                {f.sampleEvidenceIds.length}{expansionCopy.text(f.sampleEvidenceIds.length === 1 ? " sample" : " samples")}
               </span>
-              <Link href={href} style={pivotLinkStyle}>
-                Open search results →
-              </Link>
+              <Link href={href} style={pivotLinkStyle}>{expansionCopy.text("Open search results →")}</Link>
             </div>
           </Card>
         );
@@ -1082,6 +1075,7 @@ function QueueHealthGrid({
   metrics: MetricsSnapshot | null;
   state: "idle" | "ok" | "unavailable";
 }) {
+  const expansionCopy = useExpansionCopy();
   const tiles: Array<{
     label: string;
     metric: string;
@@ -1139,10 +1133,7 @@ function QueueHealthGrid({
    */
   if (state === "unavailable") {
     return (
-      <p style={queueUnavailableStyle} data-queue-health-unavailable>
-        Queue health is platform runtime data and is not available with your
-        access. Workspace activity above is unaffected.
-      </p>
+      <p style={queueUnavailableStyle} data-queue-health-unavailable>{expansionCopy.text("Queue health is platform runtime data and is not available with your access. Workspace activity above is unaffected.")}</p>
     );
   }
   const counters: Record<string, number> = metrics?.counters ?? {};
@@ -1156,7 +1147,7 @@ function QueueHealthGrid({
         return (
           <MetricTile
             key={t.metric}
-            label={t.label}
+            label={expansionCopy.text(t.label)}
             tone={t.tone}
             detail={t.metric}
             value={value == null ? "—" : formatNumber(value)}

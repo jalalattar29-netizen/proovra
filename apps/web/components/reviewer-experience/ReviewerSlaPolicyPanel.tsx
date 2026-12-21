@@ -1,4 +1,5 @@
 "use client";
+import {useClosureCopy} from "../../lib/closure-copy/use-closure-copy";
 import { AppStatusText } from "../app-primitives/AppStatusText";
 
 /**
@@ -248,6 +249,7 @@ export function ReviewerSlaPolicyPanel({
    */
   canEdit: boolean;
 }) {
+  const closureCopy = useClosureCopy();
   /*
    * T-041 (stage B) — EVERYTHING THE PANEL SHOWS AND SAVES IS BOUND TO THE
    * WORKSPACE IT WAS LOADED FOR. After a workspace switch the previous
@@ -472,24 +474,22 @@ export function ReviewerSlaPolicyPanel({
 
   if (!data) {
     return (
-      <section className="app-panel" aria-labelledby="review-sla-policy-title">
+      <section data-closure-ui={closureCopy.locale} className="app-panel" aria-labelledby="review-sla-policy-title">
         <div className="app-panel__head">
-          <h2 className="app-panel__title" id="review-sla-policy-title">Review SLA policy</h2>
+          <h2 className="app-panel__title" id="review-sla-policy-title">{closureCopy.text("Review SLA policy")}</h2>
         </div>
         <div className="app-panel__body">
           {errorText ? (
             <div className="app-alert app-alert--danger" role="alert" data-review-sla-policy-error>
-              {errorText}{" "}
+              {closureCopy.text(errorText)}{" "}
               <button
                 type="button"
                 className="app-secondary-action"
                 onClick={() => setAttempt((n) => n + 1)}
-              >
-                Retry
-              </button>
+              >{closureCopy.text("Retry")}</button>
             </div>
           ) : (
-            <p className="app-field-help" data-review-sla-policy-loading>Loading the review SLA policy…</p>
+            <p className="app-field-help" data-review-sla-policy-loading>{closureCopy.text("Loading the review SLA policy…")}</p>
           )}
         </div>
       </section>
@@ -528,13 +528,11 @@ export function ReviewerSlaPolicyPanel({
     >
       {errorText ? (
         <div className="app-alert app-alert--danger" role="alert" data-review-sla-policy-save-error>
-          {errorText}
+          {closureCopy.text(errorText)}
           {stale ? (
             <>
               {" "}
-              <button type="button" className="app-secondary-action" onClick={() => setAttempt((n) => n + 1)}>
-                Reload
-              </button>
+              <button type="button" className="app-secondary-action" onClick={() => setAttempt((n) => n + 1)}>{closureCopy.text("Reload")}</button>
             </>
           ) : null}
         </div>
@@ -547,9 +545,7 @@ export function ReviewerSlaPolicyPanel({
       {needsFactor ? (
         <div className="app-alert app-alert--warning" role="status" data-review-sla-policy-needs-factor id="review-sla-needs-factor">
           <span>{SAVE_NEEDS_FACTOR_REASON(viewer?.acceptedFactors ?? [], viewer?.enrollReason ?? null)}</span>{" "}
-          <a href={enrollHref} className="app-secondary-action" data-review-sla-policy-enroll-link>
-            Set up two-factor
-          </a>
+          <a href={enrollHref} className="app-secondary-action" data-review-sla-policy-enroll-link>{closureCopy.text("Set up two-factor")}</a>
         </div>
       ) : null}
       {notice ? (
@@ -560,21 +556,20 @@ export function ReviewerSlaPolicyPanel({
 
       <section className="app-panel" aria-labelledby="review-sla-policy-title">
         <div className="app-panel__head">
-          <h2 className="app-panel__title" id="review-sla-policy-title">Review SLA policy</h2>
+          <h2 className="app-panel__title" id="review-sla-policy-title">{closureCopy.text("Review SLA policy")}</h2>
         </div>
         <div className="app-panel__body review-panel-stack">
           <p className="app-field-help">
             {canEdit
-              ? `Deadlines for reviews in this workspace. Leave a field blank to keep the default. ${saveAsksSentence(viewer)}`
-              : "Deadlines for reviews in this workspace. Only members who manage the workspace policy can change them."}
+              ? closureCopy.text(`Deadlines for reviews in this workspace. Leave a field blank to keep the default. ${saveAsksSentence(viewer)}`)
+              : closureCopy.text("Deadlines for reviews in this workspace. Only members who manage the workspace policy can change them.")}
           </p>
           <div className="review-field-grid">
             {HOUR_FIELDS.map((f) =>
               canEdit ? (
                 <div key={f.key}>
                   <label className="app-field-label" htmlFor={`review-sla-${f.key}`}>
-                    {f.label} (hours)
-                  </label>
+                    {closureCopy.text(f.label)}{closureCopy.text(" (hours)")}</label>
                   <input
                     id={`review-sla-${f.key}`}
                     type="number"
@@ -597,19 +592,16 @@ export function ReviewerSlaPolicyPanel({
                     aria-describedby={invalidHours.includes(f.key) ? `review-sla-${f.key}-error` : undefined}
                   />
                   {invalidHours.includes(f.key) ? (
-                    <p className="app-field-error" id={`review-sla-${f.key}-error`} data-review-sla-policy-field-error={f.key}>
-                      Enter whole hours from {HOURS_MIN} to {HOURS_MAX}, or leave it blank for the default.
-                    </p>
+                    <p className="app-field-error" id={`review-sla-${f.key}-error`} data-review-sla-policy-field-error={f.key}>{closureCopy.text("Enter whole hours from ")}{HOURS_MIN}{closureCopy.text(" to ")}{HOURS_MAX}{closureCopy.text(", or leave it blank for the default.")}</p>
                   ) : null}
                   <p className="app-field-help" data-review-sla-policy-saved-value={f.key}>
-                    {f.help} Saved: {eff[f.key]} h.
-                  </p>
+                    {closureCopy.text(f.help)}{closureCopy.text(" Saved: ")}{eff[f.key]}{closureCopy.text(" h.")}</p>
                 </div>
               ) : (
                 <div key={f.key} data-review-sla-policy-value={f.key}>
-                  <span className="app-field-label">{f.label}</span>
-                  <span className="app-fact-value">{eff[f.key]} h</span>
-                  <p className="app-field-help">{f.help}</p>
+                  <span className="app-field-label">{closureCopy.text(f.label)}</span>
+                  <span className="app-fact-value">{eff[f.key]}{closureCopy.text(" h")}</span>
+                  <p className="app-field-help">{closureCopy.text(f.help)}</p>
                 </div>
               ),
             )}
@@ -619,10 +611,10 @@ export function ReviewerSlaPolicyPanel({
 
       <section className="app-panel" aria-labelledby="review-sla-stepup-title">
         <div className="app-panel__head">
-          <h2 className="app-panel__title" id="review-sla-stepup-title">Step-up rules</h2>
+          <h2 className="app-panel__title" id="review-sla-stepup-title">{closureCopy.text("Step-up rules")}</h2>
         </div>
         <div className="app-panel__body">
-          <p className="app-field-help">Ask for a second factor when someone is:</p>
+          <p className="app-field-help">{closureCopy.text("Ask for a second factor when someone is:")}</p>
           {FLAG_FIELDS.map((f) => {
             const value = flagDraft[f.key] ?? flags[f.key];
             const saved = flags[f.key];
@@ -634,7 +626,7 @@ export function ReviewerSlaPolicyPanel({
             const governs = reviewStepUpFlagGoverns(f.key);
             const governsList = (
               <details className="review-disclosure" style={{ margin: "2px 0 8px 1.75rem" }}>
-                <summary className="app-field-help">Exactly which actions</summary>
+                <summary className="app-field-help">{closureCopy.text("Exactly which actions")}</summary>
                 <ul className="app-field-help" data-review-sla-policy-governs={f.key} style={{ margin: "4px 0 0 1.25rem" }}>
                   {governs.map((g) => (
                     <li key={g}>{g}</li>
@@ -658,11 +650,9 @@ export function ReviewerSlaPolicyPanel({
                       setFlagDraft((p) => ({ ...p, [f.key]: checked }));
                     }}
                   />
-                  <span>{f.label}</span>
+                  <span>{closureCopy.text(f.label)}</span>
                   {changed ? (
-                    <span className="app-field-help" data-review-sla-policy-flag-saved={f.key} style={{ margin: "0 0 0 6px" }}>
-                      (unsaved; saved: {saved ? "On" : "Off"})
-                    </span>
+                    <span className="app-field-help" data-review-sla-policy-flag-saved={f.key} style={{ margin: "0 0 0 6px" }}>{closureCopy.text("(unsaved; saved: ")}{saved ? closureCopy.text("On") : closureCopy.text("Off")}{closureCopy.text(")")}</span>
                   ) : null}
                 </label>
                 {turningOn && readiness && readiness.withoutAcceptedFactor > 0 ? (
@@ -672,9 +662,9 @@ export function ReviewerSlaPolicyPanel({
                     data-review-sla-policy-readiness={f.key}
                     style={{ margin: "2px 0 4px 1.75rem", color: "var(--app-warning-text, #92400e)" }}
                   >
-                    {`${readiness.withoutAcceptedFactor} of ${readiness.affectedMembers} members who ${f.who} ${
+                    {closureCopy.text(`${readiness.withoutAcceptedFactor} of ${readiness.affectedMembers} members who ${f.who} ${
                       readiness.withoutAcceptedFactor === 1 ? "has" : "have"
-                    } no accepted second factor (${stepUpAcceptedFactorPhrase(readiness.acceptedFactors)}). They will not be able to ${f.action} until they add one. Saving is not blocked.`}
+                    } no accepted second factor (${stepUpAcceptedFactorPhrase(readiness.acceptedFactors)}). They will not be able to ${f.action} until they add one. Saving is not blocked.`)}
                   </p>
                 ) : null}
                 {governsList}
@@ -682,33 +672,26 @@ export function ReviewerSlaPolicyPanel({
             ) : (
               <div key={f.key}>
                 <div className="review-check-row" data-review-sla-policy-flag={f.key}>
-                  <span>{f.label}:</span>
-                  <AppStatusText tone={value ? "green" : "slate"}>{value ? "On" : "Off"}</AppStatusText>
+                  <span>{closureCopy.text(f.label)}{closureCopy.text(":")}</span>
+                  <AppStatusText tone={value ? "green" : "slate"}>{value ? closureCopy.text("On") : closureCopy.text("Off")}</AppStatusText>
                 </div>
                 {governsList}
               </div>
             );
           })}
-          <p className="app-field-help" style={{ margin: "8px 0 4px" }} data-review-sla-policy-accepted-factors>
-            For these actions a second factor means{" "}
+          <p className="app-field-help" style={{ margin: "8px 0 4px" }} data-review-sla-policy-accepted-factors>{closureCopy.text("For these actions a second factor means")}{" "}
             {stepUpAcceptedFactorPhrase(
               data.stepUpReadiness?.requireStepUpForApprove?.acceptedFactors ?? REVIEW_ACCEPTED_FACTORS,
-            )}
-            . A password or a fresh sign-in is not accepted instead.
-          </p>
+            )}{closureCopy.text(". A password or a fresh sign-in is not accepted instead.")}</p>
           <details className="review-disclosure" data-review-sla-policy-always-on>
-            <summary className="app-field-help">Rules that always apply, and actions that never ask</summary>
-            <p className="app-field-help" style={{ marginBottom: 2 }}>
-              These always apply, whatever is selected here:
-            </p>
+            <summary className="app-field-help">{closureCopy.text("Rules that always apply, and actions that never ask")}</summary>
+            <p className="app-field-help" style={{ marginBottom: 2 }}>{closureCopy.text("These always apply, whatever is selected here:")}</p>
             <ul className="app-field-help" style={{ margin: "0 0 8px 1.5rem" }}>
               {reviewStepUpAlwaysOn(viewer?.verification).map((line) => (
                 <li key={line}>{line}</li>
               ))}
             </ul>
-            <p className="app-field-help" style={{ marginBottom: 2 }}>
-              These never ask for a second factor:
-            </p>
+            <p className="app-field-help" style={{ marginBottom: 2 }}>{closureCopy.text("These never ask for a second factor:")}</p>
             <ul className="app-field-help" style={{ margin: "0 0 0 1.5rem" }} data-review-sla-policy-never>
               {REVIEW_ACTIONS_WITHOUT_STEP_UP.map((line) => (
                 <li key={line}>{line}</li>
@@ -720,12 +703,10 @@ export function ReviewerSlaPolicyPanel({
 
       <section className="app-panel" aria-labelledby="review-policy-title" data-review-policy-section>
         <div className="app-panel__head">
-          <h2 className="app-panel__title" id="review-policy-title">Review policy</h2>
+          <h2 className="app-panel__title" id="review-policy-title">{closureCopy.text("Review policy")}</h2>
         </div>
         <div className="app-panel__body">
-          <p className="app-field-help">
-            Rules every review in this workspace follows. They change who may decide, never past decisions.
-          </p>
+          <p className="app-field-help">{closureCopy.text("Rules every review in this workspace follows. They change who may decide, never past decisions.")}</p>
           {REVIEW_POLICY_FIELDS.map((f) => {
             const value = Boolean(flagDraft[f.key] ?? flags[f.key] ?? false);
             const helpId = `review-policy-${f.key}-help`;
@@ -747,21 +728,21 @@ export function ReviewerSlaPolicyPanel({
                       setFlagDraft((p) => ({ ...p, [f.key]: checked }));
                     }}
                   />
-                  <span>{f.label}</span>
+                  <span>{closureCopy.text(f.label)}</span>
                 </label>
                 <p id={helpId} className="app-field-help" style={{ margin: "2px 0 8px 1.5rem" }}>
-                  {f.help}
+                  {closureCopy.text(f.help)}
                   {since}
                 </p>
               </div>
             ) : (
               <div key={f.key}>
                 <div className="review-check-row" data-review-policy-flag={f.key}>
-                  <span>{f.label}:</span>
-                  <AppStatusText tone={value ? "green" : "slate"}>{value ? "On" : "Off"}</AppStatusText>
+                  <span>{closureCopy.text(f.label)}{closureCopy.text(":")}</span>
+                  <AppStatusText tone={value ? "green" : "slate"}>{value ? closureCopy.text("On") : closureCopy.text("Off")}</AppStatusText>
                 </div>
                 <p className="app-field-help" style={{ margin: "2px 0 8px 1.5rem" }}>
-                  {f.help}
+                  {closureCopy.text(f.help)}
                   {since}
                 </p>
               </div>
@@ -772,24 +753,22 @@ export function ReviewerSlaPolicyPanel({
 
       <section className="app-panel" aria-labelledby="review-sla-inactivity-title">
         <div className="app-panel__head">
-          <h2 className="app-panel__title" id="review-sla-inactivity-title">Reviewer inactivity</h2>
+          <h2 className="app-panel__title" id="review-sla-inactivity-title">{closureCopy.text("Reviewer inactivity")}</h2>
         </div>
         <div className="app-panel__body">
           {canEdit ? (
             <div className="review-field-grid">
               <div>
-                <label className="app-field-label" htmlFor="review-sla-inactivity">
-                  Reminder after (hours)
-                </label>
+                <label className="app-field-label" htmlFor="review-sla-inactivity">{closureCopy.text("Reminder after (hours)")}</label>
                 <input
                   id="review-sla-inactivity"
                   type="number"
                   min={1}
                   max={720}
                   className="app-input"
-                  aria-label="Reviewer inactivity threshold in hours"
+                  aria-label={closureCopy.text("Reviewer inactivity threshold in hours")}
                   value={flagDraft.reviewerInactivityHours ?? flags.reviewerInactivityHours ?? ""}
-                  placeholder="Off"
+                  placeholder={closureCopy.text("Off")}
                   onChange={(e) => {
                     const n = e.target.value === "" ? null : Number(e.target.value);
                     setFlagDraft((p: Partial<Flags>) => ({
@@ -800,20 +779,16 @@ export function ReviewerSlaPolicyPanel({
                   aria-invalid={inactivityInvalid || undefined}
                 />
                 {inactivityInvalid ? (
-                  <p className="app-field-error" data-review-sla-policy-field-error="reviewerInactivityHours">
-                    Enter whole hours from {HOURS_MIN} to {HOURS_MAX}, or leave it blank to turn reminders off.
-                  </p>
+                  <p className="app-field-error" data-review-sla-policy-field-error="reviewerInactivityHours">{closureCopy.text("Enter whole hours from ")}{HOURS_MIN}{closureCopy.text(" to ")}{HOURS_MAX}{closureCopy.text(", or leave it blank to turn reminders off.")}</p>
                 ) : null}
-                <p className="app-field-help">
-                  When set, a reminder is raised if an assigned reviewer has not touched a review for this long.
-                </p>
+                <p className="app-field-help">{closureCopy.text("When set, a reminder is raised if an assigned reviewer has not touched a review for this long.")}</p>
               </div>
             </div>
           ) : (
             <p className="app-field-help">
               {flags.reviewerInactivityHours
-                ? `Reminder after ${flags.reviewerInactivityHours} h without activity.`
-                : "Off."}
+                ? closureCopy.text(`Reminder after ${flags.reviewerInactivityHours} h without activity.`)
+                : closureCopy.text("Off.")}
             </p>
           )}
         </div>
@@ -827,15 +802,11 @@ export function ReviewerSlaPolicyPanel({
             onClick={reset}
             disabled={busy || !dirty}
             data-review-sla-policy-reset
-          >
-            Reset
-          </button>
+          >{closureCopy.text("Reset")}</button>
           {needsFactor && dirty && !saveBlockedReason ? (
             // Closure 2026-11-29 (UX-01) — the continuation, not a dead Save:
             // the draft is kept, the person sets up a factor and comes back.
-            <a href={enrollHref} className="app-primary-action" data-review-sla-policy-save data-review-sla-policy-save-needs-factor>
-              Set up two-factor to save
-            </a>
+            <a href={enrollHref} className="app-primary-action" data-review-sla-policy-save data-review-sla-policy-save-needs-factor>{closureCopy.text("Set up two-factor to save")}</a>
           ) : (
             <button
               type="submit"
@@ -847,7 +818,7 @@ export function ReviewerSlaPolicyPanel({
               data-disabled-reason={saveBlockedReason ?? undefined}
               data-review-sla-policy-save
             >
-              {busy ? (awaitingConfirmation ? "Waiting for confirmation…" : "Saving…") : "Save policy"}
+              {busy ? (awaitingConfirmation ? closureCopy.text("Waiting for confirmation…") : closureCopy.text("Saving…")) : closureCopy.text("Save policy")}
             </button>
           )}
           {saveBlockedReason ? (
@@ -858,10 +829,10 @@ export function ReviewerSlaPolicyPanel({
           {/* 2026-12-01 — draft vs stored, stated plainly. */}
           <span className="app-field-help" role="status" data-review-sla-policy-draft-state={dirty ? "unsaved" : "saved"} style={{ margin: 0 }}>
             {dirty
-              ? "Unsaved changes"
+              ? closureCopy.text("Unsaved changes")
               : savedVersion && savedVersion.teamId === teamId
-                ? "Saved. Showing the stored values."
-                : "No unsaved changes. Showing the stored values."}
+                ? closureCopy.text("Saved. Showing the stored values.")
+                : closureCopy.text("No unsaved changes. Showing the stored values.")}
           </span>
         </div>
       ) : null}

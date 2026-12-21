@@ -1,3 +1,5 @@
+"use client";
+import { useExpansionCopy } from "../../lib/expansion-copy/use-expansion-copy";
 import { Button } from "../ui";
 
 /**
@@ -34,29 +36,28 @@ export function CaptureBottomBar({
   onReset,
   onFinalize,
 }: Props) {
+  const expansionCopy = useExpansionCopy();
 
   return (
-    <section className="capture-bottom-bar">
+    <section data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} className="capture-bottom-bar">
       <div className="capture-bottom-bar-inner capture-phase4-bottom-bar-inner">
         <div>
-          <strong>{busy ? "Finalizing" : "Review & Sign"}</strong>
-          <p>
-            {busy
+          <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text(busy ? "Finalizing" : "Review & Sign")}</strong>
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>
+            {expansionCopy.text(busy
               ? `Finishing evidence session… ${progress}%`
               : (sessionStatus ??
-                "Check what will be sealed, then sign. Nothing is uploaded until you confirm.")}
+                "Check what will be sealed, then sign. Nothing is uploaded until you confirm."))}
           </p>
         </div>
 
-        <div className="capture-phase5-final-actions" aria-label="Session final actions">
+        <div className="capture-phase5-final-actions" aria-label={expansionCopy.text("Session final actions")}>
           <Button
             variant="secondary"
             onClick={onReset}
             disabled={busy || !canClearSession}
             className="capture-clear-button capture-secondary-session-action"
-          >
-            Clear Session
-          </Button>
+          >{expansionCopy.text("Clear Session")}</Button>
 
           <Button
             onClick={onFinalize}
@@ -64,7 +65,7 @@ export function CaptureBottomBar({
             data-capture-finalize
             className="capture-finish-button proovra-cta-btn capture-primary-finalize-action"
           >
-            {busy ? "Finishing…" : "Review & Sign"}
+            {expansionCopy.text(busy ? "Finishing…" : "Review & Sign")}
           </Button>
         </div>
       </div>

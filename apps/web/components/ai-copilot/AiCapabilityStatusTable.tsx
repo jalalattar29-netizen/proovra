@@ -1,4 +1,5 @@
 "use client";
+import {useClosureCopy} from "../../lib/closure-copy/use-closure-copy";
 import { scrollRegionProps } from "../../lib/ui/scrollRegion";
 import { identifierLabel } from "@proovra/shared";
 import { formatUserDateTime } from "../../lib/date";
@@ -51,6 +52,7 @@ function statusLabel(s: string): string {
 }
 
 export function AiCapabilityStatusTable() {
+  const closureCopy = useClosureCopy();
   const teamId = useActiveWorkspaceId();
   const [caps, setCaps] = useState<Capability[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -100,15 +102,11 @@ export function AiCapabilityStatusTable() {
   if (!teamId) return null;
 
   return (
-    <section className="app-panel app-panel__body" style={{ marginBottom: 16 }} aria-label="Live AI capability status">
-      <h3 style={{ marginTop: 0 }}>Live AI capability status (this workspace)</h3>
-      <p style={{ fontSize: 13, opacity: 0.75, marginTop: 4 }}>
-        Computed from the actual platform configuration and this workspace&apos;s AI policy —
-        never inferred from the existence of code or a provider key. Stubs and previews are
-        labelled as such.
-      </p>
-      {error ? <div className="app-alert">{error}</div> : null}
-      {!caps && !error ? <p style={{ opacity: 0.6 }}>Loading live status…</p> : null}
+    <section data-closure-ui={closureCopy.locale} className="app-panel app-panel__body" style={{ marginBottom: 16 }} aria-label={closureCopy.text("Live AI capability status")}>
+      <h3 style={{ marginTop: 0 }}>{closureCopy.text("Live AI capability status (this workspace)")}</h3>
+      <p style={{ fontSize: 13, opacity: 0.75, marginTop: 4 }}>{closureCopy.text("Computed from the actual platform configuration and this workspace's AI policy — never inferred from the existence of code or a provider key. Stubs and previews are labelled as such.")}</p>
+      {error ? <div className="app-alert">{closureCopy.text(error)}</div> : null}
+      {!caps && !error ? <p style={{ opacity: 0.6 }}>{closureCopy.text("Loading live status…")}</p> : null}
       {caps ? (
         // Compact live-status widget — a justified direct-table variant
         // (app-panel app-panel__body + chips). Shares only the canonical polished
@@ -122,25 +120,25 @@ export function AiCapabilityStatusTable() {
           <table style={{ width: "100%", minWidth: 860, fontSize: 13, borderCollapse: "collapse" }}>
             <thead>
               <tr style={{ textAlign: "left", opacity: 0.7 }}>
-                <th style={{ padding: "6px 8px" }}>Capability</th>
-                <th style={{ padding: "6px 8px" }}>Provider</th>
-                <th style={{ padding: "6px 8px" }}>Data</th>
-                <th style={{ padding: "6px 8px" }}>Default</th>
-                <th style={{ padding: "6px 8px" }}>Opt-in</th>
-                <th style={{ padding: "6px 8px" }}>Status</th>
-                <th style={{ padding: "6px 8px" }}>Training / retention</th>
+                <th style={{ padding: "6px 8px" }}>{closureCopy.text("Capability")}</th>
+                <th style={{ padding: "6px 8px" }}>{closureCopy.text("Provider")}</th>
+                <th style={{ padding: "6px 8px" }}>{closureCopy.text("Data")}</th>
+                <th style={{ padding: "6px 8px" }}>{closureCopy.text("Default")}</th>
+                <th style={{ padding: "6px 8px" }}>{closureCopy.text("Opt-in")}</th>
+                <th style={{ padding: "6px 8px" }}>{closureCopy.text("Status")}</th>
+                <th style={{ padding: "6px 8px" }}>{closureCopy.text("Training / retention")}</th>
               </tr>
             </thead>
             <tbody>
               {caps.map((c) => (
                 <tr key={c.capability} style={{ borderTop: "1px solid var(--app-border,#eee)" }}>
                   <td style={{ padding: "6px 8px" }}>
-                    <div>{identifierLabel(c.capability)}</div>
+                    <div>{closureCopy.text(identifierLabel(c.capability))}</div>
                     <div style={{ fontSize: 11, opacity: 0.6 }}>{c.purpose}</div>
                   </td>
                   <td style={{ padding: "6px 8px" }}>
-                    <div>{identifierLabel(c.provider)}</div>
-                    <div style={{ fontSize: 11, opacity: 0.6 }}>{c.region} · {c.transferMechanism}</div>
+                    <div>{closureCopy.text(identifierLabel(c.provider))}</div>
+                    <div style={{ fontSize: 11, opacity: 0.6 }}>{c.region}{closureCopy.text(" · ")}{c.transferMechanism}</div>
                   </td>
                   <td style={{ padding: "6px 8px" }}>
                     <span className={`app-chip ${c.rawContent ? "app-chip--warn" : ""}`}>
@@ -148,10 +146,10 @@ export function AiCapabilityStatusTable() {
                     </span>
                   </td>
                   <td style={{ padding: "6px 8px" }}>{c.defaultState}</td>
-                  <td style={{ padding: "6px 8px" }}>{c.workspaceOptInRequired ? "required" : "—"}</td>
+                  <td style={{ padding: "6px 8px" }}>{c.workspaceOptInRequired ? closureCopy.text("required") : "—"}</td>
                   <td style={{ padding: "6px 8px" }}>
                     <span className={`app-chip ${STATUS_STYLE[c.operationalStatus] ?? ""}`}>
-                      {statusLabel(c.operationalStatus)}
+                      {closureCopy.text(statusLabel(c.operationalStatus))}
                     </span>
                   </td>
                   <td style={{ padding: "6px 8px", fontSize: 12, opacity: 0.8 }}>
@@ -167,10 +165,8 @@ export function AiCapabilityStatusTable() {
       {caps && caps.length > 0 ? (
         <p style={{ fontSize: 11, opacity: 0.6, marginTop: 8 }}>
           {caps[0]!.lastVerifiedAtUtc
-            ? `Provider terms last confirmed ${formatUserDateTime(caps[0]!.lastVerifiedAtUtc)}`
-            : "Provider terms not yet confirmed"}{" "}
-          · statuses refresh on load.
-        </p>
+            ? closureCopy.text(`Provider terms last confirmed ${formatUserDateTime(caps[0]!.lastVerifiedAtUtc)}`)
+            : closureCopy.text("Provider terms not yet confirmed")}{" "}{closureCopy.text("· statuses refresh on load.")}</p>
       ) : null}
     </section>
   );

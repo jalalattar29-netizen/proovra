@@ -1,3 +1,4 @@
+import "../lib/closure-copy/layout.css";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { cookies, headers } from "next/headers";
@@ -5,7 +6,6 @@ import { FONT_STRATEGY, headerFont, jakarta, notoArabic } from "./fonts";
 import "./globals.css";
 import { Providers } from "./providers";
 import CookieConsentInit from "./CookieConsentInit";
-import PrivacyPreferencesLauncher from "../components/privacy/PrivacyPreferencesLauncher";
 import ServiceWorkerUpdatePrompt from "../components/pwa/ServiceWorkerUpdatePrompt";
 import { apiBaseUrl } from "../lib/api";
 import { localeFromCookies } from "../lib/i18n";
@@ -60,7 +60,7 @@ const API_ORIGIN = (() => {
  */
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
+const rootMetadata: Metadata = {
   title: {
     default: "PROOVRA",
     template: "%s | PROOVRA",
@@ -73,6 +73,19 @@ export const metadata: Metadata = {
     apple: "/icons/icon-192.png",
   },
 };
+
+/** Server metadata follows the same cookie and owner-route language rule as the document. */
+export async function generateMetadata(): Promise<Metadata> {
+  const jar = await cookies();
+  const { locale } = localeFromCookies((name) => jar.get(name)?.value);
+  const requestPath = (await headers()).get(REQUEST_PATHNAME_HEADER);
+  const german = documentLanguage(locale, requestPath).lang === "de";
+  return {
+    ...rootMetadata,
+    description: german ? "Infrastruktur für digitale Beweismittel in vertrauenssensiblen Abläufen." : rootMetadata.description,
+    manifest: german ? "/manifest-de.webmanifest" : "/manifest.webmanifest",
+  };
+}
 
 /**
  * PHASE 7 — THE DOCUMENT SHIPS WITH THE RIGHT DIRECTION ON IT.
@@ -100,7 +113,7 @@ export default async function RootLayout({
   children: ReactNode;
 }) {
   const jar = await cookies();
-  const { locale } = localeFromCookies((name) => jar.get(name)?.value);
+  const { locale, mode } = localeFromCookies((name) => jar.get(name)?.value);
   // PRO-PW-10 (DEC-31) — an English-only public page keeps lang="en"
   // dir="ltr" in the HTML the server sends, not only after hydration: the
   // same rule the client applies (documentLanguage), from the path the
@@ -172,10 +185,9 @@ export default async function RootLayout({
         className="antialiased"
         style={{ fontFamily: "var(--font-sans, var(--font-jakarta), system-ui, sans-serif)" }}
       >
-        <CookieConsentInit />
-        <Providers>{children}</Providers>
+        <CookieConsentInit initialLocale={locale} />
+        <Providers initialLocale={locale} initialLocaleMode={mode}>{children}</Providers>
         <ServiceWorkerUpdatePrompt />
-        <PrivacyPreferencesLauncher />
       </body>
     </html>
   );

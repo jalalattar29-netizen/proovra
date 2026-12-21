@@ -1,4 +1,5 @@
 "use client";
+import {useAdvancedCopy as useExpansionCopy} from "../../lib/advanced-copy/use-advanced-copy";
 
 /**
  * PROOVRA Phase 2B (Intelligence consolidation) — Provider / cost / budget
@@ -70,6 +71,7 @@ export function quickRunRefusal(err: unknown): string {
 }
 
 export function ProviderBudgetPanel() {
+  const expansionCopy = useExpansionCopy();
   const [probes, setProbes] = useState<ProviderAdapterProbe[]>([]);
   const [budgets, setBudgets] = useState<ProviderBudgetProjection[]>([]);
   const [usageSummary, setUsageSummary] = useState<
@@ -172,14 +174,8 @@ export function ProviderBudgetPanel() {
       }}
     >
       <header style={{ marginBottom: 14 }}>
-        <h2 style={{ fontSize: 18, marginTop: 0 }}>
-          Provider platform · cost &amp; budgets
-        </h2>
-        <p style={{ color: "#475569", fontSize: 13, marginTop: 0 }}>
-          Provider health across Azure Document Intelligence, Deepgram, AWS
-          Rekognition, and OpenAI, with confidence banding, cost controls, and
-          an inline quick-run for ad-hoc reviewer use.
-        </p>
+        <h2 style={{ fontSize: 18, marginTop: 0 }}>{expansionCopy.text("Provider platform · cost & budgets")}</h2>
+        <p style={{ color: "#475569", fontSize: 13, marginTop: 0 }}>{expansionCopy.text("Provider health across Azure Document Intelligence, Deepgram, AWS Rekognition, and OpenAI, with confidence banding, cost controls, and an inline quick-run for ad-hoc reviewer use.")}</p>
       </header>
 
       {banner ? (
@@ -198,7 +194,7 @@ export function ProviderBudgetPanel() {
       ) : null}
 
       <section data-intelligence-provider-health style={panelStyle}>
-        <strong style={{ fontSize: 13 }}>Provider health</strong>
+        <strong style={{ fontSize: 13 }}>{expansionCopy.text("Provider health")}</strong>
         <div
           style={{ display: "flex", gap: 6, marginTop: 6, flexWrap: "wrap" }}
         >
@@ -210,46 +206,40 @@ export function ProviderBudgetPanel() {
               title={p.reason ?? ""}
               style={chipStyle(p.state)}
             >
-              {intelligenceProviderLabel(p.provider)} · {identifierLabel(p.state)}
+              {expansionCopy.text(intelligenceProviderLabel(p.provider))}{expansionCopy.text(" · ")}{expansionCopy.text(identifierLabel(p.state))}
             </span>
           ))}
         </div>
       </section>
 
       <section data-intelligence-cost-summary style={panelStyle}>
-        <strong style={{ fontSize: 13 }}>Cost summary · last 7d</strong>
-        <p style={{ color: "#475569", fontSize: 12 }}>
-          Total est. spend:{" "}
-          <strong data-intelligence-total-cost>
-            ${totalCostUsd.toFixed(2)}
-          </strong>{" "}
-          · never includes blocked calls (those show as <code>BLOCK</code> in
-          the audit centre).
-        </p>
+        <strong style={{ fontSize: 13 }}>{expansionCopy.text("Cost summary · last 7d")}</strong>
+        <p style={{ color: "#475569", fontSize: 12 }}>{expansionCopy.text("Total est. spend:")}{" "}
+          <strong data-intelligence-total-cost>{expansionCopy.text("$")}{totalCostUsd.toFixed(2)}
+          </strong>{" "}{expansionCopy.text("· never includes blocked calls (those show as ")}<code>{expansionCopy.text("BLOCK")}</code>{expansionCopy.text(" in the audit centre).")}</p>
         <table
           data-intelligence-cost-table
           style={{ width: "100%", borderCollapse: "collapse", fontSize: 11 }}
         >
           <thead>
             <tr style={{ textAlign: "left", color: "#475569" }}>
-              <th style={th}>Provider</th>
-              <th style={th}>Operation</th>
-              <th style={th}>Unit</th>
-              <th style={th}>Calls</th>
-              <th style={th}>Cost</th>
+              <th style={th}>{expansionCopy.text("Provider")}</th>
+              <th style={th}>{expansionCopy.text("Operation")}</th>
+              <th style={th}>{expansionCopy.text("Unit")}</th>
+              <th style={th}>{expansionCopy.text("Calls")}</th>
+              <th style={th}>{expansionCopy.text("Cost")}</th>
             </tr>
           </thead>
           <tbody>
             {usageSummary.map((r, idx) => (
               <tr key={`${r.provider}:${r.operation}:${idx}`}>
                 <td style={td}>
-                  <span>{intelligenceProviderLabel(r.provider)}</span>
+                  <span>{expansionCopy.text(intelligenceProviderLabel(r.provider))}</span>
                 </td>
-                <td style={td}>{identifierLabel(r.operation)}</td>
+                <td style={td}>{expansionCopy.text(identifierLabel(r.operation))}</td>
                 <td style={td}>{r.unit}</td>
                 <td style={td}>{r.callCount}</td>
-                <td style={td}>
-                  ${(r.estimatedCostUsdMicros / 1_000_000).toFixed(4)}
+                <td style={td}>{expansionCopy.text("$")}{(r.estimatedCostUsdMicros / 1_000_000).toFixed(4)}
                 </td>
               </tr>
             ))}
@@ -258,13 +248,10 @@ export function ProviderBudgetPanel() {
       </section>
 
       <section data-intelligence-budgets style={panelStyle}>
-        <strong style={{ fontSize: 13 }}>Budgets</strong>
+        <strong style={{ fontSize: 13 }}>{expansionCopy.text("Budgets")}</strong>
         <ProviderBudgetCreateForm onCreated={refresh} />
         {budgets.length === 0 ? (
-          <p style={{ color: "#475569", fontSize: 12 }} data-intelligence-budgets-empty>
-            No budgets defined yet. Create one above to cap provider spend for
-            this workspace.
-          </p>
+          <p style={{ color: "#475569", fontSize: 12 }} data-intelligence-budgets-empty>{expansionCopy.text("No budgets defined yet. Create one above to cap provider spend for this workspace.")}</p>
         ) : (
           <table
             data-intelligence-budgets-table
@@ -277,13 +264,13 @@ export function ProviderBudgetPanel() {
           >
             <thead>
               <tr style={{ textAlign: "left", color: "#475569" }}>
-                <th style={th}>Scope</th>
-                <th style={th}>Provider</th>
-                <th style={th}>Period</th>
-                <th style={th}>Soft</th>
-                <th style={th}>Hard</th>
-                <th style={th}>Consumed</th>
-                <th style={th}>State</th>
+                <th style={th}>{expansionCopy.text("Scope")}</th>
+                <th style={th}>{expansionCopy.text("Provider")}</th>
+                <th style={th}>{expansionCopy.text("Period")}</th>
+                <th style={th}>{expansionCopy.text("Soft")}</th>
+                <th style={th}>{expansionCopy.text("Hard")}</th>
+                <th style={th}>{expansionCopy.text("Consumed")}</th>
+                <th style={th}>{expansionCopy.text("State")}</th>
               </tr>
             </thead>
             <tbody>
@@ -293,21 +280,18 @@ export function ProviderBudgetPanel() {
                   data-intelligence-budget-row={b.id}
                   data-intelligence-budget-state={b.state}
                 >
-                  <td style={td}>{identifierLabel(b.scope)}</td>
+                  <td style={td}>{expansionCopy.text(identifierLabel(b.scope))}</td>
                   <td style={td}>
-                    {b.provider ? <span>{intelligenceProviderLabel(b.provider)}</span> : "all"}
+                    {b.provider ? <span>{expansionCopy.text(intelligenceProviderLabel(b.provider))}</span> : expansionCopy.text("all")}
                   </td>
                   <td style={td}>{b.period}</td>
-                  <td style={td}>
-                    ${(b.softLimitUsdMicros / 1_000_000).toFixed(2)}
+                  <td style={td}>{expansionCopy.text("$")}{(b.softLimitUsdMicros / 1_000_000).toFixed(2)}
                   </td>
-                  <td style={td}>
-                    ${(b.hardLimitUsdMicros / 1_000_000).toFixed(2)}
+                  <td style={td}>{expansionCopy.text("$")}{(b.hardLimitUsdMicros / 1_000_000).toFixed(2)}
                   </td>
-                  <td style={td}>
-                    ${(b.consumedUsdMicrosThisPeriod / 1_000_000).toFixed(4)}
+                  <td style={td}>{expansionCopy.text("$")}{(b.consumedUsdMicrosThisPeriod / 1_000_000).toFixed(4)}
                   </td>
-                  <td style={td}>{identifierLabel(b.state)}</td>
+                  <td style={td}>{expansionCopy.text(identifierLabel(b.state))}</td>
                 </tr>
               ))}
             </tbody>
@@ -316,17 +300,10 @@ export function ProviderBudgetPanel() {
       </section>
 
       <section data-intelligence-quick-run style={panelStyle}>
-        <strong style={{ fontSize: 13 }}>Quick provider run · extracted text</strong>
-        <p style={{ color: "#475569", fontSize: 11 }}>
-          For one-off review. Extracts entities from, or summarizes, the text
-          already extracted from a record (its OCR or transcript); the results
-          appear in that record&apos;s list. Text typed here is never analysed
-          against a record.
-        </p>
+        <strong style={{ fontSize: 13 }}>{expansionCopy.text("Quick provider run · extracted text")}</strong>
+        <p style={{ color: "#475569", fontSize: 11 }}>{expansionCopy.text("For one-off review. Extracts entities from, or summarizes, the text already extracted from a record (its OCR or transcript); the results appear in that record's list. Text typed here is never analysed against a record.")}</p>
         {!canRun ? (
-          <p style={{ color: "#475569", fontSize: 12 }} data-intelligence-run-unavailable>
-            Running providers is not available to your role in this workspace.
-          </p>
+          <p style={{ color: "#475569", fontSize: 12 }} data-intelligence-run-unavailable>{expansionCopy.text("Running providers is not available to your role in this workspace.")}</p>
         ) : null}
         <div
           style={{
@@ -336,19 +313,15 @@ export function ProviderBudgetPanel() {
             marginBottom: 6,
           }}
         >
-          <label style={lblStyle}>
-            Evidence id
-            <input
+          <label style={lblStyle}>{expansionCopy.text("Evidence id")}<input
               data-intelligence-run-evidence-id
               value={evidenceId}
               onChange={(e) => setEvidenceId(e.target.value)}
               style={inputStyle}
-              placeholder="00000000-0000-0000-0000-000000000000"
+              placeholder={expansionCopy.text("00000000-0000-0000-0000-000000000000")}
             />
           </label>
-          <label style={lblStyle}>
-            Provider
-            <AppListbox
+          <label style={lblStyle}>{expansionCopy.text("Provider")}<AppListbox
               value={provider}
               options={[
                 ...MEDIA_INTELLIGENCE_PROVIDERS.map((p) => ({ value: p, label: identifierLabel(p) })),
@@ -357,9 +330,7 @@ export function ProviderBudgetPanel() {
               triggerProps={{ "data-intelligence-run-provider": "" }}
             />
           </label>
-          <label style={lblStyle}>
-            Operation
-            <AppListbox
+          <label style={lblStyle}>{expansionCopy.text("Operation")}<AppListbox
               value={operation}
               options={[
                 ...QUICK_RUN_TEXT_OPERATIONS.map((o) => ({ value: o, label: identifierLabel(o) })),
@@ -377,7 +348,7 @@ export function ProviderBudgetPanel() {
           aria-busy={running || undefined}
           style={{ ...primaryButton, marginTop: 6 }}
         >
-          {running ? "Running…" : "Run provider"}
+          {running ? expansionCopy.text("Running…") : expansionCopy.text("Run provider")}
         </button>
       </section>
     </div>
@@ -440,6 +411,7 @@ function ProviderBudgetCreateForm({
 }: {
   onCreated: () => void | Promise<void>;
 }) {
+  const expansionCopy = useExpansionCopy();
   const { can, activeWorkspaceId, contextGeneration } = usePlatformContext();
   const canManage = can("INTELLIGENCE_POLICY_MANAGE");
 
@@ -621,30 +593,20 @@ function ProviderBudgetCreateForm({
         margin: "8px 0",
       }}
     >
-      <strong style={{ fontSize: 12 }}>Create a spend budget</strong>
-      <p style={{ color: "#475569", fontSize: 11, margin: "4px 0 8px" }}>
-        Limits are enforced before every paid provider call: the soft limit
-        warns, the hard limit refuses. The budget applies to the workspace you
-        are currently in.
-      </p>
+      <strong style={{ fontSize: 12 }}>{expansionCopy.text("Create a spend budget")}</strong>
+      <p style={{ color: "#475569", fontSize: 11, margin: "4px 0 8px" }}>{expansionCopy.text("Limits are enforced before every paid provider call: the soft limit warns, the hard limit refuses. The budget applies to the workspace you are currently in.")}</p>
 
       {!canManage ? (
         <p
           data-intelligence-budget-permission-denied
           style={{ fontSize: 11, color: "#7f1d1d", margin: "0 0 8px" }}
-        >
-          You have read-only access to cost controls. Creating a budget is
-          limited to workspace owners and admins.
-        </p>
+        >{expansionCopy.text("You have read-only access to cost controls. Creating a budget is limited to workspace owners and admins.")}</p>
       ) : null}
       {!activeWorkspaceId ? (
         <p
           data-intelligence-budget-no-workspace
           style={{ fontSize: 11, color: "#7f1d1d", margin: "0 0 8px" }}
-        >
-          No active workspace is resolved yet, so there is nothing to budget
-          against.
-        </p>
+        >{expansionCopy.text("No active workspace is resolved yet, so there is nothing to budget against.")}</p>
       ) : null}
 
       <div
@@ -655,7 +617,7 @@ function ProviderBudgetCreateForm({
         }}
       >
         <div style={lblStyle}>
-          <label htmlFor="budget-scope">Scope (required)</label>
+          <label htmlFor="budget-scope">{expansionCopy.text("Scope (required)")}</label>
           <AppListbox
             value={scope}
             options={[
@@ -670,7 +632,7 @@ function ProviderBudgetCreateForm({
         </div>
 
         <div style={lblStyle}>
-          <label htmlFor="budget-period">Period (required)</label>
+          <label htmlFor="budget-period">{expansionCopy.text("Period (required)")}</label>
           <AppListbox
             value={period}
             options={[
@@ -685,8 +647,7 @@ function ProviderBudgetCreateForm({
         </div>
 
         <div style={lblStyle}>
-          <label htmlFor="budget-provider">
-            Provider {providerRequired ? "(required)" : "(optional — all)"}
+          <label htmlFor="budget-provider">{expansionCopy.text("Provider ")}{providerRequired ? expansionCopy.text("(required)") : expansionCopy.text("(optional — all)")}
           </label>
           <AppListbox
             value={provider}
@@ -705,8 +666,7 @@ function ProviderBudgetCreateForm({
         </div>
 
         <div style={lblStyle}>
-          <label htmlFor="budget-scope-target">
-            Scope target id {targetRequired ? "(required)" : "(optional)"}
+          <label htmlFor="budget-scope-target">{expansionCopy.text("Scope target id ")}{targetRequired ? expansionCopy.text("(required)") : expansionCopy.text("(optional)")}
           </label>
           <input
             id="budget-scope-target"
@@ -714,7 +674,7 @@ function ProviderBudgetCreateForm({
             value={scopeTargetId}
             disabled={disabled}
             aria-invalid={errors.scopeTargetId ? true : undefined}
-            placeholder="00000000-0000-0000-0000-000000000000"
+            placeholder={expansionCopy.text("00000000-0000-0000-0000-000000000000")}
             onChange={(e) => setScopeTargetId(e.target.value)}
             style={inputStyle}
           />
@@ -724,7 +684,7 @@ function ProviderBudgetCreateForm({
         </div>
 
         <div style={lblStyle}>
-          <label htmlFor="budget-soft-limit">Soft limit (USD, required)</label>
+          <label htmlFor="budget-soft-limit">{expansionCopy.text("Soft limit (USD, required)")}</label>
           <input
             id="budget-soft-limit"
             data-intelligence-budget-soft-limit
@@ -732,7 +692,7 @@ function ProviderBudgetCreateForm({
             disabled={disabled}
             inputMode="decimal"
             aria-invalid={errors.softLimitUsd ? true : undefined}
-            placeholder="100"
+            placeholder={expansionCopy.text("100")}
             onChange={(e) => setSoftLimitUsd(e.target.value)}
             style={inputStyle}
           />
@@ -742,7 +702,7 @@ function ProviderBudgetCreateForm({
         </div>
 
         <div style={lblStyle}>
-          <label htmlFor="budget-hard-limit">Hard limit (USD, required)</label>
+          <label htmlFor="budget-hard-limit">{expansionCopy.text("Hard limit (USD, required)")}</label>
           <input
             id="budget-hard-limit"
             data-intelligence-budget-hard-limit
@@ -750,7 +710,7 @@ function ProviderBudgetCreateForm({
             disabled={disabled}
             inputMode="decimal"
             aria-invalid={errors.hardLimitUsd ? true : undefined}
-            placeholder="250"
+            placeholder={expansionCopy.text("250")}
             onChange={(e) => setHardLimitUsd(e.target.value)}
             style={inputStyle}
           />
@@ -777,7 +737,7 @@ function ProviderBudgetCreateForm({
         }}
       >
         {status.kind === "saving"
-          ? "Creating budget…"
+          ? expansionCopy.text("Creating budget…")
           : status.kind === "idle"
           ? ""
           : status.message}
@@ -791,7 +751,7 @@ function ProviderBudgetCreateForm({
         title={
           canManage
             ? undefined
-            : "Requires workspace owner or admin."
+            : expansionCopy.text("Requires workspace owner or admin.")
         }
         style={{
           ...primaryButton,
@@ -799,7 +759,7 @@ function ProviderBudgetCreateForm({
           opacity: disabled ? 0.6 : 1,
         }}
       >
-        {busy ? "Creating…" : "Create budget"}
+        {busy ? expansionCopy.text("Creating…") : expansionCopy.text("Create budget")}
       </button>
     </form>
   );

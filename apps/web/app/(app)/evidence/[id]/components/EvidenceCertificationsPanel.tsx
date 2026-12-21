@@ -1,4 +1,5 @@
 "use client";
+import { useEvidenceCopy as useExpansionCopy } from "../../../../../lib/evidence-copy/use-evidence-copy";
 
 /**
  * Declarations attached to this evidence record — custodian and
@@ -93,6 +94,7 @@ type Form =
   | { kind: "revoke"; type: DeclarationType };
 
 export function EvidenceCertificationsPanel({ evidenceId }: { evidenceId: string }) {
+  const expansionCopy = useExpansionCopy();
   const { confirm } = useConfirmAction();
   const baseId = useId();
   const [list, setList] = useState<Load>({ status: "loading" });
@@ -341,9 +343,9 @@ export function EvidenceCertificationsPanel({ evidenceId }: { evidenceId: string
   }
 
   return (
-    <div className="evidence-lifecycle" data-evidence-certifications>
+    <div data-evidence-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} className="evidence-lifecycle" data-evidence-certifications>
       <div className="evidence-lifecycle__actions">
-        <button
+        <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
           type="button"
           className="app-ghost-action"
           disabled={list.status === "loading"}
@@ -352,62 +354,56 @@ export function EvidenceCertificationsPanel({ evidenceId }: { evidenceId: string
             setMutationError("");
             setRevision((value) => value + 1);
           }}
-        >
-          Refresh declarations
-        </button>
+        >{expansionCopy.text("Refresh declarations")}</button>
       </div>
 
       {list.status === "loading" ? (
-        <p className="app-hint" role="status">
-          Loading declarations…
-        </p>
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-hint" role="status">{expansionCopy.text("Loading declarations…")}</p>
       ) : list.status === "failed" ? (
-        <p className="app-field-error" role="alert" data-evidence-certifications-error>
-          {list.message}
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-field-error" role="alert" data-evidence-certifications-error>
+          {expansionCopy.text(list.message)}
         </p>
       ) : byType.size === 0 ? (
-        <p className="app-hint" data-evidence-certifications-empty>
-          No declaration is attached to this record.
-        </p>
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-hint" data-evidence-certifications-empty>{expansionCopy.text("No declaration is attached to this record.")}</p>
       ) : (
-        <ul className="evidence-lifecycle" aria-label="Declarations">
+        <ul className="evidence-lifecycle" aria-label={expansionCopy.text("Declarations")}>
           {TYPES.filter((type) => byType.has(type)).map((type) => {
             const { latest, earlier } = byType.get(type)!;
             const attestKey = `attest:${type}`;
             const revokeKey = `revoke:${type}`;
             return (
               <li key={type} className="evidence-lifecycle__row" data-evidence-certification={type} data-certification-status={latest.status}>
-                <strong>{TYPE_LABEL[type]}</strong>
+                <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text(TYPE_LABEL[type])}</strong>
                 <dl className="evidence-lifecycle__facts">
-                  <div><dt>Status</dt><dd>{STATUS_LABEL[latest.status] ?? "Unrecognised state"}</dd></div>
-                  <div><dt>Version</dt><dd>{latest.version}{earlier > 0 ? ` (${earlier} earlier)` : ""}</dd></div>
-                  <div><dt>Requested</dt><dd>{when(latest.requestedAtUtc)}</dd></div>
-                  {latest.attestedAtUtc ? (
+                  <div><dt data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Status")}</dt><dd>{expansionCopy.text(STATUS_LABEL[latest.status] ?? "Unrecognised state")}</dd></div>
+                  <div><dt data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Version")}</dt><dd>{latest.version}{expansionCopy.text(earlier > 0 ? ` (${earlier} earlier)` : "")}</dd></div>
+                  <div><dt data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Requested")}</dt><dd>{expansionCopy.text(when(latest.requestedAtUtc))}</dd></div>
+                  {expansionCopy.text(latest.attestedAtUtc ? (
                     <>
-                      <div><dt>Signed</dt><dd>{when(latest.attestedAtUtc)}</dd></div>
+                      <div><dt data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Signed")}</dt><dd>{expansionCopy.text(when(latest.attestedAtUtc))}</dd></div>
                       <div>
-                        <dt>Signer</dt>
+                        <dt data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Signer")}</dt>
                         <dd>
-                          {[latest.attestorName, latest.attestorTitle, latest.attestorOrganization].filter(Boolean).join(", ") || "Not recorded"}
+                          {expansionCopy.text([latest.attestorName, latest.attestorTitle, latest.attestorOrganization].filter(Boolean).join(", ") || "Not recorded")}
                         </dd>
                       </div>
                     </>
-                  ) : null}
-                  {latest.revokedAtUtc ? (
+                  ) : null)}
+                  {expansionCopy.text(latest.revokedAtUtc ? (
                     <>
-                      <div><dt>Revoked</dt><dd>{when(latest.revokedAtUtc)}</dd></div>
-                      <div><dt>Revocation reason</dt><dd data-certification-revoke-reason>{latest.revokeReason ?? "No reason recorded"}</dd></div>
+                      <div><dt data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Revoked")}</dt><dd>{expansionCopy.text(when(latest.revokedAtUtc))}</dd></div>
+                      <div><dt data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Revocation reason")}</dt><dd data-certification-revoke-reason>{expansionCopy.text(latest.revokeReason ?? "No reason recorded")}</dd></div>
                     </>
-                  ) : null}
+                  ) : null)}
                   {latest.certificationHash ? (
                     <div>
-                      <dt>Declaration hash</dt>
+                      <dt data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Declaration hash")}</dt>
                       <dd><code data-identifier>{latest.certificationHash}</code></dd>
                     </div>
                   ) : null}
                 </dl>
                 <div className="evidence-lifecycle__actions">
-                  {latest.status === "REQUESTED" ? (
+                  {expansionCopy.text(latest.status === "REQUESTED" ? (
                     <ReasonedActionButton
                       className="app-secondary-action"
                       aria-expanded={form?.kind === "attest" && form.type === type}
@@ -419,11 +415,9 @@ export function EvidenceCertificationsPanel({ evidenceId }: { evidenceId: string
                         if (form?.kind === "attest" && form.type === type) closeForm();
                         else openForm({ kind: "attest", type });
                       }}
-                    >
-                      Sign declaration
-                    </ReasonedActionButton>
-                  ) : null}
-                  {isOpen(latest.status) ? (
+                    >{expansionCopy.text("Sign declaration")}</ReasonedActionButton>
+                  ) : null)}
+                  {expansionCopy.text(isOpen(latest.status) ? (
                     <ReasonedActionButton
                       className="app-danger-action"
                       aria-expanded={form?.kind === "revoke" && form.type === type}
@@ -436,9 +430,9 @@ export function EvidenceCertificationsPanel({ evidenceId }: { evidenceId: string
                         else openForm({ kind: "revoke", type });
                       }}
                     >
-                      {latest.status === "REQUESTED" ? "Withdraw request" : "Revoke declaration"}
+                      {expansionCopy.text(latest.status === "REQUESTED" ? "Withdraw request" : "Revoke declaration")}
                     </ReasonedActionButton>
-                  ) : null}
+                  ) : null)}
                 </div>
               </li>
             );
@@ -451,23 +445,20 @@ export function EvidenceCertificationsPanel({ evidenceId }: { evidenceId: string
           id={`${baseId}-form`}
           className="evidence-lifecycle__form"
           onSubmit={submit}
-          aria-label={form.kind === "attest" ? `Sign ${TYPE_LABEL[form.type].toLowerCase()}` : `Revoke ${TYPE_LABEL[form.type].toLowerCase()}`}
+          aria-label={expansionCopy.text(form.kind === "attest" ? `Sign ${TYPE_LABEL[form.type].toLowerCase()}` : `Revoke ${TYPE_LABEL[form.type].toLowerCase()}`)}
           data-evidence-certification-form={form.kind}
         >
           {form.kind === "attest" ? (
             <>
               <div className="evidence-lifecycle__field">
-                <span className="evidence-detail-dialog-field__label">Statement to be signed</span>
-                {statement ? (
+                <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-detail-dialog-field__label">{expansionCopy.text("Statement to be signed")}</span>
+                {expansionCopy.text(statement ? (
                   <blockquote className="app-hint" data-certification-statement>
                     {statement}
                   </blockquote>
                 ) : (
-                  <p className="app-field-error" data-certification-statement-missing>
-                    No declaration statement is recorded for this request. Signing
-                    is unavailable until an approved statement is attached.
-                  </p>
-                )}
+                  <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-field-error" data-certification-statement-missing>{expansionCopy.text("No declaration statement is recorded for this request. Signing is unavailable until an approved statement is attached.")}</p>
+                ))}
               </div>
               {(
                 [
@@ -480,7 +471,7 @@ export function EvidenceCertificationsPanel({ evidenceId }: { evidenceId: string
               ).map(([key, label, type, autoComplete], index) => (
                 <div className="evidence-lifecycle__field" key={key}>
                   <label className="evidence-detail-dialog-field__label" htmlFor={`${baseId}-${key}`}>
-                    {label}
+                    {expansionCopy.text(label)}
                   </label>
                   <input
                     id={`${baseId}-${key}`}
@@ -498,9 +489,7 @@ export function EvidenceCertificationsPanel({ evidenceId }: { evidenceId: string
             </>
           ) : (
             <div className="evidence-lifecycle__field">
-              <label className="evidence-detail-dialog-field__label" htmlFor={`${baseId}-reason`}>
-                Reason (required, recorded in custody history)
-              </label>
+              <label data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-detail-dialog-field__label" htmlFor={`${baseId}-reason`}>{expansionCopy.text("Reason (required, recorded in custody history)")}</label>
               <textarea
                 id={`${baseId}-reason`}
                 ref={(el) => { firstField.current = el; }}
@@ -521,30 +510,26 @@ export function EvidenceCertificationsPanel({ evidenceId }: { evidenceId: string
               disabled={Boolean(lockedReason || attestReason || revokeReason)}
               disabledReason={lockedReason ?? attestReason ?? revokeReason}
             >
-              {busy
+              {expansionCopy.text(busy
                 ? "Saving…"
                 : form.kind === "attest"
                   ? "Sign declaration"
                   : current?.status === "REQUESTED"
                     ? "Withdraw request"
-                    : "Revoke declaration"}
+                    : "Revoke declaration")}
             </ReasonedActionButton>
-            <button type="button" className="app-secondary-action" onClick={closeForm} disabled={busy}>
-              Cancel
-            </button>
+            <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} type="button" className="app-secondary-action" onClick={closeForm} disabled={busy}>{expansionCopy.text("Cancel")}</button>
           </div>
         </form>
       ) : null}
 
       <div className="evidence-lifecycle__field">
-        <span id={`${baseId}-type`} className="evidence-detail-dialog-field__label">
-          Request a declaration
-        </span>
+        <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} id={`${baseId}-type`} className="evidence-detail-dialog-field__label">{expansionCopy.text("Request a declaration")}</span>
         <div className="evidence-lifecycle__actions">
           <AppListbox
             ariaLabelledby={`${baseId}-type`}
             value={requestType}
-            placeholder="Choose declaration type"
+            placeholder={expansionCopy.text("Choose declaration type")}
             disabled={busy || list.status !== "ready"}
             options={TYPES.map((type) => ({
               value: type,
@@ -555,9 +540,7 @@ export function EvidenceCertificationsPanel({ evidenceId }: { evidenceId: string
             onChange={(value) => setRequestType(value)}
           />
         </div>
-        <label className="evidence-detail-dialog-field__label" htmlFor={`${baseId}-statement`}>
-          Declaration statement (the signer signs exactly this text)
-        </label>
+        <label data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-detail-dialog-field__label" htmlFor={`${baseId}-statement`}>{expansionCopy.text("Declaration statement (the signer signs exactly this text)")}</label>
         <textarea
           id={`${baseId}-statement`}
           className="app-form-input"
@@ -575,23 +558,21 @@ export function EvidenceCertificationsPanel({ evidenceId }: { evidenceId: string
             disabled={Boolean(requestReason)}
             disabledReason={requestReason}
             onClick={() => void requestDeclaration()}
-          >
-            Request declaration
-          </ReasonedActionButton>
+          >{expansionCopy.text("Request declaration")}</ReasonedActionButton>
         </div>
       </div>
 
       <div ref={feedback} tabIndex={-1} className="evidence-lifecycle__feedback">
-        {notice ? (
-          <p className="app-alert app-alert--ok" role="status" data-evidence-certifications-notice>
-            {notice}
+        {expansionCopy.text(notice ? (
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-alert app-alert--ok" role="status" data-evidence-certifications-notice>
+            {expansionCopy.text(notice)}
           </p>
-        ) : null}
-        {mutationError ? (
-          <p className="app-alert app-alert--danger" role="alert" data-evidence-certifications-mutation-error>
-            {mutationError}
+        ) : null)}
+        {expansionCopy.text(mutationError ? (
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-alert app-alert--danger" role="alert" data-evidence-certifications-mutation-error>
+            {expansionCopy.text(mutationError)}
           </p>
-        ) : null}
+        ) : null)}
       </div>
     </div>
   );

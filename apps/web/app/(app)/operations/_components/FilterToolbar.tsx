@@ -1,4 +1,5 @@
 "use client";
+import { useBusinessCopy as useExpansionCopy } from "../../../../lib/business-copy/use-business-copy";
 
 /**
  * Operations workbench — search and filters.
@@ -75,6 +76,7 @@ export function FilterToolbar({
    */
   showSort?: boolean;
 }) {
+  const expansionCopy = useExpansionCopy();
   const ids = React.useId();
   const labelId = (k: string) => `${ids}-${k}`;
   const copy = useOpsCopy();
@@ -143,7 +145,7 @@ export function FilterToolbar({
   const search = useDebouncedSearchInput(filters.q, (q) => onChange({ q }));
 
   return (
-    <div className="app-section-stack">
+    <div data-business-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} className="app-section-stack">
       <div className="opsw-toolbar" data-ops-controls>
         <div className="app-search-field opsw-toolbar__search">
           <span className="app-search-icon">
@@ -169,7 +171,7 @@ export function FilterToolbar({
             options={statusOptions}
             ariaLabelledby={labelId("status")}
             disabled={busy}
-            onChange={(v) => onChange({ status: v as FilterState["status"] })}
+            onChange={(v) => onChange({ status: v as FilterState["status"] })} wrapValue={expansionCopy.locale === "de"}
           />
         </div>
 
@@ -186,7 +188,7 @@ export function FilterToolbar({
               onChange({
                 severity: v === ANY ? "" : (v as FilterState["severity"]),
               })
-            }
+            } wrapValue={expansionCopy.locale === "de"}
           />
         </div>
 
@@ -203,11 +205,11 @@ export function FilterToolbar({
               onChange({
                 category: v === ANY ? "" : (v as FilterState["category"]),
               })
-            }
+            } wrapValue={expansionCopy.locale === "de"}
           />
         </div>
 
-        {showOwnerFilter ? (
+        {expansionCopy.text(showOwnerFilter ? (
           <div className="opsw-toolbar__filter" data-ops-owner-filter>
             <span className="app-visually-hidden" id={labelId("owner")}>
               {copy.filterOwnerLabel}
@@ -217,12 +219,12 @@ export function FilterToolbar({
               options={ownerOptions}
               ariaLabelledby={labelId("owner")}
               disabled={busy}
-              onChange={(v) => onChange({ owner: v })}
+              onChange={(v) => onChange({ owner: v })} wrapValue={expansionCopy.locale === "de"}
             />
           </div>
-        ) : null}
+        ) : null)}
 
-        {showSort ? (
+        {expansionCopy.text(showSort ? (
           <div className="opsw-toolbar__filter opsw-toolbar__filter--sort" data-ops-sort>
             <span className="app-visually-hidden" id={labelId("sort")}>
               {copy.filterSortLabel}
@@ -232,10 +234,10 @@ export function FilterToolbar({
               options={sortOptions}
               ariaLabelledby={labelId("sort")}
               disabled={busy}
-              onChange={(v) => onChange({ sort: v as SortValue })}
+              onChange={(v) => onChange({ sort: v as SortValue })} wrapValue={expansionCopy.locale === "de"}
             />
           </div>
-        ) : null}
+        ) : null)}
       </div>
 
       <div className="opsw-resultbar">
@@ -274,10 +276,10 @@ export function FilterToolbar({
               { value: "UNTRACKED_LEGACY", label: copy.sla.UNTRACKED_LEGACY },
               { value: "NOT_APPLICABLE", label: copy.sla.NOT_APPLICABLE },
             ]}
-            data-ops-filter="sla"
+            data-ops-filter="sla" wrapValue={expansionCopy.locale === "de"}
           />
         </div>
-        {showClear ? (
+        {expansionCopy.text(showClear ? (
           <button
             type="button"
             className="app-ghost-action"
@@ -286,7 +288,7 @@ export function FilterToolbar({
           >
             {copy.clearFilters}
           </button>
-        ) : null}
+        ) : null)}
       </div>
     </div>
   );

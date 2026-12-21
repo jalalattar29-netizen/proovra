@@ -1,4 +1,5 @@
 "use client";
+import {useClosureCopy} from "../../lib/closure-copy/use-closure-copy";
 
 /**
  * The record an external review is scoped to — one evidence record, one
@@ -245,6 +246,7 @@ export function ReviewScopePicker({
   /** The sentence that introduces the chosen record. */
   summaryLead?: string;
 }) {
+  const closureCopy = useClosureCopy();
   const groupId = useId();
   const [kind, setKind] = useState<ReviewScopeKind | null>(null);
   const [search, setSearch] = useState("");
@@ -340,9 +342,9 @@ export function ReviewScopePicker({
     kind === "PACKAGE" ? evidence?.id ?? null : target?.id ?? null;
 
   return (
-    <fieldset data-bulk-scope-picker style={fieldsetStyle}>
+    <fieldset data-closure-ui={closureCopy.locale} data-bulk-scope-picker style={fieldsetStyle}>
       <legend style={legendStyle}>{legend}</legend>
-      <div role="radiogroup" aria-label="Scope type" style={kindRowStyle}>
+      <div role="radiogroup" aria-label={closureCopy.text("Scope type")} style={kindRowStyle}>
         {KIND_OPTIONS.map((o) => (
           <label key={o.kind} style={kindOptionStyle} data-bulk-scope-kind={o.kind}>
             <input
@@ -353,8 +355,8 @@ export function ReviewScopePicker({
               onChange={() => chooseKind(o.kind)}
             />
             <span>
-              <span style={{ fontWeight: 600 }}>{o.label}</span>
-              <small style={hintStyle}>{o.hint}</small>
+              <span style={{ fontWeight: 600 }}>{closureCopy.text(o.label)}</span>
+              <small style={hintStyle}>{closureCopy.text(o.hint)}</small>
             </span>
           </label>
         ))}
@@ -365,17 +367,17 @@ export function ReviewScopePicker({
           <label style={{ display: "grid", gap: 4 }}>
             <small className="app-field-label">
               {kind === "CASE"
-                ? "Search matters"
+                ? closureCopy.text("Search matters")
                 : kind === "PACKAGE"
-                  ? "Search evidence records (then choose a package)"
-                  : "Search evidence records"}
+                  ? closureCopy.text("Search evidence records (then choose a package)")
+                  : closureCopy.text("Search evidence records")}
             </small>
             <input
               type="search"
               data-bulk-scope-search
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder={kind === "CASE" ? "Matter name or reference" : "Title or file name"}
+              placeholder={kind === "CASE" ? closureCopy.text("Matter name or reference") : closureCopy.text("Title or file name")}
               className="app-input"
             />
           </label>
@@ -444,39 +446,36 @@ function OptionList({
   onSelect: (option: Option) => void;
   onRetry: () => void;
 }) {
+  const closureCopy = useClosureCopy();
   if (state.status === "idle") return null;
   if (state.status === "loading") {
     return (
-      <p role="status" style={summaryStyle}>
-        Loading {noun}…
-      </p>
+      <p data-closure-ui={closureCopy.locale} role="status" style={summaryStyle}>{closureCopy.text("Loading ")}{noun}{closureCopy.text("…")}</p>
     );
   }
   if (state.status === "failed") {
     return (
-      <div
+      <div data-closure-ui={closureCopy.locale}
         role="alert"
         data-bulk-scope-list-failed
         style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}
       >
         <span className="app-field-error" style={{ margin: 0 }}>{state.message}</span>
-        <button type="button" className="app-secondary-action" onClick={onRetry}>
-          Try again
-        </button>
+        <button type="button" className="app-secondary-action" onClick={onRetry}>{closureCopy.text("Try again")}</button>
       </div>
     );
   }
   if (state.options.length === 0) {
     return (
-      <p data-bulk-scope-empty style={summaryStyle}>
+      <p data-closure-ui={closureCopy.locale} data-bulk-scope-empty style={summaryStyle}>
         {searched
-          ? `No ${noun} in this workspace match that search.`
-          : (emptyText ?? `This workspace has no ${noun} yet.`)}
+          ? closureCopy.text(`No ${noun} in this workspace match that search.`)
+          : (emptyText ?? closureCopy.text(`This workspace has no ${noun} yet.`))}
       </p>
     );
   }
   return (
-    <fieldset style={listStyle}>
+    <fieldset data-closure-ui={closureCopy.locale} style={listStyle}>
       <legend style={fieldLabelStyle}>{legend}</legend>
       {state.options.map((o) => (
         <label key={o.id} style={optionStyle} data-bulk-scope-option={o.id}>

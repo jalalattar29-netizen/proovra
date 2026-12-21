@@ -1,3 +1,4 @@
+import { emailLocaleArgs, emailLocaleFields } from "./customer-email-locale.js";
 /**
  * Enterprise email verification — service layer.
  *
@@ -115,6 +116,7 @@ export async function dispatchVerificationEmail(params: {
   returnPath?: string | null;
   /** B8-F-302 — set by the retry sweep, which owns its outbox row. */
   fromOutbox?: boolean;
+  locale?: "en" | "de";
 }): Promise<DispatchVerificationOutcome> {
   const { userId, toEmail } = params;
 
@@ -135,7 +137,7 @@ export async function dispatchVerificationEmail(params: {
 
   let outcome: EmailDeliveryOutcome | { kind: "threw"; message: string };
   try {
-    outcome = await getEmailService().sendEmailVerificationEmail(toEmail, verifyUrl);
+    outcome = await getEmailService().sendEmailVerificationEmail(toEmail, verifyUrl, ...emailLocaleArgs(params.locale));
   } catch (err) {
     outcome = { kind: "threw", message: (err as Error)?.message ?? String(err) };
   }
@@ -160,7 +162,7 @@ export async function dispatchVerificationEmail(params: {
   // resend. Not for a retry run itself (it reschedules its own row), and never
   // for a permanent refusal or a missing configuration.
   if (outcome.kind === "retryable" && !params.fromOutbox) {
-    await scheduleVerificationEmailRetry({ userId, toEmail, returnPath: params.returnPath ?? null });
+    await scheduleVerificationEmailRetry({ userId, toEmail, returnPath: params.returnPath ?? null, ...emailLocaleFields(params.locale) });
   }
   return {
     delivered: false,
@@ -211,6 +213,7 @@ export async function processResendVerification(
     userId: target.id,
     toEmail: target.email ?? emailRaw,
     returnPath,
+    ...emailLocaleFields(target.locale),
   });
   if (dispatch.delivery === "cooldown") {
     return { userId: target.id, outcome: "blocked", severity: "info", reason: "cooldown" };
@@ -311,6 +314,7 @@ export async function scheduleVerificationEmailRetry(input: {
   userId: string;
   toEmail: string;
   returnPath: string | null;
+  locale?: "en" | "de";
 }): Promise<void> {
   try {
     // One open retry per person: a second refusal while one is scheduled does
@@ -337,7 +341,7 @@ export async function scheduleVerificationEmailRetry(input: {
         nextAttemptAtUtc: new Date(Date.now() + verificationRetryDelayMs(1)),
         errorCode: "provider_retryable",
         // The validated return path only (a same-site path), never a token.
-        metadata: input.returnPath ? { returnPath: verificationReturnPath(input.returnPath) } : {},
+        metadata: { ...(input.returnPath ? { returnPath: verificationReturnPath(input.returnPath) } : {}), ...emailLocaleFields(input.locale) },
       },
     });
   } catch {
@@ -400,6 +404,7 @@ export async function processDueVerificationEmailRetries(
       toEmail: row.recipient,
       returnPath,
       fromOutbox: true,
+      ...emailLocaleFields(row.metadata && typeof row.metadata === "object" ? (row.metadata as { locale?: unknown }).locale : undefined),
     });
     if (outcome.delivered) {
       await finish({ status: "SENT", sentAtUtc: new Date(), errorCode: null, nextAttemptAtUtc: null });

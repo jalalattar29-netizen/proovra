@@ -1,3 +1,4 @@
+import {caseDisplaySource} from "./case-display-source";
 /**
  * REPORTS — the title bug, and the presentation rules that replaced the pills.
  *
@@ -24,7 +25,7 @@ import { fileURLToPath } from "node:url";
 import { getDisplayTitle } from "../app/(app)/evidence/lib/evidence-library-status";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
-const read = (rel: string) => readFileSync(resolve(ROOT, rel), "utf8");
+const read = (rel: string) => caseDisplaySource(readFileSync(resolve(ROOT, rel), "utf8"));
 
 /** Strip comments — a prose mention of a retired pattern is not a usage. */
 const code = (text: string) =>

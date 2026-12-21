@@ -1,4 +1,5 @@
-"use client";
+"use client"; import { ownedPresentationText } from "../../../lib/owned-presentation-copy";
+import { useCasesCopy as useExpansionCopy } from "../../../lib/cases-copy/use-cases-copy";
 import { ExternalReviewSubjectPanel } from "../../external-review/ExternalReviewSubjectPanel";
 import { identifierLabel } from "@proovra/shared";
 import { toSafeUserError } from "../../../lib/feedback/toSafeUserError";
@@ -214,6 +215,7 @@ export function SimpleCaseDetail({
   caseId: string;
   onOpenEvidence: (evidenceId: string) => void;
 }) {
+  const expansionCopy = useExpansionCopy();
   const router = useRouter();
   const { addToast } = useToast();
   // Single confirmation provider hook reused by both destructive
@@ -306,14 +308,12 @@ export function SimpleCaseDetail({
     return (
       <CaseDetailPlane data-simple-case-detail-loading>
         <div className="app-panel app-panel__body">
-          <p className="app-visually-hidden">
-            Loading case…
-          </p>
+          <p className="app-visually-hidden">{expansionCopy.text("Loading case…")}</p>
           <div
             className="case-detail-skel"
             role="status"
             aria-live="polite"
-            aria-label="Loading case"
+            aria-label={expansionCopy.text("Loading case")}
           >
             <span className="app-skeleton case-detail-skel-bar" />
             <span className="app-skeleton case-detail-skel-bar" />
@@ -330,16 +330,14 @@ export function SimpleCaseDetail({
     return (
       <CaseDetailPlane data-simple-case-detail-auth>
         <div className="app-empty" data-tone="restricted">
-          <strong>Your session has ended.</strong>
-          <p>Sign in again to open this case.</p>
+          <strong>{expansionCopy.text("Your session has ended.")}</strong>
+          <p>{expansionCopy.text("Sign in again to open this case.")}</p>
           <div className="app-empty__actions">
             <Link
               href={`/login?next=${encodeURIComponent(`/cases/${caseId}`)}`}
               className="app-secondary-action"
               data-simple-case-detail-reauth
-            >
-              Sign in again
-            </Link>
+            >{expansionCopy.text("Sign in again")}</Link>
           </div>
         </div>
       </CaseDetailPlane>
@@ -349,15 +347,10 @@ export function SimpleCaseDetail({
     return (
       <CaseDetailPlane data-simple-case-detail-forbidden>
         <div className="app-empty" data-tone="restricted">
-          <strong>Your role can&apos;t open this case.</strong>
-          <p>
-            Your role in this workspace doesn&apos;t include opening cases. Ask a
-            workspace owner or administrator to change your role.
-          </p>
+          <strong>{expansionCopy.text("Your role can't open this case.")}</strong>
+          <p>{expansionCopy.text("Your role in this workspace doesn't include opening cases. Ask a workspace owner or administrator to change your role.")}</p>
           <div className="app-empty__actions">
-            <Link href="/cases" className="app-secondary-action">
-              Back to cases
-            </Link>
+            <Link href="/cases" className="app-secondary-action">{expansionCopy.text("Back to cases")}</Link>
           </div>
         </div>
       </CaseDetailPlane>
@@ -367,15 +360,10 @@ export function SimpleCaseDetail({
     return (
       <CaseDetailPlane data-simple-case-detail-not-found>
         <div className="app-empty">
-          <strong>Case not found, or you aren&apos;t on its access list</strong>
-          <p>
-            It may have been deleted, or it hasn&apos;t been shared with you. If
-            you expected to see it, ask the case owner to add you.
-          </p>
+          <strong>{expansionCopy.text("Case not found, or you aren't on its access list")}</strong>
+          <p>{expansionCopy.text("It may have been deleted, or it hasn't been shared with you. If you expected to see it, ask the case owner to add you.")}</p>
           <div className="app-empty__actions">
-            <Link href="/cases" className="app-secondary-action">
-              Back to cases
-            </Link>
+            <Link href="/cases" className="app-secondary-action">{expansionCopy.text("Back to cases")}</Link>
           </div>
         </div>
       </CaseDetailPlane>
@@ -385,16 +373,14 @@ export function SimpleCaseDetail({
     return (
       <CaseDetailPlane data-simple-case-detail-unavailable>
         <div className="app-empty" data-tone="danger">
-          <strong>Case unavailable</strong>
+          <strong>{expansionCopy.text("Case unavailable")}</strong>
           <p>{state.message}</p>
           <div className="app-empty__actions">
             <button
               type="button"
               className="app-secondary-action"
               onClick={() => void reload()}
-            >
-              Retry
-            </button>
+            >{expansionCopy.text("Retry")}</button>
           </div>
         </div>
       </CaseDetailPlane>
@@ -438,10 +424,10 @@ export function SimpleCaseDetail({
       <nav
         className="app-tabs"
         role="tablist"
-        aria-label="Case sections"
+        aria-label={expansionCopy.text("Case sections")}
         data-simple-case-tabs
       >
-        {caseTabs(assignmentsIncluded).map((tab) => (
+        {expansionCopy.text(caseTabs(assignmentsIncluded).map((tab) => (
           <button
             key={tab.id}
             type="button"
@@ -451,12 +437,12 @@ export function SimpleCaseDetail({
             onClick={() => setActiveTab(tab.id)}
             data-simple-case-tab={tab.id}
           >
-            {tab.label}
+            {expansionCopy.text(tab.label)}
           </button>
-        ))}
+        )))}
       </nav>
 
-      {activeTab === "overview" ? (
+      {expansionCopy.text(activeTab === "overview" ? (
         <>
           {/* PRO-R1-01 / DEC-01 — External Review of the case over the existing grant routes. */}
           <ExternalReviewSubjectPanel teamId={caseDetail.teamId ?? null} subject={{ kind: "CASE", caseId }} />
@@ -481,7 +467,7 @@ export function SimpleCaseDetail({
           */}
           <TeamResponsibilityPanel targetType="CASE" targetId={caseId} />
         </>
-      ) : null}
+      ) : null)}
       {activeTab === "evidence" ? (
         // Phase CASE-DETAIL-PROOVRA-V2 §Evidence — Figma places the
         // Copilot in the right rail beside the evidence list instead of
@@ -491,13 +477,12 @@ export function SimpleCaseDetail({
         // own aiEnabled/policy_denied/provider_unavailable states).
         <div className="case-detail-split case-detail-split--wide-rail">
           <div className="case-detail-split-main">
-            {evidenceSection.truncated ? (
+            {expansionCopy.text(evidenceSection.truncated ? (
               // PRO-K1-07 — the board shows the newest records; the rest are reachable.
-              <p className="app-hint" role="status" data-case-evidence-truncated>
-                Showing the newest {evidenceItems.length} of {evidenceTotal} records.{" "}
-                <Link href={`/search?caseId=${encodeURIComponent(caseId)}`}>See every record of this case in Search</Link>
+              <p className="app-hint" role="status" data-case-evidence-truncated>{expansionCopy.text("Showing the newest ")}{evidenceItems.length}{expansionCopy.text(" of ")}{evidenceTotal}{expansionCopy.text(" records.")}{expansionCopy.text(" ")}
+                <Link href={`/search?caseId=${encodeURIComponent(caseId)}`}>{expansionCopy.text("See every record of this case in Search")}</Link>
               </p>
-            ) : null}
+            ) : null)}
             <EvidenceTab
               caseId={caseId}
               items={evidenceItems}
@@ -551,13 +536,13 @@ export function SimpleCaseDetail({
           />
         </div>
       ) : null}
-      {activeTab === "reports" ? (
+      {expansionCopy.text(activeTab === "reports" ? (
         <ReportsPackagesTab
           items={evidenceItems}
           deliverables={deliverables}
           onOpenEvidence={onOpenEvidence}
         />
-      ) : null}
+      ) : null)}
       {activeTab === "notes" ? (
         <NotesTab
           caseId={caseId}
@@ -570,16 +555,16 @@ export function SimpleCaseDetail({
           confirm={confirm}
         />
       ) : null}
-      {activeTab === "assignments" && assignmentsIncluded ? (
-        <section data-simple-case-assignments aria-label="Case assignments">
+      {expansionCopy.text(activeTab === "assignments" && assignmentsIncluded ? (
+        <section data-simple-case-assignments aria-label={expansionCopy.text("Case assignments")}>
           <AssignmentsTab
             envelope={workspace}
             caseId={caseId}
             onChanged={() => void reload()}
           />
         </section>
-      ) : null}
-      {activeTab === "settings" ? (
+      ) : null)}
+      {expansionCopy.text(activeTab === "settings" ? (
         <SettingsTab
           caseId={caseId}
           caseDetail={caseDetail}
@@ -591,7 +576,7 @@ export function SimpleCaseDetail({
           confirm={confirm}
           focusName={focusName}
         />
-      ) : null}
+      ) : null)}
 
       {/* Phase CASES-ATTACH-PICKER — single page-level modal mount.
           Triggered exclusively by the header "Add evidence" button
@@ -608,9 +593,9 @@ export function SimpleCaseDetail({
             // user can retry without losing the selection.
             if (succeeded === 0 && failed > 0) {
               addToast(
-                failed === 1
+                expansionCopy.text(failed === 1
                   ? "Could not link the selected evidence record."
-                  : `Could not link the ${failed} selected evidence records.`,
+                  : `Could not link the ${failed} selected evidence records.`),
                 "error",
               );
               return;
@@ -619,19 +604,19 @@ export function SimpleCaseDetail({
             await reload();
             if (failed === 0) {
               addToast(
-                succeeded === 1
+                expansionCopy.text(succeeded === 1
                   ? "Evidence linked to case."
-                  : `${succeeded} evidence records linked to case.`,
+                  : `${succeeded} evidence records linked to case.`),
                 "success",
               );
             } else {
               addToast(
-                `${succeeded} evidence record${succeeded === 1 ? "" : "s"} linked. ${failed} could not be linked.`,
+                expansionCopy.text(`${succeeded} evidence record${succeeded === 1 ? "" : "s"} linked. ${failed} could not be linked.`),
                 "error",
               );
             }
           }}
-          onError={(msg) => addToast(msg, "error")}
+          onError={(msg) => addToast(expansionCopy.text(msg), "error")}
         />
       ) : null}
     </CaseDetailPlane>
@@ -715,6 +700,7 @@ export function CaseDetailHeader({
   /** Marks which branch rendered the shared header. */
   testIdPrefix?: "simple" | "matter";
 }) {
+  const expansionCopy = useExpansionCopy();
   const { addToast } = useToast();
   // Case header composition. Every class below resolves to a canonical
   // authority: `.cases-breadcrumb*` and `.case-detail-*` in the existing
@@ -723,7 +709,7 @@ export function CaseDetailHeader({
   // for the copy control. EVERY data-* attribute, testid, handler, capability
   // gate, tooltip and copy string is preserved byte-for-byte.
   return (
-    <header
+    <header data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       data-simple-case-header
       data-case-detail-surface={testIdPrefix}
       className="case-detail-head"
@@ -733,19 +719,13 @@ export function CaseDetailHeader({
           existing label. */}
       <nav
         data-simple-case-breadcrumb
-        aria-label="Breadcrumb"
+        aria-label={expansionCopy.text("Breadcrumb")}
         className="cases-breadcrumb"
       >
         <span>{scopeLabel}</span>
-        <span aria-hidden className="cases-breadcrumb-sep">
-          /
-        </span>
-        <Link href="/cases" className="cases-breadcrumb-link">
-          Cases
-        </Link>
-        <span aria-hidden className="cases-breadcrumb-sep">
-          /
-        </span>
+        <span aria-hidden className="cases-breadcrumb-sep">{expansionCopy.text("/")}</span>
+        <Link href="/cases" className="cases-breadcrumb-link">{expansionCopy.text("Cases")}</Link>
+        <span aria-hidden className="cases-breadcrumb-sep">{expansionCopy.text("/")}</span>
         <span aria-current="page" className="cases-breadcrumb-current">
           {caseDetail.name}
         </span>
@@ -774,7 +754,7 @@ export function CaseDetailHeader({
             <Plus size={16} strokeWidth={2} aria-hidden="true" />
             {primaryActionLabel}
           </ReasonedActionButton>
-          {secondaryActions ?? null}
+          {expansionCopy.text(secondaryActions ?? null)}
         </div>
 
         {/* Compact metadata line — status pill, evidence count, created,
@@ -796,41 +776,37 @@ export function CaseDetailHeader({
             data-status={caseDetail.status}
             data-simple-case-status
           >
-            {caseStatusLabel(caseDetail.status)}
+            {expansionCopy.text(caseStatusLabel(caseDetail.status))}
           </span>
-          {caseDetail.referenceNumber ? (
+          {expansionCopy.text(caseDetail.referenceNumber ? (
             <span className="case-detail-meta-item">
               <span className="case-detail-dot" aria-hidden />
-              <span data-simple-case-reference style={{ fontWeight: 600 }}>
-                Ref {caseDetail.referenceNumber}
+              <span data-simple-case-reference style={{ fontWeight: 600 }}>{expansionCopy.text("Ref ")}{caseDetail.referenceNumber}
               </span>
             </span>
-          ) : null}
+          ) : null)}
           <span data-simple-case-evidence-count>
-            {evidenceCount === 1
+            {expansionCopy.text(evidenceCount === 1
               ? "1 evidence record"
-              : `${evidenceCount} evidence records`}
+              : `${evidenceCount} evidence records`)}
           </span>
           <span className="case-detail-meta-item">
             <span className="case-detail-dot" aria-hidden />
-            <span>Created {formatRelative(caseDetail.createdAt)}</span>
+            <span>{expansionCopy.text("Created ")}{expansionCopy.text(formatRelative(caseDetail.createdAt))}</span>
           </span>
           <span className="case-detail-meta-item">
             <span className="case-detail-dot" aria-hidden />
-            <span data-simple-case-updated>
-              Last updated {formatRelative(caseDetail.updatedAt)}
+            <span data-simple-case-updated>{expansionCopy.text("Last updated ")}{expansionCopy.text(formatRelative(caseDetail.updatedAt))}
             </span>
           </span>
-          {extraMeta ?? null}
-          {isReloading ? (
+          {expansionCopy.text(extraMeta ?? null)}
+          {expansionCopy.text(isReloading ? (
             <span
               className="cc-muted"
               data-simple-case-reloading
               aria-live="polite"
-            >
-              Updating…
-            </span>
-          ) : null}
+            >{expansionCopy.text("Updating…")}</span>
+          ) : null)}
         </div>
 
         {/* Labelled, copyable Case ID (the UUID is the DB primary key,
@@ -838,17 +814,15 @@ export function CaseDetailHeader({
             Stays LTR + selectable in RTL documents. */}
         <span className="case-detail-idrow">
           <span className="case-detail-idlabel">
-            <span className="case-detail-dot" aria-hidden />
-            CASE ID :
-          </span>
+            <span className="case-detail-dot" aria-hidden />{expansionCopy.text("CASE ID :")}</span>
           <button
             type="button"
             className="app-secondary-action case-detail-copy"
-            title="Copy case ID"
+            title={expansionCopy.text("Copy case ID")}
             data-simple-case-id
             onClick={() => {
               void navigator.clipboard?.writeText(caseDetail.id);
-              addToast("Case ID copied.", "success");
+              addToast(expansionCopy.text("Case ID copied."), "success");
             }}
           >
             <span className="case-detail-copy-value">{caseDetail.id}</span>
@@ -881,6 +855,7 @@ function OverviewTab({
   onAddEvidence: () => void;
   onGoToTab: (tab: TabId) => void;
 }) {
+  const expansionCopy = useExpansionCopy();
   // Real, envelope-only KPI values. Figma's mock shows "3 of 3" for a
   // three-record case; the values below stay derived from the live
   // envelope, so a workspace with different data renders its own truth.
@@ -954,10 +929,10 @@ function OverviewTab({
   ];
 
   return (
-    <section
+    <section data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       className="cc-section case-detail-split-main"
       role="tabpanel"
-      aria-label="Overview"
+      aria-label={expansionCopy.text("Overview")}
       data-simple-case-overview
     >
       {/* [ KPI row + case summary ] | [ action rail ] */}
@@ -968,7 +943,7 @@ function OverviewTab({
               Operations use. */}
           <div data-simple-case-summary>
             <ul className="app-grid-kpis">
-              {kpis.map((kpi) => (
+              {expansionCopy.text(kpis.map((kpi) => (
                 <li key={kpi.label}>
                   <div
                     className="app-metric-card"
@@ -976,11 +951,11 @@ function OverviewTab({
                     data-simple-case-kpi={kpi.label}
                   >
                     <span className="app-metric-card__value">{kpi.value}</span>
-                    <span className="app-metric-card__label">{kpi.label}</span>
-                    <span className="app-metric-card__meta">{kpi.hint}</span>
+                    <span className="app-metric-card__label">{expansionCopy.text(kpi.label)}</span>
+                    <span className="app-metric-card__meta">{expansionCopy.text(kpi.hint)}</span>
                   </div>
                 </li>
-              ))}
+              )))}
             </ul>
           </div>
 
@@ -1010,7 +985,7 @@ function OverviewTab({
           className="app-panel app-panel__body case-detail-rail"
           data-simple-case-actions
         >
-          <h2 className="case-detail-rail-title">Quick actions</h2>
+          <h2 className="case-detail-rail-title">{expansionCopy.text("Quick actions")}</h2>
           {/* THE EVIDENCE INSPECTOR IS THE AUTHORITY for this pair. Its two
               downloads rank the same work the same way, so the case rail
               adopts the same two canonical treatments rather than flattening
@@ -1022,11 +997,9 @@ function OverviewTab({
             className="app-primary-action app-primary-action--block"
             onClick={onAddEvidence}
             disabled={!viewer.canLinkEvidence}
-            title={viewer.disabledReasons.linkEvidence ?? undefined}
+            title={expansionCopy.text(viewer.disabledReasons.linkEvidence ?? undefined)}
           >
-            <Plus size={16} strokeWidth={1.9} aria-hidden="true" />
-            Add evidence
-          </button>
+            <Plus size={16} strokeWidth={1.9} aria-hidden="true" />{expansionCopy.text("Add evidence")}</button>
           {/* UC-OUT-002 — NAVIGATION, not an output action. Reports and
               verification packages are produced per evidence record; no
               case-level output exists, so this control opens the Reports &
@@ -1040,22 +1013,18 @@ function OverviewTab({
             onClick={() => onGoToTab("reports")}
             disabled={evidenceCount === 0}
             title={
-              evidenceCount === 0
+              expansionCopy.text(evidenceCount === 0
                 ? "Add evidence before reports and packages can be produced."
-                : undefined
+                : undefined)
             }
           >
-            <FileText size={16} strokeWidth={1.9} aria-hidden="true" />
-            View reports &amp; packages
-          </button>
+            <FileText size={16} strokeWidth={1.9} aria-hidden="true" />{expansionCopy.text("View reports & packages")}</button>
           <button
             type="button"
             className="app-secondary-action app-secondary-action--block"
             onClick={() => onGoToTab("settings")}
           >
-            <Share2 size={16} strokeWidth={1.9} aria-hidden="true" />
-            Share
-          </button>
+            <Share2 size={16} strokeWidth={1.9} aria-hidden="true" />{expansionCopy.text("Share")}</button>
         </aside>
       </div>
 
@@ -1068,22 +1037,17 @@ function OverviewTab({
         data-simple-case-needs-attention
       >
         <div className="case-detail-attention-body">
-          <h2 className="case-detail-attention-title">What needs attention</h2>
+          <h2 className="case-detail-attention-title">{expansionCopy.text("What needs attention")}</h2>
           {evidenceCount === 0 ? (
             <p
               className="case-detail-attention-text"
               data-simple-case-attention-empty
-            >
-              No evidence linked yet. Add evidence to begin building this case
-              workspace.
-            </p>
+            >{expansionCopy.text("No evidence linked yet. Add evidence to begin building this case workspace.")}</p>
           ) : needsAttention.length === 0 ? (
             <p
               className="case-detail-attention-text"
               data-simple-case-attention-empty
-            >
-              No open issues. Reports and packages are up to date.
-            </p>
+            >{expansionCopy.text("No open issues. Reports and packages are up to date.")}</p>
           ) : (
             <ul
               className="case-detail-attention-list"
@@ -1102,18 +1066,16 @@ function OverviewTab({
             </ul>
           )}
         </div>
-        {evidenceCount === 0 ? (
+        {expansionCopy.text(evidenceCount === 0 ? (
           <button
             type="button"
             className="app-secondary-action"
             onClick={onAddEvidence}
             disabled={!viewer.canLinkEvidence}
-            title={viewer.disabledReasons.linkEvidence ?? undefined}
+            title={expansionCopy.text(viewer.disabledReasons.linkEvidence ?? undefined)}
           >
-            <Plus size={16} strokeWidth={1.9} aria-hidden="true" />
-            Add evidence
-          </button>
-        ) : null}
+            <Plus size={16} strokeWidth={1.9} aria-hidden="true" />{expansionCopy.text("Add evidence")}</button>
+        ) : null)}
       </section>
     </section>
   );
@@ -1143,6 +1105,7 @@ function EvidenceTab({
   addToast: ToastFn;
   confirm: ConfirmFn;
 }) {
+  const expansionCopy = useExpansionCopy();
   const [busyId, setBusyId] = useState<string | null>(null);
   const [search, setSearch] = useState("");
 
@@ -1153,10 +1116,10 @@ function EvidenceTab({
       // is preserved. Backend `DELETE /v1/cases/:id/evidence/:evidenceId`
       // only NULLs caseId; never deletes evidence.
       const ok = await confirm({
-        title: `Remove "${title}" from this case?`,
+        title: expansionCopy.text(`Remove "${title}" from this case?`),
         description:
-          "This removes the evidence from this case only. The evidence record itself will remain preserved.",
-        confirmLabel: "Remove from case",
+          expansionCopy.text("This removes the evidence from this case only. The evidence record itself will remain preserved."),
+        confirmLabel: expansionCopy.text("Remove from case"),
         // §5 — removal is destructive at the case-link level: use the same
         // restrained danger system as Delete note / Delete case (red), not
         // the amber warning tone.
@@ -1169,18 +1132,18 @@ function EvidenceTab({
         await apiFetch(`/v1/cases/${caseId}/evidence/${evidenceId}`, {
           method: "DELETE",
         });
-        addToast("Evidence removed from this case.", "success");
+        addToast(expansionCopy.text("Evidence removed from this case."), "success");
         await onReload();
       } catch (err) {
         addToast(
-          toSafeUserError(err, { message: "Could not remove evidence." }).message,
+          expansionCopy.text(toSafeUserError(err, { message: "Could not remove evidence." }).message),
           "error",
         );
       } finally {
         setBusyId(null);
       }
     },
-    [caseId, onReload, addToast, confirm],
+    [caseId, onReload, addToast, confirm, expansionCopy],
   );
 
   const trimmed = search.trim().toLowerCase();
@@ -1200,10 +1163,10 @@ function EvidenceTab({
     : items;
 
   return (
-    <section
+    <section data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       className="cc-section case-detail-split-main"
       role="tabpanel"
-      aria-label="Evidence"
+      aria-label={expansionCopy.text("Evidence")}
       data-simple-case-evidence
     >
       {/* Phase CASES-ATTACH-PICKER (Final) — the tab body no longer
@@ -1212,11 +1175,8 @@ function EvidenceTab({
           any tab without duplicate affordances. */}
       {items.length === 0 ? (
         <div className="app-empty" data-simple-case-evidence-empty>
-          <strong>No evidence linked yet.</strong>
-          <p>
-            Use <em>Add evidence</em> above to link files, photos,
-            videos, or documents to this case.
-          </p>
+          <strong>{expansionCopy.text("No evidence linked yet.")}</strong>
+          <p>{expansionCopy.text("Use ")}<em>{expansionCopy.text("Add evidence")}</em>{expansionCopy.text(" above to link files, photos, videos, or documents to this case.")}</p>
         </div>
       ) : (
         <>
@@ -1233,8 +1193,8 @@ function EvidenceTab({
               type="search"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search linked evidence by name, type, or record ID"
-              aria-label="Search linked evidence"
+              placeholder={expansionCopy.text("Search linked evidence by name, type, or record ID")}
+              aria-label={expansionCopy.text("Search linked evidence")}
               data-simple-case-evidence-search
             />
           </div>
@@ -1257,19 +1217,19 @@ function EvidenceTab({
                   </h3>
                   <div className="cc-muted case-detail-row-meta">
                     <span className="case-detail-row-meta-id">{item.id.slice(0, 8)}</span>
-                    <span aria-hidden>•</span>
-                    <span>{identifierLabel(item.type)}</span>
-                    <span aria-hidden>•</span>
-                    <span>{identifierLabel(item.status)}</span>
-                    {item.verificationStatus ? (
+                    <span aria-hidden>{expansionCopy.text("•")}</span>
+                    <span>{expansionCopy.text(identifierLabel(item.type))}</span>
+                    <span aria-hidden>{expansionCopy.text("•")}</span>
+                    <span>{expansionCopy.text(identifierLabel(item.status))}</span>
+                    {expansionCopy.text(item.verificationStatus ? (
                       <>
-                        <span aria-hidden>•</span>
+                        <span aria-hidden>{expansionCopy.text("•")}</span>
                         <span data-simple-case-evidence-verification={item.verificationStatus}>
-                          {item.verificationStatus.replace(/_/g, " ").toLowerCase()}
+                          {expansionCopy.text(item.verificationStatus.replace(/_/g, " ").toLowerCase())}
                         </span>
                       </>
-                    ) : null}
-                    <span aria-hidden>•</span>
+                    ) : null)}
+                    <span aria-hidden>{expansionCopy.text("•")}</span>
                     {/*
                       P2-4 (2026-09-10) — the SERVER's output state, not
                       `reportReady ? ready : missing`. That inference called a
@@ -1277,22 +1237,22 @@ function EvidenceTab({
                       generation running at that instant all "missing".
                     */}
                     <span data-simple-case-evidence-report-state={item.outputs?.report.state ?? ""}>
-                      {item.outputs
+                      {expansionCopy.text(item.outputs
                         ? caseOutputLabel(item.outputs.report.state, "Report")
                         : item.reportReady
                           ? "Report ready"
-                          : "Report not available"}
+                          : "Report not available")}
                     </span>
-                    <span aria-hidden>•</span>
+                    <span aria-hidden>{expansionCopy.text("•")}</span>
                     <span data-simple-case-evidence-package-state={item.outputs?.verificationPackage.state ?? ""}>
-                      {item.outputs
+                      {expansionCopy.text(item.outputs
                         ? caseOutputLabel(
                             item.outputs.verificationPackage.state,
                             "Package",
                           )
                         : item.packageReady
                           ? "Package ready"
-                          : "Package not available"}
+                          : "Package not available")}
                     </span>
                   </div>
                 </div>
@@ -1302,9 +1262,7 @@ function EvidenceTab({
                     className="app-secondary-action"
                     onClick={() => onOpenEvidence(item.id)}
                     data-simple-case-evidence-open={item.id}
-                  >
-                    Open
-                  </button>
+                  >{expansionCopy.text("Open")}</button>
                   {/* Phase CASES-PERSONAL-UX-CLEANUP — the previous
                       code disabled this button when `linkId === null`
                       (legacy `Evidence.caseId` attachment, common for
@@ -1335,30 +1293,26 @@ function EvidenceTab({
                       )
                     }
                     title={
-                      viewer.disabledReasons.unlinkEvidence ??
+                      expansionCopy.text(viewer.disabledReasons.unlinkEvidence ??
                       viewer.disabledReasons.unlinkLegacyEvidence ??
-                      undefined
+                      undefined)
                     }
                     onClick={() => void handleRemove(item.id, getDisplayTitle(item))}
                     data-simple-case-evidence-remove={item.id}
-                  >
-                    Remove from case
-                  </button>
+                  >{expansionCopy.text("Remove from case")}</button>
                 </div>
               </li>
             ))}
           </ul>
-          {visibleItems.length === 0 ? (
+          {expansionCopy.text(visibleItems.length === 0 ? (
             <div className="app-panel app-panel__body">
               <p
                 className="cc-muted case-detail-attention-text"
                 data-simple-case-evidence-no-match
                 style={{ margin: 0 }}
-              >
-                No linked evidence matches your search.
-              </p>
+              >{expansionCopy.text("No linked evidence matches your search.")}</p>
             </div>
-          ) : null}
+          ) : null)}
         </>
       )}
     </section>
@@ -1473,6 +1427,7 @@ function AttachEvidenceModal({
   }) => Promise<void>;
   onError: (message: string) => void;
 }) {
+  const expansionCopy = useExpansionCopy();
   const [candidates, setCandidates] = useState<AttachCandidate[] | null>(null);
   const [loadState, setLoadState] = useState<AttachLoadState>({ kind: "loading" });
   const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
@@ -1641,8 +1596,8 @@ function AttachEvidenceModal({
     <Modal
       open
       testid="attach-evidence"
-      title="Link evidence to case"
-      description="Choose an existing evidence record from this workspace to link to this case."
+      title={expansionCopy.text("Link evidence to case")}
+      description={expansionCopy.text("Choose an existing evidence record from this workspace to link to this case.")}
       onClose={onClose}
       // Pending-state dismissal protection: while requests are in flight the
       // overlay, Escape and the close control all stand down, so a half-
@@ -1658,28 +1613,24 @@ function AttachEvidenceModal({
             {countMessage}
           </span>
           <div className="attach-evidence__footer-actions">
-            <CaseButton variant="secondary" onClick={onClose} disabled={busy}>
-              Cancel
-            </CaseButton>
+            <CaseButton variant="secondary" onClick={onClose} disabled={busy}>{expansionCopy.text("Cancel")}</CaseButton>
             <CaseButton
               onClick={() => void handleAttach()}
               disabled={selectedCount === 0 || busy}
               aria-busy={busy}
               data-simple-case-attach-confirm
             >
-              {busy
+              {expansionCopy.text(busy
                 ? "Linking…"
                 : selectedCount <= 1
                   ? "Link selected evidence"
-                  : `Link ${selectedCount} selected evidence records`}
+                  : `Link ${selectedCount} selected evidence records`)}
             </CaseButton>
           </div>
         </div>
       }
     >
-      <p className="attach-evidence__lede" data-simple-case-attach-lede>
-        Choose an existing evidence record from this workspace.
-      </p>
+      <p className="attach-evidence__lede" data-simple-case-attach-lede>{expansionCopy.text("Choose an existing evidence record from this workspace.")}</p>
 
       <div className="cases-search-field attach-evidence__search">
         <span aria-hidden className="cases-search-icon">
@@ -1701,15 +1652,15 @@ function AttachEvidenceModal({
           type="search"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="Search evidence by name, type, or record ID"
-          aria-label="Search attachable evidence"
+          placeholder={expansionCopy.text("Search evidence by name, type, or record ID")}
+          aria-label={expansionCopy.text("Search attachable evidence")}
           data-simple-case-attach-search
           className="cases-filter-search"
           disabled={busy}
         />
       </div>
 
-      {submitError ? (
+      {expansionCopy.text(submitError ? (
         <p
           className="app-alert app-alert--danger attach-evidence__error"
           role="alert"
@@ -1717,7 +1668,7 @@ function AttachEvidenceModal({
         >
           {submitError}
         </p>
-      ) : null}
+      ) : null)}
 
       <div className="attach-evidence__list" data-simple-case-attach-list>
         {loadState.kind === "loading" ? (
@@ -1725,50 +1676,37 @@ function AttachEvidenceModal({
             className="attach-evidence__state"
             data-simple-case-attach-loading
             role="status"
-          >
-            Loading available evidence…
-          </p>
+          >{expansionCopy.text("Loading available evidence…")}</p>
         ) : loadState.kind === "restricted" ? (
           <p
             className="attach-evidence__state"
             data-simple-case-attach-restricted
             role="status"
-          >
-            You do not have access to this workspace&apos;s evidence. Ask a
-            workspace administrator for access.
-          </p>
+          >{expansionCopy.text("You do not have access to this workspace's evidence. Ask a workspace administrator for access.")}</p>
         ) : loadState.kind === "error" ? (
           <p
             className="attach-evidence__state"
             data-simple-case-attach-error
             role="status"
-          >
-            Could not load available evidence.{" "}
+          >{expansionCopy.text("Could not load available evidence.")}{expansionCopy.text(" ")}
             <button
               type="button"
               data-simple-case-attach-retry
               onClick={() => setLoadAttempt((n) => n + 1)}
-            >
-              Retry
-            </button>
+            >{expansionCopy.text("Retry")}</button>
           </p>
         ) : (candidates ?? []).length === 0 ? (
           <p
             className="attach-evidence__state"
             data-simple-case-attach-empty-list
             role="status"
-          >
-            No available evidence to link. Upload or capture evidence first,
-            then return to this case.
-          </p>
+          >{expansionCopy.text("No available evidence to link. Upload or capture evidence first, then return to this case.")}</p>
         ) : visibleCandidates.length === 0 ? (
           <p
             className="attach-evidence__state"
             data-simple-case-attach-no-match
             role="status"
-          >
-            No matching evidence found. Try a different name or record ID.
-          </p>
+          >{expansionCopy.text("No matching evidence found. Try a different name or record ID.")}</p>
         ) : (
           <ul className="attach-evidence__rows">
             {visibleCandidates.map((c) => {
@@ -1822,24 +1760,24 @@ function AttachEvidenceModal({
                           className="attach-evidence__kind"
                           data-simple-case-attach-row-kind={c.type}
                         >
-                          {attachKindLabel(c.type)}
+                          {expansionCopy.text(attachKindLabel(c.type))}
                         </AppStatusBadge>
                         <code
                           className="attach-evidence__row-id"
                           data-simple-case-attach-row-id={c.id}
                         >
-                          {c.id.slice(0, 8)}
+                          {expansionCopy.text(c.id.slice(0, 8))}
                         </code>
-                        {c.verificationStatus ? (
+                        {expansionCopy.text(c.verificationStatus ? (
                           <AppStatusBadge
                             tone={attachIntegrityTone(c.verificationStatus)}
                             data-simple-case-attach-row-integrity={
                               c.verificationStatus
                             }
                           >
-                            {attachIntegrityLabel(c.verificationStatus)}
+                            {expansionCopy.text(attachIntegrityLabel(c.verificationStatus))}
                           </AppStatusBadge>
-                        ) : null}
+                        ) : null)}
                       </span>
 
                       {/*
@@ -1855,11 +1793,11 @@ function AttachEvidenceModal({
                           }
                           data-state={c.reportReady ? "ready" : "missing"}
                         >
-                          {c.outputs
+                          {expansionCopy.text(c.outputs
                             ? caseOutputLabel(c.outputs.report.state, "Report")
                             : c.reportReady
                               ? "Report ready"
-                              : "Report not available"}
+                              : "Report not available")}
                         </span>
                         <span
                           data-simple-case-attach-row-package={
@@ -1867,14 +1805,14 @@ function AttachEvidenceModal({
                           }
                           data-state={c.packageReady ? "ready" : "missing"}
                         >
-                          {c.outputs
+                          {expansionCopy.text(c.outputs
                             ? caseOutputLabel(
                                 c.outputs.verificationPackage.state,
                                 "Package",
                               )
                             : c.packageReady
                               ? "Package ready"
-                              : "Package not available"}
+                              : "Package not available")}
                         </span>
                       </span>
                     </span>
@@ -1902,6 +1840,7 @@ function ReportsPackagesTab({
   deliverables: ReturnType<typeof summariseDeliverables>;
   onOpenEvidence: (evidenceId: string) => void;
 }) {
+  const expansionCopy = useExpansionCopy();
   // §19 — compact deliverable metrics (real values from the envelope
   // only). "Pending" = records missing a report; "Failed" = records
   // whose verificationStatus signals an integrity failure.
@@ -1922,10 +1861,10 @@ function ReportsPackagesTab({
   ];
 
   return (
-    <section
+    <section data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       className="cc-section"
       role="tabpanel"
-      aria-label="Reports & Packages"
+      aria-label={expansionCopy.text("Reports & Packages")}
       data-simple-case-reports
       style={{ display: "flex", flexDirection: "column", gap: 16 }}
     >
@@ -1938,20 +1877,18 @@ function ReportsPackagesTab({
           className="cc-muted"
           style={{ margin: 0, color: "#475569", fontSize: 13 }}
         >
-          {items.length === 0
+          {expansionCopy.text(items.length === 0
             ? "Add evidence first to generate reports and verification packages."
-            : `${deliverables.reportsReady} of ${items.length} evidence records have a report. ${deliverables.packagesReady} have a verification package.`}
+            : `${deliverables.reportsReady} of ${items.length} evidence records have a report. ${deliverables.packagesReady} have a verification package.`)}
         </p>
-        {deliverables.needsAttention > 0 ? (
+        {expansionCopy.text(deliverables.needsAttention > 0 ? (
           <p
             className="cc-muted"
             data-simple-case-reports-hint
             style={{ marginTop: 6, color: "#475569", fontSize: 13 }}
-          >
-            Open the evidence record to generate missing deliverables.
-          </p>
-        ) : null}
-        {items.length > 0 ? (
+          >{expansionCopy.text("Open the evidence record to generate missing deliverables.")}</p>
+        ) : null)}
+        {expansionCopy.text(items.length > 0 ? (
           <div
             style={{
               display: "grid",
@@ -1960,7 +1897,7 @@ function ReportsPackagesTab({
               marginTop: 14,
             }}
           >
-            {metrics.map((m) => (
+            {expansionCopy.text(metrics.map((m) => (
               <div
                 key={m.label}
                 className="cases-inner"
@@ -1980,9 +1917,9 @@ function ReportsPackagesTab({
                   {m.label}
                 </div>
               </div>
-            ))}
+            )))}
           </div>
-        ) : null}
+        ) : null)}
       </div>
 
       {items.length > 0 ? (
@@ -1996,9 +1933,7 @@ function ReportsPackagesTab({
               letterSpacing: "0.06em",
               color: "#64748b",
             }}
-          >
-            Reports &amp; verification packages
-          </div>
+          >{expansionCopy.text("Reports & verification packages")}</div>
           <ul className="cases-list" data-simple-case-reports-items>
             {items.map((item) => (
               <li
@@ -2045,27 +1980,27 @@ function ReportsPackagesTab({
                       }
                       style={{ color: item.reportReady ? "#167A5B" : "#64748b" }}
                     >
-                      {item.outputs
+                      {expansionCopy.text(item.outputs
                         ? caseOutputLabel(item.outputs.report.state, "Report")
                         : item.reportReady
                           ? "Report ready"
-                          : "Report not available"}
+                          : "Report not available")}
                     </span>
-                    <span aria-hidden>·</span>
+                    <span aria-hidden>{expansionCopy.text("·")}</span>
                     <span
                       data-simple-case-reports-state-package={
                         item.packageReady ? "ready" : "missing"
                       }
                       style={{ color: item.packageReady ? "#167A5B" : "#64748b" }}
                     >
-                      {item.outputs
+                      {expansionCopy.text(item.outputs
                         ? caseOutputLabel(
                             item.outputs.verificationPackage.state,
                             "Package",
                           )
                         : item.packageReady
                           ? "Package ready"
-                          : "Package not available"}
+                          : "Package not available")}
                     </span>
                   </div>
                 </div>
@@ -2073,9 +2008,7 @@ function ReportsPackagesTab({
                   variant="secondary"
                   onClick={() => onOpenEvidence(item.id)}
                   data-simple-case-reports-open={item.id}
-                >
-                  Open evidence
-                </CaseButton>
+                >{expansionCopy.text("Open evidence")}</CaseButton>
               </li>
             ))}
           </ul>
@@ -2119,6 +2052,7 @@ function NotesTab({
   addToast: ToastFn;
   confirm: ConfirmFn;
 }) {
+  const expansionCopy = useExpansionCopy();
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState(false);
   // PRO-K1-07 — the newest page plus any older pages the reader loaded.
@@ -2137,16 +2071,16 @@ function NotesTab({
       });
       setDraft("");
       await onReload();
-      addToast("Note added.", "success");
+      addToast(expansionCopy.text("Note added."), "success");
     } catch (err) {
       addToast(
-        toSafeUserError(err, { message: "Could not add note." }).message,
+        expansionCopy.text(toSafeUserError(err, { message: "Could not add note." }).message),
         "error",
       );
     } finally {
       setBusy(false);
     }
-  }, [caseId, draft, onReload, addToast]);
+  }, [caseId, draft, onReload, addToast, expansionCopy]);
 
   const handleResolve = useCallback(
     async (commentId: string) => {
@@ -2157,17 +2091,17 @@ function NotesTab({
           body: JSON.stringify({}),
         });
         await onReload();
-        addToast("Note marked as resolved.", "success");
+        addToast(expansionCopy.text("Note marked as resolved."), "success");
       } catch (err) {
         addToast(
-          toSafeUserError(err, { message: "Could not resolve note." }).message,
+          expansionCopy.text(toSafeUserError(err, { message: "Could not resolve note." }).message),
           "error",
         );
       } finally {
         setBusy(false);
       }
     },
-    [caseId, onReload, addToast],
+    [caseId, onReload, addToast, expansionCopy],
   );
 
   // Phase CASES-PERSONAL-UX-CLEANUP — author-only delete. Confirms
@@ -2179,10 +2113,10 @@ function NotesTab({
   const handleDelete = useCallback(
     async (commentId: string) => {
       const ok = await confirm({
-        title: "Delete this note?",
+        title: expansionCopy.text("Delete this note?"),
         description:
-          "Notes are private workspace notes. Deleting removes it from the case. Linked evidence, reports, and verification packages are not affected.",
-        confirmLabel: "Delete note",
+          expansionCopy.text("Notes are private workspace notes. Deleting removes it from the case. Linked evidence, reports, and verification packages are not affected."),
+        confirmLabel: expansionCopy.text("Delete note"),
         tone: "danger",
         testId: "simple-case-notes-delete",
       });
@@ -2193,24 +2127,24 @@ function NotesTab({
           method: "DELETE",
         });
         await onReload();
-        addToast("Note deleted.", "success");
+        addToast(expansionCopy.text("Note deleted."), "success");
       } catch (err) {
         addToast(
-          toSafeUserError(err, { message: "Could not delete note." }).message,
+          expansionCopy.text(toSafeUserError(err, { message: "Could not delete note." }).message),
           "error",
         );
       } finally {
         setBusy(false);
       }
     },
-    [caseId, onReload, addToast, confirm],
+    [caseId, onReload, addToast, confirm, expansionCopy],
   );
 
   return (
-    <section
+    <section data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       className="cc-section"
       role="tabpanel"
-      aria-label="Notes"
+      aria-label={expansionCopy.text("Notes")}
       data-simple-case-notes
       style={{ display: "flex", flexDirection: "column", gap: 16 }}
     >
@@ -2224,17 +2158,12 @@ function NotesTab({
             fontWeight: 700,
             color: "#172033",
           }}
-        >
-          Private case notes
-        </h2>
+        >{expansionCopy.text("Private case notes")}</h2>
         <p
           className="cc-muted"
           data-simple-case-notes-boundary
           style={{ margin: "0 0 12px", color: "#475569", fontSize: 13 }}
-        >
-          Notes are private workspace notes. They do not change the
-          recorded evidence integrity state.
-        </p>
+        >{expansionCopy.text("Notes are private workspace notes. They do not change the recorded evidence integrity state.")}</p>
 
         {canComment ? (
           <div
@@ -2250,7 +2179,7 @@ function NotesTab({
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
               maxLength={4000}
-              placeholder="Write a private note for this case"
+              placeholder={expansionCopy.text("Write a private note for this case")}
               data-simple-case-notes-input
               className="cases-filter-search"
               rows={3}
@@ -2269,7 +2198,7 @@ function NotesTab({
                 disabled={!draft.trim() || busy}
                 data-simple-case-notes-add
               >
-                {busy ? "Adding…" : "Add note"}
+                {expansionCopy.text(busy ? "Adding…" : "Add note")}
               </CaseButton>
             </div>
           </div>
@@ -2278,9 +2207,7 @@ function NotesTab({
             className="cc-muted"
             data-simple-case-notes-readonly
             style={{ margin: 0, color: "#475569", fontSize: 13 }}
-          >
-            You don&apos;t have permission to add notes on this case.
-          </p>
+          >{expansionCopy.text("You don't have permission to add notes on this case.")}</p>
         )}
       </div>
 
@@ -2292,7 +2219,7 @@ function NotesTab({
             data-simple-case-notes-truncated
             style={{ margin: "4px 8px 8px", color: "#475569", fontSize: 13 }}
           >
-            {caseNotesTruncationMessage(notesPage)}
+            {expansionCopy.text(caseNotesTruncationMessage(notesPage))}
           </p>
         ) : null}
         {comments.length === 0 ? (
@@ -2307,10 +2234,8 @@ function NotesTab({
               color: "#64748b",
             }}
           >
-            <strong style={{ color: "#172033", fontSize: 14 }}>No notes yet.</strong>
-            <span style={{ fontSize: 13 }}>
-              Notes you add appear here, newest activity first.
-            </span>
+            <strong style={{ color: "#172033", fontSize: 14 }}>{expansionCopy.text("No notes yet.")}</strong>
+            <span style={{ fontSize: 13 }}>{expansionCopy.text("Notes you add appear here, newest activity first.")}</span>
           </div>
         ) : (
           <ul
@@ -2350,8 +2275,8 @@ function NotesTab({
                   }}
                 >
                   <span>
-                    {formatRelative(c.createdAt)}
-                    {c.resolvedAtUtc ? ` · resolved ${formatRelative(c.resolvedAtUtc)}` : ""}
+                    {expansionCopy.text(formatRelative(c.createdAt))}
+                    {expansionCopy.text(c.resolvedAtUtc ? ` · resolved ${formatRelative(c.resolvedAtUtc)}` : "")}
                   </span>
                   <div style={{ display: "flex", gap: 12 }}>
                     {!c.resolvedAtUtc && canResolveComment ? (
@@ -2368,9 +2293,7 @@ function NotesTab({
                           fontSize: 11,
                           fontWeight: 600,
                         }}
-                      >
-                        Mark resolved
-                      </button>
+                      >{expansionCopy.text("Mark resolved")}</button>
                     ) : null}
                     {c.authorUserId === viewerUserId ? (
                       <button
@@ -2386,9 +2309,7 @@ function NotesTab({
                           fontSize: 11,
                           fontWeight: 600,
                         }}
-                      >
-                        Delete
-                      </button>
+                      >{expansionCopy.text("Delete")}</button>
                     ) : null}
                   </div>
                 </div>
@@ -2403,7 +2324,7 @@ function NotesTab({
               disabled={olderNotes.loading}
               data-simple-case-notes-load-older
             >
-              {olderNotes.loading ? "Loading older notes…" : LOAD_OLDER_NOTES_LABEL}
+              {olderNotes.loading ? ownedPresentationText("Loading older notes…", expansionCopy.locale) : expansionCopy.text(LOAD_OLDER_NOTES_LABEL)}
             </CaseButton>
           </div>
         ) : null}
@@ -2457,6 +2378,7 @@ export function SettingsTab({
   /** False where the host page already offers case access as its own tab. */
   showAccess?: boolean;
 }) {
+  const expansionCopy = useExpansionCopy();
   const [nameDraft, setNameDraft] = useState(caseDetail.name);
   const nameInputRef = useRef<HTMLInputElement | null>(null);
   const [busy, setBusy] = useState(false);
@@ -2484,16 +2406,16 @@ export function SettingsTab({
         body: JSON.stringify({ name: next }),
       });
       await onReload();
-      addToast("Case name updated.", "success");
+      addToast(expansionCopy.text("Case name updated."), "success");
     } catch (err) {
       addToast(
-        toSafeUserError(err, { message: "Could not rename case." }).message,
+        expansionCopy.text(toSafeUserError(err, { message: "Could not rename case." }).message),
         "error",
       );
     } finally {
       setBusy(false);
     }
-  }, [caseId, nameDraft, caseDetail.name, onReload, addToast]);
+  }, [caseId, nameDraft, caseDetail.name, onReload, addToast, expansionCopy]);
 
   // Phase CASES-STATUS-MANUAL — Status is exposed as one dropdown.
   // Confirmation step is owned here so a misclick on the listbox
@@ -2507,8 +2429,8 @@ export function SettingsTab({
     async (toStatus: string): Promise<boolean> => {
       if (toStatus === caseDetail.status) return false;
       const ok = await confirm({
-        title: "Change case status",
-        description: `Change this case from ${caseStatusLabel(
+        title: expansionCopy.text("Change case status"),
+        description: expansionCopy.text(`Change this case from ${caseStatusLabel(
           caseDetail.status,
         )} to ${caseStatusLabel(
           toStatus,
@@ -2516,8 +2438,8 @@ export function SettingsTab({
           toStatus === "CLOSED" || toStatus === "ARCHIVED"
             ? " Everyone currently assigned to this case is unassigned."
             : ""
-        } Linked evidence, reports, verification packages, notes, and audit history remain unchanged.`,
-        confirmLabel: "Change status",
+        } Linked evidence, reports, verification packages, notes, and audit history remain unchanged.`),
+        confirmLabel: expansionCopy.text("Change status"),
         tone: "neutral",
         testId: "simple-case-settings-status",
       });
@@ -2529,11 +2451,11 @@ export function SettingsTab({
           body: JSON.stringify({ toStatus }),
         });
         await onReload();
-        addToast("Case status updated.", "success");
+        addToast(expansionCopy.text("Case status updated."), "success");
         return true;
       } catch (err) {
         addToast(
-          toSafeUserError(err, { message: "Could not change status." }).message,
+          expansionCopy.text(toSafeUserError(err, { message: "Could not change status." }).message),
           "error",
         );
         return false;
@@ -2541,7 +2463,7 @@ export function SettingsTab({
         setBusy(false);
       }
     },
-    [caseId, caseDetail.status, onReload, addToast, confirm],
+    [caseId, caseDetail.status, onReload, addToast, confirm, expansionCopy],
   );
 
   const handleDelete = useCallback(async () => {
@@ -2550,12 +2472,12 @@ export function SettingsTab({
     // `DELETE /v1/cases/:id` unlinks evidence via `updateMany`
     // (caseId = null) and never deletes evidence rows.
     const ok = await confirm({
-      title: "Delete this case?",
+      title: expansionCopy.text("Delete this case?"),
       description:
-        "Deleting this case will not delete preserved evidence records. Evidence remains available in the Evidence Library unless separately archived or restricted." +
+        expansionCopy.text("Deleting this case will not delete preserved evidence records. Evidence remains available in the Evidence Library unless separately archived or restricted." +
           // PRO-K1-13 / PRO-K1-15 — the real effects of deleting.
-          " The case's notes are deleted with it, and if the case is restricted, its records become visible to everyone in the workspace who can read records.",
-      confirmLabel: "Delete case",
+          " The case's notes are deleted with it, and if the case is restricted, its records become visible to everyone in the workspace who can read records."),
+      confirmLabel: expansionCopy.text("Delete case"),
       tone: "danger",
       testId: "simple-case-settings-delete",
     });
@@ -2568,17 +2490,17 @@ export function SettingsTab({
         (headers) => apiFetch(`/v1/cases/${caseId}`, { method: "DELETE", ...(headers ? { headers } : {}) }),
         { teamId: caseTeamId },
       );
-      addToast("Case deleted. Evidence records were preserved.", "success");
+      addToast(expansionCopy.text("Case deleted. Evidence records were preserved."), "success");
       onDeleted();
     } catch (err) {
       addToast(
-        toSafeUserError(err, { message: "Could not delete case." }).message,
+        expansionCopy.text(toSafeUserError(err, { message: "Could not delete case." }).message),
         "error",
       );
     } finally {
       setBusy(false);
     }
-  }, [caseId, onDeleted, addToast, confirm, stepUp, caseTeamId]);
+  }, [caseId, onDeleted, addToast, confirm, stepUp, caseTeamId, expansionCopy]);
 
   return (
     <>
@@ -2586,7 +2508,7 @@ export function SettingsTab({
     <section
       className="cc-section"
       role="tabpanel"
-      aria-label="Settings"
+      aria-label={expansionCopy.text("Settings")}
       data-simple-case-settings
       style={{ display: "flex", flexDirection: "column", gap: 16 }}
     >
@@ -2594,18 +2516,12 @@ export function SettingsTab({
       <div className="cases-panel" data-simple-case-settings-rename style={{ padding: 16 }}>
         <h2
           style={{ margin: "0 0 4px", fontSize: 15, fontWeight: 700, color: "#172033" }}
-        >
-          Case details
-        </h2>
-        <p className="cc-muted" style={{ margin: "0 0 12px", color: "#475569", fontSize: 13 }}>
-          Rename this case. The name appears everywhere the case is referenced.
-        </p>
+        >{expansionCopy.text("Case details")}</h2>
+        <p className="cc-muted" style={{ margin: "0 0 12px", color: "#475569", fontSize: 13 }}>{expansionCopy.text("Rename this case. The name appears everywhere the case is referenced.")}</p>
         <label
           htmlFor="simple-case-settings-name-input"
           style={{ display: "block", fontSize: 12.5, fontWeight: 600, color: "#475569", marginBottom: 6 }}
-        >
-          Case name
-        </label>
+        >{expansionCopy.text("Case name")}</label>
         <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
           <input
             id="simple-case-settings-name-input"
@@ -2614,7 +2530,7 @@ export function SettingsTab({
             onChange={(e) => setNameDraft(e.target.value)}
             maxLength={120}
             disabled={!canRename}
-            title={!canRename ? viewer.disabledReasons.rename ?? "Only a workspace owner or admin can rename this case." : undefined}
+            title={expansionCopy.text(!canRename ? viewer.disabledReasons.rename ?? "Only a workspace owner or admin can rename this case." : undefined)}
             data-simple-case-settings-name-input
             className="cases-filter-search"
             style={{ flex: 1, minWidth: 0, height: 44 }}
@@ -2645,9 +2561,7 @@ export function SettingsTab({
                       }
                     : {}),
                 }}
-              >
-                Save
-              </CaseButton>
+              >{expansionCopy.text("Save")}</CaseButton>
             );
           })()}
         </div>
@@ -2665,22 +2579,15 @@ export function SettingsTab({
       <div className="cases-panel" data-simple-case-settings-status style={{ padding: 16 }}>
         <h2
           style={{ margin: "0 0 4px", fontSize: 15, fontWeight: 700, color: "#172033" }}
-        >
-          Status &amp; lifecycle
-        </h2>
+        >{expansionCopy.text("Status & lifecycle")}</h2>
         <span
           style={{ display: "block", fontWeight: 600, fontSize: 12.5, color: "#475569", marginTop: 8 }}
-        >
-          Case status
-        </span>
+        >{expansionCopy.text("Case status")}</span>
         <p
           className="cc-muted"
           data-simple-case-settings-status-help
           style={{ marginTop: 4, marginBottom: 0, color: "#475569", fontSize: 13 }}
-        >
-          Use status to organize this case. Evidence integrity, reports,
-          packages, custody, and retention are unchanged.
-        </p>
+        >{expansionCopy.text("Use status to organize this case. Evidence integrity, reports, packages, custody, and retention are unchanged.")}</p>
         {/* §10 — a single status control. The current status is
             already represented by the selector trigger (dot + label), so
             the separate current-status badge that used to sit beside it
@@ -2697,7 +2604,7 @@ export function SettingsTab({
             value={caseDetail.status}
             options={CASE_STATUS_OPTIONS}
             disabled={!canChangeStatus || busy}
-            title={viewer.disabledReasons.changeStatus ?? undefined}
+            title={expansionCopy.text(viewer.disabledReasons.changeStatus ?? undefined)}
             onSelect={(next) => {
               // The listbox holds no committed value of its own — the
               // trigger always reflects `caseDetail.status`. Cancelling
@@ -2717,7 +2624,7 @@ export function SettingsTab({
           uses (MatterAccessTab: per-person grants, Collaboration Team grants,
           manage gated by viewer.canManageAccess), inside Settings so the
           five-tab layout stays. */}
-      {caseTeamId && showAccess ? (
+      {expansionCopy.text(caseTeamId && showAccess ? (
         <div className="cases-panel" data-simple-case-settings-access style={{ padding: 16 }}>
           <MatterAccessTab
             caseId={caseId}
@@ -2726,7 +2633,7 @@ export function SettingsTab({
             viewer={viewer}
           />
         </div>
-      ) : null}
+      ) : null)}
 
       {/* Danger zone — clear hierarchy separating it from the routine
           settings above (§21). */}
@@ -2741,19 +2648,13 @@ export function SettingsTab({
       >
         <h2
           style={{ margin: "0 0 4px", fontSize: 15, fontWeight: 700, color: "#B23442" }}
-        >
-          Delete case
-        </h2>
+        >{expansionCopy.text("Delete case")}</h2>
         <p
           className="cc-muted"
           style={{ margin: "0 0 12px", color: "#475569", fontSize: 13, lineHeight: 1.55 }}
-        >
-          Deleting this case will not delete preserved evidence
-          records. Evidence remains available in the Evidence Library
-          unless separately archived or restricted.
-          {evidenceCount > 0
+        >{expansionCopy.text("Deleting this case will not delete preserved evidence records. Evidence remains available in the Evidence Library unless separately archived or restricted.")}{expansionCopy.text(evidenceCount > 0
             ? ` ${evidenceCount} evidence record${evidenceCount === 1 ? "" : "s"} will be unlinked from this case but kept in the library.`
-            : ""}
+            : "")}
         </p>
         {/* §21 — restrained Delete: pale danger surface + red text +
             red border, NOT a full pink fill. */}
@@ -2763,9 +2664,9 @@ export function SettingsTab({
           disabled={!canDelete || busy}
           data-simple-case-settings-delete-trigger
           title={
-            !canDelete
+            expansionCopy.text(!canDelete
               ? viewer.disabledReasons.delete ?? "Only a workspace owner or admin can delete this case."
-              : undefined
+              : undefined)
           }
           style={{
             background: "#FFF1F2",
@@ -2773,9 +2674,7 @@ export function SettingsTab({
             border: "1px solid #F4C8CE",
             boxShadow: "none",
           }}
-        >
-          Delete case
-        </CaseButton>
+        >{expansionCopy.text("Delete case")}</CaseButton>
       </div>
     </section>
     </>

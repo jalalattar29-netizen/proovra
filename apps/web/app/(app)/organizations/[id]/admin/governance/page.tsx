@@ -1,4 +1,5 @@
 "use client";
+import {useCollaborationCopy as useExpansionCopy} from "../../../../../../lib/collaboration-copy/use-collaboration-copy";
 
 /**
  * Phase 5 (Enterprise Governance) — Org admin / Governance Control Center.
@@ -160,6 +161,7 @@ export default function OrganizationAdminGovernancePage() {
 }
 
 function GovernanceControlCenter() {
+  const expansionCopy = useExpansionCopy();
   const params = useParams<{ id: string }>();
   const orgId = params?.id ?? "";
 
@@ -211,32 +213,21 @@ function GovernanceControlCenter() {
         variant="status"
         tone="governance"
         data-section="governance-intro"
-        title="Governance Control Center"
-        headerAction={<Badge tone="governance" dot>Read-only</Badge>}
+        title={expansionCopy.text("Governance Control Center")}
+        headerAction={<Badge tone="governance" dot>{expansionCopy.text("Read-only")}</Badge>}
       >
-        <p style={mutedText}>
-          A read-only view of evidence-governance posture across every
-          workspace in this organization: legal holds preserving evidence,
-          retention policies in force, destruction reviews awaiting a
-          decision, external sharing under governance, and recent
-          governance activity. Mutation lives on the canonical surfaces
-          linked below.
-        </p>
+        <p style={mutedText}>{expansionCopy.text("A read-only view of evidence-governance posture across every workspace in this organization: legal holds preserving evidence, retention policies in force, destruction reviews awaiting a decision, external sharing under governance, and recent governance activity. Mutation lives on the canonical surfaces linked below.")}</p>
         {state.kind === "ready" ? (
           <p
             data-testid="governance-scope"
             style={{ ...subtleText, marginTop: 8 }}
-          >
-            Spanning {state.data.scope.workspaceCount} workspace
-            {state.data.scope.workspaceCount === 1 ? "" : "s"} bound to this
-            organization.
-          </p>
+          >{expansionCopy.text("Spanning ")}{state.data.scope.workspaceCount}{expansionCopy.text(" ")}{expansionCopy.text("workspace" + (state.data.scope.workspaceCount === 1 ? "" : "s"))}{expansionCopy.text(" bound to this organization.")}</p>
         ) : null}
       </Card>
 
       {state.kind === "loading" ? (
         <Card variant="admin" data-state="loading">
-          <span style={subtleText}>Loading governance posture…</span>
+          <span style={subtleText}>{expansionCopy.text("Loading governance posture…")}</span>
         </Card>
       ) : state.kind === "error" ? (
         <Card
@@ -248,7 +239,7 @@ function GovernanceControlCenter() {
         >
           <div style={{ fontSize: 13.5, color: "var(--ink-primary, #0f172a)" }}>
             {state.status === 403 || state.status === 404
-              ? "You don't have access to the organization governance control center. This view requires the Auditor role or higher."
+              ? expansionCopy.text("You don't have access to the organization governance control center. This view requires the Auditor role or higher.")
               : state.message}
           </div>
           {state.requestId ? (
@@ -259,8 +250,7 @@ function GovernanceControlCenter() {
                 fontFamily: "monospace",
                 color: "var(--ink-muted, #94a3b8)",
               }}
-            >
-              Request id: {state.requestId}
+            >{expansionCopy.text("Request id: ")}{state.requestId}
             </div>
           ) : null}
         </Card>
@@ -279,7 +269,7 @@ function GovernanceControlCenter() {
           >
             <Kpi
               testId="kpi-active-legal-holds"
-              label="Active legal holds"
+              label={expansionCopy.text("Active legal holds")}
               value={kpiValue(
                 sections.legalHolds.status,
                 sections.legalHolds.data?.activeCount,
@@ -296,7 +286,7 @@ function GovernanceControlCenter() {
             />
             <Kpi
               testId="kpi-retention-policies"
-              label="Active retention policies"
+              label={expansionCopy.text("Active retention policies")}
               value={kpiValue(
                 sections.retention.status,
                 sections.retention.data?.activePolicyCount,
@@ -313,7 +303,7 @@ function GovernanceControlCenter() {
             />
             <Kpi
               testId="kpi-pending-destruction"
-              label="Destruction reviews pending"
+              label={expansionCopy.text("Destruction reviews pending")}
               value={kpiValue(
                 sections.destruction.status,
                 sections.destruction.data?.pendingCount,
@@ -322,7 +312,7 @@ function GovernanceControlCenter() {
             />
             <Kpi
               testId="kpi-external-grants"
-              label="Active external-review grants"
+              label={expansionCopy.text("Active external-review grants")}
               value={kpiValue(
                 sections.externalSharing.status,
                 sections.externalSharing.data?.activeGrantCount,
@@ -345,7 +335,7 @@ function GovernanceControlCenter() {
               --------------------------------------------------------- */}
           <ListSection
             testId="section-legal-holds"
-            title="Active legal holds"
+            title={expansionCopy.text("Active legal holds")}
             status={sections.legalHolds.status}
             empty={
               !!sections.legalHolds.data &&
@@ -355,7 +345,7 @@ function GovernanceControlCenter() {
             footer={
               <DeepLink
                 testId="gov-link-legal-holds"
-                label="Evidence Lifecycle · Legal holds"
+                label={expansionCopy.text("Evidence Lifecycle · Legal holds")}
                 href="/evidence-lifecycle/legal-holds"
               />
             }
@@ -364,8 +354,7 @@ function GovernanceControlCenter() {
               <li key={h.id} data-testid="legal-hold-row" style={rowStyle}>
                 <div style={{ minWidth: 0, flex: "1 1 auto" }}>
                   <div style={{ fontWeight: 600 }}>{h.title}</div>
-                  <div style={subtleText}>
-                    Evidence {h.evidenceId.slice(0, 8)}… · placed{" "}
+                  <div style={subtleText}>{expansionCopy.text("Evidence ")}{h.evidenceId.slice(0, 8)}{expansionCopy.text("… · placed")}{" "}
                     {formatUtcAuditDateTime(h.placedAtUtc)}
                     {h.reason ? ` · ${h.reason}` : ""}
                   </div>
@@ -375,9 +364,7 @@ function GovernanceControlCenter() {
                   data-testid="legal-hold-evidence-link"
                   style={linkReset}
                 >
-                  <Button variant="ghost" size="sm">
-                    Open evidence →
-                  </Button>
+                  <Button variant="ghost" size="sm">{expansionCopy.text("Open evidence →")}</Button>
                 </Link>
               </li>
             ))}
@@ -388,7 +375,7 @@ function GovernanceControlCenter() {
               --------------------------------------------------------- */}
           <ListSection
             testId="section-retention-policies"
-            title="Active retention policies"
+            title={expansionCopy.text("Active retention policies")}
             status={sections.retention.status}
             empty={
               !!sections.retention.data &&
@@ -398,7 +385,7 @@ function GovernanceControlCenter() {
             footer={
               <DeepLink
                 testId="gov-link-retention"
-                label="Retention & Legal hold tab"
+                label={expansionCopy.text("Retention & Legal hold tab")}
                 href={`/organizations/${orgId}/admin/retention`}
               />
             }
@@ -408,13 +395,13 @@ function GovernanceControlCenter() {
                 <div style={{ minWidth: 0, flex: "1 1 auto" }}>
                   <div style={{ fontWeight: 600 }}>{p.displayName}</div>
                   <div style={subtleText}>
-                    {identifierLabel(p.scope)} ·{" "}
+                    {expansionCopy.text(identifierLabel(p.scope))}{expansionCopy.text(" ·")}{" "}
                     {p.retentionYears != null
-                      ? `${p.retentionYears} year${p.retentionYears === 1 ? "" : "s"}`
+                      ? expansionCopy.text(`${p.retentionYears} year${p.retentionYears === 1 ? "" : "s"}`)
                       : p.retentionDays === null
-                      ? "indefinite retention"
-                      : `${p.retentionDays} day${p.retentionDays === 1 ? "" : "s"}`}
-                    {p.immutable ? " · immutable" : ""}
+                      ? expansionCopy.text("indefinite retention")
+                      : expansionCopy.text(`${p.retentionDays} day${p.retentionDays === 1 ? "" : "s"}`)}
+                    {p.immutable ? expansionCopy.text(" · immutable") : ""}
                   </div>
                 </div>
               </li>
@@ -426,7 +413,7 @@ function GovernanceControlCenter() {
               --------------------------------------------------------- */}
           <ListSection
             testId="section-destruction"
-            title="Destruction reviews pending"
+            title={expansionCopy.text("Destruction reviews pending")}
             status={sections.destruction.status}
             empty={
               !!sections.destruction.data &&
@@ -436,7 +423,7 @@ function GovernanceControlCenter() {
             footer={
               <DeepLink
                 testId="gov-link-destruction"
-                label="Evidence Lifecycle · Destruction"
+                label={expansionCopy.text("Evidence Lifecycle · Destruction")}
                 href="/evidence-lifecycle/destruction"
               />
             }
@@ -444,12 +431,10 @@ function GovernanceControlCenter() {
             {sections.destruction.data?.sample.map((d) => (
               <li key={d.id} data-testid="destruction-row" style={rowStyle}>
                 <div style={{ minWidth: 0, flex: "1 1 auto" }}>
-                  <div style={{ fontWeight: 600 }}>
-                    Evidence {d.evidenceId.slice(0, 8)}…
-                  </div>
+                  <div style={{ fontWeight: 600 }}>{expansionCopy.text("Evidence ")}{d.evidenceId.slice(0, 8)}{expansionCopy.text("…")}</div>
                   <div style={subtleText}>
-                    {identifierLabel(d.status)} ·{" "}
-                    {destructionReasonLabel(d.reason)} · opened{" "}
+                    {expansionCopy.text(identifierLabel(d.status))}{expansionCopy.text(" ·")}{" "}
+                    {expansionCopy.text(destructionReasonLabel(d.reason))}{expansionCopy.text(" · opened")}{" "}
                     {formatUtcAuditDateTime(d.createdAt)}
                   </div>
                 </div>
@@ -458,9 +443,7 @@ function GovernanceControlCenter() {
                   data-testid="destruction-evidence-link"
                   style={linkReset}
                 >
-                  <Button variant="ghost" size="sm">
-                    Open evidence →
-                  </Button>
+                  <Button variant="ghost" size="sm">{expansionCopy.text("Open evidence →")}</Button>
                 </Link>
               </li>
             ))}
@@ -471,7 +454,7 @@ function GovernanceControlCenter() {
               --------------------------------------------------------- */}
           <ListSection
             testId="section-audit"
-            title="Recent governance activity"
+            title={expansionCopy.text("Recent governance activity")}
             status={sections.audit.status}
             empty={
               !!sections.audit.data && sections.audit.data.events.length === 0
@@ -480,7 +463,7 @@ function GovernanceControlCenter() {
             footer={
               <DeepLink
                 testId="gov-link-audit"
-                label="Audit tab"
+                label={expansionCopy.text("Audit tab")}
                 href={`/organizations/${orgId}/admin/audit`}
               />
             }
@@ -492,7 +475,7 @@ function GovernanceControlCenter() {
                     {orgAuditEventLabel(e.eventType)}
                   </div>
                   {e.targetType ? (
-                    <div style={subtleText}>{identifierLabel(e.targetType)}</div>
+                    <div style={subtleText}>{expansionCopy.text(identifierLabel(e.targetType))}</div>
                   ) : null}
                 </div>
                 <span style={subtleText}>
@@ -508,50 +491,50 @@ function GovernanceControlCenter() {
           <Card
             variant="admin"
             data-section="governance-deep-links"
-            title="Canonical governance surfaces"
-            subtitle="This control center is read-only. Each mutation workflow lives on its canonical surface."
+            title={expansionCopy.text("Canonical governance surfaces")}
+            subtitle={expansionCopy.text("This control center is read-only. Each mutation workflow lives on its canonical surface.")}
           >
             <ul style={{ listStyle: "none", padding: 0, margin: 0 }}>
               <DeepLinkRow
                 testId="gov-deep-link-retention-tab"
-                label="Retention & Legal hold"
-                description="Org retention template + legal-hold posture."
+                label={expansionCopy.text("Retention & Legal hold")}
+                description={expansionCopy.text("Org retention template + legal-hold posture.")}
                 href={`/organizations/${orgId}/admin/retention`}
               />
               <DeepLinkRow
                 testId="gov-deep-link-external-reviewers"
-                label="External reviewer grants"
-                description="Read-only governance view of external-sharing grants: state, scope, expiration, and access audit."
+                label={expansionCopy.text("External reviewer grants")}
+                description={expansionCopy.text("Read-only governance view of external-sharing grants: state, scope, expiration, and access audit.")}
                 href={`/organizations/${orgId}/admin/governance/external-reviewers`}
               />
               <DeepLinkRow
                 testId="gov-deep-link-access-reviews"
-                label="Access reviews"
-                description="Active access-review campaigns."
+                label={expansionCopy.text("Access reviews")}
+                description={expansionCopy.text("Active access-review campaigns.")}
                 href={`/organizations/${orgId}/admin/access-reviews`}
               />
               <DeepLinkRow
                 testId="gov-deep-link-audit-tab"
-                label="Audit"
-                description="Full org governance audit timeline."
+                label={expansionCopy.text("Audit")}
+                description={expansionCopy.text("Full org governance audit timeline.")}
                 href={`/organizations/${orgId}/admin/audit`}
               />
               <DeepLinkRow
                 testId="gov-deep-link-lifecycle-legal-holds"
-                label="Evidence Lifecycle · Legal holds"
-                description="Place, list, and release legal holds. Available to Admins and Owners."
+                label={expansionCopy.text("Evidence Lifecycle · Legal holds")}
+                description={expansionCopy.text("Place, list, and release legal holds. Available to Admins and Owners.")}
                 href="/evidence-lifecycle/legal-holds"
               />
               <DeepLinkRow
                 testId="gov-deep-link-lifecycle-destruction"
-                label="Evidence Lifecycle · Destruction"
-                description="Two-person destruction reviews + executions."
+                label={expansionCopy.text("Evidence Lifecycle · Destruction")}
+                description={expansionCopy.text("Two-person destruction reviews + executions.")}
                 href="/evidence-lifecycle/destruction"
               />
               <DeepLinkRow
                 testId="gov-deep-link-platform"
-                label="Governance Platform"
-                description="Policies, departments, and delegated administration."
+                label={expansionCopy.text("Governance Platform")}
+                description={expansionCopy.text("Policies, departments, and delegated administration.")}
                 href="/governance-platform"
               />
             </ul>
@@ -575,6 +558,7 @@ function CoverageSection({
   coverage: ControlCenterResponse["sections"]["coverage"];
   legalHoldStatus: SectionStatus;
 }) {
+  const expansionCopy = useExpansionCopy();
   const data = coverage.data;
   const retentionPct =
     data && data.workspaceCount > 0
@@ -588,21 +572,19 @@ function CoverageSection({
       variant="summary"
       data-section="governance-coverage"
       data-testid="section-coverage"
-      title="Coverage & custody health"
-      subtitle="Retention & legal-hold coverage and chain-of-custody status across the organization. Indicators are derived from live counts — never a synthetic health badge."
+      title={expansionCopy.text("Coverage & custody health")}
+      subtitle={expansionCopy.text("Retention & legal-hold coverage and chain-of-custody status across the organization. Indicators are derived from live counts — never a synthetic health badge.")}
     >
       {coverage.status === "unavailable" || !data ? (
         <div
           data-state="unavailable"
           style={unavailableBox}
-        >
-          Coverage indicators are temporarily unavailable.
-        </div>
+        >{expansionCopy.text("Coverage indicators are temporarily unavailable.")}</div>
       ) : (
         <ul style={{ listStyle: "none", padding: 0, margin: 0 }}>
           <CoverageRow
             testId="coverage-retention"
-            label="Retention coverage"
+            label={expansionCopy.text("Retention coverage")}
             pill={
               data.retentionCoveredWorkspaceCount >= data.workspaceCount &&
               data.workspaceCount > 0
@@ -611,19 +593,19 @@ function CoverageSection({
                   ? { tone: "ok", text: "Template + partial" }
                   : { tone: "warn", text: `${retentionPct}% of workspaces` }
             }
-            description={`${data.retentionCoveredWorkspaceCount} of ${data.workspaceCount} workspace${
+            description={expansionCopy.text(`${data.retentionCoveredWorkspaceCount} of ${data.workspaceCount} workspace${
               data.workspaceCount === 1 ? "" : "s"
             } have an active retention policy${
               data.orgTemplatePublished
                 ? "; an org retention template backs the rest."
                 : "; no org template is published."
-            }`}
+            }`)}
             href={`/organizations/${orgId}/admin/retention`}
             linkLabel="Manage retention"
           />
           <CoverageRow
             testId="coverage-legal-hold"
-            label="Legal-hold preservation"
+            label={expansionCopy.text("Legal-hold preservation")}
             pill={
               legalHoldStatus === "unavailable"
                 ? { tone: "warn", text: "Unavailable" }
@@ -633,15 +615,15 @@ function CoverageSection({
             }
             description={
               data.legalHoldActive
-                ? "At least one active legal hold is preserving evidence from destruction."
-                : "No legal holds are currently preserving evidence."
+                ? expansionCopy.text("At least one active legal hold is preserving evidence from destruction.")
+                : expansionCopy.text("No legal holds are currently preserving evidence.")
             }
             href="/evidence-lifecycle/legal-holds"
             linkLabel="Manage legal holds"
           />
           <CoverageRow
             testId="coverage-destruction"
-            label="Destruction queue"
+            label={expansionCopy.text("Destruction queue")}
             pill={
               data.pendingDestructionCount > 0
                 ? { tone: "warn", text: `${data.pendingDestructionCount} pending` }
@@ -649,8 +631,8 @@ function CoverageSection({
             }
             description={
               data.pendingDestructionCount > 0
-                ? "Destruction reviews are awaiting a two-person approval decision."
-                : "No destruction reviews awaiting a decision."
+                ? expansionCopy.text("Destruction reviews are awaiting a two-person approval decision.")
+                : expansionCopy.text("No destruction reviews awaiting a decision.")
             }
             href="/evidence-lifecycle/destruction"
             linkLabel="Review destruction queue"
@@ -766,6 +748,7 @@ function ListSection({
   footer: React.ReactNode;
   children: React.ReactNode;
 }) {
+  const expansionCopy = useExpansionCopy();
   return (
     <Card
       variant="summary"
@@ -796,15 +779,13 @@ function ListSection({
       }
     >
       {status === "unavailable" ? (
-        <div data-state="unavailable" style={unavailableBox}>
-          This section is temporarily unavailable.
-        </div>
+        <div data-state="unavailable" style={unavailableBox}>{expansionCopy.text("This section is temporarily unavailable.")}</div>
       ) : empty ? (
         <div
           data-state="empty"
           style={{ fontSize: 13.5, color: "var(--ink-secondary, #475569)" }}
         >
-          {emptyLabel}
+          {expansionCopy.text(emptyLabel)}
         </div>
       ) : (
         <ul
@@ -833,6 +814,7 @@ function CoverageRow({
   href: string;
   linkLabel: string;
 }) {
+  const expansionCopy = useExpansionCopy();
   return (
     <li
       data-testid={testId}
@@ -856,8 +838,7 @@ function CoverageRow({
       </div>
       <Link href={href} style={linkReset}>
         <Button variant="ghost" size="sm">
-          {linkLabel} →
-        </Button>
+          {linkLabel}{expansionCopy.text(" →")}</Button>
       </Link>
     </li>
   );
@@ -882,11 +863,11 @@ function DeepLink({
   label: string;
   href: string;
 }) {
+  const expansionCopy = useExpansionCopy();
   return (
     <Link href={href} data-testid={testId} style={linkReset}>
       <Button variant="ghost" size="sm">
-        {label} →
-      </Button>
+        {label}{expansionCopy.text(" →")}</Button>
     </Link>
   );
 }
@@ -902,6 +883,7 @@ function DeepLinkRow({
   description: string;
   href: string;
 }) {
+  const expansionCopy = useExpansionCopy();
   return (
     <li
       style={{
@@ -919,9 +901,7 @@ function DeepLinkRow({
         <div style={{ ...subtleText, marginTop: 2 }}>{description}</div>
       </div>
       <Link href={href} data-testid={testId} style={linkReset}>
-        <Button variant="secondary" size="sm">
-          Open →
-        </Button>
+        <Button variant="secondary" size="sm">{expansionCopy.text("Open →")}</Button>
       </Link>
     </li>
   );

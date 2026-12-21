@@ -12,7 +12,7 @@ import { dirname, resolve } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
-import { CONSOLE_ROWS } from "../app/(app)/reviewer-ops/components/ReviewerShortcutsHelp";
+import ts from "typescript";
 import {
   INBOX_KEYMAP,
   REVIEW_PAGE_KEYMAP,
@@ -23,6 +23,22 @@ import {
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO = resolve(HERE, "../../..");
 const read = (rel: string) => readFileSync(resolve(REPO, rel), "utf8");
+
+// Read and execute the real exported data initializer without loading the
+// client modal and its CSS into Node's source-contract process.
+const helpSource = read("apps/web/app/(app)/reviewer-ops/components/ReviewerShortcutsHelp.tsx");
+const helpFile = ts.createSourceFile("ReviewerShortcutsHelp.tsx", helpSource, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+const helpDeclaration = helpFile.statements
+  .filter(ts.isVariableStatement)
+  .flatMap(statement => [...statement.declarationList.declarations])
+  .find(declaration => ts.isIdentifier(declaration.name) && declaration.name.text === "CONSOLE_ROWS");
+assert.ok(helpDeclaration?.initializer, "the rendered help must export its canonical CONSOLE_ROWS initializer");
+const helpInitializer = ts.transpileModule(
+  `const rows = ${helpDeclaration.initializer.getText(helpFile)};`,
+  { fileName: "help-data.ts", compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS } },
+).outputText;
+const CONSOLE_ROWS = new Function("INBOX_KEYMAP", helpInitializer + "\nreturn rows;")(INBOX_KEYMAP) as ReadonlyArray<{key:string;label:string}>;
+
 
 // ===========================================================================
 // T-124 — stale comments (comment-only item: a grep test is the proof)

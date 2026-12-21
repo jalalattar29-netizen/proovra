@@ -1,4 +1,6 @@
 "use client";
+import {useClosureCopy} from "../../../../lib/closure-copy/use-closure-copy";
+import { useEvidenceCopy as useExpansionCopy } from "../../../../lib/evidence-copy/use-evidence-copy";
 
 /**
  * BATCH J — POST /v1/integrations/webhooks/endpoints/:id/deactivate is wired
@@ -78,9 +80,10 @@ function applyDenial(err: unknown, setDenial: (v: LifecycleDenial | null) => voi
 }
 
 export default function WebhooksPage() {
+  const expansionCopy = useExpansionCopy();
   return (
     <PageRouteGate routeId="workspace.evidence_lifecycle">
-      <LifecycleSectionBoundary label="Lifecycle Webhooks">
+      <LifecycleSectionBoundary label={expansionCopy.text("Lifecycle Webhooks")}>
         <Shell />
       </LifecycleSectionBoundary>
     </PageRouteGate>
@@ -108,6 +111,8 @@ function deactivateFailureMessage(err: unknown): string {
 }
 
 function Shell() {
+  const closureCopy = useClosureCopy();
+  const expansionCopy = useExpansionCopy();
   const teamId = useTeamId();
   const stepUp = useStepUpAction({ teamId });
   const [endpoints, setEndpoints] = useState<WebhookEndpoint[]>([]);
@@ -194,9 +199,9 @@ function Shell() {
       setEndpointNotice(null);
       setEndpointError(null);
       const confirmed = await confirmAction({
-        title: "Deactivate this webhook endpoint?",
-        description: `Lifecycle events stop being delivered to ${endpoint.url} immediately. The endpoint cannot be reactivated from this page; register it again to resume delivery.`,
-        confirmLabel: "Deactivate endpoint",
+        title: closureCopy.text("Deactivate this webhook endpoint?"),
+        description: closureCopy.text(`Lifecycle events stop being delivered to ${endpoint.url} immediately. The endpoint cannot be reactivated from this page; register it again to resume delivery.`),
+        confirmLabel: closureCopy.text("Deactivate endpoint"),
         tone: "danger",
         testId: "lifecycle-webhook-deactivate",
       });
@@ -232,7 +237,7 @@ function Shell() {
         if (alive.current) setDeactivatingId(null);
       }
     },
-    [confirmAction, deactivatingId, refresh],
+    [confirmAction, deactivatingId, refresh, closureCopy],
   );
 
   const replayDelivery = useCallback(async (deliveryId: string) => {
@@ -292,31 +297,29 @@ function Shell() {
       data-webhooks-page
       header={
         <PageHeader
-          eyebrow="Evidence Lifecycle"
-          title="Webhooks"
-          subtitle="Deliver lifecycle events to your own endpoints and replay failed deliveries."
+          eyebrow={expansionCopy.text("Evidence Lifecycle")}
+          title={expansionCopy.text("Webhooks")}
+          subtitle={closureCopy.text("Deliver lifecycle events to your own endpoints and replay failed deliveries.")}
           primaryAction={
-            <Button
+            <Button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
               type="button"
               variant="primary"
               loading={busy}
               disabled={busy}
               onClick={() => void refresh()}
             >
-              {busy ? "Loading…" : "Refresh"}
+              {expansionCopy.text(busy ? "Loading…" : "Refresh")}
             </Button>
           }
           contextStrip={
-            <a href="/evidence-lifecycle" style={{ fontSize: 12 }}>
-              ← Back to Evidence Lifecycle
-            </a>
+            <a data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} href="/evidence-lifecycle" style={{ fontSize: 12 }}>{expansionCopy.text("← Back to Evidence Lifecycle")}</a>
           }
         />
       }
     >
-      {denial ? <DenialBanner denial={denial} /> : null}
+      {expansionCopy.text(denial ? <DenialBanner denial={denial} /> : null)}
 
-      {secretBanner ? (
+      {expansionCopy.text(secretBanner ? (
         <div
           data-webhook-secret-banner
           style={{
@@ -328,9 +331,7 @@ function Shell() {
             marginBottom: 14,
           }}
         >
-          <strong style={{ color: "#15803d" }}>
-            Signing secret — copy now, it will not be shown again:
-          </strong>
+          <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ color: "#15803d" }}>{expansionCopy.text("Signing secret — copy now, it will not be shown again:")}</strong>
           <pre
             style={{
               margin: "8px 0 0",
@@ -341,31 +342,27 @@ function Shell() {
           >
             {secretBanner}
           </pre>
-          <button
+          <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
             type="button"
             onClick={() => setSecretBanner(null)}
             style={{ marginTop: 8, fontSize: 11, cursor: "pointer" }}
-          >
-            Dismiss
-          </button>
+          >{expansionCopy.text("Dismiss")}</button>
         </div>
-      ) : null}
+      ) : null)}
 
       {/* Create endpoint form */}
-      <Card variant="admin" title="Create Webhook Endpoint">
+      <Card variant="admin" title={expansionCopy.text("Create Webhook Endpoint")}>
         <div style={{ display: "flex", gap: 12, flexWrap: "wrap", alignItems: "flex-start" }}>
-          <label style={labelStyle}>
-            URL
-            <input
+          <label data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={labelStyle}>{expansionCopy.text("URL")}<input
               type="url"
               style={{ ...inputStyle, minWidth: 260 }}
               value={url}
               onChange={(e) => setUrl(e.target.value)}
-              placeholder="https://your-server.example/webhook"
+              placeholder={expansionCopy.text("https://your-server.example/webhook")}
             />
           </label>
           <div>
-            <small style={{ fontWeight: 600, fontSize: 11 }}>Subscribed Events</small>
+            <small data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ fontWeight: 600, fontSize: 11 }}>{expansionCopy.text("Subscribed Events")}</small>
             <div
               style={{
                 display: "flex",
@@ -376,7 +373,7 @@ function Shell() {
                 overflowY: "auto",
               }}
             >
-              {AVAILABLE_EVENTS.map((ev) => (
+              {expansionCopy.text(AVAILABLE_EVENTS.map((ev) => (
                 <label key={ev} style={{ fontSize: 11, display: "flex", gap: 4, cursor: "pointer" }}>
                   <input
                     type="checkbox"
@@ -385,102 +382,96 @@ function Shell() {
                   />
                   {ev}
                 </label>
-              ))}
+              )))}
             </div>
           </div>
           <div style={{ alignSelf: "flex-end" }}>
-            <Button
+            <Button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
               type="button"
               variant="primary"
               loading={creating}
               disabled={creating || !url || selectedEvents.length === 0}
               disabledReason={
                 !url
-                  ? "Enter the endpoint URL to deliver events to."
+                  ? closureCopy.text("Enter the endpoint URL to deliver events to.")
                   : selectedEvents.length === 0
-                    ? "Choose at least one lifecycle event to subscribe to."
+                    ? closureCopy.text("Choose at least one lifecycle event to subscribe to.")
                     : undefined
               }
               onClick={() => void createEndpoint()}
             >
-              {creating ? "Creating…" : "Create Endpoint"}
+              {expansionCopy.text(creating ? "Creating…" : "Create Endpoint")}
             </Button>
           </div>
         </div>
       </Card>
 
       {/* Endpoints */}
-      <PageSection title="Endpoints">
-        {endpointNotice ? (
+      <PageSection title={expansionCopy.text("Endpoints")}>
+        {expansionCopy.text(endpointNotice ? (
           <p role="status" data-webhook-endpoint-notice style={{ margin: "0 0 8px", fontSize: 13 }}>
             {endpointNotice}
           </p>
-        ) : null}
-        {endpointError ? (
+        ) : null)}
+        {expansionCopy.text(endpointError ? (
           <p role="alert" data-webhook-endpoint-error style={{ margin: "0 0 8px", fontSize: 13 }}>
             {endpointError}
           </p>
-        ) : null}
-        {endpointsFailed ? (
-          <p data-webhook-endpoints-unreadable style={{ margin: 0, fontSize: 13, color: "#475569" }}>
-            The endpoint list could not be read. This is not an empty list —
-            endpoints may be configured that this page cannot show.
-          </p>
+        ) : null)}
+        {expansionCopy.text(endpointsFailed ? (
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} data-webhook-endpoints-unreadable style={{ margin: 0, fontSize: 13, color: "#475569" }}>{expansionCopy.text("The endpoint list could not be read. This is not an empty list — endpoints may be configured that this page cannot show.")}</p>
         ) : (
         <DataTable<WebhookEndpoint>
-          ariaLabel="Webhook endpoints"
-          columns={ENDPOINT_COLUMNS}
+          ariaLabel={expansionCopy.text("Webhook endpoints")}
+          columns={closureCopy.columns(ENDPOINT_COLUMNS)}
           rows={endpoints}
           getRowId={(ep) => ep.id}
           loading={!endpointsLoaded}
           rowActions={(ep) =>
             ep.state === "ACTIVE" ? (
-              <Button
+              <Button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                 type="button"
                 variant="destructive"
                 size="sm"
                 data-webhook-endpoint-deactivate={ep.id}
-                aria-label={`Deactivate endpoint ${ep.url}`}
+                aria-label={expansionCopy.text(`Deactivate endpoint ${ep.url}`)}
                 loading={deactivatingId === ep.id}
                 disabled={deactivatingId !== null}
                 disabledReason={
                   deactivatingId !== null && deactivatingId !== ep.id
-                    ? "Another endpoint is being deactivated. Wait for it to finish."
+                    ? closureCopy.text("Another endpoint is being deactivated. Wait for it to finish.")
                     : undefined
                 }
                 onClick={() => void deactivateEndpoint(ep)}
               >
-                {deactivatingId === ep.id ? "Deactivating…" : "Deactivate"}
+                {expansionCopy.text(deactivatingId === ep.id ? "Deactivating…" : "Deactivate")}
               </Button>
             ) : (
-              <span style={{ fontSize: 12 }}>No longer receives events</span>
+              <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ fontSize: 12 }}>{expansionCopy.text("No longer receives events")}</span>
             )
           }
           emptyState={
             <EmptyState
-              title="No webhook endpoints configured"
+              title={expansionCopy.text("No webhook endpoints configured")}
               purpose="Register an endpoint above to receive lifecycle events (retention, legal holds, destruction, tier transitions) at your own server."
             />
           }
         />
-        )}
+        ))}
       </PageSection>
 
       {/* Deliveries */}
-      <PageSection title="Recent Lifecycle Webhook Deliveries">
-        {deliveriesFailed ? (
-          <p data-webhook-deliveries-unreadable style={{ margin: 0, fontSize: 13, color: "#475569" }}>
-            Delivery history could not be read. This is not a quiet history —
-            deliveries may have been attempted that this page cannot show.
-          </p>
+      <PageSection title={expansionCopy.text("Recent Lifecycle Webhook Deliveries")}>
+        {expansionCopy.text(deliveriesFailed ? (
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} data-webhook-deliveries-unreadable style={{ margin: 0, fontSize: 13, color: "#475569" }}>{expansionCopy.text("Delivery history could not be read. This is not a quiet history — deliveries may have been attempted that this page cannot show.")}</p>
         ) : (
         <DataTable<WebhookDelivery>
-          ariaLabel="Recent lifecycle webhook deliveries"
-          columns={DELIVERY_COLUMNS}
+          ariaLabel={expansionCopy.text("Recent lifecycle webhook deliveries")}
+          columns={closureCopy.columns(DELIVERY_COLUMNS)}
           rows={deliveries}
           getRowId={(d) => d.id}
           rowActions={(d) => (
-            <Button
+            <Button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
               type="button"
               variant="secondary"
               size="sm"
@@ -489,17 +480,17 @@ function Shell() {
               disabled={replayingId === d.id}
               onClick={() => void replayDelivery(d.id)}
             >
-              {replayingId === d.id ? "…" : "Replay"}
+              {expansionCopy.text(replayingId === d.id ? "…" : "Replay")}
             </Button>
           )}
           emptyState={
             <EmptyState
-              title="No webhook deliveries yet"
+              title={expansionCopy.text("No webhook deliveries yet")}
               purpose="Once lifecycle events fire, their delivery attempts to your endpoints appear here with status and replay controls."
             />
           }
         />
-        )}
+        ))}
       </PageSection>
       <StepUpModal control={stepUp} />
     </PageShell>

@@ -1,4 +1,5 @@
 "use client";
+import {useAdvancedCopy as useExpansionCopy} from "../../lib/advanced-copy/use-advanced-copy";
 
 /**
  * PHASE 13 — POST /v1/governance/destruction-reviews.
@@ -59,6 +60,7 @@ export function DestructionReviewForm({
   teamId: string | null;
   onCreated: () => Promise<void> | void;
 }) {
+  const expansionCopy = useExpansionCopy();
   const uid = useId();
   const { busy, outcome, reset, run } = useGovernanceAction();
   const { confirm } = useConfirmAction();
@@ -125,10 +127,10 @@ export function DestructionReviewForm({
       setErrors(invalid ?? {});
       if (invalid) return;
       const confirmed = await confirm({
-        title: "Open a destruction review?",
+        title: expansionCopy.text("Open a destruction review?"),
         description:
-          "This queues the evidence for reviewer approval. It does not destroy anything on its own — approval and execution are separate, step-up-gated decisions. Legal holds and immutable retention will refuse the review.",
-        confirmLabel: "Open review",
+          expansionCopy.text("This queues the evidence for reviewer approval. It does not destroy anything on its own — approval and execution are separate, step-up-gated decisions. Legal holds and immutable retention will refuse the review."),
+        confirmLabel: expansionCopy.text("Open review"),
         tone: "warning",
         testId: "destruction-review-create",
       });
@@ -159,25 +161,14 @@ export function DestructionReviewForm({
         },
       );
     },
-    [
-      canSubmit,
-      teamId,
-      validate,
-      confirm,
-      policyId,
-      policyVersion,
-      run,
-      evidenceId,
-      reason,
-      onCreated,
-    ],
+    [canSubmit, teamId, validate, confirm, policyId, policyVersion, run, evidenceId, reason, onCreated, expansionCopy],
   );
 
   return (
     <Card
       variant="admin"
-      title="Open a destruction review"
-      subtitle="Proposes one evidence record for destruction. The review lands in the queue below at PENDING — nothing is destroyed until a reviewer approves and executes it."
+      title={expansionCopy.text("Open a destruction review")}
+      subtitle={expansionCopy.text("Proposes one evidence record for destruction. The review lands in the queue below at PENDING — nothing is destroyed until a reviewer approves and executes it.")}
       data-destruction-review-form
     >
       <form onSubmit={submit} noValidate>
@@ -186,7 +177,7 @@ export function DestructionReviewForm({
             <RecordPicker
               kind="evidence"
               evidenceScope="all"
-              label="Record"
+              label={expansionCopy.text("Record")}
               value={evidenceId}
               disabled={!permitted || busy}
               onChange={(id) => {
@@ -202,7 +193,7 @@ export function DestructionReviewForm({
           </div>
           <GovernanceSelectField
             id={`${uid}-reason`}
-            label="Reason"
+            label={expansionCopy.text("Reason")}
             value={reason}
             onChange={(v) => {
               setReason(v as DestructionReviewReason);
@@ -219,7 +210,7 @@ export function DestructionReviewForm({
           />
           <GovernanceTextField
             id={`${uid}-policy`}
-            label="Retention policy id (optional)"
+            label={expansionCopy.text("Retention policy id (optional)")}
             value={policyId}
             onChange={(v) => {
               setPolicyId(v);
@@ -227,13 +218,13 @@ export function DestructionReviewForm({
             }}
             error={errors[`${uid}-policy`]}
             hint="Links the review to the retention policy that justifies it."
-            placeholder="00000000-0000-0000-0000-000000000000"
+            placeholder={expansionCopy.text("00000000-0000-0000-0000-000000000000")}
             disabled={!permitted || busy}
             testAttr="data-destruction-review-policy"
           />
           <GovernanceTextField
             id={`${uid}-version`}
-            label="Retention policy version (optional)"
+            label={expansionCopy.text("Retention policy version (optional)")}
             type="number"
             value={policyVersion}
             onChange={(v) => {
@@ -255,19 +246,14 @@ export function DestructionReviewForm({
             disabled={!canSubmit}
             data-destruction-review-submit
           >
-            {busy ? "Opening…" : "Open destruction review"}
+            {busy ? expansionCopy.text("Opening…") : expansionCopy.text("Open destruction review")}
           </Button>
           {!teamId ? (
-            <span style={noteStyle} data-destruction-review-blocked="workspace">
-              Switch to an organization workspace to open a destruction review.
-            </span>
+            <span style={noteStyle} data-destruction-review-blocked="workspace">{expansionCopy.text("Switch to an organization workspace to open a destruction review.")}</span>
           ) : role === null ? (
-            <span style={noteStyle}>Checking your workspace permissions…</span>
+            <span style={noteStyle}>{expansionCopy.text("Checking your workspace permissions…")}</span>
           ) : !permitted ? (
-            <span style={noteStyle} data-destruction-review-blocked="permission">
-              Opening a destruction review needs the evidence-delete permission
-              in this workspace. Your role does not carry it.
-            </span>
+            <span style={noteStyle} data-destruction-review-blocked="permission">{expansionCopy.text("Opening a destruction review needs the evidence-delete permission in this workspace. Your role does not carry it.")}</span>
           ) : null}
         </div>
 

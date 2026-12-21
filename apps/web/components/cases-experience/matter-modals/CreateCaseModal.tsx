@@ -1,4 +1,5 @@
 "use client";
+import { useCasesCopy as useExpansionCopy } from "../../../lib/cases-copy/use-cases-copy";
 
 /**
  * Phase 2.1 — Create Case modal.
@@ -52,6 +53,7 @@ export function CreateCaseModal({
   onClose: () => void;
   onCreated: (newCase: { id: string; name: string }) => void;
 }) {
+  const expansionCopy = useExpansionCopy();
   const [name, setName] = useState("");
   const [submitting, setSubmitting] = useState(false);
   // PHASE 7 §10.1/§10.3 — register unsaved case name as dirty work (blocks
@@ -137,8 +139,8 @@ export function CreateCaseModal({
     <Modal
       open={open}
       onClose={handleClose}
-      title="Create case"
-      description="Create a new investigation matter in this workspace."
+      title={expansionCopy.text("Create case")}
+      description={expansionCopy.text("Create a new investigation matter in this workspace.")}
       testid="create-case-modal"
       footer={
         <>
@@ -158,9 +160,7 @@ export function CreateCaseModal({
               cursor: submitting ? "default" : "pointer",
               opacity: submitting ? 0.6 : 1,
             }}
-          >
-            Cancel
-          </button>
+          >{expansionCopy.text("Cancel")}</button>
           {/* Canonical primary button — the SAME `.app-header-primary-action`
               tokens/component the global "New Case" header button uses (one
               primary style app-wide): identical gradient, border, shadow,
@@ -172,7 +172,7 @@ export function CreateCaseModal({
             data-create-case-submit
             className="app-header-primary-action"
           >
-            {submitting ? "Creating…" : "Create case"}
+            {expansionCopy.text(submitting ? "Creating…" : "Create case")}
           </button>
         </>
       }
@@ -193,15 +193,13 @@ export function CreateCaseModal({
             color: "var(--app-ink-heading, #172033)",
             marginBottom: 6,
           }}
-        >
-          Case name
-        </label>
+        >{expansionCopy.text("Case name")}</label>
         <input
           id="create-case-name"
           type="text"
           value={name}
           onChange={(e) => setName(e.target.value)}
-          placeholder="e.g. Insurance claim #4823"
+          placeholder={expansionCopy.text("e.g. Insurance claim #4823")}
           maxLength={120}
           required
           disabled={submitting}
@@ -222,12 +220,9 @@ export function CreateCaseModal({
             fontSize: 12,
             color: "var(--app-ink-secondary, #64748B)",
           }}
-        >
-          You can rename the case from its workspace at any time. Evidence,
-          assignments, and comments are added after creation.
-        </p>
+        >{expansionCopy.text("You can rename the case from its workspace at any time. Evidence, assignments, and comments are added after creation.")}</p>
 
-        {errorState?.kind === "gate" && errorState.gate ? (
+        {expansionCopy.text(errorState?.kind === "gate" && errorState.gate ? (
           <div style={{ marginTop: 14 }}>
             <AccessGate
               kind={errorState.gate}
@@ -235,7 +230,7 @@ export function CreateCaseModal({
               variant="inline"
             />
           </div>
-        ) : null}
+        ) : null)}
 
         {errorState?.kind === "message" && errorState.message ? (
           <div
@@ -251,10 +246,9 @@ export function CreateCaseModal({
               fontSize: 13,
             }}
           >
-            {errorState.message}
+            {expansionCopy.text(errorState.message)}
             {errorState.requestId ? (
-              <div style={{ fontSize: 11, opacity: 0.7, marginTop: 4 }}>
-                Request ID: {errorState.requestId}
+              <div style={{ fontSize: 11, opacity: 0.7, marginTop: 4 }}>{expansionCopy.text("Request ID: ")}{errorState.requestId}
               </div>
             ) : null}
           </div>

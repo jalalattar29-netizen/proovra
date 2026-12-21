@@ -1,4 +1,5 @@
 "use client";
+import { useBusinessCopy as useExpansionCopy } from "../../../../lib/business-copy/use-business-copy";
 
 /**
  * Operations workbench — THE GROUPED QUEUE.
@@ -123,12 +124,13 @@ export function GroupSurface({
    */
   timeline?: "activity" | "resolution";
 }) {
+  const expansionCopy = useExpansionCopy();
   const copy = useOpsCopy();
   const locale = useOpsLocale();
   const time = useOpsTime();
   return (
-    <ul className="opsw-groups" data-ops-groups>
-      {groups.map((g) => {
+    <ul data-business-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} className="opsw-groups" data-ops-groups>
+      {expansionCopy.text(groups.map((g) => {
         const severity = severityEntry(g.severity as IncidentSeverity, copy);
         const status = statusEntry(g.statusPosture as IncidentStatus, copy);
         const age = describeAge(g, locale, copy);
@@ -140,7 +142,7 @@ export function GroupSurface({
             data-ops-group-source={g.sourceId}
             data-ops-group-open={g.groupKey === openGroupKey ? "true" : "false"}
           >
-            <button
+            <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
               type="button"
               className="opsw-group__open"
               onClick={() => onOpen(g.groupKey)}
@@ -173,8 +175,8 @@ export function GroupSurface({
                   >
                     {severity.label}
                   </AppStatusBadge>
-                  <span className="app-table__primary opsw-group__title">
-                    {localizedGroupTitle(g, locale)}
+                  <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-table__primary opsw-group__title">
+                    {expansionCopy.text(localizedGroupTitle(g, locale))}
                   </span>
                 </span>
 
@@ -187,9 +189,9 @@ export function GroupSurface({
                 </AppStatusText>
               </span>
 
-              <span className="opsw-group__meta">
-                <span className="opsw-group__source">
-                  {categoryLabel(g.category, copy)}
+              <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="opsw-group__meta">
+                <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="opsw-group__source">
+                  {expansionCopy.text(categoryLabel(g.category, copy))}
                 </span>
 
                 {/*
@@ -210,16 +212,16 @@ export function GroupSurface({
                   only when there IS no affected count to give, and is always
                   available in the Inspector.
                 */}
-                {age != null ? (
+                {expansionCopy.text(age != null ? (
                   <>
-                    <span aria-hidden="true">·</span>
+                    <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} aria-hidden="true">{expansionCopy.text("·")}</span>
                     <span
                       className="opsw-group__age"
                       data-ops-group-duration={g.durationSeconds ?? undefined}
                       title={
-                        g.lastObservedAtUtc
+                        expansionCopy.text(g.lastObservedAtUtc
                           ? formatUserDateTime(g.lastObservedAtUtc)
-                          : undefined
+                          : undefined)
                       }
                     >
                       {age}
@@ -227,28 +229,28 @@ export function GroupSurface({
                   </>
                 ) : g.affectedRecordCount != null ? (
                   <>
-                    <span aria-hidden="true">·</span>
-                    <span
+                    <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} aria-hidden="true">{expansionCopy.text("·")}</span>
+                    <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                       className="opsw-group__affected"
                       data-ops-group-affected={g.affectedRecordCount}
                       data-ops-group-affected-unit={g.affectedUnit ?? "records"}
                     >
-                      {describeAffected(g.affectedRecordCount, g.affectedUnit, locale, copy)}
+                      {expansionCopy.text(describeAffected(g.affectedRecordCount, g.affectedUnit, locale, copy))}
                     </span>
                   </>
                 ) : (
                   <>
-                    <span aria-hidden="true">·</span>
-                    <span
+                    <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} aria-hidden="true">{expansionCopy.text("·")}</span>
+                    <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                       className="opsw-group__conditions"
                       data-ops-group-conditions={g.conditionCount}
                     >
-                      {g.conditionCount === 1
+                      {expansionCopy.text(g.conditionCount === 1
                         ? copy.resultConditionOne
-                        : copy.resultConditions.replace("{n}", formatCount(g.conditionCount, locale))}
+                        : copy.resultConditions.replace("{n}", formatCount(g.conditionCount, locale)))}
                     </span>
                   </>
-                )}
+                ))}
 
                 {/*
                   THE THRESHOLD, SEPARATELY.
@@ -257,36 +259,36 @@ export function GroupSurface({
                   is being compared against, and that number used to exist only
                   inside the condition's own summary paragraph.
                 */}
-                {g.metric && g.metric.contract === "AGGREGATE_THRESHOLD" ? (
+                {expansionCopy.text(g.metric && g.metric.contract === "AGGREGATE_THRESHOLD" ? (
                   <>
-                    <span aria-hidden="true">·</span>
-                    <span
+                    <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} aria-hidden="true">{expansionCopy.text("·")}</span>
+                    <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                       className="opsw-group__threshold"
                       data-ops-group-threshold={g.metric.thresholdValue}
                     >
-                      {fillOperationsCopy(copy.group.threshold, { n: formatOpsNumber(g.metric.thresholdValue, locale) })}
+                      {expansionCopy.text(fillOperationsCopy(copy.group.threshold, { n: formatOpsNumber(g.metric.thresholdValue, locale) }))}
                     </span>
                   </>
-                ) : null}
+                ) : null)}
 
                 {/*
                   A METRIC WHOSE LAST OBSERVATION FAILED SAYS SO. Presenting
                   the previous values as current is the quiet version of a
                   false all-clear.
                 */}
-                {g.metric?.stale ? (
+                {expansionCopy.text(g.metric?.stale ? (
                   <>
-                    <span aria-hidden="true">·</span>
-                    <span
+                    <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} aria-hidden="true">{expansionCopy.text("·")}</span>
+                    <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                       className="opsw-group__stale"
                       data-ops-group-metric-stale="true"
                     >
-                      {fillOperationsCopy(copy.group.lastConfirmed, { when: time.ago(g.metric.observedAtUtc) })}
+                      {expansionCopy.text(fillOperationsCopy(copy.group.lastConfirmed, { when: time.ago(g.metric.observedAtUtc) }))}
                     </span>
                   </>
-                ) : null}
+                ) : null)}
 
-                <span aria-hidden="true">·</span>
+                <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} aria-hidden="true">{expansionCopy.text("·")}</span>
                 {/*
                   STATUS IS COLOURED TEXT, NOT A SECOND CAPSULE.
 
@@ -297,32 +299,32 @@ export function GroupSurface({
                   obviously the one on the left. The same primitive the flat
                   table uses: same tones, same words, no box.
                 */}
-                {g.assignedCount > 0 ? (
+                {expansionCopy.text(g.assignedCount > 0 ? (
                   <>
-                    <span aria-hidden="true">·</span>
-                    <span className="opsw-group__owned">
-                      {fillOperationsCopy(copy.group.ownedCount, { n: formatOpsNumber(g.assignedCount, locale) })}
+                    <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} aria-hidden="true">{expansionCopy.text("·")}</span>
+                    <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="opsw-group__owned">
+                      {expansionCopy.text(fillOperationsCopy(copy.group.ownedCount, { n: formatOpsNumber(g.assignedCount, locale) }))}
                     </span>
                   </>
-                ) : null}
+                ) : null)}
 
-                <span aria-hidden="true">·</span>
-                {timeline === "resolution" && g.latestResolvedAtUtc ? (
-                  <span
+                <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} aria-hidden="true">{expansionCopy.text("·")}</span>
+                {expansionCopy.text(timeline === "resolution" && g.latestResolvedAtUtc ? (
+                  <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                     className="opsw-group__activity"
                     data-ops-group-resolved-at={g.latestResolvedAtUtc}
                     title={formatUserDateTime(g.latestResolvedAtUtc)}
                   >
-                    {fillOperationsCopy(copy.group.resolvedAgo, { when: time.ago(g.latestResolvedAtUtc) })}
+                    {expansionCopy.text(fillOperationsCopy(copy.group.resolvedAgo, { when: time.ago(g.latestResolvedAtUtc) }))}
                   </span>
                 ) : (
-                  <span
+                  <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                     className="opsw-group__activity"
                     title={formatUserDateTime(g.latestActivityAtUtc)}
                   >
-                    {fillOperationsCopy(copy.group.lastSeenAgo, { when: time.ago(g.latestActivityAtUtc) })}
+                    {expansionCopy.text(fillOperationsCopy(copy.group.lastSeenAgo, { when: time.ago(g.latestActivityAtUtc) }))}
                   </span>
-                )}
+                ))}
               </span>
 
               {/*
@@ -332,19 +334,19 @@ export function GroupSurface({
                 classify is counted as unclassified rather than guessed into a
                 bucket.
               */}
-              {g.failureGroups.length > 1 ? (
-                <span className="opsw-group__classes">
-                  {g.failureGroups.map((f) => (
-                    <span key={f.failureClass} className="opsw-group__class">
-                      {f.count} {f.label.toLowerCase()}
+              {expansionCopy.text(g.failureGroups.length > 1 ? (
+                <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="opsw-group__classes">
+                  {expansionCopy.text(g.failureGroups.map((f) => (
+                    <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} key={f.failureClass} className="opsw-group__class">
+                      {f.count} {expansionCopy.text(f.label.toLowerCase())}
                     </span>
-                  ))}
+                  )))}
                 </span>
-              ) : null}
+              ) : null)}
             </button>
           </li>
         );
-      })}
+      }))}
     </ul>
   );
 }

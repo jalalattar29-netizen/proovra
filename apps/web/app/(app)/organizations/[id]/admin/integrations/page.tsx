@@ -1,4 +1,5 @@
 "use client";
+import {useCollaborationCopy as useExpansionCopy} from "../../../../../../lib/collaboration-copy/use-collaboration-copy";
 
 /**
  * Phase 4 (Enterprise Administration) — Org admin / API & Integrations tab.
@@ -122,6 +123,7 @@ export default function OrganizationAdminIntegrationsPage() {
 }
 
 function IntegrationsTab() {
+  const expansionCopy = useExpansionCopy();
   const params = useParams<{ id: string }>();
   const orgId = params?.id ?? "";
   const router = useRouter();
@@ -178,13 +180,11 @@ function IntegrationsTab() {
   const workspaceColumns: DataTableColumn<OrgWorkspace>[] = [
     {
       key: "name",
-      header: "Workspace",
+      header: expansionCopy.text("Workspace"),
       render: (w) => (
         <div style={{ minWidth: 0 }}>
           <div style={{ fontWeight: 600 }}>{w.name}</div>
-          <div style={{ fontSize: 12, color: "var(--ink-muted, #94a3b8)" }}>
-            API keys + webhook endpoints
-          </div>
+          <div style={{ fontSize: 12, color: "var(--ink-muted, #94a3b8)" }}>{expansionCopy.text("API keys + webhook endpoints")}</div>
         </div>
       ),
     },
@@ -205,24 +205,22 @@ function IntegrationsTab() {
       <Card
         variant="summary"
         data-section="integrations-intro"
-        title="API & integrations"
-        subtitle="API keys and webhook endpoints are managed per workspace. Open a workspace below to view or manage its API keys (create, revoke, rotate) and webhook endpoints (delivery history, failures, secret rotation) on the canonical integrations surface."
+        title={expansionCopy.text("API & integrations")}
+        subtitle={expansionCopy.text("API keys and webhook endpoints are managed per workspace. Open a workspace below to view or manage its API keys (create, revoke, rotate) and webhook endpoints (delivery history, failures, secret rotation) on the canonical integrations surface.")}
       />
 
       {/* Per-workspace deep-link index */}
       <Card
         variant="admin"
         data-section="integrations-workspaces"
-        title="Workspaces"
+        title={expansionCopy.text("Workspaces")}
       >
         {state.kind === "loading" ? (
-          <div data-state="loading" style={mutedText}>
-            Loading…
-          </div>
+          <div data-state="loading" style={mutedText}>{expansionCopy.text("Loading…")}</div>
         ) : state.kind === "error" ? (
           <div data-state="error" role="alert" style={{ fontSize: 13 }}>
             {state.status === 403
-              ? "You don't have access to this organization's workspaces."
+              ? expansionCopy.text("You don't have access to this organization's workspaces.")
               : state.message}
             {state.requestId ? (
               <div
@@ -232,8 +230,7 @@ function IntegrationsTab() {
                   fontFamily: "monospace",
                   color: "var(--ink-muted, #94a3b8)",
                 }}
-              >
-                Request id: {state.requestId}
+              >{expansionCopy.text("Request id: ")}{state.requestId}
               </div>
             ) : null}
           </div>
@@ -242,15 +239,15 @@ function IntegrationsTab() {
             <EmptyState
               compact
               framed
-              title="No workspaces on this plan"
+              title={expansionCopy.text("No workspaces on this plan")}
               purpose="Workspaces bound to this organization appear here, each with a deep-link into its integrations portal."
             />
           </div>
         ) : (
           <div data-testid="integrations-workspaces-list">
             <DataTable
-              ariaLabel="Organization workspaces"
-              columns={workspaceColumns}
+              ariaLabel={expansionCopy.text("Organization workspaces")}
+              columns={expansionCopy.columns(workspaceColumns)}
               rows={state.data.workspaces}
               getRowId={(w) => w.id}
               rowActions={(w) => (
@@ -267,9 +264,7 @@ function IntegrationsTab() {
                   data-testid={`integrations-open-${w.id}`}
                   data-workspace-id={w.id}
                   onClick={() => void manageIn(w.id)}
-                >
-                  Manage →
-                </Button>
+                >{expansionCopy.text("Manage →")}</Button>
               )}
             />
           </div>
@@ -283,20 +278,15 @@ function IntegrationsTab() {
         style={{ flexDirection: "row", alignItems: "center", gap: 12 }}
       >
         <div style={{ minWidth: 0, flex: "1 1 auto" }}>
-          <div style={{ fontWeight: 600 }}>Integrations portal</div>
-          <div style={{ fontSize: 12, color: "var(--ink-secondary, #475569)" }}>
-            Full developer portal for the active workspace — API keys,
-            webhook endpoints, delivery health, and signature docs.
-          </div>
+          <div style={{ fontWeight: 600 }}>{expansionCopy.text("Integrations portal")}</div>
+          <div style={{ fontSize: 12, color: "var(--ink-secondary, #475569)" }}>{expansionCopy.text("Full developer portal for the active workspace — API keys, webhook endpoints, delivery health, and signature docs.")}</div>
         </div>
         <Link
           href="/integrations"
           data-testid="integrations-deep-link-portal"
           style={{ textDecoration: "none", flexShrink: 0 }}
         >
-          <Button variant="secondary" size="sm">
-            Open portal →
-          </Button>
+          <Button variant="secondary" size="sm">{expansionCopy.text("Open portal →")}</Button>
         </Link>
       </Card>
 
@@ -304,8 +294,8 @@ function IntegrationsTab() {
       <Card
         variant="admin"
         data-section="integrations-events"
-        title="Evidence webhook events"
-        subtitle="Event types the API produces today. Subscribe to these when creating a webhook endpoint on a workspace."
+        title={expansionCopy.text("Evidence webhook events")}
+        subtitle={expansionCopy.text("Event types the API produces today. Subscribe to these when creating a webhook endpoint on a workspace.")}
       >
         <ul
           data-testid="integrations-event-list"
@@ -323,7 +313,7 @@ function IntegrationsTab() {
               }}
             >
               <div style={{ fontWeight: 600 }}>
-                {identifierLabel(ev.eventType)}
+                {expansionCopy.text(identifierLabel(ev.eventType))}
               </div>
               {/* PV-LANG-003 — the exact name a webhook receiver matches on. */}
               <code data-identifier style={{ fontSize: 12 }}>

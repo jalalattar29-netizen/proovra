@@ -1,3 +1,6 @@
+"use client";
+import {useOptionalLocale} from "../../lib/locale-context";
+import type {GermanLegalPresentation} from "../../lib/legal-presentation/types";
 import { MarketingHeader } from "../marketing/MarketingHeader";
 
 /**
@@ -34,6 +37,7 @@ const LEGAL_TITLE_GRADIENT =
   "linear-gradient(90deg, #2563EB 0%, #7C3AED 50%, #C026D3 100%)";
 
 export type LegalHeroProps = {
+  germanPresentation?: GermanLegalPresentation;
   label: string;
   title: string;
   summary: string;
@@ -83,12 +87,15 @@ function HeroTitle({ title, highlight }: { title: string; highlight?: string }) 
 
 export function LegalHero({
   label: _label,
-  title,
-  summary,
-  meta,
-  highlight,
+  title: englishTitle,
+  summary: englishSummary,
+  meta: englishMeta,
+  highlight: englishHighlight,
+  germanPresentation,
   children,
 }: LegalHeroProps) {
+ const locale=useOptionalLocale();
+ const {title,summary,meta,highlight}=locale==="de"&&germanPresentation?germanPresentation:{title:englishTitle,summary:englishSummary,meta:englishMeta,highlight:englishHighlight};
 return (
 <section className="relative min-h-[720px] overflow-hidden bg-white">  
 <div
@@ -108,6 +115,7 @@ return (
         <div className="max-w-[640px]">
             <h1
               className="mt-4 max-w-[600px] text-[2rem] font-semibold leading-[1.06] tracking-[-0.025em] text-[#0F172A] md:text-[2.6rem] lg:text-[3rem]"
+              style={locale==="de"?{overflowWrap:"anywhere"}:undefined}
               data-legal-hero-title
             >
               <HeroTitle title={title} highlight={highlight} />

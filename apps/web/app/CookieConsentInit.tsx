@@ -3,11 +3,11 @@
 import { useEffect } from "react";
 
 type CookieConsentModule = {
-  initCookieConsent?: () => Promise<void> | void;
-  default?: () => Promise<void> | void;
+  initCookieConsent?: (initialLocale?: string) => Promise<void> | void;
+  default?: (initialLocale?: string) => Promise<void> | void;
 };
 
-export default function CookieConsentInit() {
+export default function CookieConsentInit({ initialLocale = "en" }: { initialLocale?: string }) {
   useEffect(() => {
     let isCancelled = false;
 
@@ -41,7 +41,7 @@ export default function CookieConsentInit() {
           return;
         }
 
-        await init();
+        await init(initialLocale);
 
         if (isCancelled) return;
 
@@ -62,7 +62,7 @@ export default function CookieConsentInit() {
       isCancelled = true;
       window.removeEventListener("proovra:consent-updated", handleConsentUpdated);
     };
-  }, []);
+  }, [initialLocale]);
 
   return null;
 }

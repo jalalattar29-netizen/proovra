@@ -1,4 +1,5 @@
 "use client";
+import { useBusinessCopy as useExpansionCopy } from "../../../../lib/business-copy/use-business-copy";
 
 /**
  * Billing Summary section (Settings IA refactor 2026-07-17).
@@ -67,12 +68,13 @@ const PERIOD_ROW_BY_LIFECYCLE: Record<string, (graceEndsAtUtc: string | null) =>
 };
 
 function Row({ label, value }: { label: string; value: React.ReactNode }) {
+  const expansionCopy = useExpansionCopy();
   return (
-    <div
+    <div data-business-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       className="flex items-center justify-between gap-4 py-2 text-[13px]"
       style={{ borderBottom: "1px solid var(--border-default, rgba(15,23,42,0.06))" }}
     >
-      <span style={{ color: "var(--ink-secondary, #475569)" }}>{label}</span>
+      <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ color: "var(--ink-secondary, #475569)" }}>{expansionCopy.text(label)}</span>
       <span style={{ color: "var(--ink-primary, #0f172a)", fontWeight: 600, textAlign: "right" }}>
         {value}
       </span>
@@ -81,6 +83,7 @@ function Row({ label, value }: { label: string; value: React.ReactNode }) {
 }
 
 export function BillingSection({ ui }: { ui: SettingsUiContext }) {
+  const expansionCopy = useExpansionCopy();
   const activeWorkspaceId = useActiveWorkspaceId();
   const [account, setAccount] = useState<AccountSlice | null>(null);
   /*
@@ -153,60 +156,58 @@ export function BillingSection({ ui }: { ui: SettingsUiContext }) {
   const members = account?.collaboration?.seats?.used ?? null;
 
   return (
-    <div style={{ maxWidth: 720 }} data-cc-billing-section data-cc-billing-context={ui.billing.contextType}>
+    <div data-business-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} style={{ maxWidth: 720 }} data-cc-billing-section data-cc-billing-context={ui.billing.contextType}>
       {/* PHASE 7 §10.5 — billing is workspace-scoped; make the owning
           context explicit before any plan change. */}
       <WorkspaceContextBanner action="Billing for" />
-      <Row label="Current plan" value={ui.billing.displayPlan} />
-      <Row label="Scope" value={ui.billing.scopeLabel} />
-      <Row label="Workspace" value={ui.activeWorkspaceName} />
-      {periodRow ? <Row label={periodRow.label} value={periodRow.value} /> : null}
-      {seats !== null || members !== null ? (
+      <Row label={expansionCopy.text("Current plan")} value={ui.billing.displayPlan} />
+      <Row label={expansionCopy.text("Scope")} value={ui.billing.scopeLabel} />
+      <Row label={expansionCopy.text("Workspace")} value={ui.activeWorkspaceName} />
+      {expansionCopy.text(periodRow ? <Row label={periodRow.label} value={periodRow.value} /> : null)}
+      {expansionCopy.text(seats !== null || members !== null ? (
         <Row
-          label="Seats"
+          label={expansionCopy.text("Seats")}
           value={
             members !== null && seats !== null
               ? `${members} of ${seats}`
               : String(members ?? seats)
           }
         />
-      ) : null}
-      {storage?.usedLabel && storage?.limitLabel ? (
-        <Row label="Storage" value={`${storage.usedLabel} of ${storage.limitLabel}`} />
-      ) : null}
+      ) : null)}
+      {expansionCopy.text(storage?.usedLabel && storage?.limitLabel ? (
+        <Row label={expansionCopy.text("Storage")} value={`${storage.usedLabel} of ${storage.limitLabel}`} />
+      ) : null)}
 
-      {payer.kind === "OTHER" ? (
-        <p
+      {expansionCopy.text(payer.kind === "OTHER" ? (
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
           className="m-0 mt-3 text-[13px]"
           style={{ color: "var(--ink-secondary, #475569)" }}
           data-cc-billing-not-payer
         >
-          {notPayerCopy(payer)}
+          {expansionCopy.text(notPayerCopy(payer))}
         </p>
-      ) : null}
+      ) : null)}
 
-      {ui.billing.managedByOrgName ? (
-        <p
+      {expansionCopy.text(ui.billing.managedByOrgName ? (
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
           className="m-0 mt-3 text-[13px]"
           style={{ color: "var(--ink-secondary, #475569)" }}
         >
-          {ui.billing.contextType === "enterprise-contract"
+          {expansionCopy.text(ui.billing.contextType === "enterprise-contract"
             ? `Managed under ${ui.billing.managedByOrgName}'s organization agreement. Contact your organization administrator for billing.`
             : ui.billing.canManageBilling
               ? `Billing for ${ui.billing.managedByOrgName}.`
-              : `Billing is managed by ${ui.billing.managedByOrgName}'s administrators.`}
+              : `Billing is managed by ${ui.billing.managedByOrgName}'s administrators.`)}
         </p>
-      ) : null}
+      ) : null)}
 
-      {ui.billing.billingHref ? (
+      {expansionCopy.text(ui.billing.billingHref ? (
         <div className="mt-4">
           <Link href={ui.billing.billingHref}>
-            <Button variant="secondary" size="sm" data-cc-open-billing>
-              Open Billing
-            </Button>
+            <Button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} variant="secondary" size="sm" data-cc-open-billing>{expansionCopy.text("Open Billing")}</Button>
           </Link>
         </div>
-      ) : null}
+      ) : null)}
     </div>
   );
 }

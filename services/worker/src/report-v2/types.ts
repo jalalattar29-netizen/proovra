@@ -481,6 +481,7 @@ export type TechnicalSummaryReportData = {
 };
 
 export type ReportV2Input = {
+  reportLocale?: import("@proovra/shared").ReportLanguage;
   evidence: ReportEvidence;
   custodyEvents: ReportCustodyEvent[];
   version: number;

@@ -1,4 +1,5 @@
 "use client";
+import { useExpansionCopy } from "../../../../lib/expansion-copy/use-expansion-copy";
 
 /**
  * PHASE 38.14 — Capture readiness panel.
@@ -70,6 +71,7 @@ export function CaptureReadinessPanel({
   /** PRO-C1C-03 — the account + workflow the dismissal belongs to. */
   scopeKey?: string;
 }) {
+  const expansionCopy = useExpansionCopy();
   const summary = useMemo(
     () => computeCaptureReadiness({ items }),
     [items],
@@ -104,9 +106,9 @@ export function CaptureReadinessPanel({
   }
 
   return (
-    <section
+    <section data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       role="region"
-      aria-label={`Capture readiness: ${LEVEL_LABEL[summary.level]}`}
+      aria-label={expansionCopy.text(`Capture readiness: ${LEVEL_LABEL[summary.level]}`)}
       data-capture-readiness
       data-capture-readiness-level={summary.level}
       data-capture-readiness-score={`${summary.score.satisfied}/${summary.score.total}`}
@@ -135,8 +137,7 @@ export function CaptureReadinessPanel({
               textTransform: "uppercase",
               color: tone.ink,
             }}
-          >
-            Capture readiness · {LEVEL_LABEL[summary.level]}
+          >{expansionCopy.text("Capture readiness · ")}{expansionCopy.text(LEVEL_LABEL[summary.level])}
           </div>
           <div
             data-capture-readiness-progress
@@ -146,14 +147,12 @@ export function CaptureReadinessPanel({
               color: tone.ink,
             }}
           >
-            {summary.score.satisfied} of {summary.score.total} workflow criteria
-            satisfied
-          </div>
+            {summary.score.satisfied}{expansionCopy.text(" of ")}{summary.score.total}{expansionCopy.text(" workflow criteria satisfied")}</div>
         </div>
-        <button
+        <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
           type="button"
           onClick={dismiss}
-          aria-label="Dismiss capture readiness panel"
+          aria-label={expansionCopy.text("Dismiss capture readiness panel")}
           data-capture-readiness-dismiss
           style={{
             background: "transparent",
@@ -164,9 +163,7 @@ export function CaptureReadinessPanel({
             color: tone.ink,
             cursor: "pointer",
           }}
-        >
-          Hide
-        </button>
+        >{expansionCopy.text("Hide")}</button>
       </header>
 
       <ul
@@ -178,7 +175,7 @@ export function CaptureReadinessPanel({
           fontSize: 12,
         }}
       >
-        {summary.criteria.map((c) => (
+        {expansionCopy.text(summary.criteria.map((c) => (
           <li
             key={c.id}
             data-capture-readiness-criterion={c.id}
@@ -193,7 +190,7 @@ export function CaptureReadinessPanel({
               color: tone.ink,
             }}
           >
-            <span
+            <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
               aria-hidden="true"
               style={{
                 display: "inline-block",
@@ -203,7 +200,7 @@ export function CaptureReadinessPanel({
                 fontWeight: 700,
               }}
             >
-              {c.satisfied ? "✓" : "•"}
+              {expansionCopy.text(c.satisfied ? "✓" : "•")}
             </span>
             <span>
               <strong style={{ fontWeight: 600 }}>{c.label}</strong>
@@ -212,10 +209,10 @@ export function CaptureReadinessPanel({
               </span>
             </span>
           </li>
-        ))}
+        )))}
       </ul>
 
-      <p
+      <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
         data-capture-readiness-footnote
         style={{
           margin: "10px 0 0 0",
@@ -224,11 +221,7 @@ export function CaptureReadinessPanel({
           opacity: 0.8,
           lineHeight: 1.5,
         }}
-      >
-        Operational readiness only. The capture pipeline (hashing, custody,
-        finalization) is governed by the upload flow itself — this panel never
-        blocks finalization.
-      </p>
+      >{expansionCopy.text("Operational readiness only. The capture pipeline (hashing, custody, finalization) is governed by the upload flow itself — this panel never blocks finalization.")}</p>
     </section>
   );
 }

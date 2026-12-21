@@ -1,4 +1,5 @@
 "use client";
+import { useBusinessCopy as useExpansionCopy } from "../../../../lib/business-copy/use-business-copy";
 
 /**
  * Account Overview section (Settings IA refactor 2026-07-17).
@@ -67,13 +68,14 @@ function FactRow({
   value: React.ReactNode;
   marker?: string;
 }) {
+  const expansionCopy = useExpansionCopy();
   return (
-    <div
+    <div data-business-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       className="flex items-center justify-between gap-4 py-2 text-[13px]"
       style={{ borderBottom: "1px solid var(--border-default, rgba(15,23,42,0.06))" }}
       {...(marker ? { [`data-cc-overview-${marker}`]: "true" } : {})}
     >
-      <span style={{ color: "var(--ink-secondary, #475569)" }}>{label}</span>
+      <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ color: "var(--ink-secondary, #475569)" }}>{expansionCopy.text(label)}</span>
       <span style={{ color: "var(--ink-primary, #0f172a)", fontWeight: 600, textAlign: "right" }}>
         {value}
       </span>
@@ -97,6 +99,7 @@ export function OverviewSection({
   ui: SettingsUiContext;
   security: AccountSecuritySummary;
 }) {
+  const expansionCopy = useExpansionCopy();
   const { user, updateUser } = useAuth();
   const platformCtx = usePlatformContext();
   const { addToast } = useToast();
@@ -172,7 +175,7 @@ export function OverviewSection({
   };
 
   return (
-    <div style={{ maxWidth: 720 }} data-cc-overview-section>
+    <div data-business-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} style={{ maxWidth: 720 }} data-cc-overview-section>
       {/* Identity — read-only avatar/initial (avatar upload is not a
           supported flow; no fake edit control) + display-name editing. */}
       <div className="flex items-center gap-4" data-cc-profile-card>
@@ -180,7 +183,7 @@ export function OverviewSection({
           {user?.avatarUrl ? (
             <img
               src={user.avatarUrl}
-              alt=""
+              alt={expansionCopy.text("")}
               style={{ width: "100%", height: "100%", borderRadius: "50%", objectFit: "cover" }}
             />
           ) : (
@@ -201,21 +204,19 @@ export function OverviewSection({
             </div>
           ) : null}
         </div>
-        {!editing ? (
+        {expansionCopy.text(!editing ? (
           <div style={{ marginLeft: "auto" }}>
-            <button
+            <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
               type="button"
               className="app-secondary-action app-secondary-action--lg"
               onClick={() => setEditing(true)}
               data-cc-profile-edit
-            >
-              Edit profile
-            </button>
+            >{expansionCopy.text("Edit profile")}</button>
           </div>
-        ) : null}
+        ) : null)}
       </div>
 
-      {editing ? (
+      {expansionCopy.text(editing ? (
         <form
           className="mt-4"
           onSubmit={(e) => {
@@ -223,20 +224,17 @@ export function OverviewSection({
             void save();
           }}
         >
-          <label className="block text-[13px]" style={{ color: "var(--ink-secondary, #475569)" }}>
-            Display name — what appears on evidence reviews, reports, and
-            invitations.
-            <div className="mt-2" style={{ maxWidth: 360 }}>
+          <label data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="block text-[13px]" style={{ color: "var(--ink-secondary, #475569)" }}>{expansionCopy.text("Display name — what appears on evidence reviews, reports, and invitations.")}<div className="mt-2" style={{ maxWidth: 360 }}>
               <Input
                 className="cases-form-input"
                 value={displayName}
                 onChange={setDisplayName}
-                placeholder="Display name"
+                placeholder={expansionCopy.text("Display name")}
                 maxLength={120}
               />
             </div>
           </label>
-          {error ? (
+          {expansionCopy.text(error ? (
             <div
               role="alert"
               className="mt-3 rounded-lg border px-3 py-2 text-[12px]"
@@ -246,11 +244,11 @@ export function OverviewSection({
                 color: "#8f1d16",
               }}
             >
-              {error}
+              {expansionCopy.text(error)}
             </div>
-          ) : null}
+          ) : null)}
           <div className="mt-3 flex gap-3">
-            <Button
+            <Button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
               type="submit"
               variant="secondary"
               size="sm"
@@ -258,29 +256,25 @@ export function OverviewSection({
               disabled={busy || !dirty}
               disabledReason={!dirty ? "There are no changes to save." : undefined}
               data-cc-profile-save
-            >
-              Save
-            </Button>
-            <Button variant="secondary" size="sm" onClick={cancel} disabled={busy} data-cc-profile-cancel>
-              Cancel
-            </Button>
+            >{expansionCopy.text("Save")}</Button>
+            <Button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} variant="secondary" size="sm" onClick={cancel} disabled={busy} data-cc-profile-cancel>{expansionCopy.text("Cancel")}</Button>
           </div>
         </form>
-      ) : null}
+      ) : null)}
 
-      {showFacts ? (
+      {expansionCopy.text(showFacts ? (
         <>
         {/* Account facts — plan / workspace / last sign-in / two-factor /
             subscription scope. Full controls live in their sections below. */}
         <div className="mt-5" data-cc-overview-facts>
           <FactRow
-            label="Plan"
+            label={expansionCopy.text("Plan")}
             value={ui.billing.displayPlan}
             marker="plan"
           />
-          <FactRow label="Workspace" value={ui.activeWorkspaceName} marker="workspace" />
+          <FactRow label={expansionCopy.text("Workspace")} value={ui.activeWorkspaceName} marker="workspace" />
           <FactRow
-            label="Last sign-in"
+            label={expansionCopy.text("Last sign-in")}
             value={
               security.lastLoginAtUtc
                 ? formatUserDateTime(security.lastLoginAtUtc)
@@ -289,32 +283,29 @@ export function OverviewSection({
             marker="last-login"
           />
           <FactRow
-            label="Two-factor authentication"
+            label={expansionCopy.text("Two-factor authentication")}
             value={
               security.mfaConfigured === null ? (
                 "…"
               ) : (
                 <Badge tone={security.mfaConfigured ? "verified" : "neutral"} subtle>
-                  {security.mfaConfigured ? "Enabled" : "Not configured"}
+                  {expansionCopy.text(security.mfaConfigured ? "Enabled" : "Not configured")}
                 </Badge>
               )
             }
             marker="mfa"
           />
           <FactRow
-            label="Subscription"
+            label={expansionCopy.text("Subscription")}
             value={ui.billing.scopeLabel}
             marker="subscription"
           />
         </div>
-        {ui.billing.managedByOrgName ? (
-          <p style={{ ...muted, marginTop: 8 }}>
-            Billing is managed under {ui.billing.managedByOrgName}. Details are in
-            the Billing section below.
-          </p>
-        ) : null}
+        {expansionCopy.text(ui.billing.managedByOrgName ? (
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ ...muted, marginTop: 8 }}>{expansionCopy.text("Billing is managed under ")}{ui.billing.managedByOrgName}{expansionCopy.text(". Details are in the Billing section below.")}</p>
+        ) : null)}
         </>
-      ) : null}
+      ) : null)}
     </div>
   );
 }

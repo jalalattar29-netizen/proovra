@@ -1,12 +1,5 @@
 "use client";
-
-/**
- * Phase IA-surface-tier — ENTERPRISE-tier route group gate.
- *
- * Re-exports the shared `EnterpriseSurfaceLayout` so every page in
- * this directory inherits the surface-tier visibility check. Non-
- * eligible users hitting this URL directly get 404'd by `SurfaceGate`
- * via Next.js `notFound()`.
- */
-
-export { default } from "../../../components/surface/EnterpriseSurfaceLayout";
+import type {ReactNode} from "react";
+import EnterpriseSurfaceLayout from "../../../components/surface/EnterpriseSurfaceLayout";
+import {AdvancedSurface} from "../../../lib/advanced-copy/AdvancedSurface";
+export default function AdvancedLayout({children}:{children:ReactNode}){return <AdvancedSurface><EnterpriseSurfaceLayout>{children}</EnterpriseSurfaceLayout></AdvancedSurface>;}

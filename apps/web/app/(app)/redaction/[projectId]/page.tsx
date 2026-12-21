@@ -1,4 +1,5 @@
 "use client";
+import { useEvidenceCopy as useExpansionCopy } from "../../../../lib/evidence-copy/use-evidence-copy";
 
 /**
  * PROOVRA Phase 3A — Redaction project workspace.
@@ -137,6 +138,7 @@ function RedactionProjectShell({
 }: {
   params: Promise<{ projectId: string }>;
 }) {
+  const expansionCopy = useExpansionCopy();
   const { projectId } = use(params);
   const [project, setProject] = useState<ProjectProjection | null>(null);
   const [selectedVersionId, setSelectedVersionId] = useState<string | null>(
@@ -382,12 +384,12 @@ function RedactionProjectShell({
       );
     }
     return (
-      <div role="status" style={{ padding: 40, textAlign: "center" }}>Loading…</div>
+      <div role="status" style={{ padding: 40, textAlign: "center" }}>{expansionCopy.text("Loading…")}</div>
     );
   }
 
   return (
-    <div
+    <div data-evidence-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       data-redaction-project-page
       data-redaction-project-id={projectId}
       style={{
@@ -408,20 +410,17 @@ function RedactionProjectShell({
         }}
       >
         <div>
-          <Link href="/redaction" style={{ color: "#475569", fontSize: 12 }}>
-            ← All projects
-          </Link>
-          <h1 style={{ fontSize: 20, marginBottom: 4, marginTop: 6 }}>
-            {project.title ?? `Project ${project.id.slice(0, 8)}`}
+          <Link data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} href="/redaction" style={{ color: "#475569", fontSize: 12 }}>{expansionCopy.text("← All projects")}</Link>
+          <h1 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ fontSize: 20, marginBottom: 4, marginTop: 6 }}>
+            {expansionCopy.text(project.title ?? `Project ${project.id.slice(0, 8)}`)}
           </h1>
-          <p style={{ color: "#475569", fontSize: 12, margin: 0 }}>
-            Evidence <code>{project.evidenceId}</code> ·{" "}
-            <code>{project.artifactKind}</code> · state{" "}
-            <strong data-redaction-project-state>{identifierLabel(project.state)}</strong>
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ color: "#475569", fontSize: 12, margin: 0 }}>{expansionCopy.text("Evidence ")}<code>{project.evidenceId}</code>{expansionCopy.text(" ·")}{expansionCopy.text(" ")}
+            <code>{project.artifactKind}</code>{expansionCopy.text(" · state")}{expansionCopy.text(" ")}
+            <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} data-redaction-project-state>{expansionCopy.text(identifierLabel(project.state))}</strong>
           </p>
         </div>
-        {readOnly ? null : (
-          <button
+        {expansionCopy.text(readOnly ? null : (
+          <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
             type="button"
             data-redaction-new-version
             onClick={onNewVersion}
@@ -429,23 +428,23 @@ function RedactionProjectShell({
             aria-busy={creatingVersion}
             style={primaryButton}
           >
-            {creatingVersion ? "Creating…" : "+ New version"}
+            {expansionCopy.text(creatingVersion ? "Creating…" : "+ New version")}
           </button>
-        )}
+        ))}
       </header>
 
-      {readOnly ? (
+      {expansionCopy.text(readOnly ? (
         <div className="app-alert app-alert--warn" role="status" data-redaction-read-only style={{ marginBottom: 10 }}>
           <strong>{REDACTION_READ_ONLY_TITLE}</strong>
           <p>{REDACTION_READ_ONLY_MESSAGE}</p>
         </div>
-      ) : null}
+      ) : null)}
 
       {/* Reuses the existing step-up flow — the modal opens only when the
           backend answers STEP_UP_REQUIRED for the publish request. */}
       <StepUpModal control={stepUp} />
 
-      {banner ? (
+      {expansionCopy.text(banner ? (
         <div
           data-redaction-banner
           style={{
@@ -458,7 +457,7 @@ function RedactionProjectShell({
         >
           {banner}
         </div>
-      ) : null}
+      ) : null)}
 
       <div
         style={{
@@ -476,7 +475,7 @@ function RedactionProjectShell({
         </aside>
 
         <div>
-          {selectedVersion ? (
+          {expansionCopy.text(selectedVersion ? (
             <VersionWorkspace
               project={project}
               version={selectedVersion}
@@ -500,11 +499,11 @@ function RedactionProjectShell({
                 fontSize: 13,
               }}
             >
-              {readOnly
+              {expansionCopy.text(readOnly
                 ? "This project has no versions."
-                : "Create a new version to begin authoring redactions."}
+                : "Create a new version to begin authoring redactions.")}
             </div>
-          )}
+          ))}
         </div>
       </div>
 
@@ -527,13 +526,13 @@ function RedactionProjectShell({
           color: "#475569",
         }}
       >
-        <strong style={{ color: "#0f172a" }}>Redaction platform limitations</strong>
+        <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ color: "#0f172a" }}>{expansionCopy.text("Redaction platform limitations")}</strong>
         <ul style={{ margin: "4px 0 0", paddingLeft: 18 }}>
-          {project.limitations.map((l) => (
+          {expansionCopy.text(project.limitations.map((l) => (
             <li key={l}>
               <code>{l}</code>
             </li>
-          ))}
+          )))}
         </ul>
       </footer>
     </div>
@@ -565,12 +564,13 @@ function VersionWorkspace({
   ) => Promise<void | boolean>;
   onChanged: () => void;
 }) {
+  const expansionCopy = useExpansionCopy();
   const viewerUserId = useOptionalPlatformContext()?.envelope?.user?.id ?? null;
   // A read-only project is shown as a locked version: every viewer and panel
   // already withholds authoring on a locked version.
   const locked = readOnly || version.state !== "DRAFT";
   return (
-    <div
+    <div data-evidence-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       data-redaction-version-workspace
       data-redaction-version-id={version.id}
       style={{
@@ -589,18 +589,15 @@ function VersionWorkspace({
           border: "1px solid rgba(15, 23, 42, 0.08)",
         }}
       >
-        <strong style={{ fontSize: 14 }}>
-          Version v{version.versionOrdinal}
+        <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ fontSize: 14 }}>{expansionCopy.text("Version v")}{version.versionOrdinal}
         </strong>
-        <span style={{ fontSize: 11, color: "#475569" }}>
-          Status: {identifierLabel(version.state)}
+        <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ fontSize: 11, color: "#475569" }}>{expansionCopy.text("Status: ")}{expansionCopy.text(identifierLabel(version.state))}
         </span>
         <span style={{ flex: 1 }} />
-        <small style={{ color: "#475569", fontSize: 11 }}>
-          {version.regionCount} regions ·{" "}
-          {version.acceptedDetectionCount} accepted ·{" "}
-          {version.rejectedDetectionCount} rejected
-        </small>
+        <small data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ color: "#475569", fontSize: 11 }}>
+          {version.regionCount}{expansionCopy.text(" regions ·")}{expansionCopy.text(" ")}
+          {version.acceptedDetectionCount}{expansionCopy.text(" accepted ·")}{expansionCopy.text(" ")}
+          {version.rejectedDetectionCount}{expansionCopy.text(" rejected")}</small>
       </header>
 
       {project.artifactKind === "IMAGE" ? (
@@ -640,11 +637,7 @@ function VersionWorkspace({
             borderRadius: 10,
             fontSize: 13,
           }}
-        >
-          Audio regions are not supported. Redaction regions are drawn and
-          blacked out on image and PDF records only; for an audio record no
-          redacted copy is produced, and the original audio is never modified.
-        </div>
+        >{expansionCopy.text("Audio regions are not supported. Redaction regions are drawn and blacked out on image and PDF records only; for an audio record no redacted copy is produced, and the original audio is never modified.")}</div>
       )}
 
       {/* PHASE 12B — authored regions, with server-gated removal. The

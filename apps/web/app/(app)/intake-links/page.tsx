@@ -1,4 +1,5 @@
 "use client";
+import { useIntakeVerifyCopy as useExpansionCopy } from "../../../lib/intake-verify-copy/use-intake-verify-copy";
 
 /**
  * External Intake Links — the management surface.
@@ -111,6 +112,7 @@ type LoadState =
   | { kind: "feature_disabled" };
 
 function IntakeLinksManagement() {
+  const expansionCopy = useExpansionCopy();
   const { envelope } = usePlatformContext();
   const { workspaceName } = useOwningContextLabel();
   const canManage = useCan("INTAKE_LINKS_MANAGE");
@@ -447,24 +449,21 @@ function IntakeLinksManagement() {
           <IconLink size={21} />
         </span>
         <div className="app-page-header__text">
-          <h1 className="app-page-header__title">External intake links</h1>
-          <p className="app-page-header__subtitle">
-            Secure links that let people outside your workspace upload photos,
-            videos, audio, or documents — without an account.
-          </p>
+          <h1 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-page-header__title">{expansionCopy.text("External intake links")}</h1>
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-page-header__subtitle">{expansionCopy.text("Secure links that let people outside your workspace upload photos, videos, audio, or documents — without an account.")}</p>
           {/* Truthful, and only when it adds something: WHICH workspace this
               list belongs to. The kind is deliberately NOT repeated after the
               name — the previous banner rendered "Personal Space · Personal
               Space", which said the same thing twice and looked like a bug. */}
-          {teamName ? (
+          {expansionCopy.text(teamName ? (
             <p className="ilk-context" data-intake-links-context>
-              <span>Links in</span>
+              <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Links in")}</span>
               <strong data-context-workspace>{teamName}</strong>
             </p>
-          ) : null}
+          ) : null)}
         </div>
       </div>
-      {canOfferCreate ? (
+      {expansionCopy.text(canOfferCreate ? (
         <div className="app-page-header__actions">
           <button
             type="button"
@@ -473,31 +472,31 @@ function IntakeLinksManagement() {
             data-intake-links-new-cta="true"
           >
             <IconPlus size={16} />
-            <span>New intake link</span>
+            <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("New intake link")}</span>
           </button>
         </div>
-      ) : <ManageOnlyNotice show={manageOnly && effective.kind !== "restricted"} />}
+      ) : <ManageOnlyNotice show={manageOnly && effective.kind !== "restricted"} />)}
     </div>
   );
 
   return (
     <PageShell className="ilk-page" header={header} data-testid="intake-links-page">
-      {mutationError ? (
+      {expansionCopy.text(mutationError ? (
         <InlineMutationError
           error={mutationError}
           onDismiss={() => setMutationError(null)}
         />
-      ) : null}
+      ) : null)}
 
-      {effective.kind === "loading" ? <LoadingState /> : null}
+      {expansionCopy.text(effective.kind === "loading" ? <LoadingState /> : null)}
 
-      {effective.kind === "feature_disabled" ? <FeatureUnavailableState /> : null}
+      {expansionCopy.text(effective.kind === "feature_disabled" ? <FeatureUnavailableState /> : null)}
 
-      {effective.kind === "restricted" ? (
+      {expansionCopy.text(effective.kind === "restricted" ? (
         <RestrictedState reason={effective.reason} />
-      ) : null}
+      ) : null)}
 
-      {effective.kind === "error" ? (
+      {expansionCopy.text(effective.kind === "error" ? (
         <ErrorState
           message={effective.message}
           onRetry={() => {
@@ -507,19 +506,19 @@ function IntakeLinksManagement() {
             }
           }}
         />
-      ) : null}
+      ) : null)}
 
-      {effective.kind === "ready" && items.length === 0 ? (
+      {expansionCopy.text(effective.kind === "ready" && items.length === 0 ? (
         <EmptyState
           canCreate={canCreate}
           onCreate={() => openWizard()}
           onPickPurpose={(slug) => openWizard(slug)}
         />
-      ) : null}
+      ) : null)}
 
-      {effective.kind === "ready" && items.length > 0 ? (
+      {expansionCopy.text(effective.kind === "ready" && items.length > 0 ? (
         <>
-          {refreshing ? <RefreshingNotice /> : null}
+          {expansionCopy.text(refreshing ? <RefreshingNotice /> : null)}
 
           <KpiGrid kpis={kpis} currentTab={filters.tab} onSelect={selectKpi} />
 
@@ -540,7 +539,7 @@ function IntakeLinksManagement() {
             }
           />
 
-          {result.matched.length === 0 ? (
+          {expansionCopy.text(result.matched.length === 0 ? (
             <NoMatchState onClear={clearFilters} />
           ) : (
             <RecordsSurface
@@ -554,9 +553,9 @@ function IntakeLinksManagement() {
                 pendingArchiveId: archivePendingId,
               }}
             />
-          )}
+          ))}
 
-          {result.pageCount > 1 ? (
+          {expansionCopy.text(result.pageCount > 1 ? (
             <Pagination
               page={result.page}
               pageCount={result.pageCount}
@@ -564,15 +563,11 @@ function IntakeLinksManagement() {
               onPage={(page) => patchFilters({ page })}
               onPageSize={(pageSize) => patchFilters({ pageSize })}
             />
-          ) : null}
+          ) : null)}
 
-          <p className="ilk-note" data-intake-links-safety-note="true">
-            Contributors submit files without ever accessing this workspace. You
-            control the channel, expiry, accepted file types, and whether a link
-            stays live.
-          </p>
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="ilk-note" data-intake-links-safety-note="true">{expansionCopy.text("Contributors submit files without ever accessing this workspace. You control the channel, expiry, accepted file types, and whether a link stays live.")}</p>
         </>
-      ) : null}
+      ) : null)}
 
       {wizard && teamId && canCreate ? (
         <CreateLinkWizard
@@ -595,13 +590,13 @@ function IntakeLinksManagement() {
         />
       ) : null}
 
-      {created ? (
+      {expansionCopy.text(created ? (
         <LinkCreatedDialog
           created={created.result}
           intakeUrl={created.intakeUrl}
           onClose={() => setCreated(null)}
         />
-      ) : null}
+      ) : null)}
 
       {detailsItem ? (
         <DetailsDrawer
@@ -629,20 +624,20 @@ function IntakeLinksManagement() {
         />
       ) : null}
 
-      {deliveryId && teamId ? (
+      {expansionCopy.text(deliveryId && teamId ? (
         <DeliveryHistoryDrawer
           linkId={deliveryId}
           teamId={teamId}
           onClose={() => setDeliveryId(null)}
         />
-      ) : null}
+      ) : null)}
 
-      {submissionsId ? (
+      {expansionCopy.text(submissionsId ? (
         <SubmissionsDrawer
           linkId={submissionsId}
           onClose={() => setSubmissionsId(null)}
         />
-      ) : null}
+      ) : null)}
     </PageShell>
   );
 }

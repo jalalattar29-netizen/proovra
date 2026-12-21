@@ -1,4 +1,5 @@
 "use client";
+import { useAssuranceCopy as useExpansionCopy } from "../../../../lib/assurance-copy/use-assurance-copy";
 
 /**
  * PHASE 13 — Trusted CAPTURE devices (registry + revocation).
@@ -89,6 +90,7 @@ function denialOf(err: unknown): string | null {
 }
 
 export function CaptureDevicesSection({ teamId }: { teamId: string | null }) {
+  const expansionCopy = useExpansionCopy();
   const { confirm } = useConfirmAction();
 
   const [devices, setDevices] = useState<ReadonlyArray<CaptureDevice>>([]);
@@ -153,11 +155,11 @@ export function CaptureDevicesSection({ teamId }: { teamId: string | null }) {
 
       // Irreversible — an explicit, typed confirmation.
       const ok = await confirm({
-        title: "Revoke this capture device?",
+        title: expansionCopy.text("Revoke this capture device?"),
         description:
-          "Signatures produced by this device stop being accepted for new capture immediately. Evidence already ingested keeps its recorded provenance. A revoked device cannot be reinstated — a replacement must be registered.",
-        confirmLabel: "Revoke device",
-        cancelLabel: "Keep device",
+          expansionCopy.text("Signatures produced by this device stop being accepted for new capture immediately. Evidence already ingested keeps its recorded provenance. A revoked device cannot be reinstated — a replacement must be registered."),
+        confirmLabel: expansionCopy.text("Revoke device"),
+        cancelLabel: expansionCopy.text("Keep device"),
         tone: "danger",
         requireConfirmText: "REVOKE",
         testId: "capture-device-revoke",
@@ -223,25 +225,19 @@ export function CaptureDevicesSection({ teamId }: { teamId: string | null }) {
         }
       }
     },
-    [confirm, load, reasons, revokingId],
+    [confirm, load, reasons, revokingId, expansionCopy],
   );
 
   if (!teamId) return null;
 
   return (
-    <PageSection title="Capture devices">
+    <PageSection title={expansionCopy.text("Capture devices")}>
       <Card variant="admin" data-cc-capture-devices-card>
         {/* UC-ARCH-007 — honest about the registry's real state: no PROOVRA
             client calls POST /v1/capture/devices or submits platform
             attestation today, so this list is expected to be empty and no
             capture in this product carries a device signature or attestation. */}
-        <p style={mutedStyle} data-cc-capture-devices-scope>
-          A registry for devices whose keys could sign captures. No PROOVRA app or extension registers
-          capture devices or submits platform attestation yet, so this list stays empty and captures
-          carry no device signature or platform attestation. If a device is ever registered, revoking it stops
-          new submissions from it from being accepted; already-ingested evidence keeps the
-          provenance it was recorded with.
-        </p>
+        <p style={mutedStyle} data-cc-capture-devices-scope>{expansionCopy.text("A registry for devices whose keys could sign captures. No PROOVRA app or extension registers capture devices or submits platform attestation yet, so this list stays empty and captures carry no device signature or platform attestation. If a device is ever registered, revoking it stops new submissions from it from being accepted; already-ingested evidence keeps the provenance it was recorded with.")}</p>
 
         {/* Screen-reader status channel for load + mutation outcomes. */}
         <div
@@ -250,33 +246,25 @@ export function CaptureDevicesSection({ teamId }: { teamId: string | null }) {
           data-cc-capture-devices-status
           style={notice || problem ? statusStyle : srOnlyStyle}
         >
-          {revokingId ? "Revoking capture device…" : null}
-          {!revokingId && problem ? problem : null}
-          {!revokingId && !problem && notice ? notice : null}
+          {expansionCopy.text(revokingId ? "Revoking capture device…" : null)}
+          {expansionCopy.text(!revokingId && problem ? problem : null)}
+          {expansionCopy.text(!revokingId && !problem && notice ? notice : null)}
         </div>
 
         {loadState === "loading" ? (
-          <p style={mutedStyle} aria-busy>
-            Loading capture devices…
-          </p>
+          <p style={mutedStyle} aria-busy>{expansionCopy.text("Loading capture devices…")}</p>
         ) : loadState === "denied" ? (
-          <p style={mutedStyle} data-cc-capture-devices-denied>
-            Capture device administration is not available for your role in
-            this workspace.
-          </p>
+          <p style={mutedStyle} data-cc-capture-devices-denied>{expansionCopy.text("Capture device administration is not available for your role in this workspace.")}</p>
         ) : loadState === "failed" ? (
-          <p style={mutedStyle} data-cc-capture-devices-failed>
-            The capture device registry could not be read. Reload the page to
-            try again.
-          </p>
+          <p style={mutedStyle} data-cc-capture-devices-failed>{expansionCopy.text("The capture device registry could not be read. Reload the page to try again.")}</p>
         ) : devices.length === 0 ? (
           <EmptyState
             compact
-            title="No capture devices registered"
+            title={expansionCopy.text("No capture devices registered")}
             purpose="Expected today: no PROOVRA client registers capture devices yet. Captures are recorded with the provenance their channel actually provides."
           />
         ) : (
-          <ul style={listStyle} aria-label="Capture devices">
+          <ul style={listStyle} aria-label={expansionCopy.text("Capture devices")}>
             {devices.map((d) => {
               const active = d.revokedAtUtc === null;
               const busy = revokingId === d.id;
@@ -289,23 +277,22 @@ export function CaptureDevicesSection({ teamId }: { teamId: string | null }) {
                 >
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div style={{ fontWeight: 600 }}>
-                      {d.label}{" "}
+                      {d.label}{expansionCopy.text(" ")}
                       <StatusBadge status={active ? "ACTIVE" : "REVOKED"} />
                     </div>
                     <div style={mutedStyle}>
-                      {d.deviceModel} · {d.osVersion} · app {d.appVersion} ·{" "}
+                      {d.deviceModel}{expansionCopy.text(" · ")}{d.osVersion}{expansionCopy.text(" · app ")}{d.appVersion}{expansionCopy.text(" ·")}{expansionCopy.text(" ")}
                       {d.signatureAlgorithm}
                     </div>
-                    <div style={mutedStyle}>
-                      registered {formatUtcAuditDateTime(d.registeredAtUtc)}
-                      {d.lastSeenAtUtc
+                    <div style={mutedStyle}>{expansionCopy.text("registered ")}{expansionCopy.text(formatUtcAuditDateTime(d.registeredAtUtc))}
+                      {expansionCopy.text(d.lastSeenAtUtc
                         ? ` · last seen ${formatUtcAuditDateTime(d.lastSeenAtUtc)}`
-                        : null}
-                      {d.revokedAtUtc
+                        : null)}
+                      {expansionCopy.text(d.revokedAtUtc
                         ? ` · revoked ${formatUtcAuditDateTime(d.revokedAtUtc)}${
                             d.revocationReason ? ` (${d.revocationReason})` : ""
                           }`
-                        : null}
+                        : null)}
                     </div>
                   </div>
 
@@ -314,8 +301,7 @@ export function CaptureDevicesSection({ teamId }: { teamId: string | null }) {
                       <label
                         htmlFor={`capture-revoke-reason-${d.id}`}
                         style={srOnlyStyle}
-                      >
-                        Revocation reason for {d.label}
+                      >{expansionCopy.text("Revocation reason for ")}{d.label}
                       </label>
                       <AppListbox
                         value={reasons[d.id] ?? ""}
@@ -365,18 +351,16 @@ export function CaptureDevicesSection({ teamId }: { teamId: string | null }) {
                         loading={busy}
                         disabled={busy}
                         onClick={() => void revoke(d)}
-                      >
-                        Revoke
-                      </Button>
-                      {fieldError[d.id] ? (
+                      >{expansionCopy.text("Revoke")}</Button>
+                      {expansionCopy.text(fieldError[d.id] ? (
                         <p
                           role="alert"
                           data-cc-capture-device-reason-error
                           style={errorTextStyle}
                         >
-                          {fieldError[d.id]}
+                          {expansionCopy.text(fieldError[d.id])}
                         </p>
-                      ) : null}
+                      ) : null)}
                     </div>
                   ) : null}
                 </li>

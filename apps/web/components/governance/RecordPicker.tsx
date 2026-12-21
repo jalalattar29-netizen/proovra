@@ -1,4 +1,5 @@
 "use client";
+import {useAdvancedCopy as useExpansionCopy} from "../../lib/advanced-copy/use-advanced-copy";
 
 /**
  * RT-012 — pick a record by what it is called. The destruction and legal-hold forms
@@ -63,6 +64,7 @@ export function RecordPicker({
   evidenceScope?: "active" | "trash" | "archived" | "all";
   disabled?: boolean;
 }) {
+  const expansionCopy = useExpansionCopy();
   const uid = useId();
   const [query, setQuery] = useState("");
   const [choices, setChoices] = useState<Choice[] | null>(null);
@@ -98,7 +100,7 @@ export function RecordPicker({
   if (picked) {
     return (
       <div style={wrapStyle} data-record-picked={picked.id}>
-        <span style={labelStyle}>{label}</span>
+        <span style={labelStyle}>{expansionCopy.text(label)}</span>
         <span style={{ fontSize: 13 }}>
           {picked.label}{" "}
           <button
@@ -109,9 +111,7 @@ export function RecordPicker({
               setPicked(null);
               onChange("");
             }}
-          >
-            Change
-          </button>
+          >{expansionCopy.text("Change")}</button>
         </span>
       </div>
     );
@@ -128,12 +128,12 @@ export function RecordPicker({
         value={query}
         disabled={disabled}
         onChange={(e) => setQuery(e.target.value)}
-        placeholder={kind === "evidence" ? "Search by name" : "Search cases by name"}
+        placeholder={kind === "evidence" ? expansionCopy.text("Search by name") : expansionCopy.text("Search cases by name")}
       />
       {failed ? (
-        <span style={noteStyle}>This list could not be read. That does not mean there is nothing here.</span>
+        <span style={noteStyle}>{expansionCopy.text("This list could not be read. That does not mean there is nothing here.")}</span>
       ) : choices && choices.length === 0 ? (
-        <span style={noteStyle}>Nothing matches.</span>
+        <span style={noteStyle}>{expansionCopy.text("Nothing matches.")}</span>
       ) : (
         <ul style={listStyle}>
           {(choices ?? []).map((choice) => (

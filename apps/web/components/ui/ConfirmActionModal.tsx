@@ -47,6 +47,7 @@ import React, {
   useState,
 } from "react";
 import { DIALOG_FOCUSABLE_SELECTOR, trapTabWithin } from "../../lib/ui/dialogFocus";
+import { useSharedUiCopy } from "../../lib/use-shared-ui-copy";
 
 // -----------------------------------------------------------------------------
 // Types
@@ -205,11 +206,12 @@ function ConfirmActionModal({
   request: ConfirmActionRequest;
   onClose: (result: boolean, reason?: string) => void;
 }) {
+  const sharedCopy = useSharedUiCopy();
   const {
     title,
     description,
-    confirmLabel = "Confirm",
-    cancelLabel = "Cancel",
+    confirmLabel = sharedCopy.confirm,
+    cancelLabel = sharedCopy.cancel,
     tone = "neutral",
     requireConfirmText,
     testId,
@@ -430,7 +432,7 @@ function ConfirmActionModal({
             <button
               type="button"
               data-confirm-action-close="true"
-              aria-label="Close"
+              aria-label={sharedCopy.close}
               onClick={() => close(false)}
               style={{
                 display: "inline-flex",
@@ -484,7 +486,7 @@ function ConfirmActionModal({
                 color: "#5F6B7D",
               }}
             >
-              Type{" "}
+              {sharedCopy.typePrefix}{" "}
               <code
                 style={{
                   padding: "1px 5px",
@@ -496,7 +498,7 @@ function ConfirmActionModal({
               >
                 {requireConfirmText}
               </code>{" "}
-              to confirm:
+              {sharedCopy.typeSuffix}
               <input
                 type="text"
                 autoComplete="off"
@@ -629,7 +631,7 @@ function ConfirmActionModal({
               fontWeight: 700,
             }}
           >
-            {!noticeOnly && busy ? "Working…" : confirmLabel}
+            {!noticeOnly && busy ? sharedCopy.working : confirmLabel}
           </button>
         </footer>
       </div>

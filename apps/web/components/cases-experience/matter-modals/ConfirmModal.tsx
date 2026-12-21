@@ -1,4 +1,5 @@
 "use client";
+import { useCasesCopy as useExpansionCopy } from "../../../lib/cases-copy/use-cases-copy";
 
 /**
  * Phase 32.8D-frontend-closure — Reusable confirmation modal.
@@ -24,6 +25,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import { AlertTriangle } from "lucide-react";
 
 import { Modal } from "./Modal";
+import { useSharedUiCopy } from "../../../lib/use-shared-ui-copy";
 
 export function ConfirmModal({
   open,
@@ -52,6 +54,8 @@ export function ConfirmModal({
   onConfirm: () => Promise<{ ok: boolean }>;
   testid: string;
 }) {
+  const expansionCopy = useExpansionCopy();
+  const sharedCopy = useSharedUiCopy();
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
@@ -88,7 +92,7 @@ export function ConfirmModal({
             onClick={onClose}
             disabled={busy}
           >
-            Cancel
+            {sharedCopy.cancel}
           </button>
           <button
             type="button"
@@ -98,12 +102,12 @@ export function ConfirmModal({
             onClick={() => void handleConfirm()}
             disabled={busy}
           >
-            {busy ? "Working…" : confirmLabel}
+            {expansionCopy.text(busy ? sharedCopy.working : confirmLabel)}
           </button>
         </>
       }
     >
-      {isDanger ? (
+      {expansionCopy.text(isDanger ? (
         /* CANONICAL INLINE NOTICE — `.app-alert--warn` is the one destructive
            notice treatment in the product. The icon comes from the canonical
            lucide family instead of a hand-rolled inline SVG. */
@@ -124,7 +128,7 @@ export function ConfirmModal({
         </div>
       ) : (
         body
-      )}
+      ))}
     </Modal>
   );
 }

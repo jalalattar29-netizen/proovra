@@ -1,4 +1,5 @@
 "use client";
+import {useAdvancedCopy as useExpansionCopy} from "../../lib/advanced-copy/use-advanced-copy";
 
 /**
  * Phase F — Retention inheritance summary.
@@ -55,6 +56,7 @@ export function RetentionInheritanceSummary({
 }: {
   teamId: string | null;
 }) {
+  const expansionCopy = useExpansionCopy();
   const [data, setData] = useState<ResolutionPayload | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -87,23 +89,21 @@ export function RetentionInheritanceSummary({
   if (!teamId) {
     return (
       <div data-retention-inheritance-empty="no-workspace" style={panelStyle}>
-        <strong>Retention inheritance</strong>
-        <p style={mutedStyle}>A workspace context is required.</p>
+        <strong>{expansionCopy.text("Retention inheritance")}</strong>
+        <p style={mutedStyle}>{expansionCopy.text("A workspace context is required.")}</p>
       </div>
     );
   }
   if (loading) {
     return (
-      <div data-retention-inheritance-loading style={panelStyle}>
-        Resolving retention inheritance…
-      </div>
+      <div data-retention-inheritance-loading style={panelStyle}>{expansionCopy.text("Resolving retention inheritance…")}</div>
     );
   }
   if (error || !data) {
     return (
       <div data-retention-inheritance-error role="alert" style={panelStyle}>
-        <strong>Retention inheritance unavailable</strong>
-        <p style={mutedStyle}>{error ?? "Not available."}</p>
+        <strong>{expansionCopy.text("Retention inheritance unavailable")}</strong>
+        <p style={mutedStyle}>{error ?? expansionCopy.text("Not available.")}</p>
       </div>
     );
   }
@@ -114,43 +114,33 @@ export function RetentionInheritanceSummary({
       data-retention-source={data.source}
       style={panelStyle}
     >
-      <strong style={{ fontSize: 14 }}>Retention inheritance</strong>
+      <strong style={{ fontSize: 14 }}>{expansionCopy.text("Retention inheritance")}</strong>
 
       {data.source === "team_policy" ? (
-        <p style={{ marginTop: 6, fontSize: 13 }}>
-          This workspace is governed by its <strong>local team policy</strong>.
-          {" "}
+        <p style={{ marginTop: 6, fontSize: 13 }}>{expansionCopy.text("This workspace is governed by its ")}<strong>{expansionCopy.text("local team policy")}</strong>{expansionCopy.text(".")}{" "}
           {data.retentionDays != null
-            ? `Retention horizon: ${data.retentionDays} days.`
-            : "Retention horizon: indefinite."}
+            ? expansionCopy.text(`Retention horizon: ${data.retentionDays} days.`)
+            : expansionCopy.text("Retention horizon: indefinite.")}
           {data.mandatoryFloorApplied
-            ? " The organization's immutable retention template requires at least this much, so it applies instead of the workspace's shorter setting."
+            ? expansionCopy.text(" The organization's immutable retention template requires at least this much, so it applies instead of the workspace's shorter setting.")
             : ""}
-          {data.immutable ? " The policy is marked immutable." : ""}
+          {data.immutable ? expansionCopy.text(" The policy is marked immutable.") : ""}
         </p>
       ) : null}
 
       {data.source === "org_policy_inherited" ? (
-        <p style={{ marginTop: 6, fontSize: 13 }}>
-          This workspace <strong>inherits</strong> the retention template
-          published by the parent organization (
-          <code>{data.organizationId.slice(0, 8)}…</code>).{" "}
+        <p style={{ marginTop: 6, fontSize: 13 }}>{expansionCopy.text("This workspace ")}<strong>{expansionCopy.text("inherits")}</strong>{expansionCopy.text(" the retention template published by the parent organization (")}<code>{data.organizationId.slice(0, 8)}{expansionCopy.text("…")}</code>{expansionCopy.text(").")}{" "}
           {data.template.retentionDays != null
-            ? `Inherited retention horizon: ${data.template.retentionDays} days.`
-            : "Inherited retention horizon: indefinite."}
+            ? expansionCopy.text(`Inherited retention horizon: ${data.template.retentionDays} days.`)
+            : expansionCopy.text("Inherited retention horizon: indefinite.")}
           {data.template.immutable
-            ? " The organization template is immutable — workspaces may not weaken it."
+            ? expansionCopy.text(" The organization template is immutable — workspaces may not weaken it.")
             : ""}
         </p>
       ) : null}
 
       {data.source === "none" ? (
-        <p style={{ marginTop: 6, fontSize: 13 }}>
-          No retention policy applies. The default (indefinite retention) is
-          in effect. Configure a workspace policy or have the parent
-          organization publish a retention template to surface a deterministic
-          horizon.
-        </p>
+        <p style={{ marginTop: 6, fontSize: 13 }}>{expansionCopy.text("No retention policy applies. The default (indefinite retention) is in effect. Configure a workspace policy or have the parent organization publish a retention template to surface a deterministic horizon.")}</p>
       ) : null}
     </section>
   );

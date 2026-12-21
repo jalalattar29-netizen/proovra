@@ -1,4 +1,5 @@
 "use client";
+import {useAdvancedCopy as useExpansionCopy} from "../../../../lib/advanced-copy/use-advanced-copy";
 
 /**
  * Phase 32.8B — canonical policy administration surface.
@@ -81,6 +82,7 @@ export default function GovernancePolicyPage() {
 }
 
 function GovernancePolicyPageInner() {
+  const expansionCopy = useExpansionCopy();
   // PageRouteGate guarantees an active ORGANIZATION space here.
   const teamId = useActiveSpaceId();
   const [policy, setPolicy] = useState<Policy | null>(null);
@@ -162,9 +164,7 @@ function GovernancePolicyPageInner() {
   // envelope hasn't hydrated yet — render the bounded loading shell.
   if (!teamId) {
     return (
-      <div data-governance-policy-loading style={{ padding: 24 }}>
-        Loading organization workspace…
-      </div>
+      <div data-governance-policy-loading style={{ padding: 24 }}>{expansionCopy.text("Loading organization workspace…")}</div>
     );
   }
 
@@ -173,16 +173,16 @@ function GovernancePolicyPageInner() {
       <PageShell
         header={
           <PageHeader
-            eyebrow="Governance"
-            title="Governance Policy"
-            subtitle="Loading policy…"
+            eyebrow={expansionCopy.text("Governance")}
+            title={expansionCopy.text("Governance Policy")}
+            subtitle={expansionCopy.text("Loading policy…")}
           />
         }
       >
         {error ? (
-          <Card variant="status" tone="risk">{error}</Card>
+          <Card variant="status" tone="risk">{expansionCopy.text(error)}</Card>
         ) : (
-          <p className="app-field-help">Loading policy…</p>
+          <p className="app-field-help">{expansionCopy.text("Loading policy…")}</p>
         )}
         {/*
           The workspace governance policy is a DIFFERENT engine from the SLA
@@ -199,21 +199,15 @@ function GovernancePolicyPageInner() {
   const env = policy.sources.env;
 
   const introParagraph = (
-    <span data-governance-policy-intro>
-      This surface administers the workspace baseline SLA and
-      step-up enforcement flags. Workflow templates can override
-      the SLA per template; the values set here apply only when a
-      template does not pin its own. Saving triggers a step-up
-      challenge.
-    </span>
+    <span data-governance-policy-intro>{expansionCopy.text("This surface administers the workspace baseline SLA and step-up enforcement flags. Workflow templates can override the SLA per template; the values set here apply only when a template does not pin its own. Saving triggers a step-up challenge.")}</span>
   );
 
   return (
     <PageShell
       header={
         <PageHeader
-          eyebrow="Governance"
-          title="Governance Policy"
+          eyebrow={expansionCopy.text("Governance")}
+          title={expansionCopy.text("Governance Policy")}
           subtitle={introParagraph}
           primaryAction={
             <Button
@@ -222,13 +216,11 @@ function GovernancePolicyPageInner() {
               loading={busy}
               disabled={busy}
             >
-              {busy ? "Saving…" : "Save policy"}
+              {busy ? expansionCopy.text("Saving…") : expansionCopy.text("Save policy")}
             </Button>
           }
           secondaryActions={
-            <Button variant="secondary" onClick={load} disabled={busy}>
-              Reload
-            </Button>
+            <Button variant="secondary" onClick={load} disabled={busy}>{expansionCopy.text("Reload")}</Button>
           }
         />
       }
@@ -236,7 +228,7 @@ function GovernancePolicyPageInner() {
 
       {error ? (
         <Card variant="status" tone="risk">
-          {error}
+          {expansionCopy.text(error)}
         </Card>
       ) : null}
       {notice ? (
@@ -246,13 +238,13 @@ function GovernancePolicyPageInner() {
       ) : null}
 
       <PageSection
-        title="SLA overrides (hours)"
-        description="Each field overrides the env default. Leave blank to inherit."
+        title={expansionCopy.text("SLA overrides (hours)")}
+        description={expansionCopy.text("Each field overrides the env default. Leave blank to inherit.")}
       >
         <Card>
         <div style={gridStyle}>
           <PolicyField
-            label="Assignment"
+            label={expansionCopy.text("Assignment")}
             value={overrides.assignmentHours}
             effective={eff.assignmentHours}
             envValue={env.assignmentHours}
@@ -261,7 +253,7 @@ function GovernancePolicyPageInner() {
             }
           />
           <PolicyField
-            label="First review"
+            label={expansionCopy.text("First review")}
             value={overrides.firstReviewHours}
             effective={eff.firstReviewHours}
             envValue={env.firstReviewHours}
@@ -270,7 +262,7 @@ function GovernancePolicyPageInner() {
             }
           />
           <PolicyField
-            label="Completion"
+            label={expansionCopy.text("Completion")}
             value={overrides.completionHours}
             effective={eff.completionHours}
             envValue={env.completionHours}
@@ -279,7 +271,7 @@ function GovernancePolicyPageInner() {
             }
           />
           <PolicyField
-            label="Escalation"
+            label={expansionCopy.text("Escalation")}
             value={overrides.escalationHours}
             effective={eff.escalationHours}
             envValue={env.escalationHours}
@@ -288,7 +280,7 @@ function GovernancePolicyPageInner() {
             }
           />
           <PolicyField
-            label="Due-soon window"
+            label={expansionCopy.text("Due-soon window")}
             value={overrides.dueSoonHours}
             effective={eff.dueSoonHours}
             envValue={env.dueSoonHours}
@@ -299,13 +291,13 @@ function GovernancePolicyPageInner() {
       </PageSection>
 
       <PageSection
-        title="Step-up enforcement"
-        description="When enabled, the action requires a fresh step-up challenge (MFA / trusted device) before it succeeds."
+        title={expansionCopy.text("Step-up enforcement")}
+        description={expansionCopy.text("When enabled, the action requires a fresh step-up challenge (MFA / trusted device) before it succeeds.")}
       >
         <Card>
         <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
           <FlagRow
-            label="Require step-up for approve"
+            label={expansionCopy.text("Require step-up for approve")}
             value={
               flagDraft.requireStepUpForApprove ??
               flags.requireStepUpForApprove
@@ -315,7 +307,7 @@ function GovernancePolicyPageInner() {
             }
           />
           <FlagRow
-            label="Require step-up for reject"
+            label={expansionCopy.text("Require step-up for reject")}
             value={
               flagDraft.requireStepUpForReject ?? flags.requireStepUpForReject
             }
@@ -324,7 +316,7 @@ function GovernancePolicyPageInner() {
             }
           />
           <FlagRow
-            label="Require step-up for escalation resolve / suppress"
+            label={expansionCopy.text("Require step-up for escalation resolve / suppress")}
             value={
               flagDraft.requireStepUpForEscalationResolve ??
               flags.requireStepUpForEscalationResolve
@@ -337,7 +329,7 @@ function GovernancePolicyPageInner() {
             }
           />
           <FlagRow
-            label="Require step-up for bulk triage"
+            label={expansionCopy.text("Require step-up for bulk triage")}
             value={
               flagDraft.requireStepUpForBulk ?? flags.requireStepUpForBulk
             }
@@ -350,8 +342,8 @@ function GovernancePolicyPageInner() {
       </PageSection>
 
       <PageSection
-        title="Reviewer inactivity"
-        description="When set, the reconcile job surfaces a reviewer-inactive reminder after the threshold elapses without a touch on the assignment. Leave blank to disable."
+        title={expansionCopy.text("Reviewer inactivity")}
+        description={expansionCopy.text("When set, the reconcile job surfaces a reviewer-inactive reminder after the threshold elapses without a touch on the assignment. Leave blank to disable.")}
       >
         <Card>
         <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
@@ -374,9 +366,9 @@ function GovernancePolicyPageInner() {
             }}
             className="app-form-input"
             style={{ width: 100 }}
-            placeholder="—"
+            placeholder={expansionCopy.text("—")}
           />
-          <span className="app-field-help">hours</span>
+          <span className="app-field-help">{expansionCopy.text("hours")}</span>
         </div>
         </Card>
       </PageSection>
@@ -406,6 +398,7 @@ function PolicyField({
   envValue: number | undefined;
   onChange: (v: number | undefined) => void;
 }) {
+  const expansionCopy = useExpansionCopy();
   return (
     <div>
       <label
@@ -431,9 +424,7 @@ function PolicyField({
           }}
           className="app-form-input"
         />
-        <span className="app-field-help">
-          Effective {effective}h · env {envValue ?? "—"}h
-        </span>
+        <span className="app-field-help">{expansionCopy.text("Effective ")}{effective}{expansionCopy.text("h · env ")}{envValue ?? "—"}{expansionCopy.text("h")}</span>
       </label>
     </div>
   );

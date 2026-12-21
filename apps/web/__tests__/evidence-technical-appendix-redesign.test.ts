@@ -1,3 +1,4 @@
+import {caseDisplaySource} from "./case-display-source";
 /**
  * Evidence Detail — Technical Appendix redesign.
  *
@@ -21,7 +22,7 @@ import { dirname, resolve } from "node:path";
 const __filename = fileURLToPath(import.meta.url);
 const REPO_ROOT = resolve(dirname(__filename), "..", "..", "..");
 const WEB = resolve(REPO_ROOT, "apps/web");
-const read = (p: string) => readFileSync(resolve(WEB, p), "utf8");
+const read = (p: string) => caseDisplaySource(readFileSync(resolve(WEB, p), "utf8"));
 
 /** Prose is not code: "must not survive" checks run on comment-free source. */
 function code(src: string): string {
@@ -122,7 +123,7 @@ test("each status keeps its own semantic tone — nothing unchecked is painted g
   // AUD-47 (2026-10-20) — the tab reads THE shared tone table, where NOT_CHECKED
   // is neutral (never amber, never green).
   assert.match(DECISION, /= VERIFICATION_STATUS_TONES;/);
-  const shared = readFileSync(resolve(REPO_ROOT, "packages/shared/src/verification-matrix.ts"), "utf8");
+  const shared = caseDisplaySource(readFileSync(resolve(REPO_ROOT, "packages/shared/src/verification-matrix.ts"), "utf8"));
   const table = shared.slice(shared.indexOf("export const VERIFICATION_STATUS_TONES"));
   assert.match(table, /VERIFIED: "success"/);
   assert.match(table, /FAILED: "danger"/);

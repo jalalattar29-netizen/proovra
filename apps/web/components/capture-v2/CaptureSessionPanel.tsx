@@ -1,3 +1,5 @@
+"use client";
+import { useExpansionCopy } from "../../lib/expansion-copy/use-expansion-copy";
 import { useId } from "react";
 import { ChevronDown, LockKeyhole, ShieldCheck } from "lucide-react";
 
@@ -112,6 +114,7 @@ export function CaptureSessionPanel({
   formatFileSize,
   onSelectIssue,
 }: Props) {
+  const expansionCopy = useExpansionCopy();
   const readiness = readinessCopy[sessionReadiness.status];
   const noteId = useId();
   const { requiredTotal, requiredCompleted } = sessionReadiness.summary;
@@ -126,37 +129,36 @@ export function CaptureSessionPanel({
   const itemLabel = (itemId: string) => sessionItems.find((item) => item.id === itemId)?.file.name;
 
   return (
-    <aside className="capture-session-column capture-rail" aria-label="Session summary and context">
+    <aside data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} className="capture-session-column capture-rail" aria-label={expansionCopy.text("Session summary and context")}>
       <section
         className={`capture-rail__card capture-summary ${readiness.tone}`}
         data-capture-session-status={busy ? "finalizing" : readiness.tone}
         aria-labelledby={`${noteId}-summary`}
       >
-        <p className="capture-section-label">Session summary</p>
-        <h2 id={`${noteId}-summary`} className="capture-summary__label">
-          {busy ? "Finalizing" : readiness.label}
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="capture-section-label">{expansionCopy.text("Session summary")}</p>
+        <h2 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} id={`${noteId}-summary`} className="capture-summary__label">
+          {expansionCopy.text(busy ? "Finalizing" : readiness.label)}
         </h2>
-        <p className="capture-summary__detail">
-          {busy ? "Uploads and sealing are running. Keep this tab open." : readiness.detail}
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="capture-summary__detail">
+          {expansionCopy.text(busy ? "Uploads and sealing are running. Keep this tab open." : readiness.detail)}
         </p>
 
-        {requiredTotal > 0 && sessionItems.length > 0 ? (
+        {expansionCopy.text(requiredTotal > 0 && sessionItems.length > 0 ? (
           <div className="capture-summary__progress">
-            <span>
-              {requiredCompleted} of {requiredTotal} {guided ? "required" : "recommended"} assigned
-            </span>
+            <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>
+              {expansionCopy.text(`${requiredCompleted} of ${requiredTotal} ${guided ? "required" : "recommended"} assigned`)}</span>
             <div
               className="capture-summary__bar"
               role="progressbar"
               aria-valuemin={0}
               aria-valuemax={100}
               aria-valuenow={requiredProgressPercent}
-              aria-label={`${requiredProgressPercent}% of ${guided ? "required" : "recommended"} items assigned`}
+              aria-label={expansionCopy.text(`${requiredProgressPercent}% of ${guided ? "required" : "recommended"} items assigned`)}
             >
               <span style={{ width: `${requiredProgressPercent}%` }} />
             </div>
           </div>
-        ) : null}
+        ) : null)}
 
         {/* Blockers and warnings — one component, one place on the page. */}
         <CaptureReadinessSignals
@@ -165,29 +167,25 @@ export function CaptureSessionPanel({
           itemLabel={itemLabel}
         />
 
-        {sessionStatus ? <p className="capture-status-card__saved">{sessionStatus}</p> : null}
+        {expansionCopy.text(sessionStatus ? <p className="capture-status-card__saved">{expansionCopy.text(sessionStatus)}</p> : null)}
       </section>
 
-      {error ? (
+      {expansionCopy.text(error ? (
         <div className="capture-quality-danger capture-inline-alert" role="alert">
-          {error}
+          {expansionCopy.text(error)}
         </div>
-      ) : null}
+      ) : null)}
 
-      {locationPermissionDenied ? (
-        <div className="capture-quality-warning capture-inline-alert" role="status">
-          Location was not granted. The session continues without location unless the template requires it.
-        </div>
-      ) : null}
+      {expansionCopy.text(locationPermissionDenied ? (
+        <div className="capture-quality-warning capture-inline-alert" role="status">{expansionCopy.text("Location was not granted. The session continues without location unless the template requires it.")}</div>
+      ) : null)}
 
       <section className="capture-rail__card capture-command-section capture-ai-advisory-shell">
         <div className="capture-command-section-title">
-          <span>AI advisory review</span>
-          <strong>{aiReviewLabel}</strong>
+          <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("AI advisory review")}</span>
+          <strong>{expansionCopy.text(aiReviewLabel)}</strong>
         </div>
-        <p>
-          Metadata-only quality control. It may surface missing mappings or client-side risk signals, but it does not determine authenticity, truth, authorship, legal admissibility, or final outcome.
-        </p>
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Metadata-only quality control. It may surface missing mappings or client-side risk signals, but it does not determine authenticity, truth, authorship, legal admissibility, or final outcome.")}</p>
         <CaptureAiAssistant
           isOpen={aiPanelOpen}
           setOpen={setAiPanelOpen}
@@ -217,12 +215,8 @@ export function CaptureSessionPanel({
         <div className="capture-card-title capture-inline-heading" id="capture-private-note-title">
           <span className="capture-inline-heading-icon">
             <LockKeyhole size={15} strokeWidth={2.1} />
-          </span>
-          Private note
-        </div>
-        <p id="capture-private-note-help">
-          Visible only inside the authenticated app. Excluded from public verification, reports, and verification packages.
-        </p>
+          </span>{expansionCopy.text("Private note")}</div>
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} id="capture-private-note-help">{expansionCopy.text("Visible only inside the authenticated app. Excluded from public verification, reports, and verification packages.")}</p>
         {/* PRO-076: named by its heading, not only by its placeholder. */}
         <textarea
           aria-labelledby="capture-private-note-title"
@@ -231,53 +225,53 @@ export function CaptureSessionPanel({
           onChange={(event) => setInternalNotes(event.target.value)}
           maxLength={4000}
           disabled={busy}
-          placeholder="Add investigator, legal, insurance, or internal review context."
+          placeholder={expansionCopy.text("Add investigator, legal, insurance, or internal review context.")}
         />
       </section>
 
       <details className="capture-rail__card capture-details" data-capture-session-details>
         <summary>
-          <span>Session details</span>
+          <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Session details")}</span>
           <ChevronDown size={15} aria-hidden="true" />
         </summary>
         <dl className="capture-meta-rows">
           <div>
-            <dt>Session ID</dt>
+            <dt data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Session ID")}</dt>
             <dd>{currentSessionId}</dd>
           </div>
           <div>
-            <dt>Template</dt>
-            <dd>{selectedCollectionPlan?.name ?? "General"}</dd>
+            <dt data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Template")}</dt>
+            <dd>{selectedCollectionPlan?.name ?? expansionCopy.text("General")}</dd>
           </div>
           <div>
-            <dt>Mode</dt>
-            <dd>{guided ? "Guided (checklist required)" : "Flexible"}</dd>
+            <dt data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Mode")}</dt>
+            <dd>{expansionCopy.text(guided ? "Guided (checklist required)" : "Flexible")}</dd>
           </div>
           <div>
-            <dt>Total size</dt>
-            <dd>{formatFileSize(totalStagedBytes)}</dd>
+            <dt data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Total size")}</dt>
+            <dd>{expansionCopy.text(formatFileSize(totalStagedBytes))}</dd>
           </div>
         </dl>
         <div className="capture-command-section-title capture-details__sub">
-          <span>Integrity preparation</span>
+          <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Integrity preparation")}</span>
           <ShieldCheck size={16} strokeWidth={2.1} aria-hidden="true" />
         </div>
         <div className="capture-integrity-list">
           <div>
-            <span>Fingerprint</span>
-            <strong>{sessionItems.length > 0 ? "Recomputed by the server at signing" : "Waiting"}</strong>
+            <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Fingerprint")}</span>
+            <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text(sessionItems.length > 0 ? "Recomputed by the server at signing" : "Waiting")}</strong>
           </div>
           <div>
-            <span>Custody</span>
-            <strong>{sessionItems.length > 0 ? "Starts when you sign" : "Not started"}</strong>
+            <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Custody")}</span>
+            <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text(sessionItems.length > 0 ? "Starts when you sign" : "Not started")}</strong>
           </div>
           <div>
-            <span>Package</span>
-            <strong>After finalization</strong>
+            <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Package")}</span>
+            <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("After finalization")}</strong>
           </div>
           <div>
-            <span>Location</span>
-            <strong>{useLocation ? "Included" : "Not included"}</strong>
+            <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Location")}</span>
+            <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text(useLocation ? "Included" : "Not included")}</strong>
           </div>
         </div>
       </details>

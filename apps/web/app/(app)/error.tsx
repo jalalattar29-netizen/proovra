@@ -1,4 +1,6 @@
 "use client";
+import {RouteErrorLocaleScope} from "../../lib/public-completion-copy/RouteErrorLocaleScope";
+import {usePublicCompletionCopy as useExpansionCopy} from "../../lib/public-completion-copy/use-public-completion-copy";
 
 import { useEffect } from "react";
 
@@ -13,13 +15,14 @@ import { captureException } from "../../lib/sentry";
  * in-app; the raw message/stack is never shown (only the opaque digest,
  * via ProovraSupportReference).
  */
-export default function AppError({
+function AppErrorContent({
   error,
   reset,
 }: {
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  const expansionCopy = useExpansionCopy();
   useEffect(() => {
     captureException(error, { feature: "web_app_error" });
   }, [error]);
@@ -31,10 +34,10 @@ export default function AppError({
       testId="app-error"
       supportReference={error.digest}
       actions={[
-        { label: "Try again", onClick: () => reset(), variant: "primary" },
-        { label: "Return to dashboard", href: "/home", variant: "secondary" },
+        { label: expansionCopy.text("Try again"), onClick: () => reset(), variant: "primary" },
+        { label: expansionCopy.text("Return to dashboard"), href: "/home", variant: "secondary" },
         {
-          label: "Contact support",
+          label: expansionCopy.text("Contact support"),
           href: "/support",
           variant: "text",
           external: true,
@@ -43,3 +46,5 @@ export default function AppError({
     />
   );
 }
+
+export default function AppError(props:Parameters<typeof AppErrorContent>[0]){return <RouteErrorLocaleScope><AppErrorContent {...props}/></RouteErrorLocaleScope>;}

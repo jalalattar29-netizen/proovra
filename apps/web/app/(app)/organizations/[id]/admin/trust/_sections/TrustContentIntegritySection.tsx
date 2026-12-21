@@ -1,4 +1,5 @@
 "use client";
+import {useCollaborationCopy as useExpansionCopy} from "../../../../../../../lib/collaboration-copy/use-collaboration-copy";
 
 /**
  * PHASE 12 VERTICAL C — Trust content integrity.
@@ -68,6 +69,7 @@ export function TrustContentIntegritySection({
 }: {
   teamId: string | null;
 }) {
+  const expansionCopy = useExpansionCopy();
   const { stamp, isStale } = useTenantGuard();
   const { confirm } = useConfirmAction();
   const stepUp = useStepUpAction({ teamId });
@@ -207,15 +209,10 @@ export function TrustContentIntegritySection({
       <Card
         variant="admin"
         padding="comfortable"
-        title="Trust content integrity"
+        title={expansionCopy.text("Trust content integrity")}
         data-testid="trust-content-integrity"
       >
-        <p style={{ ...mutedStyle, marginTop: 0, maxWidth: 720 }}>
-          Every trust article cites the parts of the platform that make its
-          claim true. This check re-resolves those citations and flags any
-          article whose evidence has moved or disappeared, so nothing stays
-          published that the product no longer backs.
-        </p>
+        <p style={{ ...mutedStyle, marginTop: 0, maxWidth: 720 }}>{expansionCopy.text("Every trust article cites the parts of the platform that make its claim true. This check re-resolves those citations and flags any article whose evidence has moved or disappeared, so nothing stays published that the product no longer backs.")}</p>
 
         <div
           style={{
@@ -232,9 +229,7 @@ export function TrustContentIntegritySection({
             loading={busy === "scan"}
             onClick={() => void runScan()}
             data-testid="trust-drift-scan"
-          >
-            Re-check citations
-          </Button>
+          >{expansionCopy.text("Re-check citations")}</Button>
           <Button
             variant="secondary"
             size="sm"
@@ -242,9 +237,7 @@ export function TrustContentIntegritySection({
             loading={busy === "seed"}
             onClick={() => void runSeed(false)}
             data-testid="trust-seed-draft-button"
-          >
-            Restore articles as drafts
-          </Button>
+          >{expansionCopy.text("Restore articles as drafts")}</Button>
           <Button
             variant="secondary"
             size="sm"
@@ -252,17 +245,13 @@ export function TrustContentIntegritySection({
             loading={busy === "publish"}
             onClick={() => void runSeed(true)}
             data-testid="trust-seed-publish-button"
-          >
-            Restore and publish
-          </Button>
+          >{expansionCopy.text("Restore and publish")}</Button>
           <Button
             variant="secondary"
             size="sm"
             disabled={busy !== null}
             onClick={() => void load()}
-          >
-            Refresh
-          </Button>
+          >{expansionCopy.text("Refresh")}</Button>
         </div>
 
         {note ? (
@@ -280,9 +269,7 @@ export function TrustContentIntegritySection({
         ) : null}
 
         {phase.kind === "loading" ? (
-          <p style={mutedStyle} data-testid="trust-content-integrity-loading">
-            Re-reading trust content…
-          </p>
+          <p style={mutedStyle} data-testid="trust-content-integrity-loading">{expansionCopy.text("Re-reading trust content…")}</p>
         ) : null}
 
         {phase.kind === "denied" ? (
@@ -306,13 +293,11 @@ export function TrustContentIntegritySection({
             padding="comfortable"
             data-testid="trust-content-integrity-error"
           >
-            <strong style={{ fontSize: 14 }}>That didn&apos;t load</strong>
+            <strong style={{ fontSize: 14 }}>{expansionCopy.text("That didn't load")}</strong>
             <p style={{ ...mutedStyle, marginTop: 6, marginBottom: 10 }}>
               {phase.detail}
             </p>
-            <Button variant="secondary" size="sm" onClick={() => void load()}>
-              Try again
-            </Button>
+            <Button variant="secondary" size="sm" onClick={() => void load()}>{expansionCopy.text("Try again")}</Button>
           </Card>
         ) : null}
 
@@ -320,7 +305,7 @@ export function TrustContentIntegritySection({
           <EmptyState
             compact
             framed
-            title="Every trust article still checks out"
+            title={expansionCopy.text("Every trust article still checks out")}
             purpose="No published article cites anything that has gone missing. Re-check after a release to keep this honest."
           />
         ) : null}
@@ -344,16 +329,12 @@ export function TrustContentIntegritySection({
                   style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}
                 >
                   <strong style={{ fontSize: 13 }}>{a.title}</strong>
-                  <Badge tone="risk" subtle>
-                    Needs attention
-                  </Badge>
+                  <Badge tone="risk" subtle>{expansionCopy.text("Needs attention")}</Badge>
                   <span style={mutedStyle}>{a.kind.toLowerCase().replace(/_/g, " ")}</span>
                 </div>
                 <p style={{ ...mutedStyle, margin: "6px 0 0" }}>
-                  {a.missingReferences.length} citation
-                  {a.missingReferences.length === 1 ? "" : "s"} no longer resolve
-                  {a.lastReferenceCheckAtUtc
-                    ? ` · last checked ${formatUserDateTime(a.lastReferenceCheckAtUtc)}`
+                  {a.missingReferences.length}{expansionCopy.text(" citation")}{a.missingReferences.length === 1 ? "" : expansionCopy.text("s")}{expansionCopy.text(" no longer resolve")}{a.lastReferenceCheckAtUtc
+                    ? expansionCopy.text(` · last checked ${formatUserDateTime(a.lastReferenceCheckAtUtc)}`)
                     : ""}
                 </p>
                 {a.missingReferences.length > 0 ? (

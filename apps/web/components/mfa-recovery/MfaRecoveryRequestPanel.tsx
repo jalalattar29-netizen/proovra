@@ -1,4 +1,5 @@
 "use client";
+import { useAccountCopy } from "../../lib/account-copy/use-account-copy";
 
 /**
  * PHASE 13 — MFA lost-factor recovery: the CREATE leg.
@@ -160,6 +161,7 @@ export function MfaRecoveryRequestPanel({
   teamId?: string | null;
   compact?: boolean;
 }) {
+  const accountCopy = useAccountCopy();
   const reasonFieldId = useId();
   const workspaceFieldId = useId();
 
@@ -305,11 +307,11 @@ export function MfaRecoveryRequestPanel({
     setRequestError(null);
     try {
       const ok = await confirm({
-        title: "Cancel this recovery request?",
+        title: accountCopy.text("Cancel this recovery request?"),
         description:
-          "The request is withdrawn and any verification link stops working. You can file a new request afterwards.",
-        confirmLabel: "Cancel request",
-        cancelLabel: "Keep request",
+          accountCopy.text("The request is withdrawn and any verification link stops working. You can file a new request afterwards."),
+        confirmLabel: accountCopy.text("Cancel request"),
+        cancelLabel: accountCopy.text("Keep request"),
         tone: "danger",
       });
       if (!ok || !mountedRef.current) return;
@@ -353,7 +355,7 @@ export function MfaRecoveryRequestPanel({
     } finally {
       if (mountedRef.current) setRequestBusy(null);
     }
-  }, [confirm, readDetail, requestBusy, requestId]);
+  }, [accountCopy, confirm, readDetail, requestBusy, requestId]);
 
   useEffect(() => {
     if (teamId) {
@@ -500,30 +502,19 @@ export function MfaRecoveryRequestPanel({
           : null;
 
   return (
-    <section
+    <section data-german-flow={accountCopy.locale === "de" ? "de" : undefined}
       data-cc-mfa-recovery-request-panel
       data-cc-mfa-recovery-eligibility={eligibility.kind}
       aria-labelledby={`${reasonFieldId}-heading`}
       style={compact ? compactWrapStyle : wrapStyle}
     >
-      <h2 id={`${reasonFieldId}-heading`} style={headingStyle}>
-        Request an administrator reset
-      </h2>
-      <p style={mutedStyle}>
-        If your authenticator and your recovery codes are both gone, file a
-        request here. A workspace administrator reviews it. Approval only
-        clears your second factor so you can enroll a new one — it never signs
-        you in and never grants access on its own. It needs an administrator of
-        an organization workspace you belong to: a personal workspace has none,
-        and PROOVRA support cannot remove a second factor.
-      </p>
+      <h2 id={`${reasonFieldId}-heading`} style={headingStyle}>{accountCopy.text("Request an administrator reset")}</h2>
+      <p style={mutedStyle}>{accountCopy.text("If your authenticator and your recovery codes are both gone, file a request here. A workspace administrator reviews it. Approval only clears your second factor so you can enroll a new one — it never signs you in and never grants access on its own. It needs an administrator of an organization workspace you belong to: a personal workspace has none, and PROOVRA support cannot remove a second factor.")}</p>
 
       <form onSubmit={onSubmit} aria-busy={busy} noValidate>
-        {!teamId ? (
+        {accountCopy.text(!teamId ? (
           <div style={fieldStyle}>
-            <label htmlFor={workspaceFieldId} style={labelStyle}>
-              Workspace
-            </label>
+            <label htmlFor={workspaceFieldId} style={labelStyle}>{accountCopy.text("Workspace")}</label>
             <AppListbox
               value={selectedTeamId}
               options={[
@@ -538,23 +529,21 @@ export function MfaRecoveryRequestPanel({
               disabled={busy || !eligible}
               triggerProps={{ name: "teamId", "data-cc-mfa-recovery-request-workspace": "", "aria-invalid": workspaceError ? true : undefined, "aria-describedby": workspaceError ? `${workspaceFieldId}-error` : undefined }}
             />
-            {workspaceError ? (
+            {accountCopy.text(workspaceError ? (
               <p
                 id={`${workspaceFieldId}-error`}
                 role="alert"
                 data-cc-mfa-recovery-request-workspace-error
                 style={errorTextStyle}
               >
-                {workspaceError}
+                {accountCopy.text(workspaceError)}
               </p>
-            ) : null}
+            ) : null)}
           </div>
-        ) : null}
+        ) : null)}
 
         <div style={fieldStyle}>
-          <label htmlFor={reasonFieldId} style={labelStyle}>
-            What happened?
-          </label>
+          <label htmlFor={reasonFieldId} style={labelStyle}>{accountCopy.text("What happened?")}</label>
           <textarea
             id={reasonFieldId}
             name="reason"
@@ -566,7 +555,7 @@ export function MfaRecoveryRequestPanel({
               if (reasonError) setReasonError(null);
             }}
             disabled={busy || !eligible}
-            placeholder="e.g. My phone was replaced and the recovery codes were on it."
+            placeholder={accountCopy.text("e.g. My phone was replaced and the recovery codes were on it.")}
             data-cc-mfa-recovery-request-reason
             aria-invalid={reasonError ? true : undefined}
             aria-describedby={`${reasonFieldId}-hint${
@@ -575,19 +564,17 @@ export function MfaRecoveryRequestPanel({
             style={{ ...inputStyle, resize: "vertical" }}
           />
           <p id={`${reasonFieldId}-hint`} style={hintStyle}>
-            {REASON_MIN}–{REASON_MAX} characters. An administrator reads this.
-            Do not include codes, passwords, or links.
-          </p>
-          {reasonError ? (
+            {accountCopy.text(REASON_MIN)}{accountCopy.text("–")}{accountCopy.text(REASON_MAX)}{accountCopy.text(" characters. An administrator reads this. Do not include codes, passwords, or links.")}</p>
+          {accountCopy.text(reasonError ? (
             <p
               id={`${reasonFieldId}-error`}
               role="alert"
               data-cc-mfa-recovery-request-reason-error
               style={errorTextStyle}
             >
-              {reasonError}
+              {accountCopy.text(reasonError)}
             </p>
-          ) : null}
+          ) : null)}
         </div>
 
         <button
@@ -600,14 +587,14 @@ export function MfaRecoveryRequestPanel({
             cursor: busy || !eligible ? "not-allowed" : "pointer",
           }}
         >
-          {busy ? "Filing request…" : "File recovery request"}
+          {accountCopy.text(busy ? "Filing request…" : "File recovery request")}
         </button>
 
-        {disabledReason ? (
+        {accountCopy.text(disabledReason ? (
           <p data-cc-mfa-recovery-request-blocked style={hintStyle}>
-            {disabledReason}
+            {accountCopy.text(disabledReason)}
           </p>
-        ) : null}
+        ) : null)}
       </form>
 
       {/* Screen-reader status channel for every terminal state. */}
@@ -617,24 +604,24 @@ export function MfaRecoveryRequestPanel({
         data-cc-mfa-recovery-request-status
         style={outcome.kind === "idle" && !busy ? srOnlyStyle : statusStyle}
       >
-        {busy ? "Filing your recovery request…" : null}
-        {!busy && outcome.kind === "created"
+        {accountCopy.text(busy ? "Filing your recovery request…" : null)}
+        {accountCopy.text(!busy && outcome.kind === "created"
           ? "Request filed. Check your email for the verification link, then a workspace administrator reviews it."
-          : null}
-        {!busy && outcome.kind === "already_pending"
+          : null)}
+        {accountCopy.text(!busy && outcome.kind === "already_pending"
           ? "You already have a recovery request in flight for this workspace. Check your email for the verification link, or wait for an administrator to review it."
-          : null}
-        {!busy && outcome.kind === "denied"
+          : null)}
+        {accountCopy.text(!busy && outcome.kind === "denied"
           ? "This account is not an active member of that workspace, so a reset cannot be requested there."
-          : null}
-        {!busy && outcome.kind === "no_approver" ? NO_ELIGIBLE_APPROVER_COPY : null}
-        {!busy && outcome.kind === "throttled"
+          : null)}
+        {accountCopy.text(!busy && outcome.kind === "no_approver" ? NO_ELIGIBLE_APPROVER_COPY : null)}
+        {accountCopy.text(!busy && outcome.kind === "throttled"
           ? "Too many recovery requests from this account recently. Wait a while before filing another."
-          : null}
-        {!busy && outcome.kind === "failed" ? outcome.message : null}
+          : null)}
+        {accountCopy.text(!busy && outcome.kind === "failed" ? outcome.message : null)}
       </div>
 
-      {requestId ? (
+      {accountCopy.text(requestId ? (
         <PendingRequestSection
           detail={detail}
           busy={requestBusy}
@@ -646,17 +633,17 @@ export function MfaRecoveryRequestPanel({
             void readDetail(requestId);
           }}
         />
-      ) : null}
-      {requestNotice ? (
+      ) : null)}
+      {accountCopy.text(requestNotice ? (
         <p role="status" aria-live="polite" data-cc-mfa-recovery-request-notice style={hintStyle}>
-          {requestNotice}
+          {accountCopy.text(requestNotice)}
         </p>
-      ) : null}
-      {requestError ? (
+      ) : null)}
+      {accountCopy.text(requestError ? (
         <p role="alert" data-cc-mfa-recovery-request-action-error style={errorTextStyle}>
-          {requestError}
+          {accountCopy.text(requestError)}
         </p>
-      ) : null}
+      ) : null)}
     </section>
   );
 }
@@ -676,30 +663,25 @@ function PendingRequestSection({
   onCancel: () => void;
   onRetry: () => void;
 }) {
+  const accountCopy = useAccountCopy();
   const headingId = useId();
   const resendReasonId = useId();
   const cancelReasonId = useId();
   if (detail.kind === "loading") {
     return (
-      <p role="status" style={hintStyle}>
-        Loading your recovery request…
-      </p>
+      <p role="status" style={hintStyle}>{accountCopy.text("Loading your recovery request…")}</p>
     );
   }
   if (detail.kind === "gone") {
     return (
-      <p role="alert" style={errorTextStyle}>
-        This recovery request is no longer available.
-      </p>
+      <p role="alert" style={errorTextStyle}>{accountCopy.text("This recovery request is no longer available.")}</p>
     );
   }
   if (detail.kind === "failed") {
     return (
       <p role="alert" style={errorTextStyle}>
-        {detail.message}{" "}
-        <button type="button" onClick={onRetry} style={secondaryStyle}>
-          Retry
-        </button>
+        {accountCopy.text(detail.message)}{accountCopy.text(" ")}
+        <button type="button" onClick={onRetry} style={secondaryStyle}>{accountCopy.text("Retry")}</button>
       </p>
     );
   }
@@ -723,20 +705,17 @@ function PendingRequestSection({
       ? "Only a request that is still waiting can be cancelled."
       : null;
   return (
-    <section
+    <section data-german-flow={accountCopy.locale === "de" ? "de" : undefined}
       aria-labelledby={headingId}
       aria-busy={busy !== null}
       data-cc-mfa-recovery-pending-request
       data-cc-mfa-recovery-pending-status={d.status}
       style={pendingStyle}
     >
-      <h3 id={headingId} style={{ ...headingStyle, fontSize: 14 }}>
-        Your recovery request
-      </h3>
+      <h3 id={headingId} style={{ ...headingStyle, fontSize: 14 }}>{accountCopy.text("Your recovery request")}</h3>
       <p style={mutedStyle}>
-        {STATUS_COPY[d.status] ?? "Status unavailable."} Expires{" "}
-        <time dateTime={d.expiresAt}>{formatUserDateTime(d.expiresAt)}</time>.
-      </p>
+        {accountCopy.text(STATUS_COPY[d.status] ?? "Status unavailable.")}{accountCopy.text(" Expires")}{accountCopy.text(" ")}
+        <time dateTime={d.expiresAt}>{accountCopy.text(formatUserDateTime(d.expiresAt))}</time>{accountCopy.text(".")}</p>
       <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
         <button
           type="button"
@@ -747,7 +726,7 @@ function PendingRequestSection({
           data-disabled-reason={resendReason ?? undefined}
           style={{ ...secondaryStyle, opacity: busy !== null || resendReason ? 0.55 : 1 }}
         >
-          {busy === "resend" ? "Sending…" : "Resend verification email"}
+          {accountCopy.text(busy === "resend" ? "Sending…" : "Resend verification email")}
         </button>
         <button
           type="button"
@@ -758,19 +737,19 @@ function PendingRequestSection({
           data-disabled-reason={cancelReason ?? undefined}
           style={{ ...dangerStyle, opacity: busy !== null || cancelReason ? 0.55 : 1 }}
         >
-          {busy === "cancel" ? "Cancelling…" : "Cancel request"}
+          {accountCopy.text(busy === "cancel" ? "Cancelling…" : "Cancel request")}
         </button>
       </div>
-      {resendReason ? (
+      {accountCopy.text(resendReason ? (
         <p id={resendReasonId} style={hintStyle}>
-          {resendReason}
+          {accountCopy.text(resendReason)}
         </p>
-      ) : null}
-      {cancelReason ? (
+      ) : null)}
+      {accountCopy.text(cancelReason ? (
         <p id={cancelReasonId} style={hintStyle}>
-          {cancelReason}
+          {accountCopy.text(cancelReason)}
         </p>
-      ) : null}
+      ) : null)}
     </section>
   );
 }

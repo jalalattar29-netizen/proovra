@@ -1,4 +1,6 @@
 "use client";
+import {useClosureCopy} from "../../../../../lib/closure-copy/use-closure-copy";
+import { useAssuranceCopy as useExpansionCopy } from "../../../../../lib/assurance-copy/use-assurance-copy";
 
 /**
  * Phase 26.5 — Identity Event Timeline admin page.
@@ -149,6 +151,8 @@ type TimelinePage = {
 const PAGE_SIZE = 25;
 
 export default function IdentityTimelinePage() {
+  const closureCopy = useClosureCopy();
+  const expansionCopy = useExpansionCopy();
   const teamId = useTeamId();
   const [events, setEvents] = useState<TimelineEvent[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -206,10 +210,10 @@ export default function IdentityTimelinePage() {
 
   if (!teamId) {
     return (
-      <PageShell header={<PageHeader eyebrow="Identity operations" title="Identity Audit" />}>
+      <PageShell header={expansionCopy.text(<PageHeader eyebrow={expansionCopy.text("Identity operations")} title={expansionCopy.text("Identity Audit")} />)}>
         <EmptyState variant="inline"
           framed
-          title="No workspace selected"
+          title={expansionCopy.text("No workspace selected")}
           purpose="Switch to a workspace to view its identity-governance event timeline."
         />
       </PageShell>
@@ -220,49 +224,45 @@ export default function IdentityTimelinePage() {
   // nothing to pop on page one, Next nothing to follow when hasMore is false.
   const pager = (
     <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-      <span className="adm-help">{`Page ${cursors.length + 1}`}</span>
+      <span className="adm-help">{expansionCopy.text(`Page ${cursors.length + 1}`)}</span>
       <Button
         variant="secondary"
         size="sm"
         disabled={events === null || cursors.length === 0}
-        disabledReason={cursors.length === 0 ? "This is the first page." : undefined}
+        disabledReason={cursors.length === 0 ? closureCopy.text("This is the first page.") : undefined}
         onClick={goPrevious}
         data-testid="admin-identity-timeline-previous"
-      >
-        Previous
-      </Button>
+      >{expansionCopy.text("Previous")}</Button>
       <Button
         variant="secondary"
         size="sm"
         disabled={events === null || !hasMore || !nextCursor}
-        disabledReason={events !== null && (!hasMore || !nextCursor) ? "This is the last page." : undefined}
+        disabledReason={events !== null && (!hasMore || !nextCursor) ? closureCopy.text("This is the last page.") : undefined}
         onClick={goNext}
         data-testid="admin-identity-timeline-next"
-      >
-        Next
-      </Button>
+      >{expansionCopy.text("Next")}</Button>
     </div>
   );
 
   const columns: DataTableColumn<TimelineEvent>[] = [
     {
       key: "when",
-      header: "When",
+      header: expansionCopy.text("When"),
       nowrap: true,
       render: (e) => (
-        <span className="adm-help">{formatCellDateTime(e.occurredAtUtc)}</span>
+        <span className="adm-help">{expansionCopy.text(formatCellDateTime(e.occurredAtUtc))}</span>
       ),
     },
     {
       key: "severity",
-      header: "Severity",
+      header: expansionCopy.text("Severity"),
       render: (e) => (
-        <Badge tone={SEVERITY_TONE[e.severity]}>{identifierLabel(e.severity)}</Badge>
+        <Badge tone={SEVERITY_TONE[e.severity]}>{expansionCopy.text(identifierLabel(e.severity))}</Badge>
       ),
     },
     {
       key: "kind",
-      header: "Event",
+      header: expansionCopy.text("Event"),
       // PV-LANG-001 — the event reads as words; the stored identifier stays
       // beneath it as the detail an operator quotes to support. The separate
       // "Summary" column repeated the identifier title-cased and is gone.
@@ -277,14 +277,14 @@ export default function IdentityTimelinePage() {
               color: "var(--ink-muted)",
             }}
           >
-            {identifierLabel(e.kind)}
+            {expansionCopy.text(identifierLabel(e.kind))}
           </span>
         </span>
       ),
     },
     {
       key: "actor",
-      header: "Actor",
+      header: expansionCopy.text("Actor"),
       /*
        * PHASE 5 §6 — THIS COLUMN DID NOT EXIST.
        *
@@ -303,12 +303,10 @@ export default function IdentityTimelinePage() {
         const recorded = e.actor && e.actor.source !== "NOT_RECORDED" && e.actor.type;
         if (!e.actor || !recorded) {
           return (
-            <span
+            <span data-closure-ui={closureCopy.locale}
               style={{ fontSize: 12 }}
-              title="This event did not record who performed it."
-            >
-              Not recorded
-            </span>
+              title={expansionCopy.text("This event did not record who performed it.")}
+            >{expansionCopy.text("Not recorded")}</span>
           );
         }
         const actor = presentActor({
@@ -320,13 +318,13 @@ export default function IdentityTimelinePage() {
             : null,
         });
         return (
-          <span style={{ display: "grid", gap: 1, fontSize: 12 }}>
+          <span data-closure-ui={closureCopy.locale} style={{ display: "grid", gap: 1, fontSize: 12 }}>
             <span>
               {actor.name}
             </span>
-            {actor.reference ? (
+            {expansionCopy.text(actor.reference ? (
               <span style={{ fontSize: 11, opacity: 0.75 }}>{actor.reference}</span>
-            ) : null}
+            ) : null)}
           </span>
         );
       },
@@ -336,19 +334,17 @@ export default function IdentityTimelinePage() {
   return (
     <PageShell
       header={
-        <PageHeader
-          eyebrow="Identity operations"
-          title="Identity Audit"
-          subtitle="Workspace-wide identity events: SSO logins, SCIM syncs, session revocations, suspicious sessions, temporary elevations, access reviews, and adaptive auth decisions. Sourced from the security audit log — operator-safe projections only."
+        expansionCopy.text(<PageHeader
+          eyebrow={expansionCopy.text("Identity operations")}
+          title={expansionCopy.text("Identity Audit")}
+          subtitle={closureCopy.text("Workspace-wide identity events: SSO logins, SCIM syncs, session revocations, suspicious sessions, temporary elevations, access reviews, and adaptive auth decisions. Sourced from the security audit log — operator-safe projections only.")}
           secondaryActions={
-            <Button variant="secondary" onClick={() => load(currentCursor)}>
-              Refresh
-            </Button>
+            <Button variant="secondary" onClick={() => load(currentCursor)}>{expansionCopy.text("Refresh")}</Button>
           }
-        />
+        />)
       }
       >
-      {error ? <AdmInline state="error">{error}</AdmInline> : null}
+      {expansionCopy.text(error ? <AdmInline state="error">{expansionCopy.text(error)}</AdmInline> : null)}
 
       <PageSection>
         <FilterBar
@@ -359,7 +355,7 @@ export default function IdentityTimelinePage() {
           }}
         >
           <FilterBar.Select
-            label="Event category"
+            label={expansionCopy.text("Event category")}
             value={String(filterIdx)}
             onChange={(v) => setFilterIdx(Number(v))}
             options={FILTERS.map((f, i) => ({
@@ -368,7 +364,7 @@ export default function IdentityTimelinePage() {
             }))}
           />
           <FilterBar.Select
-            label="Severity"
+            label={expansionCopy.text("Severity")}
             value={severityFilter}
             onChange={(v) =>
               setSeverityFilter(v as "" | "INFO" | "WARNING" | "HIGH")
@@ -383,14 +379,14 @@ export default function IdentityTimelinePage() {
         </FilterBar>
         <div style={{ marginTop: 12 }}>
           <DataTable
-            columns={columns}
+            columns={closureCopy.columns(columns)}
             rows={events ?? []}
             getRowId={(e) => e.id}
             loading={events === null}
-            ariaLabel="Identity event timeline"
+            ariaLabel={expansionCopy.text("Identity event timeline")}
             emptyState={
               <EmptyState variant="inline"
-                title="No identity events"
+                title={expansionCopy.text("No identity events")}
                 purpose="No events match the selected category and severity. Adjust the filters or refresh."
               />
             }

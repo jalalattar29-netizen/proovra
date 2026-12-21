@@ -1,4 +1,5 @@
 "use client";
+import { useIntakeVerifyCopy as useExpansionCopy } from "../../lib/intake-verify-copy/use-intake-verify-copy";
 
 import type { ReactNode } from "react";
 import {
@@ -67,6 +68,7 @@ export type StatusTone =
   | "protected";
 
 export function StatusPill({ tone, label }: { tone: StatusTone; label: string }) {
+  const expansionCopy = useExpansionCopy();
   const colors: Record<StatusTone, { dot: string; text: string }> = {
     valid: { dot: "#16A34A", text: "#15803D" },
     verified: { dot: "#16A34A", text: "#15803D" },
@@ -76,7 +78,7 @@ export function StatusPill({ tone, label }: { tone: StatusTone; label: string })
   };
   const c = colors[tone];
   return (
-    <span
+    <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} data-intake-verify-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       className="inline-flex items-center gap-1.5 text-[13px] font-semibold"
       style={{ color: c.text }}
     >
@@ -84,7 +86,7 @@ export function StatusPill({ tone, label }: { tone: StatusTone; label: string })
         className="h-1.5 w-1.5 rounded-full"
         style={{ background: c.dot }}
       />
-      {label}
+      {expansionCopy.text(label)}
     </span>
   );
 }
@@ -118,10 +120,11 @@ export function SectionTitle({ children }: { children: ReactNode }) {
 }
 
 export function HeroChip({ label }: { label: string }) {
+  const expansionCopy = useExpansionCopy();
   return (
-    <span className="inline-flex items-center gap-1.5 rounded-full border border-[#E2E8F0] bg-white px-3 py-1.5 text-[12px] font-medium text-[#0F172A] shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+    <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} data-intake-verify-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} className="inline-flex items-center gap-1.5 rounded-full border border-[#E2E8F0] bg-white px-3 py-1.5 text-[12px] font-medium text-[#0F172A] shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
       <CheckCircle2 size={13} className="text-[#16A34A]" strokeWidth={2.6} />
-      {label}
+      {expansionCopy.text(label)}
     </span>
   );
 }

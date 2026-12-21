@@ -1,4 +1,5 @@
-"use client";
+"use client"; import { useOwnedPresentationCopy } from "../../../lib/owned-presentation-copy";
+import { useAccountCopy } from "../../../lib/account-copy/use-account-copy";
 
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
@@ -82,6 +83,7 @@ export default function VerifyEmailPage() {
 }
 
 function VerifyEmailPageContent() {
+  const accountCopy = useAccountCopy();
   const router = useRouter();
   const searchParams = useSearchParams();
   const { setToken } = useAuth();
@@ -263,12 +265,12 @@ function VerifyEmailPageContent() {
   };
 
   return (
-    <div className="page landing-page">
+    <div data-german-flow={accountCopy.locale === "de" ? "de" : undefined} className="page landing-page">
       <div className="relative min-h-screen overflow-hidden">
         <div className="absolute inset-0">
           <img
             src="/assets/hero/register-logo...png"
-            alt=""
+            alt={accountCopy.text("")}
             className="h-full w-full object-cover object-center"
           />
         </div>
@@ -277,7 +279,7 @@ function VerifyEmailPageContent() {
         <div className="relative z-10 flex min-h-screen flex-col">
           <MarketingHeader />
 
-          <main className="flex flex-1 items-center px-6 pb-14 pt-24 md:px-8 md:pb-20 md:pt-28">
+          <main data-german-flow={accountCopy.locale === "de" ? "de" : undefined} className="flex flex-1 items-center px-6 pb-14 pt-24 md:px-8 md:pb-20 md:pt-28">
             <div className="mx-auto w-full max-w-[520px]">
               <div
                 className="relative overflow-hidden rounded-[28px]"
@@ -293,7 +295,7 @@ function VerifyEmailPageContent() {
                 <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_12%_8%,rgba(255,255,255,0.55),transparent_30%)]" />
 
                 <div className="relative z-10 p-8 lg:p-9">
-                  {state === "loading" ? (
+                  {accountCopy.text(state === "loading" ? (
                     <VerifyLoadingCard />
                   ) : state === "password" ? (
                     <VerifyPasswordCard
@@ -327,7 +329,7 @@ function VerifyEmailPageContent() {
                       resendBusy={resendBusy}
                       onEmailChange={setResendEmail}
                     />
-                  )}
+                  ))}
                 </div>
               </div>
             </div>
@@ -392,22 +394,23 @@ const PrimaryButton = ({
   </button>
 );
 
-const BackToSignIn = () => (
+const BackToSignIn = () => { const ownedCopy = useOwnedPresentationCopy(); return (
   <Link
     href="/login"
     className="auth-link"
     style={{ color: "var(--accent-600, #6d28d9)", fontWeight: 600, fontSize: 14 }}
   >
-    Back to sign in
+    {ownedCopy.text("Back to sign in")}
   </Link>
-);
+); };
 
 function VerifyLoadingCard() {
+  const accountCopy = useAccountCopy();
   return (
-    <div role="status" aria-live="polite">
-      <Eyebrow label="Verifying" />
-      <Heading>Verifying your email</Heading>
-      <Body>One moment while we confirm the verification link.</Body>
+    <div data-german-flow={accountCopy.locale === "de" ? "de" : undefined} role="status" aria-live="polite">
+      <Eyebrow label={accountCopy.text("Verifying")} />
+      <Heading>{accountCopy.text("Verifying your email")}</Heading>
+      <Body>{accountCopy.text("One moment while we confirm the verification link.")}</Body>
     </div>
   );
 }
@@ -425,22 +428,18 @@ function VerifyPasswordCard({
   busy: boolean;
   error: string | null;
 }) {
+  const accountCopy = useAccountCopy();
   return (
-    <div>
-      <Eyebrow label="One more step" />
-      <Heading>Confirm your password</Heading>
-      <Body>
-        Enter the password you chose when you created this account to finish
-        verifying your email.
-      </Body>
+    <div data-german-flow={accountCopy.locale === "de" ? "de" : undefined}>
+      <Eyebrow label={accountCopy.text("One more step")} />
+      <Heading>{accountCopy.text("Confirm your password")}</Heading>
+      <Body>{accountCopy.text("Enter the password you chose when you created this account to finish verifying your email.")}</Body>
       <div className="mt-6">
         <label
           htmlFor="verify-password"
           className="block text-[12px] font-semibold uppercase tracking-[0.18em]"
           style={{ color: "#7A687D" }}
-        >
-          Password
-        </label>
+        >{accountCopy.text("Password")}</label>
         <input
           id="verify-password"
           type="password"
@@ -462,7 +461,7 @@ function VerifyPasswordCard({
             boxShadow: "0 12px 28px rgba(6,16,22,0.08)",
           }}
         />
-        {error ? (
+        {accountCopy.text(error ? (
           <p
             id="verify-password-error"
             role="alert"
@@ -470,43 +469,35 @@ function VerifyPasswordCard({
             style={{ color: "#A32D2D" }}
             data-testid="verify-password-error"
           >
-            {error}
+            {accountCopy.text(error)}
           </p>
-        ) : null}
+        ) : null)}
         <div className="mt-4 flex flex-wrap items-center gap-3">
           <PrimaryButton onClick={onSubmit} disabled={busy || !password}>
-            {busy ? "Verifying…" : "Verify my email"}
+            {accountCopy.text(busy ? "Verifying…" : "Verify my email")}
           </PrimaryButton>
         </div>
       </div>
-      <Body>
-        Did you not create this account, or forgot the password?{" "}
+      <Body>{accountCopy.text("Did you not create this account, or forgot the password?")}{accountCopy.text(" ")}
         <Link
           href="/forgot-password"
           className="auth-link"
           style={{ color: "var(--accent-600, #6d28d9)", fontWeight: 600 }}
           data-testid="verify-forgot-password"
-        >
-          Set a new password
-        </Link>{" "}
-        from a link sent to this address. It replaces any password already on
-        the account.
-      </Body>
+        >{accountCopy.text("Set a new password")}</Link>{accountCopy.text(" ")}{accountCopy.text("from a link sent to this address. It replaces any password already on the account.")}</Body>
     </div>
   );
 }
 
 function VerifySuccessCard({ onContinue }: { onContinue: () => void }) {
+  const accountCopy = useAccountCopy();
   return (
-    <div role="status" aria-live="polite">
-      <Eyebrow label="Verified" />
-      <Heading>Email verified</Heading>
-      <Body>
-        Your account has been successfully verified. You&rsquo;ll land in your
-        PROOVRA workspace in a moment.
-      </Body>
+    <div data-german-flow={accountCopy.locale === "de" ? "de" : undefined} role="status" aria-live="polite">
+      <Eyebrow label={accountCopy.text("Verified")} />
+      <Heading>{accountCopy.text("Email verified")}</Heading>
+      <Body>{accountCopy.text("Your account has been successfully verified. You’ll land in your PROOVRA workspace in a moment.")}</Body>
       <div className="mt-6 flex flex-wrap items-center gap-3">
-        <PrimaryButton onClick={onContinue}>Continue to PROOVRA</PrimaryButton>
+        <PrimaryButton onClick={onContinue}>{accountCopy.text("Continue to PROOVRA")}</PrimaryButton>
       </div>
     </div>
   );
@@ -519,21 +510,22 @@ function VerifyRetryCard({
   kind: "rate-limited" | "unreachable";
   onRetry: () => void;
 }) {
+  const accountCopy = useAccountCopy();
   return (
-    <div role="alert" data-testid={`verify-retry-${kind}`}>
-      <Eyebrow label={kind === "rate-limited" ? "Too many attempts" : "Not confirmed yet"} />
+    <div data-german-flow={accountCopy.locale === "de" ? "de" : undefined} role="alert" data-testid={`verify-retry-${kind}`}>
+      <Eyebrow label={accountCopy.text(kind === "rate-limited" ? "Too many attempts" : "Not confirmed yet")} />
       <Heading>
-        {kind === "rate-limited"
+        {accountCopy.text(kind === "rate-limited"
           ? "Too many attempts — wait a moment"
-          : "We couldn\u2019t check your link just now"}
+          : "We couldn\u2019t check your link just now")}
       </Heading>
       <Body>
-        {kind === "rate-limited"
+        {accountCopy.text(kind === "rate-limited"
           ? "There have been too many verification attempts from this connection. Wait a minute and try again \u2014 your link still works."
-          : "PROOVRA could not be reached to confirm this link. Check your connection and try again \u2014 your link has not been used and still works."}
+          : "PROOVRA could not be reached to confirm this link. Check your connection and try again \u2014 your link has not been used and still works.")}
       </Body>
       <div className="mt-6 flex flex-wrap items-center gap-3">
-        <PrimaryButton onClick={onRetry}>Try again</PrimaryButton>
+        <PrimaryButton onClick={onRetry}>{accountCopy.text("Try again")}</PrimaryButton>
         <BackToSignIn />
       </div>
     </div>
@@ -541,14 +533,12 @@ function VerifyRetryCard({
 }
 
 function VerifyExistingAccountCard() {
+  const accountCopy = useAccountCopy();
   return (
-    <div role="status" aria-live="polite" data-testid="verify-existing-account">
-      <Eyebrow label="Already registered" />
-      <Heading>An account already uses this email address</Heading>
-      <Body>
-        Sign in to it the way you did before — for example with Google or Apple. This
-        registration was not activated.
-      </Body>
+    <div data-german-flow={accountCopy.locale === "de" ? "de" : undefined} role="status" aria-live="polite" data-testid="verify-existing-account">
+      <Eyebrow label={accountCopy.text("Already registered")} />
+      <Heading>{accountCopy.text("An account already uses this email address")}</Heading>
+      <Body>{accountCopy.text("Sign in to it the way you did before — for example with Google or Apple. This registration was not activated.")}</Body>
       <div className="mt-6 flex flex-wrap items-center gap-3">
         <BackToSignIn />
       </div>
@@ -557,14 +547,12 @@ function VerifyExistingAccountCard() {
 }
 
 function VerifyMissingCard() {
+  const accountCopy = useAccountCopy();
   return (
-    <div role="status" aria-live="polite">
-      <Eyebrow label="Missing token" />
-      <Heading>Verification link not recognised</Heading>
-      <Body>
-        Open the verification link directly from your email. If you no longer
-        have it, you can request a new one from the sign-in page.
-      </Body>
+    <div data-german-flow={accountCopy.locale === "de" ? "de" : undefined} role="status" aria-live="polite">
+      <Eyebrow label={accountCopy.text("Missing token")} />
+      <Heading>{accountCopy.text("Verification link not recognised")}</Heading>
+      <Body>{accountCopy.text("Open the verification link directly from your email. If you no longer have it, you can request a new one from the sign-in page.")}</Body>
       <div className="mt-6 flex flex-wrap items-center gap-3">
         <BackToSignIn />
       </div>
@@ -583,22 +571,21 @@ function ResendForm({
   onResend: () => void;
   resendBusy: boolean;
 }) {
+  const accountCopy = useAccountCopy();
   return (
-    <div className="mt-6">
+    <div data-german-flow={accountCopy.locale === "de" ? "de" : undefined} className="mt-6">
       <label
         htmlFor="verify-resend-email"
         className="block text-[12px] font-semibold uppercase tracking-[0.18em]"
         style={{ color: "#7A687D" }}
-      >
-        Email address
-      </label>
+      >{accountCopy.text("Email address")}</label>
       <input
         id="verify-resend-email"
         type="email"
         autoComplete="email"
         value={email}
         onChange={(e) => onEmailChange(e.target.value)}
-        placeholder="you@example.com"
+        placeholder={accountCopy.text("you@example.com")}
         disabled={resendBusy}
         className="mt-2 w-full rounded-2xl px-4 py-3 text-[15px]"
         style={{
@@ -610,7 +597,7 @@ function ResendForm({
       />
       <div className="mt-4 flex flex-wrap items-center gap-3">
         <PrimaryButton onClick={onResend} disabled={resendBusy || !email.trim()}>
-          {resendBusy ? "Resend pending…" : "Resend verification email"}
+          {accountCopy.text(resendBusy ? "Resend pending…" : "Resend verification email")}
         </PrimaryButton>
         <BackToSignIn />
       </div>
@@ -629,14 +616,12 @@ function VerifyInvalidCard({
   onResend: () => void;
   resendBusy: boolean;
 }) {
+  const accountCopy = useAccountCopy();
   return (
-    <div role="status" aria-live="polite">
-      <Eyebrow label="Link expired" />
-      <Heading>Verification link invalid or expired</Heading>
-      <Body>
-        This link has already been used or has expired. Enter your email and
-        we&rsquo;ll send a fresh verification email.
-      </Body>
+    <div data-german-flow={accountCopy.locale === "de" ? "de" : undefined} role="status" aria-live="polite">
+      <Eyebrow label={accountCopy.text("Link expired")} />
+      <Heading>{accountCopy.text("Verification link invalid or expired")}</Heading>
+      <Body>{accountCopy.text("This link has already been used or has expired. Enter your email and we’ll send a fresh verification email.")}</Body>
       <ResendForm
         email={email}
         onEmailChange={onEmailChange}
@@ -648,15 +633,12 @@ function VerifyInvalidCard({
 }
 
 function VerifyResendSentCard() {
+  const accountCopy = useAccountCopy();
   return (
-    <div role="status" aria-live="polite">
-      <Eyebrow label="Email sent" />
-      <Heading>Check your inbox</Heading>
-      <Body>
-        If an account exists for that address and still needs verification,
-        we&rsquo;ve sent a fresh link. Verification links expire after
-        24&nbsp;hours.
-      </Body>
+    <div data-german-flow={accountCopy.locale === "de" ? "de" : undefined} role="status" aria-live="polite">
+      <Eyebrow label={accountCopy.text("Email sent")} />
+      <Heading>{accountCopy.text("Check your inbox")}</Heading>
+      <Body>{accountCopy.text("If an account exists for that address and still needs verification, we’ve sent a fresh link. Verification links expire after 24 hours.")}</Body>
       <div className="mt-6 flex flex-wrap items-center gap-3">
         <BackToSignIn />
       </div>
@@ -675,14 +657,12 @@ function VerifyResendErrorCard({
   onResend: () => void;
   resendBusy: boolean;
 }) {
+  const accountCopy = useAccountCopy();
   return (
-    <div role="alert">
-      <Eyebrow label="Retry needed" />
-      <Heading>We couldn&rsquo;t send the email</Heading>
-      <Body>
-        Please wait a moment and try again. If the issue persists, contact
-        support.
-      </Body>
+    <div data-german-flow={accountCopy.locale === "de" ? "de" : undefined} role="alert">
+      <Eyebrow label={accountCopy.text("Retry needed")} />
+      <Heading>{accountCopy.text("We couldn’t send the email")}</Heading>
+      <Body>{accountCopy.text("Please wait a moment and try again. If the issue persists, contact support.")}</Body>
       <ResendForm
         email={email}
         onEmailChange={onEmailChange}

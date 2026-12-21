@@ -1,4 +1,5 @@
 "use client";
+import {useClosureCopy} from "../../lib/closure-copy/use-closure-copy";
 
 /**
  * Phase G3 (G2.x closure) — Step-up modal infrastructure.
@@ -1103,6 +1104,7 @@ export function StepUpModal({
 }: {
   control: ReturnType<typeof useStepUpAction>;
 }) {
+  const closureCopy = useClosureCopy();
   const {
     state,
     cancel,
@@ -1199,12 +1201,12 @@ export function StepUpModal({
         : "This action requires an additional step-up confirmation. Nothing happens until you confirm it's you.";
 
   return (
-    <div
+    <div data-closure-ui={closureCopy.locale}
       ref={dialogRef}
       tabIndex={-1}
       role="dialog"
       aria-modal="true"
-      aria-label="Step-up confirmation"
+      aria-label={closureCopy.text("Step-up confirmation")}
       data-step-up-modal
       data-step-up-state={state.kind}
       style={{
@@ -1259,18 +1261,14 @@ export function StepUpModal({
          */}
         {state.kind === "starting" ? (
           <div data-step-up-form="sending" role="status" aria-live="polite">
-            <p style={{ margin: 0, fontSize: 13, color: "#475569" }}>
-              Preparing your verification…
-            </p>
+            <p style={{ margin: 0, fontSize: 13, color: "#475569" }}>{closureCopy.text("Preparing your verification…")}</p>
             <div style={actionsRow}>
               <button
                 type="button"
                 onClick={cancel}
                 data-step-up-cancel
                 style={secondaryButtonStyle}
-              >
-                Cancel
-              </button>
+              >{closureCopy.text("Cancel")}</button>
             </div>
           </div>
         ) : null}
@@ -1286,27 +1284,16 @@ export function StepUpModal({
             <p data-step-up-enrollment-reason style={{ margin: 0, fontSize: 13, color: "#475569", lineHeight: 1.5 }}>
               {stepUpEnrollmentSentence(state.reason, state.acceptedFactors)}
             </p>
-            <p style={{ margin: "8px 0 0", fontSize: 13, color: "#475569", lineHeight: 1.5 }}>
-              Set one up under{" "}
-              <a href={stepUpEnrollmentHref()} data-step-up-enroll-link>
-                Settings → Security
-              </a>
-              ; a link there brings you back here to try again. Lost every
-              factor?{" "}
-              <a href="/auth/mfa-challenge" data-step-up-recovery-link>
-                Use account recovery
-              </a>
-              .
-            </p>
+            <p style={{ margin: "8px 0 0", fontSize: 13, color: "#475569", lineHeight: 1.5 }}>{closureCopy.text("Set one up under")}{" "}
+              <a href={stepUpEnrollmentHref()} data-step-up-enroll-link>{closureCopy.text("Settings → Security")}</a>{closureCopy.text("; a link there brings you back here to try again. Lost every factor?")}{" "}
+              <a href="/auth/mfa-challenge" data-step-up-recovery-link>{closureCopy.text("Use account recovery")}</a>{closureCopy.text(".")}</p>
             <div style={actionsRow}>
               <button
                 type="button"
                 onClick={cancel}
                 data-step-up-cancel
                 style={secondaryButtonStyle}
-              >
-                Not now
-              </button>
+              >{closureCopy.text("Not now")}</button>
               {/*
                * T-027 — enrolment always offers an actionable path, never
                * only Close: set one up now, then come back to this page.
@@ -1315,9 +1302,7 @@ export function StepUpModal({
                 href={stepUpEnrollmentHref()}
                 data-step-up-enroll-now
                 style={{ ...primaryButtonStyle, textDecoration: "none", display: "inline-block" }}
-              >
-                Set up two-factor
-              </a>
+              >{closureCopy.text("Set up two-factor")}</a>
             </div>
           </div>
         ) : null}
@@ -1329,8 +1314,8 @@ export function StepUpModal({
             </p>
             <p style={{ margin: "8px 0 0", fontSize: 13, color: "#475569", lineHeight: 1.5 }}>
               {state.signInOpened
-                ? "Finish signing in in the other window, then come back and choose Continue. This page and what you typed stay as they are."
-                : "Sign in again in a separate window. This page and what you typed stay as they are."}
+                ? closureCopy.text("Finish signing in in the other window, then come back and choose Continue. This page and what you typed stay as they are.")
+                : closureCopy.text("Sign in again in a separate window. This page and what you typed stay as they are.")}
             </p>
             {state.notice ? (
               <p role="status" data-step-up-reauth-notice style={noticeStyle}>
@@ -1339,15 +1324,11 @@ export function StepUpModal({
             ) : null}
             {state.signInOpened ? (
               <p style={noticeStyle}>
-                <a href={REAUTH_SIGN_IN_HREF} target="_blank" rel="noopener" data-step-up-reauth-link>
-                  Open the sign-in page in a new tab
-                </a>
+                <a href={REAUTH_SIGN_IN_HREF} target="_blank" rel="noopener" data-step-up-reauth-link>{closureCopy.text("Open the sign-in page in a new tab")}</a>
               </p>
             ) : null}
             <div style={actionsRow}>
-              <button type="button" onClick={cancel} data-step-up-cancel style={secondaryButtonStyle}>
-                Not now
-              </button>
+              <button type="button" onClick={cancel} data-step-up-cancel style={secondaryButtonStyle}>{closureCopy.text("Not now")}</button>
               {state.signInOpened ? (
                 <button
                   type="button"
@@ -1356,7 +1337,7 @@ export function StepUpModal({
                   disabled={state.working}
                   onClick={() => void continueAfterReauth()}
                 >
-                  {state.working ? "Checking…" : "Continue"}
+                  {state.working ? closureCopy.text("Checking…") : closureCopy.text("Continue")}
                 </button>
               ) : state.initiator.status === "failed" ? (
                 <button
@@ -1364,9 +1345,7 @@ export function StepUpModal({
                   data-step-up-reauth-identity-retry
                   style={primaryButtonStyle}
                   onClick={retryInitiatorLookup}
-                >
-                  Retry
-                </button>
+                >{closureCopy.text("Retry")}</button>
               ) : (
                 <button
                   type="button"
@@ -1375,7 +1354,7 @@ export function StepUpModal({
                   disabled={state.initiator.status !== "known"}
                   onClick={openReauthSignIn}
                 >
-                  {state.initiator.status === "known" ? "Sign in again" : "Checking your account…"}
+                  {state.initiator.status === "known" ? closureCopy.text("Sign in again") : closureCopy.text("Checking your account…")}
                 </button>
               )}
             </div>
@@ -1400,9 +1379,7 @@ export function StepUpModal({
                 <label
                   htmlFor="step-up-password"
                   style={{ display: "block", fontSize: 12, color: "#475569", marginBottom: 4 }}
-                >
-                  Your password
-                </label>
+                >{closureCopy.text("Your password")}</label>
                 <input
                   id="step-up-password"
                   ref={passwordRef}
@@ -1415,9 +1392,7 @@ export function StepUpModal({
                 />
               </>
             ) : (
-              <p data-step-up-reauth-no-password style={{ margin: 0, fontSize: 13, color: "#475569", lineHeight: 1.5 }}>
-                Sign in again (with Google, Apple or your email) in a separate window. You stay signed in here.
-              </p>
+              <p data-step-up-reauth-no-password style={{ margin: 0, fontSize: 13, color: "#475569", lineHeight: 1.5 }}>{closureCopy.text("Sign in again (with Google, Apple or your email) in a separate window. You stay signed in here.")}</p>
             )}
             {state.initiator?.status === "failed" ? (
               <p role="status" data-step-up-reauth-identity-failed style={noticeStyle}>
@@ -1427,9 +1402,7 @@ export function StepUpModal({
                   data-step-up-reauth-identity-retry
                   onClick={retryInitiatorLookup}
                   style={switchButtonStyle}
-                >
-                  Retry
-                </button>
+                >{closureCopy.text("Retry")}</button>
               </p>
             ) : (
               <p style={noticeStyle}>
@@ -1441,17 +1414,15 @@ export function StepUpModal({
                   style={switchButtonStyle}
                 >
                   {state.initiator?.status !== "known"
-                    ? "Checking your account…"
+                    ? closureCopy.text("Checking your account…")
                     : state.reauthMethods.includes("password")
-                      ? "Sign in again instead"
-                      : "Sign in again"}
+                      ? closureCopy.text("Sign in again instead")
+                      : closureCopy.text("Sign in again")}
                 </button>
               </p>
             )}
             <div style={actionsRow}>
-              <button type="button" onClick={cancel} data-step-up-cancel style={secondaryButtonStyle}>
-                Cancel
-              </button>
+              <button type="button" onClick={cancel} data-step-up-cancel style={secondaryButtonStyle}>{closureCopy.text("Cancel")}</button>
               {state.reauthMethods.includes("password") ? (
                 <button
                   type="submit"
@@ -1459,7 +1430,7 @@ export function StepUpModal({
                   style={primaryButtonStyle}
                   disabled={password.length === 0 || state.working}
                 >
-                  {state.working ? "Checking…" : "Confirm"}
+                  {state.working ? closureCopy.text("Checking…") : closureCopy.text("Confirm")}
                 </button>
               ) : null}
             </div>
@@ -1468,9 +1439,7 @@ export function StepUpModal({
 
         {state.kind === "verifying" && state.method === "PASSKEY" ? (
           <div data-step-up-form="passkey">
-            <p style={{ margin: 0, fontSize: 13, color: "#475569" }}>
-              Use your passkey or security key to confirm it&apos;s you.
-            </p>
+            <p style={{ margin: 0, fontSize: 13, color: "#475569" }}>{closureCopy.text("Use your passkey or security key to confirm it's you.")}</p>
             {state.notice ? (
               <p role="status" data-step-up-switch-notice style={noticeStyle}>
                 {state.notice}
@@ -1478,9 +1447,7 @@ export function StepUpModal({
             ) : null}
             <MethodSwitches state={state} onSwitch={(m) => void startChallenge(m)} />
             <div style={actionsRow}>
-              <button type="button" onClick={cancel} data-step-up-cancel style={secondaryButtonStyle}>
-                Cancel
-              </button>
+              <button type="button" onClick={cancel} data-step-up-cancel style={secondaryButtonStyle}>{closureCopy.text("Cancel")}</button>
               <button
                 type="button"
                 data-step-up-passkey
@@ -1488,7 +1455,7 @@ export function StepUpModal({
                 disabled={state.working}
                 onClick={() => void verifyPasskey()}
               >
-                {state.working ? "Waiting for your passkey…" : "Use passkey"}
+                {state.working ? closureCopy.text("Waiting for your passkey…") : closureCopy.text("Use passkey")}
               </button>
             </div>
           </div>
@@ -1496,10 +1463,7 @@ export function StepUpModal({
 
         {state.kind === "verifying" && state.method === "IDP_REAUTH" ? (
           <div data-step-up-form="idp">
-            <p style={{ margin: 0, fontSize: 13, color: "#475569" }}>
-              Sign in again with your organization to confirm it&apos;s you. A
-              sign-in window will open.
-            </p>
+            <p style={{ margin: 0, fontSize: 13, color: "#475569" }}>{closureCopy.text("Sign in again with your organization to confirm it's you. A sign-in window will open.")}</p>
             {state.notice ? (
               <p role="status" data-step-up-switch-notice style={noticeStyle}>
                 {state.notice}
@@ -1507,34 +1471,26 @@ export function StepUpModal({
             ) : null}
             {state.working && state.handoffUrl ? (
               <p style={noticeStyle}>
-                <a href={state.handoffUrl} target="_blank" rel="noopener" data-step-up-idp-link>
-                  Open your organization&apos;s sign-in
-                </a>
+                <a href={state.handoffUrl} target="_blank" rel="noopener" data-step-up-idp-link>{closureCopy.text("Open your organization's sign-in")}</a>
               </p>
             ) : null}
             <MethodSwitches state={state} onSwitch={(m) => void startChallenge(m)} />
             <div style={actionsRow}>
-              <button type="button" onClick={cancel} data-step-up-cancel style={secondaryButtonStyle}>
-                Cancel
-              </button>
+              <button type="button" onClick={cancel} data-step-up-cancel style={secondaryButtonStyle}>{closureCopy.text("Cancel")}</button>
               {state.working ? (
                 <button
                   type="button"
                   data-step-up-idp-check
                   style={primaryButtonStyle}
                   onClick={() => void checkIdpStatus()}
-                >
-                  Check again
-                </button>
+                >{closureCopy.text("Check again")}</button>
               ) : (
                 <button
                   type="button"
                   data-step-up-idp-start
                   style={primaryButtonStyle}
                   onClick={startIdpReauth}
-                >
-                  Continue to sign-in
-                </button>
+                >{closureCopy.text("Continue to sign-in")}</button>
               )}
             </div>
           </div>
@@ -1558,10 +1514,10 @@ export function StepUpModal({
               }}
             >
               {state.method === "TOTP"
-                ? "Code from your authenticator app"
+                ? closureCopy.text("Code from your authenticator app")
                 : state.destinationMask
-                  ? `Verification code (sent to ${state.destinationMask})`
-                  : "Verification code (sent to your verified phone)"}
+                  ? closureCopy.text(`Verification code (sent to ${state.destinationMask})`)
+                  : closureCopy.text("Verification code (sent to your verified phone)")}
             </label>
             <input
               id="step-up-code"
@@ -1598,25 +1554,19 @@ export function StepUpModal({
                 onClick={cancel}
                 data-step-up-cancel
                 style={secondaryButtonStyle}
-              >
-                Cancel
-              </button>
+              >{closureCopy.text("Cancel")}</button>
               <button
                 type="submit"
                 data-step-up-verify
                 style={primaryButtonStyle}
                 disabled={code.trim().length === 0}
-              >
-                Confirm
-              </button>
+              >{closureCopy.text("Confirm")}</button>
             </div>
           </form>
         ) : null}
 
         {state.kind === "retrying" ? (
-          <p data-step-up-retrying style={{ fontSize: 13, color: "#475569" }}>
-            Confirmed — retrying the original action…
-          </p>
+          <p data-step-up-retrying style={{ fontSize: 13, color: "#475569" }}>{closureCopy.text("Confirmed — retrying the original action…")}</p>
         ) : null}
 
         {state.kind === "failed" ? (
@@ -1636,18 +1586,14 @@ export function StepUpModal({
                 onClick={cancel}
                 data-step-up-cancel
                 style={state.restart ? secondaryButtonStyle : primaryButtonStyle}
-              >
-                Close
-              </button>
+              >{closureCopy.text("Close")}</button>
               {state.restart ? (
                 <button
                   type="button"
                   onClick={restart}
                   data-step-up-restart
                   style={primaryButtonStyle}
-                >
-                  Start again
-                </button>
+                >{closureCopy.text("Start again")}</button>
               ) : null}
             </div>
           </div>
@@ -1674,13 +1620,14 @@ function MethodSwitches({
   state: { method: StepUpMethod; availableMethods: StepUpMethod[] };
   onSwitch: (method: StepUpMethod) => void;
 }) {
+  const closureCopy = useClosureCopy();
   const others =
     state.availableMethods.length > 0
       ? state.availableMethods.filter((m) => m !== state.method && m !== "WHATSAPP")
       : ([state.method === "TOTP" ? "SMS" : "TOTP"] as StepUpMethod[]);
   if (others.length === 0) return null;
   return (
-    <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-start" }}>
+    <div data-closure-ui={closureCopy.locale} style={{ display: "flex", flexDirection: "column", alignItems: "flex-start" }}>
       {others.map((m) => (
         <button
           key={m}
@@ -1690,7 +1637,7 @@ function MethodSwitches({
           onClick={() => onSwitch(m)}
           style={switchButtonStyle}
         >
-          {METHOD_SWITCH_LABEL[m]}
+          {closureCopy.text(METHOD_SWITCH_LABEL[m])}
         </button>
       ))}
     </div>

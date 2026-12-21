@@ -1,4 +1,5 @@
 "use client";
+import { useEvidenceCopy as useExpansionCopy } from "../../../../lib/evidence-copy/use-evidence-copy";
 
 /**
  * StructuredSnapshot — the structured renderer for nested comparison payloads,
@@ -139,10 +140,11 @@ const MARK_LABEL: Record<Exclude<ChangeKind, "unchanged">, string> = {
 
 /** Text AND tone — a difference is never signalled by colour alone. */
 function ChangeMark({ kind }: { kind: ChangeKind | undefined }) {
+  const expansionCopy = useExpansionCopy();
   if (!kind || kind === "unchanged") return null;
   return (
-    <span className="snap-mark" data-snap-mark={kind}>
-      {MARK_LABEL[kind]}
+    <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} data-evidence-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} className="snap-mark" data-snap-mark={kind}>
+      {expansionCopy.text(MARK_LABEL[kind])}
     </span>
   );
 }
@@ -164,13 +166,14 @@ function Fact({
   value: unknown;
   change?: ChangeKind;
 }) {
+  const expansionCopy = useExpansionCopy();
   const ltr = LTR_KEY.test(name);
   return (
-    <div
+    <div data-evidence-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       className="snap-fact"
       data-snap-change={change && change !== "unchanged" ? change : undefined}
     >
-      <dt className="snap-fact__label">{humaniseKey(name)}</dt>
+      <dt data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="snap-fact__label">{expansionCopy.text(humaniseKey(name))}</dt>
       <dd className="snap-fact__value" dir={ltr ? "ltr" : undefined} data-snap-ltr={ltr || undefined}>
         <span className="snap-fact__text">{formatScalar(value)}</span>
         <ChangeMark kind={change} />
@@ -193,6 +196,7 @@ function Node({
   change?: ChangeKind;
   depth: number;
 }) {
+  const expansionCopy = useExpansionCopy();
   const mark = change && change !== "unchanged" ? change : undefined;
 
   if (Array.isArray(value)) {
@@ -202,19 +206,19 @@ function Node({
     return (
       <section className="snap-section" data-snap-change={mark}>
         <h4 className="snap-section__title">
-          <span className="snap-section__name">{humaniseKey(name)}</span>
-          <span className="snap-section__count">
-            {value.length} {value.length === 1 ? "entry" : "entries"}
+          <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="snap-section__name">{expansionCopy.text(humaniseKey(name))}</span>
+          <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="snap-section__count">
+            {value.length} {expansionCopy.text(value.length === 1 ? "entry" : "entries")}
           </span>
           <ChangeMark kind={change} />
         </h4>
-        {value.length === 0 ? (
-          <p className="snap-empty">Not recorded</p>
+        {expansionCopy.text(value.length === 0 ? (
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="snap-empty">{expansionCopy.text("Not recorded")}</p>
         ) : (
           <ol className="snap-list">
-            {value.map((item, index) => (
+            {expansionCopy.text(value.map((item, index) => (
               <li key={index} className="snap-list__item">
-                {isPlainObject(item) ? (
+                {expansionCopy.text(isPlainObject(item) ? (
                   <SnapshotBody
                     data={item}
                     other={
@@ -227,11 +231,11 @@ function Node({
                   />
                 ) : (
                   <span className="snap-fact__text">{formatScalar(item)}</span>
-                )}
+                ))}
               </li>
-            ))}
+            )))}
           </ol>
-        )}
+        ))}
       </section>
     );
   }
@@ -240,7 +244,7 @@ function Node({
     return (
       <section className="snap-section" data-snap-change={mark}>
         <h4 className="snap-section__title">
-          <span className="snap-section__name">{humaniseKey(name)}</span>
+          <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="snap-section__name">{expansionCopy.text(humaniseKey(name))}</span>
           <ChangeMark kind={change} />
         </h4>
         <SnapshotBody
@@ -274,6 +278,7 @@ function SnapshotBody({
   strict: boolean;
   depth: number;
 }) {
+  const expansionCopy = useExpansionCopy();
   const entries = Object.entries(data);
   // Scalars first as a facts grid, then nested structures — so the readable
   // summary is not pushed below a long list.
@@ -290,23 +295,23 @@ function SnapshotBody({
   );
 
   return (
-    <div className="snap-body" data-snap-depth={depth}>
-      {scalars.length > 0 || absentScalars.length > 0 ? (
+    <div data-evidence-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} className="snap-body" data-snap-depth={depth}>
+      {expansionCopy.text(scalars.length > 0 || absentScalars.length > 0 ? (
         <dl className="snap-facts">
-          {scalars.map(([key, value]) => (
+          {expansionCopy.text(scalars.map(([key, value]) => (
             <Fact
               key={key}
               name={key}
               value={value}
               change={comparable(key) ? compareValues(value, other?.[key]) : undefined}
             />
-          ))}
-          {absentScalars.map((key) => (
+          )))}
+          {expansionCopy.text(absentScalars.map((key) => (
             <Fact key={`absent-${key}`} name={key} value={other?.[key]} change="removed" />
-          ))}
+          )))}
         </dl>
-      ) : null}
-      {nested.map(([key, value]) => (
+      ) : null)}
+      {expansionCopy.text(nested.map(([key, value]) => (
         <Node
           key={key}
           name={key}
@@ -315,10 +320,10 @@ function SnapshotBody({
           change={comparable(key) ? compareValues(value, other?.[key]) : undefined}
           depth={depth}
         />
-      ))}
+      )))}
       {/* Present on the counterpart and absent here: shown so the difference
           is visible, with the counterpart's own content. */}
-      {absentNested.map((key) => (
+      {expansionCopy.text(absentNested.map((key) => (
         <Node
           key={`absent-${key}`}
           name={key}
@@ -327,7 +332,7 @@ function SnapshotBody({
           change="removed"
           depth={depth}
         />
-      ))}
+      )))}
     </div>
   );
 }
@@ -337,14 +342,15 @@ function SnapshotBody({
  * the structured view above is a presentation, never a replacement.
  */
 function RawSnapshot({ data }: { data: unknown }) {
+  const expansionCopy = useExpansionCopy();
   const json = useMemo(() => JSON.stringify(data, null, 2), [data]);
   const [copied, setCopied] = useState(false);
 
   return (
-    <details className="snap-raw" data-snapshot-raw>
-      <summary className="evd-disclosure-summary">View raw snapshot</summary>
+    <details data-evidence-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} className="snap-raw" data-snapshot-raw>
+      <summary className="evd-disclosure-summary">{expansionCopy.text("View raw snapshot")}</summary>
       <div className="snap-raw__body">
-        <button
+        <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
           type="button"
           className="app-secondary-action snap-raw__copy"
           data-snapshot-copy
@@ -358,7 +364,7 @@ function RawSnapshot({ data }: { data: unknown }) {
             );
           }}
         >
-          {copied ? "Copied" : "Copy JSON"}
+          {expansionCopy.text(copied ? "Copied" : "Copy JSON")}
         </button>
         {/* Bounded region: the raw payload scrolls inside its own box instead
             of stretching the card to whatever length the backend sent. */}
@@ -387,6 +393,7 @@ export function StructuredSnapshot({
   /** Names the artifact `compareWith` came from, for the legend. */
   compareLabel?: string;
 }) {
+  const expansionCopy = useExpansionCopy();
   const shown = useMemo(() => withoutRetiredTrustClaims(rawData), [rawData]);
   const counterpart = useMemo(
     () => (compareWith ? (withoutRetiredTrustClaims(compareWith) as Record<string, unknown>) : undefined),
@@ -394,7 +401,7 @@ export function StructuredSnapshot({
   );
   const data = shown;
   if (data === null || data === undefined) {
-    return <p className="snap-empty">Not recorded</p>;
+    return <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="snap-empty">{expansionCopy.text("Not recorded")}</p>;
   }
   if (!isPlainObject(data)) {
     return (
@@ -404,13 +411,10 @@ export function StructuredSnapshot({
     );
   }
   return (
-    <div className="snap" data-structured-snapshot={name}>
-      {counterpart && compareLabel ? (
-        <p className="snap-legend" data-snapshot-legend>
-          Marked fields differ from {compareLabel}. Unmarked fields match, or have no
-          equivalent to compare.
-        </p>
-      ) : null}
+    <div data-evidence-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} className="snap" data-structured-snapshot={name}>
+      {expansionCopy.text(counterpart && compareLabel ? (
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="snap-legend" data-snapshot-legend>{expansionCopy.text("Marked fields differ from ")}{compareLabel}{expansionCopy.text(". Unmarked fields match, or have no equivalent to compare.")}</p>
+      ) : null)}
       <SnapshotBody data={data} other={counterpart} strict={false} depth={0} />
       <RawSnapshot data={data} />
     </div>

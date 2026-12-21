@@ -27,6 +27,7 @@
  */
 
 "use client";
+import { useEvidenceCopy as useExpansionCopy } from "../../../../../lib/evidence-copy/use-evidence-copy";
 
 import { useState, type ReactNode } from "react";
 import { useConfirmAction } from "../../../../../components/ui/ConfirmActionModal";
@@ -72,12 +73,13 @@ function ReviewSectionHead({
   title: string;
   actions?: ReactNode;
 } & Record<`data-${string}`, string | undefined>) {
+  const expansionCopy = useExpansionCopy();
   return (
-    <div className="evidence-detail-review-head" {...rest}>
+    <div data-evidence-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} className="evidence-detail-review-head" {...rest}>
       <h2 className="evidence-detail-review-head__title">{title}</h2>
-      {actions ? (
+      {expansionCopy.text(actions ? (
         <div className="evidence-detail-review-head__actions">{actions}</div>
-      ) : null}
+      ) : null)}
     </div>
   );
 }
@@ -88,6 +90,7 @@ function formatValueDate(iso: string | null | undefined): string {
 }
 
 export function EvidenceReviewTab({ ctx }: { ctx: EvidenceDetailCtx }) {
+  const expansionCopy = useExpansionCopy();
   const {
     workspace,
     evidence,
@@ -206,16 +209,16 @@ export function EvidenceReviewTab({ ctx }: { ctx: EvidenceDetailCtx }) {
               {formatReviewerStatusLabel(reviewerStatus)}
             </h2>
             <AppStatusBadge tone={getWorkflowStatusTone(reviewerStatus)}>
-              <span data-evidence-review-hero-decision={workspace.reviewWorkflow.decision ?? "NO_DECISION"}>
-                {`Decision: ${workspace.reviewWorkflow.decisionLabel ?? "No decision"}`}
+              <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} data-evidence-review-hero-decision={workspace.reviewWorkflow.decision ?? "NO_DECISION"}>
+                {expansionCopy.text(`Decision: ${workspace.reviewWorkflow.decisionLabel ?? "No decision"}`)}
               </span>
             </AppStatusBadge>
           </div>
-          <p
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
             className="evidence-detail-review-hero__note"
             data-evidence-reviewer-disclaimer="true"
           >
-            {REVIEWER_STATUS_DISCLAIMER}
+            {expansionCopy.text(REVIEWER_STATUS_DISCLAIMER)}
           </p>
         </div>
         <div
@@ -224,8 +227,8 @@ export function EvidenceReviewTab({ ctx }: { ctx: EvidenceDetailCtx }) {
         >
           {/* PRO-E2-09 (WS-ENT) — linking a case is a write; a VIEWER is
               offered no control the server refuses (A2-14). */}
-          {actor.canEditMetadata ? (
-          <button
+          {expansionCopy.text(actor.canEditMetadata ? (
+          <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
             type="button"
             className="app-primary-action"
             onClick={() => {
@@ -233,21 +236,17 @@ export function EvidenceReviewTab({ ctx }: { ctx: EvidenceDetailCtx }) {
               setAssignCaseOpen(true);
             }}
             data-evidence-action="attach-to-case"
-          >
-            Attach to case
-          </button>
-          ) : null}
-          {canSeeReviewerOps && actor.canEditMetadata ? (
-            <button
+          >{expansionCopy.text("Attach to case")}</button>
+          ) : null)}
+          {expansionCopy.text(canSeeReviewerOps && actor.canEditMetadata ? (
+            <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
               type="button"
               className="app-secondary-action"
               onClick={() => setWorkflowOpen(true)}
               data-evidence-action="assign-reviewer"
-            >
-              Assign reviewer
-            </button>
-          ) : null}
-          <button
+            >{expansionCopy.text("Assign reviewer")}</button>
+          ) : null)}
+          <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
             type="button"
             className="app-secondary-action"
             // PRO-E2-08 — switch the mounted page to Artifacts (a query-only
@@ -256,23 +255,21 @@ export function EvidenceReviewTab({ ctx }: { ctx: EvidenceDetailCtx }) {
             disabled={!reportAvailable}
             aria-disabled={!reportAvailable}
             title={
-              reportAvailable
+              expansionCopy.text(reportAvailable
                 ? undefined
                 : reportPending
                   ? "The report is still being generated."
-                  : "No report has been generated for this record yet."
+                  : "No report has been generated for this record yet.")
             }
             data-evidence-action="open-report"
             data-evidence-report-available={reportAvailable ? "true" : "false"}
-          >
-            Open report
-          </button>
+          >{expansionCopy.text("Open report")}</button>
         </div>
       </section>
 
       {/* (2) The enterprise workflow card keeps its own controls; it renders
           only where reviewer ops are reachable. */}
-      {canSeeBasicReview ? (
+      {expansionCopy.text(canSeeBasicReview ? (
         <ReviewerWorkflowCard
           workflow={workspace.reviewWorkflow}
           events={workflowEvents}
@@ -283,7 +280,7 @@ export function EvidenceReviewTab({ ctx }: { ctx: EvidenceDetailCtx }) {
           onOpenEditor={canSeeReviewerOps ? () => setWorkflowOpen(true) : undefined}
           formatDateTime={formatUserDateTime}
         />
-      ) : null}
+      ) : null)}
 
       <EvidenceRelationshipsSection
         caseName={workspace.relationships.caseName}
@@ -341,14 +338,11 @@ export function EvidenceReviewTab({ ctx }: { ctx: EvidenceDetailCtx }) {
         className="evidence-detail-review-section"
         data-evidence-section="private-notes"
       >
-        <ReviewSectionHead title="Private notes &amp; annotations" />
+        <ReviewSectionHead title={expansionCopy.text("Private notes & annotations")} />
 
         <div className="evidence-detail-boundary-callout" role="note">
-          <span className="evidence-detail-boundary-callout__title">Boundary</span>
-          <p className="evidence-detail-boundary-callout__body">
-            Private review notes are not included in public verification or
-            external packages unless explicitly exported.
-          </p>
+          <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-detail-boundary-callout__title">{expansionCopy.text("Boundary")}</span>
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-detail-boundary-callout__body">{expansionCopy.text("Private review notes are not included in public verification or external packages unless explicitly exported.")}</p>
         </div>
 
         {/* Phase EVIDENCE-LIBRARY-ENTERPRISE-GATE (FIX 6) — the governance
@@ -356,24 +350,19 @@ export function EvidenceReviewTab({ ctx }: { ctx: EvidenceDetailCtx }) {
             enterprise panels below. When those panels are hidden for
             non-reviewer-ops workspaces, this note has nothing to describe and
             is hidden with them. */}
-        {workspace.governance && canSeeBasicReview ? (
+        {expansionCopy.text(workspace.governance && canSeeBasicReview ? (
           <div className="evidence-detail-boundary-note">
-            <span className="evidence-detail-boundary-note__title">Governance</span>
-            <p className="evidence-detail-boundary-note__body">
-              {workspace.governance.reviewerComments.label},{" "}
-              {workspace.governance.legalNotes.label}, and{" "}
-              {workspace.governance.annotations.label} are internal workspace
-              materials. They are not included in public verification, the fixed
-              PDF report, or the verification package.
-            </p>
+            <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-detail-boundary-note__title">{expansionCopy.text("Governance")}</span>
+            <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-detail-boundary-note__body">
+              {expansionCopy.text(workspace.governance.reviewerComments.label)}{expansionCopy.text(",")}{expansionCopy.text(" ")}
+              {expansionCopy.text(workspace.governance.legalNotes.label)}{expansionCopy.text(", and")}{expansionCopy.text(" ")}
+              {expansionCopy.text(workspace.governance.annotations.label)}{expansionCopy.text(" are internal workspace materials. They are not included in public verification, the fixed PDF report, or the verification package.")}</p>
           </div>
-        ) : null}
+        ) : null)}
 
         {evidence.internalNotes ? (
           <div className="evidence-detail-boundary-note">
-            <span className="evidence-detail-boundary-note__title">
-              Private session note
-            </span>
+            <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-detail-boundary-note__title">{expansionCopy.text("Private session note")}</span>
             <p className="evidence-detail-boundary-note__body">
               {evidence.internalNotes}
             </p>
@@ -443,7 +432,7 @@ export function EvidenceReviewTab({ ctx }: { ctx: EvidenceDetailCtx }) {
           <span className="evidence-detail-lifecycle__icon" aria-hidden="true">
             <Trash2 size={18} strokeWidth={2} />
           </span>
-          <h2 className="evidence-detail-lifecycle__title">Lifecycle management</h2>
+          <h2 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-detail-lifecycle__title">{expansionCopy.text("Lifecycle management")}</h2>
         </div>
 
         <div className="evidence-detail-lifecycle__body">
@@ -463,7 +452,7 @@ export function EvidenceReviewTab({ ctx }: { ctx: EvidenceDetailCtx }) {
               },
             ].map((fact) => (
               <div key={fact.label} className="evidence-detail-fact">
-                <span className="evidence-detail-fact__label">{fact.label}</span>
+                <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-detail-fact__label">{expansionCopy.text(fact.label)}</span>
                 <span className="evidence-detail-fact__value">{fact.value}</span>
               </div>
             ))}
@@ -472,27 +461,27 @@ export function EvidenceReviewTab({ ctx }: { ctx: EvidenceDetailCtx }) {
           {/* Retention posture — INDEPENDENT of action availability. Compact:
               at most three short lines, and absent entirely when nothing
               retains the record. */}
-          {retention.retainedUntilLabel ||
+          {expansionCopy.text(retention.retainedUntilLabel ||
           retention.objectLockLabel ||
           retention.legalHold ? (
             <div
               className="evidence-detail-lifecycle__retention"
               data-evidence-retention-posture
             >
-              {retention.retainedUntilLabel ? (
-                <p data-evidence-retained-until>{retention.retainedUntilLabel}</p>
-              ) : null}
-              {retention.objectLockLabel ? (
-                <p data-evidence-object-lock>{retention.objectLockLabel}</p>
-              ) : null}
-              {retention.legalHold ? (
-                <p data-evidence-legal-hold>Legal hold: active</p>
-              ) : null}
-              {retention.destructionNote ? (
-                <p data-evidence-destruction-note>{retention.destructionNote}</p>
-              ) : null}
+              {expansionCopy.text(retention.retainedUntilLabel ? (
+                <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} data-evidence-retained-until>{expansionCopy.text(retention.retainedUntilLabel)}</p>
+              ) : null)}
+              {expansionCopy.text(retention.objectLockLabel ? (
+                <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} data-evidence-object-lock>{expansionCopy.text(retention.objectLockLabel)}</p>
+              ) : null)}
+              {expansionCopy.text(retention.legalHold ? (
+                <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} data-evidence-legal-hold>{expansionCopy.text("Legal hold: active")}</p>
+              ) : null)}
+              {expansionCopy.text(retention.destructionNote ? (
+                <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} data-evidence-destruction-note>{expansionCopy.text(retention.destructionNote)}</p>
+              ) : null)}
             </div>
-          ) : null}
+          ) : null)}
 
           {productState === "DESTROYED" ? (
             /* A tombstone. The record's content is gone and verified gone; what
@@ -504,12 +493,8 @@ export function EvidenceReviewTab({ ctx }: { ctx: EvidenceDetailCtx }) {
               role="status"
               data-evidence-tombstone
             >
-              <strong>This record has been destroyed</strong>
-              <p>
-                Its content was permanently removed from storage and the removal
-                was verified. The record is retained as a tombstone so the
-                destruction remains auditable.
-              </p>
+              <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("This record has been destroyed")}</strong>
+              <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Its content was permanently removed from storage and the removal was verified. The record is retained as a tombstone so the destruction remains auditable.")}</p>
             </div>
           ) : (
             <>
@@ -517,8 +502,8 @@ export function EvidenceReviewTab({ ctx }: { ctx: EvidenceDetailCtx }) {
                 className="evidence-detail-lifecycle__actions"
                 data-evidence-record-actions
               >
-                {lifecycle?.canUnarchive && actor.canArchive ? (
-                  <button
+                {expansionCopy.text(lifecycle?.canUnarchive && actor.canArchive ? (
+                  <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                     type="button"
                     className="app-secondary-action app-secondary-action--filled"
                     onClick={() => void restoreFromArchive()}
@@ -526,12 +511,12 @@ export function EvidenceReviewTab({ ctx }: { ctx: EvidenceDetailCtx }) {
                     aria-busy={restoringArchive || undefined}
                     data-evidence-action="restore-archive"
                   >
-                    {restoringArchive ? "Restoring…" : "Restore to active"}
+                    {expansionCopy.text(restoringArchive ? "Restoring…" : "Restore to active")}
                   </button>
-                ) : null}
+                ) : null)}
 
-                {lifecycle?.canArchive && actor.canArchive ? (
-                  <button
+                {expansionCopy.text(lifecycle?.canArchive && actor.canArchive ? (
+                  <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                     type="button"
                     className="app-secondary-action app-secondary-action--filled"
                     onClick={() => setArchiveOpen(true)}
@@ -539,20 +524,16 @@ export function EvidenceReviewTab({ ctx }: { ctx: EvidenceDetailCtx }) {
                     data-archive-recommended={
                       trashDisabled ? "true" : "false"
                     }
-                  >
-                    Archive evidence
-                  </button>
-                ) : null}
+                  >{expansionCopy.text("Archive evidence")}</button>
+                ) : null)}
 
-                {lifecycle?.canRestoreFromTrash && actor.canRestoreFromTrash ? (
-                  <button
+                {expansionCopy.text(lifecycle?.canRestoreFromTrash && actor.canRestoreFromTrash ? (
+                  <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                     type="button"
                     className="app-secondary-action"
                     onClick={() => void restoreTrash()}
                     data-evidence-action="restore-trash"
-                  >
-                    Restore from trash
-                  </button>
+                  >{expansionCopy.text("Restore from trash")}</button>
                 ) : productState !== "TRASHED" && actor.canTrash ? (
                   // Kept visible when disabled so the affordance is stable, but
                   // the click can never reach setTrashOpen — that is exactly the
@@ -560,9 +541,9 @@ export function EvidenceReviewTab({ ctx }: { ctx: EvidenceDetailCtx }) {
                   <span
                     data-evidence-trash-wrapper
                     data-evidence-trash-disabled={trashDisabled ? "true" : "false"}
-                    title={trashDisabled ? eligibility.message : undefined}
+                    title={expansionCopy.text(trashDisabled ? eligibility.message : undefined)}
                   >
-                    <button
+                    <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                       type="button"
                       // The destructive verb reads as destructive: canonical
                       // red TEXT on white, not a red fill. A filled red button
@@ -582,11 +563,9 @@ export function EvidenceReviewTab({ ctx }: { ctx: EvidenceDetailCtx }) {
                       data-evidence-trash-reason={
                         eligibility.reasonCode ?? "ELIGIBLE"
                       }
-                    >
-                      Move to trash
-                    </button>
+                    >{expansionCopy.text("Move to trash")}</button>
                   </span>
-                ) : null}
+                ) : null)}
               </div>
 
               {trashDisabled && productState !== "TRASHED" && actor.canTrash ? (
@@ -609,15 +588,15 @@ export function EvidenceReviewTab({ ctx }: { ctx: EvidenceDetailCtx }) {
                       what the user is looking at — and the Archive button has
                       just disappeared from beside it with no explanation. One
                       heading covering both is the truthful version. */}
-                  <strong>
-                    {lifecycle?.trashBlockReason === "LEGAL_HOLD_ACTIVE"
+                  <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>
+                    {expansionCopy.text(lifecycle?.trashBlockReason === "LEGAL_HOLD_ACTIVE"
                       ? "Lifecycle changes are unavailable"
-                      : "Move to trash is unavailable"}
+                      : "Move to trash is unavailable")}
                   </strong>
-                  <p>{eligibility.message}</p>
-                  {lifecycle?.canArchive ? (
-                    <p>{ARCHIVE_AS_ALTERNATIVE_COPY}</p>
-                  ) : null}
+                  <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text(eligibility.message)}</p>
+                  {expansionCopy.text(lifecycle?.canArchive ? (
+                    <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text(ARCHIVE_AS_ALTERNATIVE_COPY)}</p>
+                  ) : null)}
                 </div>
               ) : null}
             </>

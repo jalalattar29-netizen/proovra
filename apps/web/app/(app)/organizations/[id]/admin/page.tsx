@@ -1,4 +1,5 @@
 "use client";
+import {useCollaborationCopy as useExpansionCopy} from "../../../../../lib/collaboration-copy/use-collaboration-copy";
 
 /**
  * Phase 8 — Org admin index → redirects to /overview.
@@ -40,6 +41,7 @@ export default function OrganizationAdminIndexPage() {
 }
 
 function OrganizationAdminIndexInner() {
+  const expansionCopy = useExpansionCopy();
   const params = useParams<{ id: string }>();
   const router = useRouter();
   const orgId = params?.id ?? "";
@@ -53,9 +55,9 @@ function OrganizationAdminIndexInner() {
     <PageShell
       header={
         <PageHeader
-          eyebrow="Enterprise administration"
-          title="Organization admin"
-          subtitle="Opening the administration overview — plan, seats, members, identity, domains, retention, and audit posture."
+          eyebrow={expansionCopy.text("Enterprise administration")}
+          title={expansionCopy.text("Organization admin")}
+          subtitle={expansionCopy.text("Opening the administration overview — plan, seats, members, identity, domains, retention, and audit posture.")}
         />
       }
     >
@@ -80,9 +82,7 @@ function OrganizationAdminIndexInner() {
                   fontWeight: 650,
                   color: "var(--ink-primary, #0f172a)",
                 }}
-              >
-                Redirecting to overview…
-              </div>
+              >{expansionCopy.text("Redirecting to overview…")}</div>
               <p
                 style={{
                   margin: "4px 0 0",
@@ -90,17 +90,14 @@ function OrganizationAdminIndexInner() {
                   lineHeight: 1.5,
                   color: "var(--ink-secondary, #475569)",
                 }}
-              >
-                You are being taken to the administration overview tab. If it
-                does not open automatically, use the button.
-              </p>
+              >{expansionCopy.text("You are being taken to the administration overview tab. If it does not open automatically, use the button.")}</p>
             </div>
             {orgId ? (
               <Link
                 href={`/organizations/${orgId}/admin/overview`}
                 style={{ textDecoration: "none", flexShrink: 0 }}
               >
-                <Button variant="enterprise">Open overview tab</Button>
+                <Button variant="enterprise">{expansionCopy.text("Open overview tab")}</Button>
               </Link>
             ) : null}
           </div>

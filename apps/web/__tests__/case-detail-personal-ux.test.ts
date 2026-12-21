@@ -1,3 +1,4 @@
+import { caseDisplaySource } from "./case-display-source";
 /**
  * Phase CASE-DETAIL-PERSONAL-UX — Case Detail simplified surface contract.
  *
@@ -46,7 +47,7 @@ const __dirname = dirname(__filename);
 const REPO_ROOT = resolve(__dirname, "../../..");
 
 function src(rel: string): string {
-  return readFileSync(resolve(REPO_ROOT, rel), "utf8");
+  return caseDisplaySource(readFileSync(resolve(REPO_ROOT, rel), "utf8"));
 }
 
 const PAGE = src("apps/web/app/(app)/cases/[id]/page.tsx");

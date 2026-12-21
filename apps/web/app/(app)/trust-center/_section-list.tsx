@@ -1,4 +1,6 @@
 "use client";
+import {useClosureCopy} from "../../../lib/closure-copy/use-closure-copy";
+import { useAssuranceCopy as useExpansionCopy } from "../../../lib/assurance-copy/use-assurance-copy";
 
 /**
  * Reusable Trust Center section list — 2026-07-18 canonical redesign.
@@ -113,6 +115,8 @@ export function TrustCenterSectionList({
   beforeArticles?: React.ReactNode;
   relatedLinks?: ReadonlyArray<{ label: string; href: string }>;
 }) {
+  const closureCopy = useClosureCopy();
+  const expansionCopy = useExpansionCopy();
   const [state, setState] = useState<LoadState>({ phase: "loading" });
   const [busy, setBusy] = useState(false);
 
@@ -158,18 +162,19 @@ export function TrustCenterSectionList({
   const articles = state.phase === "loaded" ? state.articles : [];
 
   return (
-    <div data-trust-center-page={anchor}>
+    <div data-closure-ui={closureCopy.locale} data-assurance-ui={expansionCopy.locale === "de" ? "de" : undefined} data-trust-center-page={anchor}>
       <LegalDocumentShell
-        label="Trust documentation"
-        title={title}
-        summary={description}
+        label={expansionCopy.text("Trust documentation")}
+        title={expansionCopy.text(title)}
+        summary={expansionCopy.text(description)}
         scope="WORKSPACE"
         backHref="/trust-center"
-        backLabel="Back to Trust Center"
+        backLabel={expansionCopy.text("Back to Trust Center")}
         heroChildren={heroChildren}
         relatedLinks={relatedLinks}
       >
         {beforeArticles}
+        {expansionCopy.locale === "de" ? <p data-assurance-original-article-note>{closureCopy.text("Veröffentlichter Originaltext auf Englisch. Inhalt und Versionshistorie bleiben unverändert.")}</p> : null}
 
         <div className="mb-6 flex items-center justify-between gap-3">
           <span className={LEGAL_META_CLASSES}>
@@ -178,9 +183,7 @@ export function TrustCenterSectionList({
               itself with. The claim it made is real and is now made by the
               drift badge on each section, which is computed by re-checking
               those paths server-side rather than by printing them.
-            */}
-            Published for the active workspace
-          </span>
+            */}{expansionCopy.text("Published for the active workspace")}</span>
           <button
             type="button"
             className="rounded-lg border border-[#DDE6F2] bg-white px-3 py-1.5 text-[12px] font-semibold text-[#0F172A] hover:border-[#94A3B8] disabled:opacity-60"
@@ -188,17 +191,15 @@ export function TrustCenterSectionList({
             onClick={() => void refresh()}
             disabled={busy}
           >
-            {busy ? "Loading…" : state.phase === "error" ? "Retry" : "Refresh"}
+            {expansionCopy.text(busy ? "Loading…" : state.phase === "error" ? "Retry" : "Refresh")}
           </button>
         </div>
 
-        {state.phase === "loading" ? (
-          <p data-trust-center-page-phase="loading" aria-live="polite">
-            Loading articles…
-          </p>
-        ) : null}
+        {expansionCopy.text(state.phase === "loading" ? (
+          <p data-trust-center-page-phase="loading" aria-live="polite">{expansionCopy.text("Loading articles…")}</p>
+        ) : null)}
 
-        {state.phase === "error" ? (
+        {expansionCopy.text(state.phase === "error" ? (
           <div
             data-trust-center-page-phase="error"
             role="alert"
@@ -206,9 +207,9 @@ export function TrustCenterSectionList({
           >
             {state.message}
           </div>
-        ) : null}
+        ) : null)}
 
-        {state.phase === "degraded" ? (
+        {expansionCopy.text(state.phase === "degraded" ? (
           <div
             data-trust-center-page-phase="degraded"
             data-trust-center-page-reason={state.reason}
@@ -221,16 +222,13 @@ export function TrustCenterSectionList({
               a customer can use. It stays on `data-trust-center-page-reason`
               for support and for the tests that assert the phase.
             */}
-            <div>{degradedMessage(state.reason)}</div>
+            <div>{expansionCopy.text(degradedMessage(state.reason))}</div>
           </div>
-        ) : null}
+        ) : null)}
 
-        {state.phase === "empty" ? (
-          <p data-trust-center-page-phase="empty">
-            This Trust Center section is not published for the active workspace
-            yet.
-          </p>
-        ) : null}
+        {expansionCopy.text(state.phase === "empty" ? (
+          <p data-trust-center-page-phase="empty">{expansionCopy.text("This Trust Center section is not published for the active workspace yet.")}</p>
+        ) : null)}
 
         {state.phase === "loaded"
           ? articles.map((a) => (
@@ -247,14 +245,13 @@ export function TrustCenterSectionList({
                     with a monospaced token that meant nothing to a reader. It
                     is still the heading's anchor id and the data attribute, so
                     deep links and tests are unaffected.
-                  */}
-                  Version {a.version} · {identifierLabel(a.state)}
-                  {a.driftState ? <DriftBadge state={a.driftState} /> : null}
+                  */}{expansionCopy.text("Version ")}{a.version}{expansionCopy.text(" · ")}{expansionCopy.text(identifierLabel(a.state))}
+                  {expansionCopy.text(a.driftState ? <DriftBadge state={a.driftState} /> : null)}
                 </div>
                 <p>
                   <strong>{a.summary}</strong>
                 </p>
-                <BodyParagraphs body={a.body} />
+                <div lang="en" dir="ltr"><BodyParagraphs body={a.body} /></div>
                 <ArticleVersionHistory articleId={a.id} title={a.title} />
                 {/*
                   The repository paths that used to be listed here are still

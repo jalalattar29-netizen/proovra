@@ -1,4 +1,5 @@
 "use client";
+import {useClosureCopy} from "../../lib/closure-copy/use-closure-copy";
 
 // Enterprise success modal shared by the two public marketing
 // lead-capture forms (Request Demo, Contact Sales).
@@ -115,6 +116,7 @@ export function EnterpriseSuccessModal({
   variant: EnterpriseSuccessVariant;
   onClose: () => void;
 }) {
+  const closureCopy = useClosureCopy();
   const dialogRef = useRef<HTMLDivElement | null>(null);
   const closeBtnRef = useRef<HTMLButtonElement | null>(null);
   const triggerRef = useRef<HTMLElement | null>(null);
@@ -223,7 +225,7 @@ export function EnterpriseSuccessModal({
       };
 
   return (
-    <div
+    <div data-closure-ui={closureCopy.locale}
       aria-hidden={false}
       className="fixed inset-0 z-[100] flex items-center justify-center px-4 py-8"
       onClick={onBackdrop}
@@ -257,7 +259,7 @@ export function EnterpriseSuccessModal({
           aria-live="polite"
           className="app-visually-hidden"
         >
-          {copy.title}. {copy.body}
+          {closureCopy.text(copy.title)}{closureCopy.text(". ")}{closureCopy.text(copy.body)}
         </div>
 
         {/* Close — neutral, small, top-right. */}
@@ -265,7 +267,7 @@ export function EnterpriseSuccessModal({
           ref={closeBtnRef}
           type="button"
           onClick={onClose}
-          aria-label="Close confirmation"
+          aria-label={closureCopy.text("Close confirmation")}
           className="absolute right-3 top-3 flex h-8 w-8 items-center justify-center rounded-md text-[#64748B] transition hover:bg-[#F1F5F9] hover:text-[#0F172A] focus:outline-none focus:ring-2 focus:ring-[#1E293B]/20"
         >
           <svg
@@ -303,7 +305,7 @@ export function EnterpriseSuccessModal({
           id="enterprise-success-title"
           className="mt-5 text-[22px] font-semibold leading-[1.25] tracking-[-0.01em] text-[#0F172A]"
         >
-          {copy.title}
+          {closureCopy.text(copy.title)}
         </h2>
 
         {/* ─── 4: Body ──────────────────────────────────────────────── */}
@@ -311,23 +313,23 @@ export function EnterpriseSuccessModal({
           id="enterprise-success-body"
           className="mt-2.5 text-[14px] leading-[1.6] text-[#475569]"
         >
-          {copy.body}
+          {closureCopy.text(copy.body)}
         </p>
 
         {/* ─── 5: Information panel ─────────────────────────────────── */}
         <dl
           className="mt-6 overflow-hidden rounded-[10px] border border-[#E2E8F0] bg-[#F8FAFC]"
-          aria-label="Request details"
+          aria-label={closureCopy.text("Request details")}
         >
-          <InfoRow label="Response time" value={copy.info.responseTime} />
+          <InfoRow label={closureCopy.text("Response time")} value={copy.info.responseTime} />
           <div className="h-px bg-[#EEF2F6]" aria-hidden="true" />
           <InfoRow
-            label="Request status"
+            label={closureCopy.text("Request status")}
             value={copy.info.status}
             withDot
           />
           <div className="h-px bg-[#EEF2F6]" aria-hidden="true" />
-          <InfoRow label="Next step" value={copy.info.nextStep} />
+          <InfoRow label={closureCopy.text("Next step")} value={copy.info.nextStep} />
         </dl>
 
         {/* ─── 6: Primary CTA — medium navy, NOT gradient ───────────── */}
@@ -368,7 +370,7 @@ export function EnterpriseSuccessModal({
             className="inline-flex items-center gap-1 font-medium text-[#1E293B] underline-offset-4 transition-colors hover:text-[#0F172A] hover:underline focus:outline-none focus:underline"
           >
             {copy.secondaryLink.label}
-            <span aria-hidden="true">→</span>
+            <span aria-hidden="true">{closureCopy.text("→")}</span>
           </Link>
           <span
             aria-hidden="true"
@@ -378,9 +380,7 @@ export function EnterpriseSuccessModal({
             type="button"
             onClick={onClose}
             className="inline-flex items-center gap-1 font-medium text-[#475569] underline-offset-4 transition-colors hover:text-[#0F172A] hover:underline focus:outline-none focus:underline"
-          >
-            Continue browsing
-            <span aria-hidden="true">→</span>
+          >{closureCopy.text("Continue browsing")}<span aria-hidden="true">{closureCopy.text("→")}</span>
           </button>
         </div>
       </div>

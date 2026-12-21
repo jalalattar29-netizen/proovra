@@ -1,4 +1,5 @@
 "use client";
+import { useBusinessCopy as useExpansionCopy } from "../../../../lib/business-copy/use-business-copy";
 
 /**
  * The BUY drawer: a plan, an evidence credit, or a storage add-on.
@@ -105,6 +106,7 @@ export function CheckoutDrawer({
   onCompleted: () => void;
   onError: (title: string, message: string, supportReference?: string) => void;
 }) {
+  const expansionCopy = useExpansionCopy();
   // What the customer picked. What is SENT is `provider` below, which steps
   // aside when the selected storage size cannot be sold that way.
   const [chosenProvider, setChosenProvider] = useState<Provider>("STRIPE");
@@ -512,9 +514,7 @@ export function CheckoutDrawer({
       testId="billing-checkout-drawer"
       footer={
         <>
-          <Button variant="ghost" size="sm" onClick={onClose} disabled={busy}>
-            Cancel
-          </Button>
+          <Button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} variant="ghost" size="sm" onClick={onClose} disabled={busy}>{expansionCopy.text("Cancel")}</Button>
           <Button
             variant="primary"
             size="sm"
@@ -540,7 +540,7 @@ export function CheckoutDrawer({
       }
     >
       <div className="bill-drawer-body">
-        {nothingToBuy ? (
+        {expansionCopy.text(nothingToBuy ? (
           /*
            * Defence in depth. Nothing on the page opens this drawer with an
            * empty catalogue for normal FREE storage any more — the FREE
@@ -549,17 +549,12 @@ export function CheckoutDrawer({
            * empty "Capacity" heading above a dead payment button will
            * eventually be opened that way by something.
            */
-          <p className="bill-choice__meta" data-billing-nothing-to-buy>
-            There is nothing to buy here on your current plan. Close this and
-            choose a plan that includes it.
-          </p>
-        ) : null}
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="bill-choice__meta" data-billing-nothing-to-buy>{expansionCopy.text("There is nothing to buy here on your current plan. Close this and choose a plan that includes it.")}</p>
+        ) : null)}
 
-        {intent.kind === "PLAN" && planOffers.length > 0 ? (
+        {expansionCopy.text(intent.kind === "PLAN" && planOffers.length > 0 ? (
           <section>
-            <h3 className="bill-section__heading" id="billing-plan-choice">
-              Plan
-            </h3>
+            <h3 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="bill-section__heading" id="billing-plan-choice">{expansionCopy.text("Plan")}</h3>
             {/*
               WHICH ACCOUNT this purchase applies to, stated whenever the
               chooser is open.
@@ -572,16 +567,14 @@ export function CheckoutDrawer({
               has already chosen the subject. Saying which is what makes that
               checkable by the person paying.
             */}
-            <p className="bill-choice__meta" data-billing-plan-subject>
-              For <bdi>{projection.account.displayName}</bdi>.
-            </p>
+            <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="bill-choice__meta" data-billing-plan-subject>{expansionCopy.text("For ")}<bdi>{projection.account.displayName}</bdi>{expansionCopy.text(".")}</p>
             <div
               role="radiogroup"
               aria-labelledby="billing-plan-choice"
               className="bill-choice"
               data-billing-plan-choice
             >
-              {planOffers.map((p: PlanOffer) => {
+              {expansionCopy.text(planOffers.map((p: PlanOffer) => {
                 const checked = selectedPlan === p.planKey;
                 const price = formatMoney(p.priceCents, p.currency ?? currency);
                 return (
@@ -601,68 +594,61 @@ export function CheckoutDrawer({
                       onChange={() => setSelectedPlan(p.planKey)}
                       disabled={busy}
                     />
-                    <span className="bill-choice__body">
+                    <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="bill-choice__body">
                       <span className="bill-choice__title">{p.displayName}</span>
                       {/* Server-composed from the canonical catalog, so the
                           allowance beside the price is the one the gate will
                           enforce. Never assembled here. */}
                       <span className="bill-choice__meta">{p.summary}</span>
-                      {price ? (
-                        <span
+                      {expansionCopy.text(price ? (
+                        <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                           className="bill-choice__price"
                           data-billing-plan-price={p.planKey}
                         >
                           <bdi>{price}</bdi>
-                          {" / month"}
+                          {expansionCopy.text(" / month")}
                         </span>
-                      ) : null}
+                      ) : null)}
                     </span>
                   </label>
                 );
-              })}
+              }))}
             </div>
-            <p className="bill-summary__note" data-billing-plan-terms>
+            <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="bill-summary__note" data-billing-plan-terms>
               {/* Said ONCE for the section, before the provider page opens. A
                   recurring charge a customer did not know was recurring is the
                   complaint this sentence exists to prevent — and repeating it
-                  under each tier was what made the drawer long. */}
-              Plans are billed monthly. You can cancel at any time from this
-              page.
-            </p>
-            {pendingPayPal ? (
+                  under each tier was what made the drawer long. */}{expansionCopy.text("Plans are billed monthly. You can cancel at any time from this page.")}</p>
+            {expansionCopy.text(pendingPayPal ? (
               <div className="bill-pending-paypal" data-billing-paypal-pending-resolution>
-                <p className="bill-summary__note" role="status" aria-live="polite">
-                  {pendingPayPal.warning ??
-                    "PayPal approval is already pending for this plan. We can re-check it before starting another checkout."}
+                <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="bill-summary__note" role="status" aria-live="polite">
+                  {expansionCopy.text(pendingPayPal.warning ??
+                    "PayPal approval is already pending for this plan. We can re-check it before starting another checkout.")}
                 </p>
                 <div className="bill-panel__actions">
-                  <Button
+                  <Button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                     variant="secondary"
                     size="sm"
                     disabled={busy}
                     loading={busy && !pendingPayPal.confirmationRequired}
                     onClick={() => void resolvePendingPayPal(false)}
                     data-billing-paypal-pending-recheck
-                  >
-                    Re-check pending approval
-                  </Button>
-                  {pendingPayPal.confirmationRequired ? (
-                    <Button
+                  >{expansionCopy.text("Re-check pending approval")}</Button>
+                  {expansionCopy.text(pendingPayPal.confirmationRequired ? (
+                    <Button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                       variant="secondary"
                       size="sm"
                       disabled={busy}
                       loading={busy}
                       onClick={() => void resolvePendingPayPal(true)}
                       data-billing-paypal-pending-abandon
-                    >
-                      Abandon local attempt
-                    </Button>
-                  ) : null}
+                    >{expansionCopy.text("Abandon local attempt")}</Button>
+                  ) : null)}
                 </div>
               </div>
-            ) : null}
+            ) : null)}
           </section>
-        ) : null}
+        ) : null)}
 
         {/*
           BILLING UI REFINEMENT (2026-09-01) — the SUMMARY panel that stood
@@ -680,7 +666,7 @@ export function CheckoutDrawer({
           sentence moved to the plan section's own note, where it is said once
           for the section rather than once per selection.
         */}
-        {intent.kind === "CREDITS" && wallet ? (
+        {expansionCopy.text(intent.kind === "CREDITS" && wallet ? (
           /*
            * ONE summary card, in the order a person checks a purchase: what I
            * have, what I am buying, what it costs, what I will have.
@@ -690,35 +676,35 @@ export function CheckoutDrawer({
            * explanation, with the total never stated at all.
            */
           <section>
-            <h3 className="bill-section__heading">Purchase</h3>
+            <h3 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="bill-section__heading">{expansionCopy.text("Purchase")}</h3>
             <div className="bill-summary" data-billing-credit-purchase>
               <div className="bill-summary__row">
-                <span>Available now</span>
-                <span data-billing-credit-balance>
-                  <bdi>{wallet.availableCredits}</bdi>{" "}
-                  {wallet.availableCredits === 1 ? "credit" : "credits"}
+                <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Available now")}</span>
+                <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} data-billing-credit-balance>
+                  <bdi>{wallet.availableCredits}</bdi>{expansionCopy.text(" ")}
+                  {expansionCopy.text(wallet.availableCredits === 1 ? "credit" : "credits")}
                 </span>
               </div>
               <div className="bill-summary__row">
-                <span>Buying</span>
-                <span data-billing-credit-quantity>
-                  <bdi>{wallet.creditsPerPurchase}</bdi>{" "}
-                  {wallet.creditsPerPurchase === 1 ? "credit" : "credits"}
+                <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Buying")}</span>
+                <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} data-billing-credit-quantity>
+                  <bdi>{wallet.creditsPerPurchase}</bdi>{expansionCopy.text(" ")}
+                  {expansionCopy.text(wallet.creditsPerPurchase === 1 ? "credit" : "credits")}
                 </span>
               </div>
-              {wallet.unitPriceCents ? (
+              {expansionCopy.text(wallet.unitPriceCents ? (
                 <div className="bill-summary__row">
-                  <span>Price per credit</span>
+                  <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Price per credit")}</span>
                   <span>
                     <bdi>
                       {formatMoney(wallet.unitPriceCents, wallet.currency ?? currency)}
                     </bdi>
                   </span>
                 </div>
-              ) : null}
-              {wallet.unitPriceCents ? (
+              ) : null)}
+              {expansionCopy.text(wallet.unitPriceCents ? (
                 <div className="bill-summary__row bill-summary__row--total">
-                  <span>Total</span>
+                  <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Total")}</span>
                   <span data-billing-credit-total>
                     <bdi>
                       {formatMoney(
@@ -728,28 +714,26 @@ export function CheckoutDrawer({
                     </bdi>
                   </span>
                 </div>
-              ) : null}
+              ) : null)}
               <div className="bill-summary__row">
-                <span>Balance after payment</span>
-                <span data-billing-credit-after>
-                  <bdi>{wallet.availableCredits + wallet.creditsPerPurchase}</bdi>{" "}
-                  {wallet.availableCredits + wallet.creditsPerPurchase === 1
+                <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Balance after payment")}</span>
+                <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} data-billing-credit-after>
+                  <bdi>{expansionCopy.text(wallet.availableCredits + wallet.creditsPerPurchase)}</bdi>{expansionCopy.text(" ")}
+                  {expansionCopy.text(wallet.availableCredits + wallet.creditsPerPurchase === 1
                     ? "credit"
-                    : "credits"}
+                    : "credits")}
                 </span>
               </div>
-              <p className="bill-summary__note">
+              <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="bill-summary__note">
                 {/* The quantity is the canonical product's, not a stepper: the
                     credit API grants exactly `creditsPerPurchase` per purchase,
                     and a client-side quantity would be a number the server
-                    would then ignore. */}
-                One-time payment · Credits do not expire
-              </p>
+                    would then ignore. */}{expansionCopy.text("One-time payment · Credits do not expire")}</p>
             </div>
           </section>
-        ) : null}
+        ) : null)}
 
-        {intent.kind === "STORAGE" && offers.length > 0 ? (
+        {expansionCopy.text(intent.kind === "STORAGE" && offers.length > 0 ? (
           <section>
             {/*
               WHAT THE ACCOUNT ALREADY PAYS FOR, before another monthly charge.
@@ -758,19 +742,19 @@ export function CheckoutDrawer({
               never refuses. It exists so that the second purchase of a size is
               a decision, not a surprise on the next statement.
             */}
-            {holdings.skus.length > 0 ? (
+            {expansionCopy.text(holdings.skus.length > 0 ? (
               <>
-                <h3 className="bill-section__heading">What you have now</h3>
+                <h3 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="bill-section__heading">{expansionCopy.text("What you have now")}</h3>
                 <div className="bill-summary" data-billing-storage-holdings>
-                  {projection.usage.storage.state === "MEASURED" ? (
+                  {expansionCopy.text(projection.usage.storage.state === "MEASURED" ? (
                     <div className="bill-summary__row">
-                      <span>Total capacity</span>
+                      <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Total capacity")}</span>
                       <span data-billing-storage-capacity>
                         <bdi>{projection.usage.storage.limitLabel}</bdi>
                       </span>
                     </div>
-                  ) : null}
-                  {holdings.skus.map((sku) => {
+                  ) : null)}
+                  {expansionCopy.text(holdings.skus.map((sku) => {
                     const monthly = formatMoney(sku.monthlyCents, sku.currency);
                     return (
                       <div
@@ -778,53 +762,49 @@ export function CheckoutDrawer({
                         className="bill-summary__row"
                         data-billing-storage-holding={sku.addonKey}
                       >
-                        <span>
+                        <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>
                           <bdi>{sku.storageLabel}</bdi>
-                          {sku.activeCount > 1 ? ` × ${sku.activeCount}` : null}
-                          {sku.activeCount === 0 ? " · not completed" : null}
+                          {expansionCopy.text(sku.activeCount > 1 ? ` × ${sku.activeCount}` : null)}
+                          {expansionCopy.text(sku.activeCount === 0 ? " · not completed" : null)}
                         </span>
-                        <span>
-                          {sku.pendingCount > 0 && sku.activeCount > 0
+                        <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>
+                          {expansionCopy.text(sku.pendingCount > 0 && sku.activeCount > 0
                             ? `${sku.pendingCount} not completed · `
-                            : null}
-                          {holdingQualifiers(sku).map((part) => `${part} · `).join("")}
-                          {sku.activeCount > 0 && monthly ? (
+                            : null)}
+                          {expansionCopy.text(holdingQualifiers(sku).map((part) => `${part} · `).join(""))}
+                          {expansionCopy.text(sku.activeCount > 0 && monthly ? (
                             <>
-                              <bdi>{monthly}</bdi> / month
-                            </>
-                          ) : null}
+                              <bdi>{monthly}</bdi>{expansionCopy.text(" / month")}</>
+                          ) : null)}
                         </span>
                       </div>
                     );
-                  })}
-                  {projection.storageAddons?.legacyWorkspaces?.length ? (
+                  }))}
+                  {expansionCopy.text(projection.storageAddons?.legacyWorkspaces?.length ? (
                     <div className="bill-summary__row" data-billing-storage-legacy-capacity>
-                      <span>This purchase adds nothing to older workspaces</span>
+                      <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("This purchase adds nothing to older workspaces")}</span>
                     </div>
-                  ) : null}
-                  {holdings.monthlyTotals && holdings.monthlyTotals.length > 0 ? (
+                  ) : null)}
+                  {expansionCopy.text(holdings.monthlyTotals && holdings.monthlyTotals.length > 0 ? (
                     <div
                       className="bill-summary__row bill-summary__row--total"
                       data-billing-storage-commitment
                     >
-                      <span>Add-ons billed monthly</span>
-                      <span>
-                        <bdi>{holdings.monthlyTotals.join(" + ")}</bdi> / month
-                      </span>
+                      <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Add-ons billed monthly")}</span>
+                      <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>
+                        <bdi>{expansionCopy.text(holdings.monthlyTotals.join(" + "))}</bdi>{expansionCopy.text(" / month")}</span>
                     </div>
-                  ) : null}
+                  ) : null)}
                 </div>
               </>
-            ) : null}
-            <h3 className="bill-section__heading" id="billing-addon-choice">
-              Capacity
-            </h3>
+            ) : null)}
+            <h3 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="bill-section__heading" id="billing-addon-choice">{expansionCopy.text("Capacity")}</h3>
             <div
               role="radiogroup"
               aria-labelledby="billing-addon-choice"
               className="bill-choice"
             >
-              {offers.map((offer: StorageAddonOffer) => {
+              {expansionCopy.text(offers.map((offer: StorageAddonOffer) => {
                 const price = formatMoney(offer.priceCents, offer.currency);
                 const checked = selectedAddon === offer.key;
                 const off = unavailableFor(offer);
@@ -849,90 +829,87 @@ export function CheckoutDrawer({
                       }}
                       disabled={busy || off.length === 2}
                     />
-                    <span className="bill-choice__body">
+                    <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="bill-choice__body">
                       <span className="bill-choice__title">{offer.storageLabel}</span>
-                      <span className="bill-choice__meta">
-                        {price ? (
+                      <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="bill-choice__meta">
+                        {expansionCopy.text(price ? (
                           <>
-                            <bdi>{price}</bdi> per month
-                          </>
-                        ) : null}
+                            <bdi>{price}</bdi>{expansionCopy.text(" per month")}</>
+                        ) : null)}
                       </span>
-                      {held && held.activeCount > 0 ? (
-                        <span className="bill-choice__meta">
-                          {held.activeCount === 1
+                      {expansionCopy.text(held && held.activeCount > 0 ? (
+                        <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="bill-choice__meta">
+                          {expansionCopy.text(held.activeCount === 1
                             ? "You already have 1 of these"
-                            : `You already have ${held.activeCount} of these`}
+                            : `You already have ${held.activeCount} of these`)}
                         </span>
-                      ) : null}
-                      {off.length > 0 ? (
-                        <span className="bill-choice__meta" data-billing-addon-availability={offer.key}>
-                          {off.length === 2
+                      ) : null)}
+                      {expansionCopy.text(off.length > 0 ? (
+                        <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="bill-choice__meta" data-billing-addon-availability={offer.key}>
+                          {expansionCopy.text(off.length === 2
                             ? "Not available to buy right now"
                             : off.includes("STRIPE")
                               ? "PayPal only right now"
-                              : "Card only right now"}
+                              : "Card only right now")}
                         </span>
-                      ) : null}
+                      ) : null)}
                     </span>
                   </label>
                 );
-              })}
+              }))}
             </div>
 
             {/* Said as soon as the size is selected, before anything is pressed. */}
             <div role="status" aria-live="polite">
-              {stackWarning ? (
+              {expansionCopy.text(stackWarning ? (
                 <p className="bill-summary__note" data-billing-storage-stack-warning>
                   {stackWarning}
                 </p>
-              ) : null}
+              ) : null)}
             </div>
 
-            {heldPrompt ? (
+            {expansionCopy.text(heldPrompt ? (
               <div
                 ref={heldPanel}
                 tabIndex={-1}
                 className="bill-summary"
                 data-billing-storage-additional
               >
-                <p className="bill-choice__meta" role="status" aria-live="polite">
-                  {storageAdditionalPrompt(heldPrompt.activeCount, selectedOffer)}
+                <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="bill-choice__meta" role="status" aria-live="polite">
+                  {expansionCopy.text(storageAdditionalPrompt(heldPrompt.activeCount, selectedOffer))}
                 </p>
-                {selectedOffer ? (
+                {expansionCopy.text(selectedOffer ? (
                   <dl className="bill-summary__note" data-billing-storage-additional-effect>
-                    {projection.usage.storage.state === "MEASURED" ? (
+                    {expansionCopy.text(projection.usage.storage.state === "MEASURED" ? (
                       <div className="bill-summary__row">
-                        <dt>Capacity now</dt>
+                        <dt data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Capacity now")}</dt>
                         <dd>
                           <bdi>{projection.usage.storage.limitLabel}</bdi>
                         </dd>
                       </div>
-                    ) : null}
-                    {holdings.monthlyTotals && holdings.monthlyTotals.length > 0 ? (
+                    ) : null)}
+                    {expansionCopy.text(holdings.monthlyTotals && holdings.monthlyTotals.length > 0 ? (
                       <div className="bill-summary__row">
-                        <dt>Add-ons billed now</dt>
+                        <dt data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Add-ons billed now")}</dt>
                         <dd>
-                          <bdi>{holdings.monthlyTotals.join(" + ")}</bdi> / month
-                        </dd>
+                          <bdi>{expansionCopy.text(holdings.monthlyTotals.join(" + "))}</bdi>{expansionCopy.text(" / month")}</dd>
                       </div>
-                    ) : null}
+                    ) : null)}
                     <div className="bill-summary__row">
-                      <dt>This adds</dt>
+                      <dt data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("This adds")}</dt>
                       <dd>
                         <bdi>{selectedOffer.storageLabel}</bdi>
-                        {formatMoney(selectedOffer.priceCents, selectedOffer.currency) ? (
+                        {expansionCopy.text(formatMoney(selectedOffer.priceCents, selectedOffer.currency) ? (
                           <>
-                            {" · "}
-                            <bdi>{formatMoney(selectedOffer.priceCents, selectedOffer.currency)}</bdi> / month
-                          </>
-                        ) : null}
+                            {expansionCopy.text(" · ")}
+                            <bdi>{formatMoney(selectedOffer.priceCents, selectedOffer.currency)}</bdi>{expansionCopy.text(" / month")}</>
+                        ) : null)}
                       </dd>
                     </div>
                   </dl>
-                ) : null}
+                ) : null)}
                 <div className="bill-panel__actions">
-                  <Button
+                  <Button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                     variant="secondary"
                     size="sm"
                     loading={busy}
@@ -940,22 +917,20 @@ export function CheckoutDrawer({
                     onClick={() => void buyStorage(true)}
                     data-billing-storage-confirm-additional
                   >
-                    {selectedOffer ? `Add another ${selectedOffer.storageLabel}` : "Add another"}
+                    {expansionCopy.text(selectedOffer ? `Add another ${selectedOffer.storageLabel}` : "Add another")}
                   </Button>
-                  <Button
+                  <Button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                     variant="ghost"
                     size="sm"
                     disabled={busy}
                     onClick={() => setHeldPrompt(null)}
                     data-billing-storage-decline-additional
-                  >
-                    Not now
-                  </Button>
+                  >{expansionCopy.text("Not now")}</Button>
                 </div>
               </div>
-            ) : null}
+            ) : null)}
 
-            {storageRecovery ? (
+            {expansionCopy.text(storageRecovery ? (
               <StorageRecoveryPanel
                 key={storageRecovery.attemptId}
                 recovery={storageRecovery}
@@ -963,11 +938,11 @@ export function CheckoutDrawer({
                 onChanged={onCompleted}
                 onUnblocked={() => setStorageBlocked(false)}
               />
-            ) : null}
+            ) : null)}
           </section>
-        ) : null}
+        ) : null)}
 
-        {!nothingToBuy ? (
+        {expansionCopy.text(!nothingToBuy ? (
           /*
             ONE payment selector, for the plan, the credits and the storage
             add-on alike. The rows were written inline here, so every other
@@ -987,7 +962,7 @@ export function CheckoutDrawer({
             headingId={`billing-provider-choice-${intent.kind.toLowerCase()}`}
             unavailable={unavailableProviders}
             note={
-              intent.kind === "STORAGE"
+              expansionCopy.text(intent.kind === "STORAGE"
                 ? selectedOffer
                   ? offerAvailabilityNote(selectedOffer)
                   : null
@@ -995,10 +970,10 @@ export function CheckoutDrawer({
                   ? selectedPlanOffer
                     ? purchaseAvailabilityNote(selectedPlanOffer.checkoutAvailability, "plan")
                     : null
-                  : purchaseAvailabilityNote(wallet?.checkoutAvailability, "credit")
+                  : purchaseAvailabilityNote(wallet?.checkoutAvailability, "credit"))
             }
           />
-        ) : null}
+        ) : null)}
       </div>
     </BillingDrawer>
   );

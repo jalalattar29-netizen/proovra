@@ -1,4 +1,5 @@
 "use client";
+import {useCollaborationCopy as useExpansionCopy} from "../../../../../../lib/collaboration-copy/use-collaboration-copy";
 
 /**
  * Phase 8 — Org admin / Departments tab.
@@ -41,6 +42,7 @@ export default function OrganizationAdminDepartmentsPage() {
 }
 
 function DepartmentsTab() {
+  const expansionCopy = useExpansionCopy();
   const params = useParams<{ id: string }>();
   const orgId = params?.id ?? "";
 
@@ -50,7 +52,7 @@ function DepartmentsTab() {
       data-org-id={orgId}
       style={{ display: "flex", flexDirection: "column", gap: 24 }}
     >
-      <Card variant="admin" data-section="departments-summary" title="Departments">
+      <Card variant="admin" data-section="departments-summary" title={expansionCopy.text("Departments")}>
         <p
           style={{
             margin: 0,
@@ -58,11 +60,7 @@ function DepartmentsTab() {
             lineHeight: 1.6,
             color: "var(--ink-secondary, #475569)",
           }}
-        >
-          Departments are managed per workspace in the Governance Platform.
-          Organization admins can map members to departments there, and every
-          change is recorded in the audit log.
-        </p>
+        >{expansionCopy.text("Departments are managed per workspace in the Governance Platform. Organization admins can map members to departments there, and every change is recorded in the audit log.")}</p>
         <div
           data-state="not-configured-explainer"
           style={{
@@ -75,15 +73,12 @@ function DepartmentsTab() {
             lineHeight: 1.55,
             color: "var(--ink-secondary, #475569)",
           }}
-        >
-          Departments are managed in the Governance Platform, so their audit
-          history stays in one place.
-        </div>
+        >{expansionCopy.text("Departments are managed in the Governance Platform, so their audit history stays in one place.")}</div>
       </Card>
 
       <PageSection
-        title="Canonical departments surface"
-        description="Manage departments on the Governance Platform, scoped to the active workspace's organization. Delegated administration is granted per member in Security Center."
+        title={expansionCopy.text("Canonical departments surface")}
+        description={expansionCopy.text("Manage departments on the Governance Platform, scoped to the active workspace's organization. Delegated administration is granted per member in Security Center.")}
       >
         <div
           data-section="departments-deep-links"
@@ -91,14 +86,14 @@ function DepartmentsTab() {
         >
           <DeepLink
             testId="dept-deep-link-platform"
-            label="Governance Platform · Departments"
-            description="List, create, archive departments scoped to the active workspace's organization."
+            label={expansionCopy.text("Governance Platform · Departments")}
+            description={expansionCopy.text("List, create, archive departments scoped to the active workspace's organization.")}
             href="/governance-platform/departments"
           />
           <DeepLink
             testId="dept-deep-link-delegated-admin"
-            label="Delegated administration"
-            description="Grant, update or revoke a member's delegated scopes (governance, identity, review, retention and more) in Security Center."
+            label={expansionCopy.text("Delegated administration")}
+            description={expansionCopy.text("Grant, update or revoke a member's delegated scopes (governance, identity, review, retention and more) in Security Center.")}
             href="/security-center/identity"
           />
         </div>
@@ -118,6 +113,7 @@ function DeepLink({
   description: string;
   href: string;
 }) {
+  const expansionCopy = useExpansionCopy();
   return (
     <Card
       variant="summary"
@@ -145,9 +141,7 @@ function DeepLink({
         </div>
       </div>
       <Link href={href} data-testid={testId} style={{ textDecoration: "none", flexShrink: 0 }}>
-        <Button variant="secondary" size="sm">
-          Open →
-        </Button>
+        <Button variant="secondary" size="sm">{expansionCopy.text("Open →")}</Button>
       </Link>
     </Card>
   );

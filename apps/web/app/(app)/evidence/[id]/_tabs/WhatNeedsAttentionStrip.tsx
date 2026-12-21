@@ -1,4 +1,5 @@
 "use client";
+import { useEvidenceCopy as useExpansionCopy } from "../../../../../lib/evidence-copy/use-evidence-copy";
 
 import type { EvidenceAttentionItem } from "@proovra/shared";
 
@@ -36,32 +37,29 @@ export function WhatNeedsAttentionStrip({
   /** Kept for callers; the strip no longer offers a generic review link. */
   onGoToReview?: () => void;
 }) {
+  const expansionCopy = useExpansionCopy();
   const { workspace } = ctx;
   const attention = workspace.attention;
   // No classification from the server is NOT "nothing needs attention"
   // (audit F14): say it could not be read rather than show nothing or calm.
   if (!attention) {
     return (
-      <p
+      <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
         className="evidence-detail-attention-calm"
         role="status"
         data-evidence-attention-strip="unavailable"
-      >
-        What needs attention could not be read. Reload to try again.
-      </p>
+      >{expansionCopy.text("What needs attention could not be read. Reload to try again.")}</p>
     );
   }
   const items = attention.items.filter((i) => i.placement === "ATTENTION");
 
   if (attention.headline === "NO_ACTION" || items.length === 0) {
     return (
-      <p
+      <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
         className="evidence-detail-attention-calm"
         role="status"
         data-evidence-attention-strip="no-action"
-      >
-        No action required
-      </p>
+      >{expansionCopy.text("No action required")}</p>
     );
   }
 
@@ -75,14 +73,12 @@ export function WhatNeedsAttentionStrip({
           : null;
 
   return (
-    <section
+    <section data-evidence-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       className="evidence-detail-attention"
       data-evidence-attention-strip={attention.headline}
       aria-labelledby="evidence-attention-title"
     >
-      <h2 className="evidence-detail-attention__title" id="evidence-attention-title">
-        What needs attention
-      </h2>
+      <h2 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-detail-attention__title" id="evidence-attention-title">{expansionCopy.text("What needs attention")}</h2>
       <ul className="evidence-detail-attention__items">
         {items.map((item) => {
           const action = actionFor(item);
@@ -95,22 +91,22 @@ export function WhatNeedsAttentionStrip({
               data-tone={item.tone}
             >
               {/* The category is WORDS, not only a colour. */}
-              <span className="evidence-detail-attention__category">
-                {item.category === "ACTION_REQUIRED" ? "Required" : "Recommended"}
+              <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-detail-attention__category">
+                {expansionCopy.text(item.category === "ACTION_REQUIRED" ? "Required" : "Recommended")}
               </span>
-              <span className="evidence-detail-attention__label" title={item.detail}>
-                {item.label}
+              <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-detail-attention__label" title={item.detail}>
+                {expansionCopy.text(item.label)}
               </span>
-              {action ? (
-                <button
+              {expansionCopy.text(action ? (
+                <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                   type="button"
                   className="evidence-detail-attention__action"
                   data-evidence-attention-action={item.action}
                   onClick={action.run}
                 >
-                  {action.label}
+                  {expansionCopy.text(action.label)}
                 </button>
-              ) : null}
+              ) : null)}
             </li>
           );
         })}

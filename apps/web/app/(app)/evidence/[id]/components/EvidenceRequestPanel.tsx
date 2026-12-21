@@ -1,4 +1,5 @@
 "use client";
+import { useEvidenceCopy as useExpansionCopy } from "../../../../../lib/evidence-copy/use-evidence-copy";
 
 /**
  * Phase 7 — Linked evidence requests panel.
@@ -146,6 +147,7 @@ export default function EvidenceRequestPanel({
   evidenceId: string;
   teamId: string | null;
 }) {
+  const expansionCopy = useExpansionCopy();
   const [requests, setRequests] = useState<RequestRow[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   // T-143 (audit JRN-08 g) — a refused action is said inline, never in alert().
@@ -348,37 +350,30 @@ export default function EvidenceRequestPanel({
   if (featureDisabled) return null;
 
   return (
-    <section className="evd-panel" aria-label="Evidence requests">
+    <section data-evidence-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} className="evd-panel" aria-label={expansionCopy.text("Evidence requests")}>
       <header className="evd-header">
         <div>
-          <p className="evd-muted">Evidence requests</p>
-          <h3 className="evd-title">Linked requests</h3>
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evd-muted">{expansionCopy.text("Evidence requests")}</p>
+          <h3 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evd-title">{expansionCopy.text("Linked requests")}</h3>
         </div>
-        <button
+        <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
           type="button"
           className="app-primary-action"
           onClick={() => setShowCreate(true)}
-        >
-          New request
-        </button>
+        >{expansionCopy.text("New request")}</button>
       </header>
 
-      {error ? <div className="evd-error">{error}</div> : null}
-      {actionError ? (
+      {expansionCopy.text(error ? <div className="evd-error">{expansionCopy.text(error)}</div> : null)}
+      {expansionCopy.text(actionError ? (
         <div className="app-alert app-alert--danger" role="alert" data-evidence-request-action-error>
-          <p>{actionError}</p>
-          <button type="button" className="app-ghost-action" onClick={() => setActionError(null)}>
-            Dismiss
-          </button>
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text(actionError)}</p>
+          <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} type="button" className="app-ghost-action" onClick={() => setActionError(null)}>{expansionCopy.text("Dismiss")}</button>
         </div>
-      ) : null}
+      ) : null)}
 
-      {requests !== null && requests.length === 0 ? (
-        <p className="evd-muted">
-          No linked requests yet. Use “New request” to ask a contributor or
-          reviewer for additional evidence or context.
-        </p>
-      ) : null}
+      {expansionCopy.text(requests !== null && requests.length === 0 ? (
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evd-muted">{expansionCopy.text("No linked requests yet. Use “New request” to ask a contributor or reviewer for additional evidence or context.")}</p>
+      ) : null)}
 
       {requests?.map((req) => (
         <article key={req.id} className="evd-card">
@@ -386,64 +381,62 @@ export default function EvidenceRequestPanel({
             <div>
               <strong>{req.title}</strong>
               <div className="evd-muted">
-                {req.requestType} · {RECIPIENT_MODE_LABEL[req.recipientMode] ?? req.recipientMode}
-                {req.recipientLabel ? ` · ${req.recipientLabel}` : ""}
+                {req.requestType}{expansionCopy.text(" · ")}{expansionCopy.text(RECIPIENT_MODE_LABEL[req.recipientMode] ?? req.recipientMode)}
+                {expansionCopy.text(req.recipientLabel ? ` · ${req.recipientLabel}` : "")}
               </div>
             </div>
-            <span className="app-status-badge" data-tone={requestStatusTone(req.status)}>
-              {STATUS_LABEL[req.status] ?? identifierLabel(req.status)}
+            <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-status-badge" data-tone={requestStatusTone(req.status)}>
+              {expansionCopy.text(STATUS_LABEL[req.status] ?? identifierLabel(req.status))}
             </span>
           </div>
 
-          {req.instructions ? (
+          {expansionCopy.text(req.instructions ? (
             <p className="evd-paragraph">{req.instructions}</p>
-          ) : null}
+          ) : null)}
 
-          {req.deliverables.length > 0 ? (
+          {expansionCopy.text(req.deliverables.length > 0 ? (
             <ul className="evd-list">
-              {req.deliverables.map((d) => (
+              {expansionCopy.text(req.deliverables.map((d) => (
                 <li key={d.id} className="evd-list-item">
                   <span className="evd-strong">{d.title}</span>
-                  {d.required ? (
-                    <span className="evd-badge evd-badge--accent">Required</span>
-                  ) : null}
-                  <span className="app-status-badge" data-tone={deliverableStatusTone(d.status)}>
-                    {DELIVERABLE_LABEL[d.status] ?? identifierLabel(d.status)}
+                  {expansionCopy.text(d.required ? (
+                    <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evd-badge evd-badge--accent">{expansionCopy.text("Required")}</span>
+                  ) : null)}
+                  <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-status-badge" data-tone={deliverableStatusTone(d.status)}>
+                    {expansionCopy.text(DELIVERABLE_LABEL[d.status] ?? identifierLabel(d.status))}
                   </span>
                 </li>
-              ))}
+              )))}
             </ul>
-          ) : null}
+          ) : null)}
 
           {req.responses.length > 0 ? (
             <div className="evd-block--tight">
-              <p className="evd-muted">Responses</p>
+              <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evd-muted">{expansionCopy.text("Responses")}</p>
               {req.responses.map((r) => (
                 <div key={r.id} className="evd-card">
                   <div className="evd-grow">
                     <div>
-                      <strong>
-                        {r.submittedByExternalLabel ?? "External contributor"}
-                      </strong>{" "}
-                      <span className="evd-muted">
-                        · {formatUserDateTime(r.submittedAtUtc)}
+                      <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>
+                        {expansionCopy.text(r.submittedByExternalLabel ?? "External contributor")}
+                      </strong>{expansionCopy.text(" ")}
+                      <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evd-muted">{expansionCopy.text("· ")}{formatUserDateTime(r.submittedAtUtc)}
                       </span>
                     </div>
-                    <div className="evd-muted">
-                      Status: {RESPONSE_STATUS_LABEL[r.status] ?? identifierLabel(r.status)}
+                    <div className="evd-muted">{expansionCopy.text("Status: ")}{expansionCopy.text(RESPONSE_STATUS_LABEL[r.status] ?? identifierLabel(r.status))}
                     </div>
                   </div>
                   {responseDecidable(req.status, r.status) ? (
                   <div className="evd-actions">
-                    <button
+                    <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                       type="button"
                       className="app-ghost-action"
                       onClick={() => reviewResponse(req.id, r.id, "ACCEPTED")}
                     >
-                      {RESPONSE_STATUS_LABEL.ACCEPTED}
+                      {expansionCopy.text(RESPONSE_STATUS_LABEL.ACCEPTED)}
                     </button>
                     {(["NEEDS_MORE_INFO", "REJECTED"] as const).map((s) => (
-                      <button
+                      <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                         key={s}
                         type="button"
                         className="app-ghost-action"
@@ -466,7 +459,7 @@ export default function EvidenceRequestPanel({
                           )
                         }
                       >
-                        {RESPONSE_STATUS_LABEL[s]}
+                        {expansionCopy.text(RESPONSE_STATUS_LABEL[s])}
                       </button>
                     ))}
                   </div>
@@ -477,36 +470,30 @@ export default function EvidenceRequestPanel({
           ) : null}
 
           <div className="evd-actions">
-            <button
+            <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
               type="button"
               className="app-secondary-action"
               onClick={() => setTimelineFor(req.id)}
-            >
-              Activity
-            </button>
+            >{expansionCopy.text("Activity")}</button>
             {/* EP-0343 — a DRAFT can be corrected before it is sent; the API
                 refuses any other status (409 request_not_editable). */}
-            {req.status === "DRAFT" ? (
-              <button
+            {expansionCopy.text(req.status === "DRAFT" ? (
+              <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                 type="button"
                 className="app-secondary-action"
                 onClick={() => setEditingDraft(req.id)}
                 data-request-action="edit-draft"
-              >
-                Edit draft
-              </button>
-            ) : null}
-            {canMove(req.status, "OPEN") || canMove(req.status, "SENT") ? (
-              <button
+              >{expansionCopy.text("Edit draft")}</button>
+            ) : null)}
+            {expansionCopy.text(canMove(req.status, "OPEN") || canMove(req.status, "SENT") ? (
+              <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                 type="button"
                 className="app-secondary-action"
                 onClick={() => sendRequest(req)}
-              >
-                Send
-              </button>
-            ) : null}
+              >{expansionCopy.text("Send")}</button>
+            ) : null)}
             {canMove(req.status, "NEEDS_MORE_INFO") ? (
-              <button
+              <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                 type="button"
                 className="app-secondary-action"
                 onClick={() =>
@@ -517,12 +504,10 @@ export default function EvidenceRequestPanel({
                     noteStaysInternal: reviewerNoteStaysInternal(req),
                   })
                 }
-              >
-                Needs more info
-              </button>
+              >{expansionCopy.text("Needs more info")}</button>
             ) : null}
             {canMove(req.status, "CLOSED") ? (
-                <button
+                <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                   type="button"
                   className="app-secondary-action"
                   onClick={() =>
@@ -532,12 +517,10 @@ export default function EvidenceRequestPanel({
                       label: "Close request",
                     })
                   }
-                >
-                  Close
-                </button>
+                >{expansionCopy.text("Close")}</button>
             ) : null}
             {canMove(req.status, "CANCELLED") ? (
-                <button
+                <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                   type="button"
                   className="app-secondary-action evidence-detail-destructive-action"
                   onClick={() =>
@@ -547,9 +530,7 @@ export default function EvidenceRequestPanel({
                       label: "Cancel request",
                     })
                   }
-                >
-                  Cancel
-                </button>
+                >{expansionCopy.text("Cancel")}</button>
             ) : null}
           </div>
         </article>
@@ -567,7 +548,7 @@ export default function EvidenceRequestPanel({
         />
       ) : null}
 
-      {noteDialog ? (
+      {expansionCopy.text(noteDialog ? (
         <NoteDialog
           label={noteDialog.label}
           onCancel={() => setNoteDialog(null)}
@@ -579,7 +560,7 @@ export default function EvidenceRequestPanel({
             noteDialog.action === "needs-more-info" && noteDialog.noteStaysInternal !== true
           }
         />
-      ) : null}
+      ) : null)}
 
       {editingDraft ? (
         <EditDraftRequestDialog
@@ -603,16 +584,16 @@ export default function EvidenceRequestPanel({
         />
       ) : null}
 
-      {reveal ? (
+      {expansionCopy.text(reveal ? (
         <div className="evd-dialog-backdrop" role="dialog" aria-modal="true" aria-labelledby={revealTitleId}>
           <div className="evd-dialog">
-            <h3 className="evd-title" id={revealTitleId}>
-              {reveal.followUp ? "Follow-up link created" : "Intake link created"}
+            <h3 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evd-title" id={revealTitleId}>
+              {expansionCopy.text(reveal.followUp ? "Follow-up link created" : "Intake link created")}
             </h3>
-            <p className="evd-paragraph">
-              {reveal.followUp
+            <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evd-paragraph">
+              {expansionCopy.text(reveal.followUp
                 ? "The response is marked as needing additional context. Share this new link with the contributor so they can add what is needed. It will not be shown again."
-                : "Send this link to the intended recipient. It will not be shown again."}
+                : "Send this link to the intended recipient. It will not be shown again.")}
             </p>
             <input
               className="app-form-input evd-input evd-mono"
@@ -621,26 +602,22 @@ export default function EvidenceRequestPanel({
               onClick={(e) => (e.target as HTMLInputElement).select()}
             />
             <div className="evd-actions evd-actions--end evd-actions--top">
-              <button
+              <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                 type="button"
                 className="app-primary-action"
                 onClick={() => {
                   navigator.clipboard?.writeText(reveal.url).catch(() => {});
                 }}
-              >
-                Copy
-              </button>
-              <button
+              >{expansionCopy.text("Copy")}</button>
+              <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                 type="button"
                 className="app-secondary-action"
                 onClick={() => setReveal(null)}
-              >
-                Close (forget link)
-              </button>
+              >{expansionCopy.text("Close (forget link)")}</button>
             </div>
           </div>
         </div>
-      ) : null}
+      ) : null)}
     </section>
   );
 }
@@ -660,6 +637,7 @@ function CreateRequestDialog({
   onClose: () => void;
   onCreated: () => void;
 }) {
+  const expansionCopy = useExpansionCopy();
   const [title, setTitle] = useState("");
   const [instructions, setInstructions] = useState("");
   const [requestType, setRequestType] = useState("ADDITIONAL_EVIDENCE");
@@ -764,22 +742,22 @@ function CreateRequestDialog({
   }
 
   return (
-    <div className="evd-dialog-backdrop" role="dialog" aria-modal="true">
+    <div data-evidence-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} className="evd-dialog-backdrop" role="dialog" aria-modal="true">
       <div className="evd-dialog">
-        <h3 className="evd-title">New evidence request</h3>
+        <h3 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evd-title">{expansionCopy.text("New evidence request")}</h3>
         {/* PHASE 7 §10.5 — this request + its intake link land in the
             owning workspace/org; show it before submission. */}
         <WorkspaceContextBanner action="Evidence request will be created in" />
-        {error ? <div className="evd-error">{error}</div> : null}
+        {expansionCopy.text(error ? <div className="evd-error">{expansionCopy.text(error)}</div> : null)}
 
-        <label className="evd-label">Title</label>
+        <label data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evd-label">{expansionCopy.text("Title")}</label>
         <input
           className="app-form-input evd-input"
           value={title}
           onChange={(e) => setTitle(e.target.value)}
         />
 
-        <label className="evd-label">Instructions</label>
+        <label data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evd-label">{expansionCopy.text("Instructions")}</label>
         <textarea
           className="app-form-input evd-input evd-textarea"
           value={instructions}
@@ -788,10 +766,10 @@ function CreateRequestDialog({
 
         <div className="evd-row">
           <div className="evd-grow">
-            <label className="evd-label">Type</label>
+            <label data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evd-label">{expansionCopy.text("Type")}</label>
             <AppListbox
               value={requestType}
-              ariaLabel="Request type"
+              ariaLabel={expansionCopy.text("Request type")}
               onChange={(next) => setRequestType(next)}
               options={[
                 { value: "ADDITIONAL_EVIDENCE", label: "Additional evidence" },
@@ -804,10 +782,10 @@ function CreateRequestDialog({
             />
           </div>
           <div className="evd-grow">
-            <label className="evd-label">Priority</label>
+            <label data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evd-label">{expansionCopy.text("Priority")}</label>
             <AppListbox
               value={priority}
-              ariaLabel="Priority"
+              ariaLabel={expansionCopy.text("Priority")}
               onChange={(next) => setPriority(next)}
               options={[
                 { value: "LOW", label: "Low" },
@@ -819,10 +797,10 @@ function CreateRequestDialog({
           </div>
         </div>
 
-        <label className="evd-label">Recipient</label>
+        <label data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evd-label">{expansionCopy.text("Recipient")}</label>
         <AppListbox
           value={recipientMode}
-          ariaLabel="Recipient"
+          ariaLabel={expansionCopy.text("Recipient")}
           onChange={(next) => setRecipientMode(next)}
           // R1-F-01 — "Internal team member" is not offered: the server requires
           // an assignee for it (internal_recipient_requires_assignee, 422) and
@@ -834,17 +812,17 @@ function CreateRequestDialog({
           ]}
         />
 
-        <label className="evd-label">Recipient label (optional)</label>
+        <label data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evd-label">{expansionCopy.text("Recipient label (optional)")}</label>
         <input
           className="app-form-input evd-input"
           value={recipientLabel}
           onChange={(e) => setRecipientLabel(e.target.value.slice(0, 180))}
-          placeholder="e.g. John Smith — claim 4842"
+          placeholder={expansionCopy.text("e.g. John Smith — claim 4842")}
         />
 
         {recipientMode === "EXTERNAL_CONTRIBUTOR" ? (
           <>
-            <label className="evd-label">Recipient email (optional)</label>
+            <label data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evd-label">{expansionCopy.text("Recipient email (optional)")}</label>
             <input
               className="app-form-input evd-input"
               type="email"
@@ -854,7 +832,7 @@ function CreateRequestDialog({
           </>
         ) : null}
 
-        <label className="evd-label">Due in (hours)</label>
+        <label data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evd-label">{expansionCopy.text("Due in (hours)")}</label>
         <input
           className="app-form-input evd-input"
           type="number"
@@ -866,8 +844,8 @@ function CreateRequestDialog({
           }
         />
 
-        <label className="evd-label">Deliverables</label>
-        {deliverables.map((d, idx) => (
+        <label data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evd-label">{expansionCopy.text("Deliverables")}</label>
+        {expansionCopy.text(deliverables.map((d, idx) => (
           <div
             key={idx}
             className="evd-card"
@@ -875,18 +853,18 @@ function CreateRequestDialog({
             <input
               className="app-form-input evd-input"
               value={d.title}
-              placeholder="Title (e.g. Damage close-up)"
+              placeholder={expansionCopy.text("Title (e.g. Damage close-up)")}
               onChange={(e) => updateDeliverable(idx, { title: e.target.value })}
             />
             <input
               className="app-form-input evd-input"
               value={d.description}
-              placeholder="Description (optional)"
+              placeholder={expansionCopy.text("Description (optional)")}
               onChange={(e) =>
                 updateDeliverable(idx, { description: e.target.value })
               }
             />
-            <label
+            <label data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
               className="evd-checkbox"
             >
               <input
@@ -895,12 +873,10 @@ function CreateRequestDialog({
                 onChange={(e) =>
                   updateDeliverable(idx, { required: e.target.checked })
                 }
-              />
-              Required
-            </label>
+              />{expansionCopy.text("Required")}</label>
           </div>
-        ))}
-        <button
+        )))}
+        <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
           type="button"
           className="app-secondary-action"
           onClick={() =>
@@ -914,26 +890,22 @@ function CreateRequestDialog({
               },
             ])
           }
-        >
-          Add deliverable
-        </button>
+        >{expansionCopy.text("Add deliverable")}</button>
 
         <div className="evd-actions evd-actions--end evd-actions--top">
-          <button
+          <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
             type="button"
             className="app-secondary-action"
             onClick={onClose}
             disabled={busy}
-          >
-            Cancel
-          </button>
-          <button
+          >{expansionCopy.text("Cancel")}</button>
+          <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
             type="button"
             className="app-primary-action"
             onClick={submit}
             disabled={busy || !title.trim()}
           >
-            {busy ? "Creating…" : "Create request"}
+            {expansionCopy.text(busy ? "Creating…" : "Create request")}
           </button>
         </div>
       </div>
@@ -1020,55 +992,45 @@ function NoteDialog({
    */
   noteIsEmailed?: boolean;
 }) {
+  const expansionCopy = useExpansionCopy();
   const [note, setNote] = useState("");
   const [contributorMessage, setContributorMessage] = useState("");
   const [submitting, setSubmitting] = useState(false);
   // A ref, not only state: two clicks in one frame both read the old state.
   const inFlight = useRef(false);
   return (
-    <div className="evd-dialog-backdrop" role="dialog" aria-modal="true">
+    <div data-evidence-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} className="evd-dialog-backdrop" role="dialog" aria-modal="true">
       <div className="evd-dialog">
         <h3 className="evd-title">{label}</h3>
-        {noteIsEmailed ? (
-          <p className="evd-paragraph" data-note-delivery="emailed">
-            Please add a short note explaining what more is needed.{" "}
-            {LEGACY_NEEDS_MORE_INFO_COPY.explanation}
+        {expansionCopy.text(noteIsEmailed ? (
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evd-paragraph" data-note-delivery="emailed">{expansionCopy.text("Please add a short note explaining what more is needed.")}{expansionCopy.text(" ")}
+            {expansionCopy.text(LEGACY_NEEDS_MORE_INFO_COPY.explanation)}
           </p>
         ) : (
-          <p className="evd-paragraph" data-note-delivery="internal">
-            Please add a short reviewer note explaining the decision. The note
-            is internal — it is not shared with the contributor or any public
-            surface.
-          </p>
-        )}
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evd-paragraph" data-note-delivery="internal">{expansionCopy.text("Please add a short reviewer note explaining the decision. The note is internal — it is not shared with the contributor or any public surface.")}</p>
+        ))}
         <textarea
           className="app-form-input evd-input evd-textarea evd-textarea--tall"
           value={note}
           onChange={(e) => setNote(e.target.value.slice(0, 4000))}
-          aria-label={noteIsEmailed ? LEGACY_NEEDS_MORE_INFO_COPY.noteLabel : "Reviewer note (internal)"}
+          aria-label={expansionCopy.text(noteIsEmailed ? LEGACY_NEEDS_MORE_INFO_COPY.noteLabel : "Reviewer note (internal)")}
           autoFocus
         />
         {withContributorMessage ? (
           <>
-            <p className="evd-paragraph">
-              Optional message to the contributor. If the request has an email
-              recipient, this text is emailed to them; without it they receive a
-              standard sentence saying more information is needed.
-            </p>
+            <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evd-paragraph">{expansionCopy.text("Optional message to the contributor. If the request has an email recipient, this text is emailed to them; without it they receive a standard sentence saying more information is needed.")}</p>
             <textarea
               className="app-form-input evd-input evd-textarea"
               value={contributorMessage}
               onChange={(e) => setContributorMessage(e.target.value.slice(0, 1000))}
-              aria-label="Message to the contributor (sent by email, optional)"
+              aria-label={expansionCopy.text("Message to the contributor (sent by email, optional)")}
               data-evidence-request-contributor-message
             />
           </>
         ) : null}
         <div className="evd-actions evd-actions--end evd-actions--top">
-          <button type="button" className="app-secondary-action" onClick={onCancel}>
-            Cancel
-          </button>
-          <button
+          <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} type="button" className="app-secondary-action" onClick={onCancel}>{expansionCopy.text("Cancel")}</button>
+          <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
             type="button"
             className="app-primary-action"
             disabled={note.trim().length === 0 || submitting}
@@ -1085,7 +1047,7 @@ function NoteDialog({
               }
             }}
           >
-            {submitting ? "Saving…" : "Confirm"}
+            {expansionCopy.text(submitting ? "Saving…" : "Confirm")}
           </button>
         </div>
       </div>
@@ -1135,6 +1097,7 @@ function ActivityTimelineDrawer({
   requestId: string;
   onClose: () => void;
 }) {
+  const expansionCopy = useExpansionCopy();
   const [events, setEvents] = useState<ActivityEvent[] | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -1155,36 +1118,34 @@ function ActivityTimelineDrawer({
   }, [requestId]);
 
   return (
-    <div className="evd-dialog-backdrop" role="dialog" aria-modal="true">
+    <div data-evidence-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} className="evd-dialog-backdrop" role="dialog" aria-modal="true">
       <div className="evd-dialog">
-        <h3 className="evd-title">Request activity</h3>
-        {error ? (
-          <div className="evd-error">{error}</div>
+        <h3 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evd-title">{expansionCopy.text("Request activity")}</h3>
+        {expansionCopy.text(error ? (
+          <div className="evd-error">{expansionCopy.text(error)}</div>
         ) : events === null ? (
-          <p className="evd-muted">Loading…</p>
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evd-muted">{expansionCopy.text("Loading…")}</p>
         ) : events.length === 0 ? (
-          <p className="evd-muted">No activity yet.</p>
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evd-muted">{expansionCopy.text("No activity yet.")}</p>
         ) : (
           <ul className="evd-list">
-            {events.map((e) => (
+            {expansionCopy.text(events.map((e) => (
               <li
                 key={e.id}
                 className="evd-activity-row"
               >
                 <div className="evd-strong">
-                  {ACTIVITY_LABEL[e.eventType] ?? identifierLabel(e.eventType)}
+                  {expansionCopy.text(ACTIVITY_LABEL[e.eventType] ?? identifierLabel(e.eventType))}
                 </div>
                 <div className="evd-muted">
                   {formatUserDateTime(e.createdAt)}
                 </div>
               </li>
-            ))}
+            )))}
           </ul>
-        )}
+        ))}
         <div className="evd-actions evd-actions--end evd-actions--top">
-          <button type="button" className="app-secondary-action" onClick={onClose}>
-            Close
-          </button>
+          <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} type="button" className="app-secondary-action" onClick={onClose}>{expansionCopy.text("Close")}</button>
         </div>
       </div>
     </div>

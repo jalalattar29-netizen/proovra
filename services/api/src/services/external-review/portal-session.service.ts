@@ -131,6 +131,7 @@ export async function establishPortalSession(input: {
   acceptInvited?: boolean;
   /** Only the token exchange (POST /v1/portal/auth) issues an emailed code. */
   issueMfaCode?: boolean;
+  locale?: "de";
   /**
    * D2 — only the token exchange (POST /v1/portal/auth) may open a NEW
    * session. Every other caller must name a registered, live session.
@@ -254,6 +255,7 @@ export async function establishPortalSession(input: {
       const issued = await issuePortalMfaCode({
         grantId: invited.id,
         reviewerEmail: invited.reviewerEmail,
+        ...(input.locale === "de" ? { locale: "de" as const } : {}),
       });
       if (!issued.ok) {
         await activity("MFA_CHALLENGE_FAILED", {

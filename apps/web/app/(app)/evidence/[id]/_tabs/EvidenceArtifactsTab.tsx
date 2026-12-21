@@ -27,10 +27,13 @@
  *      absent analytics say so instead of claiming no activity.
  */
 
-"use client";
+"use client"; import { verificationPageDisplay } from "../../../../../lib/translation-closure-copy";
+import { useEvidenceCopy as useExpansionCopy } from "../../../../../lib/evidence-copy/use-evidence-copy";
 
 import Link from "next/link";
 import { Globe } from "lucide-react";
+import { useOptionalLocale } from "../../../../../lib/locale-context";
+import { useSharedUiCopy } from "../../../../../lib/use-shared-ui-copy";
 import {
   NEW_VERSION_ACTION,
   outputActionLabel,
@@ -96,10 +99,13 @@ function OutputActionButton({
   kind: OutputKind;
   output: EvidenceOutputProjection;
 }) {
+  const expansionCopy = useExpansionCopy();
+  const locale = useOptionalLocale();
+  const sharedCopy = useSharedUiCopy();
   const action = output.action;
   if (action === "NONE" || action === "REGENERATE") return null;
   return (
-    <button
+    <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} data-evidence-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       type="button"
       className="app-secondary-action"
       onClick={() => void ctx.generateOutputs(action, kind)}
@@ -109,7 +115,7 @@ function OutputActionButton({
       data-evidence-generate-verb={action}
       data-evidence-operation={output.operation ?? ""}
     >
-      {ctx.generateOutputsBusy ? (action === "RETRY" ? "Retrying…" : "Requesting…") : outputActionLabel(kind, action, "full", output.operation)}
+      {expansionCopy.text(ctx.generateOutputsBusy ? (action === "RETRY" ? sharedCopy.retrying : sharedCopy.requesting) : outputActionLabel(kind, action, "full", output.operation, locale))}
     </button>
   );
 }
@@ -120,27 +126,28 @@ function OutputActionButton({
  * It is immutable: a retry creates a new request beside it.
  */
 function FailedRequestDetail({ output }: { output: EvidenceOutputProjection }) {
+  const expansionCopy = useExpansionCopy();
   const at = output.completedAtUtc ?? output.requestedAtUtc;
   return (
-    <dl className="evidence-detail-artifact-note" data-testid="failed-request-detail">
-      {at ? (
+    <dl data-evidence-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} className="evidence-detail-artifact-note" data-testid="failed-request-detail">
+      {expansionCopy.text(at ? (
         <>
-          <dt>Stopped</dt>
+          <dt data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Stopped")}</dt>
           <dd>{formatUserDateTime(at)}</dd>
         </>
-      ) : null}
-      {output.attemptCount ? (
+      ) : null)}
+      {expansionCopy.text(output.attemptCount ? (
         <>
-          <dt>Attempts</dt>
+          <dt data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Attempts")}</dt>
           <dd>{output.attemptCount}</dd>
         </>
-      ) : null}
-      {output.terminalReasonCode ? (
+      ) : null)}
+      {expansionCopy.text(output.terminalReasonCode ? (
         <>
-          <dt>Reference</dt>
+          <dt data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Reference")}</dt>
           <dd data-testid="failed-request-reason">{output.terminalReasonCode}</dd>
         </>
-      ) : null}
+      ) : null)}
     </dl>
   );
 }
@@ -153,15 +160,16 @@ function OutputUnavailableNote({
   kind: OutputKind;
   output: EvidenceOutputProjection;
 }) {
+ const expansionCopy = useExpansionCopy();
   const copy = outputNoteCopy(output);
   if (!copy) return null;
   return (
-    <p
+    <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
       className="evidence-detail-artifact-note"
       data-evidence-output={kind}
       data-evidence-action-unavailable={output.actionUnavailableReason ?? ""}
     >
-      {copy}
+      {expansionCopy.text(copy)}
     </p>
   );
 }
@@ -215,6 +223,7 @@ export function reportPanelStatesGenerationIncident(
  * this record", never "this workspace's plan".
  */
 function NotIncludedPanel({ output }: { output: EvidenceOutputProjection }) {
+  const expansionCopy = useExpansionCopy();
   const reason = output.ineligibilityReason;
   const preserved =
     "The evidence record itself is signed and preserved — its chain of custody is intact and public verification still works.";
@@ -243,7 +252,7 @@ function NotIncludedPanel({ output }: { output: EvidenceOutputProjection }) {
               link: { href: "/pricing", label: "Compare plans and credits", key: "pricing" },
             };
   return (
-    <div
+    <div data-evidence-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       className="app-alert app-alert--warn"
       role="status"
       data-evidence-section="reports-plan-gated"
@@ -251,11 +260,11 @@ function NotIncludedPanel({ output }: { output: EvidenceOutputProjection }) {
       data-evidence-ineligibility-reason={reason ?? ""}
     >
       <strong>{copy.title}</strong>
-      <p>{copy.body}</p>
+      <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text(copy.body)}</p>
       {copy.link ? (
         <p>
-          <Link href={copy.link.href} data-evidence-link={copy.link.key}>
-            {copy.link.label}
+          <Link data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} href={copy.link.href} data-evidence-link={copy.link.key}>
+            {expansionCopy.text(copy.link.label)}
           </Link>
         </p>
       ) : null}
@@ -281,6 +290,7 @@ export function MissingStoredArtifactBanner({
   reportStatus: { version: number | null; generatedAtUtc: string | null };
   packageStatus: { version: number | null; generatedAtUtc: string | null };
 }) {
+  const expansionCopy = useExpansionCopy();
   // Still about the CURRENT artifact: the named version is the current one,
   // or (latest route) no newer artifact has landed since the answer.
   const current = (
@@ -301,7 +311,7 @@ export function MissingStoredArtifactBanner({
   if (items.length === 0) return null;
   return (
     <>
-      {items.map(([kind, version]) => {
+      {expansionCopy.text(items.map(([kind, version]) => {
         const e = outputOperationError(kind === "report" ? "REPORT_OBJECT_MISSING" : "PACKAGE_OBJECT_MISSING");
         return (
           <div
@@ -311,18 +321,13 @@ export function MissingStoredArtifactBanner({
             data-evidence-section="artifact-object-missing"
             data-evidence-output={kind}
           >
-            <strong>
-              {e.title} (version {version})
-            </strong>
-            <p>
-              {e.description} An issued version is never regenerated in place;
-              where you may issue outputs, a new verified version can be issued
-              instead. The evidence record, its fingerprint, signature and
-              custody history are unchanged.
-            </p>
+            <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>
+              {expansionCopy.text(e.title)}{expansionCopy.text(" (version ")}{version}{expansionCopy.text(")")}</strong>
+            <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>
+              {expansionCopy.text(e.description)}{expansionCopy.text(" An issued version is never regenerated in place; where you may issue outputs, a new verified version can be issued instead. The evidence record, its fingerprint, signature and custody history are unchanged.")}</p>
           </div>
         );
-      })}
+      }))}
     </>
   );
 }
@@ -340,14 +345,15 @@ function ArtifactLifecyclePanel({
   /** Opens the updated-report dialog (rendered here only on an older API). */
   onOpenUpdatedReport: (() => void) | null;
 }) {
+  const expansionCopy = useExpansionCopy();
   const reasonCopy = outputNoteCopy(output);
   const action = (
     <>
       {/* A confirmed generation incident is said HERE, beside the control
           it affects — not as a banner over the record. */}
-      {output.action !== "NONE" ? (
+      {expansionCopy.text(output.action !== "NONE" ? (
         <RuntimeStatusBanner requires={["artifactGeneration"]} />
-      ) : null}
+      ) : null)}
       <OutputActionButton ctx={ctx} kind="report" output={output} />
       <OutputUnavailableNote kind="report" output={output} />
     </>
@@ -357,10 +363,7 @@ function ArtifactLifecyclePanel({
   // was signed, for this record. A failed output neither loses it nor costs another.
   const creditFunded = workspace.artifactStatus.recordFunding === "EVIDENCE_CREDIT";
   const creditNote = creditFunded ? (
-    <p data-evidence-credit-note>
-      An evidence credit paid for this record, and that stays true. Retrying
-      uses no further credit.
-    </p>
+    <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} data-evidence-credit-note>{expansionCopy.text("An evidence credit paid for this record, and that stays true. Retrying uses no further credit.")}</p>
   ) : null;
   const newVersion = workspace.artifactStatus.outputs.newVersion;
   const newVersionInFlight =
@@ -392,18 +395,8 @@ function ArtifactLifecyclePanel({
           data-evidence-output-state={output.state}
           data-evidence-not-applicable-reason={output.notApplicableReason}
         >
-          <strong>
-            Outputs cannot be produced for this record
-          </strong>
-          <p>
-            This record did not pass its integrity check: the fingerprint
-            recomputed from the stored bytes did not match the value recorded
-            when it was completed. A report and verification package can only
-            be produced from a record whose integrity is intact, so none will
-            be generated for this one. The record itself is preserved exactly
-            as received, for inspection. To capture this material as evidence,
-            re-upload or re-capture it as a new record.
-          </p>
+          <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Outputs cannot be produced for this record")}</strong>
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("This record did not pass its integrity check: the fingerprint recomputed from the stored bytes did not match the value recorded when it was completed. A report and verification package can only be produced from a record whose integrity is intact, so none will be generated for this one. The record itself is preserved exactly as received, for inspection. To capture this material as evidence, re-upload or re-capture it as a new record.")}</p>
         </div>
       ) : (
         <div
@@ -415,15 +408,8 @@ function ArtifactLifecyclePanel({
             output.notApplicableReason ?? "NOT_FINALIZED"
           }
         >
-          <strong>
-            Outputs become available once this record is finalized
-          </strong>
-          <p>
-            A report and verification package are produced from a finalized
-            record — its fingerprint, signature and chain of custody. This
-            record has not reached that point yet, so there is nothing to
-            generate from and no action to take.
-          </p>
+          <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Outputs become available once this record is finalized")}</strong>
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("A report and verification package are produced from a finalized record — its fingerprint, signature and chain of custody. This record has not reached that point yet, so there is nothing to generate from and no action to take.")}</p>
         </div>
       );
 
@@ -443,12 +429,10 @@ function ArtifactLifecyclePanel({
             data-evidence-output-state={output.state}
             data-evidence-action-unavailable={output.actionUnavailableReason}
           >
-            <strong>The first report waits for confirmed payment</strong>
-            <p>{reasonCopy}</p>
+            <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("The first report waits for confirmed payment")}</strong>
+            <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text(reasonCopy)}</p>
             <p>
-              <Link href="/billing" data-evidence-link="billing">
-                Open Billing
-              </Link>
+              <Link data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} href="/billing" data-evidence-link="billing">{expansionCopy.text("Open Billing")}</Link>
             </p>
           </div>
         );
@@ -460,17 +444,15 @@ function ArtifactLifecyclePanel({
           data-evidence-section="reports-eligible-not-generated"
           data-evidence-output-state={output.state}
         >
-          <strong>
-            {creditFunded
+          <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>
+            {expansionCopy.text(creditFunded
               ? "An evidence credit already paid for this record's report and verification package"
-              : "Your current plan includes a report and verification package for this record"}
+              : "Your current plan includes a report and verification package for this record")}
           </strong>
-          <p>
-            {creditFunded
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>
+            {expansionCopy.text(creditFunded
               ? "Nothing has been generated for it yet. "
-              : "Nothing has been generated for it yet — records captured before this entitlement applied are not produced automatically. "}
-            Generating uses no evidence credit; it does use workspace storage.
-          </p>
+              : "Nothing has been generated for it yet — records captured before this entitlement applied are not produced automatically. ")}{expansionCopy.text("Generating uses no evidence credit; it does use workspace storage.")}</p>
           {action}
         </div>
       );
@@ -487,12 +469,8 @@ function ArtifactLifecyclePanel({
           data-evidence-section="reports-entitlement-unavailable"
           data-evidence-output-state={output.state}
         >
-          <strong>Checking whether reports are included</strong>
-          <p>
-            The subscription could not be confirmed just now, so no report is
-            being issued yet. This is not a plan refusal and not a generation
-            failure; this page updates on its own.
-          </p>
+          <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Checking whether reports are included")}</strong>
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("The subscription could not be confirmed just now, so no report is being issued yet. This is not a plan refusal and not a generation failure; this page updates on its own.")}</p>
         </div>
       );
 
@@ -506,13 +484,8 @@ function ArtifactLifecyclePanel({
           data-evidence-section="reports-queued"
           data-evidence-output-state={output.state}
         >
-          <strong>
-            Report and verification package are queued for generation
-          </strong>
-          <p>
-            Your request has been accepted and is queued. This page checks
-            for completion on its own; nothing further is needed from you.
-          </p>
+          <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Report and verification package are queued for generation")}</strong>
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Your request has been accepted and is queued. This page checks for completion on its own; nothing further is needed from you.")}</p>
           <RuntimeStatusBanner requires={["artifactGeneration"]} />
         </div>
       );
@@ -527,11 +500,8 @@ function ArtifactLifecyclePanel({
           data-evidence-section="reports-generating"
           data-evidence-output-state={output.state}
         >
-          <strong>Generating report and verification package…</strong>
-          <p>
-            Both artifacts are produced by one job. They will appear below when
-            it completes.
-          </p>
+          <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Generating report and verification package…")}</strong>
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Both artifacts are produced by one job. They will appear below when it completes.")}</p>
           <RuntimeStatusBanner requires={["artifactGeneration"]} />
         </div>
       );
@@ -544,13 +514,9 @@ function ArtifactLifecyclePanel({
           data-evidence-section="reports-retryable-failure"
           data-evidence-output-state={output.state}
         >
-          <strong>Report generation failed</strong>
-          <p>
-            The last attempt did not complete
-            {output.attemptCount ? ` (attempt ${output.attemptCount})` : ""}. The
-            evidence record and its integrity state are unaffected.
-          </p>
-          {creditNote}
+          <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Report generation failed")}</strong>
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("The last attempt did not complete")}{expansionCopy.text(output.attemptCount ? ` (attempt ${output.attemptCount})` : "")}{expansionCopy.text(". The evidence record and its integrity state are unaffected.")}</p>
+          {expansionCopy.text(creditNote)}
           {action}
         </div>
       );
@@ -564,29 +530,23 @@ function ArtifactLifecyclePanel({
           data-evidence-output-state={output.state}
           data-evidence-terminal-class={output.terminalReasonClass ?? ""}
         >
-          <strong>
-            {output.action === "RETRY" && workspace.artifactStatus.outputs.report.version == null
+          <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>
+            {expansionCopy.text(output.action === "RETRY" && workspace.artifactStatus.outputs.report.version == null
               ? "Report v1 was not generated"
-              : "Report generation stopped"}
+              : "Report generation stopped")}
           </strong>
           {/* The server's reason (escalated to operators, integrity review,
               ...) is the more specific sentence; the class copy is the
               fallback when there is none. */}
-          {output.action === "RETRY" ? (
+          {expansionCopy.text(output.action === "RETRY" ? (
             <>
-              <p>
-                A technical step failed after automatic retries, so no report
-                exists for this record yet. The signed evidence record and its
-                integrity state are unaffected. Retrying starts a new attempt
-                at report v1 and its verification packages; the failed attempt
-                stays in this record's history.
-              </p>
+              <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("A technical step failed after automatic retries, so no report exists for this record yet. The signed evidence record and its integrity state are unaffected. Retrying starts a new attempt at report v1 and its verification packages; the failed attempt stays in this record's history.")}</p>
               <FailedRequestDetail output={output} />
             </>
           ) : reasonCopy ? null : (
-            <p>{terminalFailureCopy(output.terminalReasonClass)}</p>
-          )}
-          {creditNote}
+            <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text(terminalFailureCopy(output.terminalReasonClass))}</p>
+          ))}
+          {expansionCopy.text(creditNote)}
           {action}
         </div>
       );
@@ -608,15 +568,10 @@ function ArtifactLifecyclePanel({
           data-evidence-section="reports-blocked"
           data-evidence-output-state={output.state}
         >
-          <strong>Report generation is blocked</strong>
-          {reasonCopy ? null : (
-            <p>
-              A governance or lifecycle decision is currently preventing
-              generation for this record. It becomes possible again when that
-              decision changes; the evidence record and its integrity state
-              are unaffected.
-            </p>
-          )}
+          <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Report generation is blocked")}</strong>
+          {expansionCopy.text(reasonCopy ? null : (
+            <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("A governance or lifecycle decision is currently preventing generation for this record. It becomes possible again when that decision changes; the evidence record and its integrity state are unaffected.")}</p>
+          ))}
           {action}
         </div>
       );
@@ -636,17 +591,8 @@ function ArtifactLifecyclePanel({
           data-evidence-section="reports-artifact-missing"
           data-evidence-output-state={output.state}
         >
-          <strong>
-            The stored file of report{output.version != null ? ` version ${output.version}` : ""} is unavailable
-          </strong>
-          <p>
-            The report record exists, but its stored file could not be found.
-            An issued version is never regenerated in place: it stays in this
-            record&apos;s history as issued. A new verified report and
-            verification package can be issued as the next version. The
-            evidence record, its fingerprint, signature and custody history are
-            unchanged.
-          </p>
+          <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("The stored file of report")}{expansionCopy.text(output.version != null ? ` version ${output.version}` : "")}{expansionCopy.text(" is unavailable")}</strong>
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("The report record exists, but its stored file could not be found. An issued version is never regenerated in place: it stays in this record's history as issued. A new verified report and verification package can be issued as the next version. The evidence record, its fingerprint, signature and custody history are unchanged.")}</p>
           {action}
         </div>
       );
@@ -670,15 +616,12 @@ function ArtifactLifecyclePanel({
             data-evidence-section="reports-new-version-in-flight"
             data-evidence-output-state={output.state}
           >
-            <strong>
-              {newVersion.nextVersion != null
+            <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>
+              {expansionCopy.text(newVersion.nextVersion != null
                 ? `Creating version ${newVersion.nextVersion}…`
-                : "Creating a new version…"}
+                : "Creating a new version…")}
             </strong>
-            <p>
-              The current version stays available below until the new report
-              and verification package are ready. This page checks on its own.
-            </p>
+            <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("The current version stays available below until the new report and verification package are ready. This page checks on its own.")}</p>
           </div>
         );
       }
@@ -691,21 +634,19 @@ function ArtifactLifecyclePanel({
         >
           {action}
           {/* A generation incident affects a new version too; said beside it. */}
-          {output.action === "NONE" && newVersion?.action === NEW_VERSION_ACTION ? (
+          {expansionCopy.text(output.action === "NONE" && newVersion?.action === NEW_VERSION_ACTION ? (
             <RuntimeStatusBanner requires={["artifactGeneration"]} />
-          ) : null}
-          {showNewVersionHere ? (
-            <button
+          ) : null)}
+          {expansionCopy.text(showNewVersionHere ? (
+            <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
               type="button"
               className="app-secondary-action"
               data-testid="evidence-new-version"
               data-evidence-action="generate-updated-report"
               onClick={onOpenUpdatedReport ?? undefined}
               disabled={ctx.generateOutputsBusy}
-            >
-              Generate updated report
-            </button>
-          ) : null}
+            >{expansionCopy.text("Generate updated report")}</button>
+          ) : null)}
         </div>
       );
   }
@@ -730,6 +671,7 @@ function PackageRecoveryPanel({
   pkg: EvidenceOutputProjection;
   progressShown: boolean;
 }) {
+  const expansionCopy = useExpansionCopy();
   if (report.state !== "READY") return null;
   const { workspace } = ctx;
   const newVersionOffer = workspace.artifactStatus.outputs.newVersion;
@@ -742,10 +684,7 @@ function PackageRecoveryPanel({
   const older =
     pkg.latestAvailableVersion != null &&
     (report.version == null || pkg.latestAvailableVersion < report.version) ? (
-      <p>
-        The earlier package (version {pkg.latestAvailableVersion}) stays
-        downloadable from the version history.
-      </p>
+      <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("The earlier package (version ")}{pkg.latestAvailableVersion}{expansionCopy.text(") stays downloadable from the version history.")}</p>
     ) : null;
 
   if (inFlight) {
@@ -758,12 +697,8 @@ function PackageRecoveryPanel({
         data-evidence-section="package-recovery-in-flight"
         data-evidence-output-state={pkg.state}
       >
-        <strong>Recovering the verification package{forVersion}…</strong>
-        <p>
-          The package is being built around the stored report exactly as it is.
-          The report is not changed and no new version is created. This page
-          checks on its own.
-        </p>
+        <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Recovering the verification package")}{forVersion}{expansionCopy.text("…")}</strong>
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("The package is being built around the stored report exactly as it is. The report is not changed and no new version is created. This page checks on its own.")}</p>
       </div>
     );
   }
@@ -779,13 +714,8 @@ function PackageRecoveryPanel({
         data-evidence-output-state={pkg.state}
         data-evidence-output-action={pkg.action}
       >
-        <strong>The stored file of the verification package{forVersion} is unavailable</strong>
-        <p>
-          The package record exists, but its stored file could not be found. An
-          issued package is never rebuilt in place; a new verified report and
-          verification package can be issued as the next version. The evidence
-          record is unchanged.
-        </p>
+        <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("The stored file of the verification package")}{forVersion}{expansionCopy.text(" is unavailable")}</strong>
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("The package record exists, but its stored file could not be found. An issued package is never rebuilt in place; a new verified report and verification package can be issued as the next version. The evidence record is unchanged.")}</p>
         <OutputActionButton ctx={ctx} kind="verificationPackage" output={pkg} />
         <OutputUnavailableNote kind="verificationPackage" output={pkg} />
       </div>
@@ -804,53 +734,42 @@ function PackageRecoveryPanel({
           ? `The verification package${forVersion} was not issued: the storage allowance is full`
           : "The verification package could not be recovered";
   return (
-    <div
+    <div data-evidence-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       className="app-alert app-alert--warn"
       role="status"
       data-evidence-section="package-recovery"
       data-evidence-output-state={pkg.state}
       data-evidence-output-action={pkg.action}
     >
-      <strong>{title}</strong>
-      {pkg.action === "RECOVER" ? (
-        <p>
-          The report is available. Recovery builds its verification package
-          from the stored report bytes — it does not create a new report
-          version or a new timestamp.
-        </p>
+      <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text(title)}</strong>
+      {expansionCopy.text(pkg.action === "RECOVER" ? (
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("The report is available. Recovery builds its verification package from the stored report bytes — it does not create a new report version or a new timestamp.")}</p>
       ) : pkg.action === "RETRY" ? (
         <>
-          <p>
-            The last attempt did not complete
-            {pkg.attemptCount ? ` (attempt ${pkg.attemptCount})` : ""}.
-            {report.version != null
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("The last attempt did not complete")}{expansionCopy.text(pkg.attemptCount ? ` (attempt ${pkg.attemptCount})` : "")}{expansionCopy.text(".")}{expansionCopy.text(report.version != null
               ? ` Report v${report.version} remains valid and the evidence record is unaffected.`
-              : " The report and the evidence record are unaffected."}{" "}
-            Retrying builds only the missing verification packages around the
-            stored report.
-          </p>
-          {pkg.state === "TERMINAL_FAILURE" ? <FailedRequestDetail output={pkg} /> : null}
+              : " The report and the evidence record are unaffected.")}{expansionCopy.text(" ")}{expansionCopy.text("Retrying builds only the missing verification packages around the stored report.")}</p>
+          {expansionCopy.text(pkg.state === "TERMINAL_FAILURE" ? <FailedRequestDetail output={pkg} /> : null)}
         </>
-      ) : null}
+      ) : null)}
       {older}
-      {pkg.action !== "NONE" &&
+      {expansionCopy.text(pkg.action !== "NONE" &&
       !reportPanelStatesGenerationIncident(report, newVersionOffer) ? (
         <RuntimeStatusBanner requires={["artifactGeneration"]} />
-      ) : null}
+      ) : null)}
       <OutputActionButton ctx={ctx} kind="verificationPackage" output={pkg} />
       <OutputUnavailableNote kind="verificationPackage" output={pkg} />
-      {storageLimited ? (
+      {expansionCopy.text(storageLimited ? (
         <p>
-          <Link href="/billing" data-evidence-link="billing-storage">
-            Manage storage in Billing
-          </Link>
+          <Link data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} href="/billing" data-evidence-link="billing-storage">{expansionCopy.text("Manage storage in Billing")}</Link>
         </p>
-      ) : null}
+      ) : null)}
     </div>
   );
 }
 
 export function EvidenceArtifactsTab({ ctx }: { ctx: EvidenceDetailCtx }) {
+  const expansionCopy = useExpansionCopy();
   const {
     workspace,
     evidenceId,
@@ -929,15 +848,13 @@ export function EvidenceArtifactsTab({ ctx }: { ctx: EvidenceDetailCtx }) {
     ) : packageOutput.action !== "NONE" && packageOutput.action !== "REGENERATE" ? (
       <OutputActionButton ctx={ctx} kind="verificationPackage" output={packageOutput} />
     ) : newVersionOffered ? (
-      <button type="button" className="app-secondary-action" onClick={openUpdatedReport}>
-        Try the updated report again
-      </button>
+      <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} type="button" className="app-secondary-action" onClick={openUpdatedReport}>{expansionCopy.text("Try the updated report again")}</button>
     ) : null;
 
   const headerActions = (
     <>
-      {newVersionOffered ? (
-        <button
+      {expansionCopy.text(newVersionOffered ? (
+        <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
           type="button"
           // Primary only when the attention is UPDATE_AVAILABLE (newer
           // verification facts); an optional re-issue of a current report is a
@@ -948,62 +865,52 @@ export function EvidenceArtifactsTab({ ctx }: { ctx: EvidenceDetailCtx }) {
           data-testid="evidence-new-version"
           data-evidence-action="generate-updated-report"
           data-output-attention={attention?.state ?? ""}
-        >
-          Generate updated report
-        </button>
-      ) : null}
-      {latestPair ? (
-        <button
+        >{expansionCopy.text("Generate updated report")}</button>
+      ) : null)}
+      {expansionCopy.text(latestPair ? (
+        <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
           type="button"
           className="app-secondary-action"
           onClick={() => void ctx.downloadReportVersion(latestPair.reportVersion)}
           disabled={versionBlock.report !== null}
-          title={versionBlock.report ?? undefined}
+          title={expansionCopy.text(versionBlock.report ?? undefined)}
           data-evidence-disabled-reason={versionBlock.report ?? undefined}
           data-testid="truth-download-report"
           // The stable download hook the full-stack specs read (it lived on the
           // retired per-family card's "Download latest" button).
           data-evidence-artifact-download="report"
           data-evidence-artifact-downloadable={versionBlock.report === null ? "true" : "false"}
-        >
-          Download Report PDF v{latestPair.reportVersion}
+        >{expansionCopy.text("Download Report PDF v")}{latestPair.reportVersion}
         </button>
-      ) : null}
-      {latestPair?.package && workspace.artifactStatus.packageAccess?.fullForensic !== false ? (
-        <button
+      ) : null)}
+      {expansionCopy.text(latestPair?.package && workspace.artifactStatus.packageAccess?.fullForensic !== false ? (
+        <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
           type="button"
           className="app-secondary-action"
           onClick={() => void ctx.downloadVerificationPackageVersion(latestPair.package!.version)}
           disabled={versionBlock.package !== null}
-          title={versionBlock.package ?? undefined}
+          title={expansionCopy.text(versionBlock.package ?? undefined)}
           data-evidence-disabled-reason={versionBlock.package ?? undefined}
           data-testid="truth-download-package"
           data-evidence-artifact-download="package"
           data-evidence-artifact-downloadable={versionBlock.package === null ? "true" : "false"}
-        >
-          Download Verification Package ZIP v{latestPair.package.version}
+        >{expansionCopy.text("Download Verification Package ZIP v")}{latestPair.package.version}
         </button>
-      ) : null}
+      ) : null)}
     </>
   );
 
   return (
     <>
-      {stalePending ? (
+      {expansionCopy.text(stalePending ? (
         <div
           className="app-alert app-alert--warn"
           role="status"
           data-evidence-section="artifact-stale-pending"
         >
-          <strong>Report generation is taking longer than usual</strong>
-          <p>
-            The request is still queued or being processed — reports are
-            produced in turn, so a busy period can delay this one by several
-            minutes. The signed evidence record is preserved, with its chain of
-            custody and integrity intact. This page keeps checking on its own;
-            you can also re-check now, or contact support if this persists.
-          </p>
-          <button
+          <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Report generation is taking longer than usual")}</strong>
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("The request is still queued or being processed — reports are produced in turn, so a busy period can delay this one by several minutes. The signed evidence record is preserved, with its chain of custody and integrity intact. This page keeps checking on its own; you can also re-check now, or contact support if this persists.")}</p>
+          <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
             type="button"
             className="app-secondary-action"
             onClick={() => {
@@ -1012,11 +919,9 @@ export function EvidenceArtifactsTab({ ctx }: { ctx: EvidenceDetailCtx }) {
               void loadWorkspace();
             }}
             data-evidence-action="artifact-stale-refresh"
-          >
-            Re-check status
-          </button>
+          >{expansionCopy.text("Re-check status")}</button>
         </div>
-      ) : null}
+      ) : null)}
 
       {/* ==================================================================
           THE OUTPUT LIFECYCLE PANEL — TOTAL OVER THE CANONICAL STATE.
@@ -1037,7 +942,7 @@ export function EvidenceArtifactsTab({ ctx }: { ctx: EvidenceDetailCtx }) {
 
           It is a switch over `EvidenceOutputState` now, so a new state is a
           compile error rather than a silent empty panel. */}
-      {matched ? (
+      {expansionCopy.text(matched ? (
         <ArtifactTruthHeader
           latest={latestPair}
           trust={outputs.trust ?? null}
@@ -1047,10 +952,10 @@ export function EvidenceArtifactsTab({ ctx }: { ctx: EvidenceDetailCtx }) {
           formatBytes={formatBytes}
           actions={headerActions}
         />
-      ) : null}
-      {active && progressShown ? (
+      ) : null)}
+      {expansionCopy.text(active && progressShown ? (
         <OutputProgressCard request={active} recoveryAction={recoveryAction} />
-      ) : null}
+      ) : null)}
       <ArtifactLifecyclePanel
         ctx={ctx}
         output={reportOutput}
@@ -1092,9 +997,9 @@ export function EvidenceArtifactsTab({ ctx }: { ctx: EvidenceDetailCtx }) {
 
       {/* Only when something is downloadable: a downloads incident is about
           the download controls below, not about the record. */}
-      {reportDownloadable || packageDownloadable ? (
+      {expansionCopy.text(reportDownloadable || packageDownloadable ? (
         <RuntimeStatusBanner requires={["downloads"]} />
-      ) : null}
+      ) : null)}
       {matched ? (
         <MatchedVersionHistory
           history={matched}
@@ -1141,12 +1046,8 @@ export function EvidenceArtifactsTab({ ctx }: { ctx: EvidenceDetailCtx }) {
             <Globe size={20} strokeWidth={2} />
           </span>
           <div className="evidence-detail-sharing__copy">
-            <h2 className="evidence-detail-sharing__title">
-              Public verification &amp; sharing
-            </h2>
-            <p className="evidence-detail-sharing__description">
-              External verification and export activity
-            </p>
+            <h2 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-detail-sharing__title">{expansionCopy.text("Public verification & sharing")}</h2>
+            <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-detail-sharing__description">{expansionCopy.text("External verification and export activity")}</p>
           </div>
         </div>
 
@@ -1156,7 +1057,7 @@ export function EvidenceArtifactsTab({ ctx }: { ctx: EvidenceDetailCtx }) {
           {[
             {
               label: "Verification page",
-              value: verificationPageState?.label ?? "State unavailable",
+              value: verificationPageDisplay(verificationPageState?.label, expansionCopy.locale),
             },
             { label: "Public views", value: counter(summary.publicViewCount) },
             {
@@ -1176,7 +1077,7 @@ export function EvidenceArtifactsTab({ ctx }: { ctx: EvidenceDetailCtx }) {
               key={item.label}
               className="evidence-detail-sharing-fact"
             >
-              <span className="evidence-detail-sharing-fact__label">{item.label}</span>
+              <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-detail-sharing-fact__label">{expansionCopy.text(item.label)}</span>
               <span className="evidence-detail-sharing-fact__value">{item.value}</span>
             </div>
           ))}

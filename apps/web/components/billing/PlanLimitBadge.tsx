@@ -1,4 +1,5 @@
 "use client";
+import { useBusinessCopy as useExpansionCopy } from "../../lib/business-copy/use-business-copy";
 
 /**
  * PROOVRA Phase 10 — PlanLimitBadge.
@@ -121,37 +122,36 @@ function composeCapacity(props: PlanLimitBadgeProps): string {
 }
 
 export function PlanLimitBadge(props: PlanLimitBadgeProps): JSX.Element {
+  const expansionCopy = useExpansionCopy();
   const atLimit = isAtLimit(props.current, props.max);
   const label = composeLabel(props);
   const testid = `plan-limit-badge-${props.kind.toLowerCase()}`;
 
   return (
-    <span
+    <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} data-business-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       style={{ display: "inline-flex", alignItems: "center", gap: 8 }}
       data-testid={testid}
       data-at-limit={atLimit ? "true" : "false"}
       aria-label={label}
       title={label}
     >
-      <span aria-hidden="true" style={{ display: "inline-flex", gap: 5, alignItems: "baseline" }}>
-        {props.planLabel ? (
-          <span style={PLAN_PREFIX_STYLE}>{props.planLabel} plan ·</span>
-        ) : null}
-        <span style={capacityTextStyle(atLimit)} data-capacity-text>
-          {composeCapacity(props)}
+      <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} aria-hidden="true" style={{ display: "inline-flex", gap: 5, alignItems: "baseline" }}>
+        {expansionCopy.text(props.planLabel ? (
+          <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={PLAN_PREFIX_STYLE}>{props.planLabel}{expansionCopy.text(" plan ·")}</span>
+        ) : null)}
+        <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={capacityTextStyle(atLimit)} data-capacity-text>
+          {expansionCopy.text(composeCapacity(props))}
         </span>
       </span>
       {/* PRO-BL1C-03 (WS-ENT) — "Upgrade" only for the payer of the ACTIVE
           workspace (WorkspaceUpgradeLink, B3A-F-004): a member of a workspace
           someone else pays for is told who manages billing instead of being
           sent to their own personal billing, where a purchase lifts nothing. */}
-      {atLimit ? (
+      {expansionCopy.text(atLimit ? (
         <span style={UPGRADE_LINK_STYLE}>
-          <WorkspaceUpgradeLink ariaLabel={`Upgrade plan: ${label}`} testId={`${testid}-upgrade`}>
-            Upgrade
-          </WorkspaceUpgradeLink>
+          <WorkspaceUpgradeLink ariaLabel={expansionCopy.text(`Upgrade plan: ${label}`)} testId={`${testid}-upgrade`}>{expansionCopy.text("Upgrade")}</WorkspaceUpgradeLink>
         </span>
-      ) : null}
+      ) : null)}
     </span>
   );
 }

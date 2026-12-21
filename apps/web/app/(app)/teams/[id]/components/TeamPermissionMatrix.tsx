@@ -1,4 +1,5 @@
 "use client";
+import { useBusinessCopy as useExpansionCopy } from "../../../../../lib/business-copy/use-business-copy";
 
 /**
  * Team permission matrix (read-only) — SERVER-SOURCED.
@@ -88,9 +89,10 @@ function readStatus(err: unknown): number | null {
 }
 
 function HeaderBadge({ role }: { role: MatrixRole }) {
+ const expansionCopy = useExpansionCopy();
   const t = toneFor(role.id);
   return (
-    <span
+    <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
       style={{
         display: "inline-block",
         padding: "3px 10px",
@@ -104,7 +106,7 @@ function HeaderBadge({ role }: { role: MatrixRole }) {
         color: t.fg,
       }}
     >
-      {role.label}
+      {expansionCopy.text(role.label)}
     </span>
   );
 }
@@ -116,13 +118,14 @@ function CapabilityCheckmark({
   allowed: boolean;
   role: MatrixRole;
 }) {
+  const expansionCopy = useExpansionCopy();
   if (allowed) {
     const t = toneFor(role.id);
     return (
-      <span
+      <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
         data-permission-cell-allowed="true"
         data-permission-role={role.id}
-        title={`${role.label} can perform this action`}
+        title={expansionCopy.text(`${role.label} can perform this action`)}
         style={{
           display: "inline-flex",
           width: 22,
@@ -136,17 +139,15 @@ function CapabilityCheckmark({
           fontSize: 13,
           fontWeight: 700,
         }}
-        aria-label={`${role.label} can perform this action`}
-      >
-        ✓
-      </span>
+        aria-label={expansionCopy.text(`${role.label} can perform this action`)}
+      >{expansionCopy.text("✓")}</span>
     );
   }
   return (
-    <span
+    <span data-business-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       data-permission-cell-allowed="false"
       data-permission-role={role.id}
-      title={`${role.label} cannot perform this action`}
+      title={expansionCopy.text(`${role.label} cannot perform this action`)}
       style={{
         display: "inline-block",
         width: 22,
@@ -155,7 +156,7 @@ function CapabilityCheckmark({
         background: "rgba(0,0,0,0.04)",
         border: "1px dashed rgba(0,0,0,0.08)",
       }}
-      aria-label={`${role.label} cannot perform this action`}
+      aria-label={expansionCopy.text(`${role.label} cannot perform this action`)}
     />
   );
 }
@@ -166,6 +167,7 @@ export function TeamPermissionMatrix({
   /** The current viewer's role in this workspace, for "your access" emphasis. */
   currentRole?: RoleId | null;
 }) {
+  const expansionCopy = useExpansionCopy();
   const [expanded, setExpanded] = useState<string | null>(null);
   const [state, setState] = useState<State>({ kind: "LOADING" });
 
@@ -214,21 +216,14 @@ export function TeamPermissionMatrix({
           as SOC2-audit vocabulary to a 3-person law office. Renamed
           to plain-language "Who can do what" without changing the
           grid semantics or the underlying RBAC mapping. */}
-      <h2 className="m-0 text-[1.1rem] font-semibold tracking-[-0.02em] text-[#172033]">
-        Who can do what
-      </h2>
-      <p className="m-0 mt-1 text-[12.5px] leading-snug text-[#5F6B7D]">
-        What each role in this workspace can do. This list comes from the API —
-        if a cell isn&apos;t checked, the action is blocked for that role.{" "}
-        {currentRoleLabel ? (
-          <>
-            Your role here is{" "}
+      <h2 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="m-0 text-[1.1rem] font-semibold tracking-[-0.02em] text-[#172033]">{expansionCopy.text("Who can do what")}</h2>
+      <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="m-0 mt-1 text-[12.5px] leading-snug text-[#5F6B7D]">{expansionCopy.text("What each role in this workspace can do. This list comes from the API — if a cell isn't checked, the action is blocked for that role.")}{expansionCopy.text(" ")}
+        {expansionCopy.text(currentRoleLabel ? (
+          <>{expansionCopy.text("Your role here is")}{expansionCopy.text(" ")}
             <strong data-permission-matrix-current-role>
               {currentRoleLabel}
-            </strong>
-            .
-          </>
-        ) : null}
+            </strong>{expansionCopy.text(".")}</>
+        ) : null)}
       </p>
     </header>
   );
@@ -241,9 +236,7 @@ export function TeamPermissionMatrix({
         className="cases-panel p-5 md:p-6"
       >
         {header}
-        <p className="m-0 text-[12.5px] text-[#5F6B7D]">
-          Loading the role reference from the server…
-        </p>
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="m-0 text-[12.5px] text-[#5F6B7D]">{expansionCopy.text("Loading the role reference from the server…")}</p>
       </section>
     );
   }
@@ -256,10 +249,7 @@ export function TeamPermissionMatrix({
         className="cases-panel p-5 md:p-6"
       >
         {header}
-        <p className="m-0 text-[12.5px] text-[#5F6B7D]">
-          Your account is not permitted to read the capability catalog. Ask a
-          workspace administrator what your role includes.
-        </p>
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="m-0 text-[12.5px] text-[#5F6B7D]">{expansionCopy.text("Your account is not permitted to read the capability catalog. Ask a workspace administrator what your role includes.")}</p>
       </section>
     );
   }
@@ -272,18 +262,16 @@ export function TeamPermissionMatrix({
         className="cases-panel p-5 md:p-6"
       >
         {header}
-        <p className="m-0 text-[12.5px] font-semibold text-[#172033]">
-          {state.title}
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="m-0 text-[12.5px] font-semibold text-[#172033]">
+          {expansionCopy.text(state.title)}
         </p>
-        <p className="m-0 mt-1 text-[12.5px] text-[#5F6B7D]">{state.message}</p>
-        <button
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="m-0 mt-1 text-[12.5px] text-[#5F6B7D]">{expansionCopy.text(state.message)}</p>
+        <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
           type="button"
           onClick={() => void load()}
           data-permission-matrix-retry
           className="mt-3 rounded-full border border-[rgba(15,23,42,0.12)] bg-white px-3 py-1.5 text-[12px] font-medium text-[#172033]"
-        >
-          Try again
-        </button>
+        >{expansionCopy.text("Try again")}</button>
       </section>
     );
   }
@@ -298,15 +286,13 @@ export function TeamPermissionMatrix({
         className="cases-panel p-5 md:p-6"
       >
         {header}
-        <p className="m-0 text-[12.5px] text-[#5F6B7D]">
-          The server returned no capability catalog for this deployment.
-        </p>
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="m-0 text-[12.5px] text-[#5F6B7D]">{expansionCopy.text("The server returned no capability catalog for this deployment.")}</p>
       </section>
     );
   }
 
   return (
-    <section
+    <section data-business-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       data-team-permission-matrix
       data-permission-matrix-state="READY"
       data-permission-matrix-version={matrix.version ?? undefined}
@@ -335,10 +321,8 @@ export function TeamPermissionMatrix({
                   borderBottom: "1px solid rgba(15,23,42,0.08)",
                   width: "55%",
                 }}
-              >
-                Capability
-              </th>
-              {matrix.roles.map((r) => (
+              >{expansionCopy.text("Capability")}</th>
+              {expansionCopy.text(matrix.roles.map((r) => (
                 <th
                   key={r.id}
                   scope="col"
@@ -355,11 +339,11 @@ export function TeamPermissionMatrix({
                 >
                   <HeaderBadge role={r} />
                 </th>
-              ))}
+              )))}
             </tr>
           </thead>
           <tbody>
-            {matrix.categories.flatMap((category) => [
+            {expansionCopy.text(matrix.categories.flatMap((category) => [
               <tr key={`cat-${category.id}`}>
                 <td
                   colSpan={matrix.roles.length + 1}
@@ -373,7 +357,7 @@ export function TeamPermissionMatrix({
                     color: "#5F6B7D",
                   }}
                 >
-                  {category.label}
+                  {expansionCopy.text(category.label)}
                 </td>
               </tr>,
               ...category.capabilities.map((cap) => (
@@ -391,7 +375,7 @@ export function TeamPermissionMatrix({
                       borderBottom: "1px solid rgba(15,23,42,0.05)",
                     }}
                   >
-                    <button
+                    <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                       type="button"
                       onClick={() =>
                         setExpanded((prev) => (prev === cap.id ? null : cap.id))
@@ -408,20 +392,20 @@ export function TeamPermissionMatrix({
                       }}
                       aria-expanded={expanded === cap.id}
                     >
-                      <span style={{ fontWeight: 500 }}>{cap.label}</span>
-                      {cap.description ? (
-                        <span
+                      <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ fontWeight: 500 }}>{expansionCopy.text(cap.label)}</span>
+                      {expansionCopy.text(cap.description ? (
+                        <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                           style={{
                             marginLeft: 8,
                             fontSize: 11,
                             color: "#8793A6",
                           }}
                         >
-                          {expanded === cap.id ? "Hide details ▴" : "Details ▾"}
+                          {expansionCopy.text(expanded === cap.id ? "Hide details ▴" : "Details ▾")}
                         </span>
-                      ) : null}
+                      ) : null)}
                     </button>
-                    {expanded === cap.id && cap.description ? (
+                    {expansionCopy.text(expanded === cap.id && cap.description ? (
                       <div
                         data-permission-matrix-detail={cap.id}
                         style={{
@@ -434,11 +418,11 @@ export function TeamPermissionMatrix({
                           lineHeight: 1.5,
                         }}
                       >
-                        {cap.description}
+                        {expansionCopy.text(cap.description)}
                       </div>
-                    ) : null}
+                    ) : null)}
                   </td>
-                  {matrix.roles.map((r) => (
+                  {expansionCopy.text(matrix.roles.map((r) => (
                     <td
                       key={r.id}
                       style={{
@@ -452,23 +436,18 @@ export function TeamPermissionMatrix({
                         role={r}
                       />
                     </td>
-                  ))}
+                  )))}
                 </tr>
               )),
-            ])}
+            ]))}
           </tbody>
         </table>
       </div>
 
-      <p
+      <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
         className="m-0 mt-3 text-[11.5px] text-[#5F6B7D]"
         data-permission-matrix-footnote
-      >
-        Custom roles are not supported on the current plan. Workspace
-        capabilities are defined and enforced by the API
-        {matrix.version ? ` (catalog ${matrix.version})` : ""} — see Security
-        Center for org-wide policy controls.
-      </p>
+      >{expansionCopy.text("Custom roles are not supported on the current plan. Workspace capabilities are defined and enforced by the API")}{expansionCopy.text(matrix.version ? ` (catalog ${matrix.version})` : "")}{expansionCopy.text(" — see Security Center for org-wide policy controls.")}</p>
     </section>
   );
 }

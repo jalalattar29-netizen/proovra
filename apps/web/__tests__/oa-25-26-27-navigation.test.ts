@@ -1,3 +1,4 @@
+import {caseDisplaySource} from "./case-display-source";
 /**
  * OA-25 / OA-26 / OA-27 — entry points and section navigation.
  *
@@ -35,7 +36,7 @@ import type { CapabilityKey } from "../lib/platform-context/types";
 import { APP_SHELL_COPY } from "@proovra/shared/i18n";
 
 const APP_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const read = (rel: string): string => readFileSync(resolve(APP_ROOT, rel), "utf8");
+const read = (rel: string): string => caseDisplaySource(readFileSync(resolve(APP_ROOT, rel), "utf8"));
 const route = (id: string) => {
   const r = ROUTE_REGISTRY.find((x) => x.id === id);
   assert.ok(r, `registry entry ${id}`);
@@ -179,16 +180,16 @@ test("OA-25 — every locale names the entry, its section and the state", () => 
 
 test("OA-25 — the API derives the label from the admin gate's own verification state, for administrators only", () => {
   const root = resolve(APP_ROOT, "..", "..");
-  const routes = readFileSync(resolve(root, "services/api/src/routes/platform-context.routes.ts"), "utf8");
+  const routes = caseDisplaySource(readFileSync(resolve(root, "services/api/src/routes/platform-context.routes.ts"), "utf8"));
   // One authority: the routes hand the builder the session facts the admin
   // gate itself judges (second-factor instant, session id) — on both the
   // context read and the switch answer — and no second predicate.
   assert.equal((routes.match(/session: \{\s*mfaAtSec:/g) ?? []).length, 2, "both the context read and the switch answer state it");
   assert.doesNotMatch(routes, /adminSessionSecondFactorVerified/);
-  const service = readFileSync(
+  const service = caseDisplaySource(readFileSync(
     resolve(root, "services/api/src/services/platform-context/platform-context.service.ts"),
     "utf8",
-  );
+  ));
   assert.doesNotMatch(service, /adminSessionSecondFactorVerified/);
   assert.match(
     service,

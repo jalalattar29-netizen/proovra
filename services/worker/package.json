@@ -9,7 +9,7 @@
     "start": "node --experimental-specifier-resolution=node dist/index.js",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "build": "tsc -p tsconfig.build.json && node ./scripts/copy-assets.mjs",
+    "build": "node ./scripts/generate-german-package-guides.mjs --check && node ./scripts/generate-german-report-presentation.mjs --check && tsc -p tsconfig.build.json && node ./scripts/copy-assets.mjs",
     "test": "vitest run",
     "reconcile-ots-state": "node --experimental-specifier-resolution=node dist/scripts/reconcile-ots-state.js",
     "reconcile-ots-never-attempted": "node --experimental-specifier-resolution=node dist/scripts/reconcile-ots-never-attempted.js",

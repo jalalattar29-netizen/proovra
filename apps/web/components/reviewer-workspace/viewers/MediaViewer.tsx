@@ -1,4 +1,5 @@
 "use client";
+import {useClosureCopy} from "../../../lib/closure-copy/use-closure-copy";
 
 /**
  * PROOVRA Phase 2A Closure — MediaViewer dispatcher.
@@ -47,10 +48,11 @@ export function inferMediaKind(mimeType: string | null): MediaKind {
 }
 
 export function MediaViewer(props: MediaViewerProps) {
+  const closureCopy = useClosureCopy();
   const kind = inferMediaKind(props.mimeType);
   if (!props.src) {
     return (
-      <div
+      <div data-closure-ui={closureCopy.locale}
         data-media-viewer-empty
         data-media-viewer-unavailable={props.unavailable ?? "loading"}
         style={{
@@ -62,7 +64,7 @@ export function MediaViewer(props: MediaViewerProps) {
           fontSize: 13,
         }}
       >
-        {PREVIEW_UNAVAILABLE_COPY[props.unavailable ?? "loading"]}
+        {closureCopy.text(PREVIEW_UNAVAILABLE_COPY[props.unavailable ?? "loading"])}
       </div>
     );
   }
@@ -103,7 +105,7 @@ export function MediaViewer(props: MediaViewerProps) {
       );
     case "UNKNOWN":
       return (
-        <div
+        <div data-closure-ui={closureCopy.locale}
           data-media-viewer-unknown
           data-media-viewer-mime={props.mimeType ?? "none"}
           style={{
@@ -117,16 +119,14 @@ export function MediaViewer(props: MediaViewerProps) {
             gap: 6,
           }}
         >
-          <strong>Unsupported preview type</strong>
-          <small>MIME: {props.mimeType ?? "unknown"}</small>
+          <strong>{closureCopy.text("Unsupported preview type")}</strong>
+          <small>{closureCopy.text("MIME: ")}{props.mimeType ?? closureCopy.text("unknown")}</small>
           <a
             href={props.src}
             target="_blank"
             rel="noreferrer"
             style={{ color: "#93c5fd" }}
-          >
-            Open the file in a new tab ↗
-          </a>
+          >{closureCopy.text("Open the file in a new tab ↗")}</a>
         </div>
       );
   }

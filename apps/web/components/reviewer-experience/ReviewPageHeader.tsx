@@ -1,4 +1,5 @@
 "use client";
+import {useClosureCopy} from "../../lib/closure-copy/use-closure-copy";
 
 /**
  * ReviewPageHeader — THE ONE HEADER FOR EVERY TEAM REVIEW PAGE.
@@ -57,8 +58,9 @@ export interface ReviewPageHeaderProps {
 export const REVIEW_HUB_BACK: ReviewPageHeaderBack = { href: "/review", label: "Review" };
 
 function BackLink({ back }: { back: ReviewPageHeaderBack }) {
+  const closureCopy = useClosureCopy();
   return (
-    <nav className="review-page-header__back" aria-label="Breadcrumb">
+    <nav data-closure-ui={closureCopy.locale} className="review-page-header__back" aria-label={closureCopy.text("Breadcrumb")}>
       <Link href={back.href} className="app-ghost-action" data-review-back-link>
         <ArrowLeft size={14} strokeWidth={2.2} aria-hidden="true" />
         {back.label}

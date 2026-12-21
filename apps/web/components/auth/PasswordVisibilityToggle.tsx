@@ -1,4 +1,5 @@
 "use client";
+import { useAccountCopy } from "../../lib/account-copy/use-account-copy";
 
 /**
  * THE PASSWORD VISIBILITY CONTROL — one implementation, every auth screen.
@@ -82,14 +83,15 @@ export function PasswordVisibilityToggle({
   disabled,
   style,
 }: PasswordVisibilityToggleProps) {
+  const accountCopy = useAccountCopy();
   const label = visible ? "Hide password" : "Show password";
   return (
-    <button
+    <button data-german-flow={accountCopy.locale === "de" ? "de" : undefined}
       // Never a submit. See the header.
       type="button"
       className="auth-password-toggle"
-      aria-label={label}
-      title={label}
+      aria-label={accountCopy.text(label)}
+      title={accountCopy.text(label)}
       aria-pressed={visible}
       aria-controls={controls}
       onClick={onToggle}
@@ -97,7 +99,7 @@ export function PasswordVisibilityToggle({
       data-testid="password-visibility-toggle"
       style={style}
     >
-      {visible ? <EyeOffIcon /> : <EyeIcon />}
+      {accountCopy.text(visible ? <EyeOffIcon /> : <EyeIcon />)}
     </button>
   );
 }

@@ -1,4 +1,5 @@
 "use client";
+import { useIntakeVerifyCopy as useExpansionCopy } from "../../../../lib/intake-verify-copy/use-intake-verify-copy";
 
 /**
  * Intake links — the one-shot secure-link reveal.
@@ -35,6 +36,7 @@ export function LinkCreatedDialog({
   intakeUrl: string;
   onClose: () => void;
 }) {
+  const expansionCopy = useExpansionCopy();
   /*
    * THE CHANNELS A NEW LINK MAY BE SENT ON.
    *
@@ -123,7 +125,7 @@ export function LinkCreatedDialog({
   }
 
   return (
-    <div className="app-dialog-overlay" data-intake-link-created-overlay>
+    <div data-intake-verify-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} className="app-dialog-overlay" data-intake-link-created-overlay>
       <div
         ref={dialogRef}
         className="app-dialog"
@@ -135,64 +137,48 @@ export function LinkCreatedDialog({
       >
         <header className="app-dialog__head">
           <div>
-            <h2 className="app-dialog__title" id={titleId}>
-              Secure link created
-            </h2>
-            <p className="app-dialog__subtitle">
-              This link is shown once. Copy or send it now — after you close
-              this dialog the only way to share it is to create a new link.
-            </p>
+            <h2 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-dialog__title" id={titleId}>{expansionCopy.text("Secure link created")}</h2>
+            <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-dialog__subtitle">{expansionCopy.text("This link is shown once. Copy or send it now — after you close this dialog the only way to share it is to create a new link.")}</p>
           </div>
           <button
             type="button"
             className="app-ghost-action"
             onClick={onClose}
-            aria-label="Close secure link dialog"
+            aria-label={expansionCopy.text("Close secure link dialog")}
           >
             <IconClose size={16} />
           </button>
         </header>
 
         <div className="app-dialog__body">
-          {delivery.status === "sent" ? (
-            <p
+          {expansionCopy.text(delivery.status === "sent" ? (
+            <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
               className="app-alert app-alert--ok"
               role="status"
               data-intake-link-delivery-result="sent"
             >
-              <AppStatusBadge tone="green">Sent</AppStatusBadge> Handed to the
-              provider via {channelLabel(delivery.method)}. Track it under
-              Delivery history on the link.
-            </p>
-          ) : null}
-          {delivery.status === "failed" ? (
-            <p
+              <AppStatusBadge tone="green">{expansionCopy.text("Sent")}</AppStatusBadge>{expansionCopy.text(" Handed to the provider via ")}{expansionCopy.text(channelLabel(delivery.method))}{expansionCopy.text(". Track it under Delivery history on the link.")}</p>
+          ) : null)}
+          {expansionCopy.text(delivery.status === "failed" ? (
+            <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
               className="app-alert app-alert--danger"
               role="alert"
               data-intake-link-delivery-result="failed"
-            >
-              Delivery failed on {channelLabel(delivery.method)}
-              {delivery.reason
+            >{expansionCopy.text("Delivery failed on ")}{expansionCopy.text(channelLabel(delivery.method))}
+              {expansionCopy.text(delivery.reason
                 ? ` — ${friendlyDeliveryReason(delivery.reason)}`
-                : ""}
-              . The link itself was created: copy it below, or retry from
-              Delivery history.
-            </p>
-          ) : null}
-          {delivery.status === "skipped" ? (
-            <p
+                : "")}{expansionCopy.text(". The link itself was created: copy it below, or retry from Delivery history.")}</p>
+          ) : null)}
+          {expansionCopy.text(delivery.status === "skipped" ? (
+            <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
               className="app-alert"
               role="status"
               data-intake-link-delivery-result="skipped"
-            >
-              Nothing was sent — you chose to share this link yourself.
-            </p>
-          ) : null}
+            >{expansionCopy.text("Nothing was sent — you chose to share this link yourself.")}</p>
+          ) : null)}
 
           <div className="ilk-field">
-            <label className="app-field-label" htmlFor="ilk-created-url">
-              Secure link
-            </label>
+            <label data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-field-label" htmlFor="ilk-created-url">{expansionCopy.text("Secure link")}</label>
             <div className="ilk-secret">
               <input
                 id="ilk-created-url"
@@ -202,7 +188,7 @@ export function LinkCreatedDialog({
                 onFocus={(e) => e.currentTarget.select()}
                 data-intake-link-url
               />
-              <button
+              <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                 type="button"
                 className="app-secondary-action"
                 onClick={async () => {
@@ -215,34 +201,28 @@ export function LinkCreatedDialog({
                 }}
                 data-intake-link-copy
               >
-                {copied ? "Copied" : "Copy link"}
+                {expansionCopy.text(copied ? "Copied" : "Copy link")}
               </button>
             </div>
-            <p className="app-field-help">
-              Anyone with this link can upload until it expires. Ask the
-              recipient not to forward it.
-            </p>
+            <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-field-help">{expansionCopy.text("Anyone with this link can upload until it expires. Ask the recipient not to forward it.")}</p>
           </div>
 
-          {sendError ? (
-            <p
+          {expansionCopy.text(sendError ? (
+            <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
               className="app-alert app-alert--danger"
               role="alert"
               data-intake-link-send-error
             >
-              {sendError}
+              {expansionCopy.text(sendError)}
             </p>
-          ) : null}
-          {sentChannel ? (
-            <p
+          ) : null)}
+          {expansionCopy.text(sentChannel ? (
+            <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
               className="app-alert app-alert--ok"
               role="status"
               data-intake-link-send-success
-            >
-              Queued for {channelLabel(sentChannel)} delivery. Track it under
-              Delivery history.
-            </p>
-          ) : null}
+            >{expansionCopy.text("Queued for ")}{expansionCopy.text(channelLabel(sentChannel))}{expansionCopy.text(" delivery. Track it under Delivery history.")}</p>
+          ) : null)}
 
           {/*
             One action per channel the link HAS a recipient for. A link with
@@ -254,7 +234,7 @@ export function LinkCreatedDialog({
           {canSend ? (
             <div className="ilk-card__foot">
               {canSendEmail ? (
-                <button
+                <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                   type="button"
                   className="app-secondary-action"
                   onClick={() => void send("EMAIL")}
@@ -262,14 +242,14 @@ export function LinkCreatedDialog({
                   aria-busy={sendBusy === "EMAIL" || undefined}
                   data-intake-link-send="EMAIL"
                 >
-                  {sendBusy === "EMAIL" ? <IconSpinner size={14} /> : null}
-                  <span>
-                    {sendBusy === "EMAIL" ? "Sending…" : "Send by email"}
+                  {expansionCopy.text(sendBusy === "EMAIL" ? <IconSpinner size={14} /> : null)}
+                  <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>
+                    {expansionCopy.text(sendBusy === "EMAIL" ? "Sending…" : "Send by email")}
                   </span>
                 </button>
               ) : null}
-              {canSendSms ? (
-                <button
+              {expansionCopy.text(canSendSms ? (
+                <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                   type="button"
                   className="app-secondary-action"
                   onClick={() => void send("SMS")}
@@ -277,23 +257,21 @@ export function LinkCreatedDialog({
                   aria-busy={sendBusy === "SMS" || undefined}
                   data-intake-link-send="SMS"
                 >
-                  {sendBusy === "SMS" ? <IconSpinner size={14} /> : null}
-                  <span>{sendBusy === "SMS" ? "Sending…" : "Send by SMS"}</span>
+                  {expansionCopy.text(sendBusy === "SMS" ? <IconSpinner size={14} /> : null)}
+                  <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text(sendBusy === "SMS" ? "Sending…" : "Send by SMS")}</span>
                 </button>
-              ) : null}
+              ) : null)}
             </div>
           ) : null}
         </div>
 
         <footer className="app-dialog__footer">
-          <button
+          <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
             type="button"
             className="app-primary-action"
             onClick={onClose}
             data-intake-link-created-done
-          >
-            Done
-          </button>
+          >{expansionCopy.text("Done")}</button>
         </footer>
       </div>
     </div>

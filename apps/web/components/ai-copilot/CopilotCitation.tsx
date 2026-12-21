@@ -1,4 +1,5 @@
 "use client";
+import {useClosureCopy} from "../../lib/closure-copy/use-closure-copy";
 
 /**
  * Phase C4/D6 (UI) — Validated citation chip. Renders ONLY server-approved
@@ -41,6 +42,7 @@ const TYPE_LABEL: Record<string, string> = {
 const SAFE_ROUTE = /^\/(?!\/)[a-z0-9/_:.[\]-]*$/i;
 
 export function CopilotCitation({ citation }: { citation: CopilotCitationData }) {
+  const closureCopy = useClosureCopy();
   const typeLabel = TYPE_LABEL[citation.type] ?? "Source";
   const label =
     citation.displayLabel +
@@ -56,24 +58,25 @@ export function CopilotCitation({ citation }: { citation: CopilotCitationData })
 
   if (!linkable) {
     return (
-      <span title="Source no longer available" className="app-copilot-citation--unavailable">
+      <span data-closure-ui={closureCopy.locale} title={closureCopy.text("Source no longer available")} className="app-copilot-citation--unavailable">
         {inner}
       </span>
     );
   }
   return (
-    <Link href={citation.route} className="app-link" title={`View ${typeLabel} source`}>
+    <Link href={citation.route} className="app-link" title={closureCopy.text(`View ${typeLabel} source`)}>
       {inner}
     </Link>
   );
 }
 
 export function CopilotCitationList({ citations }: { citations: CopilotCitationData[] }) {
+  const closureCopy = useClosureCopy();
   if (!citations || citations.length === 0) {
-    return <span className="app-copilot-citation-empty">No validated sources.</span>;
+    return <span data-closure-ui={closureCopy.locale} className="app-copilot-citation-empty">{closureCopy.text("No validated sources.")}</span>;
   }
   return (
-    <div className="app-copilot-citation-list">
+    <div data-closure-ui={closureCopy.locale} className="app-copilot-citation-list">
       {citations.map((c) => (
         <CopilotCitation key={`${c.type}:${c.objectId}:${c.objectVersion ?? ""}`} citation={c} />
       ))}

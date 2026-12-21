@@ -1,4 +1,5 @@
 "use client";
+import {usePublicCompletionCopy as useExpansionCopy} from "../lib/public-completion-copy/use-public-completion-copy";
 
 import { useState } from "react";
 import { Input, useToast } from "./ui";
@@ -87,6 +88,7 @@ export function ContactSalesForm({
   submitButtonLabel,
   onSubmitted,
 }: ContactSalesFormProps) {
+  const expansionCopy = useExpansionCopy();
   const { addToast } = useToast();
   const t = useT();
   const errorText = (message: string | undefined) =>
@@ -127,7 +129,7 @@ export function ContactSalesForm({
 
       const response = await fetch(submitUrl, {
         method: "POST",
-        headers: { "content-type": "application/json" },
+        headers: { "content-type": "application/json", "accept-language": expansionCopy.locale === "de" ? "de" : "en" },
         body: JSON.stringify(payload),
       });
 
@@ -182,7 +184,7 @@ export function ContactSalesForm({
             value={form.workEmail}
             onChange={(v) => set("workEmail", v)}
             error={errorText(errors.workEmail)}
-            placeholder="jane@company.com"
+            placeholder={expansionCopy.text("jane@company.com")}
             type="email"
             className="min-h-[40px]"
           />
@@ -317,7 +319,7 @@ export function ContactSalesForm({
       </div>
 
       <div className="hidden" aria-hidden="true">
-        <label htmlFor="cs-website">Website</label>
+        <label htmlFor="cs-website">{expansionCopy.text("Website")}</label>
         <input
           id="cs-website"
           name="website"

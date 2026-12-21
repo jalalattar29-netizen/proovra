@@ -1,4 +1,5 @@
 "use client";
+import { useExpansionCopy } from "../../../../lib/expansion-copy/use-expansion-copy";
 
 import { browserLocationFailureMessage, isLocationCheckFailure, type BrowserLocationFailure } from "./browser-location";
 import type { useCaptureLocation } from "../_hooks/useCaptureLocation";
@@ -23,33 +24,27 @@ type Props = {
  * and full package carry it; the public page only by a separate choice.
  */
 export function CaptureLocationStatus({ useLocation, location, busy, finishDisabled = false, onFinishWithoutLocation }: Props) {
+  const expansionCopy = useExpansionCopy();
   const failed = location.failure ?? (isLocationCheckFailure(location.check) ? (location.check.status as BrowserLocationFailure) : null);
   return (
     <>
-      {useLocation && failed ? (
+      {expansionCopy.text(useLocation && failed ? (
         <div className="capture-location-failure" role="alert" data-capture-location-failure>
-          <p>{browserLocationFailureMessage(failed, location.required)}</p>
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text(browserLocationFailureMessage(failed, location.required))}</p>
           <div className="capture-location-failure__actions">
-            <button
+            <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
               type="button"
               className="app-secondary-action"
               onClick={() => void location.checkNow()}
               disabled={busy || location.check.status === "checking"}
-            >
-              Retry location
-            </button>
-            {location.failure && !location.required ? (
-              <button type="button" className="app-secondary-action" onClick={onFinishWithoutLocation} disabled={busy || finishDisabled}>
-                Finish without location
-              </button>
-            ) : null}
+            >{expansionCopy.text("Retry location")}</button>
+            {expansionCopy.text(location.failure && !location.required ? (
+              <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} type="button" className="app-secondary-action" onClick={onFinishWithoutLocation} disabled={busy || finishDisabled}>{expansionCopy.text("Finish without location")}</button>
+            ) : null)}
           </div>
         </div>
-      ) : null}
-      <p className="capture-location-note">
-        Included location appears in your report and full verification package. The public verification page shows it
-        only if you choose to show it there.
-      </p>
+      ) : null)}
+      <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="capture-location-note">{expansionCopy.text("Included location appears in your report and full verification package. The public verification page shows it only if you choose to show it there.")}</p>
     </>
   );
 }

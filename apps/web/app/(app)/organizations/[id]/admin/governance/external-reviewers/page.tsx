@@ -1,4 +1,5 @@
 "use client";
+import {useCollaborationCopy as useExpansionCopy} from "../../../../../../../lib/collaboration-copy/use-collaboration-copy";
 
 /**
  * Phase 5 (Enterprise Governance) — Org admin / Governance / External
@@ -123,6 +124,7 @@ export default function OrganizationAdminExternalReviewersPage() {
 }
 
 function ExternalReviewerGovernanceView() {
+  const expansionCopy = useExpansionCopy();
   const params = useParams<{ id: string }>();
   const orgId = params?.id ?? "";
   const teamId = useTeamId();
@@ -172,7 +174,7 @@ function ExternalReviewerGovernanceView() {
   const grantColumns: DataTableColumn<GrantRow>[] = [
     {
       key: "reviewer",
-      header: "Reviewer",
+      header: expansionCopy.text("Reviewer"),
       render: (g) => (
         <span data-testid="external-reviewer-grant-row" data-grant-state={g.state}>
           <div style={{ fontWeight: 600 }}>
@@ -188,13 +190,13 @@ function ExternalReviewerGovernanceView() {
     },
     {
       key: "state",
-      header: "State",
+      header: expansionCopy.text("State"),
       render: (g) => <StatePill state={g.state} />,
       nowrap: true,
     },
     {
       key: "scope",
-      header: "Scope",
+      header: expansionCopy.text("Scope"),
       render: (g) => (
         <>
           <code>{g.scopeKind}</code>
@@ -204,45 +206,45 @@ function ExternalReviewerGovernanceView() {
         </>
       ),
     },
-    { key: "downloads", header: "Downloads", render: (g) => downloadPolicy(g), nowrap: true },
+    { key: "downloads", header: expansionCopy.text("Downloads"), render: (g) => downloadPolicy(g), nowrap: true },
     {
       key: "redaction",
-      header: "Redaction",
+      header: expansionCopy.text("Redaction"),
       render: (g) =>
         g.redactionPolicyVersion ? (
           <code>{g.redactionPolicyVersion}</code>
         ) : (
-          <span style={{ color: "var(--ink-muted, #94a3b8)" }}>—</span>
+          <span style={{ color: "var(--ink-muted, #94a3b8)" }}>{expansionCopy.text("—")}</span>
         ),
       nowrap: true,
     },
     {
       key: "issued",
-      header: "Issued",
+      header: expansionCopy.text("Issued"),
       render: (g) => formatUtcAuditDateTime(g.createdAtUtc),
       nowrap: true,
     },
     {
       key: "expires",
-      header: "Expires",
+      header: expansionCopy.text("Expires"),
       render: (g) => formatUtcAuditDateTime(g.expiresAtUtc),
       nowrap: true,
     },
     {
       key: "revoked",
-      header: "Revoked",
+      header: expansionCopy.text("Revoked"),
       render: (g) =>
         g.revokedAtUtc ? formatUtcAuditDateTime(g.revokedAtUtc) : "—",
       nowrap: true,
     },
     {
       key: "lastAccess",
-      header: "Last access",
+      header: expansionCopy.text("Last access"),
       render: (g) =>
         g.lastAccessedAtUtc ? formatUtcAuditDateTime(g.lastAccessedAtUtc) : "—",
       nowrap: true,
     },
-    { key: "accesses", header: "Accesses", render: (g) => g.accessCount, align: "right", nowrap: true },
+    { key: "accesses", header: expansionCopy.text("Accesses"), render: (g) => g.accessCount, align: "right", nowrap: true },
   ];
 
   return (
@@ -258,13 +260,11 @@ function ExternalReviewerGovernanceView() {
         variant="status"
         tone="governance"
         data-section="external-reviewers-intro"
-        title="External reviewer grants"
-        headerAction={<Badge tone="governance" dot>Read-only</Badge>}
+        title={expansionCopy.text("External reviewer grants")}
+        headerAction={<Badge tone="governance" dot>{expansionCopy.text("Read-only")}</Badge>}
       >
         {/* PRO-TZ-04 — the grants read is bound to the ACTIVE workspace; say which. */}
-        <p data-testid="external-reviewers-workspace-scope">
-          Showing grants of the active workspace{activeSpace?.displayName ? `: ${activeSpace.displayName}` : ""}. Switch workspace to see another workspace's grants.
-        </p>
+        <p data-testid="external-reviewers-workspace-scope">{expansionCopy.text("Showing grants of the active workspace")}{activeSpace?.displayName ? `: ${activeSpace.displayName}` : ""}{expansionCopy.text(". Switch workspace to see another workspace's grants.")}</p>
         <p
           style={{
             margin: 0,
@@ -272,32 +272,21 @@ function ExternalReviewerGovernanceView() {
             lineHeight: 1.6,
             color: "var(--ink-secondary, #475569)",
           }}
-        >
-          A read-only governance view of external sharing: every scoped
-          grant that lets an outside reviewer see workspace evidence, its
-          lifecycle state, who issued and who revoked it, its scope,
-          expiration, watermark &amp; download policy, and its access
-          history. Issuing, revoking, and rotating grants happens on the
-          operator console linked below — this view never mutates.
-        </p>
+        >{expansionCopy.text("A read-only governance view of external sharing: every scoped grant that lets an outside reviewer see workspace evidence, its lifecycle state, who issued and who revoked it, its scope, expiration, watermark & download policy, and its access history. Issuing, revoking, and rotating grants happens on the operator console linked below — this view never mutates.")}</p>
         <div style={{ marginTop: 12 }}>
           <Link
             href="/review/external"
             data-testid="ext-reviewers-link-console"
             style={{ textDecoration: "none" }}
           >
-            <Button variant="secondary" size="sm">
-              External Review Management Console →
-            </Button>
+            <Button variant="secondary" size="sm">{expansionCopy.text("External Review Management Console →")}</Button>
           </Link>
         </div>
       </Card>
 
       {state.kind === "loading" ? (
         <Card variant="admin" data-state="loading">
-          <span style={{ fontSize: 13, color: "var(--ink-muted, #94a3b8)" }}>
-            Loading external-reviewer grants…
-          </span>
+          <span style={{ fontSize: 13, color: "var(--ink-muted, #94a3b8)" }}>{expansionCopy.text("Loading external-reviewer grants…")}</span>
         </Card>
       ) : state.kind === "error" ? (
         <Card
@@ -309,7 +298,7 @@ function ExternalReviewerGovernanceView() {
         >
           <div style={{ fontSize: 13.5, color: "var(--ink-primary, #0f172a)" }}>
             {state.status === 403 || state.status === 404
-              ? "You don't have access to external-reviewer governance for this workspace. This view requires audit-read on the workspace."
+              ? expansionCopy.text("You don't have access to external-reviewer governance for this workspace. This view requires audit-read on the workspace.")
               : state.message}
           </div>
           {state.requestId ? (
@@ -320,8 +309,7 @@ function ExternalReviewerGovernanceView() {
                 fontFamily: "monospace",
                 color: "var(--ink-muted, #94a3b8)",
               }}
-            >
-              Request id: {state.requestId}
+            >{expansionCopy.text("Request id: ")}{state.requestId}
             </div>
           ) : null}
         </Card>
@@ -338,14 +326,14 @@ function ExternalReviewerGovernanceView() {
               gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))",
             }}
           >
-            <Kpi testId="kpi-active-grants" label="Active" value={counts.active} />
+            <Kpi testId="kpi-active-grants" label={expansionCopy.text("Active")} value={counts.active} />
             <Kpi
               testId="kpi-pending-grants"
-              label="Pending (invited)"
+              label={expansionCopy.text("Pending (invited)")}
               value={counts.invited}
             />
-            <Kpi testId="kpi-expired-grants" label="Expired" value={counts.expired} />
-            <Kpi testId="kpi-revoked-grants" label="Revoked" value={counts.revoked} />
+            <Kpi testId="kpi-expired-grants" label={expansionCopy.text("Expired")} value={counts.expired} />
+            <Kpi testId="kpi-revoked-grants" label={expansionCopy.text("Revoked")} value={counts.revoked} />
           </div>
 
           {/* -----------------------------------------------------------
@@ -353,10 +341,10 @@ function ExternalReviewerGovernanceView() {
               ----------------------------------------------------------- */}
           <PageSection
             data-testid="section-external-reviewer-grants"
-            title="All grants"
+            title={expansionCopy.text("All grants")}
             action={
               <span style={{ fontSize: 12.5, color: "var(--ink-muted, #94a3b8)" }}>
-                {grants.length} grant{grants.length === 1 ? "" : "s"}
+                {grants.length}{expansionCopy.text(" ")}{expansionCopy.text("grant" + (grants.length === 1 ? "" : "s"))}
               </span>
             }
           >
@@ -365,26 +353,24 @@ function ExternalReviewerGovernanceView() {
                 <EmptyState
                   data-testid="external-reviewers-empty"
                   framed
-                  title="No external reviewers have access"
+                  title={expansionCopy.text("No external reviewers have access")}
                   purpose="No external-reviewer grants have been issued for this workspace. Grants let an outside reviewer see scoped evidence under governance — with expiration, watermark, download policy, and a full access audit."
                   action={
                     <Link href="/review/external" style={{ textDecoration: "none" }}>
-                      <Button variant="secondary" size="sm">
-                        Open the External Review Console →
-                      </Button>
+                      <Button variant="secondary" size="sm">{expansionCopy.text("Open the External Review Console →")}</Button>
                     </Link>
                   }
-                  note="Grants are issued from Reviewer Operations by someone with permission to act on reviews. This governance view is read-only."
+                  note={expansionCopy.text("Grants are issued from Reviewer Operations by someone with permission to act on reviews. This governance view is read-only.")}
                 />
               </div>
             ) : (
               <div data-testid="external-reviewer-grants-table">
                 <DataTable<GrantRow>
-                  columns={grantColumns}
+                  columns={expansionCopy.columns(grantColumns)}
                   rows={grants}
                   getRowId={(g) => g.id}
                   density="compact"
-                  ariaLabel="External reviewer grants"
+                  ariaLabel={expansionCopy.text("External reviewer grants")}
                 />
               </div>
             )}
@@ -395,20 +381,20 @@ function ExternalReviewerGovernanceView() {
               ----------------------------------------------------------- */}
           <PageSection
             data-section="external-reviewers-deep-links"
-            title="Canonical surfaces"
-            description="This governance view is read-only. Grant issuance, revocation, rotation, and delivery live on their canonical operator surface."
+            title={expansionCopy.text("Canonical surfaces")}
+            description={expansionCopy.text("This governance view is read-only. Grant issuance, revocation, rotation, and delivery live on their canonical operator surface.")}
           >
             <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
               <DeepLinkRow
                 testId="ext-reviewers-deep-link-console"
-                label="External Review Management Console"
-                description="Issue, resend, revoke, and rotate external reviewer grants. Requires permission to act on reviews."
+                label={expansionCopy.text("External Review Management Console")}
+                description={expansionCopy.text("Issue, resend, revoke, and rotate external reviewer grants. Requires permission to act on reviews.")}
                 href="/review/external"
               />
               <DeepLinkRow
                 testId="ext-reviewers-deep-link-governance"
-                label="Governance Control Center"
-                description="Org-wide governance posture, including active external-sharing counts."
+                label={expansionCopy.text("Governance Control Center")}
+                description={expansionCopy.text("Org-wide governance posture, including active external-sharing counts.")}
                 href={`/organizations/${orgId}/admin/governance`}
               />
             </div>
@@ -528,6 +514,7 @@ function DeepLinkRow({
   description: string;
   href: string;
 }) {
+  const expansionCopy = useExpansionCopy();
   return (
     <Card
       variant="summary"
@@ -555,9 +542,7 @@ function DeepLinkRow({
         </div>
       </div>
       <Link href={href} data-testid={testId} style={{ textDecoration: "none", flexShrink: 0 }}>
-        <Button variant="secondary" size="sm">
-          Open →
-        </Button>
+        <Button variant="secondary" size="sm">{expansionCopy.text("Open →")}</Button>
       </Link>
     </Card>
   );

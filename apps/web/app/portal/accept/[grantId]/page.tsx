@@ -1,4 +1,5 @@
 "use client";
+import {useCollaborationCopy as useExpansionCopy} from "../../../../lib/collaboration-copy/use-collaboration-copy";
 
 /**
  * PROOVRA Phase 2B Closure — Portal invitation accept landing.
@@ -63,6 +64,7 @@ export default function PortalAcceptPage({
 }: {
   params: Promise<{ grantId: string }>;
 }) {
+  const expansionCopy = useExpansionCopy();
   const router = useRouter();
   const searchParams = useSearchParams();
   const { grantId } = use(params);
@@ -166,14 +168,8 @@ export default function PortalAcceptPage({
         color: "#0f172a",
       }}
     >
-      <h1 style={{ fontSize: 22, marginBottom: 8, marginTop: 0 }}>
-        Welcome to the PROOVRA External Reviewer Portal
-      </h1>
-      <p style={{ color: "#475569", fontSize: 13, lineHeight: 1.55 }}>
-        You were invited to review evidence on behalf of an external
-        party. Your activity here is audited. PROOVRA records what you
-        observe and decide — it does not assert authenticity of content.
-      </p>
+      <h1 style={{ fontSize: 22, marginBottom: 8, marginTop: 0 }}>{expansionCopy.text("Welcome to the PROOVRA External Reviewer Portal")}</h1>
+      <p style={{ color: "#475569", fontSize: 13, lineHeight: 1.55 }}>{expansionCopy.text("You were invited to review evidence on behalf of an external party. Your activity here is audited. PROOVRA records what you observe and decide — it does not assert authenticity of content.")}</p>
 
       <section
         data-portal-accept-context
@@ -187,13 +183,10 @@ export default function PortalAcceptPage({
         }}
       >
         <div>
-          <strong>Invitation:</strong>{" "}
+          <strong>{expansionCopy.text("Invitation:")}</strong>{" "}
           <code data-portal-accept-grant-id>{grantId}</code>
         </div>
-        <div style={{ color: "#475569", marginTop: 4 }}>
-          Access ends when the grant expires. Once you sign in, navigate
-          using the dashboard ribbon at the top.
-        </div>
+        <div style={{ color: "#475569", marginTop: 4 }}>{expansionCopy.text("Access ends when the grant expires. Once you sign in, navigate using the dashboard ribbon at the top.")}</div>
       </section>
 
       {ssoOutcome === "denied" ? (
@@ -212,10 +205,7 @@ export default function PortalAcceptPage({
           }}
         >
           {/* D58 — the IdP's refusal reason stays a data attribute; it is a
-              code, not a sentence. */}
-          Single sign-on did not accept this sign-in. You can still continue
-          with the invitation link below.
-        </div>
+              code, not a sentence. */}{expansionCopy.text("Single sign-on did not accept this sign-in. You can still continue with the invitation link below.")}</div>
       ) : null}
 
       {error ? (
@@ -254,19 +244,12 @@ export default function PortalAcceptPage({
             color: "#78350f",
             fontSize: 12,
           }}
-        >
-          We could not find your invitation link in this URL. Please
-          re-open the link from your invitation email, or use the
-          fallback{" "}
+        >{expansionCopy.text("We could not find your invitation link in this URL. Please re-open the link from your invitation email, or use the fallback")}{" "}
           <a
             data-portal-accept-fallback-link
             href="/portal"
             style={{ color: "#7c2d12" }}
-          >
-            paste-the-token page
-          </a>
-          .
-        </div>
+          >{expansionCopy.text("paste-the-token page")}</a>{expansionCopy.text(".")}</div>
       ) : codeStep ? (
         <PortalMfaCodeStep
           token={token}
@@ -300,7 +283,7 @@ export default function PortalAcceptPage({
               cursor: busy ? "not-allowed" : "pointer",
             }}
           >
-            {busy ? "Opening portal…" : "Open with invitation link"}
+            {busy ? expansionCopy.text("Opening portal…") : expansionCopy.text("Open with invitation link")}
           </button>
           {/* PRO-R1-03 — no SSO sign-in: outside reviewers open the portal
               with the emailed link (and the emailed code when required). */}
@@ -319,11 +302,11 @@ export default function PortalAcceptPage({
           color: "#475569",
         }}
       >
-        <strong style={{ color: "#0f172a" }}>What we will record</strong>
+        <strong style={{ color: "#0f172a" }}>{expansionCopy.text("What we will record")}</strong>
         <ul style={{ margin: "4px 0 0", paddingLeft: 18 }}>
-          <li>Every page view inside the portal.</li>
-          <li>Annotations, comments, and decisions you submit.</li>
-          <li>The fact that you opened the portal and from what IP.</li>
+          <li>{expansionCopy.text("Every page view inside the portal.")}</li>
+          <li>{expansionCopy.text("Annotations, comments, and decisions you submit.")}</li>
+          <li>{expansionCopy.text("The fact that you opened the portal and from what IP.")}</li>
         </ul>
       </section>
     </main>

@@ -1,3 +1,5 @@
+import { buildReportViewModel as buildGermanReportViewModel } from "./german.generated/build-view-model.js";
+import { renderReportHtml as renderGermanReportHtml } from "./german.generated/render-html.js";
 import {
   assertPdfSigningProductionSafetyOrThrow,
   signPdfAndProjectOutcome,
@@ -18,9 +20,10 @@ export async function buildReportPdfV2(
   // rather than producing a misleading "signed report"-shaped artifact.
   assertPdfSigningProductionSafetyOrThrow();
 
-  const vm = await buildReportViewModel(input);
-  const html = renderReportHtml(vm);
-  const pdf = await renderPdfFromHtml(html);
+  const german = input.reportLocale === "de";
+  const vm = await (german ? buildGermanReportViewModel : buildReportViewModel)(input);
+  const html = german ? renderGermanReportHtml(vm) : renderReportHtml(vm);
+  const pdf = await renderPdfFromHtml(html, german ? { reportLocale: "de" } : {});
   return signPdfIfEnabled(pdf);
 }
 
@@ -48,8 +51,9 @@ export async function buildReportPdfV2WithSignatureOutcome(
 ): Promise<PdfSigningOutcome> {
   assertPdfSigningProductionSafetyOrThrow();
 
-  const vm = await buildReportViewModel(input);
-  const html = renderReportHtml(vm);
-  const pdf = await renderPdfFromHtml(html);
+  const german = input.reportLocale === "de";
+  const vm = await (german ? buildGermanReportViewModel : buildReportViewModel)(input);
+  const html = german ? renderGermanReportHtml(vm) : renderReportHtml(vm);
+  const pdf = await renderPdfFromHtml(html, german ? { reportLocale: "de" } : {});
   return signPdfAndProjectOutcome(pdf);
 }

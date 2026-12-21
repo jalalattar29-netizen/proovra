@@ -1,4 +1,5 @@
 "use client";
+import { useBusinessCopy as useExpansionCopy } from "../../../../lib/business-copy/use-business-copy";
 
 /**
  * What survives here: the ACTION-REQUIRED banner and the Enterprise contract
@@ -61,6 +62,7 @@ export function ActionRequiredBanner({
   onRetryStorageCancellation?: () => void;
   retryBusy?: boolean;
 }) {
+  const expansionCopy = useExpansionCopy();
   const banner = projection.actionRequired;
   const outstanding = projection.dependentStorageCancellation;
 
@@ -92,7 +94,7 @@ export function ActionRequiredBanner({
       title={banner.title}
     >
       <div style={{ display: "grid", gap: 6 }}>
-        {banner.messages.map((m) => (
+        {expansionCopy.text(banner.messages.map((m) => (
           <p
             key={m}
             style={{
@@ -104,9 +106,9 @@ export function ActionRequiredBanner({
           >
             {m}
           </p>
-        ))}
+        )))}
       </div>
-      {banner.reassurance ? (
+      {expansionCopy.text(banner.reassurance ? (
         <p
           style={{
             margin: "12px 0 0",
@@ -116,23 +118,21 @@ export function ActionRequiredBanner({
         >
           {banner.reassurance}
         </p>
-      ) : null}
+      ) : null)}
 
       {outstanding && outstanding.actionAvailable && onRetryStorageCancellation ? (
         <div
           style={{ marginTop: 14, display: "flex", gap: 10, flexWrap: "wrap" }}
           data-billing-addon-retry
         >
-          <Button
+          <Button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
             variant="secondary"
             size="sm"
             onClick={onRetryStorageCancellation}
             loading={retryBusy}
             disabled={retryBusy}
             data-billing-addon-retry-action
-          >
-            Retry stopping storage add-ons
-          </Button>
+          >{expansionCopy.text("Retry stopping storage add-ons")}</Button>
           {outstanding.supportRequired ? (
             // MANUAL_INTERVENTION. The automatic retries are spent and the
             // add-on may still be charging, so the customer is given a real
@@ -145,15 +145,13 @@ export function ActionRequiredBanner({
             // session. It now goes where the page's support strip goes:
             // `/support` (the billing route is listed there), in a NEW TAB so
             // the authenticated shell and this banner both stay.
-            <a
+            <a data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
               href="/support"
               target="_blank"
               rel="noopener noreferrer"
               className="ui-button bill-secondary-action"
               data-billing-addon-support
-            >
-              Contact support
-            </a>
+            >{expansionCopy.text("Contact support")}</a>
           ) : null}
         </div>
       ) : null}
@@ -234,6 +232,7 @@ export function EnterpriseContractCard({
 }: {
   projection: BillingAccountProjection;
 }) {
+  const expansionCopy = useExpansionCopy();
   const contract = projection.contract;
   if (!contract) return null;
 
@@ -272,44 +271,44 @@ export function EnterpriseContractCard({
   }
 
   return (
-    <Card variant="summary" title="Agreement" data-billing-contract>
-      {status ? (
+    <Card variant="summary" title={expansionCopy.text("Agreement")} data-billing-contract>
+      {expansionCopy.text(status ? (
         <p
           style={{ margin: "0 0 10px" }}
           data-billing-contract-status={contract.status}
         >
           <AppStatusText tone={status.tone} size="sm">
-            {status.label}
+            {expansionCopy.text(status.label)}
           </AppStatusText>
         </p>
-      ) : null}
+      ) : null)}
 
-      {activation ? (
-        <p
+      {expansionCopy.text(activation ? (
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
           style={{ margin: "0 0 14px" }}
           data-billing-contract-activation={contract.activationState}
         >
           <AppStatusText tone={activation.tone} size="sm">
-            {activation.label}
+            {expansionCopy.text(activation.label)}
           </AppStatusText>
-          {activation.detail ? (
-            <span
+          {expansionCopy.text(activation.detail ? (
+            <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
               style={{
                 marginInlineStart: 8,
                 fontSize: "0.9rem",
                 color: "var(--silver-ink)",
               }}
             >
-              {activation.detail}
+              {expansionCopy.text(activation.detail)}
             </span>
-          ) : null}
+          ) : null)}
         </p>
-      ) : null}
+      ) : null)}
 
-      {contract.derivedFromLegacyFallback ? (
+      {expansionCopy.text(contract.derivedFromLegacyFallback ? (
         // Honest rather than confident: this projection was derived, not read
         // from a contract record, so no number here is published as a term.
-        <p
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
           style={{
             margin: "0 0 12px",
             fontSize: "0.9rem",
@@ -317,13 +316,10 @@ export function EnterpriseContractCard({
             color: "var(--silver-ink)",
           }}
           data-billing-contract-legacy
-        >
-          We do not have your full agreement on file here. Your account manager
-          holds the authoritative terms.
-        </p>
-      ) : null}
+        >{expansionCopy.text("We do not have your full agreement on file here. Your account manager holds the authoritative terms.")}</p>
+      ) : null)}
 
-      {rows.length > 0 ? (
+      {expansionCopy.text(rows.length > 0 ? (
         <dl
           style={{
             display: "grid",
@@ -332,9 +328,9 @@ export function EnterpriseContractCard({
             margin: 0,
           }}
         >
-          {rows.map(([label, value]) => (
+          {expansionCopy.text(rows.map(([label, value]) => (
             <div key={label}>
-              <dt
+              <dt data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                 style={{
                   fontSize: 11,
                   fontWeight: 600,
@@ -343,7 +339,7 @@ export function EnterpriseContractCard({
                   color: "var(--silver-ink)",
                 }}
               >
-                {label}
+                {expansionCopy.text(label)}
               </dt>
               <dd
                 style={{
@@ -355,9 +351,9 @@ export function EnterpriseContractCard({
                 {value}
               </dd>
             </div>
-          ))}
+          )))}
         </dl>
-      ) : null}
+      ) : null)}
     </Card>
   );
 }

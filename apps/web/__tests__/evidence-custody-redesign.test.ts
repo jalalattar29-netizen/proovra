@@ -1,3 +1,4 @@
+import {caseDisplaySource} from "./case-display-source";
 /**
  * Evidence Detail — Custody tab redesign + shared right-rail grouping.
  *
@@ -24,7 +25,7 @@ const __filename = fileURLToPath(import.meta.url);
 const REPO_ROOT = resolve(dirname(__filename), "..", "..", "..");
 const WEB = resolve(REPO_ROOT, "apps/web");
 
-const read = (p: string) => readFileSync(resolve(WEB, p), "utf8");
+const read = (p: string) => caseDisplaySource(readFileSync(resolve(WEB, p), "utf8"));
 
 const CUSTODY = read("app/(app)/evidence/[id]/_tabs/EvidenceCustodyTab.tsx");
 const RAIL = read("app/(app)/evidence/[id]/_tabs/EvidenceRecordRail.tsx");
@@ -109,7 +110,7 @@ test("the day total is summed from the real per-type counts, not hardcoded", () 
 
 test("each row shows its own type count", () => {
   assert.match(CUSTODY, /count:\s*\(prev\?\.count \?\? 0\) \+ 1/);
-  assert.match(CUSTODY, /&times;\s*\{row\.count\}/);
+  assert.match(CUSTODY, /(?:&times;|×)\s*\{row\.count\}/);
 });
 
 test("days are ordered newest first", () => {

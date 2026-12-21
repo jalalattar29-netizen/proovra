@@ -1,4 +1,6 @@
 "use client";
+import {useClosureCopy} from "../../../../lib/closure-copy/use-closure-copy";
+import { useBusinessCopy as useExpansionCopy } from "../../../../lib/business-copy/use-business-copy";
 
 /**
  * Phase 12 — Reliability operations console.
@@ -110,6 +112,8 @@ export default function ReliabilityPage() {
 }
 
 function ReliabilityPageInner() {
+  const closureCopy = useClosureCopy();
+  const expansionCopy = useExpansionCopy();
   const teamId = useTeamId();
   const [summary, setSummary] = useState<Summary | null>(null);
   const [statusFilter, setStatusFilter] = useState<string>("STALLED");
@@ -188,9 +192,9 @@ useEffect(() => {
   async function markAbandoned(evidenceId: string) {
     if (!teamId || busyEvidenceId !== null) return;
     const ok = await confirm({
-      title: "Mark this upload as ABANDONED?",
-      description: `Upload session for evidence ${evidenceId.slice(0, 8)}… in the active workspace is closed for good: no further pieces are accepted and it cannot be reopened. The evidence record itself is not deleted.`,
-      confirmLabel: "Mark abandoned",
+      title: closureCopy.text("Mark this upload as ABANDONED?"),
+      description: closureCopy.text(`Upload session for evidence ${evidenceId.slice(0, 8)}… in the active workspace is closed for good: no further pieces are accepted and it cannot be reopened. The evidence record itself is not deleted.`),
+      confirmLabel: closureCopy.text("Mark abandoned"),
       tone: "warning",
       testId: "reliability-mark-abandoned",
     });
@@ -227,9 +231,9 @@ useEffect(() => {
     // Escalates the upload into the review queue and raises a WARNING
     // security event for it — an operator hand-off, not a refresh.
     const ok = await confirm({
-      title: "Send this upload for review?",
-      description: `Upload session for evidence ${evidenceId.slice(0, 8)}… is marked REVIEW_REQUIRED in the active workspace and a warning security event is recorded. It stays out of the automatic recovery sweep until an operator resolves it.`,
-      confirmLabel: "Request review",
+      title: closureCopy.text("Send this upload for review?"),
+      description: closureCopy.text(`Upload session for evidence ${evidenceId.slice(0, 8)}… is marked REVIEW_REQUIRED in the active workspace and a warning security event is recorded. It stays out of the automatic recovery sweep until an operator resolves it.`),
+      confirmLabel: closureCopy.text("Request review"),
       tone: "warning",
       testId: "reliability-request-review",
     });
@@ -299,19 +303,19 @@ useEffect(() => {
         // scope banner can get wrong: an operator reading "platform" trusts
         // these counts to be the whole estate.
         <PageHeader
-          eyebrow="Workspace operations"
-          title="Reliability operations"
-          subtitle={"Upload session health for this workspace, not a platform-wide total. Stalled, failed and review-required uploads are never deleted automatically. Actions here move a session on without mutating the underlying evidence row, custody chain, or stored bytes."}
+          eyebrow={expansionCopy.text("Workspace operations")}
+          title={expansionCopy.text("Reliability operations")}
+          subtitle={closureCopy.text("Upload session health for this workspace, not a platform-wide total. Stalled, failed and review-required uploads are never deleted automatically. Actions here move a session on without mutating the underlying evidence row, custody chain, or stored bytes.")}
         />
       }
       >
 
-      {error ? <div className="apf-note" data-tone="critical">{error}</div> : null}
-      {notice ? (
+      {expansionCopy.text(error ? <div className="apf-note" data-tone="critical">{expansionCopy.text(error)}</div> : null)}
+      {expansionCopy.text(notice ? (
         <div className="apf-note" data-tone="done" role="status" data-reliability-notice>
-          {notice}
+          {expansionCopy.text(notice)}
         </div>
-      ) : null}
+      ) : null)}
 
       {/*
         A FAILED SUMMARY IS NOT A PERMANENT "LOADING…".
@@ -324,59 +328,52 @@ useEffect(() => {
         sessions below still render.
       */}
       {!teamId ? (
-        <p className="apf-muted">Switch to a workspace to view reliability data.</p>
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="apf-muted">{expansionCopy.text("Switch to a workspace to view reliability data.")}</p>
       ) : summary === null && summaryError === null ? (
-        <p className="apf-muted">Loading…</p>
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="apf-muted">{expansionCopy.text("Loading…")}</p>
       ) : (
         <>
-          {summaryError ? (
+          {expansionCopy.text(summaryError ? (
             <div
               className="apf-note"
               data-tone="critical"
               data-reliability-summary-error
             >
-              {summaryError} Thresholds and per-status counts are unavailable;
-              the upload sessions below were read separately and are unaffected.
-            </div>
-          ) : null}
-          {summary && headlineCounts ? (
+              {summaryError}{expansionCopy.text(" Thresholds and per-status counts are unavailable; the upload sessions below were read separately and are unaffected.")}</div>
+          ) : null)}
+          {expansionCopy.text(summary && headlineCounts ? (
           <section className="apf-section">
-            <h2 className="apf-section-title">Headlines</h2>
+            <h2 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="apf-section-title">{expansionCopy.text("Headlines")}</h2>
             <div className="apf-grid">
-              <Stat label="Active" value={String(headlineCounts.active)} />
+              <Stat label={expansionCopy.text("Active")} value={String(headlineCounts.active)} />
               <Stat
-                label="Stalled"
+                label={expansionCopy.text("Stalled")}
                 value={String(headlineCounts.stalled)}
                 tone={headlineCounts.stalled > 0 ? "warn" : "neutral"}
               />
               <Stat
-                label="Review required"
+                label={expansionCopy.text("Review required")}
                 value={String(headlineCounts.reviewRequired)}
                 tone={headlineCounts.reviewRequired > 0 ? "warn" : "neutral"}
               />
-              <Stat label="Failed" value={String(headlineCounts.failed)} />
-              <Stat label="Completed" value={String(headlineCounts.completed)} />
-              <Stat label="Abandoned" value={String(headlineCounts.abandoned)} />
+              <Stat label={expansionCopy.text("Failed")} value={String(headlineCounts.failed)} />
+              <Stat label={expansionCopy.text("Completed")} value={String(headlineCounts.completed)} />
+              <Stat label={expansionCopy.text("Abandoned")} value={String(headlineCounts.abandoned)} />
             </div>
-            <p className="adm-help" style={{ marginTop: 12 }}>
-              Stalled threshold: {summary.thresholds.stalledMinutes} minutes
-              · Abandoned threshold: {summary.thresholds.abandonedHours} hours
-              · Max upload size: {formatBytes(summary.sizeLimits.maxUploadFileSizeBytes)}
+            <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="adm-help" style={{ marginTop: 12 }}>{expansionCopy.text("Stalled threshold: ")}{summary.thresholds.stalledMinutes}{expansionCopy.text(" minutes · Abandoned threshold: ")}{summary.thresholds.abandonedHours}{expansionCopy.text(" hours · Max upload size: ")}{formatBytes(summary.sizeLimits.maxUploadFileSizeBytes)}
             </p>
           </section>
-          ) : null}
+          ) : null)}
 
           <section className="apf-section">
             <div className="apf-section-head">
-              <h2 className="apf-section-title">Upload sessions</h2>
+              <h2 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="apf-section-title">{expansionCopy.text("Upload sessions")}</h2>
               {/* A bare `<select>` is a mystery until it is opened: the
                   options are lifecycle states (CREATED, PRESIGNED, STALLED…)
                   and nothing on the page said what they belonged to. The
                   accessible name is what a screen reader reads, and the
                   visible "Status" is what everybody else needs. */}
-              <label className="app-field-label" htmlFor="reliability-status">
-                Status
-              </label>
+              <label data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-field-label" htmlFor="reliability-status">{expansionCopy.text("Status")}</label>
               <AppListbox
                 id="reliability-status"
                 value={statusFilter}
@@ -388,11 +385,11 @@ useEffect(() => {
                     ? `${identifierLabel(s)} (${summary.counts[s] ?? 0})`
                     : identifierLabel(s),
                 }))}
-                onChange={setStatusFilter}
+                onChange={setStatusFilter} wrapValue={expansionCopy.locale === "de"}
               />
             </div>
             {sessions === null ? (
-              <p className="apf-muted">Loading…</p>
+              <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="apf-muted">{expansionCopy.text("Loading…")}</p>
             ) : sessions.length === 0 ? (
               /*
                 THE FILTERED-EMPTY STATE, WITH SOMEWHERE TO GO.
@@ -405,15 +402,10 @@ useEffect(() => {
                 instead of leaving them to open the dropdown and guess.
               */
               <div className="apf-note" data-tone="unknown" data-reliability-filtered-empty>
-                <p style={{ margin: 0 }}>
-                  No upload sessions are in {statusFilter} right now. That is a
-                  measured zero for this status, not a failed read.
-                </p>
-                {nonEmptyStatuses.length > 0 ? (
+                <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ margin: 0 }}>{expansionCopy.text("No upload sessions are in ")}{statusFilter}{expansionCopy.text(" right now. That is a measured zero for this status, not a failed read.")}</p>
+                {expansionCopy.text(nonEmptyStatuses.length > 0 ? (
                   <>
-                  <p style={{ margin: "6px 0 0" }}>
-                    Sessions do exist in other states:
-                  </p>
+                  <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ margin: "6px 0 0" }}>{expansionCopy.text("Sessions do exist in other states:")}</p>
                   <div
                     style={{
                       display: "flex",
@@ -422,63 +414,52 @@ useEffect(() => {
                       marginTop: 8,
                     }}
                   >
-                    {nonEmptyStatuses.map((s) => (
-                      <Button
+                    {expansionCopy.text(nonEmptyStatuses.map((s) => (
+                      <Button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                         key={s}
                         variant="secondary"
                         size="sm"
                         onClick={() => setStatusFilter(s)}
                       >
-                        {s} ({summary?.counts[s] ?? 0})
-                      </Button>
-                    ))}
+                        {s}{expansionCopy.text(" (")}{expansionCopy.text(summary?.counts[s] ?? 0)}{expansionCopy.text(")")}</Button>
+                    )))}
                   </div>
                   </>
                 ) : (
-                  <p style={{ margin: "6px 0 0" }}>
-                    No upload session is in any state in this workspace, so
-                    every status here is empty.
-                  </p>
-                )}
+                  <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ margin: "6px 0 0" }}>{expansionCopy.text("No upload session is in any state in this workspace, so every status here is empty.")}</p>
+                ))}
               </div>
             ) : (
               <ul style={listStyle}>
                 {sessions.map((s) => (
                   <li key={s.id} className="apf-row">
                     <div style={{ flex: 1, minWidth: 0 }}>
-                      <div style={{ fontWeight: 600 }}>
-                        Evidence {s.evidenceId.slice(0, 8)}…
-                        {s.isMultipart
+                      <div style={{ fontWeight: 600 }}>{expansionCopy.text("Evidence ")}{s.evidenceId.slice(0, 8)}{expansionCopy.text("…")}{expansionCopy.text(s.isMultipart
                           ? ` · multipart ${s.completedPartCount}/${s.expectedPartCount ?? "?"}`
-                          : ""}
-                        {s.retryCount > 0 ? ` · retries ${s.retryCount}` : ""}
+                          : "")}
+                        {expansionCopy.text(s.retryCount > 0 ? ` · retries ${s.retryCount}` : "")}
                       </div>
-                      <div className="apf-muted">
-                        last activity{" "}
+                      <div className="apf-muted">{expansionCopy.text("last activity")}{expansionCopy.text(" ")}
                         {formatUserDateTime(s.lastActivityAtUtc)}
-                        {s.failureReason ? ` · ${s.failureReason}` : ""}
+                        {expansionCopy.text(s.failureReason ? ` · ${s.failureReason}` : "")}
                       </div>
                     </div>
-                    <Badge tone={statusTone(s.status)}>{identifierLabel(s.status)}</Badge>
+                    <Badge tone={statusTone(s.status)}>{expansionCopy.text(identifierLabel(s.status))}</Badge>
                     {!s.isTerminal && s.status !== "REVIEW_REQUIRED" ? (
-                      <button
+                      <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                         type="button"
                         className="apf-control"
                         disabled={busyEvidenceId === s.evidenceId}
                         onClick={() => requestReview(s.evidenceId)}
-                      >
-                        Request review
-                      </button>
+                      >{expansionCopy.text("Request review")}</button>
                     ) : null}
                     {!s.isTerminal ? (
-                      <button
+                      <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                         type="button"
                         className="apf-control"
                         disabled={busyEvidenceId === s.evidenceId}
                         onClick={() => markAbandoned(s.evidenceId)}
-                      >
-                        Mark abandoned
-                      </button>
+                      >{expansionCopy.text("Mark abandoned")}</button>
                     ) : null}
                   </li>
                 ))}
@@ -487,19 +468,13 @@ useEffect(() => {
           </section>
 
           <section className="apf-section">
-            <h2 className="apf-section-title">Queue policies</h2>
-            <p className="apf-muted">
-              Background workers retry with bounded exponential backoff. Failed
-              jobs are retained for operator inspection.
-            </p>
+            <h2 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="apf-section-title">{expansionCopy.text("Queue policies")}</h2>
+            <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="apf-muted">{expansionCopy.text("Background workers retry with bounded exponential backoff. Failed jobs are retained for operator inspection.")}</p>
             {/* Queue policies come from the summary too, so when the summary
                 did not arrive this section says so rather than rendering an
                 empty list that reads as "no retry policy is configured". */}
             {!summary ? (
-              <p className="apf-muted">
-                Not read — the reliability summary, which carries these
-                policies, could not be loaded.
-              </p>
+              <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="apf-muted">{expansionCopy.text("Not read — the reliability summary, which carries these policies, could not be loaded.")}</p>
             ) : (
             <ul style={listStyle}>
               {summary.queuePolicies.map((q) => (
@@ -509,11 +484,10 @@ useEffect(() => {
                     <div className="apf-muted">{q.notes}</div>
                   </div>
                   <div className="apf-muted">
-                    {q.attempts} attempts · {q.backoffType} backoff from{" "}
-                    {Math.round(q.backoffInitialMs / 1000)}s
-                    {q.deadLetterQueue
+                    {q.attempts}{expansionCopy.text(" attempts · ")}{q.backoffType}{expansionCopy.text(" backoff from")}{expansionCopy.text(" ")}
+                    {expansionCopy.text(Math.round(q.backoffInitialMs / 1000))}{expansionCopy.text("s")}{expansionCopy.text(q.deadLetterQueue
                       ? ` · DLQ: ${q.deadLetterQueue}`
-                      : ""}
+                      : "")}
                   </div>
                 </li>
               ))}
@@ -535,8 +509,9 @@ function Stat({
   value: string;
   tone?: "neutral" | "warn";
 }) {
+  const expansionCopy = useExpansionCopy();
   return (
-    <div className="apf-stat">
+    <div data-business-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} className="apf-stat">
       <div
         style={{
           fontSize: 22,
@@ -547,7 +522,7 @@ function Stat({
       >
         {value}
       </div>
-      <div className="apf-muted">{label}</div>
+      <div className="apf-muted">{expansionCopy.text(label)}</div>
     </div>
   );
 }

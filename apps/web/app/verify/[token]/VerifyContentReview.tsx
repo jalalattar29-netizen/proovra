@@ -1,4 +1,6 @@
-"use client";
+"use client"; import { useOwnedPresentationCopy } from "../../../lib/owned-presentation-copy";
+import {useClosureCopy} from "../../../lib/closure-copy/use-closure-copy";
+import { useIntakeVerifyCopy as useExpansionCopy } from "../../../lib/intake-verify-copy/use-intake-verify-copy";
 
 /**
  * PUBLIC VERIFY — the content-preview surface (CONTENT_PREVIEW answers).
@@ -93,7 +95,7 @@ function previewRoleLabel(
 }
 
 function renderVerifyEvidenceMedia(
-  item: VerifyEvidenceAsset | null
+  item: VerifyEvidenceAsset | null, copy: ReturnType<typeof useOwnedPresentationCopy>
 ): JSX.Element {
   const wrapperStyle: CSSProperties = {
     overflow: "hidden",
@@ -163,13 +165,13 @@ function renderVerifyEvidenceMedia(
               marginBottom: 10,
             }}
           >
-            Evidence content is not directly exposed here
+            {copy.text("Evidence content is not directly exposed here")}
           </div>
           <div style={{ fontSize: 14, color: "#667085", lineHeight: 1.7 }}>
-            This verification flow can still validate the recorded integrity state,
-            chain of custody, timestamps, and publication details even when direct
-            evidence viewing is intentionally restricted.
-          </div>
+            {copy.text("This verification flow can still validate the recorded integrity state, chain of custody, timestamps, and publication details even when direct evidence viewing is intentionally restricted.")}
+
+
+</div>
         </div>
       </div>
     );
@@ -259,10 +261,10 @@ function renderVerifyEvidenceMedia(
           }}
         >
           <div style={{ color: "#EAECF0", fontSize: 14, lineHeight: 1.7 }}>
-            Listen to the preserved audio item through controlled verification
-            access. Original evidence remains separately preserved with the recorded
-            integrity state.
-          </div>
+            {copy.text("Listen to the preserved audio item through controlled verification access. Original evidence remains separately preserved with the recorded integrity state.")}
+
+
+</div>
           <audio src={item.viewUrl} controls preload="metadata" style={{ width: "100%" }} />
         </div>
       </div>
@@ -317,9 +319,9 @@ function renderVerifyEvidenceMedia(
         }}
       >
         <div style={{ fontSize: 14, lineHeight: 1.7 }}>
-          Text-based evidence is best opened in a dedicated tab so reviewers can
-          inspect the original preserved file directly.
-        </div>
+          {copy.text("Text-based evidence is best opened in a dedicated tab so reviewers can inspect the original preserved file directly.")}
+
+</div>
         <a
           href={item.viewUrl}
           target="_blank"
@@ -339,7 +341,7 @@ function renderVerifyEvidenceMedia(
             width: "fit-content",
           }}
         >
-          Open text evidence
+          {copy.text("Open text evidence")}
         </a>
       </div>
     );
@@ -357,12 +359,12 @@ function renderVerifyEvidenceMedia(
       }}
     >
       <div style={{ fontSize: 16, fontWeight: 800, color: "#101828" }}>
-        Preview is not available inline for this file type
+        {copy.text("Preview is not available inline for this file type")}
       </div>
       <div style={{ fontSize: 14, color: "#667085", lineHeight: 1.7 }}>
-        The verification record still exposes the preserved file reference and
-        integrity materials for controlled review.
-      </div>
+        {copy.text("The verification record still exposes the preserved file reference and integrity materials for controlled review.")}
+
+</div>
       <a
         href={item.viewUrl}
         target="_blank"
@@ -382,7 +384,7 @@ function renderVerifyEvidenceMedia(
           width: "fit-content",
         }}
       >
-        Open preserved file
+        {copy.text("Open preserved file")}
       </a>
     </div>
   );
@@ -466,7 +468,9 @@ export function ContentPreviewSurface({
   previewPolicy: VerifyPreviewPolicy;
   contentAccessPolicy: VerifyContentAccessPolicy;
   contentExposureDecision: VerifyContentExposureDecision;
-}) {
+}) { const ownedCopy = useOwnedPresentationCopy();
+  const closureCopy = useClosureCopy();
+  const expansionCopy = useExpansionCopy();
   const split = useMemo(() => splitVerifyItems(allItems, artifacts), [allItems, artifacts]);
   const items = split.cards;
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -491,7 +495,7 @@ export function ContentPreviewSurface({
     .join(" • ");
 
   return (
-    <section
+    <section data-closure-ui={closureCopy.locale} data-intake-verify-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       aria-labelledby="verify-content-preview"
       data-testid="verify-content-preview"
       data-verify-card
@@ -507,31 +511,31 @@ export function ContentPreviewSurface({
     >
       <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
         <div style={{ minWidth: 0, flex: "1 1 320px" }}>
-          <div style={{ ...VERIFY_TYPO.kicker, fontSize: 11, marginBottom: 6 }}>Evidence Content Review</div>
-          <h2 id="verify-content-preview" style={{ ...VERIFY_TYPO.h3, fontSize: 20, margin: "0 0 6px" }}>
-            {selected ? `${evidenceKindLabel(selected.kind)} review surface` : "Evidence review surface"}
+          <div style={{ ...VERIFY_TYPO.kicker, fontSize: 11, marginBottom: 6 }}>{expansionCopy.text("Evidence Content Review")}</div>
+          <h2 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} id="verify-content-preview" style={{ ...VERIFY_TYPO.h3, fontSize: 20, margin: "0 0 6px" }}>
+            {expansionCopy.text(selected ? `${evidenceKindLabel(selected.kind)} review surface` : "Evidence review surface")}
           </h2>
-          {previewPolicy?.rationale ? <div style={{ ...VERIFY_TYPO.body, maxWidth: 860 }}>{previewPolicy.rationale}</div> : null}
+          {expansionCopy.text(previewPolicy?.rationale ? <div style={{ ...VERIFY_TYPO.body, maxWidth: 860 }}>{expansionCopy.text(previewPolicy.rationale)}</div> : null)}
         </div>
-        <div style={{ ...VERIFY_TYPO.small, fontSize: 12, fontWeight: 800, color: VERIFY_BRAND.ink }}>{description}</div>
+        <div style={{ ...VERIFY_TYPO.small, fontSize: 12, fontWeight: 800, color: VERIFY_BRAND.ink }}>{expansionCopy.text(description)}</div>
       </div>
 
-      {contentExposureDecision?.rationale || previewPolicy?.privacyNotice ? (
+      {expansionCopy.text(contentExposureDecision?.rationale || previewPolicy?.privacyNotice ? (
         <div style={{ ...PANEL, borderLeft: `5px solid ${VERIFY_BRAND.bronze}` }}>
-          <div style={{ ...VERIFY_TYPO.kicker, fontSize: 10.5 }}>Reviewer access note</div>
-          {contentExposureDecision?.rationale ? (
-            <div style={{ ...VERIFY_TYPO.small, fontSize: 13, color: VERIFY_BRAND.ink }}>{contentExposureDecision.rationale}</div>
-          ) : null}
-          {previewPolicy?.privacyNotice ? <div style={{ ...VERIFY_TYPO.small, fontSize: 13 }}>{previewPolicy.privacyNotice}</div> : null}
-          {contentAccessPolicy?.allowDownload ? null : (
-            <div style={{ ...VERIFY_TYPO.small, fontSize: 13 }}>Original files are not offered on this page.</div>
-          )}
+          <div style={{ ...VERIFY_TYPO.kicker, fontSize: 10.5 }}>{expansionCopy.text("Reviewer access note")}</div>
+          {expansionCopy.text(contentExposureDecision?.rationale ? (
+            <div style={{ ...VERIFY_TYPO.small, fontSize: 13, color: VERIFY_BRAND.ink }}>{expansionCopy.text(contentExposureDecision.rationale)}</div>
+          ) : null)}
+          {expansionCopy.text(previewPolicy?.privacyNotice ? <div style={{ ...VERIFY_TYPO.small, fontSize: 13 }}>{expansionCopy.text(previewPolicy.privacyNotice)}</div> : null)}
+          {expansionCopy.text(contentAccessPolicy?.allowDownload ? null : (
+            <div style={{ ...VERIFY_TYPO.small, fontSize: 13 }}>{expansionCopy.text("Original files are not offered on this page.")}</div>
+          ))}
         </div>
-      ) : null}
+      ) : null)}
 
       {items.length > 1 ? (
         <ul
-          aria-label="Evidence items"
+          aria-label={expansionCopy.text("Evidence items")}
           style={{
             listStyle: "none",
             margin: 0,
@@ -544,7 +548,7 @@ export function ContentPreviewSurface({
           {items.map((item) => {
             const active = selected?.id === item.id;
             return (
-              <li key={item.id} style={{ minWidth: 0 }}>
+              <li data-closure-ui={closureCopy.locale} key={item.id} style={{ minWidth: 0 }}>
                 <button
                   type="button"
                   aria-pressed={active}
@@ -568,7 +572,7 @@ export function ContentPreviewSurface({
                   </div>
                   <div style={{ ...VERIFY_TYPO.small, fontSize: 12 }}>
                     {split.recording?.leadId === item.id
-                      ? "Screen recording • Primary evidence"
+                      ? closureCopy.text("Screen recording • Primary evidence")
                       : `${evidenceKindLabel(item.kind)} • ${describeEvidenceAssetRole(item)}`}
                   </div>
                 </button>
@@ -579,85 +583,78 @@ export function ContentPreviewSurface({
       ) : null}
 
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 320px), 1fr))", gap: 16 }}>
-        <div style={{ display: "grid", gap: 12, minWidth: 0 }}>{renderVerifyEvidenceMedia(selected)}</div>
+        <div style={{ display: "grid", gap: 12, minWidth: 0 }}>{expansionCopy.text(renderVerifyEvidenceMedia(selected, ownedCopy))}</div>
         <div style={{ ...PANEL, alignContent: "start" }}>
-          <div style={{ ...VERIFY_TYPO.kicker, fontSize: 10.5 }}>Selected Evidence Item</div>
-          <div style={{ ...VERIFY_TYPO.h3, fontSize: 18, overflowWrap: "anywhere" }}>{selectedLabel ?? "No item selected"}</div>
+          <div style={{ ...VERIFY_TYPO.kicker, fontSize: 10.5 }}>{expansionCopy.text("Selected Evidence Item")}</div>
+          <div style={{ ...VERIFY_TYPO.h3, fontSize: 18, overflowWrap: "anywhere" }}>{selectedLabel ?? expansionCopy.text("No item selected")}</div>
           <div style={{ display: "grid", gap: 8, ...VERIFY_TYPO.small, color: VERIFY_BRAND.ink }}>
-            {selected ? (
+            {expansionCopy.text(selected ? (
               <div>
-                <strong>Role:</strong> {describeEvidenceAssetRole(selected)}
+                <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Role:")}</strong> {expansionCopy.text(describeEvidenceAssetRole(selected))}
               </div>
-            ) : null}
+            ) : null)}
             <div>
-              <strong>Kind:</strong> {evidenceKindLabel(selected?.kind)}
+              <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Kind:")}</strong> {expansionCopy.text(evidenceKindLabel(selected?.kind))}
             </div>
-            {selected?.displaySizeLabel ? (
+            {expansionCopy.text(selected?.displaySizeLabel ? (
               <div>
-                <strong>Size:</strong> {selected.displaySizeLabel}
+                <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Size:")}</strong> {selected.displaySizeLabel}
               </div>
-            ) : null}
-            {formatDuration(selected?.durationMs) ? (
+            ) : null)}
+            {expansionCopy.text(formatDuration(selected?.durationMs) ? (
               <div>
-                <strong>Duration:</strong> {formatDuration(selected?.durationMs)}
+                <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Duration:")}</strong> {expansionCopy.text(formatDuration(selected?.durationMs))}
               </div>
-            ) : null}
-            {previewRoleLabel(selected?.previewRole) ? (
+            ) : null)}
+            {expansionCopy.text(previewRoleLabel(selected?.previewRole) ? (
               <div>
-                <strong>Access role:</strong> {previewRoleLabel(selected?.previewRole)}
+                <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Access role:")}</strong> {expansionCopy.text(previewRoleLabel(selected?.previewRole))}
               </div>
-            ) : null}
+            ) : null)}
             {selectedIsRecording && split.recording!.layout === "SEGMENTED" ? (
               <div>
-                <strong>Stored as:</strong> {split.recording!.partCount} technical parts (digests listed under Technical parts)
-              </div>
+                <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Stored as:")}</strong> {split.recording!.partCount}{expansionCopy.text(" technical parts (digests listed under Technical parts)")}</div>
             ) : selected?.sha256 ? (
               <div style={VERIFY_TYPO.hash}>
-                <strong>SHA-256:</strong> {selected.sha256}
+                <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("SHA-256:")}</strong> {selected.sha256}
               </div>
             ) : null}
-            {selectedIsRecording && artifacts?.recording ? (
+            {expansionCopy.text(selectedIsRecording && artifacts?.recording ? (
               <div data-verify-recording-statement>
-                {artifacts.recording.statement}
-                {artifacts.recording.audioStatement ? ` ${artifacts.recording.audioStatement}` : ""}
+                {expansionCopy.text(artifacts.recording.statement)}
+                {expansionCopy.text(artifacts.recording.audioStatement ? ` ${artifacts.recording.audioStatement}` : "")}
               </div>
-            ) : null}
-            {selected?.originalPreservationNote ? (
+            ) : null)}
+            {expansionCopy.text(selected?.originalPreservationNote ? (
               <div>
-                <strong>Original:</strong> {selected.originalPreservationNote}
+                <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Original:")}</strong> {expansionCopy.text(selected.originalPreservationNote)}
               </div>
-            ) : null}
+            ) : null)}
           </div>
-          {selected?.viewUrl ? (
+          {expansionCopy.text(selected?.viewUrl ? (
             <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
-              <a href={selected.viewUrl} target="_blank" rel="noreferrer" style={{ color: VERIFY_BRAND.accent, fontWeight: 900 }}>
-                Open preserved evidence
-              </a>
-              {selected.downloadable ? (
-                <a href={selected.viewUrl} download={selected.originalFileName ?? true} style={{ color: VERIFY_BRAND.accent, fontWeight: 900 }}>
-                  Download evidence
-                </a>
-              ) : null}
+              <a data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} href={selected.viewUrl} target="_blank" rel="noreferrer" style={{ color: VERIFY_BRAND.accent, fontWeight: 900 }}>{expansionCopy.text("Open preserved evidence")}</a>
+              {expansionCopy.text(selected.downloadable ? (
+                <a data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} href={selected.viewUrl} download={selected.originalFileName ?? true} style={{ color: VERIFY_BRAND.accent, fontWeight: 900 }}>{expansionCopy.text("Download evidence")}</a>
+              ) : null)}
             </div>
-          ) : null}
-          {selected?.reviewerRepresentationNote ? (
-            <div style={{ ...VERIFY_TYPO.small, fontSize: 13, color: VERIFY_BRAND.ink }}>{selected.reviewerRepresentationNote}</div>
-          ) : null}
+          ) : null)}
+          {expansionCopy.text(selected?.reviewerRepresentationNote ? (
+            <div style={{ ...VERIFY_TYPO.small, fontSize: 13, color: VERIFY_BRAND.ink }}>{expansionCopy.text(selected.reviewerRepresentationNote)}</div>
+          ) : null)}
         </div>
       </div>
 
       {split.technical.length > 0 ? (
         <div style={PANEL} data-testid="verify-technical-parts">
-          <div style={{ ...VERIFY_TYPO.kicker, fontSize: 10.5 }}>Technical parts ({split.technical.length})</div>
-          <div style={{ ...VERIFY_TYPO.small, fontSize: 13 }}>
-            Stored files that make up the record. They are technical material, not separate evidence items; each keeps its own SHA-256.
-          </div>
+          <div style={{ ...VERIFY_TYPO.kicker, fontSize: 10.5 }}>{expansionCopy.text("Technical parts (")}{split.technical.length}{expansionCopy.text(")")}</div>
+          <div style={{ ...VERIFY_TYPO.small, fontSize: 13 }}>{expansionCopy.text("Stored files that make up the record. They are technical material, not separate evidence items; each keeps its own SHA-256.")}</div>
           <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gap: 6 }}>
             {split.technical.map((item) => (
               <li key={item.id} data-verify-technical-part={item.index} style={{ ...VERIFY_TYPO.small, color: VERIFY_BRAND.ink, minWidth: 0 }}>
-                <strong>{technicalPartLabel(item)}</strong> — stored part {item.index + 1}
-                {item.displaySizeLabel ? ` · ${item.displaySizeLabel}` : ""}
-                <div style={{ ...VERIFY_TYPO.hash, overflowWrap: "anywhere" }}>SHA-256: {item.sha256 ?? "Not recorded"}</div>
+                <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text(technicalPartLabel(item))}</strong>{expansionCopy.text(" — stored part ")}{expansionCopy.text(item.index + 1)}
+                {expansionCopy.text(item.displaySizeLabel ? ` · ${item.displaySizeLabel}` : "")}
+                <div style={{ ...VERIFY_TYPO.hash, overflowWrap: "anywhere" }}>{expansionCopy.text("SHA-256: ")}{item.sha256 ?? expansionCopy.text("Not recorded")}</div>
               </li>
             ))}
           </ul>

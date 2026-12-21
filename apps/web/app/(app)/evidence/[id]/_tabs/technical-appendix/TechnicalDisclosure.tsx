@@ -15,6 +15,7 @@
  */
 
 "use client";
+import { useEvidenceCopy as useExpansionCopy } from "../../../../../../lib/evidence-copy/use-evidence-copy";
 
 import { useId, useState, type ReactNode } from "react";
 import { ChevronDown } from "lucide-react";
@@ -42,11 +43,12 @@ export function TechnicalDisclosure({
   /** Optional content pinned to the logical end of the summary row. */
   trailing?: ReactNode;
 } & Record<`data-${string}`, string | undefined>) {
+  const expansionCopy = useExpansionCopy();
   const [open, setOpen] = useState(defaultOpen);
   const panelId = useId();
 
   return (
-    <details
+    <details data-evidence-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       className="ta-accordion"
       open={open}
       onToggle={(event) => setOpen((event.target as HTMLDetailsElement).open)}

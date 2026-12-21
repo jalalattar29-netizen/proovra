@@ -1,4 +1,5 @@
 "use client";
+import {usePublicCompletionCopy as useExpansionCopy} from "../../../../../lib/public-completion-copy/use-public-completion-copy";
 
 /**
  * TEAM-SPEC R3 (2026-11-23) — the second-review handoff banner.
@@ -72,13 +73,14 @@ export function HandoffBanner({
   /** The server offers this viewer the `reassign` action. */
   mayReassign: boolean;
 }) {
+ const expansionCopy = useExpansionCopy();
   // Team experience 2026-11-29 — a conflict nobody may adjudicate (both
   // reviewers excluded, no other owner/admin) was a silent dead end.
   if (handoff && handoff.requirement === "adjudication" && handoff.staffing === "no_eligible_adjudicator") {
     return (
       <section role="status" className="app-alert app-alert--warn" data-review-handoff="no_eligible_adjudicator" style={{ marginBottom: 12, display: "grid", gap: 8, minWidth: 0 }}>
         <p style={{ margin: 0, overflowWrap: "anywhere" }} data-review-handoff-message>
-          {HANDOFF_COPY.noEligibleAdjudicator}
+          {expansionCopy.text(HANDOFF_COPY.noEligibleAdjudicator)}
         </p>
         {mayReassign ? <MembersAccessLink /> : null}
       </section>
@@ -105,18 +107,18 @@ export function HandoffBanner({
     >
       {variant === "manager" ? (
         <p style={{ margin: 0, overflowWrap: "anywhere" }} data-review-handoff-message>
-          {HANDOFF_COPY.managerLead(firstName)}
+          {expansionCopy.text(HANDOFF_COPY.managerLead(firstName))}
         </p>
       ) : variant === "no_eligible_reviewer" ? (
         <>
           <p style={{ margin: 0, overflowWrap: "anywhere" }} data-review-handoff-message>
-            {HANDOFF_COPY.noEligibleReviewer}
+            {expansionCopy.text(HANDOFF_COPY.noEligibleReviewer)}
           </p>
           {mayReassign ? <MembersAccessLink /> : null}
         </>
       ) : (
         <p style={{ margin: 0 }} data-review-handoff-message>
-          {HANDOFF_COPY.waiting}
+          {expansionCopy.text(HANDOFF_COPY.waiting)}
         </p>
       )}
     </section>

@@ -1,4 +1,5 @@
 "use client";
+import {useClosureCopy} from "../../../lib/closure-copy/use-closure-copy";
 
 /**
  * PUBLIC WORKSPACE INVITATION — `/invite/[token]`.
@@ -296,6 +297,7 @@ const ENTRY_BLOCK_MESSAGE: Record<InvitationEntryBlock, string> = {
 // =============================================================================
 
 export default function InviteAcceptPage() {
+  const closureCopy = useClosureCopy();
   const params = useParams<{ token: string }>();
   const token = params?.token ?? "";
   const { user, authReady } = useAuth();
@@ -636,7 +638,7 @@ export default function InviteAcceptPage() {
 
   if (decline === "declined") {
     return (
-      <div className="page" data-invite-page>
+      <div data-closure-ui={closureCopy.locale} className="page" data-invite-page>
         <div className="invite-shell">
           <MarketingHeader />
           <main className="invite-main" id="app-main-content">
@@ -647,9 +649,9 @@ export default function InviteAcceptPage() {
                 kind="invitation-revoked"
                 tone="info"
                 statusLabel="Declined"
-                title="Invitation declined"
-                message="You declined this invitation. The link no longer works; nothing was added to your account."
-                actions={[{ label: "Go to homepage", href: "/", variant: "text", testId: "invite-home" }]}
+                title={closureCopy.text("Invitation declined")}
+                message={closureCopy.text("You declined this invitation. The link no longer works; nothing was added to your account.")}
+                actions={[{ label: closureCopy.text("Go to homepage"), href: "/", variant: "text", testId: "invite-home" }]}
                 testId="invite-state"
               >
                 <TrustLine />
@@ -662,7 +664,7 @@ export default function InviteAcceptPage() {
   }
 
   return (
-    <div className="page" data-invite-page>
+    <div data-closure-ui={closureCopy.locale} className="page" data-invite-page>
       {/*
         The canvas is the canonical feedback pearl (#F7F8FC) — the same ground
         `ProovraSystemState` paints in public full-page mode, so the card and
@@ -679,15 +681,13 @@ export default function InviteAcceptPage() {
               kind={copy.kind}
               tone={TONE[view.tone]}
               statusLabel={copy.statusLabel}
-              title={copy.title}
+              title={closureCopy.text(copy.title)}
               message={copy.message}
               actions={actions}
               testId="invite-state"
             >
               {decline === "failed" ? (
-                <p role="alert" data-testid="invite-decline-failed">
-                  This invitation could not be declined here. You can simply ignore it — it expires on its own.
-                </p>
+                <p role="alert" data-testid="invite-decline-failed">{closureCopy.text("This invitation could not be declined here. You can simply ignore it — it expires on its own.")}</p>
               ) : null}
               {view.kind === "loading" ? <ContextSkeleton /> : null}
               {view.context ? <InvitationContext context={view.context} /> : null}
@@ -721,30 +721,31 @@ function InvitationContext({
 }: {
   context: NonNullable<InvitationView["context"]>;
 }) {
+  const closureCopy = useClosureCopy();
   const expires = formatExpiry(context.expiresAtUtc);
   return (
-    <dl className="invite-facts" data-invite-facts>
+    <dl data-closure-ui={closureCopy.locale} className="invite-facts" data-invite-facts>
       <div>
-        <dt>Workspace</dt>
+        <dt>{closureCopy.text("Workspace")}</dt>
         <dd>{context.workspaceName}</dd>
       </div>
       {context.organizationName ? (
         <div>
-          <dt>Organization</dt>
+          <dt>{closureCopy.text("Organization")}</dt>
           <dd>{context.organizationName}</dd>
         </div>
       ) : null}
       <div>
-        <dt>Role</dt>
-        <dd>{formatRole(context.role)}</dd>
+        <dt>{closureCopy.text("Role")}</dt>
+        <dd>{closureCopy.text(formatRole(context.role))}</dd>
       </div>
       <div>
-        <dt>Invited as</dt>
+        <dt>{closureCopy.text("Invited as")}</dt>
         <dd>{context.invitedEmailMasked}</dd>
       </div>
       {expires ? (
         <div>
-          <dt>Expires</dt>
+          <dt>{closureCopy.text("Expires")}</dt>
           <dd>
             <time dateTime={context.expiresAtUtc}>{expires}</time>
           </dd>
@@ -781,14 +782,14 @@ function ContextSkeleton() {
  * the viewport above the decision.
  */
 function TrustLine() {
+  const closureCopy = useClosureCopy();
   return (
-    <p className="invite-trust">
-      Invitation links are single-use and expire. Never share this link.{" "}
-      <Link href="/legal/privacy">Privacy</Link>
-      <span aria-hidden="true"> · </span>
-      <Link href="/legal/terms">Terms</Link>
-      <span aria-hidden="true"> · </span>
-      <Link href="/support">Support</Link>
+    <p data-closure-ui={closureCopy.locale} className="invite-trust">{closureCopy.text("Invitation links are single-use and expire. Never share this link.")}{" "}
+      <Link href="/legal/privacy">{closureCopy.text("Privacy")}</Link>
+      <span aria-hidden="true">{closureCopy.text(" · ")}</span>
+      <Link href="/legal/terms">{closureCopy.text("Terms")}</Link>
+      <span aria-hidden="true">{closureCopy.text(" · ")}</span>
+      <Link href="/support">{closureCopy.text("Support")}</Link>
     </p>
   );
 }

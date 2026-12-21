@@ -1,3 +1,7 @@
+"use client";
+
+import { useHomeMarketingCopy } from "../../lib/marketing/use-home-marketing-copy";
+
 import {
   AlertTriangle,
   ArrowRight,
@@ -31,6 +35,7 @@ export function PlatformDashboardPreview({
 }: {
   className?: string;
 }) {
+  const marketingCopy = useHomeMarketingCopy();
   const sidebarItems: { label: string; icon: LucideIcon; active?: boolean; badge?: string }[] = [
     { label: "Overview", icon: Layers, active: true },
     { label: "Evidence", icon: FileText },
@@ -80,20 +85,19 @@ export function PlatformDashboardPreview({
   const donut = `conic-gradient(#2563EB 0% ${totalPct * 0.6}%, #6D28D9 ${totalPct * 0.6}% ${totalPct * 0.78}%, #0891B2 ${totalPct * 0.78}% ${totalPct * 0.88}%, #F97316 ${totalPct * 0.88}% ${totalPct * 0.96}%, #64748B ${totalPct * 0.96}% 100%)`;
 
   return (
-    <div
+    <div lang={marketingCopy.locale} data-home-marketing={marketingCopy.locale}
       className={`mx-auto max-w-[1500px] overflow-hidden rounded-[24px] border border-[#E5E7EB] bg-white shadow-[0_28px_80px_rgba(15,23,42,0.10)] ${className}`}
     >
-      <div className="grid grid-cols-[220px_1fr]">
+      <p className="px-4 py-2 text-xs text-slate-600" data-marketing-example>{marketingCopy.locale === "de" ? "Beispielansicht mit illustrativen Daten; kein Live-Systemstatus." : "Illustrative workspace preview; not live system status."}</p>
+      <div data-home-dashboard-grid className="grid grid-cols-[220px_1fr]">
         {/* Left sidebar */}
         <aside className="border-r border-[#E5E7EB] bg-[#F8FAFC] p-4 text-[12px] text-[#334155]">
           <div className="flex items-center gap-2 pb-1">
             {/* eslint-disable-next-line */}
-            <img src="/assets/branding/proovra-mark.png" alt="" width={28} height={28} className="object-contain" />
+            <img src="/assets/branding/proovra-mark.png" alt={marketingCopy.text("")} width={28} height={28} className="object-contain" />
             <div>
-              <div className="text-[12.5px] font-bold text-[#0F172A]">PROOVRA</div>
-              <div className="text-[8.5px] uppercase tracking-[0.12em] text-[#64748B]">
-                Evidence • Trust • Integrity
-              </div>
+              <div className="text-[12.5px] font-bold text-[#0F172A]">{marketingCopy.text("PROOVRA")}</div>
+              <div className="text-[8.5px] uppercase tracking-[0.12em] text-[#64748B]">{marketingCopy.text("Evidence • Trust • Integrity")}</div>
             </div>
           </div>
 
@@ -111,11 +115,11 @@ export function PlatformDashboardPreview({
                   >
                     <span className="flex items-center gap-2">
                       <Icon size={13} strokeWidth={1.85} />
-                      {it.label}
+                      {marketingCopy.text(it.label)}
                     </span>
                     {it.badge && (
                       <span className="rounded-md bg-[#EEF4FF] px-1.5 text-[9.5px] font-bold text-[#2563EB]">
-                        {it.badge}
+                        {marketingCopy.text(it.badge)}
                       </span>
                     )}
                   </div>
@@ -126,31 +130,28 @@ export function PlatformDashboardPreview({
 
           <div className="mt-4 rounded-xl border border-[#E5E7EB] bg-white p-2.5">
             <div className="flex items-center gap-1.5 text-[10px] font-semibold text-[#16A34A]">
-              <span className="h-1.5 w-1.5 rounded-full bg-[#16A34A]" /> System Status
-            </div>
-            <div className="mt-1 text-[9.5px] text-[#64748B]">All Systems Operational</div>
-            <div className="text-[9px] text-[#94A3B8]">Last checked: 2 min ago</div>
+              <span className="h-1.5 w-1.5 rounded-full bg-[#16A34A]" />{marketingCopy.text(" System Status")}</div>
+            <div className="mt-1 text-[9.5px] text-[#64748B]">{marketingCopy.text("All Systems Operational")}</div>
+            <div className="text-[9px] text-[#94A3B8]">{marketingCopy.text("Last checked: 2 min ago")}</div>
           </div>
 
           <div className="mt-3 rounded-xl border border-[#E5E7EB] bg-white p-2.5">
             <div className="flex items-center gap-1.5">
               <Briefcase size={11} className="text-[#2563EB]" strokeWidth={1.85} />
-              <span className="text-[10px] font-semibold text-[#0F172A]">Plan</span>
+              <span className="text-[10px] font-semibold text-[#0F172A]">{marketingCopy.text("Plan")}</span>
             </div>
-            <div className="mt-0.5 text-[11px] font-bold text-[#0F172A]">Enterprise</div>
-            <div className="text-[10px] font-semibold text-[#2563EB]">Manage</div>
+            <div className="mt-0.5 text-[11px] font-bold text-[#0F172A]">{marketingCopy.text("Enterprise")}</div>
+            <div className="text-[10px] font-semibold text-[#2563EB]">{marketingCopy.text("Manage")}</div>
           </div>
 
           <div className="mt-3 rounded-xl border border-[#E5E7EB] bg-white p-2.5">
             <div className="flex items-center gap-1.5">
               <HelpCircle size={11} className="text-[#64748B]" strokeWidth={1.85} />
-              <span className="text-[10px] font-semibold text-[#0F172A]">Need Help?</span>
+              <span className="text-[10px] font-semibold text-[#0F172A]">{marketingCopy.text("Need Help?")}</span>
             </div>
-            <div className="mt-0.5 flex items-center gap-1 text-[9.5px] text-[#64748B]">
-              Contact support or
-              <ArrowRight size={9} className="text-[#64748B]" />
+            <div className="mt-0.5 flex items-center gap-1 text-[9.5px] text-[#64748B]">{marketingCopy.text("Contact support or")}<ArrowRight size={9} className="text-[#64748B]" />
             </div>
-            <div className="text-[9.5px] text-[#64748B]">view documentation</div>
+            <div className="text-[9.5px] text-[#64748B]">{marketingCopy.text("view documentation")}</div>
           </div>
         </aside>
 
@@ -159,41 +160,30 @@ export function PlatformDashboardPreview({
           {/* Top bar */}
           <div className="flex items-start justify-between gap-3">
             <div>
-              <div className="flex items-center gap-2 text-[16px] font-bold text-[#0F172A]">
-                Good morning, Sara <span aria-hidden="true">👋</span>
+              <div className="flex items-center gap-2 text-[16px] font-bold text-[#0F172A]">{marketingCopy.text("Good morning, Sara ")}<span aria-hidden="true">{marketingCopy.text("👋")}</span>
               </div>
-              <div className="mt-0.5 text-[11.5px] text-[#64748B]">
-                Here&apos;s what&apos;s happening in your evidence ecosystem today.
-              </div>
+              <div className="mt-0.5 text-[11.5px] text-[#64748B]">{marketingCopy.text("Here's what's happening in your evidence ecosystem today.")}</div>
             </div>
 
             <div className="flex items-center gap-2">
               <div className="flex h-9 w-[280px] items-center gap-2 rounded-[10px] border border-[#E5E7EB] bg-white px-3 text-[11px] text-[#94A3B8]">
-                <Search size={13} strokeWidth={1.85} />
-                Search evidence, cases, devices, hashes...
-                <span className="ml-auto rounded-md bg-[#F1F5F9] px-1.5 text-[9px] font-semibold text-[#64748B]">⌘K</span>
+                <Search size={13} strokeWidth={1.85} />{marketingCopy.text("Search evidence, cases, devices, hashes...")}<span className="ml-auto rounded-md bg-[#F1F5F9] px-1.5 text-[9px] font-semibold text-[#64748B]">{marketingCopy.text("⌘K")}</span>
               </div>
               <div className="relative inline-flex h-9 w-9 items-center justify-center rounded-[10px] border border-[#E5E7EB] bg-white text-[#0F172A]">
                 <Bell size={14} strokeWidth={1.85} />
-                <span className="absolute -right-1 -top-1 inline-flex h-4 w-4 items-center justify-center rounded-full bg-[#EF4444] text-[8px] font-bold text-white">
-                  3
-                </span>
+                <span className="absolute -right-1 -top-1 inline-flex h-4 w-4 items-center justify-center rounded-full bg-[#EF4444] text-[8px] font-bold text-white">{marketingCopy.text("3")}</span>
               </div>
               {/* R1-F-06 — illustration, not a control: a span takes no focus. */}
               <span
                 className="inline-flex h-9 items-center gap-1.5 rounded-[10px] bg-[#0F172A] px-3 text-[11.5px] font-semibold text-white"
               >
-                <Plus size={13} strokeWidth={2.2} />
-                New Case
-                <ChevronDown size={11} strokeWidth={2} />
+                <Plus size={13} strokeWidth={2.2} />{marketingCopy.text("New Case")}<ChevronDown size={11} strokeWidth={2} />
               </span>
               <div className="flex items-center gap-2 rounded-[10px] border border-[#E5E7EB] bg-white px-2 py-1">
-                <span className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-[#FED7AA] text-[10px] font-bold text-[#9A3412]">
-                  SA
-                </span>
+                <span className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-[#FED7AA] text-[10px] font-bold text-[#9A3412]">{marketingCopy.text("SA")}</span>
                 <div className="text-[10px] leading-tight">
-                  <div className="font-bold text-[#0F172A]">Sara Al-Khatib</div>
-                  <div className="text-[9px] text-[#64748B]">Administrator</div>
+                  <div className="font-bold text-[#0F172A]">{marketingCopy.text("Sara Al-Khatib")}</div>
+                  <div className="text-[9px] text-[#64748B]">{marketingCopy.text("Administrator")}</div>
                 </div>
                 <ChevronDown size={10} className="text-[#64748B]" />
               </div>
@@ -207,27 +197,17 @@ export function PlatformDashboardPreview({
                 <AlertTriangle size={18} strokeWidth={2.2} />
               </span>
               <div>
-                <div className="text-[12.5px] font-bold text-[#0F172A]">
-                  33 TSA timestamps failed
-                </div>
-                <div className="mt-0.5 text-[11px] text-[#475569]">
-                  Failed timestamping weakens time-based evidence confidence for these records.
-                </div>
-                <div className="text-[10px] text-[#64748B]">
-                  Also: 14 records need integrity review · 10 packages are missing
-                </div>
+                <div className="text-[12.5px] font-bold text-[#0F172A]">{marketingCopy.text("33 TSA timestamps failed")}</div>
+                <div className="mt-0.5 text-[11px] text-[#475569]">{marketingCopy.text("Failed timestamping weakens time-based evidence confidence for these records.")}</div>
+                <div className="text-[10px] text-[#64748B]">{marketingCopy.text("Also: 14 records need integrity review · 10 packages are missing")}</div>
               </div>
             </div>
             <div className="flex items-center gap-2">
-              {/* R1-F-06 — illustration, not a control: a span takes no focus. */}<span className="rounded-md text-[11px] font-semibold text-[#EF4444]">
-                Open affected records
-              </span>
+              {/* R1-F-06 — illustration, not a control: a span takes no focus. */}<span className="rounded-md text-[11px] font-semibold text-[#EF4444]">{marketingCopy.text("Open affected records")}</span>
               <span className="text-[#94A3B8]"><X size={13} strokeWidth={1.85} /></span>
               <div className="ml-2 rounded-[10px] border border-[#E5E7EB] bg-white px-2 py-1 text-[9px]">
-                <div className="uppercase tracking-[0.12em] text-[#64748B]">Workspace</div>
-                <div className="mt-0.5 flex items-center gap-1 text-[10.5px] font-bold text-[#0F172A]">
-                  Proovra Enterprise
-                  <ChevronDown size={9} />
+                <div className="uppercase tracking-[0.12em] text-[#64748B]">{marketingCopy.text("Workspace")}</div>
+                <div className="mt-0.5 flex items-center gap-1 text-[10.5px] font-bold text-[#0F172A]">{marketingCopy.text("Proovra Enterprise")}<ChevronDown size={9} />
                 </div>
               </div>
             </div>
@@ -242,12 +222,12 @@ export function PlatformDashboardPreview({
                     <span className="inline-flex h-5 w-5 items-center justify-center rounded-md bg-[#F1F5F9]">
                       <Layers size={10} strokeWidth={1.85} className="text-[#475569]" />
                     </span>
-                    {k.label}
+                    {marketingCopy.text(k.label)}
                   </div>
                   <MoreHorizontal size={12} className="text-[#94A3B8]" />
                 </div>
                 <div className="mt-2 text-[1.45rem] font-bold leading-none tracking-[-0.02em] text-[#0F172A]">
-                  {k.value}
+                  {marketingCopy.text(k.value)}
                 </div>
                 <div
                   className={`mt-1 text-[9.5px] font-semibold ${
@@ -258,7 +238,7 @@ export function PlatformDashboardPreview({
                         : "text-[#64748B]"
                   }`}
                 >
-                  {k.helper}
+                  {marketingCopy.text(k.helper)}
                 </div>
                 <svg viewBox="0 0 100 18" className="mt-1.5 h-4 w-full">
                   <path
@@ -275,8 +255,8 @@ export function PlatformDashboardPreview({
           {/* Priority Alerts row */}
           <div className="mt-4 rounded-[12px] border border-[#E5E7EB] bg-white p-3">
             <div className="flex items-center justify-between">
-              <div className="text-[11.5px] font-bold text-[#0F172A]">Priority Alerts</div>
-              <div className="text-[10px] font-semibold text-[#2563EB]">View all alerts →</div>
+              <div className="text-[11.5px] font-bold text-[#0F172A]">{marketingCopy.text("Priority Alerts")}</div>
+              <div className="text-[10px] font-semibold text-[#2563EB]">{marketingCopy.text("View all alerts →")}</div>
             </div>
             <div className="mt-2 grid grid-cols-5 gap-2">
               {priorityAlerts.map((a) => {
@@ -290,8 +270,8 @@ export function PlatformDashboardPreview({
                       <Icon size={13} strokeWidth={2} />
                     </span>
                     <div className="min-w-0">
-                      <div className="text-[14px] font-bold leading-none text-[#0F172A]">{a.count}</div>
-                      <div className="mt-0.5 text-[9px] leading-tight text-[#64748B]">{a.label}</div>
+                      <div className="text-[14px] font-bold leading-none text-[#0F172A]">{marketingCopy.text(a.count)}</div>
+                      <div className="mt-0.5 text-[9px] leading-tight text-[#64748B]">{marketingCopy.text(a.label)}</div>
                     </div>
                   </div>
                 );
@@ -304,14 +284,12 @@ export function PlatformDashboardPreview({
             {/* Evidence Activity */}
             <div className="col-span-5 rounded-[12px] border border-[#E5E7EB] bg-white p-3">
               <div className="flex items-center justify-between">
-                <div className="text-[11px] font-bold text-[#0F172A]">Evidence Activity</div>
-                <span className="rounded-md border border-[#E5E7EB] bg-white px-1.5 text-[9px] text-[#64748B]">
-                  This Week
-                </span>
+                <div className="text-[11px] font-bold text-[#0F172A]">{marketingCopy.text("Evidence Activity")}</div>
+                <span className="rounded-md border border-[#E5E7EB] bg-white px-1.5 text-[9px] text-[#64748B]">{marketingCopy.text("This Week")}</span>
               </div>
               <div className="mt-1 flex items-center gap-3 text-[9px] text-[#64748B]">
-                <span className="flex items-center gap-1"><span className="h-1 w-3 rounded bg-[#0891B2]" /> This Week</span>
-                <span className="flex items-center gap-1"><span className="h-1 w-3 rounded bg-[#94A3B8]" /> Last Week</span>
+                <span className="flex items-center gap-1"><span className="h-1 w-3 rounded bg-[#0891B2]" />{marketingCopy.text(" This Week")}</span>
+                <span className="flex items-center gap-1"><span className="h-1 w-3 rounded bg-[#94A3B8]" />{marketingCopy.text(" Last Week")}</span>
               </div>
               <svg viewBox="0 0 300 90" className="mt-2 h-[90px] w-full">
                 <defs>
@@ -325,26 +303,24 @@ export function PlatformDashboardPreview({
                 <path d="M 0 75 L 50 70 L 100 65 L 150 60 L 200 70 L 250 65 L 300 60" fill="none" stroke="#CBD5E1" strokeDasharray="3 3" strokeWidth="1.2" />
               </svg>
               <div className="mt-1 grid grid-cols-7 text-center text-[8px] text-[#94A3B8]">
-                {["Mon 12","Tue 13","Wed 14","Thu 15","Fri 16","Sat 17","Sun 18"].map((d) => (<div key={d}>{d}</div>))}
+                {["Mon 12","Tue 13","Wed 14","Thu 15","Fri 16","Sat 17","Sun 18"].map((d) => (<div key={d}>{marketingCopy.text(d)}</div>))}
               </div>
             </div>
 
             {/* Recent Evidence */}
             <div className="col-span-4 rounded-[12px] border border-[#E5E7EB] bg-white p-3">
               <div className="flex items-center justify-between">
-                <div className="text-[11px] font-bold text-[#0F172A]">Recent Evidence</div>
-                <span className="text-[9.5px] font-semibold text-[#2563EB]">View all</span>
+                <div className="text-[11px] font-bold text-[#0F172A]">{marketingCopy.text("Recent Evidence")}</div>
+                <span className="text-[9.5px] font-semibold text-[#2563EB]">{marketingCopy.text("View all")}</span>
               </div>
               <ul className="mt-2 space-y-1 pl-0">
                 {recentEvidence.map((r) => (
                   <li key={r.name} className="flex items-center justify-between gap-2 list-none">
                     <div className="flex items-center gap-1.5">
-                      <span className="inline-flex h-6 w-6 items-center justify-center rounded-md bg-[#EEF4FF] text-[8.5px] font-bold text-[#2563EB]">
-                        06
-                      </span>
+                      <span className="inline-flex h-6 w-6 items-center justify-center rounded-md bg-[#EEF4FF] text-[8.5px] font-bold text-[#2563EB]">{marketingCopy.text("06")}</span>
                       <div>
-                        <div className="text-[9.5px] font-semibold text-[#0F172A]">{r.name}</div>
-                        <div className="text-[8px] text-[#64748B]">{r.meta}</div>
+                        <div className="text-[9.5px] font-semibold text-[#0F172A]">{marketingCopy.text(r.name)}</div>
+                        <div className="text-[8px] text-[#64748B]">{marketingCopy.text(r.meta)}</div>
                       </div>
                     </div>
                     <span
@@ -354,30 +330,28 @@ export function PlatformDashboardPreview({
                           : "bg-[#FEF3C7] text-[#92400E]"
                       }`}
                     >
-                      {r.status}
+                      {marketingCopy.text(r.status)}
                     </span>
                   </li>
                 ))}
               </ul>
               <div className="mt-1.5 flex items-center justify-between text-[8.5px] text-[#64748B]">
-                <span>Showing 5 of 245 items</span>
-                <span className="font-semibold text-[#2563EB]">View full list →</span>
+                <span>{marketingCopy.text("Showing 5 of 245 items")}</span>
+                <span className="font-semibold text-[#2563EB]">{marketingCopy.text("View full list →")}</span>
               </div>
             </div>
 
             {/* Evidence by Type */}
             <div className="col-span-3 rounded-[12px] border border-[#E5E7EB] bg-white p-3">
               <div className="flex items-center justify-between">
-                <div className="text-[11px] font-bold text-[#0F172A]">Evidence by Type</div>
-                <span className="rounded-md border border-[#E5E7EB] bg-white px-1.5 text-[9px] text-[#64748B]">
-                  This Week
-                </span>
+                <div className="text-[11px] font-bold text-[#0F172A]">{marketingCopy.text("Evidence by Type")}</div>
+                <span className="rounded-md border border-[#E5E7EB] bg-white px-1.5 text-[9px] text-[#64748B]">{marketingCopy.text("This Week")}</span>
               </div>
               <div className="mt-2 flex items-center gap-2.5">
                 <div className="relative flex h-[72px] w-[72px] items-center justify-center rounded-full" style={{ background: donut }}>
                   <div className="flex h-[50px] w-[50px] flex-col items-center justify-center rounded-full bg-white">
-                    <div className="text-[12px] font-bold text-[#0F172A]">{total}</div>
-                    <div className="text-[7.5px] uppercase tracking-[0.14em] text-[#94A3B8]">Total</div>
+                    <div className="text-[12px] font-bold text-[#0F172A]">{marketingCopy.text(total)}</div>
+                    <div className="text-[7.5px] uppercase tracking-[0.14em] text-[#94A3B8]">{marketingCopy.text("Total")}</div>
                   </div>
                 </div>
                 <ul className="flex-1 space-y-0.5 pl-0 text-[8.5px]">
@@ -385,11 +359,11 @@ export function PlatformDashboardPreview({
                     <li key={e.label} className="flex list-none items-center justify-between text-[#475569]">
                       <span className="flex items-center gap-1">
                         <span className="h-1.5 w-1.5 rounded-sm" style={{ background: e.color }} />
-                        {e.label}
+                        {marketingCopy.text(e.label)}
                       </span>
                       <span>
-                        <span className="font-semibold text-[#0F172A]">{e.count}</span>{" "}
-                        <span className="text-[#94A3B8]">{e.pct}</span>
+                        <span className="font-semibold text-[#0F172A]">{marketingCopy.text(e.count)}</span>{marketingCopy.text(" ")}
+                        <span className="text-[#94A3B8]">{marketingCopy.text(e.pct)}</span>
                       </span>
                     </li>
                   ))}
@@ -400,10 +374,10 @@ export function PlatformDashboardPreview({
 
           {/* Verification Summary band */}
           <div className="mt-3 rounded-[12px] border border-[#E5E7EB] bg-white p-3">
-            <div className="text-[11px] font-bold text-[#0F172A]">Verification Summary</div>
+            <div className="text-[11px] font-bold text-[#0F172A]">{marketingCopy.text("Verification Summary")}</div>
             <div className="mt-2 grid grid-cols-3 gap-2.5">
               <div>
-                <div className="text-[9px] uppercase tracking-[0.10em] text-[#64748B]">Time-stamp proof (TSA)</div>
+                <div className="text-[9px] uppercase tracking-[0.10em] text-[#64748B]">{marketingCopy.text("Time-stamp proof (TSA)")}</div>
                 <div className="mt-1 grid grid-cols-3 gap-1.5">
                   {[
                     { v: "85", l: "Stamped", c: "#0F172A" },
@@ -411,14 +385,14 @@ export function PlatformDashboardPreview({
                     { v: "5", l: "Not stamped", c: "#94A3B8" },
                   ].map((s) => (
                     <div key={s.l} className="rounded-md border border-[#E5E7EB] p-1.5">
-                      <div className="text-[13px] font-bold" style={{ color: s.c }}>{s.v}</div>
-                      <div className="text-[8.5px] text-[#64748B]">{s.l}</div>
+                      <div className="text-[13px] font-bold" style={{ color: s.c }}>{marketingCopy.text(s.v)}</div>
+                      <div className="text-[8.5px] text-[#64748B]">{marketingCopy.text(s.l)}</div>
                     </div>
                   ))}
                 </div>
               </div>
               <div>
-                <div className="text-[9px] uppercase tracking-[0.10em] text-[#64748B]">OpenTimestamps (OTS)</div>
+                <div className="text-[9px] uppercase tracking-[0.10em] text-[#64748B]">{marketingCopy.text("OpenTimestamps (OTS)")}</div>
                 <div className="mt-1 grid grid-cols-3 gap-1.5">
                   {[
                     { v: "94", l: "Anchored", c: "#0F172A" },
@@ -426,17 +400,17 @@ export function PlatformDashboardPreview({
                     { v: "19", l: "Not anchored", c: "#94A3B8" },
                   ].map((s) => (
                     <div key={s.l} className="rounded-md border border-[#E5E7EB] p-1.5">
-                      <div className="text-[13px] font-bold" style={{ color: s.c }}>{s.v}</div>
-                      <div className="text-[8.5px] text-[#64748B]">{s.l}</div>
+                      <div className="text-[13px] font-bold" style={{ color: s.c }}>{marketingCopy.text(s.v)}</div>
+                      <div className="text-[8.5px] text-[#64748B]">{marketingCopy.text(s.l)}</div>
                     </div>
                   ))}
                 </div>
               </div>
               <div>
-                <div className="text-[9px] uppercase tracking-[0.10em] text-[#64748B]">Signed records</div>
+                <div className="text-[9px] uppercase tracking-[0.10em] text-[#64748B]">{marketingCopy.text("Signed records")}</div>
                 <div className="mt-1 flex items-center gap-2">
-                  <div className="text-[14px] font-bold text-[#0F172A]">118 of 123</div>
-                  <div className="text-[10px] font-semibold text-[#16A34A]">96%</div>
+                  <div className="text-[14px] font-bold text-[#0F172A]">{marketingCopy.text("118 of 123")}</div>
+                  <div className="text-[10px] font-semibold text-[#16A34A]">{marketingCopy.text("96%")}</div>
                 </div>
                 <div className="mt-1 h-1.5 rounded-full bg-[#E5E7EB]">
                   <div className="h-full rounded-full bg-[#16A34A]" style={{ width: "96%" }} />

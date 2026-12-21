@@ -1,4 +1,5 @@
 "use client";
+import { useBusinessCopy as useExpansionCopy } from "../../../../lib/business-copy/use-business-copy";
 
 /**
  * Operations workbench — saved views.
@@ -69,6 +70,7 @@ export function SavedViews({
    */
   canManageShared: boolean;
 }) {
+  const expansionCopy = useExpansionCopy();
   const copy = useOpsCopy();
   const { confirm: confirmAction } = useConfirmAction();
   const [naming, setNaming] = React.useState(false);
@@ -94,38 +96,38 @@ export function SavedViews({
   if (!loading && views.length === 0 && !canSave && !naming) return null;
 
   return (
-    <div className="opsw-views" data-ops-saved-views>
+    <div data-business-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} className="opsw-views" data-ops-saved-views>
       <span className="opsw-views__label">{copy.savedViewsLabel}</span>
 
-      {loading ? (
+      {expansionCopy.text(loading ? (
         <span className="opsw-muted" role="status">
           <IconSpinner size={14} /> {copy.loading}
         </span>
-      ) : null}
+      ) : null)}
 
       <ul className="opsw-views__list">
-        {views.map((view) => (
+        {expansionCopy.text(views.map((view) => (
           <li key={view.id} className="opsw-views__item">
-            <button
+            <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
               type="button"
               className="app-chip"
               onClick={() => onApply(view)}
               disabled={busy}
               data-ops-saved-view={view.id}
               data-ops-saved-view-visibility={view.visibility}
-              title={view.description ?? undefined}
+              title={expansionCopy.text(view.description ?? undefined)}
             >
               {view.name}
               {/* Said in a WORD, not only by an icon: whether a colleague can
                   see this is the one property worth being sure about before
                   naming a view after the person you are chasing. */}
-              {view.visibility === "TEAM" ? (
+              {expansionCopy.text(view.visibility === "TEAM" ? (
                 <span className="opsw-views__scope">{copy.views.shared}</span>
-              ) : null}
+              ) : null)}
             </button>
-            {(view.visibility === "TEAM" ? canManageShared : view.ownedByViewer) ? (
+            {expansionCopy.text((view.visibility === "TEAM" ? canManageShared : view.ownedByViewer) ? (
               <AppRowMenu
-                label={copy.views.actionsFor.replace("{name}", view.name)}
+                label={expansionCopy.text(copy.views.actionsFor.replace("{name}", view.name))}
                 dataPrefix="ops-view"
                 testId={`ops-view-menu-${view.id}`}
                 icon={<IconDots size={16} />}
@@ -165,12 +167,12 @@ export function SavedViews({
                   },
                 ]}
               />
-            ) : null}
+            ) : null)}
           </li>
-        ))}
+        )))}
       </ul>
 
-      {naming ? (
+      {expansionCopy.text(naming ? (
         <form
           className="opsw-views__save"
           onSubmit={(e) => {
@@ -191,9 +193,9 @@ export function SavedViews({
             value={name}
             onChange={(e) => setName(e.target.value)}
             maxLength={120}
-            placeholder={renaming ? copy.views.renamePlaceholder : copy.views.namePlaceholder}
+            placeholder={expansionCopy.text(renaming ? copy.views.renamePlaceholder : copy.views.namePlaceholder)}
             aria-label={
-              renaming ? copy.views.renameLabel : copy.views.nameLabel
+              expansionCopy.text(renaming ? copy.views.renameLabel : copy.views.nameLabel)
             }
             data-ops-view-name
             onKeyDown={(e) => {
@@ -206,7 +208,7 @@ export function SavedViews({
               }
             }}
           />
-          {renaming || !canManageShared ? null : (
+          {expansionCopy.text(renaming || !canManageShared ? null : (
           <label className="opsw-views__share">
             <input
               type="checkbox"
@@ -216,14 +218,14 @@ export function SavedViews({
             />
             <span>{copy.views.share}</span>
           </label>
-          )}
-          <button
+          ))}
+          <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
             type="submit"
             className="app-primary-action"
             disabled={busy || name.trim().length === 0}
             data-ops-view-save
           >
-            {renaming ? copy.views.renameButton : copy.views.saveButton}
+            {expansionCopy.text(renaming ? copy.views.renameButton : copy.views.saveButton)}
           </button>
           <button type="button" className="app-ghost-action" onClick={close}>
             {copy.cancel}
@@ -239,7 +241,7 @@ export function SavedViews({
         >
           {copy.saveView}
         </button>
-      ) : null}
+      ) : null)}
     </div>
   );
 }

@@ -3004,3 +3004,7 @@ export type {
 // stale / not measured, and one queue classification, for the API and the web.
 // -----------------------------------------------------------------------------
 export * from "./health-semantics.js";
+
+export * from "./report-language.js";
+
+export { reportLanguageStatement } from "./report-language-statements.js";

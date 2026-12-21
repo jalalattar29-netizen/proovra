@@ -1,4 +1,5 @@
 "use client";
+import { useIntakeVerifyCopy as useExpansionCopy } from "../../lib/intake-verify-copy/use-intake-verify-copy";
 
 /**
  * Phase C3 — Intake Completion Progress.
@@ -30,6 +31,7 @@ export function IntakeCompletionProgress({
 }: {
   completion: IntakeCompletion;
 }) {
+  const expansionCopy = useExpansionCopy();
   const percent = Math.max(0, Math.min(100, completion.completionPercent));
   const barTone = completion.reviewReady
     ? "#16a34a"
@@ -38,7 +40,7 @@ export function IntakeCompletionProgress({
       : "#2563eb";
 
   return (
-    <section
+    <section data-intake-verify-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       data-intake-completion
       data-intake-percent={percent}
       data-intake-review-ready={completion.reviewReady ? "true" : "false"}
@@ -61,9 +63,9 @@ export function IntakeCompletionProgress({
           gap: 8,
         }}
       >
-        <strong style={{ fontSize: 14 }}>Completion</strong>
+        <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ fontSize: 14 }}>{expansionCopy.text("Completion")}</strong>
         <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-          <span
+          <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
             data-intake-chip="percent"
             style={{
               fontSize: 12,
@@ -74,10 +76,9 @@ export function IntakeCompletionProgress({
               fontWeight: 600,
             }}
           >
-            {percent}%
-          </span>
-          {completion.reviewReady ? (
-            <span
+            {percent}{expansionCopy.text("%")}</span>
+          {expansionCopy.text(completion.reviewReady ? (
+            <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
               data-intake-chip="review-ready"
               style={{
                 fontSize: 12,
@@ -88,11 +89,9 @@ export function IntakeCompletionProgress({
                 fontWeight: 600,
                 border: "1px solid #bbf7d0",
               }}
-            >
-              Review-ready
-            </span>
+            >{expansionCopy.text("Review-ready")}</span>
           ) : (
-            <span
+            <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
               data-intake-chip="not-ready"
               style={{
                 fontSize: 12,
@@ -103,10 +102,8 @@ export function IntakeCompletionProgress({
                 fontWeight: 600,
                 border: "1px solid #fcd34d",
               }}
-            >
-              Required items remaining
-            </span>
-          )}
+            >{expansionCopy.text("Required items remaining")}</span>
+          ))}
         </div>
       </div>
 
@@ -143,12 +140,10 @@ export function IntakeCompletionProgress({
           color: "#475569",
         }}
       >
-        <span data-intake-required-counts>
-          Required: <strong>{completion.requiredFulfilled}</strong> /{" "}
+        <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} data-intake-required-counts>{expansionCopy.text("Required: ")}<strong>{completion.requiredFulfilled}</strong>{expansionCopy.text(" /")}{expansionCopy.text(" ")}
           {completion.requiredTotal}
         </span>
-        <span data-intake-optional-counts>
-          Optional: <strong>{completion.optionalFulfilled}</strong> /{" "}
+        <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} data-intake-optional-counts>{expansionCopy.text("Optional: ")}<strong>{completion.optionalFulfilled}</strong>{expansionCopy.text(" /")}{expansionCopy.text(" ")}
           {completion.optionalTotal}
         </span>
       </div>

@@ -1,4 +1,5 @@
 "use client";
+import { useEvidenceCopy as useExpansionCopy } from "../../lib/evidence-copy/use-evidence-copy";
 
 /**
  * PROOVRA Phase 3A Elite Closure — Video Review Workspace.
@@ -116,6 +117,7 @@ export function VideoReviewWorkspace({
   versionLocked: boolean;
   onChanged: () => void;
 }) {
+  const expansionCopy = useExpansionCopy();
   const [timeline, setTimeline] = useState<Timeline | null>(null);
   const [selectedTrackIds, setSelectedTrackIds] = useState<Set<string>>(
     new Set(),
@@ -238,7 +240,7 @@ export function VideoReviewWorkspace({
   }, []);
 
   return (
-    <section
+    <section data-evidence-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       data-redaction-video-review-workspace
       data-redaction-video-evidence={evidenceId}
       style={{
@@ -256,14 +258,13 @@ export function VideoReviewWorkspace({
           marginBottom: 8,
         }}
       >
-        <strong style={{ fontSize: 13 }}>Video review workspace</strong>
+        <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ fontSize: 13 }}>{expansionCopy.text("Video review workspace")}</strong>
         <span style={{ flex: 1 }} />
-        <small style={{ color: "#475569", fontSize: 11 }}>
-          {totalFrames} frames · {Math.round(totalDurationMs / 1000)}s
-        </small>
+        <small data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ color: "#475569", fontSize: 11 }}>
+          {totalFrames}{expansionCopy.text(" frames · ")}{expansionCopy.text(Math.round(totalDurationMs / 1000))}{expansionCopy.text("s")}</small>
       </header>
 
-      {banner ? (
+      {expansionCopy.text(banner ? (
         <div
           data-redaction-video-banner
           style={{
@@ -274,9 +275,9 @@ export function VideoReviewWorkspace({
             fontSize: 11,
           }}
         >
-          {banner}
+          {expansionCopy.text(banner)}
         </div>
-      ) : null}
+      ) : null)}
 
       <div
         data-redaction-video-bulk-bar
@@ -291,9 +292,7 @@ export function VideoReviewWorkspace({
           flexWrap: "wrap",
         }}
       >
-        <label style={lblStyle}>
-          Range
-          <input
+        <label data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={lblStyle}>{expansionCopy.text("Range")}<input
             data-redaction-video-range-start
             type="number"
             min={0}
@@ -301,9 +300,7 @@ export function VideoReviewWorkspace({
             onChange={(e) => setRangeStart(Number(e.target.value))}
             disabled={versionLocked}
             style={numInputStyle}
-          />
-          to
-          <input
+          />{expansionCopy.text("to")}<input
             data-redaction-video-range-end
             type="number"
             min={0}
@@ -313,28 +310,22 @@ export function VideoReviewWorkspace({
             style={numInputStyle}
           />
         </label>
-        <button
+        <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
           type="button"
           data-redaction-video-range-approve
           onClick={() => onPropagateRange("ACCEPTED")}
           disabled={versionLocked || rangeEnd < rangeStart}
           style={smallActionGreen}
-        >
-          Approve range
-        </button>
-        <button
+        >{expansionCopy.text("Approve range")}</button>
+        <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
           type="button"
           data-redaction-video-range-reject
           onClick={() => onPropagateRange("REJECTED")}
           disabled={versionLocked || rangeEnd < rangeStart}
           style={smallActionRed}
-        >
-          Reject range
-        </button>
+        >{expansionCopy.text("Reject range")}</button>
         <span style={{ width: 8 }} />
-        <label style={lblStyle}>
-          Split at
-          <input
+        <label data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={lblStyle}>{expansionCopy.text("Split at")}<input
             data-redaction-video-split-frame
             type="number"
             min={0}
@@ -344,15 +335,13 @@ export function VideoReviewWorkspace({
             style={numInputStyle}
           />
         </label>
-        <button
+        <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
           type="button"
           data-redaction-video-merge-selected
           onClick={onMergeSelected}
           disabled={versionLocked || selectedTrackIds.size < 2}
           style={smallActionBlue}
-        >
-          Merge selected ({selectedTrackIds.size})
-        </button>
+        >{expansionCopy.text("Merge selected (")}{selectedTrackIds.size}{expansionCopy.text(")")}</button>
       </div>
 
       <VideoFrameBatchPanel
@@ -403,13 +392,14 @@ function TimelineCanvas({
   selectedTrackIds: Set<string>;
   toggleSelected: (trackId: string) => void;
 }) {
+  const expansionCopy = useExpansionCopy();
   const totalFrames = timeline?.totalFrames ?? 0;
   const layers = useMemo(
     () => VIDEO_TIMELINE_LAYERS as ReadonlyArray<VideoTimelineLayer>,
     [],
   );
   return (
-    <section
+    <section data-evidence-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       data-redaction-video-timeline
       style={{
         marginBottom: 10,
@@ -419,11 +409,9 @@ function TimelineCanvas({
         padding: 8,
       }}
     >
-      <strong style={{ fontSize: 12, color: "#0f172a" }}>
-        Multi-layer timeline
-      </strong>
+      <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ fontSize: 12, color: "#0f172a" }}>{expansionCopy.text("Multi-layer timeline")}</strong>
       <div style={{ display: "grid", gap: 4, marginTop: 6 }}>
-        {layers.map((layer) => (
+        {expansionCopy.text(layers.map((layer) => (
           <div
             key={layer}
             data-redaction-video-timeline-layer={layer}
@@ -452,7 +440,7 @@ function TimelineCanvas({
                 overflow: "hidden",
               }}
             >
-              {layer === "TRACKING"
+              {expansionCopy.text(layer === "TRACKING"
                 ? (timeline?.tracks ?? []).map((t) =>
                     renderTrackSegment(
                       t,
@@ -463,10 +451,10 @@ function TimelineCanvas({
                   )
                 : (timeline?.layers[layer] ?? []).map((e) =>
                     renderTimelineEvent(e, totalFrames),
-                  )}
+                  ))}
             </div>
           </div>
-        ))}
+        )))}
       </div>
     </section>
   );
@@ -557,18 +545,17 @@ function TracksTable({
   ) => void;
   onSplitTrack: (trackId: string) => void;
 }) {
+  const expansionCopy = useExpansionCopy();
   if (tracks.length === 0) {
     return (
-      <p
+      <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
         data-redaction-video-tracks-empty
         style={{ color: "#475569", fontSize: 12, margin: 0 }}
-      >
-        No tracks yet. Run video detection or draw a manual track to begin.
-      </p>
+      >{expansionCopy.text("No tracks yet. Run video detection or draw a manual track to begin.")}</p>
     );
   }
   return (
-    <table
+    <table data-evidence-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       data-redaction-video-tracks-table
       style={{
         width: "100%",
@@ -579,17 +566,17 @@ function TracksTable({
       <thead>
         <tr style={{ textAlign: "left", color: "#475569" }}>
           <th style={th}></th>
-          <th style={th}>Track</th>
-          <th style={th}>Kind</th>
-          <th style={th}>Range</th>
-          <th style={th}>Confidence</th>
-          <th style={th}>State</th>
-          <th style={th}>Decide</th>
-          <th style={th}>Split</th>
+          <th style={th}>{expansionCopy.text("Track")}</th>
+          <th style={th}>{expansionCopy.text("Kind")}</th>
+          <th style={th}>{expansionCopy.text("Range")}</th>
+          <th style={th}>{expansionCopy.text("Confidence")}</th>
+          <th style={th}>{expansionCopy.text("State")}</th>
+          <th style={th}>{expansionCopy.text("Decide")}</th>
+          <th style={th}>{expansionCopy.text("Split")}</th>
         </tr>
       </thead>
       <tbody>
-        {tracks.map((t) => (
+        {expansionCopy.text(tracks.map((t) => (
           <tr
             key={t.id}
             data-redaction-video-track-row={t.id}
@@ -603,55 +590,49 @@ function TracksTable({
                 onChange={() => toggleSelected(t.id)}
               />
             </td>
-            <td style={td}>{t.label ?? `Track ${t.id.slice(0, 8)}`}</td>
+            <td style={td}>{expansionCopy.text(t.label ?? `Track ${t.id.slice(0, 8)}`)}</td>
             <td style={td}>
-              <span>{identifierLabel(t.kind)}</span>
+              <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text(identifierLabel(t.kind))}</span>
             </td>
             <td style={td}>
-              {t.startFrame}..{t.endFrame}
+              {t.startFrame}{expansionCopy.text("..")}{t.endFrame}
             </td>
             <td style={td}>{t.confidenceBand}</td>
             <td style={td}>
-              <Chip label={identifierLabel(t.state)} tone={trackTone(t.state)} />
+              <Chip label={expansionCopy.text(identifierLabel(t.state))} tone={trackTone(t.state)} />
             </td>
             <td style={td}>
-              {t.state === "SUGGESTED" && !versionLocked ? (
+              {expansionCopy.text(t.state === "SUGGESTED" && !versionLocked ? (
                 <div style={{ display: "flex", gap: 4 }}>
-                  <button
+                  <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                     type="button"
                     data-redaction-video-track-approve={t.id}
                     onClick={() => onDecideTrack(t.id, "ACCEPTED")}
                     style={smallActionGreen}
-                  >
-                    Approve
-                  </button>
-                  <button
+                  >{expansionCopy.text("Approve")}</button>
+                  <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                     type="button"
                     data-redaction-video-track-reject={t.id}
                     onClick={() => onDecideTrack(t.id, "REJECTED")}
                     style={smallActionRed}
-                  >
-                    Reject
-                  </button>
+                  >{expansionCopy.text("Reject")}</button>
                 </div>
               ) : (
-                <span style={{ color: "#475569" }}>—</span>
-              )}
+                <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ color: "#475569" }}>{expansionCopy.text("—")}</span>
+              ))}
             </td>
             <td style={td}>
-              {!versionLocked ? (
-                <button
+              {expansionCopy.text(!versionLocked ? (
+                <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                   type="button"
                   data-redaction-video-track-split={t.id}
                   onClick={() => onSplitTrack(t.id)}
                   style={subtleButton}
-                >
-                  Split
-                </button>
-              ) : null}
+                >{expansionCopy.text("Split")}</button>
+              ) : null)}
             </td>
           </tr>
-        ))}
+        )))}
       </tbody>
     </table>
   );
@@ -680,6 +661,7 @@ function Chip({
   label: string;
   tone: "ok" | "info" | "muted" | "warn";
 }) {
+  const expansionCopy = useExpansionCopy();
   const palette = {
     ok: { bg: "rgba(34, 197, 94, 0.12)", fg: "#166534" },
     info: { bg: "rgba(59, 130, 246, 0.1)", fg: "#1e3a8a" },
@@ -687,7 +669,7 @@ function Chip({
     warn: { bg: "rgba(239, 68, 68, 0.1)", fg: "#7f1d1d" },
   }[tone];
   return (
-    <span
+    <span data-evidence-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       style={{
         padding: "1px 6px",
         borderRadius: 999,

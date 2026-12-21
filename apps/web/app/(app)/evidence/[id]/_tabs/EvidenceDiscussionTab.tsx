@@ -19,16 +19,18 @@
  */
 
 "use client";
+import { useEvidenceCopy as useExpansionCopy } from "../../../../../lib/evidence-copy/use-evidence-copy";
 
 import { MessageSquare } from "lucide-react";
 import { type EvidenceDetailCtx } from "./_lib";
 import EvidenceDiscussionPanel from "../components/EvidenceDiscussionPanel";
 
 export function EvidenceDiscussionTab({ ctx }: { ctx: EvidenceDetailCtx }) {
+  const expansionCopy = useExpansionCopy();
   const { workspace, evidenceId, workspaceCaps, initialThreadId } = ctx;
 
   return (
-    <section
+    <section data-evidence-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       className="evidence-detail-discussion"
       data-evidence-discussion-section
     >
@@ -37,23 +39,14 @@ export function EvidenceDiscussionTab({ ctx }: { ctx: EvidenceDetailCtx }) {
           <MessageSquare size={20} strokeWidth={2} />
         </span>
         <div className="evidence-discussion-intro__copy">
-          <h2 className="evidence-discussion-intro__title">Discussion</h2>
-          <p className="evidence-discussion-intro__description">
-            Operational coordination attached to this evidence. Threads are
-            workspace-scoped and audit-visible — use this surface instead of
-            external chat tools to preserve traceability.
-          </p>
+          <h2 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-discussion-intro__title">{expansionCopy.text("Discussion")}</h2>
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-discussion-intro__description">{expansionCopy.text("Operational coordination attached to this evidence. Threads are workspace-scoped and audit-visible — use this surface instead of external chat tools to preserve traceability.")}</p>
         </div>
       </div>
 
       <div className="evidence-detail-boundary-note">
-        <span className="evidence-detail-boundary-note__title">Boundary</span>
-        <p className="evidence-detail-boundary-note__body">
-          Workspace discussion is a collaboration record, not part of the
-          forensic custody chain, the recorded integrity state, public
-          verification, or the verification package. Posting a message does not
-          change what was preserved about this evidence.
-        </p>
+        <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-detail-boundary-note__title">{expansionCopy.text("Boundary")}</span>
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-detail-boundary-note__body">{expansionCopy.text("Workspace discussion is a collaboration record, not part of the forensic custody chain, the recorded integrity state, public verification, or the verification package. Posting a message does not change what was preserved about this evidence.")}</p>
       </div>
 
       <EvidenceDiscussionPanel

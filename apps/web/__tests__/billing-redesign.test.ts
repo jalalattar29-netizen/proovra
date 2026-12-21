@@ -1,3 +1,4 @@
+import {caseDisplaySource} from "./case-display-source";
 /**
  * BILLING COMMERCIAL CORRECTNESS — Gate C.
  *
@@ -16,7 +17,7 @@ import { fileURLToPath } from "node:url";
 import test from "node:test";
 
 const readRaw = (rel: string): string =>
-  readFileSync(fileURLToPath(new URL(rel, import.meta.url)), "utf8");
+  caseDisplaySource(readFileSync(fileURLToPath(new URL(rel, import.meta.url)), "utf8"));
 
 /**
  * Strip comments before scanning.

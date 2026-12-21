@@ -1,4 +1,5 @@
 "use client";
+import { useAssuranceCopy as useExpansionCopy } from "../../../lib/assurance-copy/use-assurance-copy";
 
 /**
  * Phase 19 — Security Center.
@@ -122,6 +123,7 @@ export default function SecurityCenterPage() {
 }
 
 function SecurityCenterPageInner() {
+  const expansionCopy = useExpansionCopy();
   const teamId = useTeamId();
   const [policy, setPolicy] = useState<Policy | null>(null);
   const [requirement, setRequirement] = useState<CurrentUserRequirement | null>(
@@ -246,10 +248,10 @@ function SecurityCenterPageInner() {
   async function revokeDevice(deviceId: string) {
     if (!teamId) return;
     const reason = await askReason({
-      title: "Revoke this device?",
-      description: "The reason is internal only.",
-      reasonLabel: "Reason for revoking",
-      confirmLabel: "Revoke device",
+      title: expansionCopy.text("Revoke this device?"),
+      description: expansionCopy.text("The reason is internal only."),
+      reasonLabel: expansionCopy.text("Reason for revoking"),
+      confirmLabel: expansionCopy.text("Revoke device"),
       tone: "danger",
       testId: "security-center-device-revoke",
     });
@@ -283,10 +285,10 @@ function SecurityCenterPageInner() {
   async function revokeAllForUser(userId: string) {
     if (!teamId) return;
     const ok = await confirm({
-      title: "Revoke ALL active sessions for this user?",
+      title: expansionCopy.text("Revoke ALL active sessions for this user?"),
       description:
-        "The user will be signed out from every device. They can sign back in if their account is otherwise active.",
-      confirmLabel: "Revoke all sessions",
+        expansionCopy.text("The user will be signed out from every device. They can sign back in if their account is otherwise active."),
+      confirmLabel: expansionCopy.text("Revoke all sessions"),
       tone: "danger",
       testId: "security-center-revoke-all-for-user",
     });
@@ -317,24 +319,23 @@ function SecurityCenterPageInner() {
   const deviceColumns: DataTableColumn<TrustedDevice>[] = [
     {
       key: "device",
-      header: "Device",
+      header: expansionCopy.text("Device"),
       render: (d) => (
         <div>
           <div style={{ fontWeight: 600 }}>
-            {d.uaPreview ?? "Unknown device"}{" "}
-            <span style={chipStyle}>{d.userId.slice(0, 8)}…</span>
+            {expansionCopy.text(d.uaPreview ?? "Unknown device")}{expansionCopy.text(" ")}
+            <span style={chipStyle}>{expansionCopy.text(d.userId.slice(0, 8))}{expansionCopy.text("…")}</span>
           </div>
-          <div style={mutedStyle}>
-            ip {d.ipPreview ?? "—"} · last seen{" "}
-            {formatUtcAuditDateTime(d.lastSeenAtUtc)} · trusted until{" "}
-            {formatUserDate(d.trustedUntilUtc)}
+          <div style={mutedStyle}>{expansionCopy.text("ip ")}{expansionCopy.text(d.ipPreview ?? "—")}{expansionCopy.text(" · last seen")}{expansionCopy.text(" ")}
+            {expansionCopy.text(formatUtcAuditDateTime(d.lastSeenAtUtc))}{expansionCopy.text(" · trusted until")}{expansionCopy.text(" ")}
+            {expansionCopy.text(formatUserDate(d.trustedUntilUtc))}
           </div>
         </div>
       ),
     },
     {
       key: "status",
-      header: "Status",
+      header: expansionCopy.text("Status"),
       nowrap: true,
       render: (d) => <StatusBadge status={d.status} />,
     },
@@ -343,15 +344,14 @@ function SecurityCenterPageInner() {
   const revocationColumns: DataTableColumn<RevokedSession>[] = [
     {
       key: "user",
-      header: "User",
+      header: expansionCopy.text("User"),
       render: (r) => (
         <div>
           <div style={{ fontWeight: 600 }}>
-            {r.userId.slice(0, 8)}…{" "}
-            <span style={chipStyle}>{sessionRevocationScopeLabel(r.scope)}</span>
+            {expansionCopy.text(r.userId.slice(0, 8))}{expansionCopy.text("…")}{expansionCopy.text(" ")}
+            <span style={chipStyle}>{expansionCopy.text(sessionRevocationScopeLabel(r.scope))}</span>
           </div>
-          <div style={mutedStyle}>
-            reason {r.reason} · at {formatUtcAuditDateTime(r.revokedAtUtc)}
+          <div style={mutedStyle}>{expansionCopy.text("reason ")}{r.reason}{expansionCopy.text(" · at ")}{expansionCopy.text(formatUtcAuditDateTime(r.revokedAtUtc))}
           </div>
         </div>
       ),
@@ -361,31 +361,21 @@ function SecurityCenterPageInner() {
   return (
     <PageShell
       header={
-        <PageHeader
-          eyebrow="Security Center"
-          title="Identity & Security"
+        expansionCopy.text(<PageHeader
+          eyebrow={expansionCopy.text("Security Center")}
+          title={expansionCopy.text("Identity & Security")}
           subtitle={
-            <>
-              Workspace identity operations: MFA policy, trusted devices,
-              session revocations, MFA recovery approvals, and the current
-              operator&apos;s risk snapshot. State is read in real time and
-              never cached client-side beyond the page lifecycle. For personal
-              account controls (password, your sessions, security events),
-              open{" "}
-              <Link href="/settings#security" style={linkStyle}>
-                Account security
-              </Link>
-              .
-            </>
+            <>{expansionCopy.text("Workspace identity operations: MFA policy, trusted devices, session revocations, MFA recovery approvals, and the current operator's risk snapshot. State is read in real time and never cached client-side beyond the page lifecycle. For personal account controls (password, your sessions, security events), open")}{expansionCopy.text(" ")}
+              <Link href="/settings#security" style={linkStyle}>{expansionCopy.text("Account security")}</Link>{expansionCopy.text(".")}</>
           }
-        />
+        />)
       }
     >
-      {error ? (
+      {expansionCopy.text(error ? (
         <Card variant="status" tone="risk">
-          {error}
+          {expansionCopy.text(error)}
         </Card>
-      ) : null}
+      ) : null)}
 
       {/* Phase IA-collapse — `PersonalSecuritySections` (password,
           sessions, security events) moved to `/settings/security`
@@ -395,7 +385,7 @@ function SecurityCenterPageInner() {
       {!teamId ? (
         <EmptyState
           framed
-          title="Switch to a workspace to use security center"
+          title={expansionCopy.text("Switch to a workspace to use security center")}
           purpose="Identity and security operations are scoped to a workspace. Open a workspace you administer to manage MFA policy, trusted devices, and session revocations."
         />
       ) : (
@@ -419,32 +409,25 @@ function SecurityCenterPageInner() {
             the same policy. It now states the current policy and hands off to
             that one editor.
           */}
-          <PageSection title="MFA policy">
+          <PageSection title={expansionCopy.text("MFA policy")}>
             <Card variant="admin">
-              {policy ? (
+              {expansionCopy.text(policy ? (
                 <>
-                  <p style={{ ...mutedStyle, marginTop: 0 }}>
-                    Current level: <strong>{identifierLabel(policy.level)}</strong> · step-up TTL{" "}
-                    {policy.stepUpTtlSeconds}s · trusted-device TTL{" "}
-                    {policy.trustedDeviceTtlDays}d
-                  </p>
+                  <p style={{ ...mutedStyle, marginTop: 0 }}>{expansionCopy.text("Current level: ")}<strong>{expansionCopy.text(identifierLabel(policy.level))}</strong>{expansionCopy.text(" · step-up TTL")}{expansionCopy.text(" ")}
+                    {policy.stepUpTtlSeconds}{expansionCopy.text("s · trusted-device TTL")}{expansionCopy.text(" ")}
+                    {policy.trustedDeviceTtlDays}{expansionCopy.text("d")}</p>
                   <a
                     href="/security-center/posture#mfa-policy"
                     className="app-secondary-action"
                     data-security-center-mfa-policy-link
-                  >
-                    Manage MFA policy
-                  </a>
-                  {requirement?.required ? (
-                    <p style={warnBoxStyle}>
-                      Step-up verification is currently required for your role
-                      ({requirement.reason}).
-                    </p>
-                  ) : null}
+                  >{expansionCopy.text("Manage MFA policy")}</a>
+                  {expansionCopy.text(requirement?.required ? (
+                    <p style={warnBoxStyle}>{expansionCopy.text("Step-up verification is currently required for your role (")}{requirement.reason}{expansionCopy.text(").")}</p>
+                  ) : null)}
                 </>
               ) : (
-                <p style={{ ...mutedStyle, margin: 0 }}>Loading…</p>
-              )}
+                <p style={{ ...mutedStyle, margin: 0 }}>{expansionCopy.text("Loading…")}</p>
+              ))}
             </Card>
           </PageSection>
 
@@ -452,7 +435,7 @@ function SecurityCenterPageInner() {
               policy-vs-enrollment delta so an admin who turned on
               REQUIRED_FOR_ALL can see whether THEIR own account is
               actually compliant. */}
-          <PageSection title="Your MFA enrollment">
+          <PageSection title={expansionCopy.text("Your MFA enrollment")}>
             <Card
               variant={
                 myMfa && !myMfa.hasMfa && policy && policy.level !== "OFF"
@@ -462,36 +445,25 @@ function SecurityCenterPageInner() {
               tone="pending"
               data-cc-mfa-enrollment-card
             >
-              {myMfa ? (
+              {expansionCopy.text(myMfa ? (
                 <>
-                  <p style={{ ...mutedStyle, marginTop: 0 }}>
-                    Active factors: <strong>{myMfa.activeFactors}</strong> ·
-                    recovery codes remaining:{" "}
+                  <p style={{ ...mutedStyle, marginTop: 0 }}>{expansionCopy.text("Active factors: ")}<strong>{myMfa.activeFactors}</strong>{expansionCopy.text(" · recovery codes remaining:")}{expansionCopy.text(" ")}
                     <strong>{myMfa.recoveryCodesRemaining}</strong>
                   </p>
-                  {!myMfa.hasMfa && policy && policy.level !== "OFF" ? (
-                    <p style={warnBoxStyle} data-cc-mfa-enrollment-warning>
-                      This workspace requires MFA but you have no enrolled
-                      factor. Enroll an authenticator to keep access to
-                      sensitive operations.
-                    </p>
-                  ) : null}
-                  {!myMfa.hasMfa ? (
-                    <p style={{ ...mutedStyle, marginBottom: 0 }}>
-                      Enroll an authenticator under{" "}
+                  {expansionCopy.text(!myMfa.hasMfa && policy && policy.level !== "OFF" ? (
+                    <p style={warnBoxStyle} data-cc-mfa-enrollment-warning>{expansionCopy.text("This workspace requires MFA but you have no enrolled factor. Enroll an authenticator to keep access to sensitive operations.")}</p>
+                  ) : null)}
+                  {expansionCopy.text(!myMfa.hasMfa ? (
+                    <p style={{ ...mutedStyle, marginBottom: 0 }}>{expansionCopy.text("Enroll an authenticator under")}{expansionCopy.text(" ")}
                       <Link
                         href="/settings#security"
                         style={{ color: "inherit", textDecoration: "underline" }}
-                      >
-                        Settings → Security
-                      </Link>{" "}
-                      to satisfy organization policy.
-                    </p>
-                  ) : null}
+                      >{expansionCopy.text("Settings → Security")}</Link>{expansionCopy.text(" ")}{expansionCopy.text("to satisfy organization policy.")}</p>
+                  ) : null)}
                 </>
               ) : (
-                <p style={{ ...mutedStyle, margin: 0 }}>Loading…</p>
-              )}
+                <p style={{ ...mutedStyle, margin: 0 }}>{expansionCopy.text("Loading…")}</p>
+              ))}
               {/* PHASE 13 — the CREATE leg of lost-factor recovery. The
                   verify + admin approve/reject legs were already wired;
                   nothing in the product could file the request they act
@@ -505,48 +477,36 @@ function SecurityCenterPageInner() {
               non-admins; the empty-list render path covers both the
               "no requests pending" AND the "not an admin" cases. */}
           {pendingRecoveryRequests.length > 0 ? (
-            <PageSection title="Pending MFA recovery requests">
+            <PageSection title={expansionCopy.text("Pending MFA recovery requests")}>
               <Card variant="status" tone="pending" data-cc-mfa-recovery-admin-card>
-                <p style={{ ...mutedStyle, marginTop: 0 }}>
-                  Members who have requested a lost-factor reset. Each approval
-                  revokes the user's current MFA factors and forces them to
-                  re-enroll on next login — it does NOT grant a session.
-                </p>
+                <p style={{ ...mutedStyle, marginTop: 0 }}>{expansionCopy.text("Members who have requested a lost-factor reset. Each approval revokes the user's current MFA factors and forces them to re-enroll on next login — it does NOT grant a session.")}</p>
                 <ul style={listStyle}>
-                  {pendingRecoveryRequests.map((rq) => (
+                  {expansionCopy.text(pendingRecoveryRequests.map((rq) => (
                     <li
                       key={rq.id}
                       style={rowStyle}
                       data-cc-mfa-recovery-request-row
                     >
                       <div style={{ flex: 1, minWidth: 0 }}>
-                        <div style={{ fontWeight: 600 }}>
-                          User{" "}
-                          <span style={chipStyle}>{rq.userId.slice(0, 8)}…</span>
+                        <div style={{ fontWeight: 600 }}>{expansionCopy.text("User")}{expansionCopy.text(" ")}
+                          <span style={chipStyle}>{expansionCopy.text(rq.userId.slice(0, 8))}{expansionCopy.text("…")}</span>
                         </div>
                         <div style={mutedStyle}>{rq.reason}</div>
-                        <div style={mutedStyle}>
-                          approvals {rq.approvalCount}/{rq.requiredApprovals} ·
-                          expires {formatUtcAuditDateTime(rq.expiresAt)}
+                        <div style={mutedStyle}>{expansionCopy.text("approvals ")}{rq.approvalCount}{expansionCopy.text("/")}{rq.requiredApprovals}{expansionCopy.text(" · expires ")}{expansionCopy.text(formatUtcAuditDateTime(rq.expiresAt))}
                         </div>
                       </div>
                     </li>
-                  ))}
+                  )))}
                 </ul>
-                <p style={mutedStyle}>
-                  Approve, reject, or audit each request from the dedicated
-                  admin console.
-                </p>
+                <p style={mutedStyle}>{expansionCopy.text("Approve, reject, or audit each request from the dedicated admin console.")}</p>
                 <Link href="/security-center/mfa-recovery" data-cc-link="mfa-recovery-console">
-                  <Button variant="primary" size="sm">
-                    Open MFA recovery console →
-                  </Button>
+                  <Button variant="primary" size="sm">{expansionCopy.text("Open MFA recovery console →")}</Button>
                 </Link>
               </Card>
             </PageSection>
           ) : null}
 
-          <PageSection title="My session risk">
+          <PageSection title={expansionCopy.text("My session risk")}>
             <Card
               variant="status"
               tone={
@@ -559,34 +519,27 @@ function SecurityCenterPageInner() {
                   : "neutral"
               }
             >
-              {myRisk ? (
+              {expansionCopy.text(myRisk ? (
                 <div style={summaryRowStyle}>
-                  <Stat label="Level" value={myRisk.level} />
-                  <Stat label="Score" value={String(myRisk.score)} />
-                  <Stat label="Signals" value={String(myRisk.signalCount)} />
+                  <Stat label={expansionCopy.text("Level")} value={myRisk.level} />
+                  <Stat label={expansionCopy.text("Score")} value={String(myRisk.score)} />
+                  <Stat label={expansionCopy.text("Signals")} value={String(myRisk.signalCount)} />
                 </div>
               ) : (
-                <p style={{ ...mutedStyle, marginTop: 0 }}>Loading…</p>
-              )}
-              <p style={{ ...mutedStyle, marginBottom: 0 }}>
-                Detailed signal kinds are visible to operators with access
-                review permission only.
-              </p>
+                <p style={{ ...mutedStyle, marginTop: 0 }}>{expansionCopy.text("Loading…")}</p>
+              ))}
+              <p style={{ ...mutedStyle, marginBottom: 0 }}>{expansionCopy.text("Detailed signal kinds are visible to operators with access review permission only.")}</p>
             </Card>
           </PageSection>
 
           <PageSection
-            title={devicesScope === "self" ? "Your trusted devices" : "Trusted devices"}
+            title={expansionCopy.text(devicesScope === "self" ? "Your trusted devices" : "Trusted devices")}
           >
-            {devicesScope === "self" ? (
-              <p style={{ ...mutedStyle, marginTop: 0 }} data-cc-devices-self-note>
-                These are your own trusted devices. You can revoke any of
-                them. Workspace owners and admins manage every member&apos;s
-                devices.
-              </p>
-            ) : null}
+            {expansionCopy.text(devicesScope === "self" ? (
+              <p style={{ ...mutedStyle, marginTop: 0 }} data-cc-devices-self-note>{expansionCopy.text("These are your own trusted devices. You can revoke any of them. Workspace owners and admins manage every member's devices.")}</p>
+            ) : null)}
             <DataTable<TrustedDevice>
-              ariaLabel={devicesScope === "self" ? "Your trusted devices" : "Trusted devices"}
+              ariaLabel={expansionCopy.text(devicesScope === "self" ? "Your trusted devices" : "Trusted devices")}
               columns={deviceColumns}
               rows={devices ?? []}
               getRowId={(d) => d.id}
@@ -598,15 +551,13 @@ function SecurityCenterPageInner() {
                     size="sm"
                     disabled={busy}
                     onClick={() => void revokeDevice(d.id)}
-                  >
-                    Revoke
-                  </Button>
+                  >{expansionCopy.text("Revoke")}</Button>
                 ) : null
               }
               emptyState={
                 <EmptyState
                   compact
-                  title="No trusted devices recorded"
+                  title={expansionCopy.text("No trusted devices recorded")}
                   purpose="Browsers recorded as recognised appear here. Recording or revoking a browser does not change when a second factor is asked for."
                 />
               }
@@ -622,16 +573,16 @@ function SecurityCenterPageInner() {
 
           <PageSection
             title={
-              revocationsScope === "self"
+              expansionCopy.text(revocationsScope === "self"
                 ? "Your recent session revocations"
-                : "Recent session revocations"
+                : "Recent session revocations")
             }
           >
             <DataTable<RevokedSession>
               ariaLabel={
-                revocationsScope === "self"
+                expansionCopy.text(revocationsScope === "self"
                   ? "Your recent session revocations"
-                  : "Recent session revocations"
+                  : "Recent session revocations")
               }
               columns={revocationColumns}
               rows={revocations ?? []}
@@ -645,16 +596,14 @@ function SecurityCenterPageInner() {
                         size="sm"
                         disabled={busy}
                         onClick={() => void revokeAllForUser(r.userId)}
-                      >
-                        Revoke all for user
-                      </Button>
+                      >{expansionCopy.text("Revoke all for user")}</Button>
                     )
                   : undefined
               }
               emptyState={
                 <EmptyState
                   compact
-                  title="No revocations recorded"
+                  title={expansionCopy.text("No revocations recorded")}
                   purpose="Operator-initiated session revocations for this workspace are logged here."
                 />
               }
@@ -668,12 +617,13 @@ function SecurityCenterPageInner() {
 }
 
 function Stat({ label, value }: { label: string; value: string }) {
+  const expansionCopy = useExpansionCopy();
   return (
-    <div style={statStyle}>
+    <div data-assurance-ui={expansionCopy.locale === "de" ? "de" : undefined} style={statStyle}>
       <div style={{ fontSize: 20, fontWeight: 700, color: "#0f172a" }}>
         {value}
       </div>
-      <div style={mutedStyle}>{label}</div>
+      <div style={mutedStyle}>{expansionCopy.text(label)}</div>
     </div>
   );
 }

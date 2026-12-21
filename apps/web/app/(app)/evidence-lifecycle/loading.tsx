@@ -1,3 +1,5 @@
+"use client";
+import { useEvidenceCopy as useExpansionCopy } from "../../../lib/evidence-copy/use-evidence-copy";
 /**
  * Section-scoped loading skeleton for /evidence-lifecycle/*.
  *
@@ -10,6 +12,7 @@
  */
 
 export default function EvidenceLifecycleSegmentLoading() {
+  const expansionCopy = useExpansionCopy();
   const card = {
     background: "#fff",
     border: "1px solid rgba(15,23,42,0.08)",
@@ -25,7 +28,7 @@ export default function EvidenceLifecycleSegmentLoading() {
     height: 10,
   } as const;
   return (
-    <div
+    <div data-evidence-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       data-evidence-lifecycle-loading
       style={{
         padding: 20,
@@ -36,10 +39,8 @@ export default function EvidenceLifecycleSegmentLoading() {
       }}
     >
       <header style={{ marginBottom: 14 }}>
-        <h1 style={{ fontSize: 22, marginTop: 0 }}>Lifecycle Operations</h1>
-        <p style={{ color: "#475569", fontSize: 13, marginTop: 0 }}>
-          Loading lifecycle console…
-        </p>
+        <h1 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ fontSize: 22, marginTop: 0 }}>{expansionCopy.text("Lifecycle Operations")}</h1>
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ color: "#475569", fontSize: 13, marginTop: 0 }}>{expansionCopy.text("Loading lifecycle console…")}</p>
       </header>
 
       <section
@@ -58,12 +59,12 @@ export default function EvidenceLifecycleSegmentLoading() {
             gap: 10,
           }}
         >
-          {Array.from({ length: 6 }).map((_, i) => (
+          {expansionCopy.text(Array.from({ length: 6 }).map((_, i) => (
             <div key={i} style={card}>
               <div style={{ ...bar, width: "60%", marginBottom: 8 }} />
               <div style={{ ...bar, width: "40%", height: 18 }} />
             </div>
-          ))}
+          )))}
         </div>
       </section>
 
@@ -83,12 +84,12 @@ export default function EvidenceLifecycleSegmentLoading() {
             gap: 10,
           }}
         >
-          {Array.from({ length: 4 }).map((_, i) => (
+          {expansionCopy.text(Array.from({ length: 4 }).map((_, i) => (
             <div key={i} style={card}>
               <div style={{ ...bar, width: "70%", marginBottom: 8 }} />
               <div style={{ ...bar, width: "30%", height: 18 }} />
             </div>
-          ))}
+          )))}
         </div>
       </section>
 

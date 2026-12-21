@@ -1,3 +1,5 @@
+"use client";
+import { useEvidenceCopy as useExpansionCopy } from "../../../../lib/evidence-copy/use-evidence-copy";
 import type { ReactNode } from "react";
 import Link from "next/link";
 import type { EvidenceListItem } from "../lib/evidence-library-types";
@@ -46,18 +48,17 @@ export function EvidenceList({
   onPrevPage: () => void;
   onNextPage: () => void;
 }) {
+  const expansionCopy = useExpansionCopy();
   return (
-    <section className="app-panel app-panel__body evidence-library-list-shell">
+    <section data-evidence-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} className="app-panel app-panel__body evidence-library-list-shell">
       <header className="evidence-library-list-shell__header">
         <div>
-          <h2 className="evidence-library-list-shell__title">Evidence queue</h2>
-          <p className="app-hint">
-            Dense operational triage for reviewer queues, export readiness, and case-linked evidence operations.
-          </p>
+          <h2 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-library-list-shell__title">{expansionCopy.text("Evidence queue")}</h2>
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-hint">{expansionCopy.text("Dense operational triage for reviewer queues, export readiness, and case-linked evidence operations.")}</p>
         </div>
         <div className="evidence-library-list-shell__meta">
           <span className="app-chip">{currentScope}</span>
-          <span className="app-hint">Results are loaded from the server using the selected filters.</span>
+          <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-hint">{expansionCopy.text("Results are loaded from the server using the selected filters.")}</span>
         </div>
       </header>
 
@@ -74,7 +75,7 @@ export function EvidenceList({
             onChange={(event) => onToggleSelectAllCurrentPage(event.target.checked)}
             disabled={items.length === 0}
           />
-          <label htmlFor="evidence-select-all-loaded">Select all on this page</label>
+          <label data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} htmlFor="evidence-select-all-loaded">{expansionCopy.text("Select all on this page")}</label>
         </span>
         {toolbar}
       </div>
@@ -85,7 +86,7 @@ export function EvidenceList({
           role="status"
           aria-live="polite"
           aria-busy="true"
-          aria-label="Loading evidence records"
+          aria-label={expansionCopy.text("Loading evidence records")}
         >
           <span className="app-skeleton evidence-library-skeleton-row" />
           <span className="app-skeleton evidence-library-skeleton-row" />
@@ -97,25 +98,21 @@ export function EvidenceList({
           context="authenticated"
           presentation="contained"
           testId="evidence-list-error"
-          title="Evidence list unavailable"
+          title={expansionCopy.text("Evidence list unavailable")}
           message={error}
           actions={[{ label: "Try again", onClick: onRetry, variant: "primary" }]}
         />
       ) : items.length === 0 ? (
         <EmptyState
-          title="No evidence records in this scope"
+          title={expansionCopy.text("No evidence records in this scope")}
           purpose="Adjust the scope or filters, or capture new evidence to populate the reviewer queue."
           action={
             /* ONE interactive element per action — the previous build nested a
                <button> inside each <a>, which is invalid and gave assistive
                tech two overlapping controls. */
             <div className="app-empty__actions">
-              <Link href="/capture" className="app-header-primary-action">
-                Upload / Capture Evidence
-              </Link>
-              <Link href="/cases" className="app-secondary-action">
-                Review Cases
-              </Link>
+              <Link data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} href="/capture" className="app-header-primary-action">{expansionCopy.text("Upload / Capture Evidence")}</Link>
+              <Link data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} href="/cases" className="app-secondary-action">{expansionCopy.text("Review Cases")}</Link>
             </div>
           }
         />
@@ -136,25 +133,21 @@ export function EvidenceList({
           </ul>
 
           <div className="evidence-library-pagination">
-            <span>{pageLabel}</span>
-            <span>{resultsLabel}</span>
+            <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text(pageLabel)}</span>
+            <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text(resultsLabel)}</span>
             <div className="evidence-library-pagination__actions">
-              <button
+              <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                 type="button"
                 className="app-secondary-action"
                 onClick={onPrevPage}
                 disabled={!hasPreviousPage}
-              >
-                Previous
-              </button>
-              <button
+              >{expansionCopy.text("Previous")}</button>
+              <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                 type="button"
                 className="app-secondary-action"
                 onClick={onNextPage}
                 disabled={!hasNextPage}
-              >
-                Next
-              </button>
+              >{expansionCopy.text("Next")}</button>
             </div>
           </div>
         </>

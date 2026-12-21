@@ -1,4 +1,5 @@
 "use client";
+import {useCollaborationCopy as useExpansionCopy} from "../../../../../lib/collaboration-copy/use-collaboration-copy";
 
 /**
  * PRO-CENZ-01 (owner decision K) — GOV-015, the organization owner's
@@ -120,6 +121,7 @@ function refusalMessage(err: unknown, fallback: string): string {
 }
 
 export function OrgDataExportPanel({ orgId }: { orgId: string }) {
+  const expansionCopy = useExpansionCopy();
   const [list, setList] = useState<ListState>({ kind: "loading" });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -246,31 +248,19 @@ export function OrgDataExportPanel({ orgId }: { orgId: string }) {
   return (
     <div data-control="org-data-export" style={{ display: "grid", gap: 10, fontSize: 13 }}>
       <div>
-        <strong>Export the organization&apos;s data.</strong>{" "}
-        <span style={{ color: "var(--ink-secondary, #475569)" }}>
-          A manifest of every record in every workspace of this organization,
-          with the sealed version of each stored file, and download links you
-          page through. Records under legal hold are listed as withheld unless
-          their workspace releases held records. Each step asks you to verify
-          it&apos;s you.
-        </span>
+        <strong>{expansionCopy.text("Export the organization's data.")}</strong>{" "}
+        <span style={{ color: "var(--ink-secondary, #475569)" }}>{expansionCopy.text("A manifest of every record in every workspace of this organization, with the sealed version of each stored file, and download links you page through. Records under legal hold are listed as withheld unless their workspace releases held records. Each step asks you to verify it's you.")}</span>
       </div>
 
       {list.kind === "loading" ? (
-        <p data-state="loading" style={{ margin: 0, color: "var(--ink-secondary, #475569)" }}>
-          Loading exports…
-        </p>
+        <p data-state="loading" style={{ margin: 0, color: "var(--ink-secondary, #475569)" }}>{expansionCopy.text("Loading exports…")}</p>
       ) : list.kind === "error" ? (
         <div role="alert" data-state="error" style={{ color: "#8f1d16" }}>
           {list.message}{" "}
-          <Button variant="ghost" size="sm" onClick={() => void reload()} data-action="org-data-export-retry">
-            Try again
-          </Button>
+          <Button variant="ghost" size="sm" onClick={() => void reload()} data-action="org-data-export-retry">{expansionCopy.text("Try again")}</Button>
         </div>
       ) : rows.length === 0 ? (
-        <p data-state="empty" style={{ margin: 0, color: "var(--ink-secondary, #475569)" }}>
-          No export has been requested for this organization.
-        </p>
+        <p data-state="empty" style={{ margin: 0, color: "var(--ink-secondary, #475569)" }}>{expansionCopy.text("No export has been requested for this organization.")}</p>
       ) : (
         <ul style={{ margin: 0, paddingLeft: 0, listStyle: "none", display: "grid", gap: 8 }}>
           {rows.map((r) => (
@@ -284,31 +274,28 @@ export function OrgDataExportPanel({ orgId }: { orgId: string }) {
               }}
             >
               <div>
-                <strong>{STATUS_LABEL[r.status] ?? identifierLabel(r.status)}</strong>
+                <strong>{STATUS_LABEL[r.status] ?? expansionCopy.text(identifierLabel(r.status))}</strong>
                 <span style={{ color: "var(--ink-secondary, #475569)" }}>
-                  {" "}
-                  · requested {formatUserDateTime(r.requestedAtUtc)}
-                  {r.status === "READY" && r.expiresAtUtc ? ` · available until ${formatUserDateTime(r.expiresAtUtc)}` : ""}
+                  {" "}{expansionCopy.text("· requested ")}{formatUserDateTime(r.requestedAtUtc)}
+                  {r.status === "READY" && r.expiresAtUtc ? expansionCopy.text(` · available until ${formatUserDateTime(r.expiresAtUtc)}`) : ""}
                 </span>
               </div>
               {r.status === "READY" ? (
                 <div style={{ marginTop: 4, color: "var(--ink-secondary, #475569)" }}>
-                  {r.recordCount ?? 0} record{r.recordCount === 1 ? "" : "s"} · {r.objectCount ?? 0} stored file
-                  {r.objectCount === 1 ? "" : "s"}
-                  {r.heldRecordCount ? ` · ${r.heldRecordCount} under legal hold` : ""}
-                  {r.missingObjectCount ? ` · ${r.missingObjectCount} file${r.missingObjectCount === 1 ? "" : "s"} not found in storage` : ""}
+                  {r.recordCount ?? 0}{expansionCopy.text(" ")}{expansionCopy.text("record" + (r.recordCount === 1 ? "" : "s"))}{expansionCopy.text(" · ")}{r.objectCount ?? 0}{expansionCopy.text(" stored ")}{expansionCopy.text("file" + (r.objectCount === 1 ? "" : "s"))}
+                  {r.heldRecordCount ? expansionCopy.text(` · ${r.heldRecordCount} under legal hold`) : ""}
+                  {r.missingObjectCount ? expansionCopy.text(` · ${r.missingObjectCount} file${r.missingObjectCount === 1 ? "" : "s"} not found in storage`) : ""}
                 </div>
               ) : null}
               {r.status === "READY" && r.manifestSha256 ? (
-                <div style={{ marginTop: 4, overflowWrap: "anywhere" }} data-org-export-checksum>
-                  SHA-256 of the manifest file: <code>{r.manifestSha256}</code>
+                <div style={{ marginTop: 4, overflowWrap: "anywhere" }} data-org-export-checksum>{expansionCopy.text("SHA-256 of the manifest file: ")}<code>{r.manifestSha256}</code>
                 </div>
               ) : null}
               {r.status === "FAILED" ? (
                 <div style={{ marginTop: 4, color: "var(--ink-secondary, #475569)" }}>
                   {r.failureCode === "generation_stalled"
-                    ? "The export stopped before it finished. You can request a new one."
-                    : "The export could not be built. You can request a new one."}
+                    ? expansionCopy.text("The export stopped before it finished. You can request a new one.")
+                    : expansionCopy.text("The export could not be built. You can request a new one.")}
                 </div>
               ) : null}
               {r.status === "READY" ? (
@@ -319,38 +306,34 @@ export function OrgDataExportPanel({ orgId }: { orgId: string }) {
                     disabled={busy}
                     onClick={() => void downloadManifest(r.id)}
                     data-action="org-data-export-manifest"
-                  >
-                    Download manifest
-                  </Button>
+                  >{expansionCopy.text("Download manifest")}</Button>
                   <Button
                     variant="secondary"
                     size="sm"
                     disabled={busy}
                     onClick={() => void issueLinks(r.id, 0)}
                     data-action="org-data-export-links"
-                  >
-                    Get file download links
-                  </Button>
+                  >{expansionCopy.text("Get file download links")}</Button>
                 </div>
               ) : null}
               {links && links.id === r.id ? (
                 <div data-org-export-links style={{ marginTop: 8 }}>
                   <p style={{ margin: "0 0 4px", color: "var(--ink-secondary, #475569)" }}>
                     {links.page.total === 0
-                      ? "No stored files can be downloaded from this export."
-                      : `Files ${links.offset + 1}–${links.offset + links.page.links.length} of ${links.page.total}. Each link works for 15 minutes.`}
+                      ? expansionCopy.text("No stored files can be downloaded from this export.")
+                      : expansionCopy.text(`Files ${links.offset + 1}–${links.offset + links.page.links.length} of ${links.page.total}. Each link works for 15 minutes.`)}
                     {links.page.withheldByLegalHold.length > 0
-                      ? ` ${links.page.withheldByLegalHold.length} record${links.page.withheldByLegalHold.length === 1 ? " is" : "s are"} withheld under legal hold.`
+                      ? expansionCopy.text(` ${links.page.withheldByLegalHold.length} record${links.page.withheldByLegalHold.length === 1 ? " is" : "s are"} withheld under legal hold.`)
                       : ""}
                   </p>
                   <ul style={{ margin: 0, paddingLeft: 18 }}>
                     {links.page.links.map((l) => (
                       <li key={`${l.evidenceId}-${l.key}`}>
                         <a href={l.url} target="_blank" rel="noopener noreferrer" download>
-                          {identifierLabel(l.kind)} · record {l.evidenceId.slice(0, 8)}
+                          {expansionCopy.text(identifierLabel(l.kind))}{expansionCopy.text(" · record ")}{l.evidenceId.slice(0, 8)}
                         </a>
                         {l.sha256 ? (
-                          <span style={{ color: "var(--ink-secondary, #475569)" }}> · SHA-256 {l.sha256.slice(0, 12)}…</span>
+                          <span style={{ color: "var(--ink-secondary, #475569)" }}>{expansionCopy.text(" · SHA-256 ")}{l.sha256.slice(0, 12)}{expansionCopy.text("…")}</span>
                         ) : null}
                       </li>
                     ))}
@@ -362,9 +345,7 @@ export function OrgDataExportPanel({ orgId }: { orgId: string }) {
                       disabled={busy}
                       onClick={() => void issueLinks(r.id, links.page.nextOffset as number)}
                       data-action="org-data-export-links-next"
-                    >
-                      Next files
-                    </Button>
+                    >{expansionCopy.text("Next files")}</Button>
                   ) : null}
                 </div>
               ) : null}
@@ -382,9 +363,7 @@ export function OrgDataExportPanel({ orgId }: { orgId: string }) {
             disabled={busy}
             onClick={() => void requestExport()}
             data-action="org-data-export-request"
-          >
-            Request organization export
-          </Button>
+          >{expansionCopy.text("Request organization export")}</Button>
         </div>
       ) : null}
 
@@ -392,8 +371,8 @@ export function OrgDataExportPanel({ orgId }: { orgId: string }) {
         <StepUpVerify
           title={
             stepUpFor.kind === "request"
-              ? "Confirm requesting an export of this organization's data."
-              : "Confirm downloading this organization's data."
+              ? expansionCopy.text("Confirm requesting an export of this organization's data.")
+              : expansionCopy.text("Confirm downloading this organization's data.")
           }
           methods={stepUpMethods}
           initialError={stepUpMsg}
@@ -414,7 +393,7 @@ export function OrgDataExportPanel({ orgId }: { orgId: string }) {
 
       {error ? (
         <div role="alert" data-org-export-error style={{ color: "#8f1d16", fontSize: 12.5 }}>
-          {error}
+          {expansionCopy.text(error)}
         </div>
       ) : null}
       {notice ? (

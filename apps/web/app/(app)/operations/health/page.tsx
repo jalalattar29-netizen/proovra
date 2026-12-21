@@ -1,4 +1,5 @@
 "use client";
+import { useBusinessCopy as useExpansionCopy } from "../../../../lib/business-copy/use-business-copy";
 
 /**
  * WORKSPACE HEALTH — the tenant half of the observability split.
@@ -201,6 +202,7 @@ export default function WorkspaceHealthPage() {
 }
 
 function WorkspaceHealthPageInner() {
+  const expansionCopy = useExpansionCopy();
   const workspaceId = useActiveSpaceId();
   const activeSpace = useActiveSpace();
   const copy = useOpsCopy();
@@ -310,14 +312,14 @@ function WorkspaceHealthPageInner() {
   }
 
   return (
-    <div className="wsh">
+    <div data-business-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} className="wsh">
       {breadcrumb}
 
       <header className="app-page-header wsh__header">
         <div className="app-page-header__text">
           <h1 className="app-page-header__title">{copy.health.title}</h1>
-          <p className="app-page-header__subtitle">
-            {copy.health.subtitleLead} <strong>{workspaceLabel}</strong>.{" "}
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-page-header__subtitle">
+            {copy.health.subtitleLead} <strong>{workspaceLabel}</strong>{expansionCopy.text(".")}{expansionCopy.text(" ")}
             {copy.health.subtitleTail}
           </p>
         </div>
@@ -346,14 +348,14 @@ function WorkspaceHealthPageInner() {
           </h2>
         </div>
         <div className="app-panel__body">
-          {health.kind === "LOADING" ? (
+          {expansionCopy.text(health.kind === "LOADING" ? (
             <p className="wsh__note" role="status">{copy.health.evaluating}</p>
           ) : health.kind === "UNAVAILABLE" ? (
             <div className="wsh__unknown" role="status" data-wsh-state="UNAVAILABLE">
               <AppStatusBadge tone="slate">{copy.health.state.UNKNOWN}</AppStatusBadge>
-              <p>
-                {health.message}{" "}
-                {fillOperationsCopy(copy.health.attempted, { time: formatUserTime(health.atUtc) })}{" "}
+              <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>
+                {health.message}{expansionCopy.text(" ")}
+                {expansionCopy.text(fillOperationsCopy(copy.health.attempted, { time: formatUserTime(health.atUtc) }))}{expansionCopy.text(" ")}
                 {copy.health.healthUnavailableNote}
               </p>
             </div>
@@ -362,12 +364,12 @@ function WorkspaceHealthPageInner() {
               <div className="wsh__state" data-wsh-state={state}>
                 {/* The state is a WORD as well as a colour. */}
                 <AppStatusBadge tone={STATE_TONE[state]}>
-                  {copy.health.state[state]}
+                  {expansionCopy.text(copy.health.state[state])}
                 </AppStatusBadge>
-                <span className="wsh__state-reason" data-wsh-state-reason>
-                  {state === "UNKNOWN"
+                <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="wsh__state-reason" data-wsh-state-reason>
+                  {expansionCopy.text(state === "UNKNOWN"
                     ? unknownReasonText(health.value.unknownReason, copy)
-                    : copy.health.reason[state]}
+                    : copy.health.reason[state])}
                 </span>
               </div>
               <dl className="wsh__facts">
@@ -378,17 +380,17 @@ function WorkspaceHealthPageInner() {
                 <div>
                   <dt>{copy.health.factUntriaged}</dt>
                   <dd data-wsh-untriaged>
-                    {typeof health.value.untriagedIncidents === "number"
+                    {expansionCopy.text(typeof health.value.untriagedIncidents === "number"
                       ? fmt(health.value.untriagedIncidents)
-                      : "—"}
+                      : "—")}
                   </dd>
                 </div>
                 <div>
                   <dt>{copy.health.factLastActivity}</dt>
                   <dd>
-                    {health.value.lastIncidentActivityUtc
+                    {expansionCopy.text(health.value.lastIncidentActivityUtc
                       ? formatUserTime(health.value.lastIncidentActivityUtc)
-                      : copy.health.noActivity}
+                      : copy.health.noActivity)}
                   </dd>
                 </div>
                 <div>
@@ -396,20 +398,20 @@ function WorkspaceHealthPageInner() {
                   <dd>{formatUserTime(health.value.evaluatedAtUtc)}</dd>
                 </div>
               </dl>
-              {severityRows.length > 0 ? (
+              {expansionCopy.text(severityRows.length > 0 ? (
                 <ul className="wsh__severities">
-                  {severityRows.map((r) => (
+                  {expansionCopy.text(severityRows.map((r) => (
                     <li key={r.severity}>
                       <AppStatusBadge tone={severityTone(r.severity)}>
-                        {severityLabel(r.severity, copy)}
+                        {expansionCopy.text(severityLabel(r.severity, copy))}
                       </AppStatusBadge>
-                      <span>{fillOperationsCopy(copy.health.severityCount, { n: fmt(r.count) })}</span>
+                      <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text(fillOperationsCopy(copy.health.severityCount, { n: fmt(r.count) }))}</span>
                     </li>
-                  ))}
+                  )))}
                 </ul>
-              ) : null}
+              ) : null)}
             </>
-          )}
+          ))}
         </div>
       </section>
 
@@ -426,36 +428,36 @@ function WorkspaceHealthPageInner() {
           </Link>
         </div>
         <div className="app-panel__body">
-          {alerts.kind === "LOADING" ? (
+          {expansionCopy.text(alerts.kind === "LOADING" ? (
             <p className="wsh__note" role="status">{copy.loading}</p>
           ) : alerts.kind === "UNAVAILABLE" ? (
             <div className="wsh__unknown" role="status">
               <AppStatusBadge tone="slate">{copy.health.state.UNKNOWN}</AppStatusBadge>
-              <p>
-                {alerts.message}{" "}
-                {fillOperationsCopy(copy.health.attempted, { time: formatUserTime(alerts.atUtc) })}{" "}
+              <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>
+                {alerts.message}{expansionCopy.text(" ")}
+                {expansionCopy.text(fillOperationsCopy(copy.health.attempted, { time: formatUserTime(alerts.atUtc) }))}{expansionCopy.text(" ")}
                 {copy.health.alertsUnavailableNote}
               </p>
             </div>
           ) : alerts.value.items.length === 0 ? (
             // An empty list is an all-clear only when the posture says so.
-            <p className="wsh__note" data-wsh-alerts-empty>
-              {state === "HEALTHY"
+            <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="wsh__note" data-wsh-alerts-empty>
+              {expansionCopy.text(state === "HEALTHY"
                 ? fillOperationsCopy(copy.health.alertsEmpty, {
                     time: formatUserTime(alerts.value.evaluatedAtUtc),
                   })
-                : copy.health.alertsEmptyUnconfirmed}
+                : copy.health.alertsEmptyUnconfirmed)}
             </p>
           ) : (
             <>
-              {alerts.value.complete === false ? (
-                <p className="wsh__note" role="status" data-wsh-alerts-incomplete>
-                  {fillOperationsCopy(copy.health.alertsIncomplete, {
+              {expansionCopy.text(alerts.value.complete === false ? (
+                <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="wsh__note" role="status" data-wsh-alerts-incomplete>
+                  {expansionCopy.text(fillOperationsCopy(copy.health.alertsIncomplete, {
                     shown: fmt(alerts.value.items.length),
                     total: fmt(alerts.value.counts.total),
-                  })}
+                  }))}
                 </p>
-              ) : null}
+              ) : null)}
               {/* AUD-0061 — scrolls sideways at phone width; focusable + named so a keyboard can scroll it (lib/ui/scrollRegion). */}
               <div
                 className="app-table-surface app-table-surface--scroll"
@@ -477,25 +479,25 @@ function WorkspaceHealthPageInner() {
                     </tr>
                   </thead>
                   <tbody>
-                    {alerts.value.items.map((row) => (
+                    {expansionCopy.text(alerts.value.items.map((row) => (
                       <tr key={row.id}>
                         <td>
                           <AppStatusBadge tone={severityTone(row.severity)}>
-                            {severityLabel(row.severity, copy)}
+                            {expansionCopy.text(severityLabel(row.severity, copy))}
                           </AppStatusBadge>
                         </td>
                         <td className="app-table__primary">
                           {alertText(row, locale).title}
-                          {alertText(row, locale).summary ? (
+                          {expansionCopy.text(alertText(row, locale).summary ? (
                             <span className="app-table__muted">
                               {alertText(row, locale).summary}
                             </span>
-                          ) : null}
+                          ) : null)}
                         </td>
-                        <td className="app-table__muted">{categoryLabel(row.category, copy)}</td>
+                        <td className="app-table__muted">{expansionCopy.text(categoryLabel(row.category, copy))}</td>
                         <td className="app-table__muted">
-                          {(copy.status as Record<string, { label: string } | undefined>)[row.status]?.label ??
-                            identifierLabel(row.status)}
+                          {expansionCopy.text((copy.status as Record<string, { label: string } | undefined>)[row.status]?.label ??
+                            identifierLabel(row.status))}
                         </td>
                         <td className="app-table__muted">
                           {formatUserTime(row.firstSeenAtUtc)}
@@ -507,12 +509,12 @@ function WorkspaceHealthPageInner() {
                           {fmt(row.occurrenceCount)}
                         </td>
                       </tr>
-                    ))}
+                    )))}
                   </tbody>
                 </table>
               </div>
             </>
-          )}
+          ))}
         </div>
       </section>
 

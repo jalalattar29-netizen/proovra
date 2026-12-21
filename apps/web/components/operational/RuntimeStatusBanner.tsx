@@ -1,4 +1,5 @@
 "use client";
+import { useBusinessCopy as useExpansionCopy } from "../../lib/business-copy/use-business-copy";
 
 /**
  * CONTEXTUAL SERVICE NOTICE — one line beside an action that a real service
@@ -47,13 +48,14 @@ export type RuntimeStatusBannerProps = {
 };
 
 export function RuntimeStatusBanner({ requires }: RuntimeStatusBannerProps) {
+  const expansionCopy = useExpansionCopy();
   const { status } = useServiceStatus();
   const notices = contextualServiceNotices(status, requires);
   if (notices.length === 0) return null;
   const unavailable = notices.some((n) => n.status === "UNAVAILABLE");
   const tone = unavailable ? OPS_TONES.warning : OPS_TONES.degraded;
   return (
-    <div
+    <div data-business-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       role="status"
       aria-live="polite"
       data-service-notice={notices.map((n) => n.capability).join(" ")}
@@ -70,9 +72,9 @@ export function RuntimeStatusBanner({ requires }: RuntimeStatusBannerProps) {
         gap: 2,
       }}
     >
-      {notices.map((n) => (
-        <span key={n.capability}>{n.message}</span>
-      ))}
+      {expansionCopy.text(notices.map((n) => (
+        <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} key={n.capability}>{expansionCopy.text(n.message)}</span>
+      )))}
     </div>
   );
 }

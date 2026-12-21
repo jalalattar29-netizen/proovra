@@ -1,4 +1,5 @@
 "use client";
+import {useAdvancedCopy as useExpansionCopy} from "../../../../../lib/advanced-copy/use-advanced-copy";
 
 /**
  * PHASE 12B CLUSTER 9 — Workspace Governance Policy section.
@@ -225,6 +226,7 @@ const BOOLEAN_GROUPS: ReadonlyArray<BooleanGroup> = [
 // ---------------------------------------------------------------------------
 
 export function WorkspaceGovernancePolicySection() {
+  const expansionCopy = useExpansionCopy();
   // Server-projected workspace context. Never client-inferred.
   const workspaceId = useActiveWorkspaceId();
   // Server-projected capability. Affordance ONLY — the API is the authority
@@ -393,13 +395,13 @@ export function WorkspaceGovernancePolicySection() {
   if (!workspaceId || state.kind === "loading") {
     return (
       <PageSection
-        title="Workspace governance policy"
+        title={expansionCopy.text("Workspace governance policy")}
         description={description}
         data-workspace-governance-policy
         data-workspace-governance-policy-state="loading"
       >
         <Card>
-          <p className="app-field-help">Loading workspace governance policy…</p>
+          <p className="app-field-help">{expansionCopy.text("Loading workspace governance policy…")}</p>
         </Card>
       </PageSection>
     );
@@ -408,7 +410,7 @@ export function WorkspaceGovernancePolicySection() {
   if (state.kind === "denied") {
     return (
       <PageSection
-        title="Workspace governance policy"
+        title={expansionCopy.text("Workspace governance policy")}
         description={description}
         data-workspace-governance-policy
         data-workspace-governance-policy-state="denied"
@@ -417,9 +419,7 @@ export function WorkspaceGovernancePolicySection() {
           <p style={{ margin: 0, fontSize: 13, color: "var(--ink-secondary)" }}>
             {state.message}
           </p>
-          <p style={{ marginTop: 6, fontSize: 12, color: "var(--silver-ink)" }}>
-            Ask a workspace owner or admin for governance access.
-          </p>
+          <p style={{ marginTop: 6, fontSize: 12, color: "var(--silver-ink)" }}>{expansionCopy.text("Ask a workspace owner or admin for governance access.")}</p>
         </Card>
       </PageSection>
     );
@@ -428,7 +428,7 @@ export function WorkspaceGovernancePolicySection() {
   if (state.kind === "error") {
     return (
       <PageSection
-        title="Workspace governance policy"
+        title={expansionCopy.text("Workspace governance policy")}
         description={description}
         data-workspace-governance-policy
         data-workspace-governance-policy-state="error"
@@ -442,9 +442,7 @@ export function WorkspaceGovernancePolicySection() {
               variant="secondary"
               onClick={() => void load("reload")}
               data-workspace-governance-policy-retry
-            >
-              Try again
-            </Button>
+            >{expansionCopy.text("Try again")}</Button>
           </div>
         </Card>
       </PageSection>
@@ -465,7 +463,7 @@ export function WorkspaceGovernancePolicySection() {
 
   return (
     <PageSection
-      title="Workspace governance policy"
+      title={expansionCopy.text("Workspace governance policy")}
       description={description}
       data-workspace-governance-policy
       data-workspace-governance-policy-state="ready"
@@ -475,11 +473,9 @@ export function WorkspaceGovernancePolicySection() {
             variant="secondary"
             onClick={reset}
             disabled={busy || !dirty}
-            disabledReason={!dirty ? "There are no unsaved changes to discard." : undefined}
+            disabledReason={!dirty ? expansionCopy.text("There are no unsaved changes to discard.") : undefined}
             data-workspace-governance-policy-reset
-          >
-            Discard changes
-          </Button>
+          >{expansionCopy.text("Discard changes")}</Button>
           <Button
             variant="enterprise"
             onClick={() => void save()}
@@ -491,12 +487,12 @@ export function WorkspaceGovernancePolicySection() {
                 : !canManage
                   ? GOVERNANCE_READ_ONLY_REASON
                   : !dirty
-                    ? "There are no changes to save."
+                    ? expansionCopy.text("There are no changes to save.")
                     : undefined
             }
             data-workspace-governance-policy-save
           >
-            {busy ? "Saving…" : "Save governance policy"}
+            {busy ? expansionCopy.text("Saving…") : expansionCopy.text("Save governance policy")}
           </Button>
         </div>
       }
@@ -513,18 +509,17 @@ export function WorkspaceGovernancePolicySection() {
               color: "var(--silver-ink)",
             }}
           >
-            <span data-workspace-governance-policy-version>
-              Saved version {state.envelope.version === 0 ? "—" : state.envelope.version}
+            <span data-workspace-governance-policy-version>{expansionCopy.text("Saved version ")}{state.envelope.version === 0 ? "—" : state.envelope.version}
             </span>
             <span data-workspace-governance-policy-source>
               {policy.source === "workspace_row"
-                ? "This workspace has its own saved policy."
-                : "No policy has been saved yet — the values below are the platform defaults."}
+                ? expansionCopy.text("This workspace has its own saved policy.")
+                : expansionCopy.text("No policy has been saved yet — the values below are the platform defaults.")}
             </span>
             <span data-workspace-governance-policy-dirty={dirty ? "true" : "false"}>
               {dirty
-                ? `${changedFields.length} unsaved change${changedFields.length === 1 ? "" : "s"}`
-                : "No unsaved changes"}
+                ? expansionCopy.text(`${changedFields.length} unsaved change${changedFields.length === 1 ? "" : "s"}`)
+                : expansionCopy.text("No unsaved changes")}
             </span>
           </div>
         </Card>
@@ -535,37 +530,26 @@ export function WorkspaceGovernancePolicySection() {
             tone="risk"
             data-workspace-governance-policy-conflict
           >
-            <strong style={{ fontSize: 13, color: "var(--ink-primary)" }}>
-              This policy was changed by someone else
-            </strong>
-            <p style={{ marginTop: 6, fontSize: 12, color: "var(--silver-ink)" }}>
-              Nothing was saved. Another administrator updated this policy after
-              you loaded it, so your change was refused rather than allowed to
-              overwrite theirs. Load the latest values, then reapply your change.
-            </p>
+            <strong style={{ fontSize: 13, color: "var(--ink-primary)" }}>{expansionCopy.text("This policy was changed by someone else")}</strong>
+            <p style={{ marginTop: 6, fontSize: 12, color: "var(--silver-ink)" }}>{expansionCopy.text("Nothing was saved. Another administrator updated this policy after you loaded it, so your change was refused rather than allowed to overwrite theirs. Load the latest values, then reapply your change.")}</p>
             <div style={{ marginTop: 10 }}>
               <Button
                 variant="secondary"
                 onClick={() => void load("reload")}
                 disabled={busy}
                 data-workspace-governance-policy-reload-latest
-              >
-                Reload latest policy
-              </Button>
+              >{expansionCopy.text("Reload latest policy")}</Button>
             </div>
           </Card>
         ) : null}
 
         {!canManage ? (
           <Card variant="status" tone="neutral">
-            <p style={{ margin: 0, fontSize: 13, color: "var(--ink-secondary)" }}>
-              You can view this policy but not change it. Saving is decided by
-              the server on every attempt.
-            </p>
+            <p style={{ margin: 0, fontSize: 13, color: "var(--ink-secondary)" }}>{expansionCopy.text("You can view this policy but not change it. Saving is decided by the server on every attempt.")}</p>
           </Card>
         ) : null}
 
-        <Card title="Retention and deletion" padding="compact">
+        <Card title={expansionCopy.text("Retention and deletion")} padding="compact">
           <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
             <label
               style={{
@@ -576,13 +560,13 @@ export function WorkspaceGovernancePolicySection() {
                 color: "var(--ink-secondary)",
               }}
             >
-              <span>Default retention (days)</span>
+              <span>{expansionCopy.text("Default retention (days)")}</span>
               <input
                 type="number"
                 min={0}
                 max={36500}
                 value={retentionValue ?? ""}
-                placeholder="No default"
+                placeholder={expansionCopy.text("No default")}
                 disabled={busy || !canManage}
                 title={!canManage ? GOVERNANCE_READ_ONLY_REASON : undefined}
                 data-workspace-governance-policy-field="defaultRetentionDays"
@@ -603,14 +587,10 @@ export function WorkspaceGovernancePolicySection() {
                 className="app-form-input"
                 style={{ maxWidth: 160 }}
               />
-              <span style={{ fontSize: 11, color: "var(--silver-ink)" }}>
-                Saved value:{" "}
+              <span style={{ fontSize: 11, color: "var(--silver-ink)" }}>{expansionCopy.text("Saved value:")}{" "}
                 {policy.defaultRetentionDays === null
-                  ? "no default"
-                  : `${policy.defaultRetentionDays} days`}
-                . Applied when a record is created; an explicit longer retention
-                already on a record is never shortened.
-              </span>
+                  ? expansionCopy.text("no default")
+                  : expansionCopy.text(`${policy.defaultRetentionDays} days`)}{expansionCopy.text(". Applied when a record is created; an explicit longer retention already on a record is never shortened.")}</span>
             </label>
 
             <label
@@ -622,7 +602,7 @@ export function WorkspaceGovernancePolicySection() {
                 color: "var(--ink-secondary)",
               }}
             >
-              <span>Record deletion</span>
+              <span>{expansionCopy.text("Record deletion")}</span>
               <AppListbox
                 value={deletionMode}
                 options={DELETION_MODES.map((m) => ({ value: m.value, label: m.label }))}
@@ -634,11 +614,9 @@ export function WorkspaceGovernancePolicySection() {
                 style={{ maxWidth: 280 }}
                 triggerProps={{ "data-workspace-governance-policy-field": "evidenceDeletionMode" }}
               />
-              <span style={{ fontSize: 11, color: "var(--silver-ink)" }}>
-                Saved value:{" "}
+              <span style={{ fontSize: 11, color: "var(--silver-ink)" }}>{expansionCopy.text("Saved value:")}{" "}
                 {DELETION_MODES.find((m) => m.value === policy.evidenceDeletionMode)
-                  ?.label ?? policy.evidenceDeletionMode}
-                .{" "}
+                  ?.label ?? policy.evidenceDeletionMode}{expansionCopy.text(".")}{" "}
                 {DELETION_MODES.find((m) => m.value === deletionMode)?.hint ?? ""}
               </span>
             </label>
@@ -647,9 +625,9 @@ export function WorkspaceGovernancePolicySection() {
 
         {BOOLEAN_GROUPS.map((group) => (
           <Card
-            key={group.title}
-            title={group.title}
-            subtitle={group.description}
+            key={expansionCopy.text(group.title)}
+            title={expansionCopy.text(group.title)}
+            subtitle={expansionCopy.text(group.description)}
             padding="compact"
           >
             <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
@@ -657,7 +635,7 @@ export function WorkspaceGovernancePolicySection() {
                 <PolicyToggle
                   key={f.key}
                   fieldKey={f.key}
-                  label={f.label}
+                  label={expansionCopy.text(f.label)}
                   hint={f.hint}
                   value={readBool(f.key)}
                   savedValue={policy[f.key]}
@@ -705,6 +683,7 @@ function PolicyToggle({
   disabledReason?: string;
   onChange: (next: boolean) => void;
 }) {
+  const expansionCopy = useExpansionCopy();
   const changed = value !== savedValue;
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
@@ -727,9 +706,8 @@ function PolicyToggle({
         />
         <span>{label}</span>
       </label>
-      <span style={{ fontSize: 11, color: "var(--silver-ink)", paddingLeft: 24 }}>
-        Saved: {savedValue ? "on" : "off"}
-        {changed ? ` · unsaved change to ${value ? "on" : "off"}` : ""}
+      <span style={{ fontSize: 11, color: "var(--silver-ink)", paddingLeft: 24 }}>{expansionCopy.text("Saved: ")}{savedValue ? expansionCopy.text("on") : expansionCopy.text("off")}
+        {changed ? expansionCopy.text(` · unsaved change to ${value ? "on" : "off"}`) : ""}
         {hint ? ` · ${hint}` : ""}
       </span>
     </div>

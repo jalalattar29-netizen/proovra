@@ -1,4 +1,5 @@
 "use client";
+import {useClosureCopy} from "../../../../lib/closure-copy/use-closure-copy";
 
 /**
  * PRO-CENZ-01 (owner decision K) — the SIU reviewer actions the panel header
@@ -111,6 +112,7 @@ export function SiuChecklistItemEditor({
   onFollowUpCreated: () => void;
   onClose: () => void;
 }) {
+  const closureCopy = useClosureCopy();
   const item_ = encodeURIComponent(item.itemId);
   const [status, setStatus] = useState(item.status);
   const [statusNote, setStatusNote] = useState("");
@@ -146,31 +148,29 @@ export function SiuChecklistItemEditor({
   };
 
   return (
-    <div data-testid="siu-item-editor" data-item-id={item.itemId} style={editorBox}>
+    <div data-closure-ui={closureCopy.locale} data-testid="siu-item-editor" data-item-id={item.itemId} style={editorBox}>
       <div style={{ display: "flex", justifyContent: "space-between", gap: 8 }}>
         <strong>{item.label}</strong>
-        <button type="button" onClick={onClose} style={linkBtn} data-testid="siu-item-editor-close">
-          Close
-        </button>
+        <button type="button" onClick={onClose} style={linkBtn} data-testid="siu-item-editor-close">{closureCopy.text("Close")}</button>
       </div>
 
       {/* EP-1083 — checklist item status */}
       <div style={row}>
-        <span style={muted}>Status</span>
+        <span style={muted}>{closureCopy.text("Status")}</span>
         <AppListbox
           value={status}
           options={SIU_CHECKLIST_ITEM_STATUSES.map((s) => ({ value: s, label: identifierLabel(s) }))}
           onChange={(v) => setStatus(v)}
           disabled={busy}
-          ariaLabel={`Status of ${item.label}`}
+          ariaLabel={closureCopy.text(`Status of ${item.label}`)}
           triggerProps={{ "data-testid": "siu-item-status" }}
         />
         <input
           type="text"
           value={statusNote}
           maxLength={240}
-          placeholder="Note (optional)"
-          aria-label="Status note"
+          placeholder={closureCopy.text("Note (optional)")}
+          aria-label={closureCopy.text("Status note")}
           onChange={(e) => setStatusNote(e.target.value)}
           disabled={busy}
           style={input}
@@ -192,19 +192,17 @@ export function SiuChecklistItemEditor({
               "The status was not saved.",
             )
           }
-        >
-          Save status
-        </button>
+        >{closureCopy.text("Save status")}</button>
       </div>
 
       {/* EP-1082 — map a record of this case to the item */}
       <div style={row}>
-        <span style={muted}>Map a record</span>
+        <span style={muted}>{closureCopy.text("Map a record")}</span>
         {unmapped.length === 0 ? (
           <span style={muted} data-testid="siu-item-map-none">
             {evidenceOptions.length === 0
-              ? "No record of this case is open to you. Link a record to the case first."
-              : "Every record of this case you can open is already mapped to this item."}
+              ? closureCopy.text("No record of this case is open to you. Link a record to the case first.")
+              : closureCopy.text("Every record of this case you can open is already mapped to this item.")}
           </span>
         ) : (
           <>
@@ -213,7 +211,7 @@ export function SiuChecklistItemEditor({
               options={unmapped.map((o) => ({ value: o.id, label: o.label }))}
               onChange={(v) => setEvidenceId(v)}
               disabled={busy}
-              ariaLabel={`Record to map to ${item.label}`}
+              ariaLabel={closureCopy.text(`Record to map to ${item.label}`)}
               triggerProps={{ "data-testid": "siu-item-map-evidence" }}
             />
             <button
@@ -230,21 +228,19 @@ export function SiuChecklistItemEditor({
                   "The record was not mapped.",
                 )
               }
-            >
-              Map record
-            </button>
+            >{closureCopy.text("Map record")}</button>
           </>
         )}
       </div>
 
       {/* EP-1084 — Mark evidence gap (MISSING_REQUIRED_EVIDENCE indicator) */}
       <div style={row}>
-        <span style={muted}>Mark evidence gap</span>
+        <span style={muted}>{closureCopy.text("Mark evidence gap")}</span>
         <input
           type="text"
           value={gapText}
           maxLength={240}
-          aria-label="What is missing"
+          aria-label={closureCopy.text("What is missing")}
           onChange={(e) => setGapText(e.target.value)}
           disabled={busy}
           style={{ ...input, minWidth: 260 }}
@@ -254,7 +250,7 @@ export function SiuChecklistItemEditor({
           options={SEVERITIES.map((s) => ({ value: s, label: SEVERITY_LABEL[s] }))}
           onChange={(v) => setGapSeverity(v as (typeof SEVERITIES)[number])}
           disabled={busy}
-          ariaLabel="Indicator severity"
+          ariaLabel={closureCopy.text("Indicator severity")}
           triggerProps={{ "data-testid": "siu-item-gap-severity" }}
         />
         <button
@@ -275,18 +271,16 @@ export function SiuChecklistItemEditor({
               "The evidence gap was not recorded.",
             )
           }
-        >
-          Mark evidence gap
-        </button>
+        >{closureCopy.text("Mark evidence gap")}</button>
       </div>
 
       {/* EP-1085 — Request follow-up */}
       <div style={row}>
-        <span style={muted}>Request follow-up</span>
+        <span style={muted}>{closureCopy.text("Request follow-up")}</span>
         <input
           type="date"
           value={dueDay}
-          aria-label="Due by"
+          aria-label={closureCopy.text("Due by")}
           onChange={(e) => setDueDay(e.target.value)}
           disabled={busy}
           style={input}
@@ -295,8 +289,8 @@ export function SiuChecklistItemEditor({
           type="text"
           value={followUpNote}
           maxLength={240}
-          placeholder="Private note (optional)"
-          aria-label="Follow-up note"
+          placeholder={closureCopy.text("Private note (optional)")}
+          aria-label={closureCopy.text("Follow-up note")}
           onChange={(e) => setFollowUpNote(e.target.value)}
           disabled={busy}
           style={input}
@@ -319,14 +313,12 @@ export function SiuChecklistItemEditor({
               "The follow-up was not requested.",
             )
           }
-        >
-          Request follow-up
-        </button>
+        >{closureCopy.text("Request follow-up")}</button>
       </div>
 
       {error ? (
         <div role="alert" style={errText} data-testid="siu-item-error">
-          {error}
+          {closureCopy.text(error)}
         </div>
       ) : null}
       {notice ? (
@@ -355,13 +347,12 @@ export function SiuFollowUpsSection({
   /** After a change or a refusal: the panel re-reads the profile. */
   onChanged: () => void;
 }) {
+  const closureCopy = useClosureCopy();
   const labelOf = (itemId: string) => checklist.find((c) => c.itemId === itemId)?.label ?? identifierLabel(itemId);
   return (
-    <div data-testid="siu-follow-ups">
+    <div data-closure-ui={closureCopy.locale} data-testid="siu-follow-ups">
       {followUps.length === 0 ? (
-        <p style={muted} data-testid="siu-follow-ups-empty">
-          No follow-up has been requested for this case.
-        </p>
+        <p style={muted} data-testid="siu-follow-ups-empty">{closureCopy.text("No follow-up has been requested for this case.")}</p>
       ) : (
         <ul style={{ margin: 0, paddingLeft: 0, listStyle: "none", display: "grid", gap: 6 }}>
           {followUps.map((f) => (
@@ -396,6 +387,7 @@ function SiuFollowUpRow({
   canWrite: boolean;
   onChanged: () => void;
 }) {
+  const closureCopy = useClosureCopy();
   const [status, setStatus] = useState(followUp.status);
   const [received, setReceived] = useState("");
   const [busy, setBusy] = useState(false);
@@ -421,12 +413,12 @@ function SiuFollowUpRow({
   };
 
   return (
-    <li data-testid="siu-follow-up-row" data-follow-up-id={followUp.id} style={editorBox}>
+    <li data-closure-ui={closureCopy.locale} data-testid="siu-follow-up-row" data-follow-up-id={followUp.id} style={editorBox}>
       <div>
-        <strong>{itemLabel}</strong> · <span data-testid="siu-follow-up-status">{identifierLabel(followUp.status)}</span>
-        {followUp.dueByUtc ? <span style={muted}> · due {followUp.dueByUtc.slice(0, 10)}</span> : null}
+        <strong>{itemLabel}</strong>{closureCopy.text(" · ")}<span data-testid="siu-follow-up-status">{closureCopy.text(identifierLabel(followUp.status))}</span>
+        {followUp.dueByUtc ? <span style={muted}>{closureCopy.text(" · due ")}{followUp.dueByUtc.slice(0, 10)}</span> : null}
         {followUp.returnedEvidenceIds.length > 0 ? (
-          <span style={muted}> · {followUp.returnedEvidenceIds.length} record(s) returned</span>
+          <span style={muted}>{closureCopy.text(" · ")}{followUp.returnedEvidenceIds.length}{closureCopy.text(" record(s) returned")}</span>
         ) : null}
       </div>
       {followUp.note ? <div style={muted}>{followUp.note}</div> : null}
@@ -437,7 +429,7 @@ function SiuFollowUpRow({
             options={SIU_FOLLOW_UP_STATUSES.map((s) => ({ value: s, label: identifierLabel(s) }))}
             onChange={(v) => setStatus(v)}
             disabled={busy}
-            ariaLabel={`Status of the follow-up for ${itemLabel}`}
+            ariaLabel={closureCopy.text(`Status of the follow-up for ${itemLabel}`)}
             triggerProps={{ "data-testid": "siu-follow-up-status-select" }}
           />
           {takesRecord && evidenceOptions.length > 0 ? (
@@ -449,7 +441,7 @@ function SiuFollowUpRow({
               ]}
               onChange={(v) => setReceived(v)}
               disabled={busy}
-              ariaLabel="Record returned"
+              ariaLabel={closureCopy.text("Record returned")}
               triggerProps={{ "data-testid": "siu-follow-up-received" }}
             />
           ) : null}
@@ -459,14 +451,12 @@ function SiuFollowUpRow({
             disabled={busy || status === followUp.status}
             onClick={() => void save()}
             data-testid="siu-follow-up-save"
-          >
-            Update follow-up
-          </button>
+          >{closureCopy.text("Update follow-up")}</button>
         </div>
       ) : null}
       {error ? (
         <div role="alert" style={errText}>
-          {error}
+          {closureCopy.text(error)}
         </div>
       ) : null}
     </li>

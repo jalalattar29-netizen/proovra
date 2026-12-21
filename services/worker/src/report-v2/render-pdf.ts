@@ -101,6 +101,7 @@ export function buildHeaderTemplate(topBandUrl: string): string {
 }
 
 function buildFooterTemplate(params: {
+  locale?: "en" | "de";
   reportId: string;
   version: string;
   generatedDateUtc: string;
@@ -156,15 +157,15 @@ function buildFooterTemplate(params: {
     <div class="proovra-band"><div class="proovra-footer">
       <div class="proovra-footer-inner">
         <span class="proovra-footer-brand">PROOVRA</span>
-        <span>&nbsp;Verification Report</span>
+        <span>&nbsp;${params.locale === "de" ? "Verifizierungsbericht" : "Verification Report"}</span>
         <span class="proovra-footer-sep">|</span>
         <span>Ref: ${reportId}</span>
         <span class="proovra-footer-sep">|</span>
         <span>v${version}</span>
         <span class="proovra-footer-sep">|</span>
-        <span class="proovra-footer-page">Page <span class="pageNumber"></span>/<span class="totalPages"></span></span>
+        <span class="proovra-footer-page">${params.locale === "de" ? "Seite" : "Page"} <span class="pageNumber"></span>/<span class="totalPages"></span></span>
         <span class="proovra-footer-sep">|</span>
-        <span>Generated: ${generatedDateUtc} UTC</span>
+        <span>${params.locale === "de" ? "Erstellt" : "Generated"}: ${generatedDateUtc} UTC</span>
       </div>
     </div></div>
   `;
@@ -178,6 +179,7 @@ function buildFooterTemplate(params: {
 export const BROWSER_LAUNCH_TIMEOUT_MS = 30_000;
 
 export type RenderPdfOptions = {
+  reportLocale?: "en" | "de";
   /** Startup headroom for a cold Chrome on a loaded runner (tests only). */
   launchTimeoutMs?: number;
 };
@@ -431,6 +433,7 @@ await page.evaluate(
 
     const bands = await paperBandDataUrls();
     const footerTemplate = buildFooterTemplate({
+      locale: options.reportLocale,
       bottomBandUrl: bands.bottom,
 reportId: fullReportId(footerData.evidenceReference),
       version: footerData.version || "1",

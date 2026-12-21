@@ -1,3 +1,4 @@
+import {caseDisplaySource} from "./case-display-source";
 /**
  * REDESIGN/SEARCH — result hierarchy, badge geometry, overlays and spacing.
  *
@@ -26,7 +27,7 @@ import { SEARCH_COPY } from "@proovra/shared/i18n";
 
 const __filename = fileURLToPath(import.meta.url);
 const REPO_ROOT = resolve(dirname(__filename), "..", "..", "..");
-const read = (rel: string) => readFileSync(resolve(REPO_ROOT, rel), "utf8");
+const read = (rel: string) => caseDisplaySource(readFileSync(resolve(REPO_ROOT, rel), "utf8"));
 
 const ROUTE = "apps/web/app/(app)/search";
 const PAGE = read(`${ROUTE}/page.tsx`);

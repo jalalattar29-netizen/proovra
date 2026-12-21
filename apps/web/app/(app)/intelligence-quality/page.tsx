@@ -1,4 +1,5 @@
 "use client";
+import {useAdvancedCopy as useExpansionCopy} from "../../../lib/advanced-copy/use-advanced-copy";
 
 /**
  * PROOVRA Phase 3B Enterprise Closure — Intelligence Quality Dashboard.
@@ -35,6 +36,7 @@ export default function IntelligenceQualityPage() {
 }
 
 function Shell() {
+  const expansionCopy = useExpansionCopy();
   const [range, setRange] = useState<ExecutiveMetricsRange>("7d");
   const [providers, setProviders] = useState<ProviderQualityProjection | null>(null);
   const [reviewers, setReviewers] = useState<ReviewerQualityProjection | null>(null);
@@ -88,11 +90,8 @@ function Shell() {
       }}
     >
       <header style={{ marginBottom: 14 }}>
-        <h1 style={{ fontSize: 22, marginTop: 0 }}>Intelligence Quality</h1>
-        <p style={{ color: "#475569", fontSize: 13, marginTop: 0 }}>
-          Provider · reviewer · team correction analytics. Aggregate-only ·
-          NEVER raw extraction.
-        </p>
+        <h1 style={{ fontSize: 22, marginTop: 0 }}>{expansionCopy.text("Intelligence Quality")}</h1>
+        <p style={{ color: "#475569", fontSize: 13, marginTop: 0 }}>{expansionCopy.text("Provider · reviewer · team correction analytics. Aggregate-only · NEVER raw extraction.")}</p>
       </header>
 
       <div
@@ -108,7 +107,7 @@ function Shell() {
           borderRadius: 8,
         }}
       >
-        <span style={{ fontSize: 11, color: "#475569" }}>Range</span>
+        <span style={{ fontSize: 11, color: "#475569" }}>{expansionCopy.text("Range")}</span>
         {EXECUTIVE_METRICS_RANGES.map((r) => (
           <button
             type="button"
@@ -141,30 +140,30 @@ function Shell() {
           onClick={() => void refresh()}
           style={primaryButton}
         >
-          {busy ? "Loading…" : "Refresh"}
+          {busy ? expansionCopy.text("Loading…") : expansionCopy.text("Refresh")}
         </button>
       </div>
 
       {failure ? (
         <p role="alert" data-intelligence-quality-failure={failure} style={{ color: "#b91c1c", fontSize: 13 }}>
           {failure === "denied"
-            ? "Your role cannot read intelligence quality in this workspace."
-            : "Intelligence quality could not be loaded. The tables below are empty because of that, not because there was no activity. Use Refresh to try again."}
+            ? expansionCopy.text("Your role cannot read intelligence quality in this workspace.")
+            : expansionCopy.text("Intelligence quality could not be loaded. The tables below are empty because of that, not because there was no activity. Use Refresh to try again.")}
         </p>
       ) : null}
 
       <section data-intelligence-quality-providers style={section}>
-        <h2 style={{ fontSize: 14, marginTop: 0 }}>Provider quality ranking</h2>
+        <h2 style={{ fontSize: 14, marginTop: 0 }}>{expansionCopy.text("Provider quality ranking")}</h2>
         <ProviderTable rows={providers?.rows ?? []} />
       </section>
 
       <section data-intelligence-quality-reviewers style={section}>
-        <h2 style={{ fontSize: 14, marginTop: 0 }}>Reviewer quality</h2>
+        <h2 style={{ fontSize: 14, marginTop: 0 }}>{expansionCopy.text("Reviewer quality")}</h2>
         <ReviewerTable rows={reviewers?.rows ?? []} />
       </section>
 
       <section data-intelligence-quality-teams style={section}>
-        <h2 style={{ fontSize: 14, marginTop: 0 }}>Workspace + case quality</h2>
+        <h2 style={{ fontSize: 14, marginTop: 0 }}>{expansionCopy.text("Workspace + case quality")}</h2>
         <TeamTable rows={teams?.rows ?? []} />
       </section>
 
@@ -179,30 +178,31 @@ function Shell() {
 }
 
 function ProviderTable({ rows }: { rows: ReadonlyArray<ProviderQualityRow> }) {
+  const expansionCopy = useExpansionCopy();
   if (rows.length === 0) {
-    return <p style={{ color: "#475569", fontSize: 12 }}>No provider activity in window.</p>;
+    return <p style={{ color: "#475569", fontSize: 12 }}>{expansionCopy.text("No provider activity in window.")}</p>;
   }
   return (
     <table data-intelligence-quality-provider-table style={tableStyle}>
       <thead>
         <tr style={{ textAlign: "left", color: "#475569" }}>
-          <th style={th}>Rank</th>
-          <th style={th}>Provider</th>
-          <th style={th}>Calls</th>
-          <th style={th}>Failure %</th>
-          <th style={th}>Records</th>
-          <th style={th}>Correction %</th>
-          <th style={th}>Revert %</th>
-          <th style={th}>Confidence accuracy</th>
-          <th style={th}>Score</th>
+          <th style={th}>{expansionCopy.text("Rank")}</th>
+          <th style={th}>{expansionCopy.text("Provider")}</th>
+          <th style={th}>{expansionCopy.text("Calls")}</th>
+          <th style={th}>{expansionCopy.text("Failure %")}</th>
+          <th style={th}>{expansionCopy.text("Records")}</th>
+          <th style={th}>{expansionCopy.text("Correction %")}</th>
+          <th style={th}>{expansionCopy.text("Revert %")}</th>
+          <th style={th}>{expansionCopy.text("Confidence accuracy")}</th>
+          <th style={th}>{expansionCopy.text("Score")}</th>
         </tr>
       </thead>
       <tbody>
         {rows.map((r) => (
           <tr key={r.provider} data-intelligence-quality-provider-row={r.provider}>
-            <td style={td}>#{r.rank}</td>
+            <td style={td}>{expansionCopy.text("#")}{r.rank}</td>
             <td style={td}>
-              {intelligenceProviderLabel(r.provider)}
+              {expansionCopy.text(intelligenceProviderLabel(r.provider))}
               <code
                 data-identifier
                 style={{ display: "block", fontSize: 11, color: "var(--ink-muted)" }}
@@ -211,11 +211,11 @@ function ProviderTable({ rows }: { rows: ReadonlyArray<ProviderQualityRow> }) {
               </code>
             </td>
             <td style={td}>{r.callCount}</td>
-            <td style={td}>{r.failureRatePct}%</td>
+            <td style={td}>{r.failureRatePct}{expansionCopy.text("%")}</td>
             <td style={td}>{r.recordCount}</td>
-            <td style={td}>{r.correctionRatePct}%</td>
-            <td style={td}>{r.revertRatePct}%</td>
-            <td style={td}>{(r.confidenceAccuracy * 100).toFixed(0)}%</td>
+            <td style={td}>{r.correctionRatePct}{expansionCopy.text("%")}</td>
+            <td style={td}>{r.revertRatePct}{expansionCopy.text("%")}</td>
+            <td style={td}>{(r.confidenceAccuracy * 100).toFixed(0)}{expansionCopy.text("%")}</td>
             <td style={td}>{(r.rankingScore * 100).toFixed(0)}</td>
           </tr>
         ))}
@@ -225,34 +225,35 @@ function ProviderTable({ rows }: { rows: ReadonlyArray<ProviderQualityRow> }) {
 }
 
 function ReviewerTable({ rows }: { rows: ReadonlyArray<ReviewerQualityRow> }) {
+  const expansionCopy = useExpansionCopy();
   if (rows.length === 0) {
-    return <p style={{ color: "#475569", fontSize: 12 }}>No reviewer activity in window.</p>;
+    return <p style={{ color: "#475569", fontSize: 12 }}>{expansionCopy.text("No reviewer activity in window.")}</p>;
   }
   return (
     <table data-intelligence-quality-reviewer-table style={tableStyle}>
       <thead>
         <tr style={{ textAlign: "left", color: "#475569" }}>
-          <th style={th}>Reviewer</th>
-          <th style={th}>Authored</th>
-          <th style={th}>Accepted</th>
-          <th style={th}>Reverted</th>
-          <th style={th}>Acceptance %</th>
-          <th style={th}>Revert %</th>
-          <th style={th}>Agreement %</th>
-          <th style={th}>Median latency ms</th>
-          <th style={th}>Quality score</th>
+          <th style={th}>{expansionCopy.text("Reviewer")}</th>
+          <th style={th}>{expansionCopy.text("Authored")}</th>
+          <th style={th}>{expansionCopy.text("Accepted")}</th>
+          <th style={th}>{expansionCopy.text("Reverted")}</th>
+          <th style={th}>{expansionCopy.text("Acceptance %")}</th>
+          <th style={th}>{expansionCopy.text("Revert %")}</th>
+          <th style={th}>{expansionCopy.text("Agreement %")}</th>
+          <th style={th}>{expansionCopy.text("Median latency ms")}</th>
+          <th style={th}>{expansionCopy.text("Quality score")}</th>
         </tr>
       </thead>
       <tbody>
         {rows.map((r) => (
           <tr key={r.reviewerUserId} data-intelligence-quality-reviewer-row={r.reviewerUserId}>
-            <td style={td}><code>{r.reviewerUserId.slice(0, 8)}…</code></td>
+            <td style={td}><code>{r.reviewerUserId.slice(0, 8)}{expansionCopy.text("…")}</code></td>
             <td style={td}>{r.correctionsAuthored}</td>
             <td style={td}>{r.correctionsAccepted}</td>
             <td style={td}>{r.correctionsReverted}</td>
-            <td style={td}>{r.acceptanceRatePct}%</td>
-            <td style={td}>{r.revertRatePct}%</td>
-            <td style={td}>{r.agreementRatePct}%</td>
+            <td style={td}>{r.acceptanceRatePct}{expansionCopy.text("%")}</td>
+            <td style={td}>{r.revertRatePct}{expansionCopy.text("%")}</td>
+            <td style={td}>{r.agreementRatePct}{expansionCopy.text("%")}</td>
             <td style={td}>{r.medianAcceptLatencyMs}</td>
             <td style={td}>{r.qualityScore}</td>
           </tr>
@@ -272,22 +273,23 @@ function qualityScopeLabel(scope: TeamQualityRow["scope"]): string {
 }
 
 function TeamTable({ rows }: { rows: ReadonlyArray<TeamQualityRow> }) {
+  const expansionCopy = useExpansionCopy();
   if (rows.length === 0) {
-    return <p style={{ color: "#475569", fontSize: 12 }}>No team data in window.</p>;
+    return <p style={{ color: "#475569", fontSize: 12 }}>{expansionCopy.text("No team data in window.")}</p>;
   }
   return (
     <table data-intelligence-quality-team-table style={tableStyle}>
       <thead>
         <tr style={{ textAlign: "left", color: "#475569" }}>
-          <th style={th}>Scope</th>
-          <th style={th}>Target</th>
-          <th style={th}>Records</th>
-          <th style={th}>Corrections</th>
-          <th style={th}>Density</th>
-          <th style={th}>Accepted</th>
-          <th style={th}>Rejected</th>
-          <th style={th}>Avg confidence</th>
-          <th style={th}>Quality score</th>
+          <th style={th}>{expansionCopy.text("Scope")}</th>
+          <th style={th}>{expansionCopy.text("Target")}</th>
+          <th style={th}>{expansionCopy.text("Records")}</th>
+          <th style={th}>{expansionCopy.text("Corrections")}</th>
+          <th style={th}>{expansionCopy.text("Density")}</th>
+          <th style={th}>{expansionCopy.text("Accepted")}</th>
+          <th style={th}>{expansionCopy.text("Rejected")}</th>
+          <th style={th}>{expansionCopy.text("Avg confidence")}</th>
+          <th style={th}>{expansionCopy.text("Quality score")}</th>
         </tr>
       </thead>
       <tbody>
@@ -296,11 +298,11 @@ function TeamTable({ rows }: { rows: ReadonlyArray<TeamQualityRow> }) {
             key={`${r.scope}:${r.scopeTargetId}`}
             data-intelligence-quality-team-row={`${r.scope}:${r.scopeTargetId}`}
           >
-            <td style={td}>{qualityScopeLabel(r.scope)}</td>
-            <td style={td}><code>{r.scopeTargetId.slice(0, 8)}…</code></td>
+            <td style={td}>{expansionCopy.text(qualityScopeLabel(r.scope))}</td>
+            <td style={td}><code>{r.scopeTargetId.slice(0, 8)}{expansionCopy.text("…")}</code></td>
             <td style={td}>{r.recordCount}</td>
             <td style={td}>{r.correctionCount}</td>
-            <td style={td}>{r.correctionDensity}%</td>
+            <td style={td}>{r.correctionDensity}{expansionCopy.text("%")}</td>
             <td style={td}>{r.acceptedCount}</td>
             <td style={td}>{r.rejectedCount}</td>
             <td style={td}>{r.averageProviderConfidence}</td>

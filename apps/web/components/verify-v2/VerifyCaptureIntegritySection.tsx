@@ -1,3 +1,5 @@
+"use client";
+import { useIntakeVerifyCopy as useExpansionCopy } from "../../lib/intake-verify-copy/use-intake-verify-copy";
 /**
  * Verify token page — "How this record was acquired" (UC-0).
  *
@@ -62,13 +64,14 @@ export function VerifyCaptureIntegritySection({
   typo: Record<string, CSSProperties>;
   brand: Record<string, string>;
 }) {
+  const expansionCopy = useExpansionCopy();
   if (!acquisition) return null;
   const a = acquisition.acquisition;
   const session = acquisition.captureSession;
   const counts = acquisition.artifacts;
 
   return (
-    <section
+    <section data-intake-verify-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       data-testid="verify-acquisition"
       data-acquisition-mode={a.mode}
       data-acquisition-recorded={a.recorded ? "true" : "false"}
@@ -81,68 +84,58 @@ export function VerifyCaptureIntegritySection({
         gap: 8,
       }}
     >
-      <div style={{ ...typo.kicker, fontSize: 10.5, color: brand.ink, opacity: 0.75 }}>
-        How this record was acquired
-      </div>
+      <div style={{ ...typo.kicker, fontSize: 10.5, color: brand.ink, opacity: 0.75 }}>{expansionCopy.text("How this record was acquired")}</div>
       <div data-testid="verify-acquisition-label" style={{ ...typo.small, fontWeight: 600, color: brand.ink }}>
-        {a.label}
+        {expansionCopy.text(a.label)}
       </div>
       <div data-testid="verify-acquisition-statement" style={typo.small}>
-        {a.statement}
+        {expansionCopy.text(a.statement)}
       </div>
-      {a.recordedBy === "BACKFILL_INTAKE_SESSION_LINK" ? (
-        <div data-testid="verify-acquisition-backfill" style={{ ...typo.small, fontSize: 12 }}>
-          Recorded later from this record&apos;s secure intake session, not at the moment it was
-          created.
-        </div>
-      ) : null}
-      {session ? (
-        <div data-testid="verify-acquisition-session" style={typo.small}>
-          Submitted in a server-issued capture session
-          {session.startedAtUtc ? ` opened ${formatUserDateTime(session.startedAtUtc)}` : ""}
-          {session.endedAtUtc ? ` and completed ${formatUserDateTime(session.endedAtUtc)}` : ""}.
-          {session.digestsConfirmed > 0
+      {expansionCopy.text(a.recordedBy === "BACKFILL_INTAKE_SESSION_LINK" ? (
+        <div data-testid="verify-acquisition-backfill" style={{ ...typo.small, fontSize: 12 }}>{expansionCopy.text("Recorded later from this record's secure intake session, not at the moment it was created.")}</div>
+      ) : null)}
+      {expansionCopy.text(session ? (
+        <div data-testid="verify-acquisition-session" style={typo.small}>{expansionCopy.text("Submitted in a server-issued capture session")}{expansionCopy.text(session.startedAtUtc ? ` opened ${formatUserDateTime(session.startedAtUtc)}` : "")}
+          {expansionCopy.text(session.endedAtUtc ? ` and completed ${formatUserDateTime(session.endedAtUtc)}` : "")}{expansionCopy.text(".")}{expansionCopy.text(session.digestsConfirmed > 0
             ? ` ${session.digestsConfirmed} file digest${session.digestsConfirmed === 1 ? "" : "s"} declared by the app matched what PROOVRA received.`
-            : ""}
+            : "")}
         </div>
-      ) : null}
-      {acquisition.deviceSignature.applicable ? (
+      ) : null)}
+      {expansionCopy.text(acquisition.deviceSignature.applicable ? (
         <div data-testid="verify-acquisition-signature" style={typo.small}>
-          {SIGNATURE_TEXT[acquisition.deviceSignature.verdict] ??
-            "A device signature was supplied."}
+          {expansionCopy.text(SIGNATURE_TEXT[acquisition.deviceSignature.verdict] ??
+            "A device signature was supplied.")}
         </div>
-      ) : null}
-      {acquisition.deviceAttestation.applicable ? (
+      ) : null)}
+      {expansionCopy.text(acquisition.deviceAttestation.applicable ? (
         <div data-testid="verify-acquisition-attestation" style={typo.small}>
-          {acquisition.deviceAttestation.verified
+          {expansionCopy.text(acquisition.deviceAttestation.verified
             ? "The platform's device attestation was verified by PROOVRA."
-            : "Device integrity was not independently verified."}
+            : "Device integrity was not independently verified.")}
         </div>
-      ) : null}
-      {acquisition.integrity.establishedAtUtc ? (
-        <div data-testid="verify-acquisition-integrity" style={typo.small}>
-          PROOVRA established integrity on its server at{" "}
-          {formatUserDateTime(acquisition.integrity.establishedAtUtc)}.
-        </div>
-      ) : null}
+      ) : null)}
+      {expansionCopy.text(acquisition.integrity.establishedAtUtc ? (
+        <div data-testid="verify-acquisition-integrity" style={typo.small}>{expansionCopy.text("PROOVRA established integrity on its server at")}{expansionCopy.text(" ")}
+          {formatUserDateTime(acquisition.integrity.establishedAtUtc)}{expansionCopy.text(".")}</div>
+      ) : null)}
       <div data-testid="verify-acquisition-artifacts" style={{ ...typo.small, fontSize: 12 }}>
-        {counts.original} original file{counts.original === 1 ? "" : "s"}
-        {counts.captureRecord > 0 ? ` · ${counts.captureRecord} capture record${counts.captureRecord === 1 ? "" : "s"}` : ""}
-        {counts.derived > 0
+        {counts.original}{expansionCopy.text(" original ")}{expansionCopy.plural("file", counts.original === 1)}
+        {expansionCopy.text(counts.captureRecord > 0 ? ` · ${counts.captureRecord} capture record${counts.captureRecord === 1 ? "" : "s"}` : "")}
+        {expansionCopy.text(counts.derived > 0
           ? ` · ${counts.derived} derived review item${counts.derived === 1 ? "" : "s"} (generated by PROOVRA, not originals)`
-          : ""}
+          : "")}
       </div>
-      {acquisition.limitations.length > 0 ? (
+      {expansionCopy.text(acquisition.limitations.length > 0 ? (
         <ul
           data-testid="verify-acquisition-limitations"
           style={{ ...typo.small, fontSize: 12, margin: 0, paddingLeft: 18 }}
         >
-          {acquisition.limitations.map((l) => (
-            <li key={l.code}>{l.text}</li>
-          ))}
+          {expansionCopy.text(acquisition.limitations.map((l) => (
+            <li key={l.code}>{expansionCopy.text(l.text)}</li>
+          )))}
         </ul>
-      ) : null}
-      <div style={{ ...typo.small, fontSize: 11.5, opacity: 0.75 }}>{acquisition.qualifier}</div>
+      ) : null)}
+      <div style={{ ...typo.small, fontSize: 11.5, opacity: 0.75 }}>{expansionCopy.text(acquisition.qualifier)}</div>
     </section>
   );
 }

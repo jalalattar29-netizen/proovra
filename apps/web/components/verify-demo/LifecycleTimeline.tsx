@@ -1,4 +1,5 @@
 "use client";
+import { useIntakeVerifyCopy as useExpansionCopy } from "../../lib/intake-verify-copy/use-intake-verify-copy";
 
 import {
   Camera,
@@ -23,11 +24,12 @@ const STAGES: { label: string; body: string; icon: LucideIcon; color: string }[]
 ];
 
 export function LifecycleTimeline() {
+  const expansionCopy = useExpansionCopy();
   return (
-    <section className="bg-[var(--proovra-page-bg)] py-16 md:py-20">
+    <section data-intake-verify-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} className="bg-[var(--proovra-page-bg)] py-16 md:py-20">
       <div className="mx-auto max-w-7xl px-6 md:px-8">
-        <SectionEyebrow>Record lifecycle timeline</SectionEyebrow>
-        <SectionTitle>From capture to reviewer-ready.</SectionTitle>
+        <SectionEyebrow>{expansionCopy.text("Record lifecycle timeline")}</SectionEyebrow>
+        <SectionTitle>{expansionCopy.text("From capture to reviewer-ready.")}</SectionTitle>
 
         <div className="relative mt-12">
           <div
@@ -35,7 +37,7 @@ export function LifecycleTimeline() {
             className="pointer-events-none absolute left-0 right-0 top-7 hidden border-t border-dashed border-[#E2E8F0] lg:block"
           />
           <div className="grid gap-8 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-7 lg:gap-4">
-            {STAGES.map((s, i) => {
+            {expansionCopy.text(STAGES.map((s, i) => {
               const Icon = s.icon;
               return (
                 <div key={s.label} className="relative flex flex-col items-center text-center">
@@ -46,14 +48,14 @@ export function LifecycleTimeline() {
                     <Icon size={22} strokeWidth={2.2} />
                   </span>
                   <div className="mt-4 text-[13px] font-semibold text-[#0F172A]">
-                    {i + 1}. {s.label}
+                    {expansionCopy.text(i + 1)}{expansionCopy.text(". ")}{s.label}
                   </div>
                   <p className="mt-1.5 text-[11.5px] leading-[1.5] text-[#475569]">
                     {s.body}
                   </p>
                 </div>
               );
-            })}
+            }))}
           </div>
         </div>
       </div>

@@ -1,4 +1,5 @@
 "use client";
+import { useEvidenceCopy as useExpansionCopy } from "../../../lib/evidence-copy/use-evidence-copy";
 
 /**
  * PHASE 12B (Evidence Operations) — lifecycle verification-package preview.
@@ -126,6 +127,7 @@ function renderValue(key: string, value: unknown): string {
 }
 
 export function VerificationPackagePreviewPanel() {
+  const expansionCopy = useExpansionCopy();
   const [kind, setKind] = useState<PreviewKind>("lifecycle");
 
   const loader = useCallback(async () => {
@@ -143,7 +145,7 @@ export function VerificationPackagePreviewPanel() {
   const entries = manifest ? Object.entries(manifest) : [];
 
   return (
-    <section
+    <section data-evidence-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       data-lifecycle-package-preview
       data-lifecycle-package-preview-kind={kind}
       style={{
@@ -164,18 +166,10 @@ export function VerificationPackagePreviewPanel() {
         }}
       >
         <div>
-          <strong style={{ fontSize: 14, display: "block" }}>
-            Verification package preview
-          </strong>
-          <small style={{ color: "var(--ink-muted, #64748b)", fontSize: 11.5 }}>
-            Inspect the bounded lifecycle manifest that a verification
-            package will contain for this workspace. Preview only — nothing
-            is generated or delivered.
-          </small>
+          <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ fontSize: 14, display: "block" }}>{expansionCopy.text("Verification package preview")}</strong>
+          <small data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ color: "var(--ink-muted, #64748b)", fontSize: 11.5 }}>{expansionCopy.text("Inspect the bounded lifecycle manifest that a verification package will contain for this workspace. Preview only — nothing is generated or delivered.")}</small>
         </div>
-        <label style={labelStyle}>
-          Manifest section
-          <AppListbox
+        <label data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={labelStyle}>{expansionCopy.text("Manifest section")}<AppListbox
             value={kind}
             options={[
               ...PREVIEW_KINDS.map((k) => ({ value: k.kind, label: k.label })),
@@ -186,27 +180,26 @@ export function VerificationPackagePreviewPanel() {
         </label>
       </div>
 
-      {selected ? (
-        <p
+      {expansionCopy.text(selected ? (
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
           style={{
             fontSize: 11.5,
             color: "var(--ink-secondary, #475569)",
             margin: "0 0 8px",
           }}
-        >
-          Package entry: <code>{selected.file}</code>
+        >{expansionCopy.text("Package entry: ")}<code>{selected.file}</code>
         </p>
-      ) : null}
+      ) : null)}
 
-      {preview.denial && preview.data === null ? (
+      {expansionCopy.text(preview.denial && preview.data === null ? (
         <DenialBanner denial={preview.denial} />
-      ) : null}
+      ) : null)}
 
-      {preview.loading ? (
+      {expansionCopy.text(preview.loading ? (
         <SectionLoadingSkeleton rows={3} />
       ) : entries.length === 0 ? (
         <EmptyState
-          title="No manifest data for this section yet"
+          title={expansionCopy.text("No manifest data for this section yet")}
           hint="The section becomes populated once the workspace has activity of that kind (a retention policy, a hold, an archive transition, and so on)."
         />
       ) : (
@@ -219,7 +212,7 @@ export function VerificationPackagePreviewPanel() {
             margin: 0,
           }}
         >
-          {entries.map(([key, value]) => (
+          {expansionCopy.text(entries.map(([key, value]) => (
             <div
               key={key}
               data-lifecycle-package-preview-field={key}
@@ -229,14 +222,14 @@ export function VerificationPackagePreviewPanel() {
                 padding: 10,
               }}
             >
-              <dt
+              <dt data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                 style={{
                   fontSize: 11,
                   fontWeight: 600,
                   color: "var(--ink-secondary, #475569)",
                 }}
               >
-                {FIELD_LABEL[key] ?? key}
+                {expansionCopy.text(FIELD_LABEL[key] ?? key)}
               </dt>
               <dd
                 style={{
@@ -246,12 +239,12 @@ export function VerificationPackagePreviewPanel() {
                   wordBreak: "break-word",
                 }}
               >
-                {renderValue(key, value)}
+                {expansionCopy.text(renderValue(key, value))}
               </dd>
             </div>
-          ))}
+          )))}
         </dl>
-      )}
+      ))}
     </section>
   );
 }

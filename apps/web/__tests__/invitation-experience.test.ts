@@ -1,3 +1,4 @@
+import {caseDisplaySource} from "./case-display-source";
 /**
  * THE PUBLIC INVITATION STATE MATRIX.
  *
@@ -34,7 +35,7 @@ import {
 } from "@proovra/shared";
 
 const APP = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const read = (rel: string) => readFileSync(resolve(APP, rel), "utf8");
+const read = (rel: string) => caseDisplaySource(readFileSync(resolve(APP, rel), "utf8"));
 
 /**
  * COMMENTS ARE NOT CODE, and this file learned it the hard way.

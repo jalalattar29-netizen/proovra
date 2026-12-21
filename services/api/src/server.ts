@@ -2,6 +2,7 @@
 // BullMQ load so HTTP / pg / ioredis are auto-instrumented. This
 // side-effect import is a no-op when OTEL_ENABLED is not "true".
 import "./observability/otel-bootstrap.js";
+import { installReportLocaleContext } from "./services/reports/report-locale-context.js";
 import {
   PRESENTATION_CONTRACT_HEADER,
   PRESENTATION_CONTRACT_MIN_CLIENT,
@@ -671,6 +672,7 @@ export async function buildServer(options: BuildServerOptions = {}) {
     // API_REQUEST_TIMEOUT_MS / API_KEEP_ALIVE_TIMEOUT_MS, middleware/overload-gate.ts.
     ...readServerTimeouts(),
   });
+  installReportLocaleContext(app);
 
   // Image-reference drift (2026-11-26): a container created from a moving tag
   // (`IMAGE_TAG=latest` by hand) says so at start-up, loudly, without refusing

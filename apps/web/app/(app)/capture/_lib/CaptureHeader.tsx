@@ -1,4 +1,5 @@
 "use client";
+import { useExpansionCopy } from "../../../../lib/expansion-copy/use-expansion-copy";
 
 /**
  * CAPTURE HEADER + SETUP — "where am I, and what am I capturing into?"
@@ -68,19 +69,17 @@ export function CaptureHeader({
   onToggleSetup,
   setupPanelId,
 }: HeaderProps) {
+  const expansionCopy = useExpansionCopy();
   const locationRequired = plan?.locationRequirement === "required";
   return (
-    <header className="capture-head" data-capture-header>
+    <header data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} className="capture-head" data-capture-header>
       <div className="capture-head__title-row">
         <span className="capture-hero__mark" aria-hidden="true">
           <Camera size={20} strokeWidth={2} />
         </span>
         <div className="capture-head__titles">
-          <h1 className="capture-head__title">Capture Evidence</h1>
-          <p className="capture-head__lede">
-            Drafts save metadata only — your setup, notes and file details. File contents are not stored until
-            finalization, when you Review &amp; Sign.
-          </p>
+          <h1 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="capture-head__title">{expansionCopy.text("Capture Evidence")}</h1>
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="capture-head__lede">{expansionCopy.text("Drafts save metadata only — your setup, notes and file details. File contents are not stored until finalization, when you Review & Sign.")}</p>
         </div>
         <button
           type="button"
@@ -91,39 +90,38 @@ export function CaptureHeader({
           data-capture-setup-toggle
         >
           <Settings2 size={16} aria-hidden="true" />
-          <span>{setupOpen ? "Hide setup" : "Change setup"}</span>
+          <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text(setupOpen ? "Hide setup" : "Change setup")}</span>
           <ChevronDown size={15} aria-hidden="true" className="capture-head__chevron" />
         </button>
       </div>
 
       <dl className="capture-head__facts" data-capture-setup-summary>
         <div>
-          <dt>Workspace</dt>
-          <dd data-capture-summary-workspace>{workspaceName ?? "Loading workspace…"}</dd>
+          <dt data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Workspace")}</dt>
+          <dd data-capture-summary-workspace>{workspaceName ?? expansionCopy.text("Loading workspace…")}</dd>
         </div>
         <div>
-          <dt>Template</dt>
-          <dd data-capture-summary-template>{plan?.name ?? "General evidence"}</dd>
+          <dt data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Template")}</dt>
+          <dd data-capture-summary-template>{plan?.name ?? expansionCopy.text("General evidence")}</dd>
         </div>
         <div>
-          <dt>Mode</dt>
-          <dd data-capture-summary-mode>{planModeLabel(planMode)}</dd>
+          <dt data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Mode")}</dt>
+          <dd data-capture-summary-mode>{expansionCopy.text(planModeLabel(planMode))}</dd>
         </div>
         <div>
-          <dt>Location</dt>
+          <dt data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Location")}</dt>
           <dd data-capture-summary-location className={!useLocation && locationRequired ? "is-required" : ""}>
             <MapPin size={13} aria-hidden="true" />
             {/* On narrow screens the facts read as one sentence without their
                 labels, so "Off" alone would be ambiguous there. */}
-            <span className="capture-head__fact-prefix" aria-hidden="true">
-              Location{" "}
+            <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="capture-head__fact-prefix" aria-hidden="true">{expansionCopy.text("Location")}{expansionCopy.text(" ")}
             </span>
-            {useLocation ? locationLabel : locationRequired ? "Off — required" : "Off"}
+            {expansionCopy.text(useLocation ? locationLabel : locationRequired ? "Off — required" : "Off")}
           </dd>
         </div>
         <div>
-          <dt>Draft</dt>
-          <dd data-capture-summary-draft>{draftLabel}</dd>
+          <dt data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Draft")}</dt>
+          <dd data-capture-summary-draft>{expansionCopy.text(draftLabel)}</dd>
         </div>
       </dl>
     </header>
@@ -165,16 +163,15 @@ export function CaptureSetupPanel({
   busy,
   locationStatus,
 }: SetupProps) {
+  const expansionCopy = useExpansionCopy();
   const templateId = useId();
   const modeName = useId();
   const lockId = useId();
   const disabled = busy || locked;
   return (
-    <section id={id} className="capture-setup" data-capture-setup aria-label="Capture setup">
+    <section data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} id={id} className="capture-setup" data-capture-setup aria-label={expansionCopy.text("Capture setup")}>
       <div className="capture-setup__field">
-        <span id={templateId} className="capture-setup__label">
-          Template
-        </span>
+        <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} id={templateId} className="capture-setup__label">{expansionCopy.text("Template")}</span>
         {/* The product's one select control (RT-008), not a native <select>. */}
         <AppListbox
           value={planId}
@@ -186,11 +183,11 @@ export function CaptureSetupPanel({
           className="capture-setup__select"
           triggerProps={{ "data-capture-template-select": "" }}
         />
-        {plan?.description ? <p className="capture-setup__hint">{plan.description}</p> : null}
+        {expansionCopy.text(plan?.description ? <p className="capture-setup__hint">{plan.description}</p> : null)}
       </div>
 
       <fieldset className="capture-setup__field capture-setup__modes" disabled={disabled}>
-        <legend className="capture-setup__label">Collection mode</legend>
+        <legend className="capture-setup__label">{expansionCopy.text("Collection mode")}</legend>
         <label className={`capture-setup__mode ${planMode === "CHECKLIST_REQUIRED" ? "is-active" : ""}`}>
           <input
             type="radio"
@@ -200,8 +197,8 @@ export function CaptureSetupPanel({
             aria-describedby={locked ? lockId : undefined}
           />
           <span>
-            <strong>Guided</strong>
-            <small>Every required item must be assigned before Review &amp; Sign.</small>
+            <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Guided")}</strong>
+            <small data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Every required item must be assigned before Review & Sign.")}</small>
           </span>
         </label>
         <label className={`capture-setup__mode ${planMode === "FLEXIBLE" ? "is-active" : ""}`}>
@@ -213,20 +210,18 @@ export function CaptureSetupPanel({
             aria-describedby={locked ? lockId : undefined}
           />
           <span>
-            <strong>Flexible</strong>
-            <small>Start collecting right away. Required items are recommended, not enforced.</small>
+            <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Flexible")}</strong>
+            <small data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Start collecting right away. Required items are recommended, not enforced.")}</small>
           </span>
         </label>
       </fieldset>
 
-      {locked ? (
-        <p id={lockId} className="capture-setup__lock" data-capture-setup-locked>
-          Template and mode are fixed once evidence is staged. Clear the session to change them.
-        </p>
-      ) : null}
+      {expansionCopy.text(locked ? (
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} id={lockId} className="capture-setup__lock" data-capture-setup-locked>{expansionCopy.text("Template and mode are fixed once evidence is staged. Clear the session to change them.")}</p>
+      ) : null)}
 
       <div className="capture-setup__field capture-setup__location">
-        <span className="capture-setup__label">Capture context</span>
+        <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="capture-setup__label">{expansionCopy.text("Capture context")}</span>
         <label className={`capture-setup__switch ${useLocation ? "is-on" : ""}`}>
           <input
             type="checkbox"
@@ -236,14 +231,14 @@ export function CaptureSetupPanel({
             data-capture-location-toggle
           />
           <span>
-            <strong>Include device location</strong>
-            <small data-capture-location-check={useLocation ? locationCheckStatus : "off"}>
-              {plan ? LOCATION_REQUIREMENT_LABEL[plan.locationRequirement] : "Optional"} ·{" "}
-              {useLocation ? locationLabel : "Not included"}
+            <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Include device location")}</strong>
+            <small data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} data-capture-location-check={useLocation ? locationCheckStatus : "off"}>
+              {expansionCopy.text(plan ? LOCATION_REQUIREMENT_LABEL[plan.locationRequirement] : "Optional")}{expansionCopy.text(" ·")}{expansionCopy.text(" ")}
+              {expansionCopy.text(useLocation ? locationLabel : "Not included")}
             </small>
           </span>
         </label>
-        {locationStatus}
+        {expansionCopy.text(locationStatus)}
       </div>
     </section>
   );

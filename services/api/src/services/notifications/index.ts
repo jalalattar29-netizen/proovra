@@ -1,3 +1,4 @@
+import { snapshotRecipientPresentation } from "./presentation-locale.js";
 /**
  * Phase 8 — Notification orchestration service.
  *
@@ -334,7 +335,8 @@ export async function sendEmailNotification(
   // here is a programming bug, not a transient runtime issue, so we let
   // it surface. The caller wraps the whole notification call in a
   // try/catch that does not abort the business workflow.
-  const rendered = renderTransactionalTemplate(input.eventType, input.template);
+  const template = await snapshotRecipientPresentation(client, input.recipientUserId, input.template);
+  const rendered = renderTransactionalTemplate(input.eventType, template);
 
   // PHASE 12 POINT 5 — the id is minted here so the provider idempotency
   // key can be derived from it and stored in the SAME insert. Every retry of
@@ -367,7 +369,7 @@ export async function sendEmailNotification(
       // original message without re-reaching into workspace state.
       // The renderer's TemplateContext shape is the privacy boundary;
       // no reviewer note, no token hash, no IP/UA ever lands here.
-      templateContextJson: input.template as unknown as Prisma.InputJsonValue,
+      templateContextJson: template as unknown as Prisma.InputJsonValue,
       // Ids and the minted provider key ONLY — the metadata contract for this
       // model forbids tokens, hashes, IPs and workspace internals, and a key
       // derived through the idempotency authority discloses none of them.
@@ -1055,7 +1057,8 @@ export async function enqueueEmailNotificationTx(
     });
     return null;
   }
-  const rendered = renderTransactionalTemplate(input.eventType, input.template);
+  const template = await snapshotRecipientPresentation(tx, input.recipientUserId, input.template);
+  const rendered = renderTransactionalTemplate(input.eventType, template);
   const deliveryId = randomUUID();
   await tx.notificationDelivery.create({
     data: {
@@ -1066,7 +1069,7 @@ export async function enqueueEmailNotificationTx(
       subject: rendered.subject.slice(0, 400),
       // PRO-N1-06 — the stored preview never carries a bearer link.
       renderedPreview: redactDeliveryPreview(rendered.plaintextPreview),
-      templateContextJson: input.template as unknown as Prisma.InputJsonValue,
+      templateContextJson: template as unknown as Prisma.InputJsonValue,
       metadata: {
         [STORED_IDEMPOTENCY_KEY_FIELD]: mintEmailIdempotencyKey(
           NOTIFICATION_IDEMPOTENCY_OPERATION,

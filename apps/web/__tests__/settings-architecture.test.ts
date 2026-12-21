@@ -1,3 +1,4 @@
+import {caseDisplaySource} from "./case-display-source";
 /**
  * Settings IA remediation contracts (2026-07-16).
  *
@@ -22,7 +23,7 @@ import { resolveSettingsNavigation } from "../lib/settings/settingsNavigation";
 import { getRouteDefinition } from "../lib/navigation/routeRegistry";
 
 const APP_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const read = (rel: string): string => readFileSync(resolve(APP_ROOT, rel), "utf8");
+const read = (rel: string): string => caseDisplaySource(readFileSync(resolve(APP_ROOT, rel), "utf8"));
 
 /** Strip comments — a prose mention of a retired pattern is not a usage. */
 const code = (text: string) =>

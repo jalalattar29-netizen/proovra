@@ -1,4 +1,5 @@
 "use client";
+import {useClosureCopy} from "../../lib/closure-copy/use-closure-copy";
 
 /**
  * Phase D1/D2/C5/C6 (UI) — Case Copilot on the Case page.
@@ -189,6 +190,7 @@ export function CaseCopilotPanel({
   /** Re-read the case, when the server refuses a selection this list allowed. */
   onRefreshEvidence?: () => void;
 }) {
+  const closureCopy = useClosureCopy();
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [state, setState] = useState<UiState>({ kind: "idle" });
   /**
@@ -311,12 +313,9 @@ export function CaseCopilotPanel({
 
   if (!aiEnabled) {
     return (
-      <section className="app-panel app-panel__body case-copilot" aria-label="Evidence Operations Copilot">
+      <section data-closure-ui={closureCopy.locale} className="app-panel app-panel__body case-copilot" aria-label={closureCopy.text("Evidence Operations Copilot")}>
         <CopilotHeader />
-        <p className="case-copilot__restricted" data-case-copilot-restricted>
-          AI assistance is turned off for this workspace by policy. Case and
-          evidence workflows are unaffected.
-        </p>
+        <p className="case-copilot__restricted" data-case-copilot-restricted>{closureCopy.text("AI assistance is turned off for this workspace by policy. Case and evidence workflows are unaffected.")}</p>
       </section>
     );
   }
@@ -329,57 +328,50 @@ export function CaseCopilotPanel({
         : null;
 
   return (
-    <section
+    <section data-closure-ui={closureCopy.locale}
       className="app-panel app-panel__body case-copilot"
-      aria-label="Evidence Operations Copilot"
+      aria-label={closureCopy.text("Evidence Operations Copilot")}
       data-case-copilot
     >
       <CopilotHeader />
 
       {/* ---- Selection toolbar ------------------------------------------- */}
       <div className="case-copilot__toolbar">
-        <h4 className="case-copilot__section-title">Select evidence</h4>
+        <h4 className="case-copilot__section-title">{closureCopy.text("Select evidence")}</h4>
         <div className="case-copilot__toolbar-actions">
           <span
             className="case-copilot__count"
             data-case-copilot-selected-count={selectedCount}
             aria-live="polite"
           >
-            {selectedCount} selected
-          </span>
+            {selectedCount}{closureCopy.text(" selected")}</span>
           <button
             type="button"
             className="app-secondary-action"
             onClick={() => setSelected(new Set(eligibleIds))}
             disabled={eligibleIds.length === 0}
             data-case-copilot-select-all
-          >
-            Select all
-          </button>
+          >{closureCopy.text("Select all")}</button>
           <button
             type="button"
             className="app-secondary-action app-secondary-action--danger"
             onClick={() => setSelected(new Set())}
             disabled={selected.size === 0}
             data-case-copilot-clear
-          >
-            Clear
-          </button>
+          >{closureCopy.text("Clear")}</button>
         </div>
       </div>
 
       {/* ---- Bounded selector -------------------------------------------- */}
       {linkedEvidence.length === 0 ? (
-        <p className="case-copilot__empty" data-case-copilot-empty>
-          No evidence is linked to this case yet.
-        </p>
+        <p className="case-copilot__empty" data-case-copilot-empty>{closureCopy.text("No evidence is linked to this case yet.")}</p>
       ) : (
         <ul className="case-copilot__list" data-case-copilot-list>
           {evaluated.map(({ evidence: e, verdict }) => {
             const isSelected = selected.has(e.id);
             const disabled = !verdict.eligible;
             return (
-              <li
+              <li data-closure-ui={closureCopy.locale}
                 key={e.id}
                 className="case-copilot__row"
                 data-case-copilot-row={e.id}
@@ -400,7 +392,7 @@ export function CaseCopilotPanel({
                     aria-disabled={disabled || undefined}
                     onChange={() => toggle(e.id)}
                     data-case-copilot-checkbox={e.id}
-                    aria-label={`Select ${e.title}`}
+                    aria-label={closureCopy.text(`Select ${e.title}`)}
                   />
                   <span className="case-copilot__row-body">
                     <span
@@ -413,7 +405,7 @@ export function CaseCopilotPanel({
                     <span className="case-copilot__row-meta">
                       <span className="case-copilot__kind" data-case-copilot-kind={e.type}>
                         <KindIcon type={e.type} />
-                        {identifierLabel(e.type)}
+                        {closureCopy.text(identifierLabel(e.type))}
                       </span>{" "}
                       {/* The record's STATE, as text. The KIND beside it keeps
                           its chip: a kind is a classification and a state is a
@@ -424,7 +416,7 @@ export function CaseCopilotPanel({
                         tone={statusTone(e.status)}
                         data-case-copilot-status={e.status}
                       >
-                        {statusLabel(e.status)}
+                        {closureCopy.text(statusLabel(e.status))}
                       </AppStatusText>
                     </span>
                     {disabled ? (
@@ -470,18 +462,17 @@ export function CaseCopilotPanel({
       {/* ---- Pre-run summary --------------------------------------------- */}
       {selectedCount > 0 ? (
         <div className="case-copilot__prerun" data-case-copilot-prerun>
-          <h4 className="case-copilot__section-title">Before you run</h4>
+          <h4 className="case-copilot__section-title">{closureCopy.text("Before you run")}</h4>
           <dl className="case-copilot__facts">
-            <Fact label="Records">
-              {selectedCount} selected
-              <SelectedNames names={selectedList.map((e) => e.title)} />
+            <Fact label={closureCopy.text("Records")}>
+              {selectedCount}{closureCopy.text(" selected")}<SelectedNames names={selectedList.map((e) => e.title)} />
             </Fact>
-            <Fact label="Data shared">Metadata only</Fact>
-            <Fact label="Raw content">Not sent</Fact>
-            <Fact label="Processing">External AI provider</Fact>
-            <Fact label="Estimated usage">1 AI operation</Fact>
-            <Fact label="Training">Never used to train models</Fact>
-            <Fact label="Retention">Bounded advisory record, per workspace policy</Fact>
+            <Fact label={closureCopy.text("Data shared")}>{closureCopy.text("Metadata only")}</Fact>
+            <Fact label={closureCopy.text("Raw content")}>{closureCopy.text("Not sent")}</Fact>
+            <Fact label={closureCopy.text("Processing")}>{closureCopy.text("External AI provider")}</Fact>
+            <Fact label={closureCopy.text("Estimated usage")}>{closureCopy.text("1 AI operation")}</Fact>
+            <Fact label={closureCopy.text("Training")}>{closureCopy.text("Never used to train models")}</Fact>
+            <Fact label={closureCopy.text("Retention")}>{closureCopy.text("Bounded advisory record, per workspace policy")}</Fact>
           </dl>
         </div>
       ) : null}
@@ -498,10 +489,10 @@ export function CaseCopilotPanel({
           data-case-copilot-run
         >
           {state.kind === "loading"
-            ? "Analyzing…"
+            ? closureCopy.text("Analyzing…")
             : state.kind === "result"
-              ? "Re-run Case Copilot"
-              : "Run Case Copilot"}
+              ? closureCopy.text("Re-run Case Copilot")
+              : closureCopy.text("Run Case Copilot")}
         </button>
         {disabledReason ? (
           <p className="case-copilot__hint" id="case-copilot-run-hint">
@@ -509,9 +500,7 @@ export function CaseCopilotPanel({
           </p>
         ) : null}
         {state.kind === "loading" ? (
-          <p className="case-copilot__hint" aria-live="polite">
-            Advisory only — this does not change any record.
-          </p>
+          <p className="case-copilot__hint" aria-live="polite">{closureCopy.text("Advisory only — this does not change any record.")}</p>
         ) : null}
       </div>
 
@@ -529,9 +518,7 @@ export function CaseCopilotPanel({
               className="app-secondary-action"
               onClick={() => void run()}
               data-case-copilot-retry
-            >
-              Retry
-            </button>
+            >{closureCopy.text("Retry")}</button>
           ) : null}
         </div>
       ) : null}
@@ -558,16 +545,17 @@ function Fact({ label, children }: { label: string; children: React.ReactNode })
  * available on demand.
  */
 function SelectedNames({ names }: { names: string[] }) {
+  const closureCopy = useClosureCopy();
   const shown = names.slice(0, 3);
   const rest = names.length - shown.length;
   return (
-    <span className="case-copilot__names" data-case-copilot-names>
+    <span data-closure-ui={closureCopy.locale} className="case-copilot__names" data-case-copilot-names>
       {shown.join(", ")}
       {rest > 0 ? (
         <>
           {" "}
           <details className="case-copilot__names-more">
-            <summary>and {rest} more</summary>
+            <summary>{closureCopy.text("and ")}{rest}{closureCopy.text(" more")}</summary>
             <ul>
               {names.slice(3).map((n) => (
                 <li key={n}>{n}</li>
@@ -581,19 +569,17 @@ function SelectedNames({ names }: { names: string[] }) {
 }
 
 function CopilotHeader() {
+  const closureCopy = useClosureCopy();
   return (
-    <header className="case-copilot__header">
-      <h3 className="case-copilot__title">Evidence Operations Copilot</h3>
-      <p className="case-copilot__purpose">
-        Compare selected evidence metadata to surface cross-record patterns and
-        review gaps.
-      </p>
+    <header data-closure-ui={closureCopy.locale} className="case-copilot__header">
+      <h3 className="case-copilot__title">{closureCopy.text("Evidence Operations Copilot")}</h3>
+      <p className="case-copilot__purpose">{closureCopy.text("Compare selected evidence metadata to surface cross-record patterns and review gaps.")}</p>
       {/*
         BOUNDARIES, not decoration. Each is a separate list item so a screen
         reader announces three statements rather than one run-together name,
         and the treatment is restrained so they cannot outweigh the title.
       */}
-      <ul className="case-copilot__disclosures" aria-label="AI disclosures">
+      <ul className="case-copilot__disclosures" aria-label={closureCopy.text("AI disclosures")}>
         {/*
           The `{" "}` nodes are deliberate. A whitespace-only text node is
           ignored for flex layout but keeps the labels apart in `textContent`
@@ -601,63 +587,52 @@ function CopilotHeader() {
           "AI-generatedAdvisory onlyMetadata only" for a reader and a scraper.
           The visible separator is a CSS dot, which never reaches either.
         */}
-        <li>AI-generated</li>{" "}
-        <li>Advisory only</li>{" "}
-        <li>Metadata only</li>
+        <li>{closureCopy.text("AI-generated")}</li>{" "}
+        <li>{closureCopy.text("Advisory only")}</li>{" "}
+        <li>{closureCopy.text("Metadata only")}</li>
       </ul>
     </header>
   );
 }
 
 function ResultView({ result }: { result: RunResult }) {
+  const closureCopy = useClosureCopy();
   if (result.status === "provider_unavailable") {
     return (
-      <div className="app-alert case-copilot__error" role="status">
-        AI is currently unavailable. Case workflows are unaffected.
-      </div>
+      <div data-closure-ui={closureCopy.locale} className="app-alert case-copilot__error" role="status">{closureCopy.text("AI is currently unavailable. Case workflows are unaffected.")}</div>
     );
   }
   if (result.status === "policy_denied") {
     return (
-      <div className="app-alert case-copilot__error" role="status">
-        Case Copilot is disabled for this workspace.
-      </div>
+      <div data-closure-ui={closureCopy.locale} className="app-alert case-copilot__error" role="status">{closureCopy.text("Case Copilot is disabled for this workspace.")}</div>
     );
   }
   if (result.status === "no_selection") {
     return (
-      <div className="app-alert case-copilot__error" role="status">
-        Select at least one evidence record to analyze.
-      </div>
+      <div data-closure-ui={closureCopy.locale} className="app-alert case-copilot__error" role="status">{closureCopy.text("Select at least one evidence record to analyze.")}</div>
     );
   }
   if (result.status === "schema_error") {
     return (
-      <div className="app-alert app-alert--warn case-copilot__error" role="alert">
-        The AI response could not be validated and was discarded. Nothing from it
-        is shown. Try again.
-      </div>
+      <div data-closure-ui={closureCopy.locale} className="app-alert app-alert--warn case-copilot__error" role="alert">{closureCopy.text("The AI response could not be validated and was discarded. Nothing from it is shown. Try again.")}</div>
     );
   }
   const data = result.data;
   if (result.status === "blocked_prohibited_claim" || !data) {
     return (
-      <div className="app-alert app-alert--warn case-copilot__error" role="alert">
-        The AI output contained language PROOVRA cannot present and was blocked.
-        AI cannot determine truth, authenticity, or admissibility.
-      </div>
+      <div data-closure-ui={closureCopy.locale} className="app-alert app-alert--warn case-copilot__error" role="alert">{closureCopy.text("The AI output contained language PROOVRA cannot present and was blocked. AI cannot determine truth, authenticity, or admissibility.")}</div>
     );
   }
   return (
-    <div className="case-copilot__result" data-case-copilot-result>
-      <h4 className="case-copilot__section-title">Advisory summary</h4>
+    <div data-closure-ui={closureCopy.locale} className="case-copilot__result" data-case-copilot-result>
+      <h4 className="case-copilot__section-title">{closureCopy.text("Advisory summary")}</h4>
       <p className="case-copilot__summary">{data.caseSummary}</p>
 
       {SECTIONS.map(({ key, label }) => {
         const items = data[key] as string[];
         if (!Array.isArray(items) || items.length === 0) return null;
         return (
-          <section key={key} className="case-copilot__result-section">
+          <section data-closure-ui={closureCopy.locale} key={key} className="case-copilot__result-section">
             <h5>{label}</h5>
             <ul>
               {items.map((t, i) => (
@@ -669,26 +644,21 @@ function ResultView({ result }: { result: RunResult }) {
       })}
 
       <section className="case-copilot__result-section">
-        <h5>Validated sources</h5>
+        <h5>{closureCopy.text("Validated sources")}</h5>
         <div className="app-copilot-sources">
           <CopilotCitationList citations={data.citations} />
         </div>
         {result.droppedCitations ? (
           <p className="case-copilot__hint">
-            {result.droppedCitations} unverifiable citation(s) were removed.
-          </p>
+            {result.droppedCitations}{closureCopy.text(" unverifiable citation(s) were removed.")}</p>
         ) : null}
       </section>
 
       <p className="case-copilot__boundary">{data.advisoryBoundary}</p>
 
       <details className="case-copilot__technical">
-        <summary>Technical details</summary>
-        <p>
-          Output schema v{result.versionMeta?.outputSchemaVersion ?? "1"} ·
-          analyzed {result.versionMeta?.contextObjectRevisions?.length ?? 0} object
-          version(s)
-        </p>
+        <summary>{closureCopy.text("Technical details")}</summary>
+        <p>{closureCopy.text("Output schema v")}{result.versionMeta?.outputSchemaVersion ?? "1"}{closureCopy.text(" · analyzed ")}{result.versionMeta?.contextObjectRevisions?.length ?? 0}{closureCopy.text(" object version(s)")}</p>
       </details>
     </div>
   );

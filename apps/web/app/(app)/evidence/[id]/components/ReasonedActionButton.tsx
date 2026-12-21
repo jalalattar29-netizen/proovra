@@ -1,4 +1,5 @@
 "use client";
+import { useEvidenceCopy as useExpansionCopy } from "../../../../../lib/evidence-copy/use-evidence-copy";
 
 /**
  * A native action button that states WHY it is unavailable.
@@ -24,6 +25,7 @@ export function ReasonedActionButton({
   busy?: boolean;
   children: ReactNode;
 }) {
+  const expansionCopy = useExpansionCopy();
   const reasonId = useId();
   const isDisabled = Boolean(disabled) || busy;
   const reason =
@@ -38,16 +40,16 @@ export function ReasonedActionButton({
         disabled={isDisabled}
         aria-busy={busy || undefined}
         aria-describedby={reason ? reasonId : rest["aria-describedby"]}
-        title={reason ?? rest.title}
+        title={expansionCopy.text(reason ?? rest.title)}
         data-disabled-reason={reason ?? undefined}
       >
         {children}
       </button>
-      {reason ? (
+      {expansionCopy.text(reason ? (
         <span id={reasonId} className="app-hint" data-reasoned-action-reason>
           {reason}
         </span>
-      ) : null}
+      ) : null)}
     </>
   );
 }

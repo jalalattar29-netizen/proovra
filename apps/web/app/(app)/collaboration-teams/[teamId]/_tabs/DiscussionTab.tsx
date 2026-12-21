@@ -1,4 +1,5 @@
 "use client";
+import {useCollaborationCopy as useExpansionCopy} from "../../../../../lib/collaboration-copy/use-collaboration-copy";
 
 /**
  * Discussion — the Collaboration Hub's one surviving job, now a tab.
@@ -72,6 +73,7 @@ function DiscussionPanel({
   team: CollaborationTeamDetail;
   onError: (err: unknown) => void;
 }) {
+  const expansionCopy = useExpansionCopy();
   const [items, setItems] = useState<ReadonlyArray<Comment>>([]);
   const [directory, setDirectory] = useState<
     Record<string, CollaborationTeamUserDirectoryEntry>
@@ -141,7 +143,7 @@ function DiscussionPanel({
   return (
     <section className="app-panel" data-testid="comments-panel">
       <div className="app-panel__head">
-        <h2 className="app-panel__title">Team discussion</h2>
+        <h2 className="app-panel__title">{expansionCopy.text("Team discussion")}</h2>
       </div>
       <div className="app-panel__body">
         <p
@@ -151,24 +153,18 @@ function DiscussionPanel({
             fontSize: 13,
             lineHeight: 1.5,
           }}
-        >
-          Comments are visible to active team members only. Use{" "}
-          <code style={inlineCode}>@team</code> to notify everyone,{" "}
-          <code style={inlineCode}>@lead</code> for leadership, or{" "}
-          <code style={inlineCode}>@handle</code> for a specific member.
-        </p>
+        >{expansionCopy.text("Comments are visible to active team members only. Use")}{" "}
+          <code style={inlineCode}>{expansionCopy.text("@team")}</code>{expansionCopy.text(" to notify everyone,")}{" "}
+          <code style={inlineCode}>{expansionCopy.text("@lead")}</code>{expansionCopy.text(" for leadership, or")}{" "}
+          <code style={inlineCode}>{expansionCopy.text("@handle")}</code>{expansionCopy.text(" for a specific member.")}</p>
 
         {/* An archived team's discussion is a record: the server refuses
             new, edited and deleted comments (`requireActiveTeam`), so none
             is offered — the history stays readable. */}
         {!writable ? (
-          <p className="app-table__muted" data-testid="comment-archived-notice" style={{ marginBottom: "1.25rem" }}>
-            This team is archived. Its discussion is kept as a read-only record.
-          </p>
+          <p className="app-table__muted" data-testid="comment-archived-notice" style={{ marginBottom: "1.25rem" }}>{expansionCopy.text("This team is archived. Its discussion is kept as a read-only record.")}</p>
         ) : !canComment ? (
-          <p className="app-table__muted" data-testid="comment-read-only-notice" style={{ marginBottom: "1.25rem" }}>
-            Your role in this team can read its discussion but not write in it.
-          </p>
+          <p className="app-table__muted" data-testid="comment-read-only-notice" style={{ marginBottom: "1.25rem" }}>{expansionCopy.text("Your role in this team can read its discussion but not write in it.")}</p>
         ) : (
           <form
             onSubmit={onSubmit}
@@ -177,29 +173,25 @@ function DiscussionPanel({
             style={{ padding: "1rem", marginBottom: "1.25rem" }}
           >
             <div style={{ display: "flex", gap: 12, alignItems: "flex-start" }}>
-              <span className="app-avatar" aria-hidden>
-                You
-              </span>
+              <span className="app-avatar" aria-hidden>{expansionCopy.text("You")}</span>
               <div style={{ flex: 1, minWidth: 0 }}>
                 <textarea
                   value={body}
                   onChange={(e) => setBody(e.target.value)}
                   maxLength={4000}
                   rows={3}
-                  placeholder="Write a comment for the team…"
+                  placeholder={expansionCopy.text("Write a comment for the team…")}
                   data-testid="comment-body-input"
                   className="app-form-input"
-                  aria-label="Write a comment for the team"
+                  aria-label={expansionCopy.text("Write a comment for the team")}
                   aria-describedby="comment-mention-hint"
                 />
                 <p
                   className="app-field-help"
                   id="comment-mention-hint"
                   data-testid="comment-mention-hint"
-                >
-                  Mention teammates with{" "}
-                  <code style={inlineCode}>@handle</code> to notify them directly.
-                </p>
+                >{expansionCopy.text("Mention teammates with")}{" "}
+                  <code style={inlineCode}>{expansionCopy.text("@handle")}</code>{expansionCopy.text(" to notify them directly.")}</p>
                 <div
                   style={{
                     display: "flex",
@@ -216,7 +208,7 @@ function DiscussionPanel({
                     className="app-primary-action"
                     data-testid="comment-submit"
                   >
-                    {busy ? "Posting…" : "Post comment"}
+                    {busy ? expansionCopy.text("Posting…") : expansionCopy.text("Post comment")}
                   </button>
                 </div>
               </div>
@@ -225,13 +217,11 @@ function DiscussionPanel({
         )}
 
         {unresolved.length > 0 ? (
-          <p role="status" className="app-table__muted" data-testid="comment-unresolved-mentions" style={{ marginBottom: "1rem" }}>
-            Nobody was notified for {unresolved.map((h) => `@${h}`).join(", ")}: no member of this team matches.
-          </p>
+          <p role="status" className="app-table__muted" data-testid="comment-unresolved-mentions" style={{ marginBottom: "1rem" }}>{expansionCopy.text("Nobody was notified for ")}{unresolved.map((h) => `@${h}`).join(", ")}{expansionCopy.text(": no member of this team matches.")}</p>
         ) : null}
 
         {loading ? (
-          <p style={{ color: "#5F6878" }}>Loading comments…</p>
+          <p style={{ color: "#5F6878" }}>{expansionCopy.text("Loading comments…")}</p>
         ) : items.length === 0 ? (
           <div className="app-empty" data-testid="comments-empty">
             <div className="app-empty__icon" aria-hidden>
@@ -248,8 +238,8 @@ function DiscussionPanel({
                 <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
               </svg>
             </div>
-            <strong>No comments yet</strong>
-            <p>Start the conversation with your team.</p>
+            <strong>{expansionCopy.text("No comments yet")}</strong>
+            <p>{expansionCopy.text("Start the conversation with your team.")}</p>
           </div>
         ) : (
           <ul style={{ listStyle: "none", padding: 0, margin: 0 }}>
@@ -275,7 +265,7 @@ function DiscussionPanel({
             disabled={loadingMore}
             onClick={() => void loadOlder()}
           >
-            {loadingMore ? "Loading…" : "Load older comments"}
+            {loadingMore ? expansionCopy.text("Loading…") : expansionCopy.text("Load older comments")}
           </button>
         ) : null}
       </div>
@@ -302,6 +292,7 @@ function CommentRow({
   onRefresh: () => Promise<void>;
   onError: (err: unknown) => void;
 }) {
+  const expansionCopy = useExpansionCopy();
   const { addToast } = useToast();
   const { confirm } = useConfirmAction();
   const author = directory[comment.authorUserId];
@@ -335,9 +326,9 @@ function CommentRow({
 
   const onDelete = async () => {
     const ok = await confirm({
-      title: "Delete this comment?",
-      description: "This action is permanent.",
-      confirmLabel: "Delete",
+      title: expansionCopy.text("Delete this comment?"),
+      description: expansionCopy.text("This action is permanent."),
+      confirmLabel: expansionCopy.text("Delete"),
       tone: "danger",
     });
     if (!ok) return;
@@ -364,11 +355,11 @@ function CommentRow({
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ display: "flex", gap: 8, alignItems: "baseline" }}>
             <span style={{ fontWeight: 650, color: "#172033" }}>
-              {author?.displayName ?? "Team member"}
+              {author?.displayName ?? expansionCopy.text("Team member")}
             </span>
             <span style={{ color: "#5F6878", fontSize: "0.78rem" }}>
               {formatUserDateTime(comment.createdAt)}
-              {comment.status === "EDITED" ? " · edited" : ""}
+              {comment.status === "EDITED" ? expansionCopy.text(" · edited") : ""}
             </span>
           </div>
           {editing ? (
@@ -388,9 +379,7 @@ function CommentRow({
                   disabled={busy}
                   className="app-primary-action"
                   data-testid={`comment-save-${comment.id}`}
-                >
-                  Save
-                </button>
+                >{expansionCopy.text("Save")}</button>
                 <button
                   type="button"
                   onClick={() => {
@@ -399,9 +388,7 @@ function CommentRow({
                   }}
                   disabled={busy}
                   className="app-ghost-action"
-                >
-                  Cancel
-                </button>
+                >{expansionCopy.text("Cancel")}</button>
               </div>
             </div>
           ) : (
@@ -425,9 +412,7 @@ function CommentRow({
                   onClick={() => setEditing(true)}
                   className="app-ghost-action"
                   data-testid={`comment-edit-${comment.id}`}
-                >
-                  Edit
-                </button>
+                >{expansionCopy.text("Edit")}</button>
               ) : null}
               {canModerate || isAuthor ? (
                 <button
@@ -436,9 +421,7 @@ function CommentRow({
                   disabled={busy}
                   className="app-danger-link"
                   data-testid={`comment-delete-${comment.id}`}
-                >
-                  Delete
-                </button>
+                >{expansionCopy.text("Delete")}</button>
               ) : null}
             </div>
           ) : null}

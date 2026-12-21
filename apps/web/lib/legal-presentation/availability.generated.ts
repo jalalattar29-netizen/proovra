@@ -1,0 +1,2 @@
+/** Generated list only; no document bodies in the global locale bundle. */
+export const GERMAN_LEGAL_SLUGS = ["abuse-reporting","accessibility","ai-use-policy","aup","cookies","data-retention","direct-web-capture","dmca","dpa","evidence-handling","impressum","incident-response","law-enforcement","legal-changelog","privacy","privacy-requests","refund-policy","screen-capture","security","subprocessors","support","terms","toms","transparency","verification-disclaimer","verification-methodology"] as readonly string[];

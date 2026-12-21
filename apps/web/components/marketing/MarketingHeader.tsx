@@ -1,5 +1,9 @@
 "use client";
 
+import "./home-german.css";
+
+import { useHomeMarketingCopy } from "../../lib/marketing/use-home-marketing-copy";
+
 import { useAuth } from "../../app/providers";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -209,6 +213,7 @@ const navActiveStyle = {
 };
 
 export function MarketingHeader() {
+  const marketingCopy = useHomeMarketingCopy();
     const [openDropdown, setOpenDropdown] = useState<string | null>(null);
   const [mobileOpen, setMobileOpen] = useState(false);
 
@@ -245,13 +250,11 @@ export function MarketingHeader() {
       */}
       <PublicPageView />
 {/*
-  AUD-0024 — this chrome's labels are English literals shared by every public
-  page. On a page that declares another language (the sign-in page in Arabic
-  or German) the header states its own language and direction, so assistive
-  technology reads it as English and Arabic layout does not reverse it.
+  The shared header declares the language of its own labels. German chrome
+  is translated; other locales retain the original English, left-to-right chrome.
 */}
 <header
-lang="en"
+lang={marketingCopy.locale} data-home-marketing={marketingCopy.locale}
 dir="ltr"
 data-marketing-header
 className="absolute top-0 left-0 right-0 z-50 w-full"style={{
@@ -263,12 +266,12 @@ className="absolute top-0 left-0 right-0 z-50 w-full"style={{
 <Link
   href="/"
 className="flex shrink-0 items-center"
-            aria-label={MARKETING_COPY.brandName}
+            aria-label={marketingCopy.text(MARKETING_COPY.brandName)}
           onClick={() => setOpenDropdown(null)}
         >
 <img
   src={LOGO_SRC}
-  alt={`${MARKETING_COPY.brandName} — ${MARKETING_COPY.brandTagline}`}
+  alt={marketingCopy.text(`${MARKETING_COPY.brandName} — ${MARKETING_COPY.brandTagline}`)}
 className="h-auto w-[210px] object-contain drop-shadow-[0_2px_12px_rgba(15,23,42,0.10)] md:w-[235px] lg:w-[250px]"
   style={{ objectFit: "contain" }}
 />
@@ -276,7 +279,7 @@ className="h-auto w-[210px] object-contain drop-shadow-[0_2px_12px_rgba(15,23,42
 
 <nav
   className="hidden items-center gap-0.5 xl:flex"
-  aria-label="Primary"
+  aria-label={marketingCopy.text("Primary")}
 >
             {NAV.map((group) =>
             group.items ? (
@@ -297,7 +300,7 @@ className="h-auto w-[210px] object-contain drop-shadow-[0_2px_12px_rgba(15,23,42
                   aria-expanded={openDropdown === group.label}
                   aria-haspopup="menu"
                 >
-                  {group.label}
+                  {marketingCopy.text(group.label)}
                   <ChevronDown
                     size={14}
                     className={`transition-transform ${
@@ -340,10 +343,10 @@ className="h-auto w-[210px] object-contain drop-shadow-[0_2px_12px_rgba(15,23,42
                               ) : null}
                               <div className="flex flex-col gap-0.5">
                                 <span className="text-[14px] font-semibold text-[#0F172A] group-hover/item:text-[#0B1F5E]">
-                                  {item.label}
+                                  {marketingCopy.text(item.label)}
                                 </span>
                                 <span className="text-[12.5px] leading-[1.45] text-[#64748B]">
-                                  {item.description}
+                                  {marketingCopy.text(item.description)}
                                 </span>
                               </div>
                             </Link>
@@ -360,7 +363,7 @@ className="h-auto w-[210px] object-contain drop-shadow-[0_2px_12px_rgba(15,23,42
                 href={group.href ?? "#"}
 className={`whitespace-nowrap rounded-full px-3.5 py-2 text-[14.5px] xl:max-2xl:px-2 font-medium transition-colors ${navTextClass}`}
               >
-                {group.label}
+                {marketingCopy.text(group.label)}
               </Link>
             )
           )}
@@ -374,7 +377,7 @@ className={`whitespace-nowrap rounded-full px-3.5 py-2 text-[14.5px] xl:max-2xl:
             href={switchAuthHref}
             className={`whitespace-nowrap rounded-full px-3.5 py-2 text-[14.5px] xl:max-2xl:px-2 font-medium transition-colors ${navTextClass}`}
           >
-            {switchAuthLabel}
+            {marketingCopy.text(switchAuthLabel)}
           </Link>
           {/* Primary dark CTA — homepage hero language. Deep navy +
               white text, soft enterprise shadow, no glow. */}
@@ -382,9 +385,7 @@ className={`whitespace-nowrap rounded-full px-3.5 py-2 text-[14.5px] xl:max-2xl:
             <Link
               href={MARKETING_LINKS.requestDemo}
               className={`${MARKETING_BTN.primaryDark} shrink-0`}
-            >
-              Request a demo
-              <ArrowRight size={14} />
+            >{marketingCopy.text("Request a demo")}<ArrowRight size={14} />
             </Link>
           )}
         </div>
@@ -393,7 +394,7 @@ className={`whitespace-nowrap rounded-full px-3.5 py-2 text-[14.5px] xl:max-2xl:
           type="button"
           className="flex h-10 w-10 items-center justify-center rounded-full border border-black/10 bg-white/85 text-[#0F172A] xl:hidden"
           onClick={() => setMobileOpen(true)}
-          aria-label="Open menu"
+          aria-label={marketingCopy.text("Open menu")}
         >
           <Menu size={20} />
         </button>
@@ -409,7 +410,7 @@ className={`whitespace-nowrap rounded-full px-3.5 py-2 text-[14.5px] xl:max-2xl:
             >
               <img
 src={LOGO_SRC}
-                alt={`${MARKETING_COPY.brandName} — ${MARKETING_COPY.brandTagline}`}
+                alt={marketingCopy.text(`${MARKETING_COPY.brandName} — ${MARKETING_COPY.brandTagline}`)}
 className="w-[170px] h-auto object-contain"
                 style={{ objectFit: "contain" }}
               />
@@ -418,12 +419,12 @@ className="w-[170px] h-auto object-contain"
               type="button"
               onClick={() => setMobileOpen(false)}
               className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#E5E7EB] text-[#0F172A]"
-              aria-label="Close menu"
+              aria-label={marketingCopy.text("Close menu")}
             >
               <X size={20} />
             </button>
           </div>
-          <nav className="flex-1 overflow-y-auto px-4 py-4" aria-label="Mobile">
+          <nav className="flex-1 overflow-y-auto px-4 py-4" aria-label={marketingCopy.text("Mobile")}>
             {NAV.map((group) => (
               <details key={group.label} className="border-b border-[#EEF1F5] py-1" open={!group.items}>
                 <summary
@@ -437,10 +438,10 @@ className="w-[170px] h-auto object-contain"
                       onClick={() => setMobileOpen(false)}
                       className="flex-1"
                     >
-                      {group.label}
+                      {marketingCopy.text(group.label)}
                     </Link>
                   ) : (
-                    <span>{group.label}</span>
+                    <span>{marketingCopy.text(group.label)}</span>
                   )}
                   {group.items ? (
                     <ChevronDown size={16} className="text-[#475569]" />
@@ -455,7 +456,7 @@ className="w-[170px] h-auto object-contain"
                         onClick={() => setMobileOpen(false)}
                         className="rounded-xl px-3 py-2.5 text-[14.5px] text-[#475569] hover:bg-[#F8FAFC]"
                       >
-                        {item.label}
+                        {marketingCopy.text(item.label)}
                       </Link>
                     ))}
                   </div>
@@ -467,9 +468,7 @@ className="w-[170px] h-auto object-contain"
             {/* Compact language selector — a single quiet row near Sign
                 in (not a large top row). Default EN, code-only. */}
             <div className="flex items-center justify-between">
-              <span className="text-[13px] font-medium text-[#64748B]">
-                Language
-              </span>
+              <span className="text-[13px] font-medium text-[#64748B]">{marketingCopy.text("Language")}</span>
               <MarketingLanguageSwitcher variant="mobile" />
             </div>
             <Link
@@ -477,16 +476,14 @@ className="w-[170px] h-auto object-contain"
               onClick={() => setMobileOpen(false)}
               className="flex h-12 items-center justify-center rounded-2xl border border-[#E5E7EB] text-[15px] font-semibold text-[#0F172A]"
             >
-              {switchAuthLabel}
+              {marketingCopy.text(switchAuthLabel)}
             </Link>
             {signedIn ? null : (
               <Link
                 href={MARKETING_LINKS.requestDemo}
                 onClick={() => setMobileOpen(false)}
                 className="flex h-12 items-center justify-center gap-2 rounded-2xl bg-[#0B1F5E] text-[15px] font-semibold text-white shadow-[0_8px_24px_rgba(11,31,94,0.25)]"
-              >
-                Request a demo
-                <ArrowRight size={15} />
+              >{marketingCopy.text("Request a demo")}<ArrowRight size={15} />
               </Link>
             )}
           </div>

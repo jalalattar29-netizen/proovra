@@ -1,4 +1,5 @@
 "use client";
+import { useIntakeVerifyCopy as useExpansionCopy } from "../../lib/intake-verify-copy/use-intake-verify-copy";
 
 import {
   ArrowRight,
@@ -58,29 +59,27 @@ const OUTPUTS = [
 ];
 
 export function ExampleRecordAndOutputs() {
+  const expansionCopy = useExpansionCopy();
   return (
-    <section className="bg-[var(--proovra-page-bg)] py-16 md:py-20">
+    <section data-intake-verify-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} className="bg-[var(--proovra-page-bg)] py-16 md:py-20">
       <div className="mx-auto grid max-w-7xl gap-5 px-6 md:px-8 lg:grid-cols-2 lg:items-start">
         <div>
-          <InlineEyebrow>Example Verification Record</InlineEyebrow>
+          <InlineEyebrow>{expansionCopy.text("Example Verification Record")}</InlineEyebrow>
           <div className="mt-5 rounded-2xl border border-[#E2E8F0] bg-white p-6">
             <div className="flex flex-wrap items-baseline gap-2">
               <h3 className="text-[1.1rem] font-semibold text-[#0F172A]">
                 {DEMO_RECORD.fileName}
               </h3>
-              <span className="rounded-md bg-[#EEF2FF] px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.10em] text-[#4338CA]">
-                PDF
-              </span>
+              <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="rounded-md bg-[#EEF2FF] px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.10em] text-[#4338CA]">{expansionCopy.text("PDF")}</span>
               <span className="text-[12px] text-[#64748B]">
                 {DEMO_RECORD.fileSize}
               </span>
             </div>
-            <div className="mt-1 text-[12px] text-[#64748B]">
-              Verified on {DEMO_RECORD.verifiedAt}
+            <div className="mt-1 text-[12px] text-[#64748B]">{expansionCopy.text("Verified on ")}{DEMO_RECORD.verifiedAt}
             </div>
 
             <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3">
-              {SIGNALS.map((s) => (
+              {expansionCopy.text(SIGNALS.map((s) => (
                 <div key={s.label} className="rounded-lg bg-[#F8FAFC] p-3">
                   <div className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#64748B]">
                     {s.label}
@@ -89,29 +88,27 @@ export function ExampleRecordAndOutputs() {
                     <StatusPill tone={s.tone} label={s.value} />
                   </div>
                 </div>
-              ))}
+              )))}
             </div>
 
             <div
               role="presentation"
               className="mt-5 inline-flex cursor-default items-center gap-1 text-[12.5px] font-semibold text-[#2563EB] select-none"
-            >
-              View full sample verification
-              <ArrowRight size={12} />
+            >{expansionCopy.text("View full sample verification")}<ArrowRight size={12} />
             </div>
           </div>
         </div>
 
         <div>
-          <InlineEyebrow>Related Outputs</InlineEyebrow>
+          <InlineEyebrow>{expansionCopy.text("Related Outputs")}</InlineEyebrow>
           <div className="mt-5 grid gap-3 sm:grid-cols-3">
-            {OUTPUTS.map((o) => {
+            {expansionCopy.text(OUTPUTS.map((o) => {
               const Icon = o.icon;
               return (
                 <div
                   key={o.title}
                   role="presentation"
-                  aria-label="Sample record — not interactive"
+                  aria-label={expansionCopy.text("Sample record — not interactive")}
                   className="relative flex flex-col overflow-hidden rounded-2xl border border-[#E2E8F0] bg-white p-5 select-none"
                 >
                   <div
@@ -146,7 +143,7 @@ export function ExampleRecordAndOutputs() {
                   </span>
                 </div>
               );
-            })}
+            }))}
           </div>
         </div>
       </div>

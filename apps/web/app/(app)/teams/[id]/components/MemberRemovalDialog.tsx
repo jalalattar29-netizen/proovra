@@ -1,4 +1,5 @@
 "use client";
+import { useBusinessCopy as useExpansionCopy } from "../../../../../lib/business-copy/use-business-copy";
 
 /**
  * Phase 2.2 — Team member offboarding dialog.
@@ -105,6 +106,7 @@ export function MemberRemovalDialog({
   onCancel,
   onRemoved,
 }: MemberRemovalDialogProps) {
+  const expansionCopy = useExpansionCopy();
   const [loading, setLoading] = useState(false);
   const [impact, setImpact] = useState<RemovalImpactResponse | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -280,52 +282,45 @@ export function MemberRemovalDialog({
       onClose={() => {
         if (!submitting) onCancel();
       }}
-      title={`Remove ${member.label}`}
-      description={`Confirm removal of ${member.label} from this workspace. Their owned records may need to be transferred first.`}
+      title={expansionCopy.text(`Remove ${member.label}`)}
+      description={expansionCopy.text(`Confirm removal of ${member.label} from this workspace. Their owned records may need to be transferred first.`)}
       testid="team-member-removal"
       dismissDisabled={submitting}
       footer={
         <>
-          <Button
+          <Button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
             variant="secondary"
             onClick={onCancel}
             disabled={submitting}
             data-member-removal-cancel
-          >
-            Cancel
-          </Button>
-          <Button
+          >{expansionCopy.text("Cancel")}</Button>
+          <Button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
             onClick={() => void handleConfirm()}
             disabled={!canSubmit}
             data-member-removal-confirm
           >
-            {submitting ? "Removing…" : "Remove member"}
+            {expansionCopy.text(submitting ? "Removing…" : "Remove member")}
           </Button>
         </>
       }
     >
       <div data-member-removal-body>
-        <p
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
           style={{
             margin: "0 0 12px",
             fontSize: 14,
           }}
-        >
-          You're about to remove{" "}
-          <strong data-member-removal-target>{member.label}</strong> (
-          <span style={{ opacity: 0.85 }}>{identifierLabel(member.role)}</span>) from the workspace.
-        </p>
+        >{expansionCopy.text("You're about to remove")}{expansionCopy.text(" ")}
+          <strong data-member-removal-target>{member.label}</strong>{expansionCopy.text(" (")}<span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ opacity: 0.85 }}>{expansionCopy.text(identifierLabel(member.role))}</span>{expansionCopy.text(") from the workspace.")}</p>
 
-        {loading ? (
-          <p
+        {expansionCopy.text(loading ? (
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
             style={{ margin: 0, opacity: 0.75, fontSize: 13 }}
             data-member-removal-loading
-          >
-            Checking what they own in this workspace…
-          </p>
-        ) : null}
+          >{expansionCopy.text("Checking what they own in this workspace…")}</p>
+        ) : null)}
 
-        {loadError ? (
+        {expansionCopy.text(loadError ? (
           <p
             style={{
               margin: 0,
@@ -339,7 +334,7 @@ export function MemberRemovalDialog({
           >
             {loadError}
           </p>
-        ) : null}
+        ) : null)}
 
         {!loading && !loadError && impact ? (
           <>
@@ -353,20 +348,20 @@ export function MemberRemovalDialog({
               }}
             >
               <ImpactStat
-                label="Evidence owned"
+                label={expansionCopy.text("Evidence owned")}
                 value={impact.impact.ownedEvidence}
                 testid="member-removal-impact-evidence"
                 tone={impact.impact.ownedEvidence > 0 ? "warn" : "neutral"}
               />
               <ImpactStat
-                label="Cases owned"
+                label={expansionCopy.text("Cases owned")}
                 value={impact.impact.ownedCases}
                 testid="member-removal-impact-cases"
                 tone={impact.impact.ownedCases > 0 ? "warn" : "neutral"}
               />
-              {typeof impact.impact.heldReviews === "number" ? (
+              {expansionCopy.text(typeof impact.impact.heldReviews === "number" ? (
                 <ImpactStat
-                  label="Reviews held"
+                  label={expansionCopy.text("Reviews held")}
                   value={impact.impact.heldReviews}
                   detail={
                     (impact.impact.heldReviewsInProgress ?? 0) > 0
@@ -376,44 +371,44 @@ export function MemberRemovalDialog({
                   testid="member-removal-impact-reviews"
                   tone={impact.impact.heldReviews > 0 ? "warn" : "neutral"}
                 />
-              ) : null}
-              {typeof impact.impact.heldEscalations === "number" ? (
+              ) : null)}
+              {expansionCopy.text(typeof impact.impact.heldEscalations === "number" ? (
                 <ImpactStat
-                  label="Escalations held"
+                  label={expansionCopy.text("Escalations held")}
                   value={impact.impact.heldEscalations}
                   testid="member-removal-impact-escalations"
                   tone={impact.impact.heldEscalations > 0 ? "warn" : "neutral"}
                 />
-              ) : null}
+              ) : null)}
               <ImpactStat
-                label="Case assignments"
+                label={expansionCopy.text("Case assignments")}
                 value={impact.impact.caseAssignments ?? impact.impact.openAssignments}
                 testid="member-removal-impact-assignments"
                 tone="neutral"
               />
-              {typeof impact.impact.restrictedCaseGrants === "number" ? (
+              {expansionCopy.text(typeof impact.impact.restrictedCaseGrants === "number" ? (
                 <ImpactStat
-                  label="Restricted-case access"
+                  label={expansionCopy.text("Restricted-case access")}
                   value={impact.impact.restrictedCaseGrants}
                   testid="member-removal-impact-grants"
                   tone="neutral"
                 />
-              ) : null}
+              ) : null)}
             </div>
 
-            {typeof impact.impact.heldReviews === "number" ? (
-              <p
+            {expansionCopy.text(typeof impact.impact.heldReviews === "number" ? (
+              <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                 style={{ margin: "0 0 12px", fontSize: 13 }}
                 data-member-removal-release-summary
               >
-                {describeRemovalRelease(impact.impact)}
+                {expansionCopy.text(describeRemovalRelease(impact.impact))}
               </p>
-            ) : null}
+            ) : null)}
 
             {requiresTransfer ? (
               hasEligibleTargets ? (
                 <div data-member-removal-transfer-section>
-                  <label
+                  <label data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                     htmlFor="member-removal-transfer-target"
                     style={{
                       display: "block",
@@ -421,13 +416,11 @@ export function MemberRemovalDialog({
                       fontWeight: 600,
                       marginBottom: 6,
                     }}
-                  >
-                    Transfer ownership to
-                  </label>
+                  >{expansionCopy.text("Transfer ownership to")}</label>
                   <AppListbox
                     id="member-removal-transfer-target"
                     value={transferToUserId}
-                    placeholder="Choose an admin to receive these records…"
+                    placeholder={expansionCopy.text("Choose an admin to receive these records…")}
                     options={impact.eligibleTransferTargets.map((t) => {
                       const label =
                         t.displayName?.trim() ||
@@ -437,19 +430,15 @@ export function MemberRemovalDialog({
                     })}
                     onChange={setTransferToUserId}
                     disabled={submitting}
-                    triggerProps={{ "data-member-removal-transfer-select": "" }}
+                    triggerProps={{ "data-member-removal-transfer-select": "" }} wrapValue={expansionCopy.locale === "de"}
                   />
-                  <p
+                  <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                     style={{
                       margin: "8px 0 0",
                       fontSize: 12,
                       opacity: 0.7,
                     }}
-                  >
-                    Only ADMIN-or-OWNER members are eligible. Ownership
-                    transfer happens atomically with the removal — no
-                    record will be orphaned.
-                  </p>
+                  >{expansionCopy.text("Only ADMIN-or-OWNER members are eligible. Ownership transfer happens atomically with the removal — no record will be orphaned.")}</p>
                 </div>
               ) : (
                 <div
@@ -463,26 +452,19 @@ export function MemberRemovalDialog({
                     fontSize: 13,
                   }}
                 >
-                  <strong>Removal blocked — no eligible transfer target.</strong>
-                  <p style={{ margin: "6px 0 0" }}>
-                    This member owns active records but the workspace has no
-                    other ADMIN or OWNER to receive them. Promote another
-                    member to ADMIN first, then re-open this dialog.
-                  </p>
+                  <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Removal blocked — no eligible transfer target.")}</strong>
+                  <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ margin: "6px 0 0" }}>{expansionCopy.text("This member owns active records but the workspace has no other ADMIN or OWNER to receive them. Promote another member to ADMIN first, then re-open this dialog.")}</p>
                 </div>
               )
             ) : (
-              <p
+              <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                 style={{
                   margin: 0,
                   fontSize: 13,
                   opacity: 0.85,
                 }}
                 data-member-removal-no-transfer
-              >
-                This member doesn't own any active evidence or cases in
-                this workspace. Removing them won't transfer any ownership.
-              </p>
+              >{expansionCopy.text("This member doesn't own any active evidence or cases in this workspace. Removing them won't transfer any ownership.")}</p>
             )}
 
             <label
@@ -494,15 +476,11 @@ export function MemberRemovalDialog({
                 checked={keepShareGrants}
                 onChange={(e) => setKeepShareGrants(e.target.checked)}
               />
-              <span>
-                Keep the reviewer shares and external review invitations they
-                created working, by transferring them to the workspace owner.
-                Otherwise they stop working when this member is removed.
-              </span>
+              <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Keep the reviewer shares and external review invitations they created working, by transferring them to the workspace owner. Otherwise they stop working when this member is removed.")}</span>
             </label>
 
-            {submitError ? (
-              <p
+            {expansionCopy.text(submitError ? (
+              <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                 style={{
                   margin: "12px 0 0",
                   padding: "10px 12px",
@@ -513,9 +491,9 @@ export function MemberRemovalDialog({
                 }}
                 data-member-removal-submit-error
               >
-                {submitError}
+                {expansionCopy.text(submitError)}
               </p>
-            ) : null}
+            ) : null)}
           </>
         ) : null}
       </div>
@@ -568,6 +546,7 @@ function ImpactStat({
   testid: string;
   tone: "neutral" | "warn";
 }) {
+  const expansionCopy = useExpansionCopy();
   const palette =
     tone === "warn"
       ? {
@@ -579,7 +558,7 @@ function ImpactStat({
           background: "rgba(255,255,255,0.70)",
         };
   return (
-    <div
+    <div data-business-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       data-testid={testid}
       style={{
         ...palette,
@@ -608,11 +587,11 @@ function ImpactStat({
       >
         {value}
       </div>
-      {detail ? (
+      {expansionCopy.text(detail ? (
         <div style={{ fontSize: 12, opacity: 0.8 }} data-impact-detail>
           {detail}
         </div>
-      ) : null}
+      ) : null)}
     </div>
   );
 }

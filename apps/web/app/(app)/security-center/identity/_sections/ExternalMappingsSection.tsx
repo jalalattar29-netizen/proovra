@@ -1,4 +1,5 @@
 "use client";
+import { useAssuranceCopy as useExpansionCopy } from "../../../../../lib/assurance-copy/use-assurance-copy";
 
 /**
  * PHASE 12B — External identity mappings (SSO / SCIM subject links).
@@ -75,6 +76,7 @@ export function ExternalMappingsSection({
   /** Member user ids from the SAME server projection the members table renders. */
   memberOptions: ReadonlyArray<{ userId: string; role: string; status: string }>;
 }) {
+  const expansionCopy = useExpansionCopy();
   const { stamp, isStale } = useTenantGuard();
   const { confirm } = useConfirmAction();
 
@@ -166,10 +168,10 @@ export function ExternalMappingsSection({
   const unlink = useCallback(
     async (mapping: Mapping) => {
       const ok = await confirm({
-        title: "Unlink this external identity?",
+        title: expansionCopy.text("Unlink this external identity?"),
         description:
-          "The record of which provider subject maps to this member is closed. This does not sign anyone out and does not remove their workspace access — it only ends the mapping record.",
-        confirmLabel: "Unlink",
+          expansionCopy.text("The record of which provider subject maps to this member is closed. This does not sign anyone out and does not remove their workspace access — it only ends the mapping record."),
+        confirmLabel: expansionCopy.text("Unlink"),
         tone: "danger",
         testId: "identity-external-mapping-unlink",
       });
@@ -186,35 +188,35 @@ export function ExternalMappingsSection({
           }),
       );
     },
-    [confirm, run],
+    [confirm, run, expansionCopy],
   );
 
   const columns: DataTableColumn<Mapping>[] = [
     {
       key: "member",
-      header: "Member",
+      header: expansionCopy.text("Member"),
       render: (m) => (
         <div data-identity-mapping-row={m.id}>
-          <code style={{ fontSize: 12 }}>{shortId(m.userId)}</code>
-          {rowResult && rowResult.rowId === m.id ? (
+          <code style={{ fontSize: 12 }}>{expansionCopy.text(shortId(m.userId))}</code>
+          {expansionCopy.text(rowResult && rowResult.rowId === m.id ? (
             <div
               data-identity-mapping-result={rowResult.ok ? "ok" : "failed"}
               className="adm-help" style={{ color: rowResult.ok ? "var(--success-strong)" : "var(--danger-strong)" }}
             >
               {rowResult.message}
             </div>
-          ) : null}
+          ) : null)}
         </div>
       ),
     },
     {
       key: "provider",
-      header: "Provider",
-      render: (m) => <Badge tone="governance">{identifierLabel(m.provider)}</Badge>,
+      header: expansionCopy.text("Provider"),
+      render: (m) => <Badge tone="governance">{expansionCopy.text(identifierLabel(m.provider))}</Badge>,
     },
     {
       key: "subject",
-      header: "Provider subject",
+      header: expansionCopy.text("Provider subject"),
       render: (m) => (
         <span className="adm-help" style={{ fontSize: 11, wordBreak: "break-all" }}>
           {m.externalSubjectId}
@@ -223,16 +225,16 @@ export function ExternalMappingsSection({
     },
     {
       key: "state",
-      header: "State",
+      header: expansionCopy.text("State"),
       render: (m) => (
         <StatusBadge status={m.unlinkedAtUtc ? "REVOKED" : "ACTIVE"} />
       ),
     },
     {
       key: "linked",
-      header: "Linked",
+      header: expansionCopy.text("Linked"),
       nowrap: true,
-      render: (m) => <span className="adm-help">{fmt(m.linkedAtUtc)}</span>,
+      render: (m) => <span className="adm-help">{expansionCopy.text(fmt(m.linkedAtUtc))}</span>,
     },
   ];
 
@@ -240,20 +242,18 @@ export function ExternalMappingsSection({
 
   return (
     <PageSection
-      title="External identity mappings"
-      description="Which identity-provider subject corresponds to which member. This is a record, not an authentication decision: linking grants no access and unlinking signs nobody out."
+      title={expansionCopy.text("External identity mappings")}
+      description={expansionCopy.text("Which identity-provider subject corresponds to which member. This is a record, not an authentication decision: linking grants no access and unlinking signs nobody out.")}
       action={
         <Button
           variant="secondary"
           size="sm"
           data-identity-mappings-refresh
           onClick={() => void load()}
-        >
-          Refresh
-        </Button>
+        >{expansionCopy.text("Refresh")}</Button>
       }
       >
-      {failure ? (
+      {expansionCopy.text(failure ? (
         <Card
           variant="status"
           tone="risk"
@@ -261,15 +261,15 @@ export function ExternalMappingsSection({
           data-identity-mappings-failure={failure.kind}
         >
           <strong>
-            {failure.kind === "denied"
+            {expansionCopy.text(failure.kind === "denied"
               ? "Not available to you"
               : failure.kind === "blocked"
                 ? "Refused"
-                : "Could not load"}
+                : "Could not load")}
           </strong>
           <div style={{ marginTop: 4 }}>{failure.message}</div>
         </Card>
-      ) : null}
+      ) : null)}
 
       <Card
         variant="admin"
@@ -277,10 +277,7 @@ export function ExternalMappingsSection({
         data-identity-mapping-link-form
         style={{ marginBottom: 12 }}
       >
-        <p className="adm-help" style={{ marginTop: 0 }}>
-          The member is chosen from this workspace's own member list — there is
-          no free-text organization or workspace field on this surface.
-        </p>
+        <p className="adm-help" style={{ marginTop: 0 }}>{expansionCopy.text("The member is chosen from this workspace's own member list — there is no free-text organization or workspace field on this surface.")}</p>
         <div
           style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}
         >
@@ -291,7 +288,7 @@ export function ExternalMappingsSection({
               ...activeMembers.map((m) => ({ value: m.userId, label: `${shortId(m.userId)} · ${identifierLabel(m.role)}` })),
             ]}
             onChange={(next) => setSubjectUserId(next)}
-            ariaLabel={"Member"}
+            ariaLabel={expansionCopy.text("Member")}
             style={{ maxWidth: 260 }}
             triggerProps={{ "data-identity-mapping-member": "" }}
           />
@@ -301,29 +298,29 @@ export function ExternalMappingsSection({
               ...EXTERNAL_IDENTITY_PROVIDERS.map((p) => ({ value: p, label: identifierLabel(p) })),
             ]}
             onChange={(next) => setProvider(next as ExternalIdentityProvider)}
-            ariaLabel={"Provider"}
+            ariaLabel={expansionCopy.text("Provider")}
             triggerProps={{ "data-identity-mapping-provider": "" }}
           />
           <input
             data-identity-mapping-subject
-            aria-label="Provider subject id (NameID or sub claim) to link"
+            aria-label={expansionCopy.text("Provider subject id (NameID or sub claim) to link")}
             className="adm-input" style={{ maxWidth: 280 }}
             value={externalSubjectId}
             maxLength={320}
-            placeholder="Provider subject id (NameID / sub)"
+            placeholder={expansionCopy.text("Provider subject id (NameID / sub)")}
             onChange={(e) => setExternalSubjectId(e.target.value)}
           />
           <input
             data-identity-mapping-display-name
-            aria-label="Optional label for the new mapping"
+            aria-label={expansionCopy.text("Optional label for the new mapping")}
             className="adm-input" style={{ maxWidth: 200 }}
             value={displayName}
             maxLength={180}
-            placeholder="Label (optional)"
+            placeholder={expansionCopy.text("Label (optional)")}
             onChange={(e) => setDisplayName(e.target.value)}
           />
           <Button
-            title="Select the member this external identity belongs to first."
+            title={expansionCopy.text("Select the member this external identity belongs to first.")}
             variant="enterprise"
             size="sm"
             data-identity-mapping-link
@@ -333,11 +330,9 @@ export function ExternalMappingsSection({
               busyRow === `new:${subjectUserId}`
             }
             onClick={() => void link()}
-          >
-            Link identity
-          </Button>
+          >{expansionCopy.text("Link identity")}</Button>
         </div>
-        {rowResult && rowResult.rowId.startsWith("new:") ? (
+        {expansionCopy.text(rowResult && rowResult.rowId.startsWith("new:") ? (
           <div
             data-identity-mapping-link-result={rowResult.ok ? "ok" : "failed"}
             className="adm-help"
@@ -348,12 +343,12 @@ export function ExternalMappingsSection({
           >
             {rowResult.message}
           </div>
-        ) : null}
+        ) : null)}
       </Card>
 
       <div data-identity-mappings-table>
         <DataTable<Mapping>
-          ariaLabel="External identity mappings"
+          ariaLabel={expansionCopy.text("External identity mappings")}
           columns={columns}
           rows={(rows ?? []) as Mapping[]}
           getRowId={(m) => m.id}
@@ -361,19 +356,19 @@ export function ExternalMappingsSection({
           emptyState={
             failure ? (
               <EmptyState variant="inline"
-                title="Mappings unavailable"
+                title={expansionCopy.text("Mappings unavailable")}
                 purpose={failure.message}
               />
             ) : (
               <EmptyState variant="inline"
-                title="No external identity mappings"
+                title={expansionCopy.text("No external identity mappings")}
                 purpose="Nobody in this workspace has a recorded identity-provider subject yet. Link one above, or let SSO/SCIM record them as people sign in."
               />
             )
           }
           rowActions={(m) =>
             m.unlinkedAtUtc ? (
-              <span className="adm-help">unlinked {fmt(m.unlinkedAtUtc)}</span>
+              <span className="adm-help">{expansionCopy.text("unlinked ")}{expansionCopy.text(fmt(m.unlinkedAtUtc))}</span>
             ) : (
               <Button
                 variant="destructive"
@@ -381,9 +376,7 @@ export function ExternalMappingsSection({
                 data-identity-mapping-unlink={m.id}
                 disabled={busyRow === m.id}
                 onClick={() => void unlink(m)}
-              >
-                Unlink
-              </Button>
+              >{expansionCopy.text("Unlink")}</Button>
             )
           }
         />

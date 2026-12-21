@@ -1,4 +1,5 @@
 "use client";
+import { useIntakeVerifyCopy as useExpansionCopy } from "../../../../lib/intake-verify-copy/use-intake-verify-copy";
 
 /**
  * Intake links — the shared drawer shell.
@@ -27,6 +28,7 @@ export function Drawer({
   children: React.ReactNode;
   testId?: string;
 }) {
+  const expansionCopy = useExpansionCopy();
   const panelRef = React.useRef<HTMLElement | null>(null);
   const restoreRef = React.useRef<HTMLElement | null>(null);
   const titleId = React.useId();
@@ -51,7 +53,7 @@ export function Drawer({
   }, [onClose]);
 
   return (
-    <div
+    <div data-intake-verify-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       className="ilk-drawer-overlay"
       onClick={onClose}
       data-intake-links-drawer-overlay
@@ -71,13 +73,13 @@ export function Drawer({
             <h2 className="app-dialog__title" id={titleId}>
               {title}
             </h2>
-            {subtitle ? <p className="app-dialog__subtitle">{subtitle}</p> : null}
+            {expansionCopy.text(subtitle ? <p className="app-dialog__subtitle">{subtitle}</p> : null)}
           </div>
           <button
             type="button"
             className="app-ghost-action"
             onClick={onClose}
-            aria-label={`Close ${title.toLowerCase()}`}
+            aria-label={expansionCopy.text(`Close ${title.toLowerCase()}`)}
           >
             <IconClose size={16} />
           </button>

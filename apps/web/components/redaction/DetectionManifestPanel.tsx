@@ -1,4 +1,5 @@
 "use client";
+import { useEvidenceCopy as useExpansionCopy } from "../../lib/evidence-copy/use-evidence-copy";
 
 /**
  * PHASE 12B (Evidence Operations) — Detection manifest panel.
@@ -73,6 +74,7 @@ export function DetectionManifestPanel({
 }: {
   evidenceId: string;
 }) {
+  const expansionCopy = useExpansionCopy();
   const workspaceId = useActiveWorkspaceId();
   const { stamp, isStale } = useTenantGuard();
   const [state, setState] = useState<LoadState>({ kind: "loading" });
@@ -124,89 +126,76 @@ export function DetectionManifestPanel({
   }, [load, workspaceId]);
 
   return (
-    <section
+    <section data-evidence-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       data-redaction-detection-manifest
       data-redaction-detection-manifest-state={state.kind}
       style={sectionStyle}
     >
       <header style={headerStyle}>
-        <strong style={{ fontSize: 13 }}>Detection record</strong>
+        <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ fontSize: 13 }}>{expansionCopy.text("Detection record")}</strong>
         <span style={{ flex: 1 }} />
-        <button
+        <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
           type="button"
           data-redaction-detection-manifest-refresh
           onClick={() => void load()}
           disabled={state.kind === "loading"}
           style={subtleButtonStyle}
         >
-          {state.kind === "loading" ? "Loading…" : "Refresh"}
+          {expansionCopy.text(state.kind === "loading" ? "Loading…" : "Refresh")}
         </button>
       </header>
-      <p style={mutedStyle}>
-        What automated detection found, and what a reviewer decided, for
-        each published version. This is the same summary that travels with
-        the verification package and the report.
-      </p>
+      <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={mutedStyle}>{expansionCopy.text("What automated detection found, and what a reviewer decided, for each published version. This is the same summary that travels with the verification package and the report.")}</p>
 
-      {state.kind === "loading" ? (
-        <p data-redaction-detection-manifest-loading style={mutedStyle}>
-          Loading the detection record…
+      {expansionCopy.text(state.kind === "loading" ? (
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} data-redaction-detection-manifest-loading style={mutedStyle}>{expansionCopy.text("Loading the detection record…")}</p>
+      ) : null)}
+
+      {expansionCopy.text(state.kind === "denied" ? (
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} data-redaction-detection-manifest-denied style={mutedStyle}>
+          {expansionCopy.text(state.message)}
         </p>
-      ) : null}
+      ) : null)}
 
-      {state.kind === "denied" ? (
-        <p data-redaction-detection-manifest-denied style={mutedStyle}>
-          {state.message}
+      {expansionCopy.text(state.kind === "error" ? (
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} data-redaction-detection-manifest-error style={errorStyle}>
+          {expansionCopy.text(state.message)}
         </p>
-      ) : null}
+      ) : null)}
 
-      {state.kind === "error" ? (
-        <p data-redaction-detection-manifest-error style={errorStyle}>
-          {state.message}
-        </p>
-      ) : null}
+      {expansionCopy.text(state.kind === "ready" && state.manifest.entries.length === 0 ? (
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} data-redaction-detection-manifest-empty style={mutedStyle}>{expansionCopy.text("Nothing published yet, so there is no detection record for this record. It is created when a version is published.")}</p>
+      ) : null)}
 
-      {state.kind === "ready" && state.manifest.entries.length === 0 ? (
-        <p data-redaction-detection-manifest-empty style={mutedStyle}>
-          Nothing published yet, so there is no detection record for this
-          record. It is created when a version is published.
-        </p>
-      ) : null}
-
-      {state.kind === "ready" && state.manifest.entries.length > 0 ? (
+      {expansionCopy.text(state.kind === "ready" && state.manifest.entries.length > 0 ? (
         <div data-redaction-detection-manifest-entries style={{ display: "grid", gap: 10 }}>
-          {state.manifest.entries.map((e) => (
+          {expansionCopy.text(state.manifest.entries.map((e) => (
             <div
               key={e.versionId}
               data-redaction-detection-manifest-entry={e.versionId}
               style={entryStyle}
             >
-              <div style={{ fontSize: 12, fontWeight: 600 }}>
-                Version v{e.versionOrdinal}
-                {e.publishedAtUtc
+              <div style={{ fontSize: 12, fontWeight: 600 }}>{expansionCopy.text("Version v")}{e.versionOrdinal}
+                {expansionCopy.text(e.publishedAtUtc
                   ? ` · published ${safeDate(e.publishedAtUtc)}`
-                  : ""}
+                  : "")}
               </div>
               <div style={mutedStyle}>
-                {e.totalDetections} detection
-                {e.totalDetections === 1 ? "" : "s"} reviewed
-              </div>
-              <CountRow label="By decision" counts={e.perDecision} />
-              <CountRow label="By kind" counts={e.perKind} />
-              <CountRow label="By detector" counts={e.perProvider} />
-              <CountRow label="By confidence" counts={e.perConfidence} />
-              {e.providerProbes.length > 0 ? (
-                <div style={mutedStyle}>
-                  Detector availability at the time:{" "}
-                  {e.providerProbes
+                {e.totalDetections}{expansionCopy.text(" ")}{expansionCopy.plural("detection", e.totalDetections === 1)}{expansionCopy.text(" reviewed")}</div>
+              <CountRow label={expansionCopy.text("By decision")} counts={e.perDecision} />
+              <CountRow label={expansionCopy.text("By kind")} counts={e.perKind} />
+              <CountRow label={expansionCopy.text("By detector")} counts={e.perProvider} />
+              <CountRow label={expansionCopy.text("By confidence")} counts={e.perConfidence} />
+              {expansionCopy.text(e.providerProbes.length > 0 ? (
+                <div style={mutedStyle}>{expansionCopy.text("Detector availability at the time:")}{expansionCopy.text(" ")}
+                  {expansionCopy.text(e.providerProbes
                     .map((p) => `${p.provider} — ${humanise(p.state)}`)
-                    .join(" · ")}
+                    .join(" · "))}
                 </div>
-              ) : null}
+              ) : null)}
             </div>
-          ))}
+          )))}
         </div>
-      ) : null}
+      ) : null)}
     </section>
   );
 }
@@ -218,12 +207,13 @@ function CountRow({
   label: string;
   counts: Record<string, number>;
 }) {
+  const expansionCopy = useExpansionCopy();
   const entries = Object.entries(counts ?? {});
   if (entries.length === 0) return null;
   return (
-    <div style={mutedStyle}>
-      {label}:{" "}
-      {entries.map(([k, v]) => `${humanise(k)} ${v}`).join(" · ")}
+    <div data-evidence-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} style={mutedStyle}>
+      {label}{expansionCopy.text(":")}{expansionCopy.text(" ")}
+      {expansionCopy.text(entries.map(([k, v]) => `${humanise(k)} ${v}`).join(" · "))}
     </div>
   );
 }

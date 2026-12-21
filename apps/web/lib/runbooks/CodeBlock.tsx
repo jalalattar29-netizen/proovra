@@ -1,4 +1,4 @@
-"use client";
+"use client"; import { useOwnedPresentationCopy } from "../owned-presentation-copy";
 
 /**
  * A FENCED BLOCK AN OPERATOR CAN ACTUALLY USE.
@@ -33,7 +33,7 @@ export function RunbookCodeBlock({
 }: {
   body: string;
   lang?: string;
-}) {
+}) { const ownedCopy = useOwnedPresentationCopy();
   const [copied, setCopied] = useState(false);
 
   const copy = useCallback(() => {
@@ -57,16 +57,16 @@ export function RunbookCodeBlock({
           type="button"
           className="rb-codeblock__copy"
           onClick={copy}
-          aria-label={copied ? "Command copied" : "Copy command"}
+          aria-label={copied ? ownedCopy.text("Command copied") : ownedCopy.text("Copy command")}
         >
-          {copied ? "Copied" : "Copy"}
+          {copied ? ownedCopy.text("Copied") : ownedCopy.text("Copy")}
         </button>
       </div>
       <pre className="rb-pre" data-lang={lang || undefined} tabIndex={0}>
         <code>{body}</code>
       </pre>
       <span role="status" aria-live="polite" className="app-visually-hidden">
-        {copied ? "Command copied to the clipboard" : ""}
+        {copied ? ownedCopy.text("Command copied to the clipboard") : ""}
       </span>
     </div>
   );

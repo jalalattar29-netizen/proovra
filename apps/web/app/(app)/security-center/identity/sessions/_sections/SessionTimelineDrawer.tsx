@@ -1,4 +1,6 @@
 "use client";
+import {useClosureCopy} from "../../../../../../lib/closure-copy/use-closure-copy";
+import { useAssuranceCopy as useExpansionCopy } from "../../../../../../lib/assurance-copy/use-assurance-copy";
 
 /**
  * Phase P1.1 — bounded session identity timeline drawer.
@@ -81,6 +83,8 @@ export function SessionTimelineDrawer({
   sessionId: string;
   onClose: () => void;
 }) {
+  const closureCopy = useClosureCopy();
+  const expansionCopy = useExpansionCopy();
   const { stamp, isStale } = useTenantGuard();
   const [state, setState] = useState<SectionState<IdentitySessionTimeline>>({
     kind: "loading",
@@ -122,37 +126,33 @@ export function SessionTimelineDrawer({
 
   return (
     <AdmOverlay
-      title="Session timeline"
-      subtitle="Sign-in, second factor, step-up, quarantine and revoke — in order. Page views, mouse activity and evidence reads are never recorded here."
+      title={expansionCopy.text("Session timeline")}
+      subtitle={closureCopy.text("Sign-in, second factor, step-up, quarantine and revoke — in order. Page views, mouse activity and evidence reads are never recorded here.")}
       onClose={onClose}
       testId="session-timeline-drawer"
     >
-      {state.kind === "loading" ? <AdmSkeleton shape="row" count={4} /> : null}
+      {expansionCopy.text(state.kind === "loading" ? <AdmSkeleton shape="row" count={4} /> : null)}
 
-      {state.kind === "denied" ? (
-        <AdmInline state="unavailable" label="No access">
-          {state.message} This is a refusal, not an empty timeline — ask a
-          workspace owner or admin for identity-operations access.
-        </AdmInline>
-      ) : null}
+      {expansionCopy.text(state.kind === "denied" ? (
+        <AdmInline state="unavailable" label={expansionCopy.text("No access")}>
+          {state.message}{expansionCopy.text(" This is a refusal, not an empty timeline — ask a workspace owner or admin for identity-operations access.")}</AdmInline>
+      ) : null)}
 
-      {state.kind === "error" ? (
+      {expansionCopy.text(state.kind === "error" ? (
         <AdmInline
           state="error"
           action={
-            <Button variant="secondary" size="sm" onClick={() => void load()}>
-              Try again
-            </Button>
+            <Button variant="secondary" size="sm" onClick={() => void load()}>{expansionCopy.text("Try again")}</Button>
           }
         >
           {state.message}
         </AdmInline>
-      ) : null}
+      ) : null)}
 
-      {state.kind === "ready" ? (
+      {expansionCopy.text(state.kind === "ready" ? (
         <>
           <section>
-            <h3 className="adm-card__title">Session</h3>
+            <h3 className="adm-card__title">{expansionCopy.text("Session")}</h3>
             <AdmFacts
               items={[
                 {
@@ -196,17 +196,13 @@ export function SessionTimelineDrawer({
           </section>
 
           <section>
-            <h3 className="adm-card__title">
-              Identity events ({state.data.events.length}
-              {state.data.truncated ? " of 200+" : ""})
-            </h3>
-            {state.data.events.length === 0 ? (
-              <AdmInline state="empty" label="No identity events">
-                Nothing in the bounded allowlist was recorded for this session.
-              </AdmInline>
+            <h3 className="adm-card__title">{expansionCopy.text("Identity events (")}{state.data.events.length}
+              {expansionCopy.text(state.data.truncated ? " of 200+" : "")}{expansionCopy.text(")")}</h3>
+            {expansionCopy.text(state.data.events.length === 0 ? (
+              <AdmInline state="empty" label={expansionCopy.text("No identity events")}>{expansionCopy.text("Nothing in the bounded allowlist was recorded for this session.")}</AdmInline>
             ) : (
               <ol className="adm-timeline">
-                {state.data.events.map((e) => (
+                {expansionCopy.text(state.data.events.map((e) => (
                   <li key={e.id} data-severity={SEVERITY[e.severity]}>
                     <div className="adm-timeline__meta">
                       {/* The marker's colour is a scan aid, not the signal:
@@ -221,7 +217,7 @@ export function SessionTimelineDrawer({
                               : "info"
                         }
                       >
-                        {identifierLabel(e.severity)}
+                        {expansionCopy.text(identifierLabel(e.severity))}
                       </Badge>
                       {/* PV-LANG-003 — the summary below is the server's
                           plain-language reading; the stored event type stays
@@ -232,21 +228,18 @@ export function SessionTimelineDrawer({
                     </div>
                     <div className="adm-timeline__summary">{e.summary}</div>
                     <div className="adm-timeline__when">
-                      {formatCellDateTime(e.occurredAtUtc)}
+                      {expansionCopy.text(formatCellDateTime(e.occurredAtUtc))}
                     </div>
                   </li>
-                ))}
+                )))}
               </ol>
-            )}
-            {state.data.truncated ? (
-              <p className="adm-note">
-                More than 200 events were recorded for this session — older ones
-                are not shown. Use the Audit Center for the full history.
-              </p>
-            ) : null}
+            ))}
+            {expansionCopy.text(state.data.truncated ? (
+              <p className="adm-note">{expansionCopy.text("More than 200 events were recorded for this session — older ones are not shown. Use the Audit Center for the full history.")}</p>
+            ) : null)}
           </section>
         </>
-      ) : null}
+      ) : null)}
     </AdmOverlay>
   );
 }

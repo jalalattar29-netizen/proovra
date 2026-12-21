@@ -1,4 +1,5 @@
 "use client";
+import {useClosureCopy} from "../../lib/closure-copy/use-closure-copy";
 
 /**
  * Phase D3/D4/D6 (UI) — Reviewer Copilot inside the Review Workspace.
@@ -165,6 +166,7 @@ export function ReviewerCopilotPanel({
   /** D4 — bounded interaction callback (observationId, state, editedText). */
   onInteraction?: (observationId: string, state: ObservationState, editedText?: string) => void;
 }) {
+  const closureCopy = useClosureCopy();
   // T-091 (stage D) — one record is pre-selected (no Select all / Clear for a
   // list of one); the panel is collapsed until the reviewer opens it.
   const [selected, setSelected] = useState<Set<string>>(() => {
@@ -346,13 +348,13 @@ export function ReviewerCopilotPanel({
 
   if (!aiEnabled) {
     return (
-      <section className="app-panel app-panel__body" aria-label="Reviewer Copilot">
+      <section data-closure-ui={closureCopy.locale} className="app-panel app-panel__body" aria-label={closureCopy.text("Reviewer Copilot")}>
         <Header criteriaLabel={criteriaLabel} expanded onToggle={() => {}} />
         <p style={{ opacity: 0.7 }} data-copilot-unavailable={aiStatus} data-copilot-off-state={aiStatus === "known" ? (offState ?? "unspecified") : undefined}>
           {aiStatus === "checking"
-            ? "Checking whether the Reviewer Copilot is available to you in this workspace…"
+            ? closureCopy.text("Checking whether the Reviewer Copilot is available to you in this workspace…")
             : aiStatus === "unknown"
-              ? "Whether the Reviewer Copilot is available here could not be checked, so it is not offered. Reload the page to try again."
+              ? closureCopy.text("Whether the Reviewer Copilot is available here could not be checked, so it is not offered. Reload the page to try again.")
               : <CopilotOffCopy offState={offState ?? null} isOrganization={isOrganization} canManageSettings={canManageSettings} />}
         </p>
       </section>
@@ -360,7 +362,7 @@ export function ReviewerCopilotPanel({
   }
 
   return (
-    <section className="app-panel app-panel__body" aria-label="Reviewer Copilot" data-copilot-expanded={expanded ? "true" : "false"}>
+    <section data-closure-ui={closureCopy.locale} className="app-panel app-panel__body" aria-label={closureCopy.text("Reviewer Copilot")} data-copilot-expanded={expanded ? "true" : "false"}>
       <Header criteriaLabel={criteriaLabel} expanded={expanded} onToggle={() => setExpanded((x) => !x)} />
 
       {expanded ? (
@@ -368,16 +370,16 @@ export function ReviewerCopilotPanel({
       {/* Evidence scope (explicit selection) */}
       <div style={{ marginTop: 12 }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
-          <strong>Evidence in scope</strong>
+          <strong>{closureCopy.text("Evidence in scope")}</strong>
           {evidence.length > 1 ? (
             <span style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-              <button type="button" className="app-ghost-action" onClick={() => setSelected(new Set(selectable.map((e) => e.id)))} disabled={selectable.length === 0} title={selectable.length === 0 ? "No record can be selected." : undefined}>Select all</button>
-              <button type="button" className="app-ghost-action" onClick={() => setSelected(new Set())} disabled={selected.size === 0} title={selected.size === 0 ? "Nothing is selected." : undefined}>Clear</button>
+              <button type="button" className="app-ghost-action" onClick={() => setSelected(new Set(selectable.map((e) => e.id)))} disabled={selectable.length === 0} title={selectable.length === 0 ? closureCopy.text("No record can be selected.") : undefined}>{closureCopy.text("Select all")}</button>
+              <button type="button" className="app-ghost-action" onClick={() => setSelected(new Set())} disabled={selected.size === 0} title={selected.size === 0 ? closureCopy.text("Nothing is selected.") : undefined}>{closureCopy.text("Clear")}</button>
             </span>
           ) : null}
         </div>
         {evidence.length === 0 ? (
-          <p style={{ opacity: 0.7 }}>No evidence is available to this review.</p>
+          <p style={{ opacity: 0.7 }}>{closureCopy.text("No evidence is available to this review.")}</p>
         ) : (
           <ul style={{ listStyle: "none", padding: 0, margin: "8px 0 0" }}>
             {evidence.map((e) => (
@@ -390,19 +392,19 @@ export function ReviewerCopilotPanel({
                   // `0` the page hard-coded, which said nothing about anything.
                   disabled={e.stale || e.analysisRevision === undefined}
                   onChange={() => toggle(e.id)}
-                  aria-label={`Select ${e.title}`}
+                  aria-label={closureCopy.text(`Select ${e.title}`)}
                 />
                 <span style={{ flex: 1, minWidth: 0, overflowWrap: "anywhere" }}>{e.title}</span>
-                <AppStatusText tone="slate">{identifierLabel(e.status)}</AppStatusText>
+                <AppStatusText tone="slate">{closureCopy.text(identifierLabel(e.status))}</AppStatusText>
                 {/*
                   The revision itself is never shown: it is a digest, and an
                   operator cannot act on one. What they can act on is whether
                   this record is currently comparable.
                 */}
                 {e.analysisRevision === undefined ? (
-                  <AppStatusText tone="amber">state unavailable</AppStatusText>
+                  <AppStatusText tone="amber">{closureCopy.text("state unavailable")}</AppStatusText>
                 ) : null}
-                {e.stale ? <AppStatusText tone="amber">out of date</AppStatusText> : null}
+                {e.stale ? <AppStatusText tone="amber">{closureCopy.text("out of date")}</AppStatusText> : null}
               </li>
             ))}
           </ul>
@@ -413,7 +415,7 @@ export function ReviewerCopilotPanel({
       {criteriaSets.length > 0 ? (
         <div style={{ marginTop: 12 }}>
           <label style={{ fontSize: 13, display: "flex", gap: 8, alignItems: "center" }}>
-            <strong>Review criteria</strong>
+            <strong>{closureCopy.text("Review criteria")}</strong>
             <AppListbox
               value={criteriaSetId}
               options={[
@@ -421,9 +423,9 @@ export function ReviewerCopilotPanel({
                 ...criteriaSets.map((s) => ({ value: s.id, label: `${s.name} (v${s.versions[0]?.version ?? 1})` })),
               ]}
               onChange={(next) => setCriteriaSetId(next)}
-              ariaLabel={"Select review criteria set"}
+              ariaLabel={closureCopy.text("Select review criteria set")}
             />
-            <span style={{ opacity: 0.6, fontSize: 12 }}>Human-authored · immutable after publish</span>
+            <span style={{ opacity: 0.6, fontSize: 12 }}>{closureCopy.text("Human-authored · immutable after publish")}</span>
           </label>
         </div>
       ) : null}
@@ -431,11 +433,11 @@ export function ReviewerCopilotPanel({
       {/* Pre-run preview */}
       {selected.size > 0 ? (
         <div className="app-inner-surface app-panel__body" style={{ marginTop: 12 }}>
-          <strong>Before you run</strong>
+          <strong>{closureCopy.text("Before you run")}</strong>
           <ul style={{ margin: "6px 0 0", paddingLeft: 18, fontSize: 13 }}>
-            <li>{selected.size} {selected.size === 1 ? "record" : "records"} · {criteriaLabel} · metadata only · external AI provider (advisory) · 1 operation</li>
-            <li>The Copilot prepares your review. It never makes or pre-fills the review decision.</li>
-            <li>Advisory results are retained as bounded metadata per workspace retention policy.</li>
+            <li>{selected.size} {selected.size === 1 ? closureCopy.text("record") : closureCopy.text("records")}{closureCopy.text(" · ")}{criteriaLabel}{closureCopy.text(" · metadata only · external AI provider (advisory) · 1 operation")}</li>
+            <li>{closureCopy.text("The Copilot prepares your review. It never makes or pre-fills the review decision.")}</li>
+            <li>{closureCopy.text("Advisory results are retained as bounded metadata per workspace retention policy.")}</li>
           </ul>
         </div>
       ) : null}
@@ -452,7 +454,7 @@ export function ReviewerCopilotPanel({
           aria-describedby={runBlockedReason ? "reviewer-copilot-run-reason" : undefined}
           data-copilot-run
         >
-          {state.kind === "loading" ? "Preparing brief…" : state.kind === "result" ? "Re-run" : "Run Reviewer Copilot"}
+          {state.kind === "loading" ? closureCopy.text("Preparing brief…") : state.kind === "result" ? closureCopy.text("Re-run") : closureCopy.text("Run Reviewer Copilot")}
         </button>
         {runBlockedReason ? (
           <span id="reviewer-copilot-run-reason" className="app-field-help" style={{ margin: 0 }} data-copilot-run-reason>
@@ -460,7 +462,7 @@ export function ReviewerCopilotPanel({
           </span>
         ) : null}
         <span aria-live="polite" style={{ position: "absolute", width: 1, height: 1, overflow: "hidden", clip: "rect(0 0 0 0)" }}>
-          {state.kind === "loading" ? "Preparing reviewer brief" : state.kind === "result" ? "Reviewer Copilot result ready" : ""}
+          {state.kind === "loading" ? closureCopy.text("Preparing reviewer brief") : state.kind === "result" ? closureCopy.text("Reviewer Copilot result ready") : ""}
         </span>
       </div>
 
@@ -470,7 +472,7 @@ export function ReviewerCopilotPanel({
           {state.settingsHref ? (
             <>
               {" "}
-              <a href={state.settingsHref} className="app-link">See AI usage in Settings</a>
+              <a href={state.settingsHref} className="app-link">{closureCopy.text("See AI usage in Settings")}</a>
             </>
           ) : null}
         </div>
@@ -484,11 +486,8 @@ export function ReviewerCopilotPanel({
         const usedLabel = state.result.versionMeta?.criteriaVersion ?? "";
         const stale = set && latest != null && !usedLabel.endsWith(`v${latest}`);
         return stale ? (
-          <div className="app-alert app-alert--warn" style={{ marginTop: 12 }} role="status">
-            A newer version of “{set.name}” (v{latest}) has been published since this brief was
-            generated ({usedLabel}). The result below remains linked to its original criteria
-            version.{" "}
-            <button type="button" className="app-secondary-action" onClick={run}>Re-run with v{latest}</button>
+          <div className="app-alert app-alert--warn" style={{ marginTop: 12 }} role="status">{closureCopy.text("A newer version of “")}{set.name}{closureCopy.text("” (v")}{latest}{closureCopy.text(") has been published since this brief was generated (")}{usedLabel}{closureCopy.text("). The result below remains linked to its original criteria version.")}{" "}
+            <button type="button" className="app-secondary-action" onClick={run}>{closureCopy.text("Re-run with v")}{latest}</button>
           </div>
         ) : null;
       })() : null}
@@ -522,12 +521,11 @@ export function ReviewerCopilotPanel({
           reviewer capability. Rendered verbatim from the API. */}
       {ack ? (
         <div className="app-inner-surface app-panel__body" style={{ marginTop: 12 }} data-copilot-observation-ack>
-          <strong style={{ fontSize: 13 }}>Recorded on the AI defensibility record</strong>
+          <strong style={{ fontSize: 13 }}>{closureCopy.text("Recorded on the AI defensibility record")}</strong>
           {ack.aiPolicy ? (
-            <p style={{ margin: "4px 0 0", fontSize: 12, opacity: 0.75 }}>
-              Run governed by policy {ack.aiPolicy.runPolicyVersion ?? "—"}
+            <p style={{ margin: "4px 0 0", fontSize: 12, opacity: 0.75 }}>{closureCopy.text("Run governed by policy ")}{ack.aiPolicy.runPolicyVersion ?? "—"}
               {ack.aiPolicy.policyVersion && ack.aiPolicy.policyVersion !== ack.aiPolicy.runPolicyVersion
-                ? ` · workspace policy is now ${ack.aiPolicy.policyVersion}`
+                ? closureCopy.text(` · workspace policy is now ${ack.aiPolicy.policyVersion}`)
                 : ""}
               {ack.aiPolicy.decision ? ` · ${identifierLabel(ack.aiPolicy.decision)}` : ""}
             </p>
@@ -536,11 +534,11 @@ export function ReviewerCopilotPanel({
             <ul style={{ margin: "6px 0 0", paddingLeft: 18, fontSize: 12, opacity: 0.75 }}>
               {ack.disclosure.map((d) => (
                 <li key={d.capability}>
-                  {identifierLabel(d.capability)}
+                  {closureCopy.text(identifierLabel(d.capability))}
                   {d.provider ? ` · ${identifierLabel(d.provider)}` : ""}
                   {d.dataCategory ? ` · ${d.dataCategory}` : ""}
-                  {d.trainingMode ? ` · training: ${d.trainingMode}` : ""}
-                  {d.retentionMode ? ` · retention: ${d.retentionMode}` : ""}
+                  {d.trainingMode ? closureCopy.text(` · training: ${d.trainingMode}`) : ""}
+                  {d.retentionMode ? closureCopy.text(` · retention: ${d.retentionMode}`) : ""}
                   {d.operationalStatus ? ` · ${d.operationalStatus}` : ""}
                 </li>
               ))}
@@ -580,53 +578,50 @@ function CopilotOffCopy({
   isOrganization: boolean;
   canManageSettings: boolean;
 }) {
+  const closureCopy = useClosureCopy();
   const settingsLink = (
-    <Link href="/settings#ai" data-copilot-settings-link>
-      Settings → AI
-    </Link>
+    <Link href="/settings#ai" data-copilot-settings-link>{closureCopy.text("Settings → AI")}</Link>
   );
   const whoCanChange = canManageSettings ? (
-    <>An owner or admin can turn it on in {settingsLink}.</>
+    <>{closureCopy.text("An owner or admin can turn it on in ")}{settingsLink}{closureCopy.text(".")}</>
   ) : (
-    <>Ask a workspace owner or admin.</>
+    <>{closureCopy.text("Ask a workspace owner or admin.")}</>
   );
   if (offState === "PROVIDER_UNAVAILABLE") {
-    return <>The AI service for the Reviewer Copilot is not available right now. Try again later.</>;
+    return <>{closureCopy.text("The AI service for the Reviewer Copilot is not available right now. Try again later.")}</>;
   }
   if (offState === "NOT_INCLUDED_IN_PLAN") {
-    return <>The Reviewer Copilot is not included in this workspace&apos;s plan.</>;
+    return <>{closureCopy.text("The Reviewer Copilot is not included in this workspace's plan.")}</>;
   }
   if (offState === "NOT_PERMITTED_FOR_ROLE") {
-    return <>The workspace AI policy does not allow the Reviewer Copilot for your role.</>;
+    return <>{closureCopy.text("The workspace AI policy does not allow the Reviewer Copilot for your role.")}</>;
   }
   if (isOrganization) {
     return (
-      <>
-        The Reviewer Copilot is not available to you in this workspace: the workspace AI policy turns it
-        off, or does not allow it for your role or plan. An owner can change this in Settings → AI.
-      </>
+      <>{closureCopy.text("The Reviewer Copilot is not available to you in this workspace: the workspace AI policy turns it off, or does not allow it for your role or plan. An owner can change this in Settings → AI.")}</>
     );
   }
   if (offState === "AI_OFF") {
-    return <>AI assistance is off for this workspace. {whoCanChange}</>;
+    return <>{closureCopy.text("AI assistance is off for this workspace. ")}{whoCanChange}</>;
   }
   if (offState === "DISABLED_FOR_WORKSPACE") {
-    return <>The Reviewer Copilot is turned off for this workspace. {whoCanChange}</>;
+    return <>{closureCopy.text("The Reviewer Copilot is turned off for this workspace. ")}{whoCanChange}</>;
   }
   // An older API without copilotStates: say only what is known.
-  return <>The Reviewer Copilot is not turned on for this workspace.</>;
+  return <>{closureCopy.text("The Reviewer Copilot is not turned on for this workspace.")}</>;
 }
 
 function Header({ criteriaLabel, expanded, onToggle }: { criteriaLabel: string; expanded: boolean; onToggle: () => void }) {
+  const closureCopy = useClosureCopy();
   return (
-    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-      <h2 className="app-panel__title" style={{ margin: 0 }}>Reviewer Copilot</h2>
+    <div data-closure-ui={closureCopy.locale} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+      <h2 className="app-panel__title" style={{ margin: 0 }}>{closureCopy.text("Reviewer Copilot")}</h2>
       <span className="app-status-text-row" style={{ minWidth: 0 }}>
-        <AppStatusText tone="slate">Advisory only</AppStatusText>
-        <AppStatusText tone="slate">Metadata only</AppStatusText>
+        <AppStatusText tone="slate">{closureCopy.text("Advisory only")}</AppStatusText>
+        <AppStatusText tone="slate">{closureCopy.text("Metadata only")}</AppStatusText>
         <AppStatusText tone="slate" data-copilot-criteria-label>{criteriaLabel}</AppStatusText>
         <button type="button" className="app-ghost-action" aria-expanded={expanded} onClick={onToggle} data-copilot-toggle>
-          {expanded ? "Hide" : "Open Copilot"}
+          {expanded ? closureCopy.text("Hide") : closureCopy.text("Open Copilot")}
         </button>
       </span>
     </div>
@@ -647,40 +642,38 @@ function ResultView(props: {
   onCancelEdit: () => void;
   onEditTextChange: (t: string) => void;
 }) {
+  const closureCopy = useClosureCopy();
   const { result } = props;
   if (result.status === "provider_unavailable") {
-    return <div className="app-alert" style={{ marginTop: 12 }}>AI is currently unavailable. Review workflows are unaffected.</div>;
+    return <div data-closure-ui={closureCopy.locale} className="app-alert" style={{ marginTop: 12 }}>{closureCopy.text("AI is currently unavailable. Review workflows are unaffected.")}</div>;
   }
   if (result.status === "policy_denied") {
-    return <div className="app-alert" style={{ marginTop: 12 }}>Reviewer Copilot is disabled for this workspace {result.decision ? ` (${identifierLabel(result.decision)})` : ""}.</div>;
+    return <div data-closure-ui={closureCopy.locale} className="app-alert" style={{ marginTop: 12 }}>{closureCopy.text("Reviewer Copilot is disabled for this workspace ")}{result.decision ? ` (${identifierLabel(result.decision)})` : ""}{closureCopy.text(".")}</div>;
   }
   if (result.status === "schema_error") {
-    return <div className="app-alert app-alert--warn" style={{ marginTop: 12 }}>The AI response could not be validated and was discarded. Please try again.</div>;
+    return <div data-closure-ui={closureCopy.locale} className="app-alert app-alert--warn" style={{ marginTop: 12 }}>{closureCopy.text("The AI response could not be validated and was discarded. Please try again.")}</div>;
   }
   const data = result.data;
   if (result.status === "blocked_prohibited_claim" || !data) {
-    return <div className="app-alert app-alert--warn" style={{ marginTop: 12 }}>The AI output contained language PROOVRA cannot present and was blocked. AI cannot determine truth, authenticity, or admissibility.</div>;
+    return <div data-closure-ui={closureCopy.locale} className="app-alert app-alert--warn" style={{ marginTop: 12 }}>{closureCopy.text("The AI output contained language PROOVRA cannot present and was blocked. AI cannot determine truth, authenticity, or admissibility.")}</div>;
   }
   return (
-    <div style={{ marginTop: 12, display: "grid", gap: 12 }} data-copilot-result>
-      <AppStatusText tone="purple" data-copilot-ai-generated>AI-generated</AppStatusText>
+    <div data-closure-ui={closureCopy.locale} style={{ marginTop: 12, display: "grid", gap: 12 }} data-copilot-result>
+      <AppStatusText tone="purple" data-copilot-ai-generated>{closureCopy.text("AI-generated")}</AppStatusText>
       <div>
-        <strong>Review brief</strong>
+        <strong>{closureCopy.text("Review brief")}</strong>
         <p style={{ margin: "4px 0 0" }}>{data.reviewBrief}</p>
       </div>
       {/* PHASE 12 POINT 1 / B1 — when the run did not persist there is no
           record to attach verdicts to. Say so rather than implying one. */}
       {!props.persistable ? (
-        <div className="app-alert" role="status" data-copilot-observation-unrecorded>
-          This brief was not written to the AI defensibility record, so your
-          Accept / Edit / Reject marks stay on this screen only.
-        </div>
+        <div className="app-alert" role="status" data-copilot-observation-unrecorded>{closureCopy.text("This brief was not written to the AI defensibility record, so your Accept / Edit / Reject marks stay on this screen only.")}</div>
       ) : null}
       {OBS_SECTIONS.map(({ key, label }) => {
         const items = data[key] as string[];
         if (!Array.isArray(items) || items.length === 0) return null;
         return (
-          <div key={key}>
+          <div data-closure-ui={closureCopy.locale} key={key}>
             <strong>{label}</strong>
             <ul style={{ margin: "4px 0 0", paddingLeft: 18 }}>
               {items.map((text, i) => {
@@ -688,13 +681,13 @@ function ResultView(props: {
                 const review = props.reviews[obsId];
                 const isEditing = props.editing === obsId;
                 return (
-                  <li key={obsId} style={{ marginBottom: 6 }}>
+                  <li data-closure-ui={closureCopy.locale} key={obsId} style={{ marginBottom: 6 }}>
                     {review?.state === "EDITED" ? (
                       <>
                         <span>{review.editedText}</span>{" "}
-                        <AppStatusText tone="slate">edited</AppStatusText>{" "}
+                        <AppStatusText tone="slate">{closureCopy.text("edited")}</AppStatusText>{" "}
                         <details style={{ display: "inline" }}>
-                          <summary style={{ display: "inline", cursor: "pointer", fontSize: 12, opacity: 0.6 }}>original AI text</summary>
+                          <summary style={{ display: "inline", cursor: "pointer", fontSize: 12, opacity: 0.6 }}>{closureCopy.text("original AI text")}</summary>
                           <span style={{ fontSize: 12, opacity: 0.7 }}> {text}</span>
                         </details>
                       </>
@@ -703,28 +696,28 @@ function ResultView(props: {
                         {text}
                       </span>
                     )}
-                    {review?.state === "ACCEPTED" ? <AppStatusText tone="green">accepted</AppStatusText> : null}
+                    {review?.state === "ACCEPTED" ? <AppStatusText tone="green">{closureCopy.text("accepted")}</AppStatusText> : null}
                     {/* PHASE 12 POINT 1 / B1 — honest persistence state. */}
                     {review?.sync === "SAVING" ? (
-                      <AppStatusText tone="slate" data-copilot-observation-sync="SAVING">recording…</AppStatusText>
+                      <AppStatusText tone="slate" data-copilot-observation-sync="SAVING">{closureCopy.text("recording…")}</AppStatusText>
                     ) : review?.sync === "SAVED" ? (
-                      <AppStatusText tone="green" data-copilot-observation-sync="SAVED">recorded</AppStatusText>
+                      <AppStatusText tone="green" data-copilot-observation-sync="SAVED">{closureCopy.text("recorded")}</AppStatusText>
                     ) : review?.sync === "FAILED" ? (
-                      <AppStatusText tone="amber" data-copilot-observation-sync="FAILED">not recorded</AppStatusText>
+                      <AppStatusText tone="amber" data-copilot-observation-sync="FAILED">{closureCopy.text("not recorded")}</AppStatusText>
                     ) : null}
                     {isEditing ? (
                       <span style={{ display: "block", marginTop: 4 }}>
-                        <textarea className="app-input app-textarea" value={props.editText} onChange={(e) => props.onEditTextChange(e.target.value)} maxLength={600} rows={2} style={{ boxSizing: "border-box" }} aria-label="Edit observation" />
+                        <textarea className="app-input app-textarea" value={props.editText} onChange={(e) => props.onEditTextChange(e.target.value)} maxLength={600} rows={2} style={{ boxSizing: "border-box" }} aria-label={closureCopy.text("Edit observation")} />
                         <span style={{ display: "inline-flex", flexWrap: "wrap", gap: 6, marginTop: 6 }}>
-                          <button type="button" className="app-secondary-action app-secondary-action--filled" onClick={() => props.onSaveEdit(obsId, text)}>Save edit</button>
-                          <button type="button" className="app-secondary-action" onClick={props.onCancelEdit}>Cancel</button>
+                          <button type="button" className="app-secondary-action app-secondary-action--filled" onClick={() => props.onSaveEdit(obsId, text)}>{closureCopy.text("Save edit")}</button>
+                          <button type="button" className="app-secondary-action" onClick={props.onCancelEdit}>{closureCopy.text("Cancel")}</button>
                         </span>
                       </span>
                     ) : (
                       <span style={{ marginLeft: 8, display: "inline-flex", flexWrap: "wrap", gap: 4 }}>
-                        <button type="button" className="app-secondary-action" onClick={() => props.onAccept(obsId, text)} aria-label={`Accept observation ${obsId}`}>{review?.sync === "FAILED" && review.state === "ACCEPTED" ? "Retry accept" : "Accept"}</button>
-                        <button type="button" className="app-secondary-action" onClick={() => props.onStartEdit(obsId, text)} aria-label={`Edit observation ${obsId}`}>Edit</button>
-                        <button type="button" className="app-secondary-action" onClick={() => props.onReject(obsId, text)} aria-label={`Reject observation ${obsId}`}>{review?.sync === "FAILED" && review.state === "REJECTED" ? "Retry reject" : "Reject"}</button>
+                        <button type="button" className="app-secondary-action" onClick={() => props.onAccept(obsId, text)} aria-label={closureCopy.text(`Accept observation ${obsId}`)}>{review?.sync === "FAILED" && review.state === "ACCEPTED" ? closureCopy.text("Retry accept") : closureCopy.text("Accept")}</button>
+                        <button type="button" className="app-secondary-action" onClick={() => props.onStartEdit(obsId, text)} aria-label={closureCopy.text(`Edit observation ${obsId}`)}>{closureCopy.text("Edit")}</button>
+                        <button type="button" className="app-secondary-action" onClick={() => props.onReject(obsId, text)} aria-label={closureCopy.text(`Reject observation ${obsId}`)}>{review?.sync === "FAILED" && review.state === "REJECTED" ? closureCopy.text("Retry reject") : closureCopy.text("Reject")}</button>
                       </span>
                     )}
                   </li>
@@ -735,18 +728,15 @@ function ResultView(props: {
         );
       })}
       <div>
-        <strong>Validated sources</strong>
+        <strong>{closureCopy.text("Validated sources")}</strong>
         <div className="app-copilot-sources"><CopilotCitationList citations={data.citations} /></div>
-        {result.droppedCitations ? <p style={{ fontSize: 12, opacity: 0.6, marginTop: 4 }}>{result.droppedCitations} unverifiable citation(s) were removed.</p> : null}
+        {result.droppedCitations ? <p style={{ fontSize: 12, opacity: 0.6, marginTop: 4 }}>{result.droppedCitations}{closureCopy.text(" unverifiable citation(s) were removed.")}</p> : null}
       </div>
       <p style={{ fontSize: 12, opacity: 0.7, borderTop: "1px solid var(--app-border,#eee)", paddingTop: 8 }}>
-        {data.advisoryBoundary} The final review decision remains yours and is recorded separately.
-      </p>
+        {data.advisoryBoundary}{closureCopy.text(" The final review decision remains yours and is recorded separately.")}</p>
       <details>
-        <summary style={{ cursor: "pointer", fontSize: 12, opacity: 0.7 }}>Technical details</summary>
-        <div style={{ fontSize: 12, opacity: 0.7, marginTop: 4 }}>
-          Output schema v{result.versionMeta?.outputSchemaVersion ?? "1"} · criteria {result.versionMeta?.criteriaVersion ?? "v1"} · analyzed {result.versionMeta?.contextObjectRevisions?.length ?? 0} record revision(s)
-        </div>
+        <summary style={{ cursor: "pointer", fontSize: 12, opacity: 0.7 }}>{closureCopy.text("Technical details")}</summary>
+        <div style={{ fontSize: 12, opacity: 0.7, marginTop: 4 }}>{closureCopy.text("Output schema v")}{result.versionMeta?.outputSchemaVersion ?? "1"}{closureCopy.text(" · criteria ")}{result.versionMeta?.criteriaVersion ?? closureCopy.text("v1")}{closureCopy.text(" · analyzed ")}{result.versionMeta?.contextObjectRevisions?.length ?? 0}{closureCopy.text(" record revision(s)")}</div>
       </details>
     </div>
   );

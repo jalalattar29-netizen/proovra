@@ -1,4 +1,5 @@
 "use client";
+import { useIntakeVerifyCopy as useExpansionCopy } from "../../../../../lib/intake-verify-copy/use-intake-verify-copy";
 
 /**
  * Intake links wizard — message preview.
@@ -84,6 +85,7 @@ export function MessagePreview({
   expiresAt: Date;
   transport: SenderTransportInfo | null;
 }) {
+  const expansionCopy = useExpansionCopy();
   const senderDisplay = resolvePreviewSender({
     senderMode,
     senderName,
@@ -111,20 +113,20 @@ export function MessagePreview({
   }
 
   return (
-    <section
+    <section data-intake-verify-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       className="ilk-preview"
       data-intake-link-preview-studio="true"
       data-intake-link-preview-channel={channel}
-      aria-label="Message preview"
+      aria-label={expansionCopy.text("Message preview")}
     >
-      <h3 className="ilk-preview__title">Message preview</h3>
+      <h3 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="ilk-preview__title">{expansionCopy.text("Message preview")}</h3>
       <dl className="ilk-preview__meta">
         <div>
-          <dt>Appears from</dt>
+          <dt data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Appears from")}</dt>
           <dd data-intake-link-preview-sender-display="true">{senderDisplay}</dd>
         </div>
         <div>
-          <dt>Sent via</dt>
+          <dt data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Sent via")}</dt>
           <dd
             data-intake-link-preview-transport="true"
             data-intake-link-preview-transport-configured={
@@ -135,51 +137,44 @@ export function MessagePreview({
                 : "unknown"
             }
           >
-            <span className="ilk-ltr">{transportSummary(channel, transport)}</span>
+            <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="ilk-ltr">{expansionCopy.text(transportSummary(channel, transport))}</span>
           </dd>
         </div>
         <div>
-          <dt>Goes to</dt>
+          <dt data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Goes to")}</dt>
           <dd>
             <span className="ilk-ltr">{recipientTarget || "—"}</span>
           </dd>
         </div>
         <div>
-          <dt>Channel</dt>
-          <dd>{channelLabel(channel)}</dd>
+          <dt data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Channel")}</dt>
+          <dd>{expansionCopy.text(channelLabel(channel))}</dd>
         </div>
         <div>
-          <dt>Expires</dt>
+          <dt data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Expires")}</dt>
           <dd>
             <span className="ilk-ltr">{formatUserDateTime(expiresAt)}</span>
           </dd>
         </div>
       </dl>
 
-      {subject ? (
+      {expansionCopy.text(subject ? (
         <dl className="ilk-preview__meta">
           <div>
-            <dt>Subject</dt>
+            <dt data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Subject")}</dt>
             <dd data-intake-link-preview-subject="true">{subject}</dd>
           </div>
         </dl>
-      ) : null}
+      ) : null)}
 
       <pre className="ilk-preview__body" data-intake-link-preview-body="true">
         {body}
       </pre>
 
-      <p className="ilk-preview__note" data-intake-link-preview-only>
-        Preview only. Nothing is sent until you create the link, and the secure
-        link shown as <span className="ilk-ltr">[secure-link]</span> is
-        generated at that moment.
-      </p>
-      <p className="ilk-preview__note">
-        No account is required to upload. Ask the recipient not to forward the
-        link.
-        {channelCarriesOptOut(channel)
+      <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="ilk-preview__note" data-intake-link-preview-only>{expansionCopy.text("Preview only. Nothing is sent until you create the link, and the secure link shown as ")}<span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="ilk-ltr">{expansionCopy.text("[secure-link]")}</span>{expansionCopy.text(" is generated at that moment.")}</p>
+      <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="ilk-preview__note">{expansionCopy.text("No account is required to upload. Ask the recipient not to forward the link.")}{expansionCopy.text(channelCarriesOptOut(channel)
           ? " Carrier rules add the STOP opt-out line to SMS."
-          : ""}
+          : "")}
       </p>
     </section>
   );

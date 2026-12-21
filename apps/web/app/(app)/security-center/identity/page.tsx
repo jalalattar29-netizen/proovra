@@ -1,4 +1,6 @@
 "use client";
+import {useClosureCopy} from "../../../../lib/closure-copy/use-closure-copy";
+import { useAssuranceCopy as useExpansionCopy } from "../../../../lib/assurance-copy/use-assurance-copy";
 
 /**
  * PHASE 12B — Organization identity administration console.
@@ -134,6 +136,8 @@ export default function AdminIdentityConsolePage() {
 }
 
 function AdminIdentityConsoleInner() {
+  const closureCopy = useClosureCopy();
+  const expansionCopy = useExpansionCopy();
   const teamId = useTeamId();
   // ONE step-up host for the whole console, bound to the active workspace so
   // the challenge is issued against the right tenant.
@@ -169,19 +173,19 @@ function AdminIdentityConsoleInner() {
       data-testid="admin-identity-hub"
       data-admin-identity-console
       header={
-        <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+        expansionCopy.text(<div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
           <PageHeader
-            eyebrow="Identity operations"
-            title="Identity administration"
+            eyebrow={expansionCopy.text("Identity operations")}
+            title={expansionCopy.text("Identity administration")}
             // PHASE 12B — this copy is a CONTRACT, pinned by
             // services/api/test/phase-p1-identity-operations.test.ts. It must stay
             // honest about what actually happens: every mutation hits an audited
             // backend endpoint, and step-up fires WHERE FLAGGED by the workspace
             // step-up policy — the hub must not promise step-up will always fire,
             // because `enforceStepUpIfFlagged` only fires when the flag is set.
-            subtitle="Administer who belongs to this workspace, what extra access they hold, which machine identities can act, and which identity-provider subjects map to which member. Every action is authorized on the server, asks you to verify again where the workspace step-up policy says so, and is written to the audit trail with both your identity and the target's."
+            subtitle={closureCopy.text("Administer who belongs to this workspace, what extra access they hold, which machine identities can act, and which identity-provider subjects map to which member. Every action is authorized on the server, asks you to verify again where the workspace step-up policy says so, and is written to the audit trail with both your identity and the target's.")}
           />
-        </div>
+        </div>)
       }
       >
       <Card
@@ -191,20 +195,11 @@ function AdminIdentityConsoleInner() {
         data-admin-identity-scope-resolved={resolvedTeamId ? "true" : "false"}
       >
         <span className="adm-help">
-          {resolvedTeamId ? (
-            <>
-              You are administering the workspace your session is currently in (
-              <code>{resolvedTeamId.slice(0, 8)}…</code>). The workspace is
-              resolved by the server — it is not something you set here. Switch
-              workspace to administer a different one.
-            </>
+          {expansionCopy.text(resolvedTeamId ? (
+            <>{expansionCopy.text("You are administering the workspace your session is currently in (")}<code>{expansionCopy.text(resolvedTeamId.slice(0, 8))}{expansionCopy.text("…")}</code>{expansionCopy.text("). The workspace is resolved by the server — it is not something you set here. Switch workspace to administer a different one.")}</>
           ) : (
-            <>
-              The administered workspace is resolved by the server from your
-              active workspace. If the sections below report that nothing is
-              available, switch to the workspace you intend to administer.
-            </>
-          )}
+            <>{expansionCopy.text("The administered workspace is resolved by the server from your active workspace. If the sections below report that nothing is available, switch to the workspace you intend to administer.")}</>
+          ))}
         </span>
       </Card>
 
@@ -222,8 +217,8 @@ function AdminIdentityConsoleInner() {
 
       <PageSection
         data-section="admin-identity-specialist"
-        title="Specialist surfaces"
-        description="Deeper identity surfaces that keep their own console: provider configuration, directory provisioning, live session inventory, runtime risk, access reviews, and the audit timeline."
+        title={expansionCopy.text("Specialist surfaces")}
+        description={expansionCopy.text("Deeper identity surfaces that keep their own console: provider configuration, directory provisioning, live session inventory, runtime risk, access reviews, and the audit timeline.")}
       >
         <div
           style={{
@@ -232,7 +227,7 @@ function AdminIdentityConsoleInner() {
             gap: 12,
           }}
         >
-          {SPECIALIST_SURFACES.map((s) => (
+          {expansionCopy.text(SPECIALIST_SURFACES.map((s) => (
             <Link
               key={s.href}
               href={s.href}
@@ -246,18 +241,18 @@ function AdminIdentityConsoleInner() {
               <Card
                 variant="summary"
                 padding="compact"
-                title={s.title}
+                title={closureCopy.text(s.title)}
                 subtitle={s.description}
               />
             </Link>
-          ))}
+          )))}
         </div>
       </PageSection>
 
       <PageSection
         data-section="admin-identity-honest-scope"
-        title="Honest scope disclosure"
-        description="These capabilities are NOT shipped today and are bounded follow-up work. The platform never surfaces fake controls."
+        title={expansionCopy.text("Honest scope disclosure")}
+        description={expansionCopy.text("These capabilities are NOT shipped today and are bounded follow-up work. The platform never surfaces fake controls.")}
       >
         <ul
           style={{
@@ -270,20 +265,11 @@ function AdminIdentityConsoleInner() {
           data-admin-identity-bounded-followups
         >
           <li>
-            <strong>Step-up exemption rules</strong> — admin-defined waivers for
-            specific actions/roles. Today step-up is workspace-flag driven (per
-            action, on or off).
-          </li>
+            <strong>{expansionCopy.text("Step-up exemption rules")}</strong>{expansionCopy.text(" — admin-defined waivers for specific actions/roles. Today step-up is workspace-flag driven (per action, on or off).")}</li>
           <li>
-            <strong>Contributor session inventory</strong> — contributor
-            (intake) sessions can be revoked by id above, but the platform ships
-            no workspace-wide list of them; they are listed per intake link.
-          </li>
+            <strong>{expansionCopy.text("Contributor session inventory")}</strong>{expansionCopy.text(" — contributor (intake) sessions can be revoked by id above, but the platform ships no workspace-wide list of them; they are listed per intake link.")}</li>
           <li>
-            <strong>Ownership transfer</strong> — the owner role cannot be
-            changed from this console. Transfer ownership through the workspace
-            ownership flow.
-          </li>
+            <strong>{expansionCopy.text("Ownership transfer")}</strong>{expansionCopy.text(" — the owner role cannot be changed from this console. Transfer ownership through the workspace ownership flow.")}</li>
         </ul>
       </PageSection>
 

@@ -1,4 +1,5 @@
 "use client";
+import {useCollaborationCopy as useExpansionCopy} from "../../../../../lib/collaboration-copy/use-collaboration-copy";
 
 /**
  * ENTERPRISE ONBOARDING WIZARD (owner-facing).
@@ -266,6 +267,7 @@ export default function OrganizationSetupPage() {
 }
 
 function OrganizationSetupInner() {
+  const expansionCopy = useExpansionCopy();
   const params = useParams<{ id: string }>();
   const orgId = params?.id ?? "";
 
@@ -697,10 +699,8 @@ function OrganizationSetupInner() {
   if (org.kind === "ready" && org.data.organizationKind === "SYSTEM") {
     return (
       <PageShell data-page="organization-setup-wizard" data-org-id={orgId} data-state="system-organization">
-        <p style={{ fontSize: 14 }}>
-          Organization setup is part of PROOVRA Enterprise and is not available for a personal workspace.
-        </p>
-        <Link href="/home">Return to dashboard</Link>
+        <p style={{ fontSize: 14 }}>{expansionCopy.text("Organization setup is part of PROOVRA Enterprise and is not available for a personal workspace.")}</p>
+        <Link href="/home">{expansionCopy.text("Return to dashboard")}</Link>
       </PageShell>
     );
   }
@@ -715,33 +715,26 @@ function OrganizationSetupInner() {
       data-total-steps={TOTAL_STEPS}
       header={
         <PageHeader
-          eyebrow="Enterprise onboarding"
-          title={`Set up ${org.kind === "ready" ? org.data.name : "your organization"}`}
-          subtitle="A guided path from a freshly provisioned workspace to enterprise ready. Optional steps can be skipped and finished later."
+          eyebrow={expansionCopy.text("Enterprise onboarding")}
+          title={expansionCopy.text(`Set up ${org.kind === "ready" ? org.data.name : "your organization"}`)}
+          subtitle={expansionCopy.text("A guided path from a freshly provisioned workspace to enterprise ready. Optional steps can be skipped and finished later.")}
           secondaryActions={
             <Link
               href={`/organizations/${orgId}`}
               data-action="breadcrumb-org"
               style={linkReset}
             >
-              <Button variant="ghost" size="sm">
-                ← Organization
-              </Button>
+              <Button variant="ghost" size="sm">{expansionCopy.text("← Organization")}</Button>
             </Link>
           }
         />
       }
     >
       {org.kind === "error" && org.status === 403 && (
-        <div role="alert" style={errorBox}>
-          You don’t have access to this organization’s setup.
-        </div>
+        <div role="alert" style={errorBox}>{expansionCopy.text("You don’t have access to this organization’s setup.")}</div>
       )}
       {callerRole !== null && !canManage && (
-        <div role="alert" data-role-restricted style={warnBox}>
-          You’re signed in as {ROLE_LABELS[callerRole]}. Setup changes
-          require an organization Owner or Admin.
-        </div>
+        <div role="alert" data-role-restricted style={warnBox}>{expansionCopy.text("You’re signed in as ")}{expansionCopy.text(ROLE_LABELS[callerRole])}{expansionCopy.text(". Setup changes require an organization Owner or Admin.")}</div>
       )}
 
       {/* IDENT-007 — setting MFA for everyone covers the session that set it. */}
@@ -769,9 +762,8 @@ function OrganizationSetupInner() {
         data-step-body={step.id}
         header={
           <div>
-            <div style={kicker}>
-              Step {step.index} of {TOTAL_STEPS}
-              {step.skippable ? " · optional" : ""}
+            <div style={kicker}>{expansionCopy.text("Step ")}{step.index}{expansionCopy.text(" of ")}{TOTAL_STEPS}
+              {step.skippable ? expansionCopy.text(" · optional") : ""}
             </div>
             <h2
               style={{
@@ -781,10 +773,10 @@ function OrganizationSetupInner() {
                 color: "var(--ink-primary, #0f172a)",
               }}
             >
-              {step.title}
+              {expansionCopy.text(step.title)}
             </h2>
             <p style={{ margin: 0, fontSize: 13, color: "var(--ink-secondary, #475569)" }}>
-              {step.subtitle}
+              {expansionCopy.text(step.subtitle)}
             </p>
           </div>
         }
@@ -803,18 +795,14 @@ function OrganizationSetupInner() {
             data-setup-read-only
             style={{ margin: "0 0 12px", fontSize: 13, color: "var(--ink-secondary, #475569)" }}
           >
-            {SETUP_READ_ONLY_REASON} You can review every step.
-          </p>
+            {SETUP_READ_ONLY_REASON}{expansionCopy.text(" You can review every step.")}</p>
         ) : null}
         {canManage && !primaryWorkspaceId ? (
           <p
             id="setup-no-workspace-reason"
             data-setup-no-workspace
             style={{ margin: "0 0 12px", fontSize: 13, color: "var(--ink-secondary, #475569)" }}
-          >
-            Create the organization&apos;s primary workspace first — the workspace
-            and security steps apply to it.
-          </p>
+          >{expansionCopy.text("Create the organization's primary workspace first — the workspace and security steps apply to it.")}</p>
         ) : null}
 
         {/* ---- STEP: Company ---- */}
@@ -827,7 +815,7 @@ function OrganizationSetupInner() {
             }}
             style={formGrid}
           >
-            <Field label="Organization name" required>
+            <Field label={expansionCopy.text("Organization name")} required>
               <input
                 type="text"
                 value={companyName}
@@ -838,7 +826,7 @@ function OrganizationSetupInner() {
                 style={input}
               />
             </Field>
-            <Field label="Legal name" hint="(optional)">
+            <Field label={expansionCopy.text("Legal name")} hint="(optional)">
               <input
                 type="text"
                 value={legalName}
@@ -849,7 +837,7 @@ function OrganizationSetupInner() {
                 style={input}
               />
             </Field>
-            <Field label="Legal email" hint="(optional)">
+            <Field label={expansionCopy.text("Legal email")} hint="(optional)">
               <input
                 type="email"
                 value={legalEmail}
@@ -860,7 +848,7 @@ function OrganizationSetupInner() {
                 style={input}
               />
             </Field>
-            <Field label="Timezone" hint="(IANA, e.g. America/Los_Angeles)">
+            <Field label={expansionCopy.text("Timezone")} hint="(IANA, e.g. America/Los_Angeles)">
               <input
                 type="text"
                 value={timezone}
@@ -877,7 +865,7 @@ function OrganizationSetupInner() {
               disabled={!canManage || busy}
               disabledReason={!canManage ? SETUP_READ_ONLY_REASON : undefined}
             >
-              {busy ? "Saving…" : "Save company information"}
+              {busy ? expansionCopy.text("Saving…") : expansionCopy.text("Save company information")}
             </SaveRow>
           </form>
         )}
@@ -892,7 +880,7 @@ function OrganizationSetupInner() {
             }}
             style={formGrid}
           >
-            <Field label="Workspace name" required>
+            <Field label={expansionCopy.text("Workspace name")} required>
               <input
                 type="text"
                 value={workspaceName}
@@ -910,11 +898,8 @@ function OrganizationSetupInner() {
               />
             </Field>
             {!primaryWorkspaceId && workspaces.kind === "ready" && (
-              <div style={hintBox}>
-                No workspace is bound yet.{" "}
-                <Link href="/teams" data-action="open-workspace-admin">
-                  Create one in Workspace administration →
-                </Link>
+              <div style={hintBox}>{expansionCopy.text("No workspace is bound yet.")}{" "}
+                <Link href="/teams" data-action="open-workspace-admin">{expansionCopy.text("Create one in Workspace administration →")}</Link>
               </div>
             )}
             <SaveRow
@@ -924,11 +909,11 @@ function OrganizationSetupInner() {
                 !canManage
                   ? SETUP_READ_ONLY_REASON
                   : !primaryWorkspaceId
-                    ? "Create the organization's primary workspace first."
+                    ? expansionCopy.text("Create the organization's primary workspace first.")
                     : undefined
               }
             >
-              {busy ? "Saving…" : "Save workspace name"}
+              {busy ? expansionCopy.text("Saving…") : expansionCopy.text("Save workspace name")}
             </SaveRow>
           </form>
         )}
@@ -943,14 +928,14 @@ function OrganizationSetupInner() {
             }}
             style={formGrid}
           >
-            <Field label="Logo URL" hint="(appears on reports & verification pages)">
+            <Field label={expansionCopy.text("Logo URL")} hint="(appears on reports & verification pages)">
               <input
                 type="url"
                 value={logoUrl}
                 onChange={(e) => setLogoUrl(e.target.value)}
                 disabled={!canManage || busy}
                 aria-describedby={!canManage ? "setup-read-only-reason" : undefined}
-                placeholder="https://"
+                placeholder={expansionCopy.text("https://")}
                 spellCheck={false}
                 data-input="logo-url"
                 style={input}
@@ -961,7 +946,7 @@ function OrganizationSetupInner() {
               disabled={!canManage || busy}
               disabledReason={!canManage ? SETUP_READ_ONLY_REASON : undefined}
             >
-              {busy ? "Saving…" : "Save branding"}
+              {busy ? expansionCopy.text("Saving…") : expansionCopy.text("Save branding")}
             </SaveRow>
           </form>
         )}
@@ -971,21 +956,13 @@ function OrganizationSetupInner() {
           <div data-step-form="administrator" style={{ fontSize: 13.5 }}>
             {org.kind === "ready" ? (
               <>
-                <p style={{ marginTop: 0 }}>
-                  Your organization already has a primary administrator — the
-                  owner who signed in to run this setup.
-                </p>
+                <p style={{ marginTop: 0 }}>{expansionCopy.text("Your organization already has a primary administrator — the owner who signed in to run this setup.")}</p>
                 <OwnerCard members={members} />
-                <p style={{ marginBottom: 0, opacity: 0.8 }}>
-                  You can add more admins on the{" "}
-                  <Link href={`/organizations/${orgId}/admin/members`}>
-                    Members
-                  </Link>{" "}
-                  page, or in the “Invite employees” step next.
-                </p>
+                <p style={{ marginBottom: 0, opacity: 0.8 }}>{expansionCopy.text("You can add more admins on the")}{" "}
+                  <Link href={`/organizations/${orgId}/admin/members`}>{expansionCopy.text("Members")}</Link>{" "}{expansionCopy.text("page, or in the “Invite employees” step next.")}</p>
               </>
             ) : (
-              <p>Loading owner…</p>
+              <p>{expansionCopy.text("Loading owner…")}</p>
             )}
           </div>
         )}
@@ -1000,7 +977,7 @@ function OrganizationSetupInner() {
               }}
               style={formGrid}
             >
-              <Field label="Employee email" required>
+              <Field label={expansionCopy.text("Employee email")} required>
                 <input
                   type="email"
                   value={inviteEmail}
@@ -1011,9 +988,9 @@ function OrganizationSetupInner() {
                   style={input}
                 />
               </Field>
-              <Field label="Role">
+              <Field label={expansionCopy.text("Role")}>
                 <AppListbox
-                  ariaLabel="Role"
+                  ariaLabel={expansionCopy.text("Role")}
                   value={inviteRole}
                   onChange={setInviteRole}
                   disabled={!canManage || busy}
@@ -1025,13 +1002,13 @@ function OrganizationSetupInner() {
                   }}
                 />
               </Field>
-              <Field label={`Access to ${workspaceName || "the workspace"}`} hint="(a seat is used on acceptance)">
+              <Field label={expansionCopy.text(`Access to ${workspaceName || "the workspace"}`)} hint="(a seat is used on acceptance)">
                 <InviteWorkspaceAccess
-                  label="Workspace access"
+                  label={expansionCopy.text("Workspace access")}
                   value={primaryWorkspaceId ? inviteAccess : "NONE"}
                   onChange={setInviteAccess}
                   disabled={!canManage || busy || !primaryWorkspaceId}
-                  disabledReason={!canManage ? SETUP_READ_ONLY_REASON : "Add a workspace first."}
+                  disabledReason={!canManage ? SETUP_READ_ONLY_REASON : expansionCopy.text("Add a workspace first.")}
                 />
               </Field>
               <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
@@ -1044,53 +1021,45 @@ function OrganizationSetupInner() {
                     !canManage
                       ? SETUP_READ_ONLY_REASON
                       : !inviteEmail.trim()
-                        ? "Enter the invitee's email address."
+                        ? expansionCopy.text("Enter the invitee's email address.")
                         : undefined
                   }
                   data-action="send-invite"
                 >
-                  {busy ? "Sending…" : "Send invite"}
+                  {busy ? expansionCopy.text("Sending…") : expansionCopy.text("Send invite")}
                 </Button>
-                <span style={{ fontSize: 12, color: "var(--ink-muted, #94a3b8)" }}>
-                  Add as many people as you like — the form clears after each.
-                </span>
+                <span style={{ fontSize: 12, color: "var(--ink-muted, #94a3b8)" }}>{expansionCopy.text("Add as many people as you like — the form clears after each.")}</span>
               </div>
             </form>
             {invitedThisSession.length > 0 && (
-              <div data-invited-count={invitedThisSession.length} style={hintBox}>
-                Invited this session: {invitedThisSession.join(", ")}
+              <div data-invited-count={invitedThisSession.length} style={hintBox}>{expansionCopy.text("Invited this session: ")}{invitedThisSession.join(", ")}
               </div>
             )}
-            <div style={{ fontSize: 12, opacity: 0.75 }}>
-              Manage, resend, or revoke invites any time on the{" "}
-              <Link href={`/organizations/${orgId}/admin/members`}>
-                Members page
-              </Link>
-              .
-            </div>
+            <div style={{ fontSize: 12, opacity: 0.75 }}>{expansionCopy.text("Manage, resend, or revoke invites any time on the")}{" "}
+              <Link href={`/organizations/${orgId}/admin/members`}>{expansionCopy.text("Members page")}</Link>{expansionCopy.text(".")}</div>
           </div>
         )}
 
         {/* ---- STEP: Billing ---- */}
         {step.id === "billing" && (
           <div data-step-form="billing" style={{ fontSize: 13.5 }}>
-            {billing.kind === "loading" && <p>Loading billing overview…</p>}
+            {billing.kind === "loading" && <p>{expansionCopy.text("Loading billing overview…")}</p>}
             {billing.kind === "error" && (
               <div role="alert" style={errorBox}>
                 {billing.status === 403
-                  ? "Billing visibility requires an admin or billing-admin role."
-                  : "Couldn’t load the billing overview."}
+                  ? expansionCopy.text("Billing visibility requires an admin or billing-admin role.")
+                  : expansionCopy.text("Couldn’t load the billing overview.")}
               </div>
             )}
             {billing.kind === "ready" && (
               <div style={{ display: "grid", gap: 10 }}>
                 <ReadOnlyRow
-                  label="Plan"
+                  label={expansionCopy.text("Plan")}
                   value={billing.data.plan?.displayName ?? "—"}
                   dataAttr="billing-plan"
                 />
                 <ReadOnlyRow
-                  label="Agreement"
+                  label={expansionCopy.text("Agreement")}
                   value={
                     billing.data.contract?.status
                       ? contractStatusLabel(billing.data.contract.status)
@@ -1099,7 +1068,7 @@ function OrganizationSetupInner() {
                   dataAttr="billing-contract-status"
                 />
                 <ReadOnlyRow
-                  label="Contracted seats"
+                  label={expansionCopy.text("Contracted seats")}
                   value={
                     typeof billing.data.contract?.seatCount === "number"
                       ? String(billing.data.contract.seatCount)
@@ -1108,7 +1077,7 @@ function OrganizationSetupInner() {
                   dataAttr="billing-seats"
                 />
                 <ReadOnlyRow
-                  label="Seats in use"
+                  label={expansionCopy.text("Seats in use")}
                   value={
                     typeof billing.data.collaboration?.seats?.used === "number"
                       ? String(billing.data.collaboration.seats.used)
@@ -1116,13 +1085,8 @@ function OrganizationSetupInner() {
                   }
                   dataAttr="billing-seats-used"
                 />
-                <p style={{ margin: 0, opacity: 0.75, fontSize: 12.5 }}>
-                  These values are read-only here. Manage plan and payment on{" "}
-                  <Link href="/billing" data-action="open-billing">
-                    Billing
-                  </Link>
-                  .
-                </p>
+                <p style={{ margin: 0, opacity: 0.75, fontSize: 12.5 }}>{expansionCopy.text("These values are read-only here. Manage plan and payment on")}{" "}
+                  <Link href="/billing" data-action="open-billing">{expansionCopy.text("Billing")}</Link>{expansionCopy.text(".")}</p>
               </div>
             )}
           </div>
@@ -1138,13 +1102,13 @@ function OrganizationSetupInner() {
               }}
               style={formGrid}
             >
-              <Field label="MFA policy">
+              <Field label={expansionCopy.text("MFA policy")}>
                 <AppListbox
-                  ariaLabel="MFA policy"
+                  ariaLabel={expansionCopy.text("MFA policy")}
                   value={mfaLevel}
                   onChange={setMfaLevel}
                   disabled={!canManage || busy || !primaryWorkspaceId}
-                  disabledReason={!canManage ? SETUP_READ_ONLY_REASON : "Add a workspace first."}
+                  disabledReason={!canManage ? SETUP_READ_ONLY_REASON : expansionCopy.text("Add a workspace first.")}
                   options={MFA_LEVELS.map((l) => ({ value: l, label: MFA_LABELS[l] }))}
                   triggerProps={{
                     "aria-describedby": !canManage
@@ -1163,35 +1127,30 @@ function OrganizationSetupInner() {
                   !canManage
                     ? SETUP_READ_ONLY_REASON
                     : !primaryWorkspaceId
-                      ? "Create the organization's primary workspace first."
+                      ? expansionCopy.text("Create the organization's primary workspace first.")
                       : undefined
                 }
               >
-                {busy ? "Saving…" : "Save MFA policy"}
+                {busy ? expansionCopy.text("Saving…") : expansionCopy.text("Save MFA policy")}
               </SaveRow>
             </form>
 
             {/* SSO / SCIM — detect + link + recommend (do NOT rebuild). */}
             <div data-security-readiness style={{ display: "grid", gap: 8 }}>
               <ReadinessRow
-                label="Single sign-on (SAML / OIDC)"
+                label={expansionCopy.text("Single sign-on (SAML / OIDC)")}
                 ready={mfa.kind === "ready" ? mfa.data.policy.ssoReadyFlag : null}
                 href="/security-center/identity"
                 cta="Configure SSO"
               />
               <ReadinessRow
-                label="SCIM user provisioning"
+                label={expansionCopy.text("SCIM user provisioning")}
                 ready={mfa.kind === "ready" ? mfa.data.policy.scimReadyFlag : null}
                 href="/security-center/identity/scim"
                 cta="Configure SCIM"
               />
-              <div style={{ fontSize: 12, opacity: 0.75 }}>
-                Deeper SSO configuration lives in{" "}
-                <Link href="/security-center/sso" data-action="open-sso">
-                  Security Center → SSO
-                </Link>
-                . We recommend enabling SSO for all enterprise workspaces.
-              </div>
+              <div style={{ fontSize: 12, opacity: 0.75 }}>{expansionCopy.text("Deeper SSO configuration lives in")}{" "}
+                <Link href="/security-center/sso" data-action="open-sso">{expansionCopy.text("Security Center → SSO")}</Link>{expansionCopy.text(". We recommend enabling SSO for all enterprise workspaces.")}</div>
             </div>
           </div>
         )}
@@ -1206,9 +1165,9 @@ function OrganizationSetupInner() {
             }}
             style={formGrid}
           >
-            <Field label="Default retention window">
+            <Field label={expansionCopy.text("Default retention window")}>
               <AppListbox
-                ariaLabel="Default retention window"
+                ariaLabel={expansionCopy.text("Default retention window")}
                 value={retentionTemplate}
                 onChange={setRetentionTemplate}
                 disabled={!canManage || busy}
@@ -1221,7 +1180,7 @@ function OrganizationSetupInner() {
               />
             </Field>
             {retentionTemplate === "CUSTOM" && (
-              <Field label="Years" required>
+              <Field label={expansionCopy.text("Years")} required>
                 <input
                   type="number"
                   min={1}
@@ -1246,19 +1205,14 @@ function OrganizationSetupInner() {
                 !canManage
                   ? SETUP_READ_ONLY_REASON
                   : retentionTemplate === "CUSTOM" && !retentionYears
-                    ? "Enter how many years records are kept."
+                    ? expansionCopy.text("Enter how many years records are kept.")
                     : undefined
               }
             >
-              {busy ? "Creating…" : "Set retention default"}
+              {busy ? expansionCopy.text("Creating…") : expansionCopy.text("Set retention default")}
             </SaveRow>
-            <div style={{ fontSize: 12, opacity: 0.75 }}>
-              Manage all policies on{" "}
-              <Link href="/evidence-lifecycle/retention" data-action="open-retention">
-                Retention
-              </Link>
-              .
-            </div>
+            <div style={{ fontSize: 12, opacity: 0.75 }}>{expansionCopy.text("Manage all policies on")}{" "}
+              <Link href="/evidence-lifecycle/retention" data-action="open-retention">{expansionCopy.text("Retention")}</Link>{expansionCopy.text(".")}</div>
           </form>
         )}
 
@@ -1272,14 +1226,10 @@ function OrganizationSetupInner() {
             }}
             style={formGrid}
           >
-            <p style={{ marginTop: 0, fontSize: 13, opacity: 0.85 }}>
-              Optional. A legal hold suspends deletion for its scope until
-              released. Most organizations skip this during setup and place
-              holds when litigation is anticipated.
-            </p>
-            <Field label="Hold scope">
+            <p style={{ marginTop: 0, fontSize: 13, opacity: 0.85 }}>{expansionCopy.text("Optional. A legal hold suspends deletion for its scope until released. Most organizations skip this during setup and place holds when litigation is anticipated.")}</p>
+            <Field label={expansionCopy.text("Hold scope")}>
               <AppListbox
-                ariaLabel="Hold scope"
+                ariaLabel={expansionCopy.text("Hold scope")}
                 value={holdKind}
                 onChange={setHoldKind}
                 disabled={!canManage || busy}
@@ -1294,7 +1244,7 @@ function OrganizationSetupInner() {
                 }}
               />
             </Field>
-            <Field label="Name" required>
+            <Field label={expansionCopy.text("Name")} required>
               <input
                 type="text"
                 value={holdName}
@@ -1305,7 +1255,7 @@ function OrganizationSetupInner() {
                 style={input}
               />
             </Field>
-            <Field label="Reason" required>
+            <Field label={expansionCopy.text("Reason")} required>
               <input
                 type="text"
                 value={holdReason}
@@ -1323,38 +1273,27 @@ function OrganizationSetupInner() {
                 !canManage
                   ? SETUP_READ_ONLY_REASON
                   : !holdName.trim() || !holdReason.trim()
-                    ? "Enter a name and a reason for the hold."
+                    ? expansionCopy.text("Enter a name and a reason for the hold.")
                     : undefined
               }
             >
-              {busy ? "Creating…" : "Create legal hold"}
+              {busy ? expansionCopy.text("Creating…") : expansionCopy.text("Create legal hold")}
             </SaveRow>
-            <div style={{ fontSize: 12, opacity: 0.75 }}>
-              Manage holds on{" "}
-              <Link href="/evidence-lifecycle/legal-holds" data-action="open-legal-holds">
-                Legal holds
-              </Link>
-              .
-            </div>
+            <div style={{ fontSize: 12, opacity: 0.75 }}>{expansionCopy.text("Manage holds on")}{" "}
+              <Link href="/evidence-lifecycle/legal-holds" data-action="open-legal-holds">{expansionCopy.text("Legal holds")}</Link>{expansionCopy.text(".")}</div>
           </form>
         )}
 
         {/* ---- STEP: Evidence defaults (informational) ---- */}
         {step.id === "evidenceDefaults" && (
           <div data-step-form="evidenceDefaults" style={{ fontSize: 13.5 }}>
-            <p style={{ marginTop: 0 }}>
-              Evidence capture and preservation defaults (hashing, signing,
-              timestamping) are on by default for every workspace and are
-              managed per workspace.
-            </p>
+            <p style={{ marginTop: 0 }}>{expansionCopy.text("Evidence capture and preservation defaults (hashing, signing, timestamping) are on by default for every workspace and are managed per workspace.")}</p>
             <Link
               href={primaryWorkspaceId ? `/teams/${primaryWorkspaceId}` : "/teams"}
               data-action="open-workspace-settings"
               style={linkReset}
             >
-              <Button variant="secondary" size="sm">
-                Open workspace settings →
-              </Button>
+              <Button variant="secondary" size="sm">{expansionCopy.text("Open workspace settings →")}</Button>
             </Link>
           </div>
         )}
@@ -1362,14 +1301,9 @@ function OrganizationSetupInner() {
         {/* ---- STEP: First capture ---- */}
         {step.id === "firstCapture" && (
           <div data-step-form="firstCapture" style={{ fontSize: 13.5 }}>
-            <p style={{ marginTop: 0 }}>
-              Record your organization’s first piece of signed, hashed
-              evidence. This proves the full pipeline end-to-end.
-            </p>
+            <p style={{ marginTop: 0 }}>{expansionCopy.text("Record your organization’s first piece of signed, hashed evidence. This proves the full pipeline end-to-end.")}</p>
             <Link href="/capture" data-action="open-capture" style={linkReset}>
-              <Button variant="primary" size="sm">
-                Capture evidence →
-              </Button>
+              <Button variant="primary" size="sm">{expansionCopy.text("Capture evidence →")}</Button>
             </Link>
           </div>
         )}
@@ -1401,12 +1335,10 @@ function OrganizationSetupInner() {
           onClick={onBack}
           disabled={!canGoBack(machine)}
           disabledReason={
-            !canGoBack(machine) ? "There is no earlier step to go back to." : undefined
+            !canGoBack(machine) ? expansionCopy.text("There is no earlier step to go back to.") : undefined
           }
           data-action="wizard-back"
-        >
-          ← Back
-        </Button>
+        >{expansionCopy.text("← Back")}</Button>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
           {step.skippable && !isLastStep(machine) && (
             <Button
@@ -1414,9 +1346,7 @@ function OrganizationSetupInner() {
               variant="ghost"
               onClick={onSkip}
               data-action="wizard-skip"
-            >
-              Skip for now
-            </Button>
+            >{expansionCopy.text("Skip for now")}</Button>
           )}
           {!isLastStep(machine) ? (
             <Button
@@ -1424,12 +1354,10 @@ function OrganizationSetupInner() {
               variant="primary"
               onClick={onNext}
               data-action="wizard-next"
-            >
-              Next →
-            </Button>
+            >{expansionCopy.text("Next →")}</Button>
           ) : (
             <Link href="/home" data-action="go-to-workspace" style={linkReset}>
-              <Button variant="primary">Go to workspace →</Button>
+              <Button variant="primary">{expansionCopy.text("Go to workspace →")}</Button>
             </Link>
           )}
         </div>
@@ -1544,6 +1472,7 @@ function SuccessScreen({
   setupHref: string;
   onGoToStep?: (stepId: string) => void;
 }) {
+  const expansionCopy = useExpansionCopy();
   const done = criteria.filter((c) => c.done === true).length;
   return (
     <div data-success-screen style={{ textAlign: "center", padding: "0.5rem 0" }}>
@@ -1562,32 +1491,22 @@ function SuccessScreen({
           color: "var(--status-verified-fg, #065f46)",
           margin: "0 auto 0.6rem",
         }}
-      >
-        ✓
-      </div>
+      >{expansionCopy.text("✓")}</div>
       <h2 style={{ margin: "0 0 0.35rem", fontSize: 20, fontWeight: 650, color: "var(--ink-primary, #0f172a)" }}>
         {done === criteria.length
-          ? `${orgName}: setup checklist complete`
-          : `${orgName}: ${done} of ${criteria.length} setup steps done`}
+          ? expansionCopy.text(`${orgName}: setup checklist complete`)
+          : expansionCopy.text(`${orgName}: ${done} of ${criteria.length} setup steps done`)}
       </h2>
-      <p style={{ margin: "0 auto 1rem", fontSize: 13.5, color: "var(--ink-secondary, #475569)", maxWidth: 520 }}>
-        This checklist covers the basics. Single sign-on, verified domains and
-        directory sync are set up separately in Security Center. You can come
-        back to any step below at any time.
-      </p>
+      <p style={{ margin: "0 auto 1rem", fontSize: 13.5, color: "var(--ink-secondary, #475569)", maxWidth: 520 }}>{expansionCopy.text("This checklist covers the basics. Single sign-on, verified domains and directory sync are set up separately in Security Center. You can come back to any step below at any time.")}</p>
       <div style={{ maxWidth: 480, margin: "0 auto 1rem", textAlign: "left" }}>
         <SetupChecklist criteria={criteria} setupHref={setupHref} compact onGoToStep={onGoToStep} />
       </div>
       <div style={{ display: "flex", gap: 8, justifyContent: "center", flexWrap: "wrap" }}>
         <Link href="/home" data-action="success-go-to-workspace" style={linkReset}>
-          <Button variant="primary" size="sm">
-            Go to workspace →
-          </Button>
+          <Button variant="primary" size="sm">{expansionCopy.text("Go to workspace →")}</Button>
         </Link>
         <Link href="/capture" data-action="success-capture" style={linkReset}>
-          <Button variant="secondary" size="sm">
-            Capture evidence
-          </Button>
+          <Button variant="secondary" size="sm">{expansionCopy.text("Capture evidence")}</Button>
         </Link>
       </div>
     </div>
@@ -1595,6 +1514,7 @@ function SuccessScreen({
 }
 
 function OwnerCard({ members }: { members: Loadable<MembersResponse> }) {
+  const expansionCopy = useExpansionCopy();
   const owner =
     members.kind === "ready"
       ? members.data.members.find((m) => m.role === "ORG_OWNER") ?? null
@@ -1606,7 +1526,7 @@ function OwnerCard({ members }: { members: Loadable<MembersResponse> }) {
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap" }}>
             <div style={{ minWidth: 0 }}>
               <div style={{ fontWeight: 600, color: "var(--ink-primary, #0f172a)" }}>
-                {owner.displayName || owner.email || "(owner)"}
+                {owner.displayName || owner.email || expansionCopy.text("(owner)")}
               </div>
               {owner.email && (
                 <div style={{ fontSize: 12, color: "var(--ink-muted, #94a3b8)" }}>
@@ -1619,7 +1539,7 @@ function OwnerCard({ members }: { members: Loadable<MembersResponse> }) {
             </Badge>
           </div>
         ) : (
-          <span style={{ color: "var(--ink-muted, #94a3b8)" }}>Loading owner…</span>
+          <span style={{ color: "var(--ink-muted, #94a3b8)" }}>{expansionCopy.text("Loading owner…")}</span>
         )}
       </Card>
     </div>
@@ -1637,6 +1557,7 @@ function ReadinessRow({
   href: string;
   cta: string;
 }) {
+  const expansionCopy = useExpansionCopy();
   const stateLabel = ready === null ? "…" : ready ? "Ready" : "Not configured";
   return (
     <div
@@ -1662,8 +1583,7 @@ function ReadinessRow({
       </div>
       <Link href={href} style={linkReset}>
         <Button variant="ghost" size="sm">
-          {cta} →
-        </Button>
+          {cta}{expansionCopy.text(" →")}</Button>
       </Link>
     </div>
   );
@@ -1708,10 +1628,11 @@ function Field({
   required?: boolean;
   children: React.ReactNode;
 }) {
+  const expansionCopy = useExpansionCopy();
   return (
     <label style={{ display: "block", fontSize: 13, color: "var(--ink-secondary, #475569)" }}>
       {label}
-      {required ? <span style={{ color: "var(--status-risk-fg, #991b1b)" }}> *</span> : null}
+      {required ? <span style={{ color: "var(--status-risk-fg, #991b1b)" }}>{expansionCopy.text(" *")}</span> : null}
       {hint ? <small style={{ color: "var(--ink-muted, #94a3b8)" }}> {hint}</small> : null}
       {children}
     </label>
@@ -1734,6 +1655,7 @@ function SaveRow({
   disabledReason?: string;
   saved?: boolean;
 }) {
+  const expansionCopy = useExpansionCopy();
   return (
     <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
       <Button
@@ -1748,9 +1670,7 @@ function SaveRow({
       </Button>
       {saved && (
         <span data-step-saved>
-          <Badge tone="verified" subtle>
-            Saved ✓
-          </Badge>
+          <Badge tone="verified" subtle>{expansionCopy.text("Saved ✓")}</Badge>
         </span>
       )}
     </div>

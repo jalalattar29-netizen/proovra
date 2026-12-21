@@ -1,4 +1,5 @@
 "use client";
+import {useAdvancedCopy as useExpansionCopy} from "../../../../lib/advanced-copy/use-advanced-copy";
 
 /**
  * Phase 27.5 — Governance analytics dashboard.
@@ -89,6 +90,7 @@ export default function GovernanceAnalyticsPage() {
 }
 
 function GovernanceAnalyticsPageInner() {
+  const expansionCopy = useExpansionCopy();
   const teamId = useTeamId();
   const [window, setWindowSel] = useState<AnalyticsWindow>("24h");
   const [data, setData] = useState<AnalyticsResult | null>(null);
@@ -130,62 +132,62 @@ function GovernanceAnalyticsPageInner() {
   type RunRow = AnalyticsResult["topReconciliationRuns"][number];
 
   const conflictColumns: DataTableColumn<ConflictRow>[] = [
-    { key: "scope", header: "Scope", render: (c) => c.scope },
+    { key: "scope", header: expansionCopy.text("Scope"), render: (c) => c.scope },
     {
       key: "qualifier",
-      header: "Qualifier",
+      header: expansionCopy.text("Qualifier"),
       render: (c) => c.scopeQualifier ?? "—",
     },
     {
       key: "case",
-      header: "Case",
+      header: expansionCopy.text("Case"),
       render: (c) => (c.caseId ? c.caseId.slice(0, 8) + "…" : "—"),
     },
     {
       key: "active",
-      header: "Active policies",
+      header: expansionCopy.text("Active policies"),
       align: "right",
       render: (c) => c.activeCount,
     },
   ];
 
   const runColumns: DataTableColumn<RunRow>[] = [
-    { key: "kind", header: "Kind", render: (r) => r.kind },
+    { key: "kind", header: expansionCopy.text("Kind"), render: (r) => r.kind },
     {
       key: "status",
-      header: "Status",
-      render: (r) => <span style={runStatusBadge(r.status)}>{identifierLabel(r.status)}</span>,
+      header: expansionCopy.text("Status"),
+      render: (r) => <span style={runStatusBadge(r.status)}>{expansionCopy.text(identifierLabel(r.status))}</span>,
     },
     {
       key: "started",
-      header: "Started",
+      header: expansionCopy.text("Started"),
       nowrap: true,
       render: (r) => formatUserDateTime(r.startedAtUtc),
     },
     {
       key: "finished",
-      header: "Finished",
+      header: expansionCopy.text("Finished"),
       nowrap: true,
       render: (r) =>
         r.finishedAtUtc ? formatUserDateTime(r.finishedAtUtc) : "—",
     },
-    { key: "scanned", header: "Scanned", align: "right", render: (r) => r.scanned },
-    { key: "matched", header: "Matched", align: "right", render: (r) => r.matched },
-    { key: "created", header: "Created", align: "right", render: (r) => r.created },
-    { key: "failed", header: "Failed", align: "right", render: (r) => r.failed },
+    { key: "scanned", header: expansionCopy.text("Scanned"), align: "right", render: (r) => r.scanned },
+    { key: "matched", header: expansionCopy.text("Matched"), align: "right", render: (r) => r.matched },
+    { key: "created", header: expansionCopy.text("Created"), align: "right", render: (r) => r.created },
+    { key: "failed", header: expansionCopy.text("Failed"), align: "right", render: (r) => r.failed },
   ];
 
   return (
     <PageShell
       header={
         <PageHeader
-          eyebrow="Governance"
-          title="Governance analytics"
-          subtitle={`Operational view of the workspace's governance posture. Polled every 30 seconds. As of ${generatedLabel}.`}
+          eyebrow={expansionCopy.text("Governance")}
+          title={expansionCopy.text("Governance analytics")}
+          subtitle={expansionCopy.text(`Operational view of the workspace's governance posture. Polled every 30 seconds. As of ${generatedLabel}.`)}
           primaryAction={
             <FilterBar>
               <FilterBar.Select
-                label="Window"
+                label={expansionCopy.text("Window")}
                 showLabel
                 value={window}
                 onChange={(v) => setWindowSel(v as AnalyticsWindow)}
@@ -202,30 +204,22 @@ function GovernanceAnalyticsPageInner() {
       }
     >
       <nav style={navStyle}>
-        <Link href="/governance/lifecycle" style={navLinkStyle}>
-          ← Governance operations
-        </Link>
-        <Link href="/governance/retention" style={navLinkStyle}>
-          Retention policies →
-        </Link>
-        <Link href="/governance/destruction" style={navLinkStyle}>
-          Destruction queue →
-        </Link>
-        <Link href="/governance/notifications" style={navLinkStyle}>
-          Notifications →
-        </Link>
+        <Link href="/governance/lifecycle" style={navLinkStyle}>{expansionCopy.text("← Governance operations")}</Link>
+        <Link href="/governance/retention" style={navLinkStyle}>{expansionCopy.text("Retention policies →")}</Link>
+        <Link href="/governance/destruction" style={navLinkStyle}>{expansionCopy.text("Destruction queue →")}</Link>
+        <Link href="/governance/notifications" style={navLinkStyle}>{expansionCopy.text("Notifications →")}</Link>
       </nav>
 
-      {error ? <div style={errorBoxStyle}>{error}</div> : null}
+      {error ? <div style={errorBoxStyle}>{expansionCopy.text(error)}</div> : null}
 
       {!teamId ? (
         <EmptyState
           framed
-          title="No workspace selected"
+          title={expansionCopy.text("No workspace selected")}
           purpose="Switch to an organization workspace to view its governance analytics."
         />
       ) : !data ? (
-        <p style={mutedStyle}>Loading analytics…</p>
+        <p style={mutedStyle}>{expansionCopy.text("Loading analytics…")}</p>
       ) : (
         <>
           <section style={gridStyle}>
@@ -240,61 +234,61 @@ function GovernanceAnalyticsPageInner() {
           </section>
 
           <div style={twoColStyle}>
-            <PageSection title="Incident severity (window)">
+            <PageSection title={expansionCopy.text("Incident severity (window)")}>
               <Card>
                 <SeverityBars data={data.severityBreakdown.incidents} />
               </Card>
             </PageSection>
-            <PageSection title="Notification severity (window)">
+            <PageSection title={expansionCopy.text("Notification severity (window)")}>
               <Card>
                 <SeverityBars data={data.severityBreakdown.notifications} />
               </Card>
             </PageSection>
           </div>
 
-          <PageSection title="Lifecycle distribution">
+          <PageSection title={expansionCopy.text("Lifecycle distribution")}>
             <Card>
               <BreakdownTable data={data.lifecycleByState} />
             </Card>
           </PageSection>
 
           <div style={twoColStyle}>
-            <PageSection title="Destruction queue mix (window)">
+            <PageSection title={expansionCopy.text("Destruction queue mix (window)")}>
               <Card>
                 <BreakdownTable data={data.destructionByStatus} />
               </Card>
             </PageSection>
-            <PageSection title="Immutable storage drift (window)">
+            <PageSection title={expansionCopy.text("Immutable storage drift (window)")}>
               <Card>
                 <BreakdownTable data={data.immutableDriftByOutcome} />
               </Card>
             </PageSection>
           </div>
 
-          <PageSection title="Top retention conflicts">
+          <PageSection title={expansionCopy.text("Top retention conflicts")}>
             <DataTable
-              ariaLabel="Top retention conflicts"
-              columns={conflictColumns}
+              ariaLabel={expansionCopy.text("Top retention conflicts")}
+              columns={expansionCopy.columns(conflictColumns)}
               rows={data.topRetentionConflicts}
               getRowId={(_c, i) => String(i)}
               emptyState={
                 <EmptyState
-                  title="No deletion blockers"
+                  title={expansionCopy.text("No deletion blockers")}
                   purpose="No same-scope ACTIVE conflicts. Overlapping retention policies on the same scope would appear here for resolution."
                 />
               }
             />
           </PageSection>
 
-          <PageSection title="Recent reconciliation runs">
+          <PageSection title={expansionCopy.text("Recent reconciliation runs")}>
             <DataTable
-              ariaLabel="Recent reconciliation runs"
-              columns={runColumns}
+              ariaLabel={expansionCopy.text("Recent reconciliation runs")}
+              columns={expansionCopy.columns(runColumns)}
               rows={data.topReconciliationRuns}
               getRowId={(r) => r.id}
               emptyState={
                 <EmptyState
-                  title="No reconciliation runs"
+                  title={expansionCopy.text("No reconciliation runs")}
                   purpose="No runs in the selected window. Governance reconciliation runs and their outcomes will appear here."
                 />
               }
@@ -405,9 +399,10 @@ function severityColor(s: string): string {
 }
 
 function BreakdownTable({ data }: { data: Record<string, number> }) {
+  const expansionCopy = useExpansionCopy();
   const entries = Object.entries(data);
   if (entries.length === 0) {
-    return <p style={mutedStyle}>No data in window.</p>;
+    return <p style={mutedStyle}>{expansionCopy.text("No data in window.")}</p>;
   }
   return (
     <table style={tableStyle}>

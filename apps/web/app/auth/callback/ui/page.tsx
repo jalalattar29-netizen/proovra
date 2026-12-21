@@ -1,4 +1,5 @@
 "use client";
+import { useAccountCopy } from "../../../../lib/account-copy/use-account-copy";
 import { toSafeUserError } from "../../../../lib/feedback/toSafeUserError";
 
 import { useEffect, useRef, useState } from "react";
@@ -92,6 +93,7 @@ function inferProviderFromIdToken(idToken: string | null): Provider | null {
 }
 
 export default function AppleCallbackPage() {
+  const accountCopy = useAccountCopy();
   const { setToken } = useAuth();
   const { addToast } = useToast();
   const [error, setError] = useState<string | null>(null);
@@ -151,7 +153,7 @@ export default function AppleCallbackPage() {
     if (state && state !== "google" && state !== storedState) { // PRO-A1-15: an unstored state is refused too
       authLogger.logError("callback_state_mismatch", `state=${state}, stored=${storedState}`);
       setError("OAuth state mismatch.");
-      addToast("OAuth state mismatch. Please try again.", "error");
+      addToast(accountCopy.text("OAuth state mismatch. Please try again."), "error");
       callbackProcessing = false;
       return;
     }
@@ -182,7 +184,7 @@ export default function AppleCallbackPage() {
       ) {
         authLogger.log("CALLBACK", "user_cancelled", { error: oauthError }, provider ?? "unknown");
         setError("Sign-in was cancelled.");
-        addToast("Sign-in was cancelled.", "info");
+        addToast(accountCopy.text("Sign-in was cancelled."), "info");
       } else {
         authLogger.logError("callback_no_token", "Neither idToken nor code provided");
         setError("We could not finish signing you in. Please try again.");
@@ -383,7 +385,7 @@ export default function AppleCallbackPage() {
         const guidance = (err as { code?: string } | null)?.code === "EXISTING_ACCOUNT_SIGN_IN_REQUIRED";
         setErrorTitle(guidance ? safe.title : null);
         setError(msg);
-        addToast(msg, guidance ? "info" : "error", 6000);
+        addToast(accountCopy.text(msg), guidance ? "info" : "error", 6000);
       } finally {
         callbackProcessing = false;
       }
@@ -392,7 +394,7 @@ export default function AppleCallbackPage() {
     return () => {
       isMountedRef.current = false;
     };
-  }, [setToken, addToast]);
+  }, [accountCopy, setToken, addToast]);
 
 if (error) {
   return (
@@ -401,7 +403,7 @@ if (error) {
         <div className="absolute inset-0">
           <img
             src="/assets/hero/register-logo...png"
-            alt=""
+            alt={accountCopy.text("")}
             className="h-full w-full object-cover object-center"
           />
         </div>
@@ -414,19 +416,17 @@ if (error) {
 
               <div className="relative z-10 p-7 text-center md:p-8">
                 <h2 className="text-[1.8rem] font-semibold tracking-[-0.04em] text-[#16282d] md:text-[2rem]">
-                  {errorTitle ?? "Sign-in failed"}
+                  {accountCopy.text(errorTitle ?? "Sign-in failed")}
                 </h2>
 
                 <p className="mt-3 text-[0.96rem] leading-[1.78] text-[#5c6a6e]">
-                  {error}
+                  {accountCopy.text(error)}
                 </p>
 
                 <a
                   href="/login"
                   className="mt-6 inline-flex items-center justify-center rounded-full border border-[rgba(179,155,134,0.42)] bg-[linear-gradient(180deg,rgba(62,96,99,0.96)_0%,rgba(24,43,48,0.98)_100%)] px-6 py-3 text-sm font-semibold text-[#eef3f1] shadow-[0_16px_28px_rgba(20,48,52,0.18)] transition duration-300 hover:translate-y-[-1px]"
-                >
-                  Back to sign in
-                </a>
+                >{accountCopy.text("Back to sign in")}</a>
               </div>
             </div>
           </div>
@@ -437,12 +437,12 @@ if (error) {
 }
 
 return (
-  <div className="page landing-page">
+  <div data-german-flow={accountCopy.locale === "de" ? "de" : undefined} className="page landing-page">
     <div className="relative min-h-screen overflow-hidden">
       <div className="absolute inset-0">
         <img
           src="/assets/hero/register-logo...png"
-          alt=""
+          alt={accountCopy.text("")}
           className="h-full w-full object-cover object-center"
         />
       </div>
@@ -454,17 +454,11 @@ return (
           <div className="auth-card auth-premium relative overflow-hidden bg-white/95 rounded-[30px] border border-[rgba(79,112,107,0.22)] shadow-[0_30px_80px_rgba(0,0,0,0.18)]">
 
             <div className="relative z-10 p-7 text-center md:p-8">
-              <div className="text-[0.76rem] font-semibold uppercase tracking-[0.24em] text-[#8d7d6e]">
-                Authentication
-              </div>
+              <div className="text-[0.76rem] font-semibold uppercase tracking-[0.24em] text-[#8d7d6e]">{accountCopy.text("Authentication")}</div>
 
-              <h2 className="mt-3 text-[1.8rem] font-semibold tracking-[-0.04em] text-[#16282d] md:text-[2rem]">
-                Signing you in…
-              </h2>
+              <h2 className="mt-3 text-[1.8rem] font-semibold tracking-[-0.04em] text-[#16282d] md:text-[2rem]">{accountCopy.text("Signing you in…")}</h2>
 
-              <p className="mt-3 text-[0.96rem] leading-[1.78] text-[#5c6a6e]">
-                Please wait while we securely complete your sign-in.
-              </p>
+              <p className="mt-3 text-[0.96rem] leading-[1.78] text-[#5c6a6e]">{accountCopy.text("Please wait while we securely complete your sign-in.")}</p>
             </div>
           </div>
         </div>

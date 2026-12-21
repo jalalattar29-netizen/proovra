@@ -1,4 +1,5 @@
 "use client";
+import { useExpansionCopy } from "../../../../lib/expansion-copy/use-expansion-copy";
 
 /**
  * Capture — "can I proceed?", answered once, immediately above the answer.
@@ -90,6 +91,7 @@ export function CaptureFinalReadiness({
   /** Not ready: take the operator to the first thing that needs them. */
   onResolve?: () => void;
 }) {
+  const expansionCopy = useExpansionCopy();
   // Byte-for-byte the bottom bar's own predicate. If this line and
   // `finishDisabled` ever drift, they drift together.
   const ready = !busy && readiness.canFinalize;
@@ -108,7 +110,7 @@ export function CaptureFinalReadiness({
   const tone = busy ? "busy" : ready ? "ready" : empty ? "empty" : "blocked";
 
   return (
-    <section
+    <section data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       className="capture-final-readiness"
       data-capture-final-readiness={ready ? "ready" : "not_ready"}
       data-capture-can-finalize={readiness.canFinalize ? "true" : "false"}
@@ -116,8 +118,8 @@ export function CaptureFinalReadiness({
       data-capture-readiness-tone={tone}
       aria-live="polite"
     >
-      <span className="capture-final-readiness__icon" aria-hidden="true">
-        {busy ? (
+      <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="capture-final-readiness__icon" aria-hidden="true">
+        {expansionCopy.text(busy ? (
           <Loader size={18} strokeWidth={2.2} />
         ) : ready ? (
           <CircleCheck size={18} strokeWidth={2.2} />
@@ -125,38 +127,33 @@ export function CaptureFinalReadiness({
           <CircleDashed size={18} strokeWidth={2.2} />
         ) : (
           <CircleAlert size={18} strokeWidth={2.2} />
-        )}
+        ))}
       </span>
 
       <div className="capture-final-readiness__copy">
         {/* The verdict as WORDS. Colour repeats it; it never carries it. */}
-        <strong>
-          {ready ? "Ready to finalize" : empty ? "Add your first file to get started" : "Not ready to finalize"}
+        <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>
+          {expansionCopy.text(ready ? "Ready to finalize" : empty ? "Add your first file to get started" : "Not ready to finalize")}
         </strong>
-        <p>
-          {ready
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>
+          {expansionCopy.text(ready
             ? readyDetail(readiness)
             : empty
               ? "Review & Sign becomes available once evidence is staged."
-              : notReadyDetail(readiness, busy)}
-          {!ready && !empty && extra > 0 ? ` (+${extra} more)` : ""}
+              : notReadyDetail(readiness, busy))}
+          {expansionCopy.text(!ready && !empty && extra > 0 ? ` (+${extra} more)` : "")}
         </p>
-        {!ready && missing.length > 0 ? (
-          <small className="capture-final-readiness__missing">
-            Still to assign: {missing.join(", ")}
+        {expansionCopy.text(!ready && missing.length > 0 ? (
+          <small data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="capture-final-readiness__missing">{expansionCopy.text("Still to assign: ")}{expansionCopy.text(missing.join(", "))}
           </small>
-        ) : null}
+        ) : null)}
       </div>
 
-      {empty && onAddFirst ? (
-        <button type="button" className="capture-final-readiness__action" onClick={onAddFirst}>
-          Add files
-        </button>
+      {expansionCopy.text(empty && onAddFirst ? (
+        <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} type="button" className="capture-final-readiness__action" onClick={onAddFirst}>{expansionCopy.text("Add files")}</button>
       ) : !ready && !busy && !empty && onResolve ? (
-        <button type="button" className="capture-final-readiness__action" onClick={onResolve}>
-          Show what&apos;s needed
-        </button>
-      ) : null}
+        <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} type="button" className="capture-final-readiness__action" onClick={onResolve}>{expansionCopy.text("Show what's needed")}</button>
+      ) : null)}
     </section>
   );
 }

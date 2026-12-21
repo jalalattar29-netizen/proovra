@@ -1,3 +1,4 @@
+import {caseDisplaySource} from "./case-display-source";
 /**
  * MEMBERS & ACCESS ↔ COLLABORATION TEAMS — the product IA, pinned.
  *
@@ -25,7 +26,7 @@ import { join } from "node:path";
 import test from "node:test";
 
 const WEB = join(import.meta.dirname, "..");
-const read = (p: string) => readFileSync(join(WEB, p), "utf8");
+const read = (p: string) => caseDisplaySource(readFileSync(join(WEB, p), "utf8"));
 
 const REGISTRY = "lib/navigation/routeRegistry.ts";
 const MEMBERS_PAGE = "app/(app)/teams/[id]/page.tsx";

@@ -1,4 +1,5 @@
 "use client";
+import { useExpansionCopy } from "../../../../lib/expansion-copy/use-expansion-copy";
 
 /**
  * REVIEW & SIGN — the last look before the session is sealed.
@@ -58,6 +59,7 @@ export function CaptureReviewDialog({
   onCancel,
   onConfirm,
 }: Props) {
+  const expansionCopy = useExpansionCopy();
   const titleId = useId();
   const confirmRef = useRef<HTMLButtonElement | null>(null);
   const dialogRef = useRef<HTMLDivElement | null>(null);
@@ -110,7 +112,7 @@ export function CaptureReviewDialog({
   const nameOf = (itemId?: string) => (itemId ? items.find((i) => i.id === itemId)?.file.name : undefined);
 
   return (
-    <div className="capture-confirm-backdrop capture-review-backdrop" onClick={onCancel}>
+    <div data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} className="capture-confirm-backdrop capture-review-backdrop" onClick={onCancel}>
       <div
         ref={dialogRef}
         className="capture-review"
@@ -125,20 +127,20 @@ export function CaptureReviewDialog({
             <FileCheck2 size={20} />
           </span>
           <div>
-            <h2 id={titleId}>Review before signing</h2>
-            <p>
-              {items.length} item{items.length === 1 ? "" : "s"} · {formatFileSize(totalBytes)} ·{" "}
-              {workspaceName ?? "Active workspace"}
+            <h2 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} id={titleId}>{expansionCopy.text("Review before signing")}</h2>
+            <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>
+              {items.length}{expansionCopy.text(" ")}{expansionCopy.plural("item", items.length === 1)}{expansionCopy.text(" · ")}{expansionCopy.text(formatFileSize(totalBytes))}{expansionCopy.text(" ·")}{expansionCopy.text(" ")}
+              {workspaceName ?? expansionCopy.text("Active workspace")}
             </p>
           </div>
-          <button type="button" className="capture-icon-button" onClick={onCancel} aria-label="Close review">
+          <button type="button" className="capture-icon-button" onClick={onCancel} aria-label={expansionCopy.text("Close review")}>
             <X size={18} aria-hidden="true" />
           </button>
         </header>
 
         <div className="capture-review__body">
-          <section aria-label="Evidence to seal">
-            <h3>Evidence</h3>
+          <section aria-label={expansionCopy.text("Evidence to seal")}>
+            <h3 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Evidence")}</h3>
             <ul className="capture-review__items">
               {items.map((item) => {
                 const step = getChecklistStepById(plan, item.checklistStepId);
@@ -156,76 +158,67 @@ export function CaptureReviewDialog({
             </ul>
           </section>
 
-          <section aria-label="Context">
-            <h3>Context</h3>
+          <section aria-label={expansionCopy.text("Context")}>
+            <h3 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Context")}</h3>
             <dl className="capture-review__facts">
               <div>
-                <dt>Template</dt>
-                <dd>{plan?.name ?? "General evidence"}</dd>
+                <dt data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Template")}</dt>
+                <dd>{plan?.name ?? expansionCopy.text("General evidence")}</dd>
               </div>
               <div>
-                <dt>Mode</dt>
-                <dd>{planMode === "CHECKLIST_REQUIRED" ? "Guided" : "Flexible"}</dd>
+                <dt data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Mode")}</dt>
+                <dd>{expansionCopy.text(planMode === "CHECKLIST_REQUIRED" ? "Guided" : "Flexible")}</dd>
               </div>
               <div>
-                <dt>Location</dt>
-                <dd>{locationLabel}</dd>
+                <dt data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Location")}</dt>
+                <dd>{expansionCopy.text(locationLabel)}</dd>
               </div>
               <div>
-                <dt>Private note</dt>
-                <dd>{hasPrivateNote ? "Added (stays private)" : "None"}</dd>
+                <dt data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Private note")}</dt>
+                <dd>{expansionCopy.text(hasPrivateNote ? "Added (stays private)" : "None")}</dd>
               </div>
             </dl>
           </section>
 
-          {shownWarnings.length > 0 ? (
-            <section aria-label="Remaining warnings" className="capture-review__warnings">
-              <h3>
-                <AlertTriangle size={15} aria-hidden="true" /> {shownWarnings.length} warning
-                {shownWarnings.length === 1 ? "" : "s"} to consider
-              </h3>
+          {expansionCopy.text(shownWarnings.length > 0 ? (
+            <section aria-label={expansionCopy.text("Remaining warnings")} className="capture-review__warnings">
+              <h3 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>
+                <AlertTriangle size={15} aria-hidden="true" /> {shownWarnings.length}{expansionCopy.text(" ")}{expansionCopy.plural("warning", shownWarnings.length === 1)}{expansionCopy.text(" to consider")}</h3>
               <ul>
-                {shownWarnings.slice(0, 5).map((warning, index) => (
+                {expansionCopy.text(shownWarnings.slice(0, 5).map((warning, index) => (
                   <li key={`${warning.code}-${warning.itemId ?? index}`}>
-                    {nameOf(warning.itemId) ? `${nameOf(warning.itemId)}: ` : ""}
+                    {expansionCopy.text(nameOf(warning.itemId) ? `${nameOf(warning.itemId)}: ` : "")}
                     {warning.label}
                   </li>
-                ))}
+                )))}
               </ul>
-              {shownWarnings.length > 5 ? <p>+{shownWarnings.length - 5} more</p> : null}
-              <p>Warnings do not stop signing. You can go back and resolve them first.</p>
+              {expansionCopy.text(shownWarnings.length > 5 ? <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("+")}{expansionCopy.text(shownWarnings.length - 5)}{expansionCopy.text(" more")}</p> : null)}
+              <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Warnings do not stop signing. You can go back and resolve them first.")}</p>
             </section>
-          ) : null}
+          ) : null)}
 
-          <section aria-label="What signing does" className="capture-review__what">
-            <h3>What happens when you sign</h3>
+          <section aria-label={expansionCopy.text("What signing does")} className="capture-review__what">
+            <h3 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("What happens when you sign")}</h3>
             <ul>
-              <li>An evidence record is created in {workspaceName ?? "the active workspace"}.</li>
-              <li>Each file is uploaded and its SHA-256 fingerprint is recomputed by the server.</li>
-              <li>The record is sealed: its files and their fingerprints are fixed, so a later altered copy is detectable.</li>
-              <li>The report and verification package are generated afterwards.</li>
+              <li>{expansionCopy.text("An evidence record is created in ")}{workspaceName ?? expansionCopy.text("the active workspace")}{expansionCopy.text(".")}</li>
+              <li>{expansionCopy.text("Each file is uploaded and its SHA-256 fingerprint is recomputed by the server.")}</li>
+              <li>{expansionCopy.text("The record is sealed: its files and their fingerprints are fixed, so a later altered copy is detectable.")}</li>
+              <li>{expansionCopy.text("The report and verification package are generated afterwards.")}</li>
             </ul>
-            <p className="capture-review__boundary">
-              Sealing records how and when the material was received. It does not establish that the content is
-              true, who authored it, or where it was captured.
-            </p>
+            <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="capture-review__boundary">{expansionCopy.text("Sealing records how and when the material was received. It does not establish that the content is true, who authored it, or where it was captured.")}</p>
           </section>
         </div>
 
         <footer className="capture-review__actions">
-          <button type="button" className="app-secondary-action" onClick={onCancel}>
-            Back to capture
-          </button>
-          <button
+          <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} type="button" className="app-secondary-action" onClick={onCancel}>{expansionCopy.text("Back to capture")}</button>
+          <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
             ref={confirmRef}
             type="button"
             className="app-primary-action"
             onClick={onConfirm}
             disabled={busy}
             data-capture-review-confirm
-          >
-            Sign and finalize
-          </button>
+          >{expansionCopy.text("Sign and finalize")}</button>
         </footer>
       </div>
     </div>

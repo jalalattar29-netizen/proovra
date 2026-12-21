@@ -1,4 +1,5 @@
 "use client";
+import { useBusinessCopy as useExpansionCopy } from "../../lib/business-copy/use-business-copy";
 
 /**
  * PHASE 12B (Evidence Operations) — Search activity log panel.
@@ -63,6 +64,7 @@ type LoadState =
 const PAGE_LIMIT = 50;
 
 export function SearchAuditLogPanel({ teamId }: { teamId: string | null }) {
+  const expansionCopy = useExpansionCopy();
   const [rows, setRows] = useState<SearchAuditRow[]>([]);
   const [nextBeforeUtc, setNextBeforeUtc] = useState<string | null>(null);
   const [failClosedOnly, setFailClosedOnly] = useState(false);
@@ -127,75 +129,62 @@ export function SearchAuditLogPanel({ teamId }: { teamId: string | null }) {
   }, [load]);
 
   return (
-    <section
+    <section data-business-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       className="app-panel"
       data-search-audit-panel
       aria-labelledby="search-audit-title"
     >
       <header className="app-panel__head">
         <div>
-          <h2 className="app-panel__title" id="search-audit-title">
-            Search activity
-          </h2>
-          <p className="app-field-help">
-            Who ran a search in this workspace, what the platform returned,
-            and how many results governance or visibility rules withheld.
-            Search wording itself is never stored — only a short
-            non-reversible fingerprint.
-          </p>
+          <h2 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-panel__title" id="search-audit-title">{expansionCopy.text("Search activity")}</h2>
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-field-help">{expansionCopy.text("Who ran a search in this workspace, what the platform returned, and how many results governance or visibility rules withheld. Search wording itself is never stored — only a short non-reversible fingerprint.")}</p>
         </div>
-        <label className="app-field-label" data-search-audit-failclosed-filter>
+        <label data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-field-label" data-search-audit-failclosed-filter>
           <input
             type="checkbox"
             className="app-checkbox"
             data-search-audit-failclosed-toggle
             checked={failClosedOnly}
             onChange={(e) => setFailClosedOnly(e.target.checked)}
-          />{" "}
-          Withheld results only
-        </label>
+          />{expansionCopy.text(" ")}{expansionCopy.text("Withheld results only")}</label>
       </header>
 
       <div className="app-panel__body">
-        {state.kind === "loading" && rows.length === 0 ? (
-          <p data-search-audit-loading className="app-hint">
-            Loading search activity…
-          </p>
-        ) : null}
+        {expansionCopy.text(state.kind === "loading" && rows.length === 0 ? (
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} data-search-audit-loading className="app-hint">{expansionCopy.text("Loading search activity…")}</p>
+        ) : null)}
 
         {/* A refusal, not a failure: the server decided, and this panel has no
             retry to offer because the same request answers the same way. */}
-        {state.kind === "denied" ? (
-          <p data-search-audit-denied className="app-hint">
-            {state.reason}
+        {expansionCopy.text(state.kind === "denied" ? (
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} data-search-audit-denied className="app-hint">
+            {expansionCopy.text(state.reason)}
           </p>
-        ) : null}
+        ) : null)}
 
-        {state.kind === "error" ? (
+        {expansionCopy.text(state.kind === "error" ? (
           <div
             data-search-audit-error
             className="app-alert app-alert--danger"
             role="alert"
           >
-            <span>{state.message}</span>
-            <button
+            <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text(state.message)}</span>
+            <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
               type="button"
               data-search-audit-retry
               className="app-secondary-action"
               onClick={() => void load({ append: false })}
-            >
-              Try again
-            </button>
+            >{expansionCopy.text("Try again")}</button>
           </div>
-        ) : null}
+        ) : null)}
 
-        {state.kind === "ready" && rows.length === 0 ? (
-          <p data-search-audit-empty className="app-hint">
-            {failClosedOnly
+        {expansionCopy.text(state.kind === "ready" && rows.length === 0 ? (
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} data-search-audit-empty className="app-hint">
+            {expansionCopy.text(failClosedOnly
               ? "No searches in this workspace had results withheld."
-              : "No searches have been run in this workspace yet."}
+              : "No searches have been run in this workspace yet.")}
           </p>
-        ) : null}
+        ) : null)}
 
         {rows.length > 0 ? (
           // The table scrolls inside its own surface; the page never scrolls
@@ -207,52 +196,47 @@ export function SearchAuditLogPanel({ teamId }: { teamId: string | null }) {
             <table data-search-audit-table className="app-table">
               <thead>
                 <tr>
-                  <th scope="col">When</th>
-                  <th scope="col">Person</th>
-                  <th scope="col">Surface</th>
-                  <th scope="col">Search fingerprint</th>
-                  <th scope="col">Returned</th>
-                  <th scope="col">Withheld</th>
-                  <th scope="col">Outcome</th>
+                  <th scope="col">{expansionCopy.text("When")}</th>
+                  <th scope="col">{expansionCopy.text("Person")}</th>
+                  <th scope="col">{expansionCopy.text("Surface")}</th>
+                  <th scope="col">{expansionCopy.text("Search fingerprint")}</th>
+                  <th scope="col">{expansionCopy.text("Returned")}</th>
+                  <th scope="col">{expansionCopy.text("Withheld")}</th>
+                  <th scope="col">{expansionCopy.text("Outcome")}</th>
                 </tr>
               </thead>
               <tbody>
                 {rows.map((r) => (
                   <tr key={r.id} data-search-audit-row={r.id}>
-                    <td>{safeDateTime(r.occurredAtUtc)}</td>
+                    <td>{expansionCopy.text(safeDateTime(r.occurredAtUtc))}</td>
                     <td>
-                      <code>{r.actorUserId.slice(0, 8)}…</code>
+                      <code>{expansionCopy.text(r.actorUserId.slice(0, 8))}{expansionCopy.text("…")}</code>
                     </td>
                     <td>
-                      <span>{identifierLabel(r.surface)}</span>
+                      <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text(identifierLabel(r.surface))}</span>
                     </td>
                     <td>
                       {r.queryHash ? (
                         <code data-search-audit-query-hash>
-                          {r.queryHash} · {r.queryLength} chars
-                        </code>
+                          {r.queryHash}{expansionCopy.text(" · ")}{r.queryLength}{expansionCopy.text(" chars")}</code>
                       ) : (
-                        <span className="app-table__muted">No search wording</span>
+                        <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-table__muted">{expansionCopy.text("No search wording")}</span>
                       )}
                     </td>
                     <td>{r.resultCount}</td>
                     <td>
-                      {r.filteredGovernanceCount + r.filteredVisibilityCount}
+                      {expansionCopy.text(r.filteredGovernanceCount + r.filteredVisibilityCount)}
                     </td>
                     <td>
-                      {r.failClosed ? (
+                      {expansionCopy.text(r.failClosed ? (
                         <AppStatusBadge
                           tone="amber"
                           dot
                           data-search-audit-failclosed
-                        >
-                          Results withheld
-                        </AppStatusBadge>
+                        >{expansionCopy.text("Results withheld")}</AppStatusBadge>
                       ) : (
-                        <AppStatusBadge tone="green" dot>
-                          Completed
-                        </AppStatusBadge>
-                      )}
+                        <AppStatusBadge tone="green" dot>{expansionCopy.text("Completed")}</AppStatusBadge>
+                      ))}
                     </td>
                   </tr>
                 ))}
@@ -261,8 +245,8 @@ export function SearchAuditLogPanel({ teamId }: { teamId: string | null }) {
           </div>
         ) : null}
 
-        {nextBeforeUtc ? (
-          <button
+        {expansionCopy.text(nextBeforeUtc ? (
+          <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
             type="button"
             data-search-audit-load-more
             className="app-secondary-action"
@@ -272,9 +256,9 @@ export function SearchAuditLogPanel({ teamId }: { teamId: string | null }) {
               void load({ beforeUtc: nextBeforeUtc, append: true })
             }
           >
-            {state.kind === "loading" ? "Loading…" : "Load more"}
+            {expansionCopy.text(state.kind === "loading" ? "Loading…" : "Load more")}
           </button>
-        ) : null}
+        ) : null)}
       </div>
     </section>
   );

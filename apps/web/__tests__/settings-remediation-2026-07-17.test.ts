@@ -1,3 +1,4 @@
+import {caseDisplaySource} from "./case-display-source";
 /**
  * Settings UX/product-logic/entitlement remediation contracts (2026-07-17).
  *
@@ -33,7 +34,7 @@ import {
 } from "../lib/ai/aiAssistanceView";
 
 const APP_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const read = (rel: string): string => readFileSync(resolve(APP_ROOT, rel), "utf8");
+const read = (rel: string): string => caseDisplaySource(readFileSync(resolve(APP_ROOT, rel), "utf8"));
 
 // ---------------------------------------------------------------------------
 // RUNTIME — session presentation (§4.2)

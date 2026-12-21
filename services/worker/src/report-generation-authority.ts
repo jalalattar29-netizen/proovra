@@ -1,3 +1,4 @@
+import { normalizeReportLanguage, type ReportLanguage } from "@proovra/shared";
 /**
  * PHASE 12 — POINT 5: the worker side of the report/package generation
  * authority.
@@ -97,6 +98,7 @@ const CLAIMABLE_STATES = ["QUEUED", "FAILED_RETRYABLE"] as const;
 export const REPORT_RECONCILE_MAX_ATTEMPTS = 12;
 
 export type ResolvedReportCommand = {
+  reportLocale?: ReportLanguage;
   requestId: string;
   /**
    * ET-SEC-30 — THE FENCING TOKEN: the claimedAtUtc this worker's claim wrote.
@@ -295,6 +297,7 @@ export async function resolveAndClaimReportRequest(input: {
       teamId: true,
       evidenceId: true,
       artifactType: true,
+      renderLocale: true,
       forceRegenerate: true,
       purpose: true,
       regenerateReason: true,
@@ -439,6 +442,7 @@ export async function resolveAndClaimReportRequest(input: {
       evidenceId: evidence.id,
       teamId: workspaceId,
       artifactType: request.artifactType,
+      reportLocale: normalizeReportLanguage(request.renderLocale),
       forceRegenerate: request.forceRegenerate,
       purpose: request.purpose,
       regenerateReason: request.regenerateReason,

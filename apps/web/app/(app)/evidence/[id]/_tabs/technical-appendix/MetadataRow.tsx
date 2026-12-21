@@ -10,6 +10,7 @@
  */
 
 "use client";
+import { useEvidenceCopy as useExpansionCopy } from "../../../../../../lib/evidence-copy/use-evidence-copy";
 
 import { useState, type ReactNode } from "react";
 import { Check, Copy } from "lucide-react";
@@ -17,13 +18,14 @@ import type { AppTone } from "../../../../../../components/app-primitives/AppSta
 import type { AppendixRow } from "./types";
 
 export function CopyButton({ value, label }: { value: string; label?: string }) {
+  const expansionCopy = useExpansionCopy();
   const [copied, setCopied] = useState(false);
   return (
-    <button
+    <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} data-evidence-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       type="button"
       className="ta-copy-btn"
-      aria-label={label ?? "Copy to clipboard"}
-      title={copied ? "Copied" : "Copy"}
+      aria-label={expansionCopy.text(label ?? "Copy to clipboard")}
+      title={expansionCopy.text(copied ? "Copied" : "Copy")}
       onClick={async () => {
         try {
           await navigator.clipboard.writeText(value);
@@ -34,19 +36,20 @@ export function CopyButton({ value, label }: { value: string; label?: string }) 
         }
       }}
     >
-      {copied ? <Check size={13} /> : <Copy size={13} />}
+      {expansionCopy.text(copied ? <Check size={13} /> : <Copy size={13} />)}
     </button>
   );
 }
 
 export function MetadataRow({ row }: { row: AppendixRow }) {
+  const expansionCopy = useExpansionCopy();
   return (
-    <div className="ta-row" data-testid="ta-row">
-      <span className="ta-row-label">{row.label}</span>
+    <div data-evidence-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} className="ta-row" data-testid="ta-row">
+      <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="ta-row-label">{expansionCopy.text(row.label)}</span>
       <span className={`ta-row-value${row.mono ? " ta-mono" : ""}`}>
         <span className="ta-row-value-text">{row.value}</span>
         {row.copyable && row.value ? (
-          <CopyButton value={row.value} label={`Copy ${row.label}`} />
+          <CopyButton value={row.value} label={expansionCopy.text(`Copy ${row.label}`)} />
         ) : null}
       </span>
     </div>
@@ -61,7 +64,8 @@ export function MetadataRows({
   rows: AppendixRow[];
   empty: string;
 }) {
-  if (rows.length === 0) return <AppendixEmpty>{empty}</AppendixEmpty>;
+ const expansionCopy = useExpansionCopy();
+  if (rows.length === 0) return <AppendixEmpty>{expansionCopy.text(empty)}</AppendixEmpty>;
   return (
     <div className="ta-rows">
       {rows.map((r) => (

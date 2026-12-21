@@ -25,6 +25,8 @@
  */
 
 import { useMainLandmarkOwned } from "../navigation/MainLandmarkContext";
+import { useOptionalLocale } from "../../lib/locale-context";
+import { useSharedUiCopy } from "../../lib/use-shared-ui-copy";
 import type { CSSProperties, ReactNode } from "react";
 
 import { FEEDBACK_SURFACE } from "./severity";
@@ -185,6 +187,80 @@ export const SYSTEM_STATE_PRESETS: Record<SystemStateKind, Preset> = {
   },
 };
 
+
+export const SYSTEM_STATE_PRESETS_DE: Record<SystemStateKind, Preset> = {
+  "not-found": {
+    "statusLabel": "Fehler · 404",
+    "title": "Diese Seite wurde nicht gefunden",
+    "message": "Die Seite wurde möglicherweise verschoben oder umbenannt, oder der Link ist nicht mehr verfügbar."
+  },
+  "forbidden": {
+    "statusLabel": "Zugriff · 403",
+    "title": "Sie haben keinen Zugriff auf diesen Bereich",
+    "message": "Dieser Bereich erfordert möglicherweise zusätzliche Berechtigungen, einen anderen Arbeitsbereich oder einen Tarif, der ihn umfasst."
+  },
+  "removed": {
+    "statusLabel": "Entfernt · 410",
+    "title": "Diese Ressource ist nicht mehr verfügbar",
+    "message": "Der Datensatz wurde entfernt oder archiviert. Andere Inhalte Ihres Arbeitsbereichs sind nicht betroffen."
+  },
+  "unavailable": {
+    "statusLabel": "Nicht verfügbar",
+    "title": "Dieser Bereich ist derzeit nicht verfügbar",
+    "message": "Die Funktion ist vorübergehend nicht verfügbar. Ihre Beweisdaten wurden nicht verändert."
+  },
+  "server-error": {
+    "statusLabel": "Fehler · 500",
+    "title": "Auf unserer Seite ist ein Fehler aufgetreten",
+    "message": "Ein unerwarteter Fehler hat diese Seite unterbrochen. Ihre Beweisdaten wurden nicht verändert. Versuchen Sie es gleich noch einmal."
+  },
+  "workspace-unavailable": {
+    "statusLabel": "Arbeitsbereich",
+    "title": "Dieser Arbeitsbereich ist nicht verfügbar",
+    "message": "Der Arbeitsbereich konnte nicht geladen werden, oder dieser Bereich ist in Ihrem aktuellen Arbeitsbereich nicht enthalten. Wechseln Sie den Arbeitsbereich oder richten Sie einen ein, um fortzufahren."
+  },
+  "organization-unavailable": {
+    "statusLabel": "Organisation",
+    "title": "Diese Organisation ist nicht verfügbar",
+    "message": "Möglicherweise sind Sie nicht mehr Mitglied, oder die Organisation wurde entfernt. Wechseln Sie in einen anderen Arbeitsbereich, um fortzufahren."
+  },
+  "capability-unavailable": {
+    "statusLabel": "Zugriff",
+    "title": "In diesem Arbeitsbereich nicht verfügbar",
+    "message": "Dieser Bereich benötigt eine Funktion, die Ihr aktueller Arbeitsbereich nicht bietet. Wechseln Sie den Arbeitsbereich oder prüfen Sie Ihren Tarif."
+  },
+  "invitation-expired": {
+    "statusLabel": "Einladung",
+    "title": "Diese Einladung ist abgelaufen",
+    "message": "Bitten Sie eine administrierende Person, Ihnen eine neue Einladung zu senden."
+  },
+  "invitation-invalid": {
+    "statusLabel": "Einladung",
+    "title": "Diese Einladung ist nicht mehr gültig",
+    "message": "Der Link ist möglicherweise falsch oder wurde bereits verwendet. Bitten Sie eine administrierende Person um eine neue Einladung."
+  },
+  "invitation-revoked": {
+    "statusLabel": "Einladung",
+    "title": "Diese Einladung wurde widerrufen",
+    "message": "Der Zugriff über diesen Link wurde entzogen. Bitten Sie eine administrierende Person, eine neue Einladung zu senden."
+  },
+  "invitation-ready": {
+    "statusLabel": "Einladung",
+    "title": "Sie wurden in einen Arbeitsbereich eingeladen",
+    "message": "Prüfen Sie die folgenden Angaben und fahren Sie anschließend fort, um die Einladung anzunehmen."
+  },
+  "invitation-accepted": {
+    "statusLabel": "Einladung",
+    "title": "Einladung angenommen",
+    "message": "Sie haben jetzt Zugriff auf diesen Arbeitsbereich."
+  },
+  "token-expired": {
+    "statusLabel": "Link abgelaufen",
+    "title": "Dieser Link ist abgelaufen",
+    "message": "Fordern Sie zu Ihrer Sicherheit einen neuen Link an und versuchen Sie es erneut."
+  }
+};
+
 export interface ProovraSystemStateProps {
   kind: SystemStateKind;
   context: SystemStateContext;
@@ -243,7 +319,9 @@ export function ProovraSystemState({
   tone = "neutral",
   children,
 }: ProovraSystemStateProps) {
-  const preset = SYSTEM_STATE_PRESETS[kind];
+  const locale = useOptionalLocale();
+  const sharedCopy = useSharedUiCopy();
+  const preset = (locale === "de" ? SYSTEM_STATE_PRESETS_DE : SYSTEM_STATE_PRESETS)[kind];
   const resolvedTitle = title ?? preset.title;
   const resolvedMessage = message ?? preset.message;
   const resolvedLabel = statusLabel ?? preset.statusLabel;
@@ -334,7 +412,7 @@ export function ProovraSystemState({
 
         {actions.length > 0 ? (
           <div style={actionsRow} data-system-state-actions>
-            {actions.map((a) => renderAction(a, isFull))}
+            {actions.map((a) => renderAction(a, isFull, sharedCopy.opensNewTab, locale === "de"))}
           </div>
         ) : null}
 
@@ -348,8 +426,8 @@ export function ProovraSystemState({
   );
 }
 
-function renderAction(a: SystemStateAction, big: boolean) {
-  const base = big ? btnBaseLarge : btnBase;
+function renderAction(a: SystemStateAction, big: boolean, opensNewTab: string, wrapLabel = false) {
+  const base: CSSProperties = { ...(big ? btnBaseLarge : btnBase), ...(wrapLabel ? { whiteSpace: "normal", overflowWrap: "anywhere", maxWidth: "100%", minWidth: 0, height: "auto", minHeight: big ? 46 : 44, padding: big ? "12px 22px" : "12px 18px", textAlign: "center" } : {}) };
   const style =
     a.variant === "primary"
       ? { ...base, ...primaryBtnColors }
@@ -362,7 +440,7 @@ function renderAction(a: SystemStateAction, big: boolean) {
       ? {
           target: "_blank",
           rel: "noopener noreferrer",
-          "aria-label": `${a.label} — opens in a new tab`,
+          "aria-label": `${a.label} — ${opensNewTab}`,
         }
       : {};
     return (

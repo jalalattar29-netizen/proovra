@@ -1,4 +1,5 @@
 "use client";
+import { useBusinessCopy as useExpansionCopy } from "../../../../../lib/business-copy/use-business-copy";
 
 /**
  * External collaborators — who outside the workspace holds case access, and
@@ -101,6 +102,7 @@ function caseLabel(g: ExternalGrant): string {
 }
 
 export function TeamAccessReviewCard({ teamId }: { teamId: string }) {
+  const expansionCopy = useExpansionCopy();
   const { confirm } = useConfirmAction();
   const [state, setState] = useState<LoadState>({ kind: "loading" });
   const [expanded, setExpanded] = useState<string | null>(null);
@@ -219,37 +221,33 @@ export function TeamAccessReviewCard({ teamId }: { teamId: string }) {
   const externalCount = state.kind === "ready" ? state.data.externalCollaborators.length : null;
 
   return (
-    <div className="app-panel" data-team-access-review-card>
+    <div data-business-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} className="app-panel" data-team-access-review-card>
       <div className="app-panel__head app-panel__head-row">
-        <h2 className="app-panel__title">External collaborators</h2>
-        {externalCount !== null ? (
+        <h2 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-panel__title">{expansionCopy.text("External collaborators")}</h2>
+        {expansionCopy.text(externalCount !== null ? (
           <AppStatusText tone={externalCount > 0 ? "amber" : "slate"}>{externalCount}</AppStatusText>
-        ) : null}
+        ) : null)}
       </div>
       <div className="app-panel__body">
-        {state.kind === "loading" ? (
-          <p data-team-access-review-loading className="app-table__muted" role="status" style={{ margin: 0 }}>
-            Loading external collaborators…
-          </p>
-        ) : null}
+        {expansionCopy.text(state.kind === "loading" ? (
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} data-team-access-review-loading className="app-table__muted" role="status" style={{ margin: 0 }}>{expansionCopy.text("Loading external collaborators…")}</p>
+        ) : null)}
 
-        {state.kind === "error" ? (
+        {expansionCopy.text(state.kind === "error" ? (
           <div data-team-access-review-error className="app-alert app-alert--danger" role="alert">
-            <span>{state.message}</span>{" "}
-            <Button
+            <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text(state.message)}</span>{expansionCopy.text(" ")}
+            <Button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
               size="sm"
               variant="secondary"
               onClick={() => {
                 setState({ kind: "loading" });
                 void load();
               }}
-            >
-              Try again
-            </Button>
+            >{expansionCopy.text("Try again")}</Button>
           </div>
-        ) : null}
+        ) : null)}
 
-        {state.kind === "forbidden" ? (
+        {expansionCopy.text(state.kind === "forbidden" ? (
           <div data-team-access-review-forbidden>
             <AccessGate
               kind="REQUEST_ACCESS"
@@ -261,27 +259,25 @@ export function TeamAccessReviewCard({ teamId }: { teamId: string }) {
               testid="team-access-review-access-gate"
             />
           </div>
-        ) : null}
+        ) : null)}
 
-        {outcome ? (
-          <p
+        {expansionCopy.text(outcome ? (
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
             className={`app-alert ${outcome.tone === "ok" ? "app-alert--ok" : "app-alert--danger"}`}
             role={outcome.tone === "ok" ? "status" : "alert"}
             data-team-access-review-outcome={outcome.tone}
           >
-            {outcome.message}
+            {expansionCopy.text(outcome.message)}
           </p>
-        ) : null}
+        ) : null)}
 
         {state.kind === "ready" ? (
           state.data.externalCollaborators.length === 0 ? (
-            <p data-team-access-review-empty className="app-table__muted" style={{ margin: 0 }}>
-              No external collaborators. Everyone with access to this workspace is a member of it.
-            </p>
+            <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} data-team-access-review-empty className="app-table__muted" style={{ margin: 0 }}>{expansionCopy.text("No external collaborators. Everyone with access to this workspace is a member of it.")}</p>
           ) : (
             <ul
               data-team-access-review-list
-              aria-label="External collaborators"
+              aria-label={expansionCopy.text("External collaborators")}
               style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gap: 8 }}
             >
               {state.data.externalCollaborators.map((person) => {
@@ -301,28 +297,25 @@ export function TeamAccessReviewCard({ teamId }: { teamId: string }) {
                           {who}
                         </div>
                         <div className="app-table__muted" data-team-access-review-row-meta>
-                          {person.email && person.displayName ? `${person.email} · ` : ""}
-                          First granted {formatUserDate(person.firstGrantedAt)} ·{" "}
-                          {person.grants.length === 1 ? "1 case" : `${person.grants.length} cases`}
+                          {person.email && person.displayName ? `${person.email} · ` : ""}{expansionCopy.text("First granted ")}{formatUserDate(person.firstGrantedAt)}{expansionCopy.text(" ·")}{expansionCopy.text(" ")}
+                          {expansionCopy.text(person.grants.length === 1 ? "1 case" : `${person.grants.length} cases`)}
                         </div>
                       </div>
-                      <AppStatusText tone="amber" size="xs">
-                        Case-scoped
-                      </AppStatusText>
-                      <button
+                      <AppStatusText tone="amber" size="xs">{expansionCopy.text("Case-scoped")}</AppStatusText>
+                      <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                         type="button"
                         className="app-secondary-action"
                         aria-expanded={open}
                         aria-controls={grantsId}
                         onClick={() => setExpanded(open ? null : person.userId)}
                       >
-                        {open ? "Hide cases" : `Show cases for ${who}`}
+                        {expansionCopy.text(open ? "Hide cases" : `Show cases for ${who}`)}
                       </button>
                     </div>
                     <div id={grantsId} hidden={!open}>
-                      {open ? (
-                        <ul aria-label={`Cases ${who} can access`} style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gap: 6 }}>
-                          {person.grants.map((grant) => {
+                      {expansionCopy.text(open ? (
+                        <ul aria-label={expansionCopy.text(`Cases ${who} can access`)} style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gap: 6 }}>
+                          {expansionCopy.text(person.grants.map((grant) => {
                             const busy = revokingGrantId === grant.grantId;
                             const blocked = revokingGrantId !== null && !busy;
                             return (
@@ -331,26 +324,24 @@ export function TeamAccessReviewCard({ teamId }: { teamId: string }) {
                                 data-team-external-grant={grant.grantId}
                                 style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8 }}
                               >
-                                <span style={{ flex: "1 1 180px", minWidth: 0, overflowWrap: "anywhere" }}>
-                                  <span className="app-table__primary">{caseLabel(grant)}</span>{" "}
-                                  <span className="app-table__muted">granted {formatUserDate(grant.grantedAt)}</span>
+                                <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ flex: "1 1 180px", minWidth: 0, overflowWrap: "anywhere" }}>
+                                  <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-table__primary">{expansionCopy.text(caseLabel(grant))}</span>{expansionCopy.text(" ")}
+                                  <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-table__muted">{expansionCopy.text("granted ")}{formatUserDate(grant.grantedAt)}</span>
                                 </span>
-                                <Button
+                                <Button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                                   variant="destructive"
                                   size="sm"
-                                  aria-label={`Revoke ${who}'s access to ${caseLabel(grant)}`}
+                                  aria-label={expansionCopy.text(`Revoke ${who}'s access to ${caseLabel(grant)}`)}
                                   loading={busy}
                                   disabled={revokingGrantId !== null}
                                   disabledReason={blocked ? "Another access removal is in progress. Wait for it to finish." : undefined}
                                   onClick={() => void revoke(person, grant)}
-                                >
-                                  Revoke access
-                                </Button>
+                                >{expansionCopy.text("Revoke access")}</Button>
                               </li>
                             );
-                          })}
+                          }))}
                         </ul>
-                      ) : null}
+                      ) : null)}
                     </div>
                   </li>
                 );
@@ -359,13 +350,9 @@ export function TeamAccessReviewCard({ teamId }: { teamId: string }) {
           )
         ) : null}
 
-        {state.kind === "ready" ? (
-          <p className="app-hint" data-team-access-review-footnote style={{ marginBottom: 0 }}>
-            People who are not workspace members but hold access to individual cases in this
-            workspace. Revoking removes their access to that case only; workspace members are
-            managed from Members.
-          </p>
-        ) : null}
+        {expansionCopy.text(state.kind === "ready" ? (
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-hint" data-team-access-review-footnote style={{ marginBottom: 0 }}>{expansionCopy.text("People who are not workspace members but hold access to individual cases in this workspace. Revoking removes their access to that case only; workspace members are managed from Members.")}</p>
+        ) : null)}
       </div>
     </div>
   );

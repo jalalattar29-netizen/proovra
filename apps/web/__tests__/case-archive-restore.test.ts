@@ -1,3 +1,4 @@
+import { caseDisplaySource } from "./case-display-source";
 /**
  * Phase CASES-STATUS-MANUAL — backend lifecycle + audit contract.
  *
@@ -34,7 +35,7 @@ const __dirname = dirname(__filename);
 const REPO_ROOT = resolve(__dirname, "../../..");
 
 function src(rel: string): string {
-  return readFileSync(resolve(REPO_ROOT, rel), "utf8");
+  return caseDisplaySource(readFileSync(resolve(REPO_ROOT, rel), "utf8"));
 }
 
 const LIFECYCLE = src("services/api/src/services/cases/case-lifecycle.service.ts");

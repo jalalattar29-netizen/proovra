@@ -1,4 +1,5 @@
 "use client";
+import {useClosureCopy} from "../../lib/closure-copy/use-closure-copy";
 
 /**
  * T-082 (stage D) — CODING ON THE SHARED REVIEW PAGE (and in its focus mode).
@@ -157,6 +158,7 @@ export function ReviewCodingSection({
   /** Review remediation F-16 — lets the page warn before an in-app navigation. */
   onUnsavedChange?: (hasUnsaved: boolean) => void;
 }) {
+  const closureCopy = useClosureCopy();
   const [load, setLoadState] = useState<CodingLoad>({ kind: "loading" });
   // 2026-12-02 — a reader's own "hide the assessment" choice, remembered per review in this
   // browser only (a convenience; never stored on the review, never unbinds the template).
@@ -329,11 +331,11 @@ export function ReviewCodingSection({
   const others = load.kind === "ready" || load.kind === "unbound" ? load.otherSchemaValues : [];
 
   return (
-    <div className="review-coding-section" data-review-coding-section data-review-coding-state={load.kind}>
+    <div data-closure-ui={closureCopy.locale} className="review-coding-section" data-review-coding-section data-review-coding-state={load.kind}>
       <CodingSchemaBindingPanel teamId={teamId} workflowId={workflowId} onBound={onBound} refreshKey={refreshKey} />
       {load.kind === "failed" ? (
         <div role="alert" className="app-field-error" data-review-coding-load-failed style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
-          <span>The assessment for this review could not be loaded.</span>
+          <span>{closureCopy.text("The assessment for this review could not be loaded.")}</span>
           <button
             type="button"
             className="app-secondary-action"
@@ -342,30 +344,22 @@ export function ReviewCodingSection({
               setLoad({ kind: "loading" });
               void read();
             }}
-          >
-            Retry
-          </button>
+          >{closureCopy.text("Retry")}</button>
         </div>
       ) : null}
       {load.kind === "refused" ? (
-        <p className="app-field-help" data-review-coding-refused>
-          The assessment is not available to you in this workspace.
-        </p>
+        <p className="app-field-help" data-review-coding-refused>{closureCopy.text("The assessment is not available to you in this workspace.")}</p>
       ) : null}
       {refreshFailed && load.kind === "ready" ? (
         <div role="alert" className="app-field-error" data-review-coding-refresh-failed style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
-          <span>Could not refresh the assessment. Your entries are kept.</span>
-          <button type="button" className="app-secondary-action" data-review-coding-refresh-retry onClick={() => void read()}>
-            Retry
-          </button>
+          <span>{closureCopy.text("Could not refresh the assessment. Your entries are kept.")}</span>
+          <button type="button" className="app-secondary-action" data-review-coding-refresh-retry onClick={() => void read()}>{closureCopy.text("Retry")}</button>
         </div>
       ) : null}
       {pendingSwitch && load.kind === "ready" ? (
         <div role="alert" className="app-field-error" data-review-coding-schema-changed style={{ display: "grid", gap: 6, minWidth: 0, overflowWrap: "anywhere" }}>
           <span>
-            {schemaChangeText(pendingSwitch)} Your unsaved entries below are kept, but they may not save to the old template.
-            Copy what you need, then show the new template.
-          </span>
+            {schemaChangeText(pendingSwitch)}{closureCopy.text(" Your unsaved entries below are kept, but they may not save to the old template. Copy what you need, then show the new template.")}</span>
           <span>
             <button
               type="button"
@@ -377,9 +371,7 @@ export function ReviewCodingSection({
                 setSchemaNote(schemaChangeText(next));
                 setLoad(next);
               }}
-            >
-              Show the new template
-            </button>
+            >{closureCopy.text("Show the new template")}</button>
           </span>
         </div>
       ) : null}
@@ -391,9 +383,7 @@ export function ReviewCodingSection({
       {load.kind === "ready" && load.context === context ? (
         <section className="app-panel" aria-labelledby="review-coding-title" data-review-coding-panel>
           <div className="app-panel__head" style={{ flexWrap: "wrap" }}>
-            <h2 id="review-coding-title" className="app-panel__title">
-              Assessment
-            </h2>
+            <h2 id="review-coding-title" className="app-panel__title">{closureCopy.text("Assessment")}</h2>
             <span className="app-field-help" style={{ marginLeft: "auto", minWidth: 0, overflowWrap: "anywhere" }}>{load.schemaLabel}</span>
             <button
               type="button"
@@ -403,16 +393,13 @@ export function ReviewCodingSection({
               data-review-coding-visibility={hidden ? "hidden" : "shown"}
               onClick={() => setHiddenPersisted(!hidden)}
             >
-              {hidden ? "Show assessment" : "Hide assessment"}
+              {hidden ? closureCopy.text("Show assessment") : closureCopy.text("Hide assessment")}
             </button>
           </div>
           {/* Hiding only collapses the view: the panel stays mounted (drafts, saves and the
               leave-page guard keep working) and the template stays in use. */}
           <div id="review-coding-body" className="app-panel__body" style={{ minWidth: 0 }} hidden={hidden}>
-            <p className="app-field-help" data-review-coding-shared-note style={{ marginTop: 0 }}>
-              Your assessment does not decide the review. Everyone on this review edits the same values; each recorded
-              decision keeps a copy.
-            </p>
+            <p className="app-field-help" data-review-coding-shared-note style={{ marginTop: 0 }}>{closureCopy.text("Your assessment does not decide the review. Everyone on this review edits the same values; each recorded decision keeps a copy.")}</p>
             <CodingPanel
               key={`${load.context}:${load.schemaId}`}
               contextKey={`${load.context}:${load.schemaId}`}
@@ -431,8 +418,7 @@ export function ReviewCodingSection({
       ) : null}
       {others.length > 0 ? (
         <details className="app-panel" data-review-coding-other-schema style={{ marginTop: 12 }}>
-          <summary style={{ cursor: "pointer", padding: "10px 14px" }}>
-            Values from an earlier template (not current) — {others.length}
+          <summary style={{ cursor: "pointer", padding: "10px 14px" }}>{closureCopy.text("Values from an earlier template (not current) — ")}{others.length}
           </summary>
           <dl style={{ margin: 0, padding: "0 14px 12px", display: "grid", gap: 6 }}>
             {others.map((o) => (
@@ -440,8 +426,7 @@ export function ReviewCodingSection({
                 <dt style={{ fontWeight: 600, fontSize: 12 }}>
                   {o.fieldLabel}
                   <span className="app-field-help" style={{ marginLeft: 6 }}>
-                    {o.schemaLabel ?? "Earlier template"} (version {o.schemaVersion})
-                  </span>
+                    {o.schemaLabel ?? closureCopy.text("Earlier template")}{closureCopy.text(" (version ")}{o.schemaVersion}{closureCopy.text(")")}</span>
                 </dt>
                 <dd style={{ margin: 0, fontSize: 13 }}>
                   {formatCodingValue({ fieldType: o.fieldType as CodingFieldRow["fieldType"], options: null }, o.value)}

@@ -1,4 +1,5 @@
 "use client";
+import { useEvidenceCopy as useExpansionCopy } from "../../lib/evidence-copy/use-evidence-copy";
 
 /**
  * THE ARTIFACT TRUTH HEADER — what this record's outputs are, right now.
@@ -178,25 +179,26 @@ function Fact({
   /** When the state was measured (shown beside it, never mixed into it). */
   note?: string | null;
 }) {
+  const expansionCopy = useExpansionCopy();
   return (
-    <div className="rga-truth__fact" data-tone={tone ?? "neutral"}>
+    <div data-evidence-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} className="rga-truth__fact" data-tone={tone ?? "neutral"}>
       <dt>{label}</dt>
-      <dd data-testid={testId}>{value}</dd>
-      {status ? (
+      <dd data-testid={testId}>{expansionCopy.text(value)}</dd>
+      {expansionCopy.text(status ? (
         <dd
           className="rga-truth__note"
           data-testid={testId ? `${testId}-status` : undefined}
           data-verification-status={status}
           hidden={statusHidden || undefined}
         >
-          {statusText ?? VERIFICATION_STATUS_LABELS[status]}
+          {expansionCopy.text(statusText ?? VERIFICATION_STATUS_LABELS[status])}
         </dd>
-      ) : null}
-      {note ? (
+      ) : null)}
+      {expansionCopy.text(note ? (
         <dd className="rga-truth__note" data-testid={testId ? `${testId}-measured` : undefined}>
-          {note}
+          {expansionCopy.text(note)}
         </dd>
-      ) : null}
+      ) : null)}
     </div>
   );
 }
@@ -220,6 +222,7 @@ export function ArtifactTruthHeader({
   /** The contextual actions, decided by the server and rendered by the tab. */
   actions: ReactNode;
 }) {
+  const expansionCopy = useExpansionCopy();
   const tsa = tsaLabel(trust?.tsa);
   const ots = otsLabel(trust?.ots);
   const live =
@@ -228,25 +231,25 @@ export function ArtifactTruthHeader({
   const pkg = latest?.package ?? null;
 
   return (
-    <section className="rga-truth" aria-labelledby="rga-truth-title" data-testid="artifact-truth-header">
+    <section data-evidence-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} className="rga-truth" aria-labelledby="rga-truth-title" data-testid="artifact-truth-header">
       <div className="rga-truth__head">
         <span className="rga-truth__icon" aria-hidden="true">
           <FileCheck2 size={20} strokeWidth={2} />
         </span>
         <div className="rga-truth__copy">
-          <h2 id="rga-truth-title" className="rga-truth__title">
-            {latest ? `Report v${latest.reportVersion}` : "No report yet"}
-            {latest ? (
-              <span className="rga-badge rga-badge--accent" data-testid="truth-latest-badge">Latest</span>
-            ) : null}
-            {latest ? <span className="rga-badge">Immutable</span> : null}
+          <h2 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} id="rga-truth-title" className="rga-truth__title">
+            {expansionCopy.text(latest ? `Report v${latest.reportVersion}` : "No report yet")}
+            {expansionCopy.text(latest ? (
+              <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="rga-badge rga-badge--accent" data-testid="truth-latest-badge">{expansionCopy.text("Latest")}</span>
+            ) : null)}
+            {expansionCopy.text(latest ? <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="rga-badge">{expansionCopy.text("Immutable")}</span> : null)}
           </h2>
-          <p className="rga-truth__sub">
-            {latest
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="rga-truth__sub">
+            {expansionCopy.text(latest
               ? pkg
                 ? `Certified by verification package v${pkg.version}`
                 : "No verification package certifies this version yet"
-              : "A report and its verification package appear here once generated."}
+              : "A report and its verification package appear here once generated.")}
           </p>
         </div>
       </div>
@@ -255,7 +258,7 @@ export function ArtifactTruthHeader({
         <div className="rga-truth__fresh" role="status" data-testid="truth-freshness">
           <RefreshCcw size={16} strokeWidth={2.2} aria-hidden="true" />
           <div>
-            <strong>New verification facts are available</strong>
+            <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("New verification facts are available")}</strong>
             <ul>
               {/* The server's explained reasons (2026-10-24). */}
               {(freshness.explanation?.reasons ??
@@ -271,29 +274,29 @@ export function ArtifactTruthHeader({
 
       <dl className="rga-truth__facts">
         <Fact
-          label="Report generated"
+          label={expansionCopy.text("Report generated")}
           value={latest ? formatDateTime(latest.generatedAtUtc) : "—"}
           testId="truth-report-generated"
         />
-        <Fact label="Report size" value={latest ? formatBytes(latest.sizeBytes) : "—"} />
+        <Fact label={expansionCopy.text("Report size")} value={latest ? formatBytes(latest.sizeBytes) : "—"} />
         <Fact
-          label="Verification package"
+          label={expansionCopy.text("Verification package")}
           value={pkg ? `v${pkg.version} · ${formatDateTime(pkg.generatedAtUtc)}` : latest ? "Missing" : "—"}
           tone={latest && !pkg ? "warn" : undefined}
           testId="truth-package"
         />
-        <Fact label="Package size" value={pkg ? formatBytes(pkg.sizeBytes) : "—"} />
+        <Fact label={expansionCopy.text("Package size")} value={pkg ? formatBytes(pkg.sizeBytes) : "—"} />
         <Fact
-          label="Trusted timestamp"
-          value={tsa.label}
+          label={expansionCopy.text("Trusted timestamp")}
+          value={expansionCopy.text(tsa.label)}
           tone={tsa.tone}
           testId="truth-tsa"
           status={tsa.status}
-          note={tsaNote(tsa, formatDateTime)}
+          note={expansionCopy.text(tsaNote(tsa, formatDateTime))}
         />
         <Fact
-          label="Bitcoin anchoring"
-          value={ots.label}
+          label={expansionCopy.text("Bitcoin anchoring")}
+          value={expansionCopy.text(ots.label)}
           tone={ots.tone}
           testId="truth-ots"
           status={ots.status}
@@ -301,10 +304,10 @@ export function ArtifactTruthHeader({
           // "Not independently checked against Bitcoin" beside it.
           statusText={ots.secondaryStatus ?? ots.word}
           statusHidden={!ots.secondaryStatus}
-          note={otsNote(ots, formatDateTime)}
+          note={expansionCopy.text(otsNote(ots, formatDateTime))}
         />
         <Fact
-          label="Report facts"
+          label={expansionCopy.text("Report facts")}
           value={
             !latest
               ? "—"
@@ -318,7 +321,7 @@ export function ArtifactTruthHeader({
           testId="truth-freshness-state"
         />
         <Fact
-          label="In progress"
+          label={expansionCopy.text("In progress")}
           value={
             live && activeRequest
               ? `${activeRequest.progress.steps.find((s) => s.key === activeRequest.progress.currentStep)?.label ?? "Working"}${

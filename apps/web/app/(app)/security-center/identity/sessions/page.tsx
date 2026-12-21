@@ -1,4 +1,6 @@
 "use client";
+import {useClosureCopy} from "../../../../../lib/closure-copy/use-closure-copy";
+import { useAssuranceCopy as useExpansionCopy } from "../../../../../lib/assurance-copy/use-assurance-copy";
 
 /**
  * SESSIONS & DEVICES CONSOLE — orchestrator.
@@ -36,13 +38,15 @@ import { TrustedDevicesSection } from "./_sections/TrustedDevicesSection";
 import { UserRiskSection } from "./_sections/UserRiskSection";
 
 export default function SessionsPage() {
+  const closureCopy = useClosureCopy();
+  const expansionCopy = useExpansionCopy();
   return (
     <PageShell
       header={
         <PageHeader
-          eyebrow="Identity operations"
-          title="Sessions & devices"
-          subtitle="Who is signed in, on what, for how long, and what the workspace policy does about it. Revocation takes effect on the session's next request. Device and network previews are shown; raw addresses, user-agent strings, session tokens and device fingerprints are never stored or displayed."
+          eyebrow={expansionCopy.text("Identity operations")}
+          title={expansionCopy.text("Sessions & devices")}
+          subtitle={closureCopy.text("Who is signed in, on what, for how long, and what the workspace policy does about it. Revocation takes effect on the session's next request. Device and network previews are shown; raw addresses, user-agent strings, session tokens and device fingerprints are never stored or displayed.")}
         />
       }
       >

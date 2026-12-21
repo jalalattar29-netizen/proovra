@@ -1,4 +1,6 @@
 "use client";
+import {useClosureCopy} from "../../../../../lib/closure-copy/use-closure-copy";
+import { useAssuranceCopy as useExpansionCopy } from "../../../../../lib/assurance-copy/use-assurance-copy";
 
 /**
  * Phase P1.1 — Visual SAML Attribute Mapping Builder.
@@ -125,6 +127,8 @@ export default function SamlMappingPage() {
 }
 
 function SamlMappingContent() {
+  const closureCopy = useClosureCopy();
+  const expansionCopy = useExpansionCopy();
   const teamId = useTeamId();
   const stepUp = useStepUpAction({ teamId });
   const [providers, setProviders] = useState<SsoProvider[] | null>(null);
@@ -317,11 +321,11 @@ function SamlMappingContent() {
 
   const connectionSelect = (
     <div>
-      <span id="sso-mapping-connection-label" className="app-field-help" style={{ marginRight: 8 }}>Connection</span>
+      <span id="sso-mapping-connection-label" className="app-field-help" style={{ marginRight: 8 }}>{expansionCopy.text("Connection")}</span>
       <AppListbox
         ariaLabelledby="sso-mapping-connection-label"
         value={connectionId ?? ""}
-        placeholder={providers === null ? "Loading…" : "No SAML connections"}
+        placeholder={expansionCopy.text(providers === null ? "Loading…" : "No SAML connections")}
         options={(providers ?? []).map((p) => ({
           value: p.id,
           label: identityProviderLabel(p.provider),
@@ -336,11 +340,11 @@ function SamlMappingContent() {
     return (
       <PageShell
         header={
-          <PageHeader
-            eyebrow="Security Center · SSO"
-            title="SAML Attribute Mapping"
-            subtitle="Visual builder for SAML attribute → operator-field mappings."
-          />
+          expansionCopy.text(<PageHeader
+            eyebrow={expansionCopy.text("Security Center · SSO")}
+            title={expansionCopy.text("SAML Attribute Mapping")}
+            subtitle={closureCopy.text("Visual builder for SAML attribute → operator-field mappings.")}
+          />)
         }
       >
         <AccessGate
@@ -349,7 +353,7 @@ function SamlMappingContent() {
           headline="Switch to a workspace to configure SAML attribute mapping"
           reason="SAML attribute mappings belong to your organization's SAML connections. Open any workspace of an organization with a SAML connection."
           actions={[
-            { label: "Open workspaces", href: "/workspaces", variant: "primary" },
+            { label: closureCopy.text("Open workspaces"), href: "/workspaces", variant: "primary" },
           ]}
           testid="saml-mapping-access-gate-no-workspace"
         />
@@ -360,50 +364,47 @@ function SamlMappingContent() {
   return (
     <PageShell
       header={
-        <PageHeader
-          eyebrow="Security Center · SSO"
-          title="SAML Attribute Mapping"
-          subtitle="Visual builder for SAML attribute → operator-field mappings. Preview shows the diff vs. the current mapping and surfaces privilege-impact warnings. Saves that grant OWNER/ADMIN via group claims or change the external subject attribute require step-up."
+        expansionCopy.text(<PageHeader
+          eyebrow={expansionCopy.text("Security Center · SSO")}
+          title={expansionCopy.text("SAML Attribute Mapping")}
+          subtitle={closureCopy.text("Visual builder for SAML attribute → operator-field mappings. Preview shows the diff vs. the current mapping and surfaces privilege-impact warnings. Saves that grant OWNER/ADMIN via group claims or change the external subject attribute require step-up.")}
           secondaryActions={connectionSelect}
-        />
+        />)
       }
     >
       <OrganizationIdentityScopeNote subject="SAML attribute mappings" />
-      {error ? (
+      {expansionCopy.text(error ? (
         <Card variant="status" tone="risk">
-          {error}
+          {expansionCopy.text(error)}
         </Card>
-      ) : null}
-      {success ? (
+      ) : null)}
+      {expansionCopy.text(success ? (
         <Card variant="status" tone="verified">
           {success}
         </Card>
-      ) : null}
+      ) : null)}
 
-      {current?.scimManaged ? (
+      {expansionCopy.text(current?.scimManaged ? (
         <Card variant="status" tone="pending">
-          <strong>SCIM is authoritative</strong> for this connection. SAML
-          group claims are ignored at assertion time — group role mappings
-          below are inert until SCIM is disabled.
-        </Card>
-      ) : null}
+          <strong>{expansionCopy.text("SCIM is authoritative")}</strong>{expansionCopy.text(" for this connection. SAML group claims are ignored at assertion time — group role mappings below are inert until SCIM is disabled.")}</Card>
+      ) : null)}
 
       {!schema || !current ? (
         connectionId ? (
-          <p className="app-field-help" style={{ marginTop: 16 }}>Loading mapping…</p>
+          <p className="app-field-help" style={{ marginTop: 16 }}>{expansionCopy.text("Loading mapping…")}</p>
         ) : (
           <EmptyState
             framed
-            title="No SSO connection selected"
+            title={expansionCopy.text("No SSO connection selected")}
             purpose="Select a SAML connection from the picker above to view and edit its attribute mapping. If none are listed, configure a SAML connection first."
           />
         )
       ) : (
         <>
           <Card variant="admin">
-            <h3 className="app-subhead" style={{ marginTop: 0 }}>Attribute fields</h3>
+            <h3 className="app-subhead" style={{ marginTop: 0 }}>{expansionCopy.text("Attribute fields")}</h3>
             <div style={{ display: "grid", gap: 16 }}>
-              {schema.fields
+              {expansionCopy.text(schema.fields
                 .filter((f) => f.kind !== "group_role_map")
                 .map((f) => (
                   <FieldEditor
@@ -419,17 +420,13 @@ function SamlMappingContent() {
                       updateField(f.key as keyof MappingPayload, v)
                     }
                   />
-                ))}
+                )))}
             </div>
           </Card>
 
           <Card variant="admin">
-            <h3 className="app-subhead" style={{ marginTop: 0 }}>Group → Role mapping</h3>
-            <p className="app-field-help" style={{ marginTop: 0 }}>
-              Per-group role override. The first matching group wins; if no
-              group claim matches, the default role is used. Adding
-              OWNER/ADMIN mappings requires step-up at save time.
-            </p>
+            <h3 className="app-subhead" style={{ marginTop: 0 }}>{expansionCopy.text("Group → Role mapping")}</h3>
+            <p className="app-field-help" style={{ marginTop: 0 }}>{expansionCopy.text("Per-group role override. The first matching group wins; if no group claim matches, the default role is used. Adding OWNER/ADMIN mappings requires step-up at save time.")}</p>
             <GroupRoleMapEditor
               entries={groupRoleMap}
               onChange={(next) => updateField("groupRoleMap", next)}
@@ -437,12 +434,8 @@ function SamlMappingContent() {
           </Card>
 
           <Card variant="admin">
-            <h3 className="app-subhead" style={{ marginTop: 0 }}>Sample assertion (optional)</h3>
-            <p className="app-field-help" style={{ marginTop: 0 }}>
-              Paste a JSON object of attribute → value pairs from a real IdP
-              assertion. The preview will resolve email / role using the
-              current mapping. Sample is never persisted.
-            </p>
+            <h3 className="app-subhead" style={{ marginTop: 0 }}>{expansionCopy.text("Sample assertion (optional)")}</h3>
+            <p className="app-field-help" style={{ marginTop: 0 }}>{expansionCopy.text("Paste a JSON object of attribute → value pairs from a real IdP assertion. The preview will resolve email / role using the current mapping. Sample is never persisted.")}</p>
             <textarea
               className="app-input" style={{ fontFamily:
                   "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace",
@@ -451,7 +444,7 @@ function SamlMappingContent() {
                 resize: "vertical" }}
               value={sampleRaw}
               onChange={(e) => setSampleRaw(e.target.value)}
-              placeholder='{"email": "ops@acme.com", "groups": "platform-admins"}'
+              placeholder={expansionCopy.text("{\"email\": \"ops@acme.com\", \"groups\": \"platform-admins\"}")}
             />
           </Card>
 
@@ -471,7 +464,7 @@ function SamlMappingContent() {
               loading={previewing}
               disabled={previewing}
             >
-              {previewing ? "Previewing…" : "Preview changes"}
+              {expansionCopy.text(previewing ? "Previewing…" : "Preview changes")}
             </Button>
             <Button
               variant="enterprise"
@@ -480,22 +473,22 @@ function SamlMappingContent() {
               loading={saving}
               disabled={!preview || saving}
             >
-              {saving
+              {expansionCopy.text(saving
                 ? "Saving…"
                 : preview?.privilegeAffecting
                   ? "Save (requires step-up)"
-                  : "Save mapping"}
+                  : "Save mapping")}
             </Button>
             <span className="app-field-help" style={{ marginLeft: "auto" }}>
-              {preview
+              {expansionCopy.text(preview
                 ? preview.privilegeAffecting
                   ? "⚠ Privilege-affecting change detected"
                   : "Preview ready"
-                : "Preview required before save"}
+                : "Preview required before save")}
             </span>
           </Card>
 
-          {preview ? <PreviewPanel preview={preview} /> : null}
+          {expansionCopy.text(preview ? <PreviewPanel preview={preview} /> : null)}
         </>
       )}
 
@@ -517,8 +510,9 @@ function FieldEditor({
   value: string | null | undefined;
   onChange: (v: string | null) => void;
 }) {
+  const expansionCopy = useExpansionCopy();
   return (
-    <div>
+    <div data-assurance-ui={expansionCopy.locale === "de" ? "de" : undefined}>
       <div
         style={{
           display: "flex",
@@ -530,14 +524,14 @@ function FieldEditor({
         <span id={`sso-mapping-${descriptor.key}-label`} style={{ fontWeight: 600, fontSize: 13 }}>
           {descriptor.label}
         </span>
-        {descriptor.privilegeAffecting ? (
-          <Badge tone="pending">PRIV</Badge>
-        ) : null}
+        {expansionCopy.text(descriptor.privilegeAffecting ? (
+          <Badge tone="pending">{expansionCopy.text("PRIV")}</Badge>
+        ) : null)}
       </div>
       <p className="app-field-help" style={{ marginTop: 0, marginBottom: 6 }}>
         {descriptor.description}
       </p>
-      {descriptor.kind === "enum" && descriptor.enumValues ? (
+      {expansionCopy.text(descriptor.kind === "enum" && descriptor.enumValues ? (
         <AppListbox
           ariaLabelledby={`sso-mapping-${descriptor.key}-label`}
           value={value ?? ""}
@@ -553,17 +547,17 @@ function FieldEditor({
           aria-labelledby={`sso-mapping-${descriptor.key}-label`}
           value={value ?? ""}
           onChange={(e) => onChange(e.target.value || null)}
-          placeholder={descriptor.suggestions[0] ?? ""}
+          placeholder={expansionCopy.text(descriptor.suggestions[0] ?? "")}
           list={`suggestions-${descriptor.key}`}
         />
-      )}
-      {descriptor.suggestions.length > 0 && descriptor.kind !== "enum" ? (
+      ))}
+      {expansionCopy.text(descriptor.suggestions.length > 0 && descriptor.kind !== "enum" ? (
         <datalist id={`suggestions-${descriptor.key}`}>
-          {descriptor.suggestions.map((s) => (
+          {expansionCopy.text(descriptor.suggestions.map((s) => (
             <option key={s} value={s} />
-          ))}
+          )))}
         </datalist>
-      ) : null}
+      ) : null)}
     </div>
   );
 }
@@ -575,6 +569,7 @@ function GroupRoleMapEditor({
   entries: ReadonlyArray<GroupRoleEntry>;
   onChange: (next: GroupRoleEntry[]) => void;
 }) {
+  const expansionCopy = useExpansionCopy();
   const update = (idx: number, patch: Partial<GroupRoleEntry>) => {
     const next = entries.map((e, i) => (i === idx ? { ...e, ...patch } : e));
     onChange(next);
@@ -585,36 +580,36 @@ function GroupRoleMapEditor({
     onChange([...entries, { group: "", role: "MEMBER" as const }]);
 
   return (
-    <div>
+    <div data-assurance-ui={expansionCopy.locale === "de" ? "de" : undefined}>
       {entries.length === 0 ? (
         <EmptyState
           compact
-          title="No group → role mappings configured"
+          title={expansionCopy.text("No group → role mappings configured")}
           purpose="Add a mapping to grant a role based on an IdP group claim. Without a mapping, the default role applies to every user."
         />
       ) : (
         <table className="app-table">
           <thead>
             <tr>
-              <th >Group claim value</th>
-              <th >Role</th>
-              <th >Actions</th>
+              <th >{expansionCopy.text("Group claim value")}</th>
+              <th >{expansionCopy.text("Role")}</th>
+              <th >{expansionCopy.text("Actions")}</th>
             </tr>
           </thead>
           <tbody>
-            {entries.map((e, i) => (
+            {expansionCopy.text(entries.map((e, i) => (
               <tr key={i}>
                 <td >
                   <input
                     className="app-input"
-                    aria-label={`Group claim value, row ${i + 1}`}
+                    aria-label={expansionCopy.text(`Group claim value, row ${i + 1}`)}
                     value={e.group}
                     onChange={(ev) => update(i, { group: ev.target.value })}
                   />
                 </td>
                 <td >
                   <AppListbox
-                    ariaLabel={`Role for group claim, row ${i + 1}`}
+                    ariaLabel={expansionCopy.text(`Role for group claim, row ${i + 1}`)}
                     value={e.role}
                     options={[
                       { value: "OWNER", label: "Owner" },
@@ -632,12 +627,10 @@ function GroupRoleMapEditor({
                     variant="ghost"
                     size="sm"
                     onClick={() => remove(i)}
-                  >
-                    Remove
-                  </Button>
+                  >{expansionCopy.text("Remove")}</Button>
                 </td>
               </tr>
-            ))}
+            )))}
           </tbody>
         </table>
       )}
@@ -646,20 +639,19 @@ function GroupRoleMapEditor({
         size="sm"
         style={{ marginTop: 8 }}
         onClick={add}
-      >
-        Add mapping
-      </Button>
+      >{expansionCopy.text("Add mapping")}</Button>
     </div>
   );
 }
 
 function PreviewPanel({ preview }: { preview: SamlMappingPreview }) {
+  const expansionCopy = useExpansionCopy();
   return (
     <Card variant="summary">
-      <h3 className="app-subhead" style={{ marginTop: 0 }}>Preview</h3>
-      {preview.warnings.length > 0 ? (
+      <h3 className="app-subhead" style={{ marginTop: 0 }}>{expansionCopy.text("Preview")}</h3>
+      {expansionCopy.text(preview.warnings.length > 0 ? (
         <ul style={{ margin: "0 0 12px", padding: "0 0 0 18px" }}>
-          {preview.warnings.map((w) => (
+          {expansionCopy.text(preview.warnings.map((w) => (
             <li key={w.code} style={{ marginBottom: 6 }}>
               <Badge
                 tone={
@@ -669,9 +661,9 @@ function PreviewPanel({ preview }: { preview: SamlMappingPreview }) {
                     : "pending"
                 }
               >
-                {samlMappingWarningLabel(w.code)}
-              </Badge>{" "}
-              <span style={{ fontSize: 13 }}>{w.message}</span>{" "}
+                {expansionCopy.text(samlMappingWarningLabel(w.code))}
+              </Badge>{expansionCopy.text(" ")}
+              <span style={{ fontSize: 13 }}>{w.message}</span>{expansionCopy.text(" ")}
               <code
                 data-identifier
                 style={{ fontSize: 11, color: "var(--ink-muted)" }}
@@ -679,28 +671,26 @@ function PreviewPanel({ preview }: { preview: SamlMappingPreview }) {
                 {w.code}
               </code>
             </li>
-          ))}
+          )))}
         </ul>
       ) : (
-        <p className="app-field-help" style={{ marginTop: 0 }}>
-          No warnings. Mapping change is operationally safe.
-        </p>
-      )}
+        <p className="app-field-help" style={{ marginTop: 0 }}>{expansionCopy.text("No warnings. Mapping change is operationally safe.")}</p>
+      ))}
 
-      <h4 className="app-subhead" style={{ marginTop: 16 }}>Diff</h4>
-      {preview.changes.length === 0 ? (
-        <p className="app-field-help">No changes vs. current mapping.</p>
+      <h4 className="app-subhead" style={{ marginTop: 16 }}>{expansionCopy.text("Diff")}</h4>
+      {expansionCopy.text(preview.changes.length === 0 ? (
+        <p className="app-field-help">{expansionCopy.text("No changes vs. current mapping.")}</p>
       ) : (
         <table className="app-table">
           <thead>
             <tr>
-              <th >Field</th>
-              <th >Before</th>
-              <th >After</th>
+              <th >{expansionCopy.text("Field")}</th>
+              <th >{expansionCopy.text("Before")}</th>
+              <th >{expansionCopy.text("After")}</th>
             </tr>
           </thead>
           <tbody>
-            {preview.changes.map((c) => (
+            {expansionCopy.text(preview.changes.map((c) => (
               <tr key={c.field}>
                 <td >
                   <code style={{ fontFamily: "monospace", fontSize: 12 }}>
@@ -708,59 +698,53 @@ function PreviewPanel({ preview }: { preview: SamlMappingPreview }) {
                   </code>
                 </td>
                 <td >
-                  <span style={{ fontSize: 12 }}>{c.before ?? "—"}</span>
+                  <span style={{ fontSize: 12 }}>{expansionCopy.text(c.before ?? "—")}</span>
                 </td>
                 <td >
                   <span style={{ fontSize: 12, color: "var(--ink-primary)" }}>
-                    {c.after ?? "—"}
+                    {expansionCopy.text(c.after ?? "—")}
                   </span>
                 </td>
               </tr>
-            ))}
+            )))}
           </tbody>
         </table>
-      )}
+      ))}
 
       {preview.sampleResolution ? (
         <>
-          <h4 className="app-subhead" style={{ marginTop: 16 }}>
-            Sample resolution
-          </h4>
+          <h4 className="app-subhead" style={{ marginTop: 16 }}>{expansionCopy.text("Sample resolution")}</h4>
           <table className="app-table">
             <tbody>
               <tr>
-                <td >email</td>
+                <td >{expansionCopy.text("email")}</td>
                 <td >
                   {preview.sampleResolution.email ?? "—"}
                 </td>
               </tr>
               <tr>
-                <td >name</td>
+                <td >{expansionCopy.text("name")}</td>
                 <td >
                   {preview.sampleResolution.name ?? "—"}
                 </td>
               </tr>
               <tr>
-                <td >externalId</td>
+                <td >{expansionCopy.text("externalId")}</td>
                 <td >
-                  {preview.sampleResolution.externalId ?? "—"}
+                  {expansionCopy.text(preview.sampleResolution.externalId ?? "—")}
                 </td>
               </tr>
               <tr>
-                <td >resolved role</td>
+                <td >{expansionCopy.text("resolved role")}</td>
                 <td >
                   <strong>
-                    {workspaceRoleLabel(preview.sampleResolution.role)}
+                    {expansionCopy.text(workspaceRoleLabel(preview.sampleResolution.role))}
                   </strong>
-                  {preview.sampleResolution.matchedGroup ? (
-                    <span className="app-field-help" style={{ marginLeft: 8 }}>
-                      (via group {preview.sampleResolution.matchedGroup})
-                    </span>
+                  {expansionCopy.text(preview.sampleResolution.matchedGroup ? (
+                    <span className="app-field-help" style={{ marginLeft: 8 }}>{expansionCopy.text("(via group ")}{preview.sampleResolution.matchedGroup}{expansionCopy.text(")")}</span>
                   ) : (
-                    <span className="app-field-help" style={{ marginLeft: 8 }}>
-                      (default fallback)
-                    </span>
-                  )}
+                    <span className="app-field-help" style={{ marginLeft: 8 }}>{expansionCopy.text("(default fallback)")}</span>
+                  ))}
                 </td>
               </tr>
             </tbody>

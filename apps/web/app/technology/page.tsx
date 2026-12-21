@@ -1,4 +1,5 @@
 "use client";
+import { useExpansionCopy } from "../../lib/expansion-copy/use-expansion-copy";
 
 // =========================================================================
 // /technology — premium enterprise architecture page.
@@ -86,6 +87,7 @@ import { MARKETING_BTN } from "../../lib/marketing-buttons";
 // =========================================================================
 
 function Hero() {
+  const expansionCopy = useExpansionCopy();
   // Trust row — 6 signals as Pricing-style filled colored circles with
   // white icons. No white card wrappers; just icon + label.
   const SIGNALS: { label: string; Icon: LucideIcon; color: string }[] = [
@@ -99,7 +101,7 @@ function Hero() {
 
 
   return (
-    <section className="relative overflow-hidden bg-white">
+    <section data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} className="relative overflow-hidden bg-white">
       {/* FULL HERO BACKGROUND — technology-hero.png covers the entire hero
           section across both columns. className-only so SSR/CSR stay in
           sync (no inline style → no hydration mismatch). */}
@@ -121,31 +123,21 @@ function Hero() {
           style={{ minHeight: "min(720px, calc(100vh - 96px))" }}
         >
           <div>
-            <span className="inline-flex items-center gap-2 rounded-full border border-[#DDE7F3] bg-white px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.22em] text-[#2563EB] shadow-[0_2px_8px_rgba(37,99,235,0.06)]">
-              <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-[#2563EB]" />
-              Technology
-            </span>
-            <h1 className="mt-5 max-w-[640px] text-[2.1rem] font-semibold leading-[1.06] tracking-[-0.028em] text-[#071326] md:text-[2.85rem] lg:text-[3.4rem]">
-              Technology built for evidence you can{" "}
-              <span
+            <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="inline-flex items-center gap-2 rounded-full border border-[#DDE7F3] bg-white px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.22em] text-[#2563EB] shadow-[0_2px_8px_rgba(37,99,235,0.06)]">
+              <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-[#2563EB]" />{expansionCopy.text("Technology")}</span>
+            <h1 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="mt-5 max-w-[640px] text-[2.1rem] font-semibold leading-[1.06] tracking-[-0.028em] text-[#071326] md:text-[2.85rem] lg:text-[3.4rem]">{expansionCopy.text("Technology built for evidence you can")}{expansionCopy.text(" ")}
+              <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                 className="bg-clip-text text-transparent"
                 style={{ backgroundImage: "linear-gradient(90deg,#2563EB 0%,#7C3AED 60%,#DB2777 100%)" }}
-              >
-                verify.
-              </span>
+              >{expansionCopy.text("verify.")}</span>
             </h1>
-            <p className="mt-5 max-w-[600px] text-[15.5px] leading-[1.7] text-[#526176] md:text-[16.5px]">
-              PROOVRA combines cryptographic fingerprints, trusted timestamp
-              context, custody history, governed access, independent
-              verification, and reviewer-ready reporting into one evidence
-              operations architecture.
-            </p>
+            <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="mt-5 max-w-[600px] text-[15.5px] leading-[1.7] text-[#526176] md:text-[16.5px]">{expansionCopy.text("PROOVRA combines cryptographic fingerprints, trusted timestamp context, custody history, governed access, independent verification, and reviewer-ready reporting into one evidence operations architecture.")}</p>
 
             {/* Trust row — 6 filled colored circular icons with white
                 glyphs, matching the Pricing hero treatment. No card box
                 around each item. */}
             <ul className="mt-8 grid max-w-[680px] grid-cols-1 gap-x-10 gap-y-5 sm:grid-cols-2">
-              {SIGNALS.map(({ label, Icon, color }) => (
+              {expansionCopy.text(SIGNALS.map(({ label, Icon, color }) => (
                 <li key={label} className="flex items-center gap-3">
                   <span
                     aria-hidden="true"
@@ -153,29 +145,25 @@ function Hero() {
                   >
                     <Icon className="h-5 w-5" strokeWidth={2.2} />
                   </span>
-                  <span className="text-[15px] font-semibold leading-tight text-slate-950">
-                    {label}
+                  <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="text-[15px] font-semibold leading-tight text-slate-950">
+                    {expansionCopy.text(label)}
                   </span>
                 </li>
-              ))}
+              )))}
             </ul>
 
             <div className="mt-8 flex flex-wrap gap-3">
               <Link
                 href={SALES_ASSETS.requestDemoUrl}
                 className="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-2xl bg-[#0B1E3A] px-6 py-3.5 text-[15px] font-semibold text-white shadow-[0_12px_30px_rgba(11,30,58,0.32)] transition-all hover:bg-[#091628] hover:-translate-y-0.5"
-              >
-                Request a demo
-                <ArrowRight size={16} />
+              >{expansionCopy.text("Request a demo")}<ArrowRight size={16} />
               </Link>
-              <a
+              <a data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                 href={SALES_ASSETS.sampleReportUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 className={MARKETING_BTN.heroSecondary}
-              >
-                View sample report
-              </a>
+              >{expansionCopy.text("View sample report")}</a>
             </div>
           </div>
 
@@ -195,13 +183,14 @@ function Hero() {
 // =========================================================================
 
 function FinalCTA() {
+  const expansionCopy = useExpansionCopy();
   // Flagship enterprise CTA per the reference spec — deep navy→blue→violet
   // gradient with subtle dotted-mesh background and white-on-navy + outlined
   // buttons on the right. Generous top padding separates this card from the
   // FAQ section above so the CTA reads as a fresh major section, not a
   // continuation of the FAQ list.
   return (
-    <section className="w-full relative mx-auto max-w-[1320px] px-6 pt-16 pb-12 md:px-8 md:pt-20 md:pb-16">
+    <section data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} className="w-full relative mx-auto max-w-[1320px] px-6 pt-16 pb-12 md:px-8 md:pt-20 md:pb-16">
       <div
         className="relative overflow-hidden rounded-[28px] p-8 text-white shadow-[0_32px_80px_rgba(6,20,46,0.40)] md:p-12"
         style={{
@@ -235,31 +224,21 @@ function FinalCTA() {
 
         <div className="relative grid items-center gap-8 md:grid-cols-[1fr_auto] md:gap-10">
           <div>
-            <h2 className="text-[1.6rem] font-semibold leading-[1.18] tracking-[-0.02em] text-white md:text-[2rem]">
-              See PROOVRA&apos;s evidence operations architecture in action.
-            </h2>
-            <p className="mt-3 max-w-[640px] text-[15px] leading-[1.7] text-white/85">
-              Book a demo to see how capture, integrity signals, custody
-              history, reports, governance controls, and reviewer access work
-              together across an evidence record.
-            </p>
+            <h2 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="text-[1.6rem] font-semibold leading-[1.18] tracking-[-0.02em] text-white md:text-[2rem]">{expansionCopy.text("See PROOVRA's evidence operations architecture in action.")}</h2>
+            <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="mt-3 max-w-[640px] text-[15px] leading-[1.7] text-white/85">{expansionCopy.text("Book a demo to see how capture, integrity signals, custody history, reports, governance controls, and reviewer access work together across an evidence record.")}</p>
           </div>
 
           <div className="flex flex-wrap gap-3 md:flex-nowrap md:justify-end">
             <Link
               href={SALES_ASSETS.requestDemoUrl}
               className="inline-flex h-11 items-center justify-center whitespace-nowrap rounded-[14px] bg-white px-6 text-[14px] font-semibold text-[#0B1E3A] shadow-[0_10px_24px_rgba(0,0,0,0.28)] transition hover:-translate-y-0.5"
-            >
-              Request a demo
-            </Link>
-            <a
+            >{expansionCopy.text("Request a demo")}</Link>
+            <a data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
               href={SALES_ASSETS.sampleReportUrl}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex h-11 items-center justify-center whitespace-nowrap rounded-[14px] border border-white/40 bg-transparent px-6 text-[14px] font-semibold text-white transition hover:-translate-y-0.5 hover:bg-white/10"
-            >
-              View sample report
-            </a>
+            >{expansionCopy.text("View sample report")}</a>
           </div>
         </div>
       </div>
@@ -288,13 +267,14 @@ const TECH = {
 } as const;
 
 function TechEyebrow({ children, color = TECH.blue }: { children: React.ReactNode; color?: string }) {
+  const expansionCopy = useExpansionCopy();
   return (
-    <span
+    <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       className="inline-flex items-center gap-2 rounded-full border bg-white px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.22em]"
       style={{ color, borderColor: TECH.border }}
     >
       <span aria-hidden className="h-1.5 w-1.5 rounded-full" style={{ background: color }} />
-      {children}
+      {expansionCopy.text(children)}
     </span>
   );
 }
@@ -314,9 +294,10 @@ function SectionScene({
   direction?: "up" | "left" | "right";
   className?: string;
 }) {
+  const expansionCopy = useExpansionCopy();
   return (
     <SharedRevealSection direction={direction} className={className} amount={0.18}>
-      {children}
+      {expansionCopy.text(children)}
     </SharedRevealSection>
   );
 }
@@ -343,26 +324,29 @@ function AnimatedHeading({
   center?: boolean;
   className?: string;
 }) {
+  const expansionCopy = useExpansionCopy();
   const base = `${center ? "mx-auto text-center" : ""} mt-3 max-w-[860px] text-[1.9rem] font-semibold leading-[1.12] tracking-[-0.02em] md:text-[2.4rem]`;
   const finalClass = className ?? base;
   return (
-    <h2 className={finalClass} style={{ color: TECH.text }}>
-      {children}
+    <h2 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} className={finalClass} style={{ color: TECH.text }}>
+      {expansionCopy.text(children)}
     </h2>
   );
 }
 
 function TechH2({ children, center }: { children: React.ReactNode; center?: boolean }) {
-  return <AnimatedHeading center={center}>{children}</AnimatedHeading>;
+  const expansionCopy = useExpansionCopy();
+  return <AnimatedHeading center={center}>{expansionCopy.text(children)}</AnimatedHeading>;
 }
 
 function TechBody({ children, center }: { children: React.ReactNode; center?: boolean }) {
+  const expansionCopy = useExpansionCopy();
   return (
-    <p
+    <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       className={`${center ? "mx-auto text-center" : ""} mt-3 max-w-[760px] text-[15.5px] leading-[1.7]`}
       style={{ color: TECH.muted }}
     >
-      {children}
+      {expansionCopy.text(children)}
     </p>
   );
 }
@@ -371,15 +355,16 @@ function TechBody({ children, center }: { children: React.ReactNode; center?: bo
 // heading. Use on the emphasized phrase inside every main section title on
 // /technology so all headings share the same color hierarchy.
 function TechGradient({ children }: { children: React.ReactNode }) {
+  const expansionCopy = useExpansionCopy();
   return (
-    <span
+    <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       className="bg-clip-text text-transparent"
       style={{
         backgroundImage:
           "linear-gradient(90deg,#2563EB 0%,#7C3AED 50%,#DB2777 100%)",
       }}
     >
-      {children}
+      {expansionCopy.text(children)}
     </span>
   );
 }
@@ -399,8 +384,9 @@ function LifecycleStrip({
   iconSize?: number;
   cardPad?: string;
 }) {
+  const expansionCopy = useExpansionCopy();
   return (
-    <div
+    <div data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       className={`rounded-[28px] border bg-white ${cardPad} ${className}`}
       style={{
         borderColor: TECH_BORDER_PLAT,
@@ -408,7 +394,7 @@ function LifecycleStrip({
       }}
     >
       <ol className="flex flex-wrap items-start justify-center gap-y-6 md:flex-nowrap md:justify-between">
-        {steps.map((s, i) => (
+        {expansionCopy.text(steps.map((s, i) => (
           <Fragment key={s.label}>
             <li className="flex min-w-[84px] flex-col items-center text-center">
               <span
@@ -427,14 +413,14 @@ function LifecycleStrip({
                   style={{ color: s.color }}
                 />
               </span>
-              <span
+              <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                 className="mt-3 text-[13px] font-semibold tracking-tight"
                 style={{ color: TECH.text }}
               >
-                {s.label}
+                {expansionCopy.text(s.label)}
               </span>
             </li>
-            {i < steps.length - 1 ? (
+            {expansionCopy.text(i < steps.length - 1 ? (
               <li
                 aria-hidden
                 className="hidden flex-1 items-center md:flex"
@@ -445,9 +431,9 @@ function LifecycleStrip({
                   style={{ background: "#C9D7EA" }}
                 />
               </li>
-            ) : null}
+            ) : null)}
           </Fragment>
-        ))}
+        )))}
       </ol>
     </div>
   );
@@ -455,6 +441,7 @@ function LifecycleStrip({
 
 // 2 — HOW THE TECHNOLOGY WORKS ----------------------------------------------
 function HowTechnologyWorks() {
+  const expansionCopy = useExpansionCopy();
   const ORANGE = "#FF9F43";
   const BLUE = "#4F8DFF";
   const GREEN = "#38D39F";
@@ -503,7 +490,7 @@ function HowTechnologyWorks() {
   ];
 
   return (
-    <section
+    <section data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       className="relative overflow-hidden py-16 md:py-20"
       style={{
         backgroundColor: "#0B1420",
@@ -523,7 +510,7 @@ function HowTechnologyWorks() {
         <div className="grid items-stretch gap-10 lg:grid-cols-[0.95fr_1.55fr_0.95fr] lg:gap-12">
           {/* LEFT — Headline */}
           <div>
-            <span
+            <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
               className="inline-flex items-center gap-2 rounded-full px-3 py-1 text-[11px] font-bold uppercase tracking-[0.22em]"
               style={{
                 color: ORANGE,
@@ -531,27 +518,20 @@ function HowTechnologyWorks() {
                 border: "1px solid rgba(249,115,22,0.32)",
               }}
             >
-              <span aria-hidden className="h-1.5 w-1.5 rounded-full" style={{ background: ORANGE }} />
-              Verified evidence workflow
-            </span>
-            <h2
+              <span aria-hidden className="h-1.5 w-1.5 rounded-full" style={{ background: ORANGE }} />{expansionCopy.text("Verified evidence workflow")}</span>
+            <h2 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
               className="mt-6 text-[40px] font-extrabold leading-[1.05] tracking-[-0.025em] sm:text-[48px] md:text-[54px] lg:text-[58px]"
               style={{ color: "#FFFFFF" }}
-            >
-              From secure intake to{" "}
-              <TechGradient>review-ready evidence.</TechGradient>
+            >{expansionCopy.text("From secure intake to")}{expansionCopy.text(" ")}
+              <TechGradient>{expansionCopy.text("review-ready evidence.")}</TechGradient>
             </h2>
-            <p
+            <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
               className="mt-6 max-w-[480px] text-[16px] leading-[1.7]"
               style={{ color: "rgba(203,213,225,0.85)" }}
-            >
-              PROOVRA transforms evidence requests into structured records
-              with integrity verification, custody tracking, verification
-              surfaces, reports, and reviewer-ready packages.
-            </p>
+            >{expansionCopy.text("PROOVRA transforms evidence requests into structured records with integrity verification, custody tracking, verification surfaces, reports, and reviewer-ready packages.")}</p>
 
             <ul className="mt-8 grid gap-5">
-              {HERO_BULLETS.map((b) => (
+              {expansionCopy.text(HERO_BULLETS.map((b) => (
                 <li key={b.title} className="flex items-start gap-4">
                   <span
                     aria-hidden
@@ -568,14 +548,14 @@ function HowTechnologyWorks() {
                       className="text-[14px] font-bold uppercase tracking-[0.06em]"
                       style={{ color: "#FFFFFF" }}
                     >
-                      {b.title}
+                      {expansionCopy.text(b.title)}
                     </div>
-                    <p className="mt-1 text-[13.5px] leading-[1.55]" style={{ color: "rgba(203,213,225,0.75)" }}>
-                      {b.body}
+                    <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="mt-1 text-[13.5px] leading-[1.55]" style={{ color: "rgba(203,213,225,0.75)" }}>
+                      {expansionCopy.text(b.body)}
                     </p>
                   </div>
                 </li>
-              ))}
+              )))}
             </ul>
           </div>
 
@@ -594,7 +574,7 @@ function HowTechnologyWorks() {
             >
               <img
                 src="/images/property-condition-capture-intake-request.png"
-                alt="Mobile evidence capture of a damaged property ceiling through a PROOVRA secure intake link"
+                alt={expansionCopy.text("Mobile evidence capture of a damaged property ceiling through a PROOVRA secure intake link")}
                 className="absolute inset-0 h-full w-full object-cover"
                 style={{ objectPosition: "center" }}
               />
@@ -623,49 +603,43 @@ function HowTechnologyWorks() {
               >
                 <CheckCircle2 size={13} strokeWidth={2.6} style={{ color: GREEN }} />
               </span>
-              <span
+              <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                 className="text-[11px] font-bold uppercase tracking-[0.22em]"
                 style={{ color: "rgba(203,213,225,0.85)" }}
-              >
-                Property condition verified
-              </span>
+              >{expansionCopy.text("Property condition verified")}</span>
             </div>
             <div className="mt-5 flex items-center justify-between gap-3">
               <div
                 className="text-[22px] font-extrabold tracking-[-0.01em] md:text-[24px]"
                 style={{ color: "#FFFFFF" }}
-              >
-                ER-2026-04812
-              </div>
-              <span
+              >{expansionCopy.text("ER-2026-04812")}</div>
+              <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                 className="rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.18em]"
                 style={{
                   color: GREEN,
                   background: "rgba(16,185,129,0.12)",
                   border: "1px solid rgba(16,185,129,0.38)",
                 }}
-              >
-                Verified
-              </span>
+              >{expansionCopy.text("Verified")}</span>
             </div>
             <ul className="mt-5 grid gap-3">
-              {RECORD_ROWS.map((r) => (
+              {expansionCopy.text(RECORD_ROWS.map((r) => (
                 <li
                   key={r.l}
                   className="flex items-center justify-between pb-2.5 text-[13px]"
                   style={{ borderBottom: "1px solid rgba(255,255,255,0.06)" }}
                 >
-                  <span style={{ color: "rgba(148,163,184,0.85)" }}>{r.l}</span>
-                  <span
+                  <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ color: "rgba(148,163,184,0.85)" }}>{expansionCopy.text(r.l)}</span>
+                  <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                     className={r.verified || r.link ? "font-semibold" : ""}
                     style={{
                       color: r.verified ? GREEN : r.link ? "#60A5FA" : "#FFFFFF",
                     }}
                   >
-                    {r.v}
+                    {expansionCopy.text(r.v)}
                   </span>
                 </li>
-              ))}
+              )))}
             </ul>
             <div
               className="mt-5 flex items-center gap-2.5 rounded-[12px] px-4 py-3"
@@ -675,9 +649,7 @@ function HowTechnologyWorks() {
               }}
             >
               <CheckCircle2 size={15} strokeWidth={2.4} style={{ color: GREEN }} />
-              <span className="text-[12.5px] font-semibold" style={{ color: GREEN }}>
-                Verified &amp; Secured
-              </span>
+              <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="text-[12.5px] font-semibold" style={{ color: GREEN }}>{expansionCopy.text("Verified & Secured")}</span>
             </div>
           </div>
         </div>
@@ -695,10 +667,10 @@ function HowTechnologyWorks() {
             {/* AUD-0061 — scrolls sideways at phone width; focusable + named so a keyboard can scroll it (lib/ui/scrollRegion). */}
             <div
               {...scrollRegionProps("Evidence workflow stages")}
-              className="-mx-2 overflow-x-auto md:mx-0 md:overflow-visible"
+              className="-mx-2 overflow-x-auto md:mx-0"
             >
               <ol className="flex min-w-[820px] items-start justify-between gap-2 md:min-w-0">
-                {TIMELINE.map((s, i) => (
+                {expansionCopy.text(TIMELINE.map((s, i) => (
                   <Fragment key={s.label}>
                     <li className="flex min-w-[80px] flex-col items-center text-center">
                       <span
@@ -711,21 +683,21 @@ function HowTechnologyWorks() {
                         }}
                       >
                         <s.Icon size={22} strokeWidth={1.85} style={{ color: s.color }} />
-                        <span
+                        <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                           className="absolute -right-1.5 -top-1.5 flex h-[18px] w-[18px] items-center justify-center rounded-full text-[9.5px] font-bold"
                           style={{ background: "#FFFFFF", color: "#0B1420" }}
                         >
-                          {s.n}
+                          {expansionCopy.text(s.n)}
                         </span>
                       </span>
                       <div
                         className="mt-3 text-[13px] font-bold tracking-tight"
                         style={{ color: "#FFFFFF" }}
                       >
-                        {s.label}
+                        {expansionCopy.text(s.label)}
                       </div>
                     </li>
-                    {i < TIMELINE.length - 1 ? (
+                    {expansionCopy.text(i < TIMELINE.length - 1 ? (
                       <li
                         aria-hidden
                         className="flex flex-1 items-start justify-center pt-[22px]"
@@ -738,9 +710,9 @@ function HowTechnologyWorks() {
                           }}
                         />
                       </li>
-                    ) : null}
+                    ) : null)}
                   </Fragment>
-                ))}
+                )))}
               </ol>
             </div>
           </div>
@@ -754,7 +726,7 @@ function HowTechnologyWorks() {
             border: "1px solid rgba(255,255,255,0.08)",
           }}
         >
-          {TRUST_BAR.map((t, i) => (
+          {expansionCopy.text(TRUST_BAR.map((t, i) => (
             <div
               key={t.title}
               className="flex items-start gap-3.5 px-5 py-5"
@@ -778,17 +750,17 @@ function HowTechnologyWorks() {
                   className="text-[13.5px] font-bold tracking-[-0.005em]"
                   style={{ color: "#FFFFFF" }}
                 >
-                  {t.title}
+                  {expansionCopy.text(t.title)}
                 </div>
                 <div
                   className="mt-0.5 text-[11.5px] leading-[1.45]"
                   style={{ color: "rgba(148,163,184,0.8)" }}
                 >
-                  {t.body}
+                  {expansionCopy.text(t.body)}
                 </div>
               </div>
             </div>
-          ))}
+          )))}
         </div>
       </div>
     </section>
@@ -797,6 +769,7 @@ function HowTechnologyWorks() {
 
 // 2b — HOW IT WORKS (restored approved light design) ------------------------
 function HowItWorksRestored() {
+  const expansionCopy = useExpansionCopy();
   const STEPS: { title: string; body: string }[] = [
     { title: "Capture", body: "Evidence enters through guided intake links, mobile capture, upload flows, or system integrations." },
     { title: "Integrity", body: "SHA-256 fingerprints and timestamp context are attached to the record." },
@@ -842,7 +815,7 @@ function HowItWorksRestored() {
     },
   ];
   return (
-    <section className="relative overflow-hidden bg-white py-16 md:py-20">
+    <section data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} className="relative overflow-hidden bg-white py-16 md:py-20">
       {/* Soft radial glow behind the main image */}
       <div
         aria-hidden
@@ -858,15 +831,11 @@ function HowItWorksRestored() {
       <div className="relative mx-auto max-w-[1240px] px-6 md:px-8">
         {/* Top centered title block */}
         <div className="mx-auto flex max-w-[760px] flex-col items-center text-center">
-          <TechEyebrow>How it works</TechEyebrow>
-          <TechH2 center>
-            How PROOVRA turns captured material into{" "}
-            <TechGradient>reviewable evidence.</TechGradient>
+          <TechEyebrow>{expansionCopy.text("How it works")}</TechEyebrow>
+          <TechH2 center>{expansionCopy.text("How PROOVRA turns captured material into")}{expansionCopy.text(" ")}
+            <TechGradient>{expansionCopy.text("reviewable evidence.")}</TechGradient>
           </TechH2>
-          <TechBody center>
-            Every record moves through accountable technical layers. Each layer
-            creates context the next layer can reference.
-          </TechBody>
+          <TechBody center>{expansionCopy.text("Every record moves through accountable technical layers. Each layer creates context the next layer can reference.")}</TechBody>
         </div>
 
         {/* Main content grid */}
@@ -880,7 +849,7 @@ function HowItWorksRestored() {
           >
             <img
               src="/images/evidence-review-workspace.png"
-              alt="Reviewer inspecting a PROOVRA evidence dashboard with integrity signals, custody events, and reviewer surfaces"
+              alt={expansionCopy.text("Reviewer inspecting a PROOVRA evidence dashboard with integrity signals, custody events, and reviewer surfaces")}
               className="block h-auto w-full object-cover"
             />
           </div>
@@ -890,7 +859,7 @@ function HowItWorksRestored() {
               className="absolute left-[23px] top-5 bottom-5 w-px"
               style={{ background: "#BCD4FF" }}
             />
-            {STEPS.map((s, i) => (
+            {expansionCopy.text(STEPS.map((s, i) => (
               <li
                 key={s.title}
                 className="relative grid grid-cols-[48px_1fr] items-start gap-5 pb-[30px] last:pb-0"
@@ -903,29 +872,29 @@ function HowItWorksRestored() {
                     border: "1px solid #BCD4FF",
                   }}
                 >
-                  <span
+                  <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                     className="font-mono text-[13px] font-semibold tracking-[0.04em]"
                     style={{ color: "#2563EB" }}
                   >
-                    {String(i + 1).padStart(2, "0")}
+                    {expansionCopy.text(String(i + 1).padStart(2, "0"))}
                   </span>
                 </span>
                 <div className="pt-1">
-                  <h3
+                  <h3 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                     className="text-[17px] font-semibold tracking-[-0.005em]"
                     style={{ color: TECH.text }}
                   >
-                    {s.title}
+                    {expansionCopy.text(s.title)}
                   </h3>
-                  <p
+                  <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                     className="mt-1.5 text-[14.5px] leading-[1.65]"
                     style={{ color: TECH.muted }}
                   >
-                    {s.body}
+                    {expansionCopy.text(s.body)}
                   </p>
                 </div>
               </li>
-            ))}
+            )))}
           </ol>
         </div>
 
@@ -939,7 +908,7 @@ function HowItWorksRestored() {
 
         {/* Bottom 4 capability cards */}
         <div className="mt-8 grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-          {FEATURES.map((f) => (
+          {expansionCopy.text(FEATURES.map((f) => (
             <div
               key={f.title}
               className="flex h-full flex-col rounded-[22px] border bg-white px-6 py-7"
@@ -958,20 +927,20 @@ function HowItWorksRestored() {
               >
                 <f.Icon size={20} strokeWidth={1.9} style={{ color: f.color }} />
               </span>
-              <h3
+              <h3 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                 className="mt-5 text-[16.5px] font-semibold tracking-[-0.005em]"
                 style={{ color: f.color }}
               >
-                {f.title}
+                {expansionCopy.text(f.title)}
               </h3>
-              <p
+              <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                 className="mt-2 text-[14px] leading-[1.65]"
                 style={{ color: TECH.muted }}
               >
-                {f.body}
+                {expansionCopy.text(f.body)}
               </p>
             </div>
-          ))}
+          )))}
         </div>
       </div>
     </section>
@@ -980,6 +949,7 @@ function HowItWorksRestored() {
 
 // 3 — EVIDENCE INTAKE & GUIDED CAPTURE ---------------------------------------
 function EvidenceIntakeCapture() {
+  const expansionCopy = useExpansionCopy();
   const HERO_CHECKS: string[] = [
     "Incident evidence captured",
     "Witness context attached",
@@ -1043,25 +1013,18 @@ function EvidenceIntakeCapture() {
   ];
 
   return (
-    <section
+    <section data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       style={{ background: "#F7FAFC" }}
       className="py-12 md:py-14 lg:py-16"
     >
       <div className="mx-auto max-w-[1200px] px-6 md:px-8">
         {/* Heading area — compact */}
         <div className="mx-auto flex max-w-[820px] flex-col items-center text-center">
-          <TechEyebrow color={TECH.orange}>Intake &amp; capture</TechEyebrow>
-          <TechH2 center>
-            One intake workflow.
-            <br />
-            <TechGradient>Many evidence scenarios.</TechGradient>
+          <TechEyebrow color={TECH.orange}>{expansionCopy.text("Intake & capture")}</TechEyebrow>
+          <TechH2 center>{expansionCopy.text("One intake workflow.")}<br />
+            <TechGradient>{expansionCopy.text("Many evidence scenarios.")}</TechGradient>
           </TechH2>
-          <TechBody center>
-            Organizations use the same PROOVRA intake, capture, integrity,
-            custody, verification, reporting, and packaging workflow across
-            many types of evidence operations. The examples below demonstrate
-            different scenarios — not different products.
-          </TechBody>
+          <TechBody center>{expansionCopy.text("Organizations use the same PROOVRA intake, capture, integrity, custody, verification, reporting, and packaging workflow across many types of evidence operations. The examples below demonstrate different scenarios — not different products.")}</TechBody>
         </div>
 
         {/* HERO SHOWCASE CARD — single composed enterprise card with
@@ -1080,7 +1043,7 @@ function EvidenceIntakeCapture() {
           >
             <img
               src="/images/workplace-incident-capture.png"
-              alt="Example evidence workflow — workplace incident capture with structured context through a PROOVRA intake request"
+              alt={expansionCopy.text("Example evidence workflow — workplace incident capture with structured context through a PROOVRA intake request")}
               className="absolute inset-0 h-full w-full object-cover"
               style={{ objectPosition: "center" }}
             />
@@ -1105,7 +1068,7 @@ function EvidenceIntakeCapture() {
                   border: "1px solid rgba(255,255,255,0.10)",
                 }}
               >
-                <span
+                <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                   className="inline-flex items-center gap-2 rounded-full border px-2.5 py-1 text-[10.5px] font-semibold uppercase tracking-[0.18em]"
                   style={{
                     color: "#FFFFFF",
@@ -1117,19 +1080,11 @@ function EvidenceIntakeCapture() {
                     aria-hidden
                     className="h-1.5 w-1.5 rounded-full"
                     style={{ background: TECH.orange }}
-                  />
-                  Example
-                </span>
-                <h3 className="mt-2.5 text-[19px] font-bold tracking-[-0.01em] text-white md:text-[22px]">
-                  Workplace Incident Example
-                </h3>
-                <p className="mt-1.5 hidden text-[13px] leading-[1.55] text-white/85 md:block md:text-[13.5px]">
-                  A workplace incident can be captured with structured
-                  context, supporting evidence, and a review-ready timeline
-                  for internal investigation.
-                </p>
+                  />{expansionCopy.text("Example")}</span>
+                <h3 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="mt-2.5 text-[19px] font-bold tracking-[-0.01em] text-white md:text-[22px]">{expansionCopy.text("Workplace Incident Example")}</h3>
+                <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="mt-1.5 hidden text-[13px] leading-[1.55] text-white/85 md:block md:text-[13.5px]">{expansionCopy.text("A workplace incident can be captured with structured context, supporting evidence, and a review-ready timeline for internal investigation.")}</p>
                 <ul className="mt-4 grid grid-cols-2 gap-x-3 gap-y-2">
-                  {HERO_CHECKS.map((c) => (
+                  {expansionCopy.text(HERO_CHECKS.map((c) => (
                     <li
                       key={c}
                       className="flex items-center gap-2 text-[12.5px] text-white/95"
@@ -1148,9 +1103,9 @@ function EvidenceIntakeCapture() {
                           style={{ color: TECH.green }}
                         />
                       </span>
-                      {c}
+                      {expansionCopy.text(c)}
                     </li>
-                  ))}
+                  )))}
                 </ul>
               </div>
             </div>
@@ -1160,28 +1115,21 @@ function EvidenceIntakeCapture() {
         {/* Example evidence workflows — compact gap, tighter intro */}
         <div className="mt-8 md:mt-10">
           <div className="mx-auto flex max-w-[680px] flex-col items-center text-center">
-            <span
+            <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
               className="text-[11px] font-semibold uppercase tracking-[0.22em]"
               style={{ color: TECH.muted }}
-            >
-              Example evidence workflows
-            </span>
-            <h3
+            >{expansionCopy.text("Example evidence workflows")}</span>
+            <h3 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
               className="mt-3 text-[22px] font-bold tracking-[-0.015em] md:text-[26px]"
               style={{ color: "#07152F" }}
-            >
-              Three scenarios, one platform.
-            </h3>
-            <p
+            >{expansionCopy.text("Three scenarios, one platform.")}</h3>
+            <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
               className="mt-3 text-[14px] leading-[1.65]"
               style={{ color: TECH.muted }}
-            >
-              Industry tags below describe each example — not a product
-              category. The underlying evidence lifecycle is identical.
-            </p>
+            >{expansionCopy.text("Industry tags below describe each example — not a product category. The underlying evidence lifecycle is identical.")}</p>
           </div>
           <div className="mt-8 grid gap-6 md:mt-10 md:grid-cols-3">
-            {EXAMPLES.map((e) => (
+            {expansionCopy.text(EXAMPLES.map((e) => (
               <article
                 key={e.title}
                 className="flex h-full flex-col overflow-hidden rounded-[22px] bg-white"
@@ -1196,12 +1144,12 @@ function EvidenceIntakeCapture() {
                 >
                   <img
                     src={e.img}
-                    alt={e.alt}
+                    alt={expansionCopy.text(e.alt)}
                     className="absolute inset-0 h-full w-full object-cover"
                   />
                 </div>
                 <div className="flex flex-1 flex-col p-5 md:p-6">
-                  <span
+                  <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                     className="inline-flex w-fit items-center rounded-full px-2.5 py-0.5 text-[10.5px] font-semibold uppercase tracking-[0.16em]"
                     style={{
                       color: TECH.muted,
@@ -1209,23 +1157,23 @@ function EvidenceIntakeCapture() {
                       border: "1px solid #E2EAF4",
                     }}
                   >
-                    {e.industry}
+                    {expansionCopy.text(e.industry)}
                   </span>
-                  <h4
+                  <h4 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                     className="mt-3 text-[16.5px] font-semibold tracking-[-0.005em]"
                     style={{ color: "#07152F" }}
                   >
-                    {e.title}
+                    {expansionCopy.text(e.title)}
                   </h4>
-                  <p
+                  <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                     className="mt-2 text-[13.5px] leading-[1.6]"
                     style={{ color: TECH.muted }}
                   >
-                    {e.body}
+                    {expansionCopy.text(e.body)}
                   </p>
                 </div>
               </article>
-            ))}
+            )))}
           </div>
         </div>
 
@@ -1240,7 +1188,7 @@ function EvidenceIntakeCapture() {
           }}
         >
           <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-4 lg:gap-6">
-            {PILLARS.map((p) => (
+            {expansionCopy.text(PILLARS.map((p) => (
               <div key={p.title} className="flex flex-col">
                 <span
                   aria-hidden
@@ -1252,20 +1200,20 @@ function EvidenceIntakeCapture() {
                 >
                   <p.Icon size={17} strokeWidth={1.9} style={{ color: p.color }} />
                 </span>
-                <h4
+                <h4 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                   className="mt-3 text-[15.5px] font-semibold tracking-[-0.005em]"
                   style={{ color: "#07152F" }}
                 >
-                  {p.title}
+                  {expansionCopy.text(p.title)}
                 </h4>
-                <p
+                <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                   className="mt-1 text-[13px] leading-[1.6]"
                   style={{ color: TECH.muted }}
                 >
-                  {p.body}
+                  {expansionCopy.text(p.body)}
                 </p>
               </div>
-            ))}
+            )))}
           </div>
         </div>
       </div>
@@ -1275,6 +1223,7 @@ function EvidenceIntakeCapture() {
 
 // 5 — CHAIN OF CUSTODY TECHNOLOGY --------------------------------------------
 function CustodyTechnology() {
+  const expansionCopy = useExpansionCopy();
   const NODES: {
     Icon: LucideIcon;
     action: string;
@@ -1292,21 +1241,16 @@ function CustodyTechnology() {
   ];
 
   return (
-    <section style={{ background: "#FAFCFE" }} className="py-16 md:py-20">
+    <section data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} style={{ background: "#FAFCFE" }} className="py-16 md:py-20">
       <div className="mx-auto max-w-[1320px] px-6 md:px-8">
         <div className="grid gap-14 lg:grid-cols-[0.9fr_1.1fr] lg:items-start lg:gap-20">
           {/* LEFT — Content */}
           <div className="lg:pt-4">
-            <TechEyebrow color={TECH.green}>Chain of custody</TechEyebrow>
-            <TechH2>
-              Chain of custody is built into the{" "}
-              <TechGradient>record lifecycle.</TechGradient>
+            <TechEyebrow color={TECH.green}>{expansionCopy.text("Chain of custody")}</TechEyebrow>
+            <TechH2>{expansionCopy.text("Chain of custody is built into the")}{expansionCopy.text(" ")}
+              <TechGradient>{expansionCopy.text("record lifecycle.")}</TechGradient>
             </TechH2>
-            <TechBody>
-              PROOVRA records meaningful actions around evidence handling so
-              reviewers can inspect how a record moved from capture to
-              reporting, packaging, and reviewer access.
-            </TechBody>
+            <TechBody>{expansionCopy.text("PROOVRA records meaningful actions around evidence handling so reviewers can inspect how a record moved from capture to reporting, packaging, and reviewer access.")}</TechBody>
 
             {/* Green/teal disclosure note */}
             <div
@@ -1327,24 +1271,21 @@ function CustodyTechnology() {
                 <ShieldCheck size={13} strokeWidth={2.2} style={{ color: "#047857" }} />
               </span>
               <div>
-                <p
+                <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                   className="text-[13.5px] font-semibold"
                   style={{ color: "#065F46" }}
-                >
-                  Custody history shows recorded platform activity.
-                </p>
-                <p
+                >{expansionCopy.text("Custody history shows recorded platform activity.")}</p>
+                <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                   className="mt-1 text-[12.5px] leading-[1.6]"
                   style={{ color: "#047857" }}
-                >
-                  It does not prove intent, liability, or real-world truth.
-                </p>
+                >{expansionCopy.text("It does not prove intent, liability, or real-world truth.")}</p>
               </div>
             </div>
           </div>
 
           {/* RIGHT — Timeline panel */}
           <div
+            data-technology-custody
             className="relative overflow-hidden rounded-[28px] bg-white p-6 md:p-8"
             style={{
               border: "1px solid #DDE8F7",
@@ -1362,7 +1303,7 @@ function CustodyTechnology() {
                   opacity: 0.55,
                 }}
               />
-              {NODES.map((n, i) => {
+              {expansionCopy.text(NODES.map((n, i) => {
                 const isReview = n.status === "review";
                 const accent = isReview ? TECH_PURPLE : TECH.green;
                 return (
@@ -1383,6 +1324,7 @@ function CustodyTechnology() {
 
                     {/* Row card */}
                     <div
+                      data-technology-custody-card
                       className="flex items-center justify-between gap-3 rounded-[14px] bg-white px-4 py-3"
                       style={{
                         border: "1px solid #E5ECF5",
@@ -1394,16 +1336,16 @@ function CustodyTechnology() {
                           className="text-[14.5px] font-semibold tracking-[-0.005em]"
                           style={{ color: "#07142F" }}
                         >
-                          {n.action}
+                          {expansionCopy.text(n.action)}
                         </div>
                         <div className="mt-1 flex items-center gap-2.5">
-                          <span
+                          <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                             className="text-[12px]"
                             style={{ color: "#64748B" }}
                           >
-                            {n.actor}
+                            {expansionCopy.text(n.actor)}
                           </span>
-                          <span
+                          <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                             className="rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.14em]"
                             style={{
                               color: isReview ? "#5B21B6" : "#047857",
@@ -1413,20 +1355,20 @@ function CustodyTechnology() {
                               border: `1px solid ${isReview ? "rgba(124, 58, 237, 0.30)" : "rgba(16, 185, 129, 0.32)"}`,
                             }}
                           >
-                            {isReview ? "Reviewer" : "Complete"}
+                            {expansionCopy.text(isReview ? "Reviewer" : "Complete")}
                           </span>
                         </div>
                       </div>
-                      <span
+                      <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                         className="shrink-0 font-mono text-[11.5px] tabular-nums"
                         style={{ color: "#64748B" }}
                       >
-                        {n.t}
+                        {expansionCopy.text(n.t)}
                       </span>
                     </div>
                   </li>
                 );
-              })}
+              }))}
             </ol>
           </div>
         </div>
@@ -1437,24 +1379,19 @@ function CustodyTechnology() {
 
 // 6 — VERIFICATION EXPERIENCE ------------------------------------------------
 function VerificationExperience() {
+  const expansionCopy = useExpansionCopy();
   return (
-    <section style={{ background: TECH.bgSoft }} className="py-16 md:py-20">
+    <section data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} style={{ background: TECH.bgSoft }} className="py-16 md:py-20">
       <div className="mx-auto max-w-[1440px] px-6 md:px-8">
         <div className="grid gap-10 lg:grid-cols-[1fr_1.6fr] lg:items-center lg:gap-14">
           <div>
-            <TechEyebrow color={TECH.green}>Verification</TechEyebrow>
-            <TechH2>
-              Verification pages give reviewers one place to{" "}
-              <TechGradient>inspect the record.</TechGradient>
+            <TechEyebrow color={TECH.green}>{expansionCopy.text("Verification")}</TechEyebrow>
+            <TechH2>{expansionCopy.text("Verification pages give reviewers one place to")}{expansionCopy.text(" ")}
+              <TechGradient>{expansionCopy.text("inspect the record.")}</TechGradient>
             </TechH2>
-            <TechBody>
-              Reviewers should not need a PROOVRA account or informal file
-              handoffs to understand what was recorded. Verification surfaces
-              expose integrity status, timestamp context, custody events,
-              reports, and packages in a structured view.
-            </TechBody>
+            <TechBody>{expansionCopy.text("Reviewers should not need a PROOVRA account or informal file handoffs to understand what was recorded. Verification surfaces expose integrity status, timestamp context, custody events, reports, and packages in a structured view.")}</TechBody>
             <ul className="mt-7 grid gap-2.5">
-              {[
+              {expansionCopy.text([
                 "Integrity match or mismatch",
                 "Timestamp and anchoring context",
                 "Custody timeline",
@@ -1464,14 +1401,11 @@ function VerificationExperience() {
               ].map((b) => (
                 <li key={b} className="flex items-start gap-3 text-[14px]" style={{ color: TECH.text }}>
                   <CheckCircle2 size={15} className="mt-0.5 shrink-0" style={{ color: TECH.green }} strokeWidth={2.4} />
-                  <span>{b}</span>
+                  <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text(b)}</span>
                 </li>
-              ))}
+              )))}
             </ul>
-            <p className="mt-6 rounded-[12px] border px-4 py-3 text-[12.5px] leading-[1.6]" style={{ borderColor: `${TECH.red}33`, background: `${TECH.red}06`, color: "#7F1D1D" }}>
-              Verification surfaces make recorded signals inspectable. They do
-              not decide factual truth or legal admissibility.
-            </p>
+            <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="mt-6 rounded-[12px] border px-4 py-3 text-[12.5px] leading-[1.6]" style={{ borderColor: `${TECH.red}33`, background: `${TECH.red}06`, color: "#7F1D1D" }}>{expansionCopy.text("Verification surfaces make recorded signals inspectable. They do not decide factual truth or legal admissibility.")}</p>
           </div>
           <div
             className="overflow-hidden rounded-[30px] border bg-white shadow-[0_36px_80px_rgba(11,30,58,0.16)]"
@@ -1479,7 +1413,7 @@ function VerificationExperience() {
           >
             <img
               src="/images/verification-workspace.png"
-              alt="PROOVRA verification workspace showing integrity status, timestamp, custody timeline, report, and reviewer access details"
+              alt={expansionCopy.text("PROOVRA verification workspace showing integrity status, timestamp, custody timeline, report, and reviewer access details")}
               className="block h-auto w-full object-cover"
             />
           </div>
@@ -1491,6 +1425,7 @@ function VerificationExperience() {
 
 // 7 — TRUST SIGNALS ---------------------------------------------------------
 function NewTrustSignals() {
+  const expansionCopy = useExpansionCopy();
   const CARDS: { Icon: LucideIcon; title: string; body: string }[] = [
     { Icon: Fingerprint, title: "SHA-256 Fingerprint", body: "Cryptographic digest detects whether inspected content matches the record." },
     { Icon: Clock3, title: "Timestamp Context", body: "RFC 3161 and recorded timing context attached to every record." },
@@ -1500,17 +1435,16 @@ function NewTrustSignals() {
     { Icon: PackageCheck, title: "Verification Packages", body: "Reviewer-facing bundles of the record, reports, and supporting materials." },
   ];
   return (
-    <section className="bg-white py-16 md:py-20">
+    <section data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} className="bg-white py-16 md:py-20">
       <div className="mx-auto max-w-[1240px] px-6 md:px-8">
         <div className="mx-auto flex max-w-[820px] flex-col items-center text-center">
-          <TechEyebrow>Trust signals</TechEyebrow>
-          <TechH2 center>
-            Trust signals exposed on{" "}
-            <TechGradient>every evidence record.</TechGradient>
+          <TechEyebrow>{expansionCopy.text("Trust signals")}</TechEyebrow>
+          <TechH2 center>{expansionCopy.text("Trust signals exposed on")}{expansionCopy.text(" ")}
+            <TechGradient>{expansionCopy.text("every evidence record.")}</TechGradient>
           </TechH2>
         </div>
         <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {CARDS.map((c) => (
+          {expansionCopy.text(CARDS.map((c) => (
             <article
               key={c.title}
               className="rounded-[18px] border bg-white p-6"
@@ -1523,19 +1457,16 @@ function NewTrustSignals() {
               >
                 <c.Icon size={20} strokeWidth={1.9} />
               </span>
-              <h3 className="mt-4 text-[15.5px] font-semibold tracking-[-0.005em]" style={{ color: TECH.text }}>
-                {c.title}
+              <h3 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="mt-4 text-[15.5px] font-semibold tracking-[-0.005em]" style={{ color: TECH.text }}>
+                {expansionCopy.text(c.title)}
               </h3>
-              <p className="mt-2 text-[13.5px] leading-[1.6]" style={{ color: TECH.muted }}>
-                {c.body}
+              <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="mt-2 text-[13.5px] leading-[1.6]" style={{ color: TECH.muted }}>
+                {expansionCopy.text(c.body)}
               </p>
             </article>
-          ))}
+          )))}
         </div>
-        <p className="mx-auto mt-8 max-w-[820px] text-center text-[12.5px] leading-[1.7]" style={{ color: TECH.muted }}>
-          Trust signals are inspection aids. They do not determine factual
-          truth, authorship, identity, intent, liability, or court acceptance.
-        </p>
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="mx-auto mt-8 max-w-[820px] text-center text-[12.5px] leading-[1.7]" style={{ color: TECH.muted }}>{expansionCopy.text("Trust signals are inspection aids. They do not determine factual truth, authorship, identity, intent, liability, or court acceptance.")}</p>
       </div>
     </section>
   );
@@ -1543,6 +1474,7 @@ function NewTrustSignals() {
 
 // 8 — GOVERNANCE ARCHITECTURE ------------------------------------------------
 function NewGovernanceArchitecture() {
+  const expansionCopy = useExpansionCopy();
   const TOP_CARDS: { Icon: LucideIcon; title: string; sub: string; color: string }[] = [
     { Icon: Building2, title: "Workspace", sub: "Organize teams and data", color: TECH.blue },
     { Icon: Briefcase, title: "Cases / Matters", sub: "Group related work", color: TECH_PURPLE },
@@ -1645,7 +1577,7 @@ function NewGovernanceArchitecture() {
   };
 
   return (
-    <section className="bg-white py-12 md:py-16">
+    <section data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} className="bg-white py-12 md:py-16">
       <div
         className="mx-auto"
         style={{ width: "min(100% - 48px, 1600px)" }}
@@ -1663,22 +1595,17 @@ function NewGovernanceArchitecture() {
           <div className="px-6 pt-12 pb-10 md:px-12 md:pt-14 md:pb-12 lg:px-16 lg:pt-16 lg:pb-14">
             {/* Heading */}
             <div className="mx-auto flex max-w-[1080px] flex-col items-center text-center">
-              <TechEyebrow color={TECH.green}>Governance</TechEyebrow>
-              <h2
+              <TechEyebrow color={TECH.green}>{expansionCopy.text("Governance")}</TechEyebrow>
+              <h2 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                 className="mt-5 text-[40px] font-extrabold leading-[1.05] tracking-[-0.025em] sm:text-[48px] md:text-[56px] lg:text-[58px]"
                 style={{ color: "#07142F" }}
-              >
-                Governance scales{" "}
-                <TechGradient>evidence operations.</TechGradient>
+              >{expansionCopy.text("Governance scales")}{expansionCopy.text(" ")}
+                <TechGradient>{expansionCopy.text("evidence operations.")}</TechGradient>
               </h2>
-              <p
+              <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                 className="mx-auto mt-5 max-w-[820px] text-[16px] leading-[1.7] md:text-[17px]"
                 style={{ color: "#526173" }}
-              >
-                Enterprise evidence workflows need more than files. PROOVRA
-                connects records to workspaces, cases, policies, retention,
-                legal hold, access controls, and audit logs.
-              </p>
+              >{expansionCopy.text("Enterprise evidence workflows need more than files. PROOVRA connects records to workspaces, cases, policies, retention, legal hold, access controls, and audit logs.")}</p>
             </div>
 
             {/* Architecture — main + right sidebar */}
@@ -1687,7 +1614,7 @@ function NewGovernanceArchitecture() {
               <div className="grid gap-6">
                 {/* 3 top cards with dotted connectors */}
                 <div className="grid items-stretch gap-3 sm:grid-cols-[1fr_24px_1fr_24px_1fr]">
-                  {TOP_CARDS.map((c, i) => (
+                  {expansionCopy.text(TOP_CARDS.map((c, i) => (
                     <Fragment key={c.title}>
                       <div
                         className="flex items-center gap-4 rounded-[18px] bg-white/95 px-5 py-4"
@@ -1712,14 +1639,14 @@ function NewGovernanceArchitecture() {
                             className="text-[15.5px] font-bold tracking-[-0.005em]"
                             style={{ color: "#07142F" }}
                           >
-                            {c.title}
+                            {expansionCopy.text(c.title)}
                           </div>
                           <div className="mt-0.5 text-[12.5px]" style={{ color: "#526173" }}>
-                            {c.sub}
+                            {expansionCopy.text(c.sub)}
                           </div>
                         </div>
                       </div>
-                      {i < TOP_CARDS.length - 1 ? (
+                      {expansionCopy.text(i < TOP_CARDS.length - 1 ? (
                         <div
                           aria-hidden
                           className="hidden items-center justify-center sm:flex"
@@ -1731,9 +1658,9 @@ function NewGovernanceArchitecture() {
                             }}
                           />
                         </div>
-                      ) : null}
+                      ) : null)}
                     </Fragment>
-                  ))}
+                  )))}
                 </div>
 
                 {/* Main workflow card */}
@@ -1746,7 +1673,7 @@ function NewGovernanceArchitecture() {
                 >
                   {/* Title */}
                   <div className="flex justify-center">
-                    <span
+                    <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                       className="inline-flex items-center gap-2 rounded-full bg-white px-4 py-1.5 text-[11px] font-bold uppercase tracking-[0.22em]"
                       style={{
                         color: TECH_PURPLE,
@@ -1757,19 +1684,17 @@ function NewGovernanceArchitecture() {
                         aria-hidden
                         className="h-1.5 w-1.5 rounded-full"
                         style={{ background: TECH_PURPLE }}
-                      />
-                      Evidence operations workflow
-                    </span>
+                      />{expansionCopy.text("Evidence operations workflow")}</span>
                   </div>
 
                   {/* 7-step horizontal flow */}
                   {/* AUD-0061 — scrolls sideways at phone width; focusable + named so a keyboard can scroll it (lib/ui/scrollRegion). */}
                   <div
                     {...scrollRegionProps("Evidence operations workflow")}
-                    className="mt-8 -mx-2 overflow-x-auto md:mx-0 md:overflow-visible"
+                    className="mt-8 -mx-2 overflow-x-auto md:mx-0"
                   >
                     <ol className="flex min-w-[920px] items-start justify-between gap-2 md:min-w-0">
-                      {WORKFLOW.map((s, i) => (
+                      {expansionCopy.text(WORKFLOW.map((s, i) => (
                         <Fragment key={s.label}>
                           <li className="flex min-w-[110px] flex-col items-center text-center">
                             <span
@@ -1787,13 +1712,13 @@ function NewGovernanceArchitecture() {
                               className="mt-3 text-[14px] font-bold tracking-[-0.005em]"
                               style={{ color: "#07142F" }}
                             >
-                              {s.label}
+                              {expansionCopy.text(s.label)}
                             </div>
                             <div className="mt-0.5 text-[11.5px] leading-[1.45]" style={{ color: "#526173" }}>
-                              {s.sub}
+                              {expansionCopy.text(s.sub)}
                             </div>
                           </li>
-                          {i < WORKFLOW.length - 1 ? (
+                          {expansionCopy.text(i < WORKFLOW.length - 1 ? (
                             <li
                               aria-hidden
                               className="flex flex-1 items-start justify-center pt-[26px]"
@@ -1811,9 +1736,9 @@ function NewGovernanceArchitecture() {
                                 style={{ color: "rgba(124,58,237,0.55)" }}
                               />
                             </li>
-                          ) : null}
+                          ) : null)}
                         </Fragment>
-                      ))}
+                      )))}
                     </ol>
                   </div>
 
@@ -1836,13 +1761,9 @@ function NewGovernanceArchitecture() {
                       <div
                         className="text-[11px] font-bold uppercase leading-tight tracking-[0.18em]"
                         style={{ color: TECH.blue }}
-                      >
-                        Governance
-                        <br />
-                        controls
-                      </div>
+                      >{expansionCopy.text("Governance")}<br />{expansionCopy.text("controls")}</div>
                     </div>
-                    {CONTROLS.map((c, i) => (
+                    {expansionCopy.text(CONTROLS.map((c, i) => (
                       <div
                         key={c.title}
                         className="flex items-center gap-3 px-3 py-3"
@@ -1866,14 +1787,14 @@ function NewGovernanceArchitecture() {
                             className="text-[13px] font-bold tracking-[-0.005em]"
                             style={{ color: "#07142F" }}
                           >
-                            {c.title}
+                            {expansionCopy.text(c.title)}
                           </div>
                           <div className="mt-0.5 text-[11.5px] leading-[1.35]" style={{ color: "#526173" }}>
-                            {c.sub}
+                            {expansionCopy.text(c.sub)}
                           </div>
                         </div>
                       </div>
-                    ))}
+                    )))}
                   </div>
                 </div>
               </div>
@@ -1894,15 +1815,13 @@ function NewGovernanceArchitecture() {
                       strokeWidth={2.4}
                       style={{ color: TECH.blue }}
                     />
-                    <span
+                    <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                       className="text-[11px] font-bold uppercase tracking-[0.22em]"
                       style={{ color: TECH.blue }}
-                    >
-                      Governance highlights
-                    </span>
+                    >{expansionCopy.text("Governance highlights")}</span>
                   </div>
                   <ul className="mt-5 grid gap-3">
-                    {HIGHLIGHTS.map((c) => (
+                    {expansionCopy.text(HIGHLIGHTS.map((c) => (
                       <li
                         key={c}
                         className="flex items-center gap-3 text-[14px] font-medium"
@@ -1915,15 +1834,15 @@ function NewGovernanceArchitecture() {
                         >
                           <Check size={11} strokeWidth={3} className="text-white" />
                         </span>
-                        {c}
+                        {expansionCopy.text(c)}
                       </li>
-                    ))}
+                    )))}
                   </ul>
                 </div>
 
                 {/* 2x2 mini cards */}
                 <div className="grid grid-cols-2 gap-3">
-                  {MINI.map((m) => (
+                  {expansionCopy.text(MINI.map((m) => (
                     <div
                       key={m.title}
                       className="flex flex-col items-center rounded-[18px] bg-white px-3 py-5 text-center"
@@ -1943,20 +1862,20 @@ function NewGovernanceArchitecture() {
                       >
                         <m.Icon size={18} strokeWidth={1.9} style={{ color: m.color }} />
                       </span>
-                      <h4
+                      <h4 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                         className="mt-3 text-[13.5px] font-bold leading-[1.2] tracking-[-0.005em]"
                         style={{ color: "#07142F" }}
                       >
-                        {m.title}
+                        {expansionCopy.text(m.title)}
                       </h4>
-                      <p
+                      <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                         className="mt-1.5 text-[11.5px] leading-[1.45]"
                         style={{ color: "#526173" }}
                       >
-                        {m.body}
+                        {expansionCopy.text(m.body)}
                       </p>
                     </div>
-                  ))}
+                  )))}
                 </div>
               </aside>
             </div>
@@ -1976,36 +1895,24 @@ function NewGovernanceArchitecture() {
             <div className="grid items-start gap-12 lg:grid-cols-[0.85fr_1.15fr] lg:gap-14">
               {/* LEFT — Heading + AI CAN/DOES NOT */}
               <div>
-                <span
+                <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                   className="inline-flex items-center gap-2 rounded-full bg-white px-3 py-1.5 text-[11px] font-bold uppercase tracking-[0.22em]"
                   style={{
                     color: TECH_PURPLE,
                     border: "1px solid rgba(124,58,237,0.30)",
                   }}
                 >
-                  <Sparkles size={12} strokeWidth={2.4} />
-                  AI architecture
-                </span>
-                <h2
+                  <Sparkles size={12} strokeWidth={2.4} />{expansionCopy.text("AI architecture")}</span>
+                <h2 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                   className="mt-5 text-[34px] font-extrabold leading-[1.05] tracking-[-0.022em] sm:text-[40px] md:text-[46px] lg:text-[50px]"
                   style={{ color: "#07142F" }}
-                >
-                  AI assistance for{" "}
-                  <TechGradient>evidence preparation</TechGradient>{" "}
-                  — not truth determination.
-                </h2>
-                <p
+                >{expansionCopy.text("AI assistance for")}{expansionCopy.text(" ")}
+                  <TechGradient>{expansionCopy.text("evidence preparation")}</TechGradient>{expansionCopy.text(" ")}{expansionCopy.text("— not truth determination.")}</h2>
+                <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                   className="mt-5 text-[15.5px] leading-[1.7]"
                   style={{ color: "#526173" }}
-                >
-                  PROOVRA AI helps users and reviewers understand records,
-                  identify missing context, prepare review workflows, and
-                  explain verification results. It stays{" "}
-                  <em className="not-italic font-semibold" style={{ color: "#07142F" }}>
-                    advisory
-                  </em>{" "}
-                  and does not replace human or legal judgment.
-                </p>
+                >{expansionCopy.text("PROOVRA AI helps users and reviewers understand records, identify missing context, prepare review workflows, and explain verification results. It stays")}{expansionCopy.text(" ")}
+                  <em className="not-italic font-semibold" style={{ color: "#07142F" }}>{expansionCopy.text("advisory")}</em>{expansionCopy.text(" ")}{expansionCopy.text("and does not replace human or legal judgment.")}</p>
 
                 <div className="mt-8 grid gap-4 sm:grid-cols-2">
                   {/* AI CAN */}
@@ -2019,11 +1926,9 @@ function NewGovernanceArchitecture() {
                     <div
                       className="text-[11px] font-bold uppercase tracking-[0.22em]"
                       style={{ color: "#047857" }}
-                    >
-                      AI can
-                    </div>
+                    >{expansionCopy.text("AI can")}</div>
                     <ul className="mt-4 grid gap-2.5">
-                      {AI_CAN.map((c) => (
+                      {expansionCopy.text(AI_CAN.map((c) => (
                         <li
                           key={c}
                           className="flex items-start gap-2.5 text-[13.5px] leading-[1.55]"
@@ -2036,9 +1941,9 @@ function NewGovernanceArchitecture() {
                           >
                             <Check size={9} strokeWidth={3} className="text-white" />
                           </span>
-                          {c}
+                          {expansionCopy.text(c)}
                         </li>
-                      ))}
+                      )))}
                     </ul>
                   </div>
                   {/* AI DOES NOT */}
@@ -2052,11 +1957,9 @@ function NewGovernanceArchitecture() {
                     <div
                       className="text-[11px] font-bold uppercase tracking-[0.22em]"
                       style={{ color: "#B91C1C" }}
-                    >
-                      AI does not
-                    </div>
+                    >{expansionCopy.text("AI does not")}</div>
                     <ul className="mt-4 grid gap-2.5">
-                      {AI_DOES_NOT.map((c) => (
+                      {expansionCopy.text(AI_DOES_NOT.map((c) => (
                         <li
                           key={c}
                           className="flex items-start gap-2.5 text-[13.5px] leading-[1.55]"
@@ -2069,9 +1972,9 @@ function NewGovernanceArchitecture() {
                           >
                             <XCircle size={10} strokeWidth={2.4} className="text-white" />
                           </span>
-                          {c}
+                          {expansionCopy.text(c)}
                         </li>
-                      ))}
+                      )))}
                     </ul>
                   </div>
                 </div>
@@ -2090,23 +1993,22 @@ function NewGovernanceArchitecture() {
                     className="mt-0.5 shrink-0"
                     style={{ color: TECH.blue }}
                   />
-                  <p className="text-[12.5px] leading-[1.55]" style={{ color: "#526173" }}>
-                    AI assistance is advisory and does not determine factual
-                    truth, authorship, intent, or legal admissibility.
-                  </p>
+                  <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="text-[12.5px] leading-[1.55]" style={{ color: "#526173" }}>{expansionCopy.text("AI assistance is advisory and does not determine factual truth, authorship, intent, or legal admissibility.")}</p>
                 </div>
               </div>
 
-              {/* RIGHT — Product mockup */}
+              {/* Illustrative product mockup: keep all columns reachable on narrow screens. */}
               <div
+                {...scrollRegionProps(expansionCopy.text("Illustrative platform preview"))}
                 className="overflow-hidden rounded-[28px] bg-white"
                 style={{
+                  overflowX: "auto",
                   border: "1px solid #DDE8F7",
                   boxShadow: "0 30px 90px rgba(79,70,229,0.14)",
                   minHeight: 480,
                 }}
               >
-                <div className="grid grid-cols-[170px_1fr_180px]">
+                <div className="grid grid-cols-[170px_1fr_180px]" style={{ minWidth: 800 }}>
                   {/* SIDEBAR */}
                   <nav
                     className="flex flex-col gap-1 px-3 py-5"
@@ -2126,14 +2028,12 @@ function NewGovernanceArchitecture() {
                       >
                         <span className="block h-2 w-2 rounded-[1px] bg-white" />
                       </span>
-                      <span
+                      <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                         className="text-[12px] font-extrabold tracking-[0.18em]"
                         style={{ color: "#07142F" }}
-                      >
-                        PROOVRA
-                      </span>
+                      >{expansionCopy.text("PROOVRA")}</span>
                     </div>
-                    {NAV.map((n) => (
+                    {expansionCopy.text(NAV.map((n) => (
                       <div
                         key={n.label}
                         className="flex items-center gap-2.5 rounded-[8px] px-2.5 py-2 text-[12px]"
@@ -2152,9 +2052,9 @@ function NewGovernanceArchitecture() {
                           strokeWidth={1.9}
                           style={{ color: n.active ? TECH.blue : "#94A3B8" }}
                         />
-                        {n.label}
+                        {expansionCopy.text(n.label)}
                       </div>
-                    ))}
+                    )))}
                   </nav>
 
                   {/* MAIN */}
@@ -2163,19 +2063,15 @@ function NewGovernanceArchitecture() {
                       <div
                         className="text-[14px] font-bold tracking-[-0.005em]"
                         style={{ color: "#07142F" }}
-                      >
-                        Evidence Record · ER-2024-04583
-                      </div>
-                      <span
+                      >{expansionCopy.text("Evidence Record · ER-2024-04583")}</div>
+                      <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                         className="rounded-full px-2.5 py-1 text-[9.5px] font-bold uppercase tracking-[0.18em]"
                         style={{
                           color: "#047857",
                           background: "rgba(16,185,129,0.12)",
                           border: "1px solid rgba(16,185,129,0.36)",
                         }}
-                      >
-                        Integrity intact
-                      </span>
+                      >{expansionCopy.text("Integrity intact")}</span>
                     </div>
 
                     {/* Record Summary */}
@@ -2187,11 +2083,9 @@ function NewGovernanceArchitecture() {
                         <div
                           className="text-[10.5px] font-bold uppercase tracking-[0.16em]"
                           style={{ color: "#526173" }}
-                        >
-                          Record summary
-                        </div>
+                        >{expansionCopy.text("Record summary")}</div>
                         <div className="mt-3 grid gap-1.5 text-[11.5px]">
-                          {[
+                          {expansionCopy.text([
                             ["Type", "Video"],
                             ["Captured", "Jun 18, 2024 14:11 UTC"],
                             ["Source", "Mobile Device"],
@@ -2201,10 +2095,10 @@ function NewGovernanceArchitecture() {
                               key={k}
                               className="flex items-center justify-between"
                             >
-                              <span style={{ color: "#94A3B8" }}>{k}</span>
-                              <span style={{ color: "#07142F" }}>{v}</span>
+                              <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ color: "#94A3B8" }}>{expansionCopy.text(k)}</span>
+                              <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ color: "#07142F" }}>{expansionCopy.text(v)}</span>
                             </div>
-                          ))}
+                          )))}
                         </div>
                       </div>
                       {/* Video thumbnail */}
@@ -2255,11 +2149,9 @@ function NewGovernanceArchitecture() {
                         className="flex items-center gap-2 text-[10.5px] font-bold uppercase tracking-[0.20em]"
                         style={{ color: TECH_PURPLE }}
                       >
-                        <Sparkles size={12} strokeWidth={2.2} />
-                        AI Review Insights (Advisory)
-                      </div>
+                        <Sparkles size={12} strokeWidth={2.2} />{expansionCopy.text("AI Review Insights (Advisory)")}</div>
                       <ul className="mt-3 grid gap-2.5">
-                        {AI_INSIGHTS.map((ins) => (
+                        {expansionCopy.text(AI_INSIGHTS.map((ins) => (
                           <li
                             key={ins.title}
                             className="flex items-start gap-2.5"
@@ -2283,17 +2175,17 @@ function NewGovernanceArchitecture() {
                                 className="text-[12px] font-semibold tracking-[-0.005em]"
                                 style={{ color: "#07142F" }}
                               >
-                                {ins.title}
+                                {expansionCopy.text(ins.title)}
                               </div>
                               <div
                                 className="mt-0.5 text-[11px] leading-[1.4]"
                                 style={{ color: "#64748B" }}
                               >
-                                {ins.sub}
+                                {expansionCopy.text(ins.sub)}
                               </div>
                             </div>
                           </li>
-                        ))}
+                        )))}
                       </ul>
                     </div>
                   </div>
@@ -2309,11 +2201,9 @@ function NewGovernanceArchitecture() {
                     <div
                       className="text-[10.5px] font-bold tracking-[-0.005em]"
                       style={{ color: "#07142F" }}
-                    >
-                      Reviewer Workflow
-                    </div>
+                    >{expansionCopy.text("Reviewer Workflow")}</div>
                     <ol className="mt-3 grid gap-2">
-                      {REVIEWER_STEPS.map((s, i) => {
+                      {expansionCopy.text(REVIEWER_STEPS.map((s, i) => {
                         const st = statusStyle(s.status);
                         return (
                           <li
@@ -2321,20 +2211,20 @@ function NewGovernanceArchitecture() {
                             className="flex items-center justify-between gap-2"
                           >
                             <div className="flex items-center gap-2">
-                              <span
+                              <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                                 className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full text-[8.5px] font-bold"
                                 style={{
                                   background: "rgba(37,99,235,0.10)",
                                   color: TECH.blue,
                                 }}
                               >
-                                {i + 1}
+                                {expansionCopy.text(i + 1)}
                               </span>
-                              <span className="text-[11px]" style={{ color: "#07142F" }}>
-                                {s.label}
+                              <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="text-[11px]" style={{ color: "#07142F" }}>
+                                {expansionCopy.text(s.label)}
                               </span>
                             </div>
-                            <span
+                            <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                               className="rounded-full px-1.5 py-0.5 text-[8.5px] font-bold uppercase tracking-[0.08em]"
                               style={{
                                 color: st.color,
@@ -2342,20 +2232,18 @@ function NewGovernanceArchitecture() {
                                 border: `1px solid ${st.border}`,
                               }}
                             >
-                              {s.status}
+                              {expansionCopy.text(s.status)}
                             </span>
                           </li>
                         );
-                      })}
+                      }))}
                     </ol>
 
                     {/* Reviewer Notes */}
                     <div
                       className="mt-5 text-[10.5px] font-bold"
                       style={{ color: "#07142F" }}
-                    >
-                      Reviewer Notes
-                    </div>
+                    >{expansionCopy.text("Reviewer Notes")}</div>
                     <div
                       className="mt-2 rounded-[10px] bg-white px-3 py-3 text-[10.5px]"
                       style={{
@@ -2363,9 +2251,7 @@ function NewGovernanceArchitecture() {
                         color: "#94A3B8",
                         minHeight: 72,
                       }}
-                    >
-                      Add notes for this evidence...
-                    </div>
+                    >{expansionCopy.text("Add notes for this evidence...")}</div>
                     {/* PRO-PW-12 (WS-ENT) — an illustration, not a control: no focus stop, no dead button. */}
                     <div
                       aria-hidden="true"
@@ -2375,9 +2261,7 @@ function NewGovernanceArchitecture() {
                           "linear-gradient(160deg, #7C3AED, #6D28D9)",
                         boxShadow: "0 8px 18px rgba(124,58,237,0.30)",
                       }}
-                    >
-                      Save Note
-                    </div>
+                    >{expansionCopy.text("Save Note")}</div>
                   </div>
                 </div>
               </div>
@@ -2391,6 +2275,7 @@ function NewGovernanceArchitecture() {
 
 // 10 — ENTERPRISE USE CASES --------------------------------------------------
 function NewEnterpriseUseCases() {
+  const expansionCopy = useExpansionCopy();
   const CARDS: { img: string; title: string; copy: string; label: string; alt: string }[] = [
     { img: "/images/insurance-intake-request.png", title: "Insurance Claims", copy: "Request structured evidence from claimants and prepare verification-ready claim files.", label: "Intake", alt: "Insurance claims intake on PROOVRA" },
     { img: "/images/property-condition-capture-intake-request.png", title: "Property Disputes", copy: "Capture property damage, attach context, and generate review-ready evidence packages.", label: "Intake", alt: "Property condition intake on PROOVRA" },
@@ -2401,40 +2286,38 @@ function NewEnterpriseUseCases() {
   ];
   const labelColor = (l: string) => l === "Capture" ? TECH.orange : l === "Verify" ? TECH.blue : TECH.green;
   return (
-    <section className="bg-white py-16 md:py-20">
+    <section data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} className="bg-white py-16 md:py-20">
       <div className="mx-auto max-w-[1240px] px-6 md:px-8">
         <div className="mx-auto flex max-w-[820px] flex-col items-center text-center">
-          <TechEyebrow>Enterprise use cases</TechEyebrow>
-          <TechH2 center>
-            Built for <TechGradient>evidence workflows</TechGradient> across industries.
-          </TechH2>
+          <TechEyebrow>{expansionCopy.text("Enterprise use cases")}</TechEyebrow>
+          <TechH2 center>{expansionCopy.text("Built for ")}<TechGradient>{expansionCopy.text("evidence workflows")}</TechGradient>{expansionCopy.text(" across industries.")}</TechH2>
         </div>
         <div className="mt-6 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-          {CARDS.map((c) => (
+          {expansionCopy.text(CARDS.map((c) => (
             <article
               key={c.title}
               className="overflow-hidden rounded-[20px] border bg-white shadow-[0_8px_22px_rgba(15,23,42,0.06)] transition-transform hover:-translate-y-0.5"
               style={{ borderColor: TECH.border }}
             >
               <div className="relative aspect-[16/9] w-full overflow-hidden">
-                <img src={c.img} alt={c.alt} className="block h-full w-full object-cover" />
-                <span
+                <img src={c.img} alt={expansionCopy.text(c.alt)} className="block h-full w-full object-cover" />
+                <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                   className="absolute left-3 top-3 rounded-full px-2.5 py-1 text-[10.5px] font-semibold uppercase tracking-[0.12em]"
                   style={{ background: "rgba(255,255,255,0.92)", color: labelColor(c.label) }}
                 >
-                  {c.label}
+                  {expansionCopy.text(c.label)}
                 </span>
               </div>
               <div className="p-5">
-                <h3 className="text-[16px] font-semibold tracking-[-0.005em]" style={{ color: TECH.text }}>
-                  {c.title}
+                <h3 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="text-[16px] font-semibold tracking-[-0.005em]" style={{ color: TECH.text }}>
+                  {expansionCopy.text(c.title)}
                 </h3>
-                <p className="mt-2 text-[13.5px] leading-[1.6]" style={{ color: TECH.muted }}>
-                  {c.copy}
+                <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="mt-2 text-[13.5px] leading-[1.6]" style={{ color: TECH.muted }}>
+                  {expansionCopy.text(c.copy)}
                 </p>
               </div>
             </article>
-          ))}
+          )))}
         </div>
       </div>
     </section>
@@ -2443,6 +2326,7 @@ function NewEnterpriseUseCases() {
 
 // 11 — SECURITY ARCHITECTURE -------------------------------------------------
 function NewSecurityArchitecture() {
+  const expansionCopy = useExpansionCopy();
   const COL_LEFT = [
     { label: "Mobile capture", Icon: Inbox },
     { label: "File upload", Icon: Database },
@@ -2490,7 +2374,7 @@ function NewSecurityArchitecture() {
       >
         <Icon size={16} strokeWidth={2.2} className="text-white" />
       </span>
-      <span className="text-[13px] font-medium text-slate-100">{label}</span>
+      <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="text-[13px] font-medium text-slate-100">{expansionCopy.text(label)}</span>
     </div>
   );
 
@@ -2507,7 +2391,7 @@ function NewSecurityArchitecture() {
   ];
 
   return (
-    <section
+    <section data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       className="relative py-16 md:py-20"
       style={{
         backgroundColor: "#0B1220",
@@ -2519,22 +2403,15 @@ function NewSecurityArchitecture() {
     >
       <div className="relative mx-auto max-w-[1240px] px-6 md:px-8">
         <div className="mx-auto flex max-w-[820px] flex-col items-center text-center">
-          <span
+          <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
             className="inline-flex items-center gap-2 rounded-full border px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.22em]"
             style={{ color: "#A5B4FC", borderColor: "rgba(165,180,252,0.30)", background: "rgba(99,102,241,0.10)" }}
           >
-            <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-[#A5B4FC]" />
-            Security architecture
-          </span>
-          <h2 className="mt-4 max-w-[860px] text-[1.9rem] font-semibold leading-[1.12] tracking-[-0.02em] text-white md:text-[2.4rem]">
-            Security architecture for{" "}
-            <TechGradient>evidence operations.</TechGradient>
+            <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-[#A5B4FC]" />{expansionCopy.text("Security architecture")}</span>
+          <h2 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="mt-4 max-w-[860px] text-[1.9rem] font-semibold leading-[1.12] tracking-[-0.02em] text-white md:text-[2.4rem]">{expansionCopy.text("Security architecture for")}{expansionCopy.text(" ")}
+            <TechGradient>{expansionCopy.text("evidence operations.")}</TechGradient>
           </h2>
-          <p className="mt-4 max-w-[760px] text-[15.5px] leading-[1.7] text-[#CBD5F5]">
-            PROOVRA separates capture, access, storage, audit, verification,
-            and output workflows so evidence records stay controlled and
-            inspectable.
-          </p>
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="mt-4 max-w-[760px] text-[15.5px] leading-[1.7] text-[#CBD5F5]">{expansionCopy.text("PROOVRA separates capture, access, storage, audit, verification, and output workflows so evidence records stay controlled and inspectable.")}</p>
         </div>
 
         {/* Three-column architecture diagram with subtle flow connectors */}
@@ -2549,7 +2426,7 @@ function NewSecurityArchitecture() {
             }}
           />
           <div className="grid gap-4 md:grid-cols-3">
-            {COLUMNS.map((col) => (
+            {expansionCopy.text(COLUMNS.map((col) => (
               <div
                 key={col.title}
                 className="rounded-[28px] p-6 backdrop-blur-md"
@@ -2562,15 +2439,15 @@ function NewSecurityArchitecture() {
                   className="text-xs font-semibold uppercase tracking-[0.22em]"
                   style={{ color: col.titleColor }}
                 >
-                  {col.title}
+                  {expansionCopy.text(col.title)}
                 </div>
                 <div className="mt-4 grid gap-3">
-                  {col.items.map((n) => (
-                    <Node key={n.label} label={n.label} Icon={n.Icon} gradient={col.gradient} />
-                  ))}
+                  {expansionCopy.text(col.items.map((n) => (
+                    <Node key={n.label} label={expansionCopy.text(n.label)} Icon={n.Icon} gradient={col.gradient} />
+                  )))}
                 </div>
               </div>
-            ))}
+            )))}
           </div>
         </div>
 
@@ -2585,18 +2462,16 @@ function NewSecurityArchitecture() {
           <div
             className="text-xs font-semibold uppercase tracking-[0.22em]"
             style={{ color: "#C4B5FD" }}
-          >
-            Platform controls
-          </div>
+          >{expansionCopy.text("Platform controls")}</div>
           <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            {BOTTOM.map((b) => (
+            {expansionCopy.text(BOTTOM.map((b) => (
               <Node
                 key={b.label}
-                label={b.label}
+                label={expansionCopy.text(b.label)}
                 Icon={b.Icon}
                 gradient="from-violet-600 to-blue-500"
               />
-            ))}
+            )))}
           </div>
         </div>
       </div>
@@ -2606,6 +2481,7 @@ function NewSecurityArchitecture() {
 
 // 12 — TRADITIONAL VS PROOVRA ------------------------------------------------
 function NewComparison() {
+  const expansionCopy = useExpansionCopy();
   const LEFT = [
     "Loose photos and documents",
     "Manual context tracking",
@@ -2623,13 +2499,12 @@ function NewComparison() {
     "Audit and access context preserved",
   ];
   return (
-    <section style={{ background: TECH.bg }} className="py-16 md:py-20">
+    <section data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} style={{ background: TECH.bg }} className="py-16 md:py-20">
       <div className="mx-auto max-w-[1240px] px-6 md:px-8">
         <div className="mx-auto flex max-w-[820px] flex-col items-center text-center">
-          <TechEyebrow>Before / After</TechEyebrow>
-          <TechH2 center>
-            From scattered files to{" "}
-            <TechGradient>evidence records.</TechGradient>
+          <TechEyebrow>{expansionCopy.text("Before / After")}</TechEyebrow>
+          <TechH2 center>{expansionCopy.text("From scattered files to")}{expansionCopy.text(" ")}
+            <TechGradient>{expansionCopy.text("evidence records.")}</TechGradient>
           </TechH2>
         </div>
         <div className="mt-6 grid gap-6 lg:grid-cols-2">
@@ -2645,17 +2520,15 @@ function NewComparison() {
               >
                 <AlertTriangle size={18} strokeWidth={2} />
               </span>
-              <h3 className="text-[18px] font-semibold tracking-[-0.005em]" style={{ color: TECH.text }}>
-                Traditional file handling
-              </h3>
+              <h3 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="text-[18px] font-semibold tracking-[-0.005em]" style={{ color: TECH.text }}>{expansionCopy.text("Traditional file handling")}</h3>
             </div>
             <ul className="mt-5 grid gap-2.5">
-              {LEFT.map((l) => (
+              {expansionCopy.text(LEFT.map((l) => (
                 <li key={l} className="flex items-start gap-2.5 text-[14px]" style={{ color: "#7F1D1D" }}>
                   <XCircle size={15} className="mt-0.5 shrink-0" style={{ color: TECH.red }} strokeWidth={2.2} />
-                  <span>{l}</span>
+                  <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text(l)}</span>
                 </li>
-              ))}
+              )))}
             </ul>
           </article>
           <article
@@ -2670,17 +2543,15 @@ function NewComparison() {
               >
                 <ShieldCheck size={18} strokeWidth={2} />
               </span>
-              <h3 className="text-[18px] font-semibold tracking-[-0.005em]" style={{ color: TECH.text }}>
-                PROOVRA evidence operations
-              </h3>
+              <h3 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="text-[18px] font-semibold tracking-[-0.005em]" style={{ color: TECH.text }}>{expansionCopy.text("PROOVRA evidence operations")}</h3>
             </div>
             <ul className="mt-5 grid gap-2.5">
-              {RIGHT.map((r) => (
+              {expansionCopy.text(RIGHT.map((r) => (
                 <li key={r} className="flex items-start gap-2.5 text-[14px]" style={{ color: TECH.text }}>
                   <CheckCircle2 size={15} className="mt-0.5 shrink-0" style={{ color: TECH.green }} strokeWidth={2.2} />
-                  <span>{r}</span>
+                  <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text(r)}</span>
                 </li>
-              ))}
+              )))}
             </ul>
           </article>
         </div>
@@ -2691,6 +2562,7 @@ function NewComparison() {
 
 // 13 — TECHNICAL FAQ ---------------------------------------------------------
 function NewTechnicalFaq() {
+  const expansionCopy = useExpansionCopy();
   const FAQ: { q: string; a: string }[] = [
     {
       q: "How does PROOVRA verify file integrity?",
@@ -2726,36 +2598,32 @@ function NewTechnicalFaq() {
     },
   ];
   return (
-    <section style={{ background: TECH.bg }} className="py-16 md:py-20">
+    <section data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} style={{ background: TECH.bg }} className="py-16 md:py-20">
       <div className="mx-auto max-w-[1240px] px-6 md:px-8">
         <div className="mx-auto flex max-w-[820px] flex-col items-center text-center">
-          <TechEyebrow>FAQ</TechEyebrow>
-          <TechH2 center>
-            Questions <TechGradient>enterprise buyers</TechGradient> ask.
-          </TechH2>
+          <TechEyebrow>{expansionCopy.text("FAQ")}</TechEyebrow>
+          <TechH2 center>{expansionCopy.text("Questions ")}<TechGradient>{expansionCopy.text("enterprise buyers")}</TechGradient>{expansionCopy.text(" ask.")}</TechH2>
         </div>
         <div className="mx-auto mt-6 grid max-w-[960px] gap-3">
-          {FAQ.map((f) => (
+          {expansionCopy.text(FAQ.map((f) => (
             <details
               key={f.q}
               className="group rounded-[16px] border bg-white px-5 py-4 transition-all open:shadow-[0_18px_44px_rgba(15,23,42,0.08)]"
               style={{ borderColor: TECH.border }}
             >
               <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-[15px] font-semibold tracking-[-0.005em]" style={{ color: TECH.text }}>
-                <span>{f.q}</span>
-                <span
+                <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text(f.q)}</span>
+                <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                   aria-hidden
                   className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border text-[14px] font-semibold transition-all duration-200 group-open:rotate-45"
                   style={{ borderColor: `${TECH.blue}40`, color: TECH.blue, background: `${TECH.blue}08` }}
-                >
-                  +
-                </span>
+                >{expansionCopy.text("+")}</span>
               </summary>
-              <p className="mt-4 border-t pt-4 text-[14px] leading-[1.7]" style={{ borderColor: TECH.border, color: TECH.muted }}>
-                {f.a}
+              <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="mt-4 border-t pt-4 text-[14px] leading-[1.7]" style={{ borderColor: TECH.border, color: TECH.muted }}>
+                {expansionCopy.text(f.a)}
               </p>
             </details>
-          ))}
+          )))}
         </div>
       </div>
     </section>
@@ -2767,8 +2635,9 @@ function NewTechnicalFaq() {
 // =========================================================================
 
 export default function TechnologyPage() {
+ const expansionCopy = useExpansionCopy();
   return (
-    <div className="bg-white">
+    <div data-expansion-page="technology" data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} style={expansionCopy.locale === "de" ? {overflowX:"clip"} : undefined}><div className="bg-white">
       <Hero />
       {/* Each post-hero section is wrapped in a SectionScene that
           reveals on scroll. Directions alternate so the page reads as
@@ -2812,6 +2681,6 @@ export default function TechnologyPage() {
         <FinalCTA />
       </SectionScene>
       <EnterpriseFooter />
-    </div>
+    </div></div>
   );
 }

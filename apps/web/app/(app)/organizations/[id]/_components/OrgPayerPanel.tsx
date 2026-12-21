@@ -1,4 +1,5 @@
 "use client";
+import {useCollaborationCopy as useExpansionCopy} from "../../../../../lib/collaboration-copy/use-collaboration-copy";
 
 /**
  * Closure 2 ("sem" item 2) — WHO PAYS FOR THIS ORGANIZATION, said explicitly.
@@ -75,6 +76,7 @@ export function OrgPayerPanel({
   viewerUserId: string | null;
   refreshKey?: number;
 }) {
+  const expansionCopy = useExpansionCopy();
   const [payer, setPayer] = useState<PayerProjection | null>(null);
 
   useEffect(() => {
@@ -97,31 +99,28 @@ export function OrgPayerPanel({
   const owner = payer.billingOwner;
   return (
     <section data-org-payer-panel data-org-payer-state={payer.state} aria-labelledby="org-payer-title">
-      <h3 id="org-payer-title" style={{ margin: "0 0 6px", fontSize: 14, fontWeight: 650 }}>
-        Payment agreement
-      </h3>
+      <h3 id="org-payer-title" style={{ margin: "0 0 6px", fontSize: 14, fontWeight: 650 }}>{expansionCopy.text("Payment agreement")}</h3>
       <p data-org-payer-state-copy style={{ margin: "0 0 6px", fontSize: 13 }}>
-        {STATE_COPY[payer.state]}
+        {expansionCopy.text(STATE_COPY[payer.state])}
       </p>
       {owner ? (
-        <p data-org-payer-billing-owner style={{ margin: "0 0 6px", fontSize: 13 }}>
-          Billing owner: {payerName(owner.displayName, viewerUserId !== null && owner.userId === viewerUserId)}
-          {owner.membership === "LEFT" ? " (has left the organization)" : owner.membership === "OWNER" ? " (owner)" : ""}
+        <p data-org-payer-billing-owner style={{ margin: "0 0 6px", fontSize: 13 }}>{expansionCopy.text("Billing owner: ")}{payerName(owner.displayName, viewerUserId !== null && owner.userId === viewerUserId)}
+          {owner.membership === "LEFT" ? expansionCopy.text(" (has left the organization)") : owner.membership === "OWNER" ? expansionCopy.text(" (owner)") : ""}
         </p>
       ) : null}
       {payer.agreements.length > 0 ? (
         <ul data-org-payer-agreements style={{ margin: "0 0 6px", paddingLeft: 18, fontSize: 13 }}>
           {payer.agreements.map((a) => (
             <li key={a.id} data-org-payer-agreement={a.id} data-org-payer-agreement-state={a.state}>
-              {a.kind === "STORAGE_ADDON" ? "Storage add-on" : "Subscription"} billed to{" "}
+              {a.kind === "STORAGE_ADDON" ? expansionCopy.text("Storage add-on") : expansionCopy.text("Subscription")}{expansionCopy.text(" billed to")}{" "}
               {payerName(a.payerDisplayName, a.payerIsViewer)}
               {a.state === "STOPPING"
                 ? a.endsAtUtc
-                  ? ` — ends ${formatUserDate(a.endsAtUtc)}`
-                  : " — ending"
+                  ? expansionCopy.text(` — ends ${formatUserDate(a.endsAtUtc)}`)
+                  : expansionCopy.text(" — ending")
                 : a.endsAtUtc
-                  ? ` — renews ${formatUserDate(a.endsAtUtc)}`
-                  : " — renewing"}
+                  ? expansionCopy.text(` — renews ${formatUserDate(a.endsAtUtc)}`)
+                  : expansionCopy.text(" — renewing")}
             </li>
           ))}
         </ul>
@@ -130,13 +129,11 @@ export function OrgPayerPanel({
         .filter((g) => GUIDANCE_COPY[g])
         .map((g) => (
           <p key={g} data-org-payer-guidance={g} style={{ margin: "0 0 4px", fontSize: 12.5, color: "var(--ink-secondary, #475569)" }}>
-            {GUIDANCE_COPY[g]}
+            {expansionCopy.text(GUIDANCE_COPY[g])}
           </p>
         ))}
       {payer.viewerIsPayer && payer.closure.renewing > 0 ? (
-        <Link href="/billing" data-org-payer-billing-link>
-          Open your Billing
-        </Link>
+        <Link href="/billing" data-org-payer-billing-link>{expansionCopy.text("Open your Billing")}</Link>
       ) : null}
     </section>
   );

@@ -1,0 +1,2077 @@
+{
+  "version": 1,
+  "sources": {
+    "verification-package.ts#combinedReviewVideoReadmeLine": "9efcd13b591dfa605450040d6ab8c46d87a2bb3e5dc843d5c6fabe99564976c6",
+    "verification-package.ts#buildAnchorReadmeSection": "4888cb6511bd7b59f53339b5d251cb62b1962a68d5a05c83b29241fa17ad2d45",
+    "verification-package.ts#buildReadmeTimestampLine": "78f9f5aa529cdf15e98b36c4bcff9515e7f253682d146e85033c3bea8c5604c3",
+    "verification-package.ts#buildReadme": "25c90e7a5ab38cd82835d8e70a5b1170fb6a0e3a2f2d09f95c2889c5e7070ebe",
+    "verification-package.ts#buildCustodianDeclarationTemplate": "2060e2070061c6571479c2241b05b9a0d82df3e234910d56f8e1f8d0e315f0e8",
+    "verification-package.ts#buildQualifiedPersonTemplate": "d3d443adc93e91166d6ab3ba95e19d452e102617ac0e8c6fdaee9b66340944e2",
+    "verification-package.ts#buildSystemProcessDeclaration": "e6bd6769fe03c8de07c45e1ee40b0e3fbd9c4bdf8ead35b7bf8143701e4ac6ab",
+    "verification-package-attestations.ts#buildVerificationReadme": "93a3e1bf032a9b365231573db0bb5f1f014366f01b45aa30ff3d4c64909d32d4"
+  },
+  "fragments": [
+    {
+      "key": "g001",
+      "file": "verification-package.ts",
+      "fn": "combinedReviewVideoReadmeLine",
+      "kind": "template",
+      "en": [
+        "- ",
+        ": SHA-256 ",
+        "",
+        ". Its lineage is in derived/derived-manifest.json; the video's bytes are not included in this package."
+      ],
+      "de": [
+        "- ",
+        ": SHA-256 ",
+        "",
+        ". Die Herkunftsverknüpfung steht in derived/derived-manifest.json; die Videodatei selbst ist nicht in diesem Paket enthalten."
+      ],
+      "relativeStart": 435
+    },
+    {
+      "key": "g002",
+      "file": "verification-package.ts",
+      "fn": "combinedReviewVideoReadmeLine",
+      "kind": "literal",
+      "en": [
+        "not recorded"
+      ],
+      "de": [
+        "nicht erfasst"
+      ],
+      "relativeStart": 514
+    },
+    {
+      "key": "g003",
+      "file": "verification-package.ts",
+      "fn": "combinedReviewVideoReadmeLine",
+      "kind": "template",
+      "en": [
+        ", from ",
+        " source segment",
+        ""
+      ],
+      "de": [
+        ", aus ",
+        " Quellsegment",
+        ""
+      ],
+      "relativeStart": 555
+    },
+    {
+      "key": "g004",
+      "file": "verification-package.ts",
+      "fn": "buildAnchorReadmeSection",
+      "kind": "template",
+      "en": [
+        "BITCOIN ANCHORING (OPENTIMESTAMPS)\n\nStatus: ",
+        ". ",
+        ""
+      ],
+      "de": [
+        "BITCOIN-VERANKERUNG (OPENTIMESTAMPS)\n\nStatus: ",
+        ". ",
+        ""
+      ],
+      "relativeStart": 148
+    },
+    {
+      "key": "g005",
+      "file": "verification-package.ts",
+      "fn": "buildAnchorReadmeSection",
+      "kind": "template",
+      "en": [
+        "The proof commits to the record fingerprint ",
+        " (the SHA-256 of fingerprint.json). It binds the files through that signed fingerprint, so it is not the file digest."
+      ],
+      "de": [
+        "Der Nachweis bindet den Datensatz-Fingerabdruck ",
+        " (den SHA-256-Wert von fingerprint.json). Er bindet die Dateien über diesen signierten Fingerabdruck und ist daher nicht der Datei-Hash."
+      ],
+      "relativeStart": 429
+    },
+    {
+      "key": "g006",
+      "file": "verification-package.ts",
+      "fn": "buildAnchorReadmeSection",
+      "kind": "template",
+      "en": [
+        "Bitcoin block height named by the proof: ",
+        "."
+      ],
+      "de": [
+        "Im Nachweis genannte Bitcoin-Blockhöhe: ",
+        "."
+      ],
+      "relativeStart": 677
+    },
+    {
+      "key": "g007",
+      "file": "verification-package.ts",
+      "fn": "buildAnchorReadmeSection",
+      "kind": "template",
+      "en": [
+        "Bitcoin transaction derived from the proof: ",
+        "."
+      ],
+      "de": [
+        "Aus dem Nachweis abgeleitete Bitcoin-Transaktion: ",
+        "."
+      ],
+      "relativeStart": 802
+    },
+    {
+      "key": "g008",
+      "file": "verification-package.ts",
+      "fn": "buildAnchorReadmeSection",
+      "kind": "template",
+      "en": [
+        "PROOVRA recorded the attestation at ",
+        " (a PROOVRA time, not a Bitcoin block time)."
+      ],
+      "de": [
+        "PROOVRA erfasste die Bestätigung am ",
+        " (ein PROOVRA-Zeitpunkt, keine Bitcoin-Blockzeit)."
+      ],
+      "relativeStart": 920
+    },
+    {
+      "key": "g009",
+      "file": "verification-package.ts",
+      "fn": "buildAnchorReadmeSection",
+      "kind": "template",
+      "en": [
+        "Verified against the Bitcoin main chain by PROOVRA: the proof's commitment equals the merkle root of block ",
+        " (",
+        "), ",
+        " confirmations at ",
+        "."
+      ],
+      "de": [
+        "Von PROOVRA gegen die Bitcoin-Hauptkette geprüft: Die kryptografische Bindung im Nachweis entspricht der Merkle-Wurzel von Block ",
+        " (",
+        "), mit ",
+        " Bestätigungen zum Zeitpunkt ",
+        "."
+      ],
+      "relativeStart": 1134
+    },
+    {
+      "key": "g010",
+      "file": "verification-package.ts",
+      "fn": "buildAnchorReadmeSection",
+      "kind": "template",
+      "en": [
+        "Bitcoin block time: ",
+        "."
+      ],
+      "de": [
+        "Bitcoin-Blockzeit: ",
+        "."
+      ],
+      "relativeStart": 1379
+    },
+    {
+      "key": "g011",
+      "file": "verification-package.ts",
+      "fn": "buildAnchorReadmeSection",
+      "kind": "template",
+      "en": [
+        "Chain verifier: ",
+        "."
+      ],
+      "de": [
+        "Prüfinstanz für die Blockchain: ",
+        "."
+      ],
+      "relativeStart": 1455
+    },
+    {
+      "key": "g012",
+      "file": "verification-package.ts",
+      "fn": "buildAnchorReadmeSection",
+      "kind": "template",
+      "en": [
+        "The proof matches Bitcoin block ",
+        " (",
+        "); ",
+        " of ",
+        " confirmations recorded at ",
+        "."
+      ],
+      "de": [
+        "Der Nachweis stimmt mit Bitcoin-Block ",
+        " (",
+        ") überein; ",
+        " von ",
+        " Bestätigungen wurden am ",
+        " erfasst."
+      ],
+      "relativeStart": 1608
+    },
+    {
+      "key": "g013",
+      "file": "verification-package.ts",
+      "fn": "buildAnchorReadmeSection",
+      "kind": "literal",
+      "en": [
+        "the required"
+      ],
+      "de": [
+        "den erforderlichen"
+      ],
+      "relativeStart": 1738
+    },
+    {
+      "key": "g014",
+      "file": "verification-package.ts",
+      "fn": "buildAnchorReadmeSection",
+      "kind": "template",
+      "en": [
+        "Bitcoin verification failed (",
+        "): the proof does not match the referenced block in the active Bitcoin main chain."
+      ],
+      "de": [
+        "Bitcoin-Prüfung fehlgeschlagen (",
+        "): Der Nachweis stimmt nicht mit dem referenzierten Block in der aktiven Bitcoin-Hauptkette überein."
+      ],
+      "relativeStart": 1892
+    },
+    {
+      "key": "g015",
+      "file": "verification-package.ts",
+      "fn": "buildAnchorReadmeSection",
+      "kind": "literal",
+      "en": [
+        "chain contradiction"
+      ],
+      "de": [
+        "Widerspruch zur Blockchain"
+      ],
+      "relativeStart": 1945
+    },
+    {
+      "key": "g016",
+      "file": "verification-package.ts",
+      "fn": "buildAnchorReadmeSection",
+      "kind": "literal",
+      "en": [
+        "Not independently checked against Bitcoin: PROOVRA has not compared the proof with the Bitcoin main chain."
+      ],
+      "de": [
+        "Nicht unabhängig gegen Bitcoin geprüft: PROOVRA hat den Nachweis nicht mit der Bitcoin-Hauptkette verglichen."
+      ],
+      "relativeStart": 2089
+    },
+    {
+      "key": "g017",
+      "file": "verification-package.ts",
+      "fn": "buildAnchorReadmeSection",
+      "kind": "literal",
+      "en": [
+        "The record fingerprint was submitted to OpenTimestamps calendars. The included proof does not yet carry a Bitcoin block attestation."
+      ],
+      "de": [
+        "Der Datensatz-Fingerabdruck wurde bei OpenTimestamps-Kalendern eingereicht. Der enthaltene Nachweis trägt noch keine Bitcoin-Blockbestätigung."
+      ],
+      "relativeStart": 2328
+    },
+    {
+      "key": "g018",
+      "file": "verification-package.ts",
+      "fn": "buildAnchorReadmeSection",
+      "kind": "template",
+      "en": [
+        "The proof commits to the record fingerprint ",
+        " (the SHA-256 of fingerprint.json). It binds the files through that signed fingerprint, so it is not the file digest."
+      ],
+      "de": [
+        "Der Nachweis bindet den Datensatz-Fingerabdruck ",
+        " (den SHA-256-Wert von fingerprint.json). Er bindet die Dateien über diesen signierten Fingerabdruck und ist daher nicht der Datei-Hash."
+      ],
+      "relativeStart": 2492
+    },
+    {
+      "key": "g019",
+      "file": "verification-package.ts",
+      "fn": "buildAnchorReadmeSection",
+      "kind": "literal",
+      "en": [
+        "Bitcoin anchoring did not complete for this record."
+      ],
+      "de": [
+        "Die Bitcoin-Verankerung wurde für diesen Datensatz nicht abgeschlossen."
+      ],
+      "relativeStart": 2775
+    },
+    {
+      "key": "g020",
+      "file": "verification-package.ts",
+      "fn": "buildAnchorReadmeSection",
+      "kind": "literal",
+      "en": [
+        "The OpenTimestamps proof material cannot currently be read."
+      ],
+      "de": [
+        "Das OpenTimestamps-Nachweismaterial kann derzeit nicht gelesen werden."
+      ],
+      "relativeStart": 2883
+    },
+    {
+      "key": "g021",
+      "file": "verification-package.ts",
+      "fn": "buildAnchorReadmeSection",
+      "kind": "template",
+      "en": [
+        "opentimestamps-proof.ots SHA-256: ",
+        ". Validated by ",
+        "."
+      ],
+      "de": [
+        "opentimestamps-proof.ots SHA-256: ",
+        ". Validiert durch ",
+        "."
+      ],
+      "relativeStart": 2985
+    },
+    {
+      "key": "g022",
+      "file": "verification-package.ts",
+      "fn": "buildAnchorReadmeSection",
+      "kind": "template",
+      "en": [
+        "\nWHAT AN EXTERNAL REVIEWER CAN DO\nTool: the OpenTimestamps client (pip install opentimestamps-client)",
+        ".\n1) Check the digest the proof commits to (offline):\n   sha256sum fingerprint.json\n   The result must equal ",
+        ".\n2) Check the proof file is the one PROOVRA stored (offline):\n   sha256sum opentimestamps-proof.ots\n   The result must equal ",
+        ".\n3) Inspect the proof's operations and attestations (offline):\n   ots info opentimestamps-proof.ots\n",
+        ""
+      ],
+      "de": [
+        "\nWAS EINE EXTERNE PRÜFPERSON TUN KANN\nWerkzeug: der OpenTimestamps-Client (pip install opentimestamps-client)",
+        ".\n1) Den Hash prüfen, den der Nachweis bindet (offline):\n   sha256sum fingerprint.json\n   Das Ergebnis muss ",
+        " entsprechen.\n2) Prüfen, ob die Nachweisdatei der von PROOVRA gespeicherten Datei entspricht (offline):\n   sha256sum opentimestamps-proof.ots\n   Das Ergebnis muss ",
+        " entsprechen.\n3) Die Operationen und Bestätigungen des Nachweises untersuchen (offline):\n   ots info opentimestamps-proof.ots\n",
+        ""
+      ],
+      "relativeStart": 3134
+    },
+    {
+      "key": "g023",
+      "file": "verification-package.ts",
+      "fn": "buildAnchorReadmeSection",
+      "kind": "template",
+      "en": [
+        "; PROOVRA ran ",
+        ""
+      ],
+      "de": [
+        "; PROOVRA führte ",
+        " aus"
+      ],
+      "relativeStart": 3254
+    },
+    {
+      "key": "g024",
+      "file": "verification-package.ts",
+      "fn": "buildAnchorReadmeSection",
+      "kind": "template",
+      "en": [
+        "4) Verify the Bitcoin block attestation independently, against a Bitcoin node YOU operate or trust:\n   ots --bitcoin-node <your node> verify -d ",
+        " opentimestamps-proof.ots",
+        ""
+      ],
+      "de": [
+        "4) Die Bitcoin-Blockbestätigung unabhängig gegen einen Bitcoin-Knoten prüfen, den SIE betreiben oder dem Sie vertrauen:\n   ots --bitcoin-node <your node> verify -d ",
+        " opentimestamps-proof.ots",
+        ""
+      ],
+      "relativeStart": 3709
+    },
+    {
+      "key": "g025",
+      "file": "verification-package.ts",
+      "fn": "buildAnchorReadmeSection",
+      "kind": "template",
+      "en": [
+        "\n   PROOVRA's own check matched block ",
+        " (",
+        "); your node should report the same block."
+      ],
+      "de": [
+        "\n   PROOVRAs eigene Prüfung ergab Block ",
+        " (",
+        "); Ihr Knoten sollte denselben Block melden."
+      ],
+      "relativeStart": 3969
+    },
+    {
+      "key": "g026",
+      "file": "verification-package.ts",
+      "fn": "buildAnchorReadmeSection",
+      "kind": "literal",
+      "en": [
+        "\n   PROOVRA has not independently verified this attestation against the Bitcoin main chain."
+      ],
+      "de": [
+        "\n   PROOVRA hat diese Bestätigung nicht unabhängig gegen die Bitcoin-Hauptkette geprüft."
+      ],
+      "relativeStart": 4101
+    },
+    {
+      "key": "g027",
+      "file": "verification-package.ts",
+      "fn": "buildAnchorReadmeSection",
+      "kind": "literal",
+      "en": [
+        "4) The proof carries no Bitcoin attestation yet. A later `ots upgrade opentimestamps-proof.ots` may add one; then verify it as above against a node you operate or trust."
+      ],
+      "de": [
+        "4) Der Nachweis trägt noch keine Bitcoin-Bestätigung. Ein späteres `ots upgrade opentimestamps-proof.ots` kann eine hinzufügen; prüfen Sie sie anschließend wie oben gegen einen Knoten, den Sie betreiben oder dem Sie vertrauen."
+      ],
+      "relativeStart": 4207
+    },
+    {
+      "key": "g028",
+      "file": "verification-package.ts",
+      "fn": "buildAnchorReadmeSection",
+      "kind": "template",
+      "en": [
+        "BITCOIN ANCHORING (OPENTIMESTAMPS)\n\nStatus: ",
+        ". ",
+        "\n\nWHAT PROOVRA ESTABLISHED\n",
+        "\n",
+        ""
+      ],
+      "de": [
+        "BITCOIN-VERANKERUNG (OPENTIMESTAMPS)\n\nStatus: ",
+        ". ",
+        "\n\nWAS PROOVRA FESTGESTELLT HAT\n",
+        "\n",
+        ""
+      ],
+      "relativeStart": 4404
+    },
+    {
+      "key": "g029",
+      "file": "verification-package.ts",
+      "fn": "buildReadmeTimestampLine",
+      "kind": "literal",
+      "en": [
+        " timestamp-validation.json records the bounded validation state."
+      ],
+      "de": [
+        " timestamp-validation.json dokumentiert den eingegrenzten Validierungsstand."
+      ],
+      "relativeStart": 466
+    },
+    {
+      "key": "g030",
+      "file": "verification-package.ts",
+      "fn": "buildReadmeTimestampLine",
+      "kind": "literal",
+      "en": [
+        "the RFC 3161 reply (DER) received and retained at intake, which PROOVRA validated later from that retained token"
+      ],
+      "de": [
+        "die bei der Einreichung empfangene und aufbewahrte RFC-3161-Antwort (DER), die PROOVRA später anhand dieses aufbewahrten Tokens validierte"
+      ],
+      "relativeStart": 652
+    },
+    {
+      "key": "g031",
+      "file": "verification-package.ts",
+      "fn": "buildReadmeTimestampLine",
+      "kind": "literal",
+      "en": [
+        "the RFC 3161 reply (DER) PROOVRA validated"
+      ],
+      "de": [
+        "die von PROOVRA validierte RFC-3161-Antwort (DER)"
+      ],
+      "relativeStart": 777
+    },
+    {
+      "key": "g032",
+      "file": "verification-package.ts",
+      "fn": "buildReadmeTimestampLine",
+      "kind": "template",
+      "en": [
+        "timestamp.tsr\nIncluded in this package: ",
+        ". timestamp-validation.json records what that validation established — signature, certificate chain to PROOVRA's configured trust anchor, signer validity at the stamped time, message imprint, nonce and policy — and what it did not (qualified status was not evaluated). The certified digest is evidenceFileSha256 in package-manifest.json",
+        ". See \"TIMESTAMP VERIFICATION LEVELS\" and \"COMMANDS\" below."
+      ],
+      "de": [
+        "timestamp.tsr\nIn diesem Paket enthalten: ",
+        ". timestamp-validation.json dokumentiert, was diese Validierung festgestellt hat — Signatur, Zertifikatskette bis zum konfigurierten Vertrauensanker von PROOVRA, Gültigkeit des Signierers zum gestempelten Zeitpunkt, Nachrichten-Hash, Nonce und Richtlinie — und was nicht (der qualifizierte Status wurde nicht bewertet). Der bestätigte Hash steht als evidenceFileSha256 in package-manifest.json",
+        ". Siehe unten „PRÜFSTUFEN FÜR ZEITSTEMPEL“ und „BEFEHLE“."
+      ],
+      "relativeStart": 834
+    },
+    {
+      "key": "g033",
+      "file": "verification-package.ts",
+      "fn": "buildReadmeTimestampLine",
+      "kind": "literal",
+      "en": [
+        "Not recorded"
+      ],
+      "de": [
+        "Nicht erfasst"
+      ],
+      "relativeStart": 1415
+    },
+    {
+      "key": "g034",
+      "file": "verification-package.ts",
+      "fn": "buildReadmeTimestampLine",
+      "kind": "literal",
+      "en": [
+        " It was validated, but the token is not included in this package."
+      ],
+      "de": [
+        " Es wurde validiert, aber das Token ist in diesem Paket nicht enthalten."
+      ],
+      "relativeStart": 1525
+    },
+    {
+      "key": "g035",
+      "file": "verification-package.ts",
+      "fn": "buildReadmeTimestampLine",
+      "kind": "literal",
+      "en": [
+        " It was validated later from the timestamp token retained at intake, but the token is not included in this package."
+      ],
+      "de": [
+        " Es wurde später anhand des bei der Einreichung aufbewahrten Zeitstempel-Tokens validiert, aber das Token ist in diesem Paket nicht enthalten."
+      ],
+      "relativeStart": 1635
+    },
+    {
+      "key": "g036",
+      "file": "verification-package.ts",
+      "fn": "buildReadmeTimestampLine",
+      "kind": "literal",
+      "en": [
+        " A reply was received from the timestamp authority and kept, but it was not validated, so it is not presented as a trusted timestamp and is not included."
+      ],
+      "de": [
+        " Eine Antwort des Zeitstempeldienstes wurde empfangen und aufbewahrt, aber nicht validiert. Sie wird daher nicht als vertrauenswürdiger Zeitstempel dargestellt und ist nicht enthalten."
+      ],
+      "relativeStart": 1790
+    },
+    {
+      "key": "g037",
+      "file": "verification-package.ts",
+      "fn": "buildReadmeTimestampLine",
+      "kind": "literal",
+      "en": [
+        " A reply was received from the timestamp authority and validating it failed, so it must not be relied on as a trusted timestamp and is not included."
+      ],
+      "de": [
+        " Eine Antwort des Zeitstempeldienstes wurde empfangen, ihre Validierung schlug jedoch fehl. Sie darf daher nicht als vertrauenswürdiger Zeitstempel herangezogen werden und ist nicht enthalten."
+      ],
+      "relativeStart": 1976
+    },
+    {
+      "key": "g038",
+      "file": "verification-package.ts",
+      "fn": "buildReadmeTimestampLine",
+      "kind": "literal",
+      "en": [
+        " The trusted timestamp was not finalized when this package was assembled."
+      ],
+      "de": [
+        " Der vertrauenswürdige Zeitstempel war bei Zusammenstellung dieses Pakets noch nicht abgeschlossen."
+      ],
+      "relativeStart": 2141
+    },
+    {
+      "key": "g039",
+      "file": "verification-package.ts",
+      "fn": "buildReadmeTimestampLine",
+      "kind": "literal",
+      "en": [
+        " No trusted timestamp was obtained for this record."
+      ],
+      "de": [
+        " Für diesen Datensatz wurde kein vertrauenswürdiger Zeitstempel erlangt."
+      ],
+      "relativeStart": 2236
+    },
+    {
+      "key": "g040",
+      "file": "verification-package.ts",
+      "fn": "buildReadmeTimestampLine",
+      "kind": "template",
+      "en": [
+        "timestamp.tsr\nNot included in this package. Trusted timestamp: ",
+        ".",
+        "",
+        " Integrity verification still relies on hashes, digital signature, preserved originals, custody continuity, and any available anchoring material."
+      ],
+      "de": [
+        "timestamp.tsr\nIn diesem Paket nicht enthalten. Vertrauenswürdiger Zeitstempel: ",
+        ".",
+        "",
+        " Die Integritätsprüfung stützt sich weiterhin auf Hashwerte, digitale Signatur, aufbewahrte Originale, die Kontinuität der Beweismittelkette und verfügbares Verankerungsmaterial."
+      ],
+      "relativeStart": 2305
+    },
+    {
+      "key": "g041",
+      "file": "verification-package.ts",
+      "fn": "buildReadme",
+      "kind": "template",
+      "en": [
+        "\n   The record's verification page (the same link as the report's QR code):\n   ",
+        "\n   It verifies the record and its artifacts without login. It does not\n   publish the original evidence files."
+      ],
+      "de": [
+        "\n   Verifizierungsseite des Datensatzes (derselbe Link wie im QR-Code des Berichts):\n   ",
+        "\n   Sie prüft den Datensatz und seine Artefakte ohne Anmeldung. Die originalen\n   Beweismitteldateien werden dadurch nicht veröffentlicht."
+      ],
+      "relativeStart": 2363
+    },
+    {
+      "key": "g042",
+      "file": "verification-package.ts",
+      "fn": "buildReadme",
+      "kind": "literal",
+      "en": [
+        "\n   NOTE: this record's verification page was withdrawn when this package was\n   assembled (a legal, privacy or security action), so it answers \"withdrawn\".\n   The seal key fingerprint and the package SHA-256 can then not be confirmed\n   from outside this package."
+      ],
+      "de": [
+        "\n   HINWEIS: Die Verifizierungsseite dieses Datensatzes war bei Zusammenstellung\n   des Pakets zurückgezogen (aus rechtlichen, Datenschutz- oder Sicherheitsgründen)\n   und antwortet daher mit „withdrawn“. Der Fingerabdruck des Siegelschlüssels\n   und der SHA-256-Wert des Pakets können dann nicht von außerhalb dieses Pakets\n   bestätigt werden."
+      ],
+      "relativeStart": 2681
+    },
+    {
+      "key": "g043",
+      "file": "verification-package.ts",
+      "fn": "buildReadme",
+      "kind": "template",
+      "en": [
+        "CHRONOLOGY\n\nThis package was assembled on ",
+        ", after report version ",
+        " was issued on ",
+        ".\nThe embedded report is unchanged and describes the record as of its issuance.\nThe OpenTimestamps and RFC 3161 materials in this package (anchor.json, opentimestamps.json, timestamp.tsr) were observed on ",
+        " and may record facts that are later than the report.\n\n"
+      ],
+      "de": [
+        "ZEITLICHE EINORDNUNG\n\nDieses Paket wurde am ",
+        " zusammengestellt, nachdem Berichtsversion ",
+        " am ",
+        " ausgestellt worden war.\nDer eingebettete Bericht ist unverändert und beschreibt den Datensatz zum Zeitpunkt seiner Ausstellung.\nDas OpenTimestamps- und RFC-3161-Material in diesem Paket (anchor.json, opentimestamps.json, timestamp.tsr) wurde am ",
+        " beobachtet und kann Tatsachen dokumentieren, die zeitlich nach dem Bericht liegen.\n\n"
+      ],
+      "relativeStart": 3525
+    },
+    {
+      "key": "g044",
+      "file": "verification-package.ts",
+      "fn": "buildReadme",
+      "kind": "literal",
+      "en": [
+        "(not included)"
+      ],
+      "de": [
+        "(nicht enthalten)"
+      ],
+      "relativeStart": 3720
+    },
+    {
+      "key": "g045",
+      "file": "verification-package.ts",
+      "fn": "buildReadme",
+      "kind": "template",
+      "en": [
+        "Package ID: ",
+        "\nCertified file digest (package-manifest.json → evidenceFileSha256): ",
+        "\nDisclosure Profile: ",
+        "\n",
+        "\n",
+        "\n",
+        "\n"
+      ],
+      "de": [
+        "Paket-ID: ",
+        "\nBestätigter Datei-Hash (package-manifest.json → evidenceFileSha256): ",
+        "\nOffenlegungsprofil: ",
+        "\n",
+        "\n",
+        "\n",
+        "\n"
+      ],
+      "relativeStart": 4621
+    },
+    {
+      "key": "g046",
+      "file": "verification-package.ts",
+      "fn": "buildReadme",
+      "kind": "literal",
+      "en": [
+        "Not recorded (issued before package identities)"
+      ],
+      "de": [
+        "Nicht erfasst (vor Einführung von Paketidentitäten ausgestellt)"
+      ],
+      "relativeStart": 4663
+    },
+    {
+      "key": "g047",
+      "file": "verification-package.ts",
+      "fn": "buildReadme",
+      "kind": "literal",
+      "en": [
+        "Not recorded"
+      ],
+      "de": [
+        "Nicht erfasst"
+      ],
+      "relativeStart": 4795
+    },
+    {
+      "key": "g048",
+      "file": "verification-package.ts",
+      "fn": "buildReadme",
+      "kind": "template",
+      "en": [
+        "THIS IS NOT THE COMPLETE FORENSIC PACKAGE. disclosure-manifest.json lists every withheld or coarsened field and file and why.",
+        ""
+      ],
+      "de": [
+        "DIES IST NICHT DAS VOLLSTÄNDIGE FORENSISCHE PAKET. disclosure-manifest.json nennt jedes zurückgehaltene oder vergröberte Feld und jede entsprechende Datei samt Grund.",
+        ""
+      ],
+      "relativeStart": 4933
+    },
+    {
+      "key": "g049",
+      "file": "verification-package.ts",
+      "fn": "buildReadme",
+      "kind": "template",
+      "en": [
+        " The complete package for this report version is package ",
+        "."
+      ],
+      "de": [
+        " Das vollständige Paket für diese Berichtsversion ist Paket ",
+        "."
+      ],
+      "relativeStart": 5090
+    },
+    {
+      "key": "g050",
+      "file": "verification-package.ts",
+      "fn": "buildReadme",
+      "kind": "literal",
+      "en": [
+        "This is the complete forensic package for the report version it certifies. disclosure-manifest.json states that nothing was withheld."
+      ],
+      "de": [
+        "Dies ist das vollständige forensische Paket für die von ihm bestätigte Berichtsversion. disclosure-manifest.json stellt fest, dass nichts zurückgehalten wurde."
+      ],
+      "relativeStart": 5193
+    },
+    {
+      "key": "g051",
+      "file": "verification-package.ts",
+      "fn": "buildReadme",
+      "kind": "template",
+      "en": [
+        "Supersedes: package ",
+        " (report version ",
+        "). That earlier package is unchanged and remains valid for what it stated when it was issued."
+      ],
+      "de": [
+        "Ersetzt: Paket ",
+        " (Berichtsversion ",
+        "). Dieses frühere Paket ist unverändert und bleibt für die Aussagen gültig, die es bei seiner Ausstellung getroffen hat."
+      ],
+      "relativeStart": 5367
+    },
+    {
+      "key": "g052",
+      "file": "verification-package.ts",
+      "fn": "buildReadme",
+      "kind": "literal",
+      "en": [
+        "Supersedes: no earlier package (this is the first package for this record)."
+      ],
+      "de": [
+        "Ersetzt: kein früheres Paket (dies ist das erste Paket für diesen Datensatz)."
+      ],
+      "relativeStart": 5584
+    },
+    {
+      "key": "g053",
+      "file": "verification-package.ts",
+      "fn": "buildReadme",
+      "kind": "template",
+      "en": [
+        "   f. Confirm the package with PROOVRA: open ",
+        "\n      PROOVRA's public package record must show this Package ID, the SHA-256 of\n      the exact ZIP you hold, the seal digest (sealSha256 in package-seal.sig)\n      and the seal key fingerprint (signingKeyFingerprint in package-seal.sig),\n      with that key's status (active, superseded or revoked) and validity. If\n      the page is unreachable or does not list this package, external key\n      binding is unavailable: the seal proves the package is internally\n      consistent, but its attribution to PROOVRA cannot be confirmed from\n      outside the package."
+      ],
+      "de": [
+        "   f. Das Paket bei PROOVRA bestätigen: Öffnen Sie ",
+        "\n      PROOVRAs öffentlicher Paketdatensatz muss diese Paket-ID, den SHA-256-Wert\n      genau der vorliegenden ZIP-Datei, den Siegel-Hash (sealSha256 in package-seal.sig)\n      und den Fingerabdruck des Siegelschlüssels (signingKeyFingerprint in package-seal.sig)\n      sowie dessen Status (active, superseded oder revoked) und Gültigkeit anzeigen.\n      Ist die Seite nicht erreichbar oder nennt sie dieses Paket nicht, ist die externe\n      Schlüsselzuordnung nicht verfügbar: Das Siegel belegt die interne Konsistenz des\n      Pakets, seine Zuordnung zu PROOVRA kann jedoch nicht von außerhalb des Pakets\n      bestätigt werden."
+      ],
+      "relativeStart": 5709
+    },
+    {
+      "key": "g054",
+      "file": "verification-package.ts",
+      "fn": "buildReadme",
+      "kind": "literal",
+      "en": [
+        "   f. External key binding is unavailable for this package (no PROOVRA\n      package record was named when it was issued). The seal proves internal\n      consistency only; attribution to PROOVRA cannot be confirmed from outside\n      the package."
+      ],
+      "de": [
+        "   f. Für dieses Paket ist keine externe Schlüsselzuordnung verfügbar (bei der\n      Ausstellung wurde kein öffentlicher PROOVRA-Paketdatensatz genannt). Das\n      Siegel belegt nur interne Konsistenz; die Zuordnung zu PROOVRA kann nicht\n      von außerhalb des Pakets bestätigt werden."
+      ],
+      "relativeStart": 6339
+    },
+    {
+      "key": "g055",
+      "file": "verification-package.ts",
+      "fn": "buildReadme",
+      "kind": "template",
+      "en": [
+        "COMMANDS (copy and paste; run in the extracted package folder)\n\nLinux and macOS (bash), Windows (Git Bash or WSL; OpenSSL 3 is required):\n\n  # SHA-256 of a file  (macOS: shasum -a 256 FILE; Windows PowerShell:\n  #                     Get-FileHash -Algorithm SHA256 FILE)\n  sha256sum package-seal.json\n\n  # Seal signature: Ed25519 over the 32 raw bytes of SHA-256(package-seal.json)\n  grep -o '\"signatureBase64\": *\"[^\"]*\"' package-seal.sig | cut -d'\"' -f4 | openssl base64 -d -A > seal-signature.bin\n  openssl dgst -sha256 -binary package-seal.json > seal-digest.bin\n  openssl pkeyutl -verify -pubin -inkey package-manifest-public-key.pem -rawin -in seal-digest.bin -sigfile seal-signature.bin\n\n  # Seal key fingerprint (compare with signingKeyFingerprint and with PROOVRA)\n  openssl pkey -pubin -in package-manifest-public-key.pem -outform DER | openssl dgst -sha256\n\n  # Evidence signature: Ed25519 over the 32 raw bytes of fingerprintHash\n",
+        "\n  openssl base64 -d -A -in signature.txt > evidence-signature.bin\n  openssl pkeyutl -verify -pubin -inkey public-key.pem -rawin -in fingerprint-digest.bin -sigfile evidence-signature.bin\n",
+        "",
+        "\nEvery file listed in package-checksums.json must match its sha256 with the same\ncommand; no other file may be present except package-checksums.json,\npackage-seal.json and package-seal.sig.\n"
+      ],
+      "de": [
+        "BEFEHLE (kopieren und im entpackten Paketordner ausführen)\n\nLinux und macOS (bash), Windows (Git Bash oder WSL; OpenSSL 3 erforderlich):\n\n  # SHA-256 einer Datei (macOS: shasum -a 256 FILE; Windows PowerShell:\n  #                     Get-FileHash -Algorithm SHA256 FILE)\n  sha256sum package-seal.json\n\n  # Siegelsignatur: Ed25519 über die 32 Rohbytes von SHA-256(package-seal.json)\n  grep -o '\"signatureBase64\": *\"[^\"]*\"' package-seal.sig | cut -d'\"' -f4 | openssl base64 -d -A > seal-signature.bin\n  openssl dgst -sha256 -binary package-seal.json > seal-digest.bin\n  openssl pkeyutl -verify -pubin -inkey package-manifest-public-key.pem -rawin -in seal-digest.bin -sigfile seal-signature.bin\n\n  # Fingerabdruck des Siegelschlüssels (mit signingKeyFingerprint und PROOVRA vergleichen)\n  openssl pkey -pubin -in package-manifest-public-key.pem -outform DER | openssl dgst -sha256\n\n  # Beweismittelsignatur: Ed25519 über die 32 Rohbytes von fingerprintHash\n",
+        "\n  openssl base64 -d -A -in signature.txt > evidence-signature.bin\n  openssl pkeyutl -verify -pubin -inkey public-key.pem -rawin -in fingerprint-digest.bin -sigfile evidence-signature.bin\n",
+        "",
+        "\nJede in package-checksums.json aufgeführte Datei muss mit demselben Befehl ihren\nsha256-Wert bestätigen; außer package-checksums.json, package-seal.json und\npackage-seal.sig dürfen keine weiteren Dateien vorhanden sein.\n"
+      ],
+      "relativeStart": 6616
+    },
+    {
+      "key": "g056",
+      "file": "verification-package.ts",
+      "fn": "buildReadme",
+      "kind": "template",
+      "en": [
+        "  # (fingerprint.json is withheld in this profile; fingerprintHash is\n  #  ",
+        ", also in package-seal.json)\n  echo ",
+        " | openssl base64 -d -A > fingerprint-digest.bin"
+      ],
+      "de": [
+        "  # (fingerprint.json wird in diesem Profil zurückgehalten; fingerprintHash ist\n  #  ",
+        " und steht auch in package-seal.json)\n  echo ",
+        " | openssl base64 -d -A > fingerprint-digest.bin"
+      ],
+      "relativeStart": 7578
+    },
+    {
+      "key": "g057",
+      "file": "verification-package.ts",
+      "fn": "buildReadme",
+      "kind": "literal",
+      "en": [
+        "not recorded"
+      ],
+      "de": [
+        "nicht erfasst"
+      ],
+      "relativeStart": 7682
+    },
+    {
+      "key": "g058",
+      "file": "verification-package.ts",
+      "fn": "buildReadme",
+      "kind": "literal",
+      "en": [
+        "  sha256sum fingerprint.json\n  openssl dgst -sha256 -binary fingerprint.json > fingerprint-digest.bin"
+      ],
+      "de": [
+        "  sha256sum fingerprint.json\n  openssl dgst -sha256 -binary fingerprint.json > fingerprint-digest.bin"
+      ],
+      "relativeStart": 7895
+    },
+    {
+      "key": "g059",
+      "file": "verification-package.ts",
+      "fn": "buildReadme",
+      "kind": "template",
+      "en": [
+        "\n  # RFC 3161 token (TSA-ROOT.pem: the authority's root from a trust store\n  # YOU select; add -untrusted INTERMEDIATES.pem if the authority uses them)\n  openssl ts -verify -in timestamp.tsr -digest ",
+        " -CAfile TSA-ROOT.pem\n"
+      ],
+      "de": [
+        "\n  # RFC-3161-Token (TSA-ROOT.pem: Stammzertifikat des Dienstes aus einem\n  # VON IHNEN ausgewählten Vertrauensspeicher; gegebenenfalls -untrusted INTERMEDIATES.pem ergänzen)\n  openssl ts -verify -in timestamp.tsr -digest ",
+        " -CAfile TSA-ROOT.pem\n"
+      ],
+      "relativeStart": 8234
+    },
+    {
+      "key": "g060",
+      "file": "verification-package.ts",
+      "fn": "buildReadme",
+      "kind": "template",
+      "en": [
+        "\n  # The original file must hash to evidenceFileSha256 (",
+        ")\n  sha256sum \"",
+        "\"\n"
+      ],
+      "de": [
+        "\n  # Die Originaldatei muss den Hash evidenceFileSha256 ergeben (",
+        ")\n  sha256sum \"",
+        "\"\n"
+      ],
+      "relativeStart": 8542
+    },
+    {
+      "key": "g061",
+      "file": "verification-package.ts",
+      "fn": "buildReadme",
+      "kind": "template",
+      "en": [
+        "TIMESTAMP VERIFICATION LEVELS\n\nThese are four separate questions. A \"yes\" to one is not a \"yes\" to the next.\n1) Token structure and message imprint: the token is a well-formed RFC 3161\n   token whose message imprint equals evidenceFileSha256. (openssl ts -verify\n   checks this together with level 2.)\n2) Certificate chain: the token's signer certificate chains to a trust anchor\n   YOU select, and was valid at the stamped time. PROOVRA validated against the\n   anchor configured for its environment (timestamp-validation.json →\n   trustAnchor); a root is not trustworthy merely because a package names it.\n3) Service status: whether the timestamp authority's service was qualified (for\n   example on an EU Trusted List) at the stamped time. PROOVRA did not evaluate\n   this and claims no qualified status. A validated token reads, exactly:\n   \"",
+        "\"\n4) Legal effect: depends on the jurisdiction and the context in which the\n   timestamp is presented. This package does not state it.\n"
+      ],
+      "de": [
+        "PRÜFSTUFEN FÜR ZEITSTEMPEL\n\nDies sind vier getrennte Fragen. Ein „Ja“ auf eine bedeutet kein „Ja“ auf die nächste.\n1) Token-Struktur und Nachrichten-Hash: Das Token ist ein wohlgeformtes RFC-3161-Token,\n   dessen Nachrichten-Hash evidenceFileSha256 entspricht. (openssl ts -verify prüft\n   dies zusammen mit Stufe 2.)\n2) Zertifikatskette: Das Signiererzertifikat führt zu einem VON IHNEN gewählten\n   Vertrauensanker und war zum gestempelten Zeitpunkt gültig. PROOVRA validierte\n   gegen den für seine Umgebung konfigurierten Anker (timestamp-validation.json →\n   trustAnchor); ein Stammzertifikat ist nicht allein deshalb vertrauenswürdig,\n   weil ein Paket es nennt.\n3) Dienststatus: Ob der Zeitstempeldienst zum gestempelten Zeitpunkt qualifiziert\n   war (beispielsweise in einer EU Trusted List). PROOVRA hat dies nicht bewertet\n   und beansprucht keinen qualifizierten Status. Ein validiertes Token enthält\n   genau folgenden Originalwortlaut:\n   \"",
+        "\"\n4) Rechtswirkung: Sie hängt vom anwendbaren Recht und vom Kontext ab, in dem der\n   Zeitstempel vorgelegt wird. Dieses Paket trifft darüber keine Aussage.\n"
+      ],
+      "relativeStart": 8891
+    },
+    {
+      "key": "g062",
+      "file": "verification-package.ts",
+      "fn": "buildReadme",
+      "kind": "literal",
+      "en": [
+        "DISCLOSURE\n\nThis EXTERNAL DISCLOSURE package withholds the original files and the issued\nreport (their SHA-256 commitments are in disclosure-manifest.json and\npackage-seal.json → reportSha256) and removes personal identifiers and internal\ninfrastructure from the JSON files (each field is listed in\ndisclosure-manifest.json). Redacted custody payloads cannot be re-hashed to\ntheir eventHash; the chain links (each prevEventHash equals the previous\neventHash) remain checkable. A withheld entry (eventType\nWITHHELD_INTERNAL_RECORD) stands for internal workspace activity that is not\nevidence custody: it keeps its sequence and hashes only. A file received separately through an authorized\nchannel can be checked against its digest here.\n"
+      ],
+      "de": [
+        "OFFENLEGUNG\n\nDieses Paket mit EXTERNAL DISCLOSURE hält Originaldateien und den ausgestellten\nBericht zurück (ihre SHA-256-Bindungen stehen in disclosure-manifest.json und\npackage-seal.json → reportSha256) und entfernt personenbezogene Kennungen und\ninterne Infrastruktur aus den JSON-Dateien (jedes Feld ist in\n disclosure-manifest.json aufgeführt). Geschwärzte Nutzdaten von Verwahrungsereignissen\nlassen sich nicht erneut zu ihrem eventHash hashen; die Kettenverknüpfungen\n(jeder prevEventHash entspricht dem vorherigen eventHash) bleiben prüfbar.\nEin zurückgehaltener Eintrag (eventType WITHHELD_INTERNAL_RECORD) steht für interne\nArbeitsbereichsaktivität, die keine Beweismittelverwahrung darstellt: Nur Sequenz\nund Hashwerte bleiben erhalten. Eine über einen autorisierten Kanal separat\nempfangene Datei lässt sich gegen ihren hier angegebenen Hash prüfen.\n"
+      ],
+      "relativeStart": 10116
+    },
+    {
+      "key": "g063",
+      "file": "verification-package.ts",
+      "fn": "buildReadme",
+      "kind": "literal",
+      "en": [
+        "HANDLING\n\nThis FULL FORENSIC package carries internal PROOVRA account, workspace and\norganization identifiers and internal storage details (bucket, object key,\nversion id, region) by design. It is for authorized custodians and\ninvestigators only. For anyone else, issue the External disclosure package,\nwhich removes them and keeps every cryptographic commitment.\n"
+      ],
+      "de": [
+        "UMGANG MIT DIESEM PAKET\n\nDieses Paket mit FULL FORENSIC enthält bewusst interne PROOVRA-Konto-,\nArbeitsbereichs- und Organisationskennungen sowie interne Speicherangaben\n(Bucket, Objektschlüssel, Versions-ID, Region). Es ist ausschließlich für\nberechtigte Unterlagenverantwortliche und Ermittler vorgesehen. Für andere\nEmpfänger ist das Paket zur externen Offenlegung auszustellen; dieses entfernt\nsolche Angaben und bewahrt sämtliche kryptografischen Bindungen.\n"
+      ],
+      "relativeStart": 10861
+    },
+    {
+      "key": "g064",
+      "file": "verification-package.ts",
+      "fn": "buildReadme",
+      "kind": "template",
+      "en": [
+        "anchor.json\nIncluded in this package. Status: ",
+        "."
+      ],
+      "de": [
+        "anchor.json\nIn diesem Paket enthalten. Status: ",
+        "."
+      ],
+      "relativeStart": 11285
+    },
+    {
+      "key": "g065",
+      "file": "verification-package.ts",
+      "fn": "buildReadme",
+      "kind": "template",
+      "en": [
+        "anchor.json\nNot included in this package. Anchoring status: ",
+        "."
+      ],
+      "de": [
+        "anchor.json\nIn diesem Paket nicht enthalten. Verankerungsstatus: ",
+        "."
+      ],
+      "relativeStart": 11368
+    },
+    {
+      "key": "g066",
+      "file": "verification-package.ts",
+      "fn": "buildReadme",
+      "kind": "template",
+      "en": [
+        "PROOVRA Evidence Verification Package\n\nPACKAGE OVERVIEW\n\nThis package allows independent verification of the recorded digital evidence state.\n\n",
+        "",
+        "\nEvidence ID: ",
+        "\nReport Version: ",
+        "\nPackage Format Version: ",
+        " (the layout and seal format of this package)\nSigning Key ID: ",
+        "\nSigning Key Version: ",
+        "\nReviewer Evidence Type: ",
+        "\nRaw Evidence Type Enum: ",
+        "\nEvidence Structure: ",
+        "\n\nVersion labels: \"Report Version\" is the version of the issued report this package certifies; \"Package Format Version\" is the format of this package (package-seal.json packageFormatVersion); \"Signing Key Version\" is the registry version of the key that signed the record. The \"version\" field inside each JSON file is that file's own schema version and is none of these.\n\nVerification Profile: FORENSIC_INTEGRITY\nVerification Status Note: Integrity materials may be present even when the record still requires legal or reviewer assessment.\n\nFILES INCLUDED\n\n",
+        "\n\nfingerprint.json\nCanonical fingerprint used to generate the signature. This is raw, immutable signed technical material: its \"type\" field is a low-level canonical enum fixed at capture (e.g. DOCUMENT, even for a mixed-media set) — NOT the reviewer-facing evidence classification. See reviewerEvidenceTypeLabel in canonical-record.json or the report's \"Evidence Structure\" row (e.g. \"Mixed media package\").\n\nsignature.txt\nEd25519 signature of the fingerprint hash material.\n\n",
+        "\n\npublic-key.pem\nPublic key used to verify the signature.\n\ncustody.json\nChain of custody events recorded by the system. Each event's eventHash can be recomputed from this file: eventHash = lowercase hex SHA-256 of the UTF-8 canonical JSON of {\"v\":1,\"evidenceId\":<Evidence ID>,\"sequence\":<sequence>,\"eventType\":<eventType>,\"atUtc\":<atUtc>,\"payload\":<payload, or null>,\"prevEventHash\":<prevEventHash, or null>}. Canonical JSON: object keys sorted by code point at every level, no whitespace, strings and numbers as JSON.stringify writes them. Use \"payload\" exactly as it appears; \"presentationPayload\", where present, is a reader-friendly relabelling and is not part of the hash. Each event's prevEventHash equals the previous event's eventHash. A withheld entry (eventType WITHHELD_INTERNAL_RECORD) stands for internal workspace activity that is not evidence custody: it keeps only its sequence, time and hashes, so its own eventHash cannot be recomputed from this file, while its links to the events before and after it remain checkable.\n\n",
+        "\n\npackage-manifest.json\nPackage metadata describing the verification bundle.\n\npackage-manifest.sig\nEd25519 signature record for package-manifest.json.\n\npackage-checksums.json\nSHA-256 checksum manifest for packaged files.\n\ncase-metadata.json\nCase, matter, workspace, retention, and reviewer context when available.\n\ncapture-context.json\nIncluded when valid location coordinates are recorded for the evidence record. case-metadata.json states the record's location state in every package.\n\nmap-preview.png\nOptional deterministic location preview derived from capture-context.json for reviewer-facing context only.\n\naudit-access-report.json\nReviewer-friendly access and audit activity summary.\n\nintegrity-summary.json\nHigh-level package integrity profile.\n\ntrust-decision.json\nThe verification matrix: every signal stated as VERIFIED, FAILED, NOT_CHECKED, NOT_APPLICABLE or UNAVAILABLE with one factual statement each, the bounded summary and the fixed limitation. There is no score and no overall verdict. NOT_CHECKED means the material was not independently verified.\n\ncanonical-record.json\nSingle self-describing snapshot of every canonical lifecycle material (evidence record, fingerprint, part index, custody snapshot, identity snapshot, timestamp state, storage state, OTS state with the honesty rule applied, trust decision, media intelligence snapshot, legal boundary). Schema: proovra.canonical-record/v1. Every material inside carries snapshotSemantics = \"package-snapshot-only\". Reviewers may read this single file to inspect the package-snapshot truth without re-aggregating per-artifact files.\n\noriginal-linkage.json\nLinks the included file(s), storage preservation details, and report artifact back to the preserved original record.\n\nduplicate-digests.json\nLists any packaged evidence files that share the same SHA-256 digest.\n\nforensic-custody.json\nIntegrity-relevant system lifecycle events separated from later reviewer access activity.\n\naccess-activity.json\nViewer and package-access activity that should not be confused with forensic custody.\n\nreview-artifact-boundaries.json\nExplains which artifact is the preserved original, which is the court/report artifact, and which files are reviewer representations.\n\nreviewer-readiness-checklist.json\nStructured readiness checklist describing what is present versus what still requires human/legal completion.\n\ncertifications/\nTemplates and declarations to support custodian or qualified-person certification workflows.\n\nreports/\n",
+        "\n\nCUSTODY CHAIN INTERPRETATION\n\ncustody.json contains every custody event recorded for this record up to and including the package's own issuance events, as stored and hashed.\nforensic-custody.json contains a curated subset of integrity-relevant events used for forensic review.\naccess-activity.json contains access, viewing, download, and verification activity that is not part of the forensic custody chronology shown in the PDF report.\nIt is a package access snapshot at generation time. Current live access activity may increase later on the verification page.\n\nSequence numbers reflect the original immutable event log. Gaps in forensic views may appear where non-forensic events are excluded.\n\nHOW TO VERIFY\n\n1) Extract the package.\n",
+        "\n   For live integrity and current-trust status, open the PROOVRA Public Verify\n   page referenced in the report.\n3) Review fingerprint.json.\n4) ",
+        "\n5) Compare computed hashes against original-linkage.json, fingerprint.json, and package-checksums.json.\n",
+        "\n6) Verify signature.txt as an Ed25519 signature over the 32 raw bytes of fingerprintHash (hex-decoded) with public-key.pem, and check that public-key.pem is the evidence signing key PROOVRA publishes for this record on Public Verify (a key found only inside the package vouches for nothing by itself).\n7) Verify the RFC 3161 token, if included, with the command under COMMANDS, against a trust store you select (see TIMESTAMP VERIFICATION LEVELS).\n8) Review custody.json and, where present, anchor.json.\n9) Review capture-context.json and map-preview.png, if present, as contextual device/browser-reported metadata only.\n10) Use original-linkage.json to tie every included file and the bundled report back to the preserved record.\n11) Complete the certification templates inside certifications/ before using this package as a court-facing packet.\n\n",
+        "\n\n",
+        "\n",
+        "\n",
+        "\nEVIDENCE CONTAINER BOUNDARY\n\nThis package verifies the exported evidence container.\nIt does not represent the current live server state.\nUse Public Verify to inspect the current live state.\n\nLEGAL NOTE\n\nThis package supports integrity verification of the recorded evidence state.\nIt does not independently establish authorship, truthfulness, legal admissibility,\nor probative weight. Court-facing use typically also requires a custodian or qualified-person declaration.\n"
+      ],
+      "de": [
+        "PROOVRA – Paket zur Verifizierung von Beweismitteln\n\nPAKETÜBERSICHT\n\nDieses Paket ermöglicht die unabhängige Prüfung des erfassten Zustands digitaler Beweismittel.\n\n",
+        "",
+        "\nBeweismittel-ID: ",
+        "\nBerichtsversion: ",
+        "\nPaketformatversion: ",
+        " (Aufbau und Siegelformat dieses Pakets)\nSignierschlüssel-ID: ",
+        "\nSignierschlüsselversion: ",
+        "\nBeweismitteltyp für die Prüfung (Originalbezeichnung): ",
+        "\nUrsprünglicher Enum-Wert des Beweismitteltyps: ",
+        "\nBeweismittelstruktur (Originalbezeichnung): ",
+        "\n\nVersionsangaben: „Berichtsversion“ bezeichnet die Version des ausgestellten Berichts, den dieses Paket bestätigt; „Paketformatversion“ bezeichnet das Format dieses Pakets (package-seal.json packageFormatVersion); „Signierschlüsselversion“ bezeichnet die Registerversion des Schlüssels, der den Datensatz signiert hat. Das Feld „version“ in jeder JSON-Datei bezeichnet deren eigene Schemaversion und keine dieser Versionen.\n\nVerifizierungsprofil: FORENSIC_INTEGRITY\nHinweis zum Prüfstatus: Integritätsmaterial kann vorhanden sein, auch wenn der Datensatz weiterhin eine rechtliche oder fachliche Bewertung benötigt.\n\nENTHALTENE DATEIEN\n\n",
+        "\n\nfingerprint.json\nKanonischer Fingerabdruck, der zur Erzeugung der Signatur verwendet wurde. Dies ist unveränderliches, signiertes technisches Rohmaterial: Sein Feld „type“ enthält einen bei der Erfassung festgelegten technischen Enum-Wert (z. B. DOCUMENT, auch bei einer Sammlung verschiedener Medientypen) — NICHT die für Prüfpersonen bestimmte Beweismittelklassifizierung. Siehe reviewerEvidenceTypeLabel in canonical-record.json oder die Zeile „Evidence Structure“ im Bericht (z. B. „Mixed media package“).\n\nsignature.txt\nEd25519-Signatur des Fingerabdruck-Hashmaterials.\n\n",
+        "\n\npublic-key.pem\nÖffentlicher Schlüssel zur Prüfung der Signatur.\n\ncustody.json\nVom System erfasste Ereignisse der Beweismittelkette. Der eventHash jedes Ereignisses lässt sich aus dieser Datei neu berechnen: eventHash = kleingeschriebener hexadezimaler SHA-256-Wert des kanonischen UTF-8-JSON von {\"v\":1,\"evidenceId\":<Evidence ID>,\"sequence\":<sequence>,\"eventType\":<eventType>,\"atUtc\":<atUtc>,\"payload\":<payload, or null>,\"prevEventHash\":<prevEventHash, or null>}. Kanonisches JSON: Objektschlüssel auf jeder Ebene nach Codepunkt sortiert, keine Leerzeichen; Zeichenketten und Zahlen so, wie JSON.stringify sie schreibt. Verwenden Sie „payload“ genau wie angegeben; „presentationPayload“ ist, sofern vorhanden, eine lesefreundliche Umbenennung und kein Bestandteil des Hashs. Der prevEventHash jedes Ereignisses entspricht dem eventHash des vorherigen Ereignisses. Ein zurückgehaltener Eintrag (eventType WITHHELD_INTERNAL_RECORD) steht für interne Arbeitsbereichsaktivität, die keine Beweismittelverwahrung darstellt: Er behält nur Sequenz, Zeitpunkt und Hashwerte. Sein eigener eventHash lässt sich daher aus dieser Datei nicht neu berechnen, während die Verknüpfungen zu den Ereignissen davor und danach prüfbar bleiben.\n\n",
+        "\n\npackage-manifest.json\nPaketmetadaten, die das Verifizierungspaket beschreiben.\n\npackage-manifest.sig\nEd25519-Signaturdatensatz für package-manifest.json.\n\npackage-checksums.json\nSHA-256-Prüfsummenverzeichnis für die Dateien im Paket.\n\ncase-metadata.json\nFall-, Vorgangs-, Arbeitsbereichs-, Aufbewahrungs- und Prüfungskontext, soweit verfügbar.\n\ncapture-context.json\nEnthalten, wenn gültige Standortkoordinaten für den Beweismitteldatensatz erfasst wurden. case-metadata.json nennt den Standortstatus des Datensatzes in jedem Paket.\n\nmap-preview.png\nOptionale deterministische Standortvorschau, abgeleitet aus capture-context.json und ausschließlich als Kontext für Prüfpersonen bestimmt.\n\naudit-access-report.json\nLesefreundliche Zusammenfassung der Zugriffs- und Auditaktivität.\n\nintegrity-summary.json\nZusammenfassendes Integritätsprofil des Pakets.\n\ntrust-decision.json\nDie Verifizierungsmatrix: Jedes Signal trägt den Status VERIFIED, FAILED, NOT_CHECKED, NOT_APPLICABLE oder UNAVAILABLE mit jeweils einer Tatsachenaussage, der eingegrenzten Zusammenfassung und der festen Einschränkung. Es gibt weder Punktzahl noch Gesamturteil. NOT_CHECKED bedeutet, dass das Material nicht unabhängig geprüft wurde.\n\ncanonical-record.json\nEinzelne, selbstbeschreibende Momentaufnahme aller kanonischen Lebenszyklusmaterialien (Beweismitteldatensatz, Fingerabdruck, Teileverzeichnis, Momentaufnahmen der Beweismittelkette und Identität, Zeitstempelstatus, Speicherstatus, OTS-Status unter Beachtung der Aussagegrenzen, Vertrauensentscheidung, Momentaufnahme der Medienanalyse und rechtliche Grenze). Schema: proovra.canonical-record/v1. Jedes darin enthaltene Material trägt snapshotSemantics = \"package-snapshot-only\". Prüfpersonen können diese Datei zur Untersuchung des Paketstands verwenden, ohne die einzelnen Artefaktdateien erneut zusammenzuführen.\n\noriginal-linkage.json\nVerknüpft enthaltene Dateien, Angaben zur Speicherung und Aufbewahrung sowie den Bericht mit dem aufbewahrten Originaldatensatz.\n\nduplicate-digests.json\nListet enthaltene Beweismitteldateien auf, die denselben SHA-256-Wert haben.\n\nforensic-custody.json\nFür die Integrität relevante Systemereignisse des Lebenszyklus, getrennt von späterer Zugriffsaktivität der Prüfpersonen.\n\naccess-activity.json\nAnsichts- und Paketzugriffsaktivität, die nicht mit der forensischen Beweismittelkette verwechselt werden darf.\n\nreview-artifact-boundaries.json\nErläutert, welches Artefakt das aufbewahrte Original ist, welches der Bericht zur Vorlage und welche Dateien Darstellungen für Prüfpersonen sind.\n\nreviewer-readiness-checklist.json\nStrukturierte Prüfliste zum vorhandenen Material und zu den noch erforderlichen menschlichen bzw. rechtlichen Ergänzungen.\n\ncertifications/\nVorlagen und Erklärungen für Unterlagenverantwortliche oder qualifizierte Personen.\n\nreports/\n",
+        "\n\nEINORDNUNG DER BEWEISMITTELKETTE\n\ncustody.json enthält alle für diesen Datensatz erfassten Ereignisse bis einschließlich der Ausstellung dieses Pakets, wie gespeichert und gehasht.\nforensic-custody.json enthält eine ausgewählte Teilmenge integritätsrelevanter Ereignisse für die forensische Prüfung.\naccess-activity.json enthält Zugriffs-, Ansichts-, Download- und Verifizierungsaktivität, die nicht zur forensischen Chronologie im PDF-Bericht gehört.\nSie ist eine Momentaufnahme der Paketzugriffe zum Erstellungszeitpunkt. Die aktuelle Zugriffsaktivität auf der Verifizierungsseite kann später zunehmen.\n\nSequenznummern entsprechen dem ursprünglichen unveränderlichen Ereignisprotokoll. In forensischen Ansichten können Lücken erscheinen, wenn nichtforensische Ereignisse ausgeblendet sind.\n\nSO PRÜFEN SIE DAS PAKET\n\n1) Paket entpacken.\n",
+        "\n   Für den aktuellen Integritäts- und Vertrauensstatus öffnen Sie die im Bericht\n   referenzierte PROOVRA-Seite Public Verify.\n3) fingerprint.json prüfen.\n4) ",
+        "\n5) Berechnete Hashwerte mit original-linkage.json, fingerprint.json und package-checksums.json vergleichen.\n",
+        "\n6) signature.txt mit public-key.pem als Ed25519-Signatur über die 32 Rohbytes von fingerprintHash (aus Hex dekodiert) prüfen. Außerdem prüfen, ob public-key.pem dem Beweismittel-Signierschlüssel entspricht, den PROOVRA für diesen Datensatz auf Public Verify veröffentlicht (ein nur im Paket vorgefundener Schlüssel belegt für sich allein nichts).\n7) Das RFC-3161-Token, sofern enthalten, mit dem Befehl unter BEFEHLE gegen einen von Ihnen gewählten Vertrauensspeicher prüfen (siehe PRÜFSTUFEN FÜR ZEITSTEMPEL).\n8) custody.json und, soweit vorhanden, anchor.json prüfen.\n9) capture-context.json und map-preview.png, soweit vorhanden, ausschließlich als vom Gerät bzw. Browser gemeldete Kontextmetadaten prüfen.\n10) Mit original-linkage.json jede enthaltene Datei und den beigefügten Bericht dem aufbewahrten Datensatz zuordnen.\n11) Vor Verwendung zur gerichtlichen Vorlage die Erklärungsvorlagen in certifications/ vervollständigen.\n\n",
+        "\n\n",
+        "\n",
+        "\n",
+        "\nGRENZEN DES BEWEISMITTELCONTAINERS\n\nDieses Paket verifiziert den exportierten Beweismittelcontainer.\nEs bildet nicht den aktuellen Zustand des laufenden Servers ab.\nVerwenden Sie Public Verify zur Prüfung des aktuellen Live-Zustands.\n\nRECHTLICHER HINWEIS\n\nDieses Paket unterstützt die Integritätsprüfung des erfassten Beweismittelzustands.\nEs belegt nicht unabhängig Urheberschaft, Wahrheitsgehalt, rechtliche Zulässigkeit\noder Beweiswert. Für die gerichtliche Verwendung ist regelmäßig zusätzlich eine\nErklärung einer für die Unterlagen verantwortlichen oder qualifizierten Person erforderlich.\n"
+      ],
+      "relativeStart": 11470
+    },
+    {
+      "key": "g067",
+      "file": "verification-package.ts",
+      "fn": "buildReadme",
+      "kind": "literal",
+      "en": [
+        "Not included"
+      ],
+      "de": [
+        "Nicht enthalten"
+      ],
+      "relativeStart": 11696
+    },
+    {
+      "key": "g068",
+      "file": "verification-package.ts",
+      "fn": "buildReadme",
+      "kind": "literal",
+      "en": [
+        "Not included"
+      ],
+      "de": [
+        "Nicht enthalten"
+      ],
+      "relativeStart": 11822
+    },
+    {
+      "key": "g069",
+      "file": "verification-package.ts",
+      "fn": "buildReadme",
+      "kind": "literal",
+      "en": [
+        "Not included"
+      ],
+      "de": [
+        "Nicht enthalten"
+      ],
+      "relativeStart": 11991
+    },
+    {
+      "key": "g070",
+      "file": "verification-package.ts",
+      "fn": "buildReadme",
+      "kind": "literal",
+      "en": [
+        "Not included"
+      ],
+      "de": [
+        "Nicht enthalten"
+      ],
+      "relativeStart": 12130
+    },
+    {
+      "key": "g071",
+      "file": "verification-package.ts",
+      "fn": "buildReadme",
+      "kind": "literal",
+      "en": [
+        "Not included"
+      ],
+      "de": [
+        "Nicht enthalten"
+      ],
+      "relativeStart": 12223
+    },
+    {
+      "key": "g072",
+      "file": "verification-package.ts",
+      "fn": "buildReadme",
+      "kind": "literal",
+      "en": [
+        "Not included"
+      ],
+      "de": [
+        "Nicht enthalten"
+      ],
+      "relativeStart": 12309
+    },
+    {
+      "key": "g073",
+      "file": "verification-package.ts",
+      "fn": "buildReadme",
+      "kind": "literal",
+      "en": [
+        "Multipart evidence package"
+      ],
+      "de": [
+        "Mehrteiliges Beweismittelpaket"
+      ],
+      "relativeStart": 12405
+    },
+    {
+      "key": "g074",
+      "file": "verification-package.ts",
+      "fn": "buildReadme",
+      "kind": "literal",
+      "en": [
+        "Single evidence item"
+      ],
+      "de": [
+        "Einzelnes Beweismittel"
+      ],
+      "relativeStart": 12436
+    },
+    {
+      "key": "g075",
+      "file": "verification-package.ts",
+      "fn": "buildReadme",
+      "kind": "literal",
+      "en": [
+        "evidence-parts/\nAll evidence parts included in this multipart evidence set.\n\nevidence-manifest.json\nLists all included evidence parts and sizes."
+      ],
+      "de": [
+        "evidence-parts/\nAlle Beweismittelteile dieser mehrteiligen Beweismittelsammlung sind enthalten.\n\nevidence-manifest.json\nListet alle enthaltenen Beweismittelteile und ihre Größen auf."
+      ],
+      "relativeStart": 13038
+    },
+    {
+      "key": "g076",
+      "file": "verification-package.ts",
+      "fn": "buildReadme",
+      "kind": "literal",
+      "en": [
+        "Original evidence file\nThe original uploaded evidence item is included at the root of this package."
+      ],
+      "de": [
+        "Originale Beweismitteldatei\nDas ursprünglich hochgeladene Beweismittel ist im Hauptverzeichnis dieses Pakets enthalten."
+      ],
+      "relativeStart": 13191
+    },
+    {
+      "key": "g077",
+      "file": "verification-package.ts",
+      "fn": "buildReadme",
+      "kind": "literal",
+      "en": [
+        "Includes the generated PROOVRA verification report bundled with this package."
+      ],
+      "de": [
+        "Enthält den mit diesem Paket gebündelten, von PROOVRA erzeugten Verifizierungsbericht."
+      ],
+      "relativeStart": 17368
+    },
+    {
+      "key": "g078",
+      "file": "verification-package.ts",
+      "fn": "buildReadme",
+      "kind": "literal",
+      "en": [
+        "No embedded report artifact was attached."
+      ],
+      "de": [
+        "Es wurde kein eingebetteter Bericht beigefügt."
+      ],
+      "relativeStart": 17450
+    },
+    {
+      "key": "g079",
+      "file": "verification-package.ts",
+      "fn": "buildReadme",
+      "kind": "template",
+      "en": [
+        "2) Verify the seal (this package is sealed, format 5):\n   a. SHA-256 of package-seal.json must equal sealSha256 in package-seal.sig.\n   b. signatureBase64 in package-seal.sig must verify with\n      package-manifest-public-key.pem, as its signatureAlgorithm and\n      signatureInput describe.\n   c. The SHA-256 fingerprint of that key (DER SubjectPublicKeyInfo) must equal\n      signingKeyFingerprint in package-seal.sig AND the seal key fingerprint\n      PROOVRA shows for this package on the record's Public Verify page. A key\n      found only inside a package proves nothing by itself: anyone can re-seal\n      an altered package with their own key. Public Verify also shows the\n      SHA-256 of the exact package file PROOVRA issued.",
+        "\n   d. SHA-256 of package-checksums.json must equal checksumsSha256 in\n      package-seal.json; every file must match its line in\n      package-checksums.json, and no file may exist outside it other than\n      package-checksums.json, package-seal.json and package-seal.sig.\n   e. ",
+        "\n",
+        "\n   package-manifest.sig covers package-manifest.json only; it does not cover\n   the report or the checksum index."
+      ],
+      "de": [
+        "2) Das Siegel prüfen (dieses Paket ist versiegelt, Format 5):\n   a. SHA-256 von package-seal.json muss sealSha256 in package-seal.sig entsprechen.\n   b. signatureBase64 in package-seal.sig muss mit package-manifest-public-key.pem\n      entsprechend signatureAlgorithm und signatureInput verifizierbar sein.\n   c. Der SHA-256-Fingerabdruck dieses Schlüssels (DER SubjectPublicKeyInfo) muss\n      signingKeyFingerprint in package-seal.sig UND dem Fingerabdruck des Siegelschlüssels\n      entsprechen, den PROOVRA für dieses Paket auf der Seite Public Verify des Datensatzes\n      anzeigt. Ein nur im Paket vorgefundener Schlüssel belegt für sich allein nichts:\n      Jeder kann ein verändertes Paket mit seinem eigenen Schlüssel neu versiegeln.\n      Public Verify zeigt auch den SHA-256-Wert genau der von PROOVRA ausgestellten Paketdatei.",
+        "\n   d. SHA-256 von package-checksums.json muss checksumsSha256 in package-seal.json\n      entsprechen; jede Datei muss ihrem Eintrag in package-checksums.json entsprechen.\n      Außer package-checksums.json, package-seal.json und package-seal.sig darf keine\n      Datei außerhalb dieses Verzeichnisses existieren.\n   e. ",
+        "\n",
+        "\n   package-manifest.sig deckt nur package-manifest.json ab; sie deckt weder den\n   Bericht noch das Prüfsummenverzeichnis ab."
+      ],
+      "relativeStart": 18255
+    },
+    {
+      "key": "g080",
+      "file": "verification-package.ts",
+      "fn": "buildReadme",
+      "kind": "literal",
+      "en": [
+        "The report is withheld in this profile; reportSha256 in package-seal.json commits to it."
+      ],
+      "de": [
+        "Der Bericht wird in diesem Profil zurückgehalten; reportSha256 in package-seal.json bindet ihn kryptografisch."
+      ],
+      "relativeStart": 19304
+    },
+    {
+      "key": "g081",
+      "file": "verification-package.ts",
+      "fn": "buildReadme",
+      "kind": "literal",
+      "en": [
+        "The report named by reportFile must hash to reportSha256."
+      ],
+      "de": [
+        "Der unter reportFile genannte Bericht muss den Hash reportSha256 ergeben."
+      ],
+      "relativeStart": 19397
+    },
+    {
+      "key": "g082",
+      "file": "verification-package.ts",
+      "fn": "buildReadme",
+      "kind": "literal",
+      "en": [
+        "2) Verify the packaged files against package-checksums.json (SHA-256) and\n   validate package-manifest.sig over package-manifest.json with standard\n   tooling. This package is not sealed: package-manifest.sig does not cover the\n   report or package-checksums.json, so it cannot show those were not replaced."
+      ],
+      "de": [
+        "2) Die enthaltenen Dateien gegen package-checksums.json (SHA-256) prüfen und\n   package-manifest.sig über package-manifest.json mit Standardwerkzeugen validieren.\n   Dieses Paket ist nicht versiegelt: package-manifest.sig deckt weder den Bericht\n   noch package-checksums.json ab und kann daher deren Austausch nicht ausschließen."
+      ],
+      "relativeStart": 19593
+    },
+    {
+      "key": "g083",
+      "file": "verification-package.ts",
+      "fn": "buildReadme",
+      "kind": "literal",
+      "en": [
+        "The original files are withheld in this profile; their SHA-256 digests are in disclosure-manifest.json and evidence-manifest.json (multipart). A file received separately must hash to its digest; for a single file that is evidenceFileSha256 in package-manifest.json."
+      ],
+      "de": [
+        "Die Originaldateien werden in diesem Profil zurückgehalten; ihre SHA-256-Werte stehen in disclosure-manifest.json und evidence-manifest.json (mehrteilig). Eine separat empfangene Datei muss ihrem Hash entsprechen; bei einer einzelnen Datei ist dies evidenceFileSha256 in package-manifest.json."
+      ],
+      "relativeStart": 20061
+    },
+    {
+      "key": "g084",
+      "file": "verification-package.ts",
+      "fn": "buildReadme",
+      "kind": "literal",
+      "en": [
+        "Calculate the SHA-256 of the included evidence file(s); a single file must equal evidenceFileSha256 in package-manifest.json."
+      ],
+      "de": [
+        "Die SHA-256-Werte der enthaltenen Beweismitteldateien berechnen; bei einer einzelnen Datei muss der Wert evidenceFileSha256 in package-manifest.json entsprechen."
+      ],
+      "relativeStart": 20331
+    },
+    {
+      "key": "g085",
+      "file": "verification-package.ts",
+      "fn": "buildCustodianDeclarationTemplate",
+      "kind": "template",
+      "en": [
+        "# PROOVRA Custodian Declaration Template\n\nUse this template with counsel review before court-facing submission.\n\n- Evidence ID: ",
+        "\n- Report Version: ",
+        "\n- Evidence Title: ",
+        "\n- Case ID: ",
+        "\n- Jurisdiction: ",
+        "\n\n## Declarant\n\nI, ________________________, declare under penalty of perjury that:\n\n1. I am a records custodian or otherwise qualified person for the PROOVRA evidence record identified above.\n2. The attached package was produced from the PROOVRA system in the regular course of the system's operation.\n3. The preserved original evidence item(s), cryptographic hash material, signature record, timestamping records, and custody-event records were maintained by the system as part of its regular evidence-preservation workflow.\n4. The included report artifact is a reviewer/court presentation summary derived from the preserved record and should be read together with the preserved original and technical materials.\n5. The original evidence file(s) referenced in original-linkage.json are the same preserved item(s) used to compute the recorded integrity state reflected in this package.\n6. The PROOVRA system is regularly used to preserve digital evidence and generate integrity records as part of a consistent and repeatable process.\n\nExecuted on: ________________________\nName: ________________________\nTitle/Role: ________________________\nSignature: ________________________\n"
+      ],
+      "de": [
+        "# PROOVRA – Erklärungsvorlage für Unterlagenverantwortliche\n\nDiese Vorlage vor gerichtlicher Einreichung rechtlich prüfen lassen.\n\n- Beweismittel-ID: ",
+        "\n- Berichtsversion: ",
+        "\n- Beweismitteltitel: ",
+        "\n- Fall-ID: ",
+        "\n- Anwendbare Rechtsordnung: ",
+        "\n\n## Erklärende Person\n\nIch, ________________________, erkläre unter Strafandrohung wegen Meineids:\n\n1. Ich bin für die Unterlagen verantwortlich oder anderweitig qualifiziert in Bezug auf den oben bezeichneten PROOVRA-Beweismitteldatensatz.\n2. Das beigefügte Paket wurde im Rahmen des regulären Betriebs des PROOVRA-Systems erzeugt.\n3. Die aufbewahrten originalen Beweismittel, das kryptografische Hashmaterial, der Signaturdatensatz, die Zeitstempeldatensätze und die Ereignisse der Beweismittelkette wurden vom System als Teil seines regulären Aufbewahrungsablaufs geführt.\n4. Der enthaltene Bericht ist eine aus dem aufbewahrten Datensatz abgeleitete Zusammenfassung zur Prüfung bzw. gerichtlichen Vorlage und zusammen mit dem aufbewahrten Original und den technischen Materialien zu lesen.\n5. Die in original-linkage.json referenzierten originalen Beweismitteldateien sind dieselben aufbewahrten Objekte, aus denen der in diesem Paket dokumentierte Integritätszustand berechnet wurde.\n6. Das PROOVRA-System wird regelmäßig zur Aufbewahrung digitaler Beweismittel und zur Erzeugung von Integritätsdatensätzen in einem einheitlichen und wiederholbaren Prozess eingesetzt.\n\nAusgefertigt am: ________________________\nName: ________________________\nTitel/Funktion: ________________________\nUnterschrift: ________________________"
+      ],
+      "relativeStart": 172
+    },
+    {
+      "key": "g086",
+      "file": "verification-package.ts",
+      "fn": "buildCustodianDeclarationTemplate",
+      "kind": "literal",
+      "en": [
+        "Not included"
+      ],
+      "de": [
+        "Nicht enthalten"
+      ],
+      "relativeStart": 331
+    },
+    {
+      "key": "g087",
+      "file": "verification-package.ts",
+      "fn": "buildCustodianDeclarationTemplate",
+      "kind": "literal",
+      "en": [
+        "Not included"
+      ],
+      "de": [
+        "Nicht enthalten"
+      ],
+      "relativeStart": 447
+    },
+    {
+      "key": "g088",
+      "file": "verification-package.ts",
+      "fn": "buildCustodianDeclarationTemplate",
+      "kind": "literal",
+      "en": [
+        "Not included"
+      ],
+      "de": [
+        "Nicht enthalten"
+      ],
+      "relativeStart": 518
+    },
+    {
+      "key": "g089",
+      "file": "verification-package.ts",
+      "fn": "buildCustodianDeclarationTemplate",
+      "kind": "literal",
+      "en": [
+        "Not included"
+      ],
+      "de": [
+        "Nicht enthalten"
+      ],
+      "relativeStart": 581
+    },
+    {
+      "key": "g090",
+      "file": "verification-package.ts",
+      "fn": "buildCustodianDeclarationTemplate",
+      "kind": "literal",
+      "en": [
+        "Not included"
+      ],
+      "de": [
+        "Nicht enthalten"
+      ],
+      "relativeStart": 655
+    },
+    {
+      "key": "g091",
+      "file": "verification-package.ts",
+      "fn": "buildQualifiedPersonTemplate",
+      "kind": "template",
+      "en": [
+        "# PROOVRA Qualified-Person Certification Template\n\nUse this template where a jurisdiction or evidentiary posture requires a qualified-person certification for electronic process or system-generated integrity records.\n\n- Evidence ID: ",
+        "\n- Report Version: ",
+        "\n\n## Certification\n\nI, ________________________, certify that:\n\n1. I am qualified to describe the PROOVRA evidence-preservation and integrity-verification process.\n2. The accompanying package contains the preserved original evidence item(s) or parts, the recorded fingerprint and hash materials, signature verification materials, custody-event records, and associated timestamp/anchoring materials where available.\n3. The process used to generate these materials operates in a consistent and documented manner designed to preserve and verify the recorded integrity state of the evidence.\n4. The attached report is a presentation artifact and does not replace the preserved originals or the underlying technical materials.\n5. The cryptographic methods used, including hashing and digital signatures, are standard publicly verifiable mechanisms designed to support integrity verification.\n6. The integrity materials in the verification package can be checked with standard tools; confirming that the signing keys are PROOVRA's requires comparing their fingerprints with those PROOVRA publishes for this record on Public Verify.\n\nExecuted on: ________________________\nName: ________________________\nTitle/Role: ________________________\nSignature: ________________________\n"
+      ],
+      "de": [
+        "# PROOVRA – Bescheinigungsvorlage für qualifizierte Personen\n\nDiese Vorlage verwenden, wenn das anwendbare Recht oder die Beweissituation eine Bescheinigung einer qualifizierten Person zu einem elektronischen Verfahren oder zu systemseitig erzeugten Integritätsdatensätzen verlangt.\n\n- Beweismittel-ID: ",
+        "\n- Berichtsversion: ",
+        "\n\n## Bescheinigung\n\nIch, ________________________, bescheinige:\n\n1. Ich bin qualifiziert, den PROOVRA-Prozess zur Aufbewahrung von Beweismitteln und zur Integritätsprüfung zu beschreiben.\n2. Das beigefügte Paket enthält die aufbewahrten originalen Beweismittel oder Teile, das dokumentierte Fingerabdruck- und Hashmaterial, die Materialien zur Signaturprüfung, die Ereignisse der Beweismittelkette sowie das zugehörige Zeitstempel- bzw. Verankerungsmaterial, soweit verfügbar.\n3. Das zur Erzeugung dieser Materialien verwendete Verfahren arbeitet einheitlich und dokumentiert und ist darauf ausgelegt, den erfassten Integritätszustand der Beweismittel zu bewahren und zu prüfen.\n4. Der beigefügte Bericht dient der Darstellung und ersetzt weder die aufbewahrten Originale noch die zugrunde liegenden technischen Materialien.\n5. Die verwendeten kryptografischen Verfahren, einschließlich Hashing und digitaler Signaturen, sind öffentlich prüfbare Standardmechanismen zur Unterstützung der Integritätsprüfung.\n6. Das Integritätsmaterial im Verifizierungspaket lässt sich mit Standardwerkzeugen prüfen; zur Bestätigung, dass die Signierschlüssel PROOVRA gehören, müssen ihre Fingerabdrücke mit den von PROOVRA für diesen Datensatz auf Public Verify veröffentlichten Fingerabdrücken verglichen werden.\n\nAusgefertigt am: ________________________\nName: ________________________\nTitel/Funktion: ________________________\nUnterschrift: ________________________"
+      ],
+      "relativeStart": 126
+    },
+    {
+      "key": "g092",
+      "file": "verification-package.ts",
+      "fn": "buildQualifiedPersonTemplate",
+      "kind": "literal",
+      "en": [
+        "Not included"
+      ],
+      "de": [
+        "Nicht enthalten"
+      ],
+      "relativeStart": 390
+    },
+    {
+      "key": "g093",
+      "file": "verification-package.ts",
+      "fn": "buildQualifiedPersonTemplate",
+      "kind": "literal",
+      "en": [
+        "Not included"
+      ],
+      "de": [
+        "Nicht enthalten"
+      ],
+      "relativeStart": 506
+    },
+    {
+      "key": "g094",
+      "file": "verification-package.ts",
+      "fn": "buildSystemProcessDeclaration",
+      "kind": "template",
+      "en": [
+        "# PROOVRA System Process Declaration\n\nThis package documents a PROOVRA evidence record and the integrity-verification materials generated around it.\n\n## Preserved originals\n\n- Evidence items: ",
+        "\n- Preserved original files (technical parts, including any system-generated capture record): ",
+        "\n- Reviewer evidence type: ",
+        "\n- Raw evidence type enum: ",
+        "\n- Capture method: ",
+        "\n",
+        "\n## Integrity process\n\n1. The preserved original file(s) are stored and referenced as the source evidence.\n2. SHA-256 values are recorded for the preserved file or package parts.\n3. A canonical fingerprint record is generated to describe the evidence state and package structure.\n4. The fingerprint-derived material is digitally signed.\n5. Timestamp and anchoring records are attached where available.\n6. System custody events are recorded separately from later access activity.\n7. Reviewer-facing artifacts such as reports or previews are generated from, and linked back to, the preserved record.\n8. The verification package includes package-checksums.json and package-manifest.sig so reviewers can detect package artifact changes after export.\n\n## Timestamping and anchoring availability\n\nTimestamping may not be present in all records depending on external provider availability. In such cases, integrity verification relies on recorded hashes, digital signatures, preserved original files, and custody-chain continuity.\n\nAnchoring may also be pending, unavailable, or completed after initial report generation depending on external network and calendar availability.\n\n## Review posture\n\nThis declaration describes the process and artifact boundaries. It does not independently determine legal admissibility, authenticity disputes, authorship, or factual truth.\n"
+      ],
+      "de": [
+        "# PROOVRA – Erklärung zum Systemverfahren\n\nDieses Paket dokumentiert einen PROOVRA-Beweismitteldatensatz und das dazu erzeugte Material zur Integritätsprüfung.\n\n## Aufbewahrte Originale\n\n- Beweismittel: ",
+        "\n- Aufbewahrte Originaldateien (technische Teile einschließlich eines gegebenenfalls systemseitig erzeugten Erfassungsdatensatzes): ",
+        "\n- Beweismitteltyp für die Prüfung (Originalbezeichnung): ",
+        "\n- Ursprünglicher Enum-Wert des Beweismitteltyps: ",
+        "\n- Erfassungsmethode (Originalbezeichnung): ",
+        "\n",
+        "\n## Integritätsverfahren\n\n1. Die aufbewahrten Originaldateien werden gespeichert und als Quellbeweismittel referenziert.\n2. SHA-256-Werte werden für die aufbewahrte Datei oder ihre Paketteile erfasst.\n3. Ein kanonischer Fingerabdruckdatensatz beschreibt den Beweismittelzustand und die Paketstruktur.\n4. Das vom Fingerabdruck abgeleitete Material wird digital signiert.\n5. Zeitstempel- und Verankerungsdatensätze werden beigefügt, soweit verfügbar.\n6. Systemereignisse der Beweismittelkette werden getrennt von späterer Zugriffsaktivität erfasst.\n7. Darstellungen für Prüfpersonen, beispielsweise Berichte und Vorschauen, werden aus dem aufbewahrten Datensatz erzeugt und mit ihm verknüpft.\n8. Das Verifizierungspaket enthält package-checksums.json und package-manifest.sig, damit Prüfpersonen Änderungen an Paketartefakten nach dem Export erkennen können.\n\n## Verfügbarkeit von Zeitstempeln und Verankerungen\n\nJe nach Verfügbarkeit externer Dienste sind Zeitstempel möglicherweise nicht bei allen Datensätzen vorhanden. Die Integritätsprüfung stützt sich in solchen Fällen auf die erfassten Hashwerte, digitalen Signaturen, aufbewahrten Originaldateien und die Kontinuität der Beweismittelkette.\n\nVerankerungen können je nach Verfügbarkeit externer Netzwerke und Kalender ebenfalls ausstehend oder nicht verfügbar sein oder erst nach der ursprünglichen Berichtserstellung abgeschlossen werden.\n\n## Einordnung für die Prüfung\n\nDiese Erklärung beschreibt das Verfahren und die Grenzen der Artefakte. Sie entscheidet nicht unabhängig über rechtliche Zulässigkeit, Echtheitsstreitigkeiten, Urheberschaft oder tatsächlichen Wahrheitsgehalt."
+      ],
+      "relativeStart": 446
+    },
+    {
+      "key": "g095",
+      "file": "verification-package.ts",
+      "fn": "buildSystemProcessDeclaration",
+      "kind": "literal",
+      "en": [
+        "Not included"
+      ],
+      "de": [
+        "Nicht enthalten"
+      ],
+      "relativeStart": 918
+    },
+    {
+      "key": "g096",
+      "file": "verification-package.ts",
+      "fn": "buildSystemProcessDeclaration",
+      "kind": "literal",
+      "en": [
+        "Not included"
+      ],
+      "de": [
+        "Nicht enthalten"
+      ],
+      "relativeStart": 1006
+    },
+    {
+      "key": "g097",
+      "file": "verification-package.ts",
+      "fn": "buildSystemProcessDeclaration",
+      "kind": "literal",
+      "en": [
+        "Not included"
+      ],
+      "de": [
+        "Nicht enthalten"
+      ],
+      "relativeStart": 1103
+    },
+    {
+      "key": "g098",
+      "file": "verification-package.ts",
+      "fn": "buildSystemProcessDeclaration",
+      "kind": "template",
+      "en": [
+        "\n## Derived review files\n\n",
+        "\n"
+      ],
+      "de": [
+        "\n## Abgeleitete Prüfdateien\n\n",
+        "\n"
+      ],
+      "relativeStart": 1137
+    },
+    {
+      "key": "g099",
+      "file": "verification-package-attestations.ts",
+      "fn": "buildVerificationReadme",
+      "kind": "literal",
+      "en": [
+        "# Detached Custody Attestation Verification (External)"
+      ],
+      "de": [
+        "# Prüfung separater Bestätigungen der Beweismittelkette (extern)"
+      ],
+      "relativeStart": 60
+    },
+    {
+      "key": "g100",
+      "file": "verification-package-attestations.ts",
+      "fn": "buildVerificationReadme",
+      "kind": "literal",
+      "en": [
+        "**This file is bundled inside the Verification Package as `custody/attestation-verification.md`.**"
+      ],
+      "de": [
+        "**Diese Datei ist als deutsche Lesehilfe zu `custody/attestation-verification.md` im Verifizierungspaket enthalten.**"
+      ],
+      "relativeStart": 130
+    },
+    {
+      "key": "g101",
+      "file": "verification-package-attestations.ts",
+      "fn": "buildVerificationReadme",
+      "kind": "literal",
+      "en": [
+        "## 1. What you receive"
+      ],
+      "de": [
+        "## 1. Was Sie erhalten"
+      ],
+      "relativeStart": 244
+    },
+    {
+      "key": "g102",
+      "file": "verification-package-attestations.ts",
+      "fn": "buildVerificationReadme",
+      "kind": "literal",
+      "en": [
+        "- `custody/attestations.json` — the bounded attestation set for this evidence's custody events."
+      ],
+      "de": [
+        "- `custody/attestations.json` — die eingegrenzte Menge von Bestätigungen zu den Ereignissen der Beweismittelkette dieses Beweismittels."
+      ],
+      "relativeStart": 282
+    },
+    {
+      "key": "g103",
+      "file": "verification-package-attestations.ts",
+      "fn": "buildVerificationReadme",
+      "kind": "literal",
+      "en": [
+        "- `signers/signer-registry-snapshot.json` — the signer state as of package generation."
+      ],
+      "de": [
+        "- `signers/signer-registry-snapshot.json` — der Signiererstand zum Zeitpunkt der Paketerstellung."
+      ],
+      "relativeStart": 385
+    },
+    {
+      "key": "g104",
+      "file": "verification-package-attestations.ts",
+      "fn": "buildVerificationReadme",
+      "kind": "literal",
+      "en": [
+        "- Existing package files (`evidence/`, `package-manifest.json`, `package-checksums.json`, etc.) are UNCHANGED by P3.1.1."
+      ],
+      "de": [
+        "- Bestehende Paketdateien (`evidence/`, `package-manifest.json`, `package-checksums.json` usw.) werden durch P3.1.1 NICHT verändert."
+      ],
+      "relativeStart": 479
+    },
+    {
+      "key": "g105",
+      "file": "verification-package-attestations.ts",
+      "fn": "buildVerificationReadme",
+      "kind": "literal",
+      "en": [
+        "## 2. Verifying an attestation"
+      ],
+      "de": [
+        "## 2. Eine Bestätigung prüfen"
+      ],
+      "relativeStart": 615
+    },
+    {
+      "key": "g106",
+      "file": "verification-package-attestations.ts",
+      "fn": "buildVerificationReadme",
+      "kind": "literal",
+      "en": [
+        "For each entry in `attestations`:"
+      ],
+      "de": [
+        "Für jeden Eintrag in `attestations`:"
+      ],
+      "relativeStart": 661
+    },
+    {
+      "key": "g107",
+      "file": "verification-package-attestations.ts",
+      "fn": "buildVerificationReadme",
+      "kind": "literal",
+      "en": [
+        "1. Locate the matching custody event row in the package (path varies by package mode; see `package-manifest.json`)."
+      ],
+      "de": [
+        "1. Die entsprechende Ereigniszeile der Beweismittelkette im Paket suchen (der Pfad hängt vom Paketmodus ab; siehe `package-manifest.json`)."
+      ],
+      "relativeStart": 710
+    },
+    {
+      "key": "g108",
+      "file": "verification-package-attestations.ts",
+      "fn": "buildVerificationReadme",
+      "kind": "literal",
+      "en": [
+        "2. Reconstruct the canonical payload using ONLY the immutable fields:"
+      ],
+      "de": [
+        "2. Die kanonischen Nutzdaten AUSSCHLIESSLICH aus den unveränderlichen Feldern rekonstruieren:"
+      ],
+      "relativeStart": 833
+    },
+    {
+      "key": "g109",
+      "file": "verification-package-attestations.ts",
+      "fn": "buildVerificationReadme",
+      "kind": "literal",
+      "en": [
+        "   `{ custodyEventId, evidenceId, eventType, atUtc, sequence, prevEventHash, eventHash }`."
+      ],
+      "de": [
+        "   `{ custodyEventId, evidenceId, eventType, atUtc, sequence, prevEventHash, eventHash }`."
+      ],
+      "relativeStart": 910
+    },
+    {
+      "key": "g110",
+      "file": "verification-package-attestations.ts",
+      "fn": "buildVerificationReadme",
+      "kind": "literal",
+      "en": [
+        "3. JSON-canonicalise (sorted keys, no whitespace) and compute SHA-256."
+      ],
+      "de": [
+        "3. JSON kanonisieren (sortierte Schlüssel, keine Leerzeichen) und SHA-256 berechnen."
+      ],
+      "relativeStart": 1008
+    },
+    {
+      "key": "g111",
+      "file": "verification-package-attestations.ts",
+      "fn": "buildVerificationReadme",
+      "kind": "literal",
+      "en": [
+        "4. Compare against `canonicalPayloadHash`."
+      ],
+      "de": [
+        "4. Mit `canonicalPayloadHash` vergleichen."
+      ],
+      "relativeStart": 1086
+    },
+    {
+      "key": "g112",
+      "file": "verification-package-attestations.ts",
+      "fn": "buildVerificationReadme",
+      "kind": "literal",
+      "en": [
+        "5. Verify the signature using the signer's public material reference"
+      ],
+      "de": [
+        "5. Die Signatur anhand der Referenz auf das öffentliche Schlüsselmaterial des Signierers prüfen"
+      ],
+      "relativeStart": 1136
+    },
+    {
+      "key": "g113",
+      "file": "verification-package-attestations.ts",
+      "fn": "buildVerificationReadme",
+      "kind": "literal",
+      "en": [
+        "   (see `signers/signer-registry-snapshot.json` for the reference; `provider=aws_kms`"
+      ],
+      "de": [
+        "   (Referenz siehe `signers/signer-registry-snapshot.json`; `provider=aws_kms`"
+      ],
+      "relativeStart": 1212
+    },
+    {
+      "key": "g114",
+      "file": "verification-package-attestations.ts",
+      "fn": "buildVerificationReadme",
+      "kind": "literal",
+      "en": [
+        "   means the verifier needs the KMS public key, `provider=local_pem` means the verifier"
+      ],
+      "de": [
+        "   bedeutet, dass der Prüfer den öffentlichen KMS-Schlüssel benötigt; `provider=local_pem` bedeutet,"
+      ],
+      "relativeStart": 1305
+    },
+    {
+      "key": "g115",
+      "file": "verification-package-attestations.ts",
+      "fn": "buildVerificationReadme",
+      "kind": "literal",
+      "en": [
+        "   needs the Ed25519 PEM published by the operator)."
+      ],
+      "de": [
+        "   dass der vom Betreiber veröffentlichte Ed25519-PEM-Schlüssel benötigt wird)."
+      ],
+      "relativeStart": 1400
+    },
+    {
+      "key": "g116",
+      "file": "verification-package-attestations.ts",
+      "fn": "buildVerificationReadme",
+      "kind": "literal",
+      "en": [
+        "## 3. Bounded outcome model"
+      ],
+      "de": [
+        "## 3. Eingegrenztes Ergebnismodell"
+      ],
+      "relativeStart": 1468
+    },
+    {
+      "key": "g117",
+      "file": "verification-package-attestations.ts",
+      "fn": "buildVerificationReadme",
+      "kind": "literal",
+      "en": [
+        "Any verifier that follows this procedure MUST report exactly one of the bounded outcomes:"
+      ],
+      "de": [
+        "Jeder Prüfer, der diesem Verfahren folgt, MUSS genau eines der festgelegten Ergebnisse melden:"
+      ],
+      "relativeStart": 1511
+    },
+    {
+      "key": "g118",
+      "file": "verification-package-attestations.ts",
+      "fn": "buildVerificationReadme",
+      "kind": "literal",
+      "en": [
+        "- `verified`"
+      ],
+      "de": [
+        "- `verified`"
+      ],
+      "relativeStart": 1616
+    },
+    {
+      "key": "g119",
+      "file": "verification-package-attestations.ts",
+      "fn": "buildVerificationReadme",
+      "kind": "literal",
+      "en": [
+        "- `missing_attestation`"
+      ],
+      "de": [
+        "- `missing_attestation`"
+      ],
+      "relativeStart": 1636
+    },
+    {
+      "key": "g120",
+      "file": "verification-package-attestations.ts",
+      "fn": "buildVerificationReadme",
+      "kind": "literal",
+      "en": [
+        "- `signature_invalid`"
+      ],
+      "de": [
+        "- `signature_invalid`"
+      ],
+      "relativeStart": 1667
+    },
+    {
+      "key": "g121",
+      "file": "verification-package-attestations.ts",
+      "fn": "buildVerificationReadme",
+      "kind": "literal",
+      "en": [
+        "- `payload_hash_mismatch`"
+      ],
+      "de": [
+        "- `payload_hash_mismatch`"
+      ],
+      "relativeStart": 1696
+    },
+    {
+      "key": "g122",
+      "file": "verification-package-attestations.ts",
+      "fn": "buildVerificationReadme",
+      "kind": "literal",
+      "en": [
+        "- `signer_unavailable`"
+      ],
+      "de": [
+        "- `signer_unavailable`"
+      ],
+      "relativeStart": 1729
+    },
+    {
+      "key": "g123",
+      "file": "verification-package-attestations.ts",
+      "fn": "buildVerificationReadme",
+      "kind": "literal",
+      "en": [
+        "- `unsupported_algorithm`"
+      ],
+      "de": [
+        "- `unsupported_algorithm`"
+      ],
+      "relativeStart": 1759
+    },
+    {
+      "key": "g124",
+      "file": "verification-package-attestations.ts",
+      "fn": "buildVerificationReadme",
+      "kind": "literal",
+      "en": [
+        "- `not_applicable`"
+      ],
+      "de": [
+        "- `not_applicable`"
+      ],
+      "relativeStart": 1792
+    },
+    {
+      "key": "g125",
+      "file": "verification-package-attestations.ts",
+      "fn": "buildVerificationReadme",
+      "kind": "literal",
+      "en": [
+        "## 4. Relationship to other signature surfaces"
+      ],
+      "de": [
+        "## 4. Verhältnis zu anderen Signaturarten"
+      ],
+      "relativeStart": 1826
+    },
+    {
+      "key": "g126",
+      "file": "verification-package-attestations.ts",
+      "fn": "buildVerificationReadme",
+      "kind": "literal",
+      "en": [
+        "| Surface | What it proves | What it does NOT prove |"
+      ],
+      "de": [
+        "| Prüfobjekt | Was es belegt | Was es NICHT belegt |"
+      ],
+      "relativeStart": 1888
+    },
+    {
+      "key": "g127",
+      "file": "verification-package-attestations.ts",
+      "fn": "buildVerificationReadme",
+      "kind": "literal",
+      "en": [
+        "| Report PDF signature | The PDF bytes were signed by the recorded signer at the recorded time. | Authorship or admissibility of the underlying evidence. |"
+      ],
+      "de": [
+        "| PDF-Berichtssignatur | Die PDF-Bytes wurden vom erfassten Signierer zum erfassten Zeitpunkt signiert. | Urheberschaft oder Zulässigkeit der zugrunde liegenden Beweismittel. |"
+      ],
+      "relativeStart": 1976
+    },
+    {
+      "key": "g128",
+      "file": "verification-package-attestations.ts",
+      "fn": "buildVerificationReadme",
+      "kind": "literal",
+      "en": [
+        "| Package manifest signature | `package-manifest.json` was signed at the recorded time. | That every file in the ZIP is independently verifiable. |"
+      ],
+      "de": [
+        "| Paketmanifest-Signatur | `package-manifest.json` wurde zum erfassten Zeitpunkt signiert. | Dass jede Datei in der ZIP-Datei unabhängig prüfbar ist. |"
+      ],
+      "relativeStart": 2139
+    },
+    {
+      "key": "g129",
+      "file": "verification-package-attestations.ts",
+      "fn": "buildVerificationReadme",
+      "kind": "literal",
+      "en": [
+        "| TSA timestamp | A trusted third party witnessed the digest at the recorded time. | The content's authenticity. |"
+      ],
+      "de": [
+        "| TSA-Zeitstempel | Ein vertrauenswürdiger Dritter hat den Hash zum erfassten Zeitpunkt bezeugt. | Die Echtheit des Inhalts. |"
+      ],
+      "relativeStart": 2294
+    },
+    {
+      "key": "g130",
+      "file": "verification-package-attestations.ts",
+      "fn": "buildVerificationReadme",
+      "kind": "literal",
+      "en": [
+        "| OTS anchor | The digest was anchored to Bitcoin's blockchain. | Anything about the digest's source or content. |"
+      ],
+      "de": [
+        "| OTS-Verankerung | Der Hash wurde in der Bitcoin-Blockchain verankert. | Aussagen über Herkunft oder Inhalt des Hashs. |"
+      ],
+      "relativeStart": 2416
+    },
+    {
+      "key": "g131",
+      "file": "verification-package-attestations.ts",
+      "fn": "buildVerificationReadme",
+      "kind": "literal",
+      "en": [
+        "| **Custody attestation** | The recorded signer signed a hash of the canonical custody payload. | Operator identity, authorisation, or evidence authenticity. |"
+      ],
+      "de": [
+        "| **Bestätigung der Beweismittelkette** | Der erfasste Signierer hat einen Hash der kanonischen Nutzdaten des Verwahrungsereignisses signiert. | Betreiberidentität, Berechtigung oder Echtheit der Beweismittel. |"
+      ],
+      "relativeStart": 2538
+    },
+    {
+      "key": "g132",
+      "file": "verification-package-attestations.ts",
+      "fn": "buildVerificationReadme",
+      "kind": "literal",
+      "en": [
+        "## 5. Honest limitations"
+      ],
+      "de": [
+        "## 5. Aussagegrenzen"
+      ],
+      "relativeStart": 2713
+    },
+    {
+      "key": "g133",
+      "file": "verification-package-attestations.ts",
+      "fn": "buildVerificationReadme",
+      "kind": "literal",
+      "en": [
+        "- This is NOT a legal-admissibility surface. Attestations carry cryptographic continuity from the recorded signer, nothing more."
+      ],
+      "de": [
+        "- Dies ist KEINE Aussage zur rechtlichen Zulässigkeit. Die Bestätigungen vermitteln kryptografische Kontinuität zum erfassten Signierer, nichts darüber hinaus."
+      ],
+      "relativeStart": 2753
+    },
+    {
+      "key": "g134",
+      "file": "verification-package-attestations.ts",
+      "fn": "buildVerificationReadme",
+      "kind": "literal",
+      "en": [
+        "- Attestations require the signer's public material to remain published. If the operator destroys the public key after rotation, attestations signed by that key become unverifiable."
+      ],
+      "de": [
+        "- Das öffentliche Material des Signierers muss für die Prüfung veröffentlicht bleiben. Vernichtet der Betreiber nach einem Schlüsselwechsel den öffentlichen Schlüssel, können mit diesem Schlüssel signierte Bestätigungen nicht mehr geprüft werden."
+      ],
+      "relativeStart": 2889
+    },
+    {
+      "key": "g135",
+      "file": "verification-package-attestations.ts",
+      "fn": "buildVerificationReadme",
+      "kind": "literal",
+      "en": [
+        "- Missing attestations are recorded honestly in `missingAttestations`. Partial coverage is NOT silently hidden."
+      ],
+      "de": [
+        "- Fehlende Bestätigungen werden in `missingAttestations` ausdrücklich erfasst. Eine unvollständige Abdeckung wird NICHT stillschweigend verborgen."
+      ],
+      "relativeStart": 3078
+    },
+    {
+      "key": "g136",
+      "file": "verification-package-attestations.ts",
+      "fn": "buildVerificationReadme",
+      "kind": "literal",
+      "en": [
+        "- Old packages generated before P3.1.1 do NOT contain attestation files. Their absence is not a verification failure."
+      ],
+      "de": [
+        "- Vor P3.1.1 erzeugte Pakete enthalten KEINE Bestätigungsdateien. Deren Fehlen ist kein Verifizierungsfehler."
+      ],
+      "relativeStart": 3197
+    },
+    {
+      "key": "g137",
+      "file": "verification-package.ts",
+      "fn": "combinedReviewVideoReadmeLine",
+      "relativeStart": 611,
+      "kind": "literal",
+      "en": [
+        "s"
+      ],
+      "de": [
+        "en"
+      ]
+    }
+  ],
+  "constantCopy": {
+    "COMBINED_REVIEW_VIDEO_PACKAGE_LABEL": "Kombiniertes Prüfvideo (aus den Originalsegmenten abgeleitet; kein Original)",
+    "DISCLOSURE_PROFILE_LABELS": {
+      "FULL_FORENSIC": "Vollständiges forensisches Paket",
+      "EXTERNAL_DISCLOSURE": "Paket zur externen Offenlegung",
+      "LEGACY": "Vollständiges Paket (vor Einführung der Offenlegungsprofile ausgestellt)"
+    },
+    "DISCLOSURE_PROFILE_DESCRIPTIONS": {
+      "FULL_FORENSIC": "Originaldateien, ausgestellter Bericht, vollständige Nutzdaten der Beweismittelkette, Identitäts- und Speicherangaben sowie sämtliches Verifizierungsmaterial. Für berechtigte Unterlagenverantwortliche und Ermittler.",
+      "EXTERNAL_DISCLOSURE": "Sämtliche kryptografischen Bindungen und Verifizierungsmaterialien; personenbezogene Kennungen, Datensatzbeschreibungen und interne Infrastruktur sind entfernt. Dateien werden nach Position benannt. Originaldateien und Bericht werden zurückgehalten; ihre SHA-256-Werte sind enthalten, damit separat empfangene Dateien geprüft werden können."
+    },
+    "OTS_STATE_WORDS": {
+      "NOT_REQUESTED": "Nicht angefordert",
+      "PENDING": "Ausstehend",
+      "ANCHORED": "Bestätigung erfasst",
+      "FAILED": "Fehlgeschlagen",
+      "UNAVAILABLE": "Nicht verfügbar"
+    },
+    "OTS_STATE_SENTENCES": {
+      "NOT_REQUESTED": "Für diesen Datensatz wurde keine OpenTimestamps-Verankerung angefordert.",
+      "PENDING": "Bei OpenTimestamps-Kalendern eingereicht; noch keine Bitcoin-Bestätigung.",
+      "ANCHORED": "Der Nachweis nennt einen Bitcoin-Block; PROOVRA hat ihn nicht gegen die Bitcoin-Hauptkette geprüft.",
+      "FAILED": "Die Bitcoin-Verankerung wurde für diesen Datensatz nicht abgeschlossen.",
+      "UNAVAILABLE": "Das OpenTimestamps-Nachweismaterial kann derzeit nicht gelesen werden."
+    },
+    "PROOVRA_MULTIPART_REVIEWER_EXPLANATION": "Dieser Beweismitteldatensatz enthält mehrere aufbewahrte Dateien. Der übergeordnete Integritäts-Hash wird aus den geordneten SHA-256-Hashwerten der enthaltenen Beweismittelteile berechnet. Kein einzelner Originaldatei-Hash repräsentiert den gesamten Datensatz.",
+    "PROOVRA_MULTIPART_RECOMPUTATION_NOTE": "Jeder Teil hat weiterhin seinen eigenen SHA-256-Wert. Der Hash des mehrteiligen Manifests kann aus den geordneten Hashwerten der einzelnen Teile neu berechnet werden.",
+    "PROOVRA_MULTIPART_LEGAL_BOUNDARY_NOTE": "Dies verifiziert die erfasste Integrität, nicht den tatsächlichen Wahrheitsgehalt oder die Echtheit der ursprünglichen Geräteaufnahme."
+  },
+  "constantSources": {
+    "COMBINED_REVIEW_VIDEO_PACKAGE_LABEL": {
+      "file": "services/worker/src/verification-package.ts",
+      "sha256": "9b8815f1d44ff4ee9bdd8e880836d8dcd370ba5ea21b0bdc75ca63597ddb7a8a"
+    },
+    "DISCLOSURE_PROFILE_LABELS": {
+      "file": "packages/shared/src/disclosure-profile.ts",
+      "sha256": "36afc10a1fb9e00d824082a04ccfa9ea7ffb640cdd5a77af470ed3adf4f9ed32"
+    },
+    "DISCLOSURE_PROFILE_DESCRIPTIONS": {
+      "file": "packages/shared/src/disclosure-profile.ts",
+      "sha256": "b8bf02ea3c20e0b2a2ebdf14f041d03028a99658036ba73a177072b986d45da2"
+    },
+    "OTS_STATE_WORDS": {
+      "file": "packages/shared/src/ots-anchoring.ts",
+      "sha256": "7cb7f2d652858715d7ba0bad02930e9ea1b8eb1428f33b1ad237207f4056f150"
+    },
+    "OTS_STATE_SENTENCES": {
+      "file": "packages/shared/src/ots-anchoring.ts",
+      "sha256": "e4760af982e7d413c5a96eab6395ad0986c7183b7f199f603867add8096db70e"
+    },
+    "PROOVRA_MULTIPART_REVIEWER_EXPLANATION": {
+      "file": "packages/shared-evidence-presentation/src/claims-matrix.ts",
+      "sha256": "42fea130f141ea75ab5f9d9c23e9c30f87221d287ab3092a56e9cbd97fa54813"
+    },
+    "PROOVRA_MULTIPART_RECOMPUTATION_NOTE": {
+      "file": "packages/shared-evidence-presentation/src/claims-matrix.ts",
+      "sha256": "c331aeb3aae8301ffad0bd4129fa324f6336b746d6575b71182b37b9b5733969"
+    },
+    "PROOVRA_MULTIPART_LEGAL_BOUNDARY_NOTE": {
+      "file": "packages/shared-evidence-presentation/src/claims-matrix.ts",
+      "sha256": "b5737eb39ddb76db8e8fc64d3da13005573236d5c22fa4035c28d488c1809649"
+    }
+  }
+}

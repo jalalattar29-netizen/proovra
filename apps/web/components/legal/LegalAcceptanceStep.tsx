@@ -1,4 +1,5 @@
 "use client";
+import {useClosureCopy} from "../../lib/closure-copy/use-closure-copy";
 
 /**
  * THE ACCEPTANCE STEP AFTER SIGN-IN (RT-015).
@@ -47,6 +48,7 @@ type LegalStatus = {
 };
 
 export function LegalAcceptanceStep({ active }: { active: boolean }) {
+  const closureCopy = useClosureCopy();
   const [status, setStatus] = useState<LegalStatus | null>(null);
   const [agreed, setAgreed] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -141,7 +143,7 @@ export function LegalAcceptanceStep({ active }: { active: boolean }) {
   if (!open) return null;
 
   return (
-    <div
+    <div data-closure-ui={closureCopy.locale}
       ref={dialogRef}
       tabIndex={-1}
       data-legal-step
@@ -169,12 +171,8 @@ export function LegalAcceptanceStep({ active }: { active: boolean }) {
           color: "var(--ink-primary, #0f172a)",
         }}
       >
-        <h2 id="legal-step-title" style={{ margin: "0 0 8px", fontSize: 18 }}>
-          Before you continue
-        </h2>
-        <p style={{ margin: "0 0 12px", fontSize: 14, lineHeight: 1.5 }}>
-          Please review and accept our current terms to keep using PROOVRA.
-        </p>
+        <h2 id="legal-step-title" style={{ margin: "0 0 8px", fontSize: 18 }}>{closureCopy.text("Before you continue")}</h2>
+        <p style={{ margin: "0 0 12px", fontSize: 14, lineHeight: 1.5 }}>{closureCopy.text("Please review and accept our current terms to keep using PROOVRA.")}</p>
         <label style={{ display: "flex", gap: 10, alignItems: "flex-start", fontSize: 14, lineHeight: 1.5 }}>
           <input
             ref={agreeRef}
@@ -185,43 +183,34 @@ export function LegalAcceptanceStep({ active }: { active: boolean }) {
             onChange={(e) => setAgreed(e.target.checked)}
             style={{ marginTop: 4 }}
           />
-          <span>
-            I agree to the <Link href="/legal/terms" target="_blank">Terms of Service</Link>,{" "}
-            <Link href="/legal/privacy" target="_blank">Privacy Policy</Link> and{" "}
-            <Link href="/legal/cookies" target="_blank">Cookie Policy</Link>.
-          </span>
+          <span>{closureCopy.text("I agree to the ")}<Link href="/legal/terms" target="_blank">{closureCopy.text("Terms of Service")}</Link>{closureCopy.text(",")}{" "}
+            <Link href="/legal/privacy" target="_blank">{closureCopy.text("Privacy Policy")}</Link>{closureCopy.text(" and")}{" "}
+            <Link href="/legal/cookies" target="_blank">{closureCopy.text("Cookie Policy")}</Link>{closureCopy.text(".")}</span>
         </label>
         {error ? (
           <p role="alert" style={{ margin: "10px 0 0", fontSize: 13 }}>
-            {error}
+            {closureCopy.text(error)}
           </p>
         ) : null}
         <p style={{ margin: "12px 0 0", fontSize: 13, lineHeight: 1.5 }}>
           {/* Until the API carrying the A1-06 gate is live, the running API still refuses
               subscription cancellation for a stale user, so the copy promises only what both
-              API versions allow (rollout note, 2026-11-15). */}
-          Until you accept, you can still view your records, export your data, revoke shares or close your
-          account.
-        </p>
+              API versions allow (rollout note, 2026-11-15). */}{closureCopy.text("Until you accept, you can still view your records, export your data, revoke shares or close your account.")}</p>
         <div style={{ display: "flex", justifyContent: "flex-end", gap: 8, marginTop: 16 }}>
           <Button
             variant="secondary"
             onClick={() => setDismissed(true)}
             disabled={busy}
             data-legal-step-dismiss
-          >
-            Not now
-          </Button>
+          >{closureCopy.text("Not now")}</Button>
           <Button
             variant="primary"
             onClick={() => void accept()}
             disabled={!agreed || busy}
-            disabledReason={!agreed ? "Tick the box to accept." : undefined}
+            disabledReason={!agreed ? closureCopy.text("Tick the box to accept.") : undefined}
             loading={busy}
             data-legal-step-accept
-          >
-            Accept and continue
-          </Button>
+          >{closureCopy.text("Accept and continue")}</Button>
         </div>
       </div>
     </div>

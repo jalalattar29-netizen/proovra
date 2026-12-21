@@ -1,4 +1,5 @@
 "use client";
+import {useAdvancedCopy as useExpansionCopy} from "../../lib/advanced-copy/use-advanced-copy";
 
 /**
  * PHASE 13 — labelled field primitives for the governance write surfaces.
@@ -79,6 +80,7 @@ function FieldFrame({
   children: React.ReactNode;
   span?: boolean;
 }) {
+  const expansionCopy = useExpansionCopy();
   return (
     <div style={span ? { gridColumn: "1 / -1" } : undefined}>
       <label htmlFor={id} style={labelStyle}>
@@ -87,7 +89,7 @@ function FieldFrame({
       {children}
       {error ? (
         <p id={`${id}-error`} style={errorTextStyle}>
-          {error}
+          {expansionCopy.text(error)}
         </p>
       ) : hint ? (
         <p id={`${id}-hint`} style={hintTextStyle}>
@@ -263,6 +265,7 @@ export function GovernanceActionStatus({
   busyLabel: string;
   testAttr: string;
 }) {
+  const expansionCopy = useExpansionCopy();
   const tone =
     outcome?.kind === "success"
       ? "verified"
@@ -284,7 +287,7 @@ export function GovernanceActionStatus({
         </Card>
       ) : outcome ? (
         <Card variant="status" tone={tone} padding="compact">
-          {outcome.message}
+          {expansionCopy.text(outcome.message)}
         </Card>
       ) : null}
     </div>

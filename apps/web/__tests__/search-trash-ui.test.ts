@@ -1,3 +1,4 @@
+import {caseDisplaySource} from "./case-display-source";
 /**
  * Search-inclusion-audit (trash decision) — frontend UI surface.
  *
@@ -29,7 +30,7 @@ const REPO_ROOT = resolve(dirname(__filename), "..", "..", "..");
 const PAGE = resolve(REPO_ROOT, "apps/web/app/(app)/search/page.tsx");
 
 function read(p: string): string {
-  return readFileSync(p, "utf8");
+  return caseDisplaySource(readFileSync(p, "utf8"));
 }
 
 test("renderBadgeLabel maps 'in_trash' to the user-facing 'In trash' string", () => {

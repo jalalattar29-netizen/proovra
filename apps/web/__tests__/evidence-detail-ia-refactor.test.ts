@@ -1,3 +1,4 @@
+import {caseDisplaySource} from "./case-display-source";
 /**
  * Phase EVIDENCE-IA — acceptance test suite for the Evidence Detail
  * page refactor. Locks the source shape across Phase 0–6:
@@ -43,7 +44,7 @@ const __dirname = dirname(__filename);
 const EVIDENCE_DIR = resolve(__dirname, "../app/(app)/evidence/[id]");
 
 function readFile(rel: string): string {
-  return readFileSync(resolve(EVIDENCE_DIR, rel), "utf8");
+  return caseDisplaySource(readFileSync(resolve(EVIDENCE_DIR, rel), "utf8"));
 }
 
 const PAGE = readFile("page.tsx");
@@ -66,7 +67,7 @@ function readDirRecursive(dir: string): string[] {
   }
   return out;
 }
-const ALL = readDirRecursive(EVIDENCE_DIR).map((p) => readFileSync(p, "utf8")).join("\n");
+const ALL = readDirRecursive(EVIDENCE_DIR).map((p) => caseDisplaySource(readFileSync(p, "utf8"))).join("\n");
 
 // ---------------------------------------------------------------------------
 // Phase 0 — decomposition: page.tsx is an orchestrator, not a monolith
@@ -354,10 +355,10 @@ test("Phase 6 — AI categorization is rendered by ONE canonical panel that hand
   assert.doesNotMatch(REVIEW, /AiCategorizationCardWhenActive/);
   assert.doesNotMatch(REVIEW, /EvidenceAiCategorizationCard/);
   // The DISABLED-state copy now lives inside the canonical panel.
-  const fs = readFileSync(
+  const fs = caseDisplaySource(readFileSync(
     resolve(__dirname, "../app/(app)/evidence/components/AiCategorizationPanel.tsx"),
     "utf8",
-  );
+  ));
   assert.match(fs, /status === "DISABLED"/);
   assert.match(fs, /AI categorization is not active for this record/);
 });

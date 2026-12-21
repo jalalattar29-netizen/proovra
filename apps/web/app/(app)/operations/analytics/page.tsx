@@ -1,4 +1,6 @@
 "use client";
+import {useClosureCopy} from "../../../../lib/closure-copy/use-closure-copy";
+import { useBusinessCopy as useExpansionCopy } from "../../../../lib/business-copy/use-business-copy";
 
 /**
  * Phase E4 — Operational Analytics page.
@@ -181,10 +183,11 @@ function MetricCard(props: {
   /** Review L-4 — the server could only bound this figure from below: shown "N+". */
   lowerBound?: boolean;
 }): JSX.Element {
+  const expansionCopy = useExpansionCopy();
   const trace = findTrace(props.envelope, props.metric);
   const degraded = metricIsDegraded(props.envelope, props.metric);
   return (
-    <div
+    <div data-business-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       className="apf-section"
       data-analytics-metric={props.metric}
       data-analytics-degraded={degraded ? "true" : "false"}
@@ -203,30 +206,28 @@ function MetricCard(props: {
           color: "var(--ink-muted)",
         }}
       >
-        {props.label}
+        {expansionCopy.text(props.label)}
       </div>
       <div style={{ fontSize: 28, fontWeight: 600, marginTop: 4 }}>
-        {degraded ? "—" : props.lowerBound && props.value !== null ? `${formatCount(props.value)}+` : formatCount(props.value)}
+        {expansionCopy.text(degraded ? "—" : props.lowerBound && props.value !== null ? `${formatCount(props.value)}+` : formatCount(props.value))}
       </div>
-      {props.hint ? (
+      {expansionCopy.text(props.hint ? (
         <div
           style={{ fontSize: 11, color: "var(--ink-muted)", marginTop: 2 }}
           data-analytics-metric-hint={props.metric}
         >
           {props.hint}
         </div>
-      ) : null}
-      {trace ? (
+      ) : null)}
+      {expansionCopy.text(trace ? (
         <div
           style={{ fontSize: 11, color: "var(--ink-muted)", marginTop: 8 }}
           data-analytics-source-trace={props.metric}
-          title={`Counted from ${sourceTraceLabel(trace.source)}${trace.windowed ? " in the selected period" : ""}`}
-        >
-          Workspace records
-          {trace.windowed ? " · selected period" : ""}
+          title={expansionCopy.text(`Counted from ${sourceTraceLabel(trace.source)}${trace.windowed ? " in the selected period" : ""}`)}
+        >{expansionCopy.text("Workspace records")}{expansionCopy.text(trace.windowed ? " · selected period" : "")}
         </div>
-      ) : null}
-      {degraded ? (
+      ) : null)}
+      {expansionCopy.text(degraded ? (
         <div
           style={{
             fontSize: 11,
@@ -234,10 +235,8 @@ function MetricCard(props: {
             marginTop: 4,
           }}
           data-analytics-degraded-notice={props.metric}
-        >
-          Data source unavailable — value omitted rather than estimated.
-        </div>
-      ) : null}
+        >{expansionCopy.text("Data source unavailable — value omitted rather than estimated.")}</div>
+      ) : null)}
     </div>
   );
 }
@@ -247,6 +246,8 @@ function MetricCard(props: {
 // ---------------------------------------------------------------------------
 
 function AnalyticsPageInner(): JSX.Element {
+  const closureCopy = useClosureCopy();
+  const expansionCopy = useExpansionCopy();
   const teamId = useActiveSpaceId();
   /**
    * THE WINDOW IS PART OF THE ADDRESS, BECAUSE IT IS PART OF THE READING.
@@ -377,8 +378,8 @@ function AnalyticsPageInner(): JSX.Element {
       width="full" data-analytics-loading
       header={
         <PageHeader
-          eyebrow={"Operations Center · Analytics"}
-          title={"Operational analytics"}
+          eyebrow={expansionCopy.text("Operations Center · Analytics")}
+          title={expansionCopy.text("Operational analytics")}
         />
       }
       >
@@ -395,10 +396,10 @@ function AnalyticsPageInner(): JSX.Element {
       width="full" data-analytics-auth-error={state.code}
       header={
         <PageHeader
-          eyebrow={"Operations Center · Analytics"}
-          title={state.code === "auth_required"
+          eyebrow={expansionCopy.text("Operations Center · Analytics")}
+          title={expansionCopy.text(state.code === "auth_required"
                 ? "Sign in required"
-                : "Permission required"}
+                : "Permission required")}
           /*
            * ADM-P3-012 — no raw capability code in operator copy.
            *
@@ -412,8 +413,8 @@ function AnalyticsPageInner(): JSX.Element {
            */
           subtitle={
             state.code === "auth_required"
-              ? "Your session has ended. Sign in again to view operational analytics."
-              : "Your account cannot view operational analytics. A workspace administrator can grant access."
+              ? closureCopy.text("Your session has ended. Sign in again to view operational analytics.")
+              : closureCopy.text("Your account cannot view operational analytics. A workspace administrator can grant access.")
           }
         />
       }
@@ -428,8 +429,8 @@ function AnalyticsPageInner(): JSX.Element {
       width="full" data-analytics-unavailable
       header={
         <PageHeader
-          eyebrow={"Operations Center · Analytics"}
-          title={"Analytics temporarily unavailable"}
+          eyebrow={expansionCopy.text("Operations Center · Analytics")}
+          title={expansionCopy.text("Analytics temporarily unavailable")}
           subtitle={state.message}
         />
       }
@@ -445,21 +446,19 @@ function AnalyticsPageInner(): JSX.Element {
       width="full" data-analytics-ready
       header={
         <PageHeader
-          eyebrow={"Operations Center · Analytics"}
-          title={"Operational analytics"}
-          subtitle={"Counts taken directly from your workspace records. Nothing is estimated, and nothing here is a prediction or a legal or admissibility score."}
+          eyebrow={expansionCopy.text("Operations Center · Analytics")}
+          title={expansionCopy.text("Operational analytics")}
+          subtitle={closureCopy.text("Counts taken directly from your workspace records. Nothing is estimated, and nothing here is a prediction or a legal or admissibility score.")}
           secondaryActions={
             <>
               <div
               className="apf-muted"
               style={{ display: "flex", gap: 12, alignItems: "center" }}
               >
-              <label
+              <label data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
               htmlFor="analytics-window-select"
               style={{ fontSize: 12, color: "var(--ink-muted)" }}
-              >
-              Window
-              </label>
+              >{expansionCopy.text("Window")}</label>
               <AppListbox
                 value={String(windowDays)}
                 options={allowedWindowOptions.map((d) => ({ value: String(d), label: `Last ${d} days` }))}
@@ -470,28 +469,27 @@ function AnalyticsPageInner(): JSX.Element {
                   }
                 }}
                 id="analytics-window-select"
-                triggerProps={{ "data-analytics-window-select": "" }}
+                triggerProps={{ "data-analytics-window-select": "" }} wrapValue={expansionCopy.locale === "de"}
               />
-              {headerWindow ? (
-              <span
+              {expansionCopy.text(headerWindow ? (
+              <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
               data-analytics-window-active
               style={{ fontSize: 11, color: "var(--ink-muted)" }}
               >
-              {formatUserDate(headerWindow.start)} →{" "}
+              {formatUserDate(headerWindow.start)}{expansionCopy.text(" →")}{expansionCopy.text(" ")}
               {formatUserDate(headerWindow.end)}
               </span>
-              ) : null}
-              {windowContract ? (
-              <span
+              ) : null)}
+              {expansionCopy.text(windowContract ? (
+              <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
               data-analytics-window-contract
               data-analytics-window-min={windowContract.minDays}
               data-analytics-window-max={windowContract.maxDays}
               style={{ fontSize: 11, color: "var(--ink-muted)" }}
-              title={`The API clamps any window to ${windowContract.minDays}–${windowContract.maxDays} days.`}
+              title={expansionCopy.text(`The API clamps any window to ${windowContract.minDays}–${windowContract.maxDays} days.`)}
               >
-              {windowContract.minDays}–{windowContract.maxDays} day range
-              </span>
-              ) : null}
+              {windowContract.minDays}{expansionCopy.text("–")}{windowContract.maxDays}{expansionCopy.text(" day range")}</span>
+              ) : null)}
               </div>
             </>
           }
@@ -508,12 +506,8 @@ function AnalyticsPageInner(): JSX.Element {
           background: "var(--info-subtle-bg)",
         }}
       >
-        <p style={{ margin: 0, fontSize: 13, color: "var(--info)" }}>
-          <strong>How to read this page.</strong> Each tile counts one kind
-          of workspace record. A tile shows "—" with an amber badge when its
-          source could not be read; we never estimate. Figures limited to
-          a time window say "selected period".
-        </p>
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ margin: 0, fontSize: 13, color: "var(--info)" }}>
+          <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("How to read this page.")}</strong>{expansionCopy.text(" Each tile counts one kind of workspace record. A tile shows \"—\" with an amber badge when its source could not be read; we never estimate. Figures limited to a time window say \"selected period\".")}</p>
       </section>
 
       {/* -------------------- Operations overview -------------------- */}
@@ -522,10 +516,8 @@ function AnalyticsPageInner(): JSX.Element {
         data-analytics-section="operations"
       >
         <header className="apf-section-head">
-          <h2 className="apf-section-title">Operations overview</h2>
-          <span className="apf-section-note">
-            Workspace pulse: evidence flow, open cases, reviewer headcount.
-          </span>
+          <h2 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="apf-section-title">{expansionCopy.text("Operations overview")}</h2>
+          <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="apf-section-note">{expansionCopy.text("Workspace pulse: evidence flow, open cases, reviewer headcount.")}</span>
         </header>
         <div
           style={{
@@ -538,42 +530,42 @@ function AnalyticsPageInner(): JSX.Element {
             envelope={operations}
             metric="evidenceCreated"
             value={operations?.metrics.evidenceCreated ?? null}
-            label="Evidence created"
+            label={expansionCopy.text("Evidence created")}
             hint="In the selected period"
           />
           <MetricCard
             envelope={operations}
             metric="evidenceFinalized"
             value={operations?.metrics.evidenceFinalized ?? null}
-            label="Evidence reported"
+            label={expansionCopy.text("Evidence reported")}
             hint="Reported, in the selected period"
           />
           <MetricCard
             envelope={operations}
             metric="openCases"
             value={operations?.metrics.openCases ?? null}
-            label="Open cases"
+            label={expansionCopy.text("Open cases")}
             hint="Open"
           />
           <MetricCard
             envelope={operations}
             metric="openReviewWorkflows"
             value={operations?.metrics.openReviewWorkflows ?? null}
-            label="Open review workflows"
+            label={expansionCopy.text("Open review workflows")}
             hint="Not yet approved or closed"
           />
           <MetricCard
             envelope={operations}
             metric="openEscalations"
             value={operations?.metrics.openEscalations ?? null}
-            label="Open escalations"
+            label={expansionCopy.text("Open escalations")}
             hint="Open"
           />
           <MetricCard
             envelope={operations}
             metric="reviewerCount"
             value={operations?.metrics.reviewerCount ?? null}
-            label="Active reviewers"
+            label={expansionCopy.text("Active reviewers")}
             hint="Owners, admins and members"
           />
         </div>
@@ -582,10 +574,8 @@ function AnalyticsPageInner(): JSX.Element {
       {/* -------------------- Reviewer analytics -------------------- */}
       <section className="apf-section" data-analytics-section="reviewer">
         <header className="apf-section-head">
-          <h2 className="apf-section-title">Reviewer activity</h2>
-          <span className="apf-section-note">
-            Review queue depth, assignment fill rate, escalation rhythm.
-          </span>
+          <h2 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="apf-section-title">{expansionCopy.text("Reviewer activity")}</h2>
+          <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="apf-section-note">{expansionCopy.text("Review queue depth, assignment fill rate, escalation rhythm.")}</span>
         </header>
         <div
           style={{
@@ -598,14 +588,14 @@ function AnalyticsPageInner(): JSX.Element {
             envelope={reviewer}
             metric="activeReviews"
             value={reviewer?.metrics.activeReviews ?? null}
-            label="Active reviews"
+            label={expansionCopy.text("Active reviews")}
             hint="Still open"
           />
           <MetricCard
             envelope={reviewer}
             metric="assignedReviews"
             value={reviewer?.metrics.assignedReviews ?? null}
-            label="Assigned reviews"
+            label={expansionCopy.text("Assigned reviews")}
             hint="Assigned to a reviewer"
           />
           <MetricCard
@@ -613,21 +603,21 @@ function AnalyticsPageInner(): JSX.Element {
             metric="overdueReviews"
             value={reviewer?.metrics.overdueReviews ?? null}
             lowerBound={reviewer?.metrics.overdueReviewsCapped === true}
-            label="Overdue reviews"
+            label={expansionCopy.text("Overdue reviews")}
             hint="Past their due date"
           />
           <MetricCard
             envelope={reviewer}
             metric="openEscalations"
             value={reviewer?.metrics.openEscalations ?? null}
-            label="Open escalations"
+            label={expansionCopy.text("Open escalations")}
             hint="Open"
           />
           <MetricCard
             envelope={reviewer}
             metric="resolvedEscalationsInWindow"
             value={reviewer?.metrics.resolvedEscalationsInWindow ?? null}
-            label="Escalations resolved"
+            label={expansionCopy.text("Escalations resolved")}
             hint="Resolved, in the selected period"
           />
         </div>
@@ -636,10 +626,8 @@ function AnalyticsPageInner(): JSX.Element {
       {/* -------------------- Governance analytics -------------------- */}
       <section className="apf-section" data-analytics-section="governance">
         <header className="apf-section-head">
-          <h2 className="apf-section-title">Governance posture</h2>
-          <span className="apf-section-note">
-            Legal-hold state and lifecycle. No legal conclusions — just counts.
-          </span>
+          <h2 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="apf-section-title">{expansionCopy.text("Governance posture")}</h2>
+          <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="apf-section-note">{expansionCopy.text("Legal-hold state and lifecycle. No legal conclusions — just counts.")}</span>
         </header>
         <div
           style={{
@@ -652,28 +640,28 @@ function AnalyticsPageInner(): JSX.Element {
             envelope={governance}
             metric="activeLegalHolds"
             value={governance?.metrics.activeLegalHolds ?? null}
-            label="Active evidence holds"
+            label={expansionCopy.text("Active evidence holds")}
             hint="Active"
           />
           <MetricCard
             envelope={governance}
             metric="activeCaseLegalHolds"
             value={governance?.metrics.activeCaseLegalHolds ?? null}
-            label="Active case holds"
+            label={expansionCopy.text("Active case holds")}
             hint="Active"
           />
           <MetricCard
             envelope={governance}
             metric="legalHoldsPlacedInWindow"
             value={governance?.metrics.legalHoldsPlacedInWindow ?? null}
-            label="Holds placed"
+            label={expansionCopy.text("Holds placed")}
             hint="Placed in the selected period"
           />
           <MetricCard
             envelope={governance}
             metric="legalHoldsReleasedInWindow"
             value={governance?.metrics.legalHoldsReleasedInWindow ?? null}
-            label="Holds released"
+            label={expansionCopy.text("Holds released")}
             hint="Released in the selected period"
           />
         </div>
@@ -682,11 +670,8 @@ function AnalyticsPageInner(): JSX.Element {
       {/* -------------------- Automation analytics -------------------- */}
       <section className="apf-section" data-analytics-section="automation">
         <header className="apf-section-head">
-          <h2 className="apf-section-title">Automation health</h2>
-          <span className="apf-section-note">
-            Counts of rules, runs and webhook deliveries. Webhook
-            destinations and delivery logs are listed under Automation.
-          </span>
+          <h2 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="apf-section-title">{expansionCopy.text("Automation health")}</h2>
+          <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="apf-section-note">{expansionCopy.text("Counts of rules, runs and webhook deliveries. Webhook destinations and delivery logs are listed under Automation.")}</span>
         </header>
         <div
           style={{
@@ -699,42 +684,42 @@ function AnalyticsPageInner(): JSX.Element {
             envelope={automation}
             metric="enabledRules"
             value={automation?.metrics.enabledRules ?? null}
-            label="Enabled rules"
+            label={expansionCopy.text("Enabled rules")}
             hint="Turned on"
           />
           <MetricCard
             envelope={automation}
             metric="runsInWindow"
             value={automation?.metrics.runsInWindow ?? null}
-            label="Runs"
+            label={expansionCopy.text("Runs")}
             hint="All, in the selected period"
           />
           <MetricCard
             envelope={automation}
             metric="runsSucceededInWindow"
             value={automation?.metrics.runsSucceededInWindow ?? null}
-            label="Runs succeeded"
+            label={expansionCopy.text("Runs succeeded")}
             hint="Succeeded, in the selected period"
           />
           <MetricCard
             envelope={automation}
             metric="runsFailedInWindow"
             value={automation?.metrics.runsFailedInWindow ?? null}
-            label="Runs failed"
+            label={expansionCopy.text("Runs failed")}
             hint="Failed, in the selected period"
           />
           <MetricCard
             envelope={automation}
             metric="runsSkippedInWindow"
             value={automation?.metrics.runsSkippedInWindow ?? null}
-            label="Runs skipped"
+            label={expansionCopy.text("Runs skipped")}
             hint="Skipped, in the selected period"
           />
           <MetricCard
             envelope={automation}
             metric="webhookDeliveriesInWindow"
             value={automation?.metrics.webhookDeliveriesInWindow ?? null}
-            label="Webhook deliveries"
+            label={expansionCopy.text("Webhook deliveries")}
             hint="All, in the selected period"
           />
           <MetricCard
@@ -743,7 +728,7 @@ function AnalyticsPageInner(): JSX.Element {
             value={
               automation?.metrics.webhookDeliveriesSucceededInWindow ?? null
             }
-            label="Webhook 2xx"
+            label={expansionCopy.text("Webhook 2xx")}
             hint="Succeeded, in the selected period"
           />
           <MetricCard
@@ -752,7 +737,7 @@ function AnalyticsPageInner(): JSX.Element {
             value={
               automation?.metrics.webhookDeliveriesFailedInWindow ?? null
             }
-            label="Webhook failed"
+            label={expansionCopy.text("Webhook failed")}
             hint="Failed, in the selected period"
           />
           <MetricCard
@@ -761,7 +746,7 @@ function AnalyticsPageInner(): JSX.Element {
             value={
               automation?.metrics.webhookDeliveriesRetryScheduled ?? null
             }
-            label="Webhook retries pending"
+            label={expansionCopy.text("Webhook retries pending")}
             hint="Waiting for their next attempt"
           />
           <MetricCard
@@ -771,14 +756,14 @@ function AnalyticsPageInner(): JSX.Element {
               automation?.metrics
                 .webhookDeliveriesRetryExhaustedInWindow ?? null
             }
-            label="Webhook retries exhausted"
+            label={expansionCopy.text("Webhook retries exhausted")}
             hint="Stopped after the last attempt, in the selected period"
           />
           <MetricCard
             envelope={automation}
             metric="autoDisabledDestinations"
             value={automation?.metrics.autoDisabledDestinations ?? null}
-            label="Auto-disabled destinations"
+            label={expansionCopy.text("Auto-disabled destinations")}
             hint="Turned off after repeated failures"
           />
         </div>
@@ -787,10 +772,8 @@ function AnalyticsPageInner(): JSX.Element {
       {/* -------------------- Artifact readiness -------------------- */}
       <section className="apf-section" data-analytics-section="artifacts">
         <header className="apf-section-head">
-          <h2 className="apf-section-title">Artifact readiness</h2>
-          <span className="apf-section-note">
-            Reports + verification packages generated in window.
-          </span>
+          <h2 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="apf-section-title">{expansionCopy.text("Artifact readiness")}</h2>
+          <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="apf-section-note">{expansionCopy.text("Reports + verification packages generated in window.")}</span>
         </header>
         <div
           style={{
@@ -803,14 +786,14 @@ function AnalyticsPageInner(): JSX.Element {
             envelope={artifacts}
             metric="reportsGeneratedInWindow"
             value={artifacts?.metrics.reportsGeneratedInWindow ?? null}
-            label="Reports generated"
+            label={expansionCopy.text("Reports generated")}
             hint="Generated in the selected period"
           />
           <MetricCard
             envelope={artifacts}
             metric="packagesGeneratedInWindow"
             value={artifacts?.metrics.packagesGeneratedInWindow ?? null}
-            label="Verification packages"
+            label={expansionCopy.text("Verification packages")}
             hint="Generated in the selected period"
           />
         </div>
@@ -820,13 +803,10 @@ function AnalyticsPageInner(): JSX.Element {
         className="apf-section"
         data-analytics-footer
         style={{ fontSize: 11, color: "var(--ink-muted)" }}
-      >
-        Generated at{" "}
-        {state.data.operations?.generatedAt
+      >{expansionCopy.text("Generated at")}{expansionCopy.text(" ")}
+        {expansionCopy.text(state.data.operations?.generatedAt
           ? formatUserDateTime(state.data.operations.generatedAt)
-          : "unknown"}{" "}
-        · Hover "Workspace records" on a tile to see exactly what it counts.
-      </footer>
+          : "unknown")}{expansionCopy.text(" ")}{expansionCopy.text("· Hover \"Workspace records\" on a tile to see exactly what it counts.")}</footer>
     </PageShell>
   );
 }

@@ -17,7 +17,8 @@
  * same projections, no field was added and no capability rule changed.
  */
 
-"use client";
+"use client"; import { verificationPageDisplay } from "../../../../../lib/translation-closure-copy";
+import { useEvidenceCopy as useExpansionCopy } from "../../../../../lib/evidence-copy/use-evidence-copy";
 
 // The rail's states are LABELLED FACTS in a key/value column, not states a
 // dense row is scanned by — so they are text, and the label beside them is
@@ -50,12 +51,13 @@ export function EvidenceRecordRail({
   verificationPage: VerificationPageState | null;
   shareUrl: string | null;
 }) {
+  const expansionCopy = useExpansionCopy();
   const attention = workspace.attention;
   const signals = (attention?.items ?? []).filter((i) => i.placement === "SIGNAL");
   const requiredAbove = (attention?.items ?? []).some((i) => i.category === "ACTION_REQUIRED");
   const caseAssignment = attention?.caseAssignment;
   return (
-    <aside
+    <aside data-evidence-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       className="evidence-detail-sidebar"
       data-evidence-sidebar="status-and-next-action"
     >
@@ -63,40 +65,38 @@ export function EvidenceRecordRail({
         className="evidence-detail-side-block"
         data-evidence-side="risk-signals"
       >
-        <h2 className="evidence-detail-rail-heading">Risk Signals</h2>
+        <h2 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-detail-rail-heading">{expansionCopy.text("Risk Signals")}</h2>
         {/* ADVISORY SIGNALS ONLY (2026-10-23), from the server's
             classification: a positive state is not a risk, provenance lives
             in the provenance context, and an item that needs action is in the
             strip above — never repeated here as a large card. */}
-        {!attention ? (
+        {expansionCopy.text(!attention ? (
           // No classification is not "no risk" (audit F14).
-          <p className="evidence-detail-muted evidence-detail-rail-note" data-evidence-risk-unavailable>
-            Risk signals could not be read.
-          </p>
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-detail-muted evidence-detail-rail-note" data-evidence-risk-unavailable>{expansionCopy.text("Risk signals could not be read.")}</p>
         ) : signals.length === 0 ? (
-          <p className="evidence-detail-muted evidence-detail-rail-note" data-evidence-risk-empty>
-            {requiredAbove
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-detail-muted evidence-detail-rail-note" data-evidence-risk-empty>
+            {expansionCopy.text(requiredAbove
               ? "Issues that need action are listed under What needs attention."
-              : "No current risk signals."}
+              : "No current risk signals.")}
           </p>
         ) : (
           <ul className="evidence-detail-rail-signals">
-            {signals.map((signal) => (
+            {expansionCopy.text(signals.map((signal) => (
               <li key={signal.code} data-evidence-risk-code={signal.code} data-tone={signal.tone}>
-                <span className="evidence-detail-rail-signals__kind">Advisory</span>
-                <strong>{signal.label}</strong>
-                <span className="evidence-detail-muted">{signal.detail}</span>
+                <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-detail-rail-signals__kind">{expansionCopy.text("Advisory")}</span>
+                <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text(signal.label)}</strong>
+                <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-detail-muted">{expansionCopy.text(signal.detail)}</span>
               </li>
-            ))}
+            )))}
           </ul>
-        )}
+        ))}
       </section>
 
       <section
         className="evidence-detail-side-block"
         data-evidence-side="operational-summary"
       >
-        <h2 className="evidence-detail-rail-heading">Review Workflow</h2>
+        <h2 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-detail-rail-heading">{expansionCopy.text("Review Workflow")}</h2>
         {/* A COMPACT, NON-DUPLICATIVE SUMMARY (2026-10-24): the Review tab is
             the authority; the rail says where the review stands in one line —
             workflow state and current-round decision, separately — and links
@@ -104,51 +104,47 @@ export function EvidenceRecordRail({
         <AppStatusText
           tone={getWorkflowStatusTone(workspace.reviewWorkflow.status)}
         >
-          {reviewWorkflowStateLabel(workspace.reviewWorkflow.status)}
+          {expansionCopy.text(reviewWorkflowStateLabel(workspace.reviewWorkflow.status))}
         </AppStatusText>
         <p className="evidence-detail-rail-field__value" data-evidence-rail-review>
-          <span data-evidence-rail-decision>
-            Decision: {workspace.reviewWorkflow.decisionLabel ?? "No decision"}
+          <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} data-evidence-rail-decision>{expansionCopy.text("Decision: ")}{expansionCopy.text(workspace.reviewWorkflow.decisionLabel ?? "No decision")}
           </span>
-          <span className="evidence-detail-muted" data-evidence-rail-priority>
+          <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-detail-muted" data-evidence-rail-priority>
             <span
               className="evidence-detail-rail-dot"
               data-tone={getPriorityTone(workspace.reviewWorkflow.priority)}
               aria-hidden="true"
             />
-            {reviewPriorityLabel(workspace.reviewWorkflow.priority)} priority
-          </span>
+            {expansionCopy.text(reviewPriorityLabel(workspace.reviewWorkflow.priority))}{expansionCopy.text(" priority")}</span>
         </p>
-        <a className="evidence-detail-inline-link" href="?tab=review#workflow" data-evidence-rail-open-review>
-          Open review
-        </a>
+        <a data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-detail-inline-link" href="?tab=review#workflow" data-evidence-rail-open-review>{expansionCopy.text("Open review")}</a>
       </section>
 
       <section
         className="evidence-detail-side-block"
         data-evidence-side="attributes"
       >
-        <h2 className="evidence-detail-rail-heading">Attributes</h2>
+        <h2 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-detail-rail-heading">{expansionCopy.text("Attributes")}</h2>
         <div className="evidence-detail-rail-field">
-          <span className="evidence-detail-rail-field__label">Case</span>
-          <span className="evidence-detail-rail-field__value" data-evidence-rail-case>
-            {workspace.relationships.caseName
+          <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-detail-rail-field__label">{expansionCopy.text("Case")}</span>
+          <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-detail-rail-field__value" data-evidence-rail-case>
+            {expansionCopy.text(workspace.relationships.caseName
               ? workspace.relationships.caseName
               : caseAssignment?.restricted
                 ? "Linked to a case you cannot open"
-                : `None · ${CASE_POLICY_LABEL[caseAssignment?.policy ?? "OPTIONAL"]}`}
+                : `None · ${CASE_POLICY_LABEL[caseAssignment?.policy ?? "OPTIONAL"]}`)}
           </span>
         </div>
         {/* A due date is stated when one is SET. "Not available" for a date
             nobody was asked to set read as missing data. */}
-        {workspace.reviewWorkflow.dueAt ? (
+        {expansionCopy.text(workspace.reviewWorkflow.dueAt ? (
           <div className="evidence-detail-rail-field">
-            <span className="evidence-detail-rail-field__label">Review due</span>
+            <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-detail-rail-field__label">{expansionCopy.text("Review due")}</span>
             <span className="evidence-detail-rail-field__value">
               {formatUserDateTime(workspace.reviewWorkflow.dueAt)}
             </span>
           </div>
-        ) : null}
+        ) : null)}
       </section>
 
       {/* Phase CAPTURE-CLOSURE Part C — compact verification-page shortcut.
@@ -159,26 +155,24 @@ export function EvidenceRecordRail({
         data-evidence-side="public-verification-shortcut"
       >
         <div className="evidence-detail-rail-heading-row">
-          <h2 className="evidence-detail-rail-heading">Verification page</h2>
+          <h2 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-detail-rail-heading">{expansionCopy.text("Verification page")}</h2>
           <AppStatusText tone={verificationPage?.tone ?? "slate"}>
-            {verificationPage?.label ?? "State unavailable"}
+            {verificationPageDisplay(verificationPage?.label ?? "State unavailable", expansionCopy.locale)}
           </AppStatusText>
         </div>
-        {shareUrl ? (
-          <a
+        {expansionCopy.text(shareUrl ? (
+          <a data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
             href={shareUrl}
             className="evidence-detail-inline-link"
             target="_blank"
             rel="noreferrer"
             data-evidence-side-publish-link
-          >
-            Open verification surface
-          </a>
+          >{expansionCopy.text("Open verification surface")}</a>
         ) : (
-          <p className="evidence-detail-muted evidence-detail-rail-note">
-            {verificationPage?.detail ?? "The verification page's state is not available."}
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-detail-muted evidence-detail-rail-note">
+            {expansionCopy.text(verificationPage?.detail ?? "The verification page's state is not available.")}
           </p>
-        )}
+        ))}
       </section>
     </aside>
   );

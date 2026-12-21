@@ -1,4 +1,5 @@
 "use client";
+import { useEvidenceCopy as useExpansionCopy } from "../../lib/evidence-copy/use-evidence-copy";
 
 /**
  * PROOVRA Phase 3A — Detection Review Panel.
@@ -53,6 +54,7 @@ export function DetectionReviewPanel({
   versionLocked: boolean;
   onChanged: () => void;
 }) {
+  const expansionCopy = useExpansionCopy();
   const [rows, setRows] = useState<DetectionRow[]>([]);
   const [probes, setProbes] = useState<ProviderProbe[]>([]);
   const [inlineText, setInlineText] = useState<string>("");
@@ -183,7 +185,7 @@ export function DetectionReviewPanel({
   }, []);
 
   return (
-    <section
+    <section data-evidence-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       data-redaction-detection-panel
       style={{
         background: "#fff",
@@ -192,11 +194,11 @@ export function DetectionReviewPanel({
         padding: 10,
       }}
     >
-      {actionError ? (
-        <p role="alert" data-redaction-detection-error style={{ color: "var(--status-risk-fg, #991b1b)", fontSize: 12.5, margin: "0 0 8px" }}>
-          {actionError}
+      {expansionCopy.text(actionError ? (
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} role="alert" data-redaction-detection-error style={{ color: "var(--status-risk-fg, #991b1b)", fontSize: 12.5, margin: "0 0 8px" }}>
+          {expansionCopy.text(actionError)}
         </p>
-      ) : null}
+      ) : null)}
       <header
         style={{
           display: "flex",
@@ -205,10 +207,8 @@ export function DetectionReviewPanel({
           marginBottom: 8,
         }}
       >
-        <strong style={{ fontSize: 13 }}>Detection review</strong>
-        <small style={{ color: "#475569", fontSize: 11 }}>
-          AI suggests · humans decide
-        </small>
+        <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ fontSize: 13 }}>{expansionCopy.text("Detection review")}</strong>
+        <small data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ color: "#475569", fontSize: 11 }}>{expansionCopy.text("AI suggests · humans decide")}</small>
       </header>
 
       <div
@@ -221,15 +221,13 @@ export function DetectionReviewPanel({
           marginBottom: 10,
         }}
       >
-        <label style={{ fontSize: 11, color: "#475569" }}>
-          Text to scan (for pattern and OCR detections)
-          <textarea
+        <label data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ fontSize: 11, color: "#475569" }}>{expansionCopy.text("Text to scan (for pattern and OCR detections)")}<textarea
             data-redaction-detection-inline-text
             rows={3}
             value={inlineText}
             onChange={(e) => setInlineText(e.target.value)}
             disabled={versionLocked}
-            placeholder="Paste OCR text / PDF text layer / transcript here"
+            placeholder={expansionCopy.text("Paste OCR text / PDF text layer / transcript here")}
             style={{
               display: "block",
               width: "100%",
@@ -245,10 +243,8 @@ export function DetectionReviewPanel({
         <div
           data-redaction-detection-providers
           style={{ fontSize: 11, color: "#475569" }}
-        >
-          Providers
-          <div style={{ marginTop: 4, display: "grid", gap: 4 }}>
-            {[
+        >{expansionCopy.text("Providers")}<div style={{ marginTop: 4, display: "grid", gap: 4 }}>
+            {expansionCopy.text([
               "REGEX_PII",
               "AWS_REKOGNITION_FACES",
               "AWS_REKOGNITION_TEXT",
@@ -268,10 +264,10 @@ export function DetectionReviewPanel({
                 />
                 <code style={{ fontSize: 10 }}>{p}</code>
               </label>
-            ))}
+            )))}
           </div>
         </div>
-        <button
+        <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
           type="button"
           data-redaction-detection-run
           onClick={onRunDetection}
@@ -289,11 +285,11 @@ export function DetectionReviewPanel({
               versionLocked || busy ? "not-allowed" : "pointer",
           }}
         >
-          {busy ? "Running…" : "Run detection"}
+          {expansionCopy.text(busy ? "Running…" : "Run detection")}
         </button>
       </div>
 
-      {probes.length > 0 ? (
+      {expansionCopy.text(probes.length > 0 ? (
         <div
           data-redaction-detection-probes
           style={{
@@ -305,26 +301,23 @@ export function DetectionReviewPanel({
             color: "#475569",
           }}
         >
-          {probes.map((p) => (
+          {expansionCopy.text(probes.map((p) => (
             <div key={p.provider} data-redaction-detection-probe={p.provider}>
-              <span>{identifierLabel(p.provider)}</span> · <span>{identifierLabel(p.state)}</span>
-              {p.reason ? <span> — {p.reason}</span> : null}
+              <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text(identifierLabel(p.provider))}</span>{expansionCopy.text(" · ")}<span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text(identifierLabel(p.state))}</span>
+              {expansionCopy.text(p.reason ? <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text(" — ")}{p.reason}</span> : null)}
             </div>
-          ))}
+          )))}
         </div>
-      ) : null}
+      ) : null)}
 
-      {rows.length === 0 ? (
-        <p
+      {expansionCopy.text(rows.length === 0 ? (
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
           data-redaction-detection-empty
           style={{ color: "#475569", fontSize: 12, margin: 0 }}
-        >
-          No detections yet. Paste text + run a provider, or draw a
-          region manually in the viewer above.
-        </p>
+        >{expansionCopy.text("No detections yet. Paste text + run a provider, or draw a region manually in the viewer above.")}</p>
       ) : (
         <>
-          {!versionLocked && selected.size > 0 ? (
+          {expansionCopy.text(!versionLocked && selected.size > 0 ? (
             <div
               data-redaction-detection-bulk-bar
               style={{
@@ -338,32 +331,26 @@ export function DetectionReviewPanel({
                 fontSize: 11,
               }}
             >
-              <strong>{selected.size} selected</strong>
-              <button
+              <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{selected.size}{expansionCopy.text(" selected")}</strong>
+              <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                 type="button"
                 data-redaction-detection-bulk-accept
                 onClick={() => onBulkDecide("ACCEPTED")}
                 style={acceptButton}
-              >
-                Bulk accept
-              </button>
-              <button
+              >{expansionCopy.text("Bulk accept")}</button>
+              <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                 type="button"
                 data-redaction-detection-bulk-reject
                 onClick={() => onBulkDecide("REJECTED")}
                 style={rejectButton}
-              >
-                Bulk reject
-              </button>
-              <button
+              >{expansionCopy.text("Bulk reject")}</button>
+              <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                 type="button"
                 data-redaction-detection-bulk-defer
                 onClick={() => onBulkDecide("DEFERRED")}
                 style={deferButton}
-              >
-                Bulk defer
-              </button>
-              <button
+              >{expansionCopy.text("Bulk defer")}</button>
+              <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                 type="button"
                 data-redaction-detection-bulk-clear
                 onClick={() => setSelected(new Set())}
@@ -371,11 +358,9 @@ export function DetectionReviewPanel({
                   ...deferButton,
                   borderColor: "#cbd5e1",
                 }}
-              >
-                Clear
-              </button>
+              >{expansionCopy.text("Clear")}</button>
             </div>
-          ) : null}
+          ) : null)}
           <table
             data-redaction-detection-table
             style={{
@@ -387,82 +372,76 @@ export function DetectionReviewPanel({
             <thead>
               <tr style={{ textAlign: "left", color: "#475569" }}>
                 <th style={th}></th>
-                <th style={th}>Kind</th>
-                <th style={th}>Provider</th>
-                <th style={th}>Confidence</th>
-                <th style={th}>Preview</th>
-                <th style={th}>State</th>
-                <th style={th}>Decide</th>
+                <th style={th}>{expansionCopy.text("Kind")}</th>
+                <th style={th}>{expansionCopy.text("Provider")}</th>
+                <th style={th}>{expansionCopy.text("Confidence")}</th>
+                <th style={th}>{expansionCopy.text("Preview")}</th>
+                <th style={th}>{expansionCopy.text("State")}</th>
+                <th style={th}>{expansionCopy.text("Decide")}</th>
               </tr>
             </thead>
             <tbody>
-              {rows.map((d) => (
+              {expansionCopy.text(rows.map((d) => (
                 <tr
                   key={d.id}
                   data-redaction-detection-row={d.id}
                   data-redaction-detection-state={d.decisionState}
                 >
                   <td style={td}>
-                    {d.decisionState === "SUGGESTED" && !versionLocked ? (
+                    {expansionCopy.text(d.decisionState === "SUGGESTED" && !versionLocked ? (
                       <input
                         type="checkbox"
                         data-redaction-detection-select={d.id}
                         checked={selected.has(d.id)}
                         onChange={() => toggleSelected(d.id)}
                       />
-                    ) : null}
+                    ) : null)}
                   </td>
                   <td style={td}>
-                    <span>{identifierLabel(d.kind)}</span>
+                    <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text(identifierLabel(d.kind))}</span>
                   </td>
                   <td style={td}>
-                    <span>{identifierLabel(d.provider)}</span>
+                    <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text(identifierLabel(d.provider))}</span>
                   </td>
                   <td style={td}>{d.confidenceBand}</td>
-                  <td style={td}>{d.previewLabel ?? "—"}</td>
+                  <td style={td}>{expansionCopy.text(d.previewLabel ?? "—")}</td>
                   <td style={td}>
                     <code>{d.decisionState}</code>
                   </td>
                   <td style={td}>
-                    {(d.decisionState === "SUGGESTED" || d.decisionState === "DEFERRED") && !versionLocked ? (
+                    {expansionCopy.text((d.decisionState === "SUGGESTED" || d.decisionState === "DEFERRED") && !versionLocked ? (
                       <div style={{ display: "flex", gap: 4 }}>
-                        <button
+                        <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                           type="button"
                           data-redaction-detection-accept={d.id}
                           onClick={() => onDecide(d.id, "ACCEPTED")}
                           style={acceptButton}
-                        >
-                          Accept
-                        </button>
-                        <button
+                        >{expansionCopy.text("Accept")}</button>
+                        <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                           type="button"
                           data-redaction-detection-reject={d.id}
                           onClick={() => onDecide(d.id, "REJECTED")}
                           style={rejectButton}
-                        >
-                          Reject
-                        </button>
-                        {d.decisionState === "SUGGESTED" ? (
-                          <button
+                        >{expansionCopy.text("Reject")}</button>
+                        {expansionCopy.text(d.decisionState === "SUGGESTED" ? (
+                          <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                             type="button"
                             data-redaction-detection-defer={d.id}
                             onClick={() => onDecide(d.id, "DEFERRED")}
                             style={deferButton}
-                          >
-                            Defer
-                          </button>
-                        ) : null}
+                          >{expansionCopy.text("Defer")}</button>
+                        ) : null)}
                       </div>
                     ) : (
-                      <span style={{ color: "#475569" }}>—</span>
-                    )}
+                      <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ color: "#475569" }}>{expansionCopy.text("—")}</span>
+                    ))}
                   </td>
                 </tr>
-              ))}
+              )))}
             </tbody>
           </table>
         </>
-      )}
+      ))}
     </section>
   );
 }

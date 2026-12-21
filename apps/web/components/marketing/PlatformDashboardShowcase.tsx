@@ -1,4 +1,5 @@
 "use client";
+import { useExpansionCopy } from "../../lib/expansion-copy/use-expansion-copy";
 
 import {
   AlertTriangle,
@@ -19,6 +20,7 @@ import {
 } from "lucide-react";
 
 export function PlatformDashboardShowcase() {
+  const expansionCopy = useExpansionCopy();
   const sidebar: { label: string; icon: LucideIcon; active?: boolean; badge?: string }[] = [
     { label: "Overview", icon: Layers, active: true },
     { label: "Evidence", icon: FileText },
@@ -46,27 +48,25 @@ export function PlatformDashboardShowcase() {
   ];
 
   return (
-    <div className="relative w-full overflow-hidden rounded-[28px] border border-[#E5E7EB] bg-white shadow-[0_30px_90px_rgba(15,23,42,0.12)]">
-      <div className="grid grid-cols-[200px_1fr]">
+    <div data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} role="region" tabIndex={0} data-scroll-region aria-label={expansionCopy.text("Illustrative platform preview")} style={{overflowX:"auto"}} className="relative w-full overflow-hidden rounded-[28px] border border-[#E5E7EB] bg-white shadow-[0_30px_90px_rgba(15,23,42,0.12)]">
+      <div className="grid grid-cols-[200px_1fr]" style={{minWidth:760}}>
         {/* Sidebar — light */}
         <aside className="border-r border-[#E5E7EB] bg-[#F8FAFC] p-3.5 text-[12.5px] text-[#334155]">
           <div className="flex items-center gap-2 pb-1">
             <img
               src="/assets/branding/proovra-mark.png"
-              alt=""
+              alt={expansionCopy.text("")}
               width={26}
               height={26}
               className="object-contain"
             />
             <div className="min-w-0">
-              <div className="text-[12.5px] font-bold text-[#0F172A]">PROOVRA</div>
-              <div className="whitespace-nowrap text-[8px] uppercase tracking-[0.10em] text-[#64748B]">
-                Evidence • Trust • Integrity
-              </div>
+              <div className="text-[12.5px] font-bold text-[#0F172A]">{expansionCopy.text("PROOVRA")}</div>
+              <div className="whitespace-nowrap text-[8px] uppercase tracking-[0.10em] text-[#64748B]">{expansionCopy.text("Evidence • Trust • Integrity")}</div>
             </div>
           </div>
           <ul className="mt-3 space-y-0.5 pl-0">
-            {sidebar.map((it) => {
+            {expansionCopy.text(sidebar.map((it) => {
               const Icon = it.icon;
               return (
                 <li key={it.label} className="list-none">
@@ -77,27 +77,25 @@ export function PlatformDashboardShowcase() {
                         : "text-[#334155]"
                     }`}
                   >
-                    <span className="flex items-center gap-2 whitespace-nowrap">
+                    <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="flex items-center gap-2 whitespace-nowrap">
                       <Icon size={13} strokeWidth={1.85} />
-                      {it.label}
+                      {expansionCopy.text(it.label)}
                     </span>
-                    {it.badge && (
-                      <span className="rounded bg-[#EEF4FF] px-1 text-[9.5px] font-bold text-[#2563EB]">
-                        {it.badge}
+                    {expansionCopy.text(it.badge && (
+                      <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="rounded bg-[#EEF4FF] px-1 text-[9.5px] font-bold text-[#2563EB]">
+                        {expansionCopy.text(it.badge)}
                       </span>
-                    )}
+                    ))}
                   </div>
                 </li>
               );
-            })}
+            }))}
           </ul>
 
           <div className="mt-3 rounded-lg border border-[#E5E7EB] bg-white p-2.5">
             <div className="flex items-center gap-1.5 text-[10px] font-semibold text-[#16A34A]">
-              <span className="h-1.5 w-1.5 rounded-full bg-[#16A34A]" />
-              System Status
-            </div>
-            <div className="mt-0.5 text-[9px] text-[#64748B]">All Systems Operational</div>
+              <span className="h-1.5 w-1.5 rounded-full bg-[#16A34A]" />{expansionCopy.text("System Status")}</div>
+            <div className="mt-0.5 text-[9px] text-[#64748B]">{expansionCopy.text("All Systems Operational")}</div>
           </div>
         </aside>
 
@@ -106,40 +104,29 @@ export function PlatformDashboardShowcase() {
           {/* Top bar */}
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
-              <div className="flex items-center gap-1.5 whitespace-nowrap text-[15px] font-bold text-[#0F172A]">
-                Good morning, Sara <span aria-hidden="true">👋</span>
+              <div className="flex items-center gap-1.5 whitespace-nowrap text-[15px] font-bold text-[#0F172A]">{expansionCopy.text("Good morning, Sara ")}<span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} aria-hidden="true">{expansionCopy.text("👋")}</span>
               </div>
-              <div className="mt-0.5 text-[10.5px] text-[#64748B]">
-                Here&apos;s what&apos;s happening in your evidence ecosystem today.
-              </div>
+              <div className="mt-0.5 text-[10.5px] text-[#64748B]">{expansionCopy.text("Here's what's happening in your evidence ecosystem today.")}</div>
             </div>
             <div className="flex items-center gap-1.5">
               <div className="hidden h-8 w-[200px] items-center gap-1.5 rounded-lg border border-[#E5E7EB] bg-white px-2.5 text-[10px] text-[#94A3B8] xl:flex">
-                <Search size={11} strokeWidth={1.85} />
-                Search evidence, cases…
-                <span className="ml-auto rounded bg-[#F1F5F9] px-1 text-[8px] font-semibold text-[#64748B]">⌘K</span>
+                <Search size={11} strokeWidth={1.85} />{expansionCopy.text("Search evidence, cases…")}<span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="ml-auto rounded bg-[#F1F5F9] px-1 text-[8px] font-semibold text-[#64748B]">{expansionCopy.text("⌘K")}</span>
               </div>
               <div className="relative inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#E5E7EB] bg-white text-[#0F172A]">
                 <Bell size={12} strokeWidth={1.85} />
-                <span className="absolute -right-1 -top-1 inline-flex h-3.5 w-3.5 items-center justify-center rounded-full bg-[#EF4444] text-[7.5px] font-bold text-white">
-                  3
-                </span>
+                <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="absolute -right-1 -top-1 inline-flex h-3.5 w-3.5 items-center justify-center rounded-full bg-[#EF4444] text-[7.5px] font-bold text-white">{expansionCopy.text("3")}</span>
               </div>
               {/* R1-F-06 — illustration, not a control: a span takes no focus. */}
-              <span
+              <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                 className="inline-flex h-8 items-center gap-1 rounded-lg bg-[#0F172A] px-2.5 text-[10.5px] font-semibold text-white"
               >
-                <Plus size={11} strokeWidth={2.2} />
-                New Case
-                <ChevronDown size={9} strokeWidth={2} />
+                <Plus size={11} strokeWidth={2.2} />{expansionCopy.text("New Case")}<ChevronDown size={9} strokeWidth={2} />
               </span>
               <div className="flex items-center gap-1.5 rounded-lg border border-[#E5E7EB] bg-white px-1.5 py-1">
-                <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-[#FED7AA] text-[8.5px] font-bold text-[#9A3412]">
-                  SA
-                </span>
+                <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-[#FED7AA] text-[8.5px] font-bold text-[#9A3412]">{expansionCopy.text("SA")}</span>
                 <div className="hidden text-[9px] leading-tight md:block">
-                  <div className="font-bold text-[#0F172A]">Sara Al-Khatib</div>
-                  <div className="text-[8px] text-[#64748B]">Administrator</div>
+                  <div className="font-bold text-[#0F172A]">{expansionCopy.text("Sara Al-Khatib")}</div>
+                  <div className="text-[8px] text-[#64748B]">{expansionCopy.text("Administrator")}</div>
                 </div>
                 <ChevronDown size={9} className="text-[#64748B]" />
               </div>
@@ -153,31 +140,23 @@ export function PlatformDashboardShowcase() {
                 <AlertTriangle size={16} strokeWidth={2.2} />
               </span>
               <div>
-                <div className="text-[11px] font-bold text-[#0F172A]">
-                  33 TSA timestamps failed
-                </div>
-                <div className="mt-0.5 text-[9.5px] text-[#475569]">
-                  Failed timestamping weakens time-based evidence confidence for these records.
-                </div>
-                <div className="text-[9px] text-[#64748B]">
-                  Also: 14 records need integrity review · 10 packages are missing
-                </div>
+                <div className="text-[11px] font-bold text-[#0F172A]">{expansionCopy.text("33 TSA timestamps failed")}</div>
+                <div className="mt-0.5 text-[9.5px] text-[#475569]">{expansionCopy.text("Failed timestamping weakens time-based evidence confidence for these records.")}</div>
+                <div className="text-[9px] text-[#64748B]">{expansionCopy.text("Also: 14 records need integrity review · 10 packages are missing")}</div>
               </div>
             </div>
             <div className="flex items-center gap-1.5">
               {/* R1-F-06 — illustration, not a control: a span takes no focus. */}
-              <span
+              <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                 className="rounded text-[10px] font-semibold text-[#EF4444]"
-              >
-                Open affected records
-              </span>
+              >{expansionCopy.text("Open affected records")}</span>
               <X size={11} className="text-[#94A3B8]" strokeWidth={1.85} />
             </div>
           </div>
 
           {/* KPI cards */}
           <div className="mt-3 grid grid-cols-2 gap-2 lg:grid-cols-4">
-            {kpis.map((k) => (
+            {expansionCopy.text(kpis.map((k) => (
               <div
                 key={k.label}
                 className="rounded-lg border border-[#E5E7EB] bg-white p-3"
@@ -187,12 +166,12 @@ export function PlatformDashboardShowcase() {
                     <span className="inline-flex h-5 w-5 items-center justify-center rounded bg-[#F1F5F9]">
                       <Layers size={10} strokeWidth={1.85} className="text-[#475569]" />
                     </span>
-                    {k.label}
+                    {expansionCopy.text(k.label)}
                   </div>
                   <MoreHorizontal size={11} className="text-[#94A3B8]" />
                 </div>
                 <div className="mt-2 text-[1.3rem] font-bold leading-none tracking-[-0.02em] text-[#0F172A]">
-                  {k.value}
+                  {expansionCopy.text(k.value)}
                 </div>
                 <div
                   className={`mt-1 text-[9.5px] font-semibold ${
@@ -203,7 +182,7 @@ export function PlatformDashboardShowcase() {
                         : "text-[#64748B]"
                   }`}
                 >
-                  {k.helper}
+                  {expansionCopy.text(k.helper)}
                 </div>
                 <svg viewBox="0 0 100 14" className="mt-1 h-3 w-full">
                   <path
@@ -214,17 +193,17 @@ export function PlatformDashboardShowcase() {
                   />
                 </svg>
               </div>
-            ))}
+            )))}
           </div>
 
           {/* Priority Alerts */}
           <div className="mt-3 rounded-lg border border-[#E5E7EB] bg-white p-2.5">
             <div className="flex items-center justify-between">
-              <div className="text-[10.5px] font-bold text-[#0F172A]">Priority Alerts</div>
-              <div className="text-[9px] font-semibold text-[#2563EB]">View all alerts →</div>
+              <div className="text-[10.5px] font-bold text-[#0F172A]">{expansionCopy.text("Priority Alerts")}</div>
+              <div className="text-[9px] font-semibold text-[#2563EB]">{expansionCopy.text("View all alerts →")}</div>
             </div>
             <div className="mt-2 grid grid-cols-2 gap-1.5 sm:grid-cols-4">
-              {priorityAlerts.map((a) => (
+              {expansionCopy.text(priorityAlerts.map((a) => (
                 <div
                   key={a.label}
                   className="flex items-center gap-1.5 rounded-lg border border-[#E5E7EB] p-1.5"
@@ -237,14 +216,14 @@ export function PlatformDashboardShowcase() {
                   </span>
                   <div className="min-w-0">
                     <div className="text-[12px] font-bold leading-none text-[#0F172A]">
-                      {a.count}
+                      {expansionCopy.text(a.count)}
                     </div>
                     <div className="mt-0.5 text-[8px] leading-tight text-[#64748B]">
-                      {a.label}
+                      {expansionCopy.text(a.label)}
                     </div>
                   </div>
                 </div>
-              ))}
+              )))}
             </div>
           </div>
         </div>

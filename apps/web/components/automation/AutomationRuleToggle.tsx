@@ -1,4 +1,5 @@
 "use client";
+import { useBusinessCopy as useExpansionCopy } from "../../lib/business-copy/use-business-copy";
 
 /**
  * PHASE 13 §UI — Automation rule enable / disable.
@@ -44,6 +45,7 @@ export function AutomationRuleToggle({
   canManage,
   onChanged,
 }: AutomationRuleToggleProps): JSX.Element {
+  const expansionCopy = useExpansionCopy();
   const [status, setStatus] = useState<ToggleStatus>({ kind: "idle" });
 
   // Stale-response protection — a second click (or an unmount while the
@@ -115,19 +117,19 @@ export function AutomationRuleToggle({
   const label = rule.enabled ? "Disable" : "Enable";
 
   return (
-    <span style={{ display: "inline-flex", flexDirection: "column", gap: 2 }}>
-      <button
+    <span data-business-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} style={{ display: "inline-flex", flexDirection: "column", gap: 2 }}>
+      <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
         type="button"
         data-automation-rule-toggle={rule.enabled ? "disable" : "enable"}
         data-automation-rule-toggle-for={rule.id}
         onClick={onClick}
         disabled={disabled}
         aria-busy={busy}
-        aria-label={`${label} automation rule ${rule.name}`}
+        aria-label={expansionCopy.text(`${label} automation rule ${rule.name}`)}
         title={
-          canManage
+          expansionCopy.text(canManage
             ? undefined
-            : "Requires the AUTOMATION_MANAGE capability (workspace owner or admin) on this platform-admin console."
+            : "Requires the AUTOMATION_MANAGE capability (workspace owner or admin) on this platform-admin console.")
         }
         style={{
           padding: "4px 10px",
@@ -141,9 +143,9 @@ export function AutomationRuleToggle({
           opacity: disabled ? 0.6 : 1,
         }}
       >
-        {busy ? "Working…" : label}
+        {expansionCopy.text(busy ? "Working…" : label)}
       </button>
-      <span
+      <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
         role="status"
         aria-live="polite"
         data-automation-toggle-status={status.kind}
@@ -153,9 +155,9 @@ export function AutomationRuleToggle({
           minHeight: 12,
         }}
       >
-        {status.kind === "idle" || status.kind === "working"
+        {expansionCopy.text(status.kind === "idle" || status.kind === "working"
           ? ""
-          : status.message}
+          : status.message)}
       </span>
     </span>
   );

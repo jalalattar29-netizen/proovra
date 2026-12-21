@@ -1,4 +1,5 @@
 "use client";
+import { useEvidenceCopy as useExpansionCopy } from "../../../../../lib/evidence-copy/use-evidence-copy";
 
 import { evidenceRecordStatusLabel } from "@proovra/shared";
 import { Unlink } from "lucide-react";
@@ -115,6 +116,7 @@ export function EvidenceRelationshipsSection({
   onOpenLinkedEvidence: (id: string) => void;
   onRemoveRelationship?: (relationshipId: string) => void | Promise<void>;
 }) {
+  const expansionCopy = useExpansionCopy();
   const { confirm } = useConfirmAction();
   const [editing, setEditing] = useState<{ id: string; type: string; note: string } | null>(null);
   const [editBusy, setEditBusy] = useState(false);
@@ -144,7 +146,7 @@ export function EvidenceRelationshipsSection({
   };
 
   return (
-    <section
+    <section data-evidence-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       id="relationships"
       className="evidence-detail-review-section"
       data-evidence-section="case-relationships"
@@ -154,42 +156,38 @@ export function EvidenceRelationshipsSection({
           attached), Manage relationships only where the workspace can manage
           them, and both disable while a mutation is in flight. */}
       <div className="evidence-detail-review-head">
-        <h2 className="evidence-detail-review-head__title">Case &amp; relationships</h2>
+        <h2 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-detail-review-head__title">{expansionCopy.text("Case & relationships")}</h2>
         <div className="evidence-detail-review-head__actions">
           {/* PRO-E2-09 (WS-ENT) — a case link is a write: offered on the same
               answer as the other relationship writes. */}
-          {canManageRelationships ? (
-          <button
+          {expansionCopy.text(canManageRelationships ? (
+          <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
             type="button"
             className="app-ghost-action"
             onClick={onAssignCase}
             data-evidence-action="assign-case"
           >
-            {(cases ? cases.length > 0 : Boolean(caseName)) ? "Reassign case" : "Assign case"}
+            {expansionCopy.text((cases ? cases.length > 0 : Boolean(caseName)) ? "Reassign case" : "Assign case")}
           </button>
-          ) : null}
-          {onRemoveCase && !cases ? (
-            <button
+          ) : null)}
+          {expansionCopy.text(onRemoveCase && !cases ? (
+            <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
               type="button"
               className="app-ghost-action evidence-detail-destructive-action"
               onClick={onRemoveCase}
               disabled={actionBusy}
               data-evidence-action="remove-case"
-            >
-              Remove case
-            </button>
-          ) : null}
-          {canManageRelationships ? (
-            <button
+            >{expansionCopy.text("Remove case")}</button>
+          ) : null)}
+          {expansionCopy.text(canManageRelationships ? (
+            <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
               type="button"
               className="app-secondary-action"
               onClick={onOpenRelationshipEditor}
               disabled={actionBusy}
               data-evidence-action="manage-relationships"
-            >
-              Manage relationships
-            </button>
-          ) : null}
+            >{expansionCopy.text("Manage relationships")}</button>
+          ) : null)}
         </div>
       </div>
 
@@ -197,82 +195,78 @@ export function EvidenceRelationshipsSection({
           own card and can never widen the grid or push a neighbour. */}
       <div className="evidence-detail-facts-grid" data-evidence-facts-grid>
         <div className="evidence-detail-fact">
-          <span className="evidence-detail-fact__label">
-            {cases && cases.length > 1 ? `Linked cases (${cases.length})` : "Case assignment"}
+          <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-detail-fact__label">
+            {expansionCopy.text(cases && cases.length > 1 ? `Linked cases (${cases.length})` : "Case assignment")}
           </span>
-          {cases ? (
+          {expansionCopy.text(cases ? (
             cases.length === 0 ? (
-              <span className="evidence-detail-fact__value">None (optional)</span>
+              <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-detail-fact__value">{expansionCopy.text("None (optional)")}</span>
             ) : (
               <ul className="evidence-detail-case-list" data-evidence-linked-cases>
-                {cases.map((c) => (
+                {expansionCopy.text(cases.map((c) => (
                   <li key={c.caseId} data-evidence-linked-case={c.caseId}>
-                    <span className="evidence-detail-fact__value evidence-detail-fact__value--clamp">
-                      {c.caseName || "Untitled case"}
+                    <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-detail-fact__value evidence-detail-fact__value--clamp">
+                      {expansionCopy.text(c.caseName || "Untitled case")}
                     </span>
-                    {onRemoveLinkedCase ? (
-                      <button
+                    {expansionCopy.text(onRemoveLinkedCase ? (
+                      <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                         type="button"
                         className="app-ghost-action evidence-detail-destructive-action"
                         onClick={() => onRemoveLinkedCase(c.caseId)}
                         disabled={actionBusy}
                         data-evidence-action="remove-case"
-                        aria-label={`Remove from case ${c.caseName || "Untitled case"}`}
-                      >
-                        Remove
-                      </button>
-                    ) : null}
+                        aria-label={expansionCopy.text(`Remove from case ${c.caseName || "Untitled case"}`)}
+                      >{expansionCopy.text("Remove")}</button>
+                    ) : null)}
                   </li>
-                ))}
+                )))}
               </ul>
             )
           ) : (
-            <span className="evidence-detail-fact__value evidence-detail-fact__value--clamp">
-              {caseName || "None (optional)"}
+            <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-detail-fact__value evidence-detail-fact__value--clamp">
+              {expansionCopy.text(caseName || "None (optional)")}
             </span>
-          )}
+          ))}
         </div>
         <div className="evidence-detail-fact">
-          <span className="evidence-detail-fact__label">Related evidence</span>
-          <span className="evidence-detail-fact__value">
+          <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-detail-fact__label">{expansionCopy.text("Related evidence")}</span>
+          <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-detail-fact__value">
             {/* The server counts the records in the linked case; with no case
                 there is nothing to count — said, not "Not available". */}
-            {relatedEvidenceCount != null
+            {expansionCopy.text(relatedEvidenceCount != null
               ? `${relatedEvidenceCount} item${relatedEvidenceCount === 1 ? "" : "s"} in this case`
-              : "No case linked"}
+              : "No case linked")}
           </span>
         </div>
         <div className="evidence-detail-fact">
-          <span className="evidence-detail-fact__label">Structure</span>
-          <span className="evidence-detail-fact__value">
-            {multipart ? "Multipart package" : "Single record"}
+          <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-detail-fact__label">{expansionCopy.text("Structure")}</span>
+          <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-detail-fact__value">
+            {expansionCopy.text(multipart ? "Multipart package" : "Single record")}
           </span>
         </div>
         <div className="evidence-detail-fact">
-          <span className="evidence-detail-fact__label">Item count</span>
+          <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-detail-fact__label">{expansionCopy.text("Item count")}</span>
           <span className="evidence-detail-fact__value">{String(itemCount)}</span>
         </div>
       </div>
 
       {/* The server note only ever restates "no relationships yet", which
           the empty state below already says once. */}
-      {note && items.length > 0 ? <p className="evidence-detail-review-note">{note}</p> : null}
+      {expansionCopy.text(note && items.length > 0 ? <p className="evidence-detail-review-note">{note}</p> : null)}
 
       <div className="evidence-detail-linked">
         <div className="evidence-detail-review-head evidence-detail-review-head--sub">
-          <h3 className="evidence-detail-review-head__title">
-            Linked evidence relationships
-          </h3>
-          {items.length > 0 ? (
-            <span className="evidence-detail-review-head__count">{items.length} recorded</span>
-          ) : null}
+          <h3 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-detail-review-head__title">{expansionCopy.text("Linked evidence relationships")}</h3>
+          {expansionCopy.text(items.length > 0 ? (
+            <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-detail-review-head__count">{items.length}{expansionCopy.text(" recorded")}</span>
+          ) : null)}
         </div>
         {items.length === 0 ? (
           // Canonical dashed empty state. It reports the absence; it never
           // invents a relationship that the response does not carry.
           <div className="evidence-detail-empty" data-evidence-linked-empty>
             <Unlink size={26} strokeWidth={1.75} aria-hidden="true" />
-            <p>No linked evidence relationships recorded.</p>
+            <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("No linked evidence relationships recorded.")}</p>
           </div>
         ) : (
           <div className="evidence-detail-linked-list">
@@ -282,17 +276,16 @@ export function EvidenceRelationshipsSection({
                   <h4 className="evidence-detail-linked-card__title">
                     {item.linkedEvidence.title}
                   </h4>
-                  <span className="app-chip">
-                    {item.relationshipType.replace(/_/g, " ")}
+                  <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-chip">
+                    {expansionCopy.text(item.relationshipType.replace(/_/g, " "))}
                   </span>
                 </div>
-                <p className="evidence-detail-linked-card__meta">
-                  {item.direction === "outbound"
+                <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-detail-linked-card__meta">
+                  {expansionCopy.text(item.direction === "outbound"
                     ? "Links from this record"
-                    : "Links to this record"}{" "}
-                  •{" "}
+                    : "Links to this record")}{expansionCopy.text(" ")}{expansionCopy.text("•")}{expansionCopy.text(" ")}
                   {/* F-13 — THE record-status label, never the raw enum. */}
-                  {evidenceRecordStatusLabel(item.linkedEvidence.status)}
+                  {expansionCopy.text(evidenceRecordStatusLabel(item.linkedEvidence.status))}
                 </p>
                 {item.note ? (
                   <p className="evidence-detail-linked-card__meta">{item.note}</p>
@@ -300,39 +293,39 @@ export function EvidenceRelationshipsSection({
                 {editing?.id === item.id ? (
                   <div className="evidence-detail-linked-card__edit" data-evidence-relationship-edit-form={item.id}>
                     <div className="evidence-detail-field">
-                      <span>Relationship type</span>
+                      <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Relationship type")}</span>
                       <AppListbox
                         value={editing.type}
-                        ariaLabel="Relationship type"
+                        ariaLabel={expansionCopy.text("Relationship type")}
                         onChange={(next) => setEditing({ ...editing, type: next })}
                         options={RELATIONSHIP_TYPES.map((value) => ({ value, label: value.replace(/_/g, " ") }))}
                       />
                     </div>
                     <label className="evidence-detail-field">
-                      <span>Note</span>
+                      <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Note")}</span>
                       <textarea
                         className="evidence-detail-textarea"
-                        aria-label="Relationship note"
+                        aria-label={expansionCopy.text("Relationship note")}
                         maxLength={1000}
                         value={editing.note}
                         onChange={(e) => setEditing({ ...editing, note: e.target.value })}
                       />
                     </label>
-                    {editError ? (
-                      <p role="alert" className="evidence-detail-muted" data-evidence-relationship-edit-error>
-                        {editError}
+                    {expansionCopy.text(editError ? (
+                      <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} role="alert" className="evidence-detail-muted" data-evidence-relationship-edit-error>
+                        {expansionCopy.text(editError)}
                       </p>
-                    ) : null}
+                    ) : null)}
                     <div className="evidence-detail-linked-card__actions">
-                      <button
+                      <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                         type="button"
                         className="app-secondary-action app-secondary-action--filled"
                         onClick={() => void saveEdit()}
                         disabled={editBusy}
                       >
-                        {editBusy ? "Saving…" : "Save relationship"}
+                        {expansionCopy.text(editBusy ? "Saving…" : "Save relationship")}
                       </button>
-                      <button
+                      <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                         type="button"
                         className="app-ghost-action"
                         onClick={() => {
@@ -340,23 +333,19 @@ export function EvidenceRelationshipsSection({
                           setEditError(null);
                         }}
                         disabled={editBusy}
-                      >
-                        Cancel
-                      </button>
+                      >{expansionCopy.text("Cancel")}</button>
                     </div>
                   </div>
                 ) : null}
                 <div className="evidence-detail-linked-card__actions">
-                  <button
+                  <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                     type="button"
                     className="app-secondary-action"
                     onClick={() => onOpenLinkedEvidence(item.linkedEvidence.id)}
-                    aria-label={`Open linked evidence: ${item.linkedEvidence.title}`}
-                  >
-                    Open linked evidence
-                  </button>
+                    aria-label={expansionCopy.text(`Open linked evidence: ${item.linkedEvidence.title}`)}
+                  >{expansionCopy.text("Open linked evidence")}</button>
                   {canEdit && editing?.id !== item.id ? (
-                    <button
+                    <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                       type="button"
                       className="app-ghost-action"
                       disabled={actionBusy || editBusy}
@@ -365,12 +354,10 @@ export function EvidenceRelationshipsSection({
                         setEditError(null);
                         setEditing({ id: item.id, type: item.relationshipType, note: item.note ?? "" });
                       }}
-                    >
-                      Edit relationship
-                    </button>
+                    >{expansionCopy.text("Edit relationship")}</button>
                   ) : null}
                   {onRemoveRelationship && canManageRelationships ? (
-                    <button
+                    <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                       type="button"
                       className="app-ghost-action evidence-detail-destructive-action"
                       disabled={actionBusy}
@@ -391,9 +378,7 @@ export function EvidenceRelationshipsSection({
                           if (ok) await onRemoveRelationship(item.id);
                         })();
                       }}
-                    >
-                      Remove relationship
-                    </button>
+                    >{expansionCopy.text("Remove relationship")}</button>
                   ) : null}
                 </div>
               </article>

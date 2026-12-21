@@ -1,4 +1,6 @@
 "use client";
+import {useClosureCopy} from "../../../../lib/closure-copy/use-closure-copy";
+import { useEvidenceCopy as useExpansionCopy } from "../../../../lib/evidence-copy/use-evidence-copy";
 
 import { AppListbox } from "../../../../components/app-primitives/AppListbox";
 import { useCallback, useEffect, useState } from "react";
@@ -55,9 +57,10 @@ function applyDenial(err: unknown, setDenial: (v: LifecycleDenial | null) => voi
 }
 
 export default function DestructionPage() {
+  const expansionCopy = useExpansionCopy();
   return (
     <PageRouteGate routeId="workspace.evidence_lifecycle">
-      <LifecycleSectionBoundary label="Destruction Governance">
+      <LifecycleSectionBoundary label={expansionCopy.text("Destruction Governance")}>
         <Shell />
       </LifecycleSectionBoundary>
     </PageRouteGate>
@@ -71,6 +74,8 @@ function safeDate(input: string | null | undefined): string {
 }
 
 function Shell() {
+  const closureCopy = useClosureCopy();
+  const expansionCopy = useExpansionCopy();
   const [requests, setRequests] = useState<DestructionRequest[]>([]);
   const [busy, setBusy] = useState(false);
   const [denial, setDenial] = useState<LifecycleDenial | null>(null);
@@ -163,27 +168,27 @@ function Shell() {
   const columns: DataTableColumn<DestructionRequest>[] = [
     {
       key: "records",
-      header: "Records",
+      header: closureCopy.text("Records"),
       render: (r) => (
-        <span data-destruction-request-row={r.id}>
-          {r.evidenceIds.length === 1 ? "1 record" : `${r.evidenceIds.length} records`}
+        <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} data-destruction-request-row={r.id}>
+          {expansionCopy.text(r.evidenceIds.length === 1 ? "1 record" : `${r.evidenceIds.length} records`)}
         </span>
       ),
     },
     {
       key: "state",
-      header: "State",
+      header: closureCopy.text("State"),
       render: (r) => (
-        <span data-destruction-state={r.state} style={statusBadgeStyle(r.state)}>
-          {identifierLabel(r.state)}
+        <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} data-destruction-state={r.state} style={statusBadgeStyle(r.state)}>
+          {expansionCopy.text(identifierLabel(r.state))}
         </span>
       ),
     },
-    { key: "reason", header: "Reason", render: (r) => r.reason ?? "—" },
-    { key: "created", header: "Created", render: (r) => safeDate(r.createdAt) },
+    { key: "reason", header: closureCopy.text("Reason"), render: (r) => r.reason ?? "—" },
+    { key: "created", header: closureCopy.text("Created"), render: (r) => safeDate(r.createdAt) },
     {
       key: "certificate",
-      header: "Certificate",
+      header: closureCopy.text("Certificate"),
       render: (r) => (r.certificate ? certificateSummary(r.certificate) : "—"),
     },
   ];
@@ -193,52 +198,46 @@ function Shell() {
       data-destruction-page
       header={
         <PageHeader
-          eyebrow="Evidence Lifecycle"
-          title="Destruction Requests"
-          subtitle="Request, approve, and execute the permanent destruction of evidence under governance controls."
+          eyebrow={expansionCopy.text("Evidence Lifecycle")}
+          title={expansionCopy.text("Destruction Requests")}
+          subtitle={closureCopy.text("Request, approve, and execute the permanent destruction of evidence under governance controls.")}
           primaryAction={
-            <Button
+            <Button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
               type="button"
               variant="primary"
               loading={busy}
               disabled={busy}
               onClick={() => void refresh()}
             >
-              {busy ? "Loading…" : "Refresh"}
+              {expansionCopy.text(busy ? "Loading…" : "Refresh")}
             </Button>
           }
           contextStrip={
-            <a href="/evidence-lifecycle" style={{ fontSize: 12 }}>
-              ← Back to Evidence Lifecycle
-            </a>
+            <a data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} href="/evidence-lifecycle" style={{ fontSize: 12 }}>{expansionCopy.text("← Back to Evidence Lifecycle")}</a>
           }
         />
       }
     >
-      {denial ? <DenialBanner denial={denial} /> : null}
+      {expansionCopy.text(denial ? <DenialBanner denial={denial} /> : null)}
 
       {/* Create form */}
-      <Card variant="admin" title="Create Destruction Request">
+      <Card variant="admin" title={expansionCopy.text("Create Destruction Request")}>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "flex-end" }}>
           <RecordPicker
             kind="evidence"
             evidenceScope="trash"
-            label="Record in the trash"
+            label={expansionCopy.text("Record in the trash")}
             value={evidenceId}
             onChange={setEvidenceId}
           />
-          <label style={labelStyle}>
-            Reason
-            <input
+          <label data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={labelStyle}>{expansionCopy.text("Reason")}<input
               style={inputStyle}
               value={reason}
               onChange={(e) => setReason(e.target.value)}
-              placeholder="Why this record should be destroyed"
+              placeholder={expansionCopy.text("Why this record should be destroyed")}
             />
           </label>
-          <label style={labelStyle}>
-            Approver
-            <AppListbox
+          <label data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={labelStyle}>{expansionCopy.text("Approver")}<AppListbox
               value={approverUserId}
               options={[
                 { value: "", label: "Choose a second person" },
@@ -247,83 +246,76 @@ function Shell() {
               onChange={(next) => setApproverUserId(next)}
             />
           </label>
-          <Button
+          <Button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
             type="button"
             variant="primary"
             loading={creating}
             disabled={creating || !evidenceId || !reason.trim() || !approverUserId}
             disabledReason={
               !evidenceId
-                ? "Choose the record to destroy."
+                ? closureCopy.text("Choose the record to destroy.")
                 : !reason.trim()
-                  ? "Say why this record should be destroyed."
+                  ? closureCopy.text("Say why this record should be destroyed.")
                   : !approverUserId
                     ? approvers && approvers.length === 0
-                      ? "Nobody else in this workspace can approve destruction. Grant that to a second person first."
-                      : "Choose who approves this. It cannot be you."
+                      ? closureCopy.text("Nobody else in this workspace can approve destruction. Grant that to a second person first.")
+                      : closureCopy.text("Choose who approves this. It cannot be you.")
                     : undefined
             }
             onClick={() => void create()}
           >
-            {creating ? "Creating…" : "Create Request"}
+            {expansionCopy.text(creating ? "Creating…" : "Create Request")}
           </Button>
         </div>
       </Card>
 
-      <PageSection title="Destruction requests">
-        {readFailed ? (
-          <p data-destruction-queue-unreadable style={{ margin: 0, fontSize: 13, color: "#475569" }}>
-            The destruction queue could not be read. This is not an empty queue —
-            requests may be waiting that this page cannot show.
-          </p>
+      <PageSection title={expansionCopy.text("Destruction requests")}>
+        {expansionCopy.text(readFailed ? (
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} data-destruction-queue-unreadable style={{ margin: 0, fontSize: 13, color: "#475569" }}>{expansionCopy.text("The destruction queue could not be read. This is not an empty queue — requests may be waiting that this page cannot show.")}</p>
         ) : (
         <DataTable<DestructionRequest>
-          ariaLabel="Destruction requests"
-          columns={columns}
+          ariaLabel={expansionCopy.text("Destruction requests")}
+          columns={closureCopy.columns(columns)}
           rows={requests}
           getRowId={(r) => r.id}
           rowActions={(r) => (
-            <span style={{ display: "flex", gap: 4, flexWrap: "wrap", justifyContent: "flex-end" }}>
-              {r.state === "REQUESTED" && (
+            <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ display: "flex", gap: 4, flexWrap: "wrap", justifyContent: "flex-end" }}>
+              {expansionCopy.text(r.state === "REQUESTED" && (
                 <>
-                  <Button
+                  <Button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                     type="button"
                     variant="secondary"
                     size="sm"
                     onClick={() => void doAction(r.id, "approve")}
-                  >
-                    Approve
-                  </Button>
-                  <Button
+                  >{expansionCopy.text("Approve")}</Button>
+                  <Button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                     type="button"
                     variant="destructive"
                     size="sm"
                     onClick={() => void doAction(r.id, "reject")}
-                  >
-                    Reject
-                  </Button>
+                  >{expansionCopy.text("Reject")}</Button>
                 </>
-              )}
-              {(r.state === "APPROVED" || r.state === "FAILED") && (
-                <Button
+              ))}
+              {expansionCopy.text((r.state === "APPROVED" || r.state === "FAILED") && (
+                <Button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                   type="button"
                   variant="destructive"
                   size="sm"
                   onClick={() => void doAction(r.id, "execute")}
                 >
-                  {r.state === "FAILED" ? "Execute again" : "Execute"}
+                  {expansionCopy.text(r.state === "FAILED" ? "Execute again" : "Execute")}
                 </Button>
-              )}
+              ))}
             </span>
           )}
           emptyState={
             <EmptyState
-              title="No destruction requests pending"
+              title={expansionCopy.text("No destruction requests pending")}
               purpose="Create a destruction request above to route evidence through the approval and certified-destruction workflow."
             />
           }
         />
-        )}
+        ))}
       </PageSection>
       <StepUpModal control={stepUp} />
     </PageShell>

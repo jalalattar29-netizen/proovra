@@ -23,6 +23,7 @@
  */
 
 "use client";
+import {useCollaborationCopy as useExpansionCopy} from "../../../../lib/collaboration-copy/use-collaboration-copy";
 
 import Link from "next/link";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
@@ -117,6 +118,7 @@ export default function TeamDetailPage() {
 }
 
 function TeamDetail() {
+  const expansionCopy = useExpansionCopy();
   const params = useParams<{ teamId: string }>();
   const teamId = params?.teamId ?? "";
   const search = useSearchParams();
@@ -365,10 +367,8 @@ function TeamDetail() {
                 <TeamGlyph />
               </span>
               <div className="app-page-header__text">
-                <h1 className="app-page-header__title">Loading team…</h1>
-                <p className="app-page-header__subtitle">
-                  Fetching members, invites, and assignments.
-                </p>
+                <h1 className="app-page-header__title">{expansionCopy.text("Loading team…")}</h1>
+                <p className="app-page-header__subtitle">{expansionCopy.text("Fetching members, invites, and assignments.")}</p>
               </div>
             </div>
           </div>
@@ -405,7 +405,7 @@ function TeamDetail() {
                 <TeamGlyph />
               </span>
               <div className="app-page-header__text">
-                <h1 className="app-page-header__title">Couldn&apos;t load team</h1>
+                <h1 className="app-page-header__title">{expansionCopy.text("Couldn't load team")}</h1>
                 <p className="app-page-header__subtitle">{safeError.message}</p>
               </div>
             </div>
@@ -416,7 +416,7 @@ function TeamDetail() {
           <span className="app-empty__icon" aria-hidden="true">
             <TeamGlyph />
           </span>
-          <strong>We couldn&apos;t load this team</strong>
+          <strong>{expansionCopy.text("We couldn't load this team")}</strong>
           <p>{safeError.message}</p>
           {error?.requestId ? (
             <p
@@ -426,13 +426,10 @@ function TeamDetail() {
                 fontFamily: "monospace",
                 margin: 0,
               }}
-            >
-              Request id: {error.requestId}
+            >{expansionCopy.text("Request id: ")}{error.requestId}
             </p>
           ) : null}
-          <Link href="/collaboration-teams" className="app-secondary-action">
-            Back to Collaboration Teams
-          </Link>
+          <Link href="/collaboration-teams" className="app-secondary-action">{expansionCopy.text("Back to Collaboration Teams")}</Link>
         </div>
       </PageShell>
     );
@@ -574,7 +571,7 @@ function TeamDetail() {
             }}
           >
             <nav
-              aria-label="Breadcrumb"
+              aria-label={expansionCopy.text("Breadcrumb")}
               style={{
                 display: "flex",
                 alignItems: "center",
@@ -590,12 +587,8 @@ function TeamDetail() {
               <Link
                 href="/collaboration-teams"
                 style={{ color: "rgba(255,255,255,0.62)", textDecoration: "none" }}
-              >
-                Collaboration Teams
-              </Link>
-              <span aria-hidden style={{ color: "rgba(255,255,255,0.34)" }}>
-                ›
-              </span>
+              >{expansionCopy.text("Collaboration Teams")}</Link>
+              <span aria-hidden style={{ color: "rgba(255,255,255,0.34)" }}>{expansionCopy.text("›")}</span>
               <span aria-current="page" style={{ color: "rgba(255,255,255,0.9)" }}>
                 {team.name}
               </span>
@@ -685,9 +678,7 @@ function TeamDetail() {
                     border: "1px solid rgba(253,186,116,0.45)",
                     color: "#FFD9BE",
                   }}
-                >
-                  Archived
-                </span>
+                >{expansionCopy.text("Archived")}</span>
               ) : null}
             </div>
 
@@ -726,24 +717,18 @@ function TeamDetail() {
                   planLabel={headerEntitlement.plan}
                 />
               ) : null}
-              <span>
-                Your role:{" "}
+              <span>{expansionCopy.text("Your role:")}{" "}
                 <strong style={{ color: "rgba(255,255,255,0.86)", fontWeight: 650 }}>
                   {team.viewerRole}
                 </strong>
               </span>
-              <span aria-hidden style={{ color: "rgba(255,255,255,0.36)" }}>
-                ·
-              </span>
+              <span aria-hidden style={{ color: "rgba(255,255,255,0.36)" }}>{expansionCopy.text("·")}</span>
               <span>
                 {activeMemberCountForBadge}{" "}
-                {activeMemberCountForBadge === 1 ? "member" : "members"}
+                {activeMemberCountForBadge === 1 ? expansionCopy.text("member") : expansionCopy.text("members")}
               </span>
-              <span aria-hidden style={{ color: "rgba(255,255,255,0.36)" }}>
-                ·
-              </span>
-              <span style={{ color: "rgba(255,255,255,0.56)" }}>
-                Last activity {formatRelative(team.updatedAt)}
+              <span aria-hidden style={{ color: "rgba(255,255,255,0.36)" }}>{expansionCopy.text("·")}</span>
+              <span style={{ color: "rgba(255,255,255,0.56)" }}>{expansionCopy.text("Last activity ")}{expansionCopy.text(formatRelative(team.updatedAt))}
               </span>
             </div>
           </div>
@@ -789,7 +774,7 @@ function TeamDetail() {
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                   <path d="M12 5v14M5 12h14" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
                 </svg>
-                <span>Add people</span>
+                <span>{expansionCopy.text("Add people")}</span>
               </button>
             ) : null}
             {/*
@@ -812,9 +797,7 @@ function TeamDetail() {
                 className="app-secondary-action"
                 onClick={() => setCreateAssignmentOpen(true)}
                 data-testid="header-create-assignment-button"
-              >
-                Create assignment
-              </button>
+              >{expansionCopy.text("Create assignment")}</button>
             ) : null}
             {/*
               The Collaboration Hub was a second destination holding five
@@ -844,27 +827,23 @@ function TeamDetail() {
                   and the same treatment every other polished surface uses.
                 */
                 className="app-secondary-action"
-              >
-                Discussion
-              </button>
+              >{expansionCopy.text("Discussion")}</button>
             ) : null}
             {canManageExternalReviewers ? (
               <Link
                 href="/review/external"
                 data-testid="external-reviewers-link"
-                title="Invite and manage external reviewers via the External Review console"
+                title={expansionCopy.text("Invite and manage external reviewers via the External Review console")}
                 // Same hierarchy — a peer secondary action, not a third style.
                 className="app-secondary-action"
-              >
-                External reviewers
-              </Link>
+              >{expansionCopy.text("External reviewers")}</Link>
             ) : null}
           </div>
         </header>
       }
     >
       <nav
-        aria-label="Team sections"
+        aria-label={expansionCopy.text("Team sections")}
         data-testid="team-tabs"
         className="app-tabs is-sticky"
       >
@@ -920,13 +899,8 @@ function TeamDetail() {
           style={{ marginBottom: 12 }}
         >
           <div className="app-panel__body">
-            <strong>Viewing as a workspace administrator.</strong>{" "}
-            <span className="app-table__muted">
-              You are not a member of this team, so you can see its work,
-              members and history but cannot change them or take part in the
-              discussion. A team lead or admin can add you if you need to
-              participate.
-            </span>
+            <strong>{expansionCopy.text("Viewing as a workspace administrator.")}</strong>{" "}
+            <span className="app-table__muted">{expansionCopy.text("You are not a member of this team, so you can see its work, members and history but cannot change them or take part in the discussion. A team lead or admin can add you if you need to participate.")}</span>
           </div>
         </div>
       ) : null}
@@ -958,9 +932,7 @@ function TeamDetail() {
           }}
         >
           <span>
-            <strong>This Collaboration Team is archived.</strong> Its members, work and
-            history stay readable, but changes are disabled.
-            {canArchive ? " Restore it to make changes." : ""}
+            <strong>{expansionCopy.text("This Collaboration Team is archived.")}</strong>{expansionCopy.text(" Its members, work and history stay readable, but changes are disabled.")}{canArchive ? expansionCopy.text(" Restore it to make changes.") : ""}
           </span>
           {canArchive ? (
             <button
@@ -968,9 +940,7 @@ function TeamDetail() {
               className="app-secondary-action"
               data-testid="team-archived-banner-reopen"
               onClick={() => goTab("settings")}
-            >
-              Restore in Settings
-            </button>
+            >{expansionCopy.text("Restore in Settings")}</button>
           ) : null}
         </div>
       ) : null}
@@ -1002,11 +972,8 @@ function TeamDetail() {
           // refusal is stated rather than surfacing as a load failure.
           team.viaWorkspaceGovernance ? (
             <div className="app-empty" data-testid="discussion-governance-blocked">
-              <strong>Discussion is for members of this team</strong>
-              <p>
-                You are viewing this team as a workspace administrator. Joining
-                the team is what grants a place in its conversation.
-              </p>
+              <strong>{expansionCopy.text("Discussion is for members of this team")}</strong>
+              <p>{expansionCopy.text("You are viewing this team as a workspace administrator. Joining the team is what grants a place in its conversation.")}</p>
             </div>
           ) : (
             <DiscussionPanel team={team} onError={onTabError} />

@@ -1,4 +1,6 @@
 "use client";
+import {useClosureCopy} from "../../../../lib/closure-copy/use-closure-copy";
+import { useAccountCopy } from "../../../../lib/account-copy/use-account-copy";
 
 /**
  * UC-EXT-006 — extension sign-in continuation.
@@ -31,6 +33,7 @@ const shell: CSSProperties = {
 };
 
 function ExtensionContinueBody() {
+  const accountCopy = useAccountCopy();
   const searchParams = useSearchParams();
   const router = useRouter();
   const { user, authReady } = useAuth();
@@ -87,16 +90,11 @@ function ExtensionContinueBody() {
 
   if (!validation.ok) {
     return (
-      <main style={shell} data-page="auth-extension-continue" data-extension-continue-state="invalid">
-        <h1 style={{ fontSize: 22, marginBottom: 8 }}>This sign-in link is not valid</h1>
-        <p style={{ color: "#475569", lineHeight: 1.5 }}>
-          The PROOVRA browser extension sent a sign-in request this page cannot continue. Close this
-          window and choose Sign in again from the extension.
-        </p>
+      <main data-german-flow={accountCopy.locale === "de" ? "de" : undefined} style={shell} data-page="auth-extension-continue" data-extension-continue-state="invalid">
+        <h1 style={{ fontSize: 22, marginBottom: 8 }}>{accountCopy.text("This sign-in link is not valid")}</h1>
+        <p style={{ color: "#475569", lineHeight: 1.5 }}>{accountCopy.text("The PROOVRA browser extension sent a sign-in request this page cannot continue. Close this window and choose Sign in again from the extension.")}</p>
         <p style={{ marginTop: 16 }}>
-          <Link href="/support" style={{ color: "#1d4ed8" }}>
-            Contact support
-          </Link>
+          <Link href="/support" style={{ color: "#1d4ed8" }}>{accountCopy.text("Contact support")}</Link>
         </p>
       </main>
     );
@@ -105,28 +103,17 @@ function ExtensionContinueBody() {
   if (authReady && user) {
     const account = (user as { email?: string | null }).email ?? "your PROOVRA account";
     return (
-      <main style={shell} data-page="auth-extension-continue" data-extension-continue-state={phase}>
-        <h1 style={{ fontSize: 22, marginBottom: 8 }}>Connect the PROOVRA browser extension</h1>
-        {phase === "declined" ? (
-          <p style={{ color: "#475569", lineHeight: 1.5 }} role="status">
-            The extension was not connected. You can close this window.
-          </p>
+      <main data-german-flow={accountCopy.locale === "de" ? "de" : undefined} style={shell} data-page="auth-extension-continue" data-extension-continue-state={phase}>
+        <h1 style={{ fontSize: 22, marginBottom: 8 }}>{accountCopy.text("Connect the PROOVRA browser extension")}</h1>
+        {accountCopy.text(phase === "declined" ? (
+          <p style={{ color: "#475569", lineHeight: 1.5 }} role="status">{accountCopy.text("The extension was not connected. You can close this window.")}</p>
         ) : (
           <>
-            <p style={{ color: "#475569", lineHeight: 1.5 }}>
-              Connect the PROOVRA extension as <strong>{account}</strong>? It will be able to capture
-              pages into the workspaces this account can record evidence in, for up to an hour, and it
-              is signed out when you sign out here.
-            </p>
-            <p style={{ color: "#475569", lineHeight: 1.5, fontSize: 14 }}>
-              Only continue if you just chose Sign in from the PROOVRA extension yourself.
-            </p>
-            {phase === "failed" ? (
-              <p role="alert" style={{ color: "#b91c1c" }}>
-                The extension could not be connected. Close this window and choose Sign in again from
-                the extension.
-              </p>
-            ) : null}
+            <p style={{ color: "#475569", lineHeight: 1.5 }}>{accountCopy.text("Connect the PROOVRA extension as ")}<strong>{accountCopy.text(account)}</strong>{accountCopy.text("? It will be able to capture pages into the workspaces this account can record evidence in, for up to an hour, and it is signed out when you sign out here.")}</p>
+            <p style={{ color: "#475569", lineHeight: 1.5, fontSize: 14 }}>{accountCopy.text("Only continue if you just chose Sign in from the PROOVRA extension yourself.")}</p>
+            {accountCopy.text(phase === "failed" ? (
+              <p role="alert" style={{ color: "#b91c1c" }}>{accountCopy.text("The extension could not be connected. Close this window and choose Sign in again from the extension.")}</p>
+            ) : null)}
             <div style={{ display: "flex", gap: 12, marginTop: 16 }}>
               <button
                 type="button"
@@ -134,45 +121,44 @@ function ExtensionContinueBody() {
                 disabled={phase === "connecting"}
                 data-extension-continue-action="connect"
               >
-                {phase === "connecting" ? "Connecting…" : `Connect as ${account}`}
+                {accountCopy.text(phase === "connecting" ? "Connecting…" : `Connect as ${account}`)}
               </button>
               <button
                 type="button"
                 onClick={() => setPhase("declined")}
                 disabled={phase === "connecting"}
                 data-extension-continue-action="cancel"
-              >
-                Cancel
-              </button>
+              >{accountCopy.text("Cancel")}</button>
             </div>
           </>
-        )}
+        ))}
       </main>
     );
   }
 
   return (
-    <main
+    <main data-german-flow={accountCopy.locale === "de" ? "de" : undefined}
       style={shell}
       data-page="auth-extension-continue"
       data-extension-continue-state={!authReady ? "resolving" : "sign-in"}
       aria-busy="true"
     >
-      <h1 style={{ fontSize: 22, marginBottom: 8 }}>Connecting the PROOVRA extension</h1>
+      <h1 style={{ fontSize: 22, marginBottom: 8 }}>{accountCopy.text("Connecting the PROOVRA extension")}</h1>
       <p style={{ color: "#475569", lineHeight: 1.5 }} role="status">
-        {!authReady
+        {accountCopy.text(!authReady
           ? "Checking your PROOVRA session…"
           : user
             ? "Returning to the extension…"
-            : "Sign in to PROOVRA to connect the extension…"}
+            : "Sign in to PROOVRA to connect the extension…")}
       </p>
     </main>
   );
 }
 
 export default function ExtensionContinuePage() {
+  const closureCopy = useClosureCopy();
   return (
-    <Suspense fallback={<main style={shell}>Loading…</main>}>
+    <Suspense fallback={<main style={shell}>{closureCopy.text("Loading…")}</main>}>
       <ExtensionContinueBody />
     </Suspense>
   );

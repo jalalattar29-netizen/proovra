@@ -1,4 +1,5 @@
 "use client";
+import {useCollaborationCopy as useExpansionCopy} from "../../../../../../lib/collaboration-copy/use-collaboration-copy";
 import { toSafeUserError } from "../../../../../../lib/feedback/toSafeUserError";
 
 /**
@@ -161,6 +162,7 @@ export default function OrganizationAdminOverviewPage() {
 }
 
 function Overview() {
+  const expansionCopy = useExpansionCopy();
   const params = useParams<{ id: string }>();
   const orgId = params?.id ?? "";
 
@@ -263,7 +265,7 @@ function Overview() {
       >
         <Tile
           dataAttr="tile-organization"
-          title="Organization"
+          title={expansionCopy.text("Organization")}
           primary={org.kind === "ready" ? org.data.name : loadingOrError(org)}
           secondary={
             org.kind === "ready"
@@ -273,7 +275,7 @@ function Overview() {
         />
         <Tile
           dataAttr="tile-plan"
-          title="Enterprise plan"
+          title={expansionCopy.text("Enterprise plan")}
           primary={
             org.kind === "ready"
               ? planLabel(org.data.verificationState)
@@ -291,14 +293,12 @@ function Overview() {
               href={`/organizations/${orgId}/admin/trust`}
               data-testid="overview-link-trust"
               style={tileLink}
-            >
-              Trust Center →
-            </Link>
+            >{expansionCopy.text("Trust Center →")}</Link>
           }
         />
         <Tile
           dataAttr="tile-seats"
-          title="Seat usage"
+          title={expansionCopy.text("Seat usage")}
           primary={
             billing.kind === "ready"
               ? seatUsagePrimary(billing.data)
@@ -318,14 +318,12 @@ function Overview() {
               href={buildBillingHref({ kind: "organization", organizationId: orgId })}
               data-testid="overview-link-billing"
               style={tileLink}
-            >
-              Billing & seats →
-            </Link>
+            >{expansionCopy.text("Billing & seats →")}</Link>
           }
         />
         <Tile
           dataAttr="tile-members"
-          title="Members"
+          title={expansionCopy.text("Members")}
           primary={
             org.kind === "ready"
               ? String(org.data.summary.memberCount)
@@ -344,14 +342,12 @@ function Overview() {
               href={`/organizations/${orgId}/admin/members`}
               data-testid="overview-link-members"
               style={tileLink}
-            >
-              Open members tab →
-            </Link>
+            >{expansionCopy.text("Open members tab →")}</Link>
           }
         />
         <Tile
           dataAttr="tile-pending-invites"
-          title="Pending invites"
+          title={expansionCopy.text("Pending invites")}
           primary={
             org.kind === "ready"
               ? String(org.data.summary.pendingInviteCount)
@@ -363,14 +359,12 @@ function Overview() {
               href={`/organizations/${orgId}/admin/members`}
               data-testid="overview-link-invites"
               style={tileLink}
-            >
-              Manage in members tab →
-            </Link>
+            >{expansionCopy.text("Manage in members tab →")}</Link>
           }
         />
         <Tile
           dataAttr="tile-your-role"
-          title="Your role"
+          title={expansionCopy.text("Your role")}
           primary={
             org.kind === "ready"
               ? ROLE_LABEL[org.data.callerRole]
@@ -386,31 +380,31 @@ function Overview() {
       <Card
         variant="summary"
         data-section="overview-readiness"
-        title="Identity & compliance"
-        subtitle="Enterprise readiness across identity, domains, and evidence retention. Configuration lives on the linked surfaces."
+        title={expansionCopy.text("Identity & compliance")}
+        subtitle={expansionCopy.text("Enterprise readiness across identity, domains, and evidence retention. Configuration lives on the linked surfaces.")}
       >
         <ul style={{ listStyle: "none", padding: 0, margin: 0 }}>
           <ReadinessRow
             testId="readiness-sso"
-            label="SSO (SAML / OIDC)"
+            label={expansionCopy.text("SSO (SAML / OIDC)")}
             state={{ tone: "warn", text: "Not configured" }}
-            description="Federated identity. No org-scoped readiness signal is exposed yet."
+            description={expansionCopy.text("Federated identity. No org-scoped readiness signal is exposed yet.")}
             href="/security-center/identity"
             linkTestId="overview-link-sso"
             linkLabel="Configure SSO"
           />
           <ReadinessRow
             testId="readiness-scim"
-            label="SCIM provisioning"
+            label={expansionCopy.text("SCIM provisioning")}
             state={{ tone: "warn", text: "Not configured" }}
-            description="Automated provisioning / de-provisioning via SCIM 2.0."
+            description={expansionCopy.text("Automated provisioning / de-provisioning via SCIM 2.0.")}
             href="/security-center/identity/scim"
             linkTestId="overview-link-scim"
             linkLabel="Configure SCIM"
           />
           <ReadinessRow
             testId="readiness-domains"
-            label="Verified domains"
+            label={expansionCopy.text("Verified domains")}
             state={domainStatus.state}
             description={domainStatus.description}
             href={`/organizations/${orgId}/admin/domains`}
@@ -419,27 +413,27 @@ function Overview() {
           />
           <ReadinessRow
             testId="readiness-mfa"
-            label="MFA / session policy"
+            label={expansionCopy.text("MFA / session policy")}
             state={{ tone: "warn", text: "Not configured" }}
-            description="Org-wide MFA enforcement and session timeout policy."
+            description={expansionCopy.text("Org-wide MFA enforcement and session timeout policy.")}
             href={`/organizations/${orgId}/admin/security`}
             linkTestId="overview-link-security"
             linkLabel="Configure MFA / session policy"
           />
           <ReadinessRow
             testId="readiness-retention"
-            label="Retention & legal hold"
+            label={expansionCopy.text("Retention & legal hold")}
             state={retentionStatus(retention)}
-            description={retentionDescription(retention)}
+            description={expansionCopy.text(retentionDescription(retention))}
             href={`/organizations/${orgId}/admin/retention`}
             linkTestId="overview-link-retention"
             linkLabel="Manage retention / legal hold"
           />
           <ReadinessRow
             testId="readiness-api"
-            label="API keys & webhooks"
+            label={expansionCopy.text("API keys & webhooks")}
             state={{ tone: "warn", text: "Not configured" }}
-            description="Programmatic access + integration delivery. No org-scoped key inventory yet."
+            description={expansionCopy.text("Programmatic access + integration delivery. No org-scoped key inventory yet.")}
             href="/integrations"
             linkTestId="overview-link-api"
             linkLabel="Manage API keys / webhooks"
@@ -464,13 +458,13 @@ function Overview() {
             }}
           >
             <div style={{ minWidth: 0 }}>
-              <h2 style={sectionH2}>Recent admin activity</h2>
+              <h2 style={sectionH2}>{expansionCopy.text("Recent admin activity")}</h2>
               <div style={{ ...subtleText, marginTop: 2 }}>
                 {audit.kind === "ready"
-                  ? `${audit.data.summary.totalEvents} governance event${audit.data.summary.totalEvents === 1 ? "" : "s"} recorded.`
+                  ? expansionCopy.text(`${audit.data.summary.totalEvents} governance event${audit.data.summary.totalEvents === 1 ? "" : "s"} recorded.`)
                   : audit.kind === "error" && audit.status === 403
-                    ? "Only auditors, admins and owners can see the audit timeline."
-                    : "Loading audit timeline…"}
+                    ? expansionCopy.text("Only auditors, admins and owners can see the audit timeline.")
+                    : expansionCopy.text("Loading audit timeline…")}
               </div>
             </div>
             <Link
@@ -478,9 +472,7 @@ function Overview() {
               data-testid="overview-link-audit"
               style={linkReset}
             >
-              <Button variant="secondary" size="sm">
-                Review audit log →
-              </Button>
+              <Button variant="secondary" size="sm">{expansionCopy.text("Review audit log →")}</Button>
             </Link>
           </div>
         }
@@ -519,12 +511,12 @@ function Overview() {
             style={{ fontSize: 13.5, color: "var(--ink-secondary, #475569)" }}
           >
             {audit.kind === "ready"
-              ? "No governance events recorded yet."
+              ? expansionCopy.text("No governance events recorded yet.")
               : audit.kind === "error" && audit.status === 403
-                ? "You don't have permission to view the audit timeline."
+                ? expansionCopy.text("You don't have permission to view the audit timeline.")
                 : audit.kind === "error"
                   ? audit.message
-                  : "Loading…"}
+                  : expansionCopy.text("Loading…")}
           </div>
         )}
       </Card>
@@ -535,8 +527,8 @@ function Overview() {
       <Card
         variant="admin"
         data-section="overview-quick-actions"
-        title="Quick actions"
-        subtitle="Common enterprise administration tasks. Each opens the canonical surface that owns write semantics — this overview is read-only."
+        title={expansionCopy.text("Quick actions")}
+        subtitle={expansionCopy.text("Common enterprise administration tasks. Each opens the canonical surface that owns write semantics — this overview is read-only.")}
       >
         <div
           data-testid="overview-quick-actions-grid"
@@ -548,52 +540,52 @@ function Overview() {
         >
           <QuickAction
             testId="quick-action-invite-members"
-            label="Invite members"
+            label={expansionCopy.text("Invite members")}
             href={`/organizations/${orgId}/admin/members`}
           />
           <QuickAction
             testId="quick-action-configure-sso"
-            label="Configure SSO"
+            label={expansionCopy.text("Configure SSO")}
             href="/security-center/identity"
           />
           <QuickAction
             testId="quick-action-configure-scim"
-            label="Configure SCIM"
+            label={expansionCopy.text("Configure SCIM")}
             href="/security-center/identity/scim"
           />
           <QuickAction
             testId="quick-action-verify-domain"
-            label="Verify domain"
+            label={expansionCopy.text("Verify domain")}
             href={`/organizations/${orgId}/admin/domains`}
           />
           <QuickAction
             testId="quick-action-review-audit"
-            label="Review audit log"
+            label={expansionCopy.text("Review audit log")}
             href={`/organizations/${orgId}/admin/audit`}
           />
           <QuickAction
             testId="quick-action-configure-mfa"
-            label="Configure MFA / session policy"
+            label={expansionCopy.text("Configure MFA / session policy")}
             href={`/organizations/${orgId}/admin/security`}
           />
           <QuickAction
             testId="quick-action-manage-retention"
-            label="Manage retention / legal hold"
+            label={expansionCopy.text("Manage retention / legal hold")}
             href={`/organizations/${orgId}/admin/retention`}
           />
           <QuickAction
             testId="quick-action-manage-api"
-            label="Manage API keys / webhooks"
+            label={expansionCopy.text("Manage API keys / webhooks")}
             href="/integrations"
           />
           <QuickAction
             testId="quick-action-review-access"
-            label="Review evidence access"
+            label={expansionCopy.text("Review evidence access")}
             href={`/organizations/${orgId}/admin/access-reviews`}
           />
           <QuickAction
             testId="quick-action-configure-billing"
-            label="Configure billing / seats"
+            label={expansionCopy.text("Configure billing / seats")}
             href={buildBillingHref({ kind: "organization", organizationId: orgId })}
           />
         </div>
@@ -800,6 +792,7 @@ function ReadinessRow({
   linkTestId: string;
   linkLabel: string;
 }) {
+  const expansionCopy = useExpansionCopy();
   return (
     <li
       data-testid={testId}
@@ -830,8 +823,7 @@ function ReadinessRow({
       </div>
       <Link href={href} data-testid={linkTestId} style={linkReset}>
         <Button variant="ghost" size="sm">
-          {linkLabel} →
-        </Button>
+          {linkLabel}{expansionCopy.text(" →")}</Button>
       </Link>
     </li>
   );
@@ -846,6 +838,7 @@ function QuickAction({
   label: string;
   href: string;
 }) {
+  const expansionCopy = useExpansionCopy();
   return (
     <Link
       href={href}
@@ -867,7 +860,7 @@ function QuickAction({
       }}
     >
       <span>{label}</span>
-      <span aria-hidden="true" style={{ color: "var(--enterprise-accent, #7C3AED)" }}>→</span>
+      <span aria-hidden="true" style={{ color: "var(--enterprise-accent, #7C3AED)" }}>{expansionCopy.text("→")}</span>
     </Link>
   );
 }

@@ -1,4 +1,5 @@
 "use client";
+import { useAccountCopy } from "../../../lib/account-copy/use-account-copy";
 
 /**
  * The IdP handoff (see page.tsx for why this page is public).
@@ -95,6 +96,7 @@ const COPY: Record<Exclude<Phase["kind"], "starting" | "redirecting">, { title: 
 };
 
 function IdpHandoffStart() {
+  const accountCopy = useAccountCopy();
   const [phase, setPhase] = useState<Phase>({ kind: "starting" });
   const started = useRef(false);
 
@@ -144,17 +146,17 @@ function IdpHandoffStart() {
 
   if (phase.kind === "starting" || phase.kind === "redirecting") {
     return (
-      <main style={{ maxWidth: 480, margin: "4rem auto", padding: "0 1rem" }} data-state={phase.kind}>
-        <h1 style={{ fontSize: "1.25rem" }}>Confirm with your organization sign-in</h1>
-        <p role="status">Taking you to your organization&apos;s sign-in page…</p>
+      <main data-german-flow={accountCopy.locale === "de" ? "de" : undefined} style={{ maxWidth: 480, margin: "4rem auto", padding: "0 1rem" }} data-state={phase.kind}>
+        <h1 style={{ fontSize: "1.25rem" }}>{accountCopy.text("Confirm with your organization sign-in")}</h1>
+        <p role="status">{accountCopy.text("Taking you to your organization's sign-in page…")}</p>
       </main>
     );
   }
   const copy = COPY[phase.kind];
   return (
-    <main style={{ maxWidth: 480, margin: "4rem auto", padding: "0 1rem" }} data-state={phase.kind}>
-      <h1 style={{ fontSize: "1.25rem" }}>{copy.title}</h1>
-      <p role="alert">{copy.body}</p>
+    <main data-german-flow={accountCopy.locale === "de" ? "de" : undefined} style={{ maxWidth: 480, margin: "4rem auto", padding: "0 1rem" }} data-state={phase.kind}>
+      <h1 style={{ fontSize: "1.25rem" }}>{accountCopy.text(copy.title)}</h1>
+      <p role="alert">{accountCopy.text(copy.body)}</p>
     </main>
   );
 }

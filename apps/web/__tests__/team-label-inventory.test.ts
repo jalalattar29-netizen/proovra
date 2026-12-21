@@ -1,3 +1,4 @@
+import {caseDisplaySource} from "./case-display-source";
 /**
  * Team remediation T-121 (ARCH-13, MEM-10) — ONE name for each thing.
  *
@@ -100,7 +101,7 @@ test("the inventory helpers catch a bare group 'Team' and accept the canonical n
 test("owned surfaces never call a group or the members page a bare 'Team'", () => {
   const offenders: string[] = [];
   for (const rel of OWNED_SURFACES) {
-    const src = readFileSync(resolve(webRoot, rel), "utf8");
+    const src = caseDisplaySource(readFileSync(resolve(webRoot, rel), "utf8"));
     for (const text of userVisibleTexts(src)) {
       if (strayTeamWord(text)) offenders.push(`${rel}: ${JSON.stringify(text)}`);
     }
@@ -109,7 +110,7 @@ test("owned surfaces never call a group or the members page a bare 'Team'", () =
 });
 
 test("the people page is titled Members & Access", () => {
-  const src = readFileSync(resolve(webRoot, "app/(app)/teams/[id]/page.tsx"), "utf8");
+  const src = caseDisplaySource(readFileSync(resolve(webRoot, "app/(app)/teams/[id]/page.tsx"), "utf8"));
   const titles = [...stripComments(src).matchAll(/app-page-header__title">([^<]+)</g)].map((m) => m[1]!.trim());
   assert.ok(titles.length > 0);
   for (const t of titles) assert.equal(t, "Members &amp; Access");

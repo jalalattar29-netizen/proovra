@@ -1,3 +1,4 @@
+import {caseDisplaySource} from "./case-display-source";
 /**
  * Evidence Detail — Discussion tab redesign.
  *
@@ -21,7 +22,7 @@ import { dirname, resolve } from "node:path";
 const __filename = fileURLToPath(import.meta.url);
 const REPO_ROOT = resolve(dirname(__filename), "..", "..", "..");
 const WEB = resolve(REPO_ROOT, "apps/web");
-const read = (p: string) => readFileSync(resolve(WEB, p), "utf8");
+const read = (p: string) => caseDisplaySource(readFileSync(resolve(WEB, p), "utf8"));
 
 /** Prose is not code: "must not survive" checks run on comment-free source. */
 function code(src: string): string {

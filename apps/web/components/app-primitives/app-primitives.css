@@ -2744,3 +2744,50 @@ textarea.app-form-input {
     inset-inline-end: 0;
   }
 }
+
+/* German labels may need more than one line. Keep this limited to the three
+   canonical actions; other locales retain their existing sizing rules.
+   Technical identifiers and evidence content are not selected here. */
+html:lang(de) :is(.app-primary-action, .app-secondary-action, .app-danger-action) {
+  box-sizing: border-box;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  height: auto;
+  min-height: 36px;
+  padding-block: 7px;
+  line-height: 1.35;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  hyphens: auto;
+  text-align: center;
+}
+
+html:lang(de) :is(.app-primary-action, .app-secondary-action, .app-danger-action) > span {
+  min-inline-size: 0;
+}
+
+/* German shared control labels. Defaults in Button.tsx retain EN geometry. */
+html:lang(de) {
+  --proovra-ui-action-white-space: normal;
+  --proovra-ui-action-padding-block: 8px;
+  --proovra-ui-action-max-inline-size: 100%;
+  --proovra-ui-action-min-inline-size: 0;
+  --proovra-ui-action-overflow-wrap: anywhere;
+}
+
+html:lang(de) .app-menu__item,
+html:lang(de) .app-dialog__title {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+  hyphens: auto;
+}
+
+html:lang(de) [data-confirm-action-footer] { flex-wrap: wrap; }
+html:lang(de) [data-confirm-action-submit],
+html:lang(de) [data-confirm-action-cancel] {
+  max-inline-size: 100%;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+html:lang(de) .ui-button > :is(svg, img) { flex-shrink: 0; }

@@ -1,4 +1,5 @@
 "use client";
+import { useEvidenceCopy as useExpansionCopy } from "../../../../lib/evidence-copy/use-evidence-copy";
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Loader2 } from "lucide-react";
@@ -148,6 +149,7 @@ export function BulkActionsToolbar({
    */
   onSelectionResolved?: (remainingIds: string[]) => void;
 }) {
+  const expansionCopy = useExpansionCopy();
   const [action, setAction] = useState<ActionValue>("ARCHIVE");
   const [caseId, setCaseId] = useState("");
   const [confirmOpen, setConfirmOpen] = useState(false);
@@ -298,26 +300,26 @@ export function BulkActionsToolbar({
   return (
     <>
       <div className="evidence-library-bulk-toolbar">
-        <strong>{selectedCount} selected</strong>
+        <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{selectedCount}{expansionCopy.text(" selected")}</strong>
         <AppListbox<ActionValue>
-          ariaLabel="Bulk action"
+          ariaLabel={expansionCopy.text("Bulk action")}
           value={action}
           options={ACTION_OPTIONS.map((option) => ({ value: option.value, label: option.label }))}
           onChange={setAction}
         />
-        {needsCase ? (
+        {expansionCopy.text(needsCase ? (
           <AppListbox
-            ariaLabel="Target case"
+            ariaLabel={expansionCopy.text("Target case")}
             value={caseId}
-            placeholder="Select case"
+            placeholder={expansionCopy.text("Select case")}
             options={availableCases.map((caseOption) => ({ value: caseOption.id, label: caseOption.name }))}
             onChange={setCaseId}
           />
-        ) : null}
+        ) : null)}
         {/* SEMANTIC HIERARCHY: the run button is the page primary EXCEPT when
             the chosen action is destructive, where it keeps the canonical
             danger treatment rather than inheriting the accent. */}
-        <button
+        <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
           type="button"
           className={
             action === "TRASH" ? "app-danger-action" : "app-primary-action"
@@ -337,59 +339,51 @@ export function BulkActionsToolbar({
             overSelectionLimit
           }
           title={
-            allSelectedProtected
+            expansionCopy.text(allSelectedProtected
               ? "All selected records are protected by retention or legal hold."
               : overSelectionLimit
                 ? `A bulk action can carry at most ${EVIDENCE_BULK_MAX_IDS} records.`
-                : undefined
+                : undefined)
           }
           data-bulk-over-limit={overSelectionLimit ? "true" : "false"}
           data-bulk-trash-blocked={allSelectedProtected ? "true" : "false"}
           data-evidence-run-bulk
-        >
-          Run Bulk Action
-        </button>
-        <button
+        >{expansionCopy.text("Run Bulk Action")}</button>
+        <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
           type="button"
           className="app-secondary-action"
           onClick={onClear}
           data-evidence-clear-selection
-        >
-          Clear Selection
-        </button>
+        >{expansionCopy.text("Clear Selection")}</button>
       </div>
-      {overSelectionLimit ? (
+      {expansionCopy.text(overSelectionLimit ? (
         <div
           className="app-alert app-alert--warn evidence-library-bulk-helper"
           role="status"
           data-bulk-limit-helper
         >
-          <strong>
-            {selectedCount} records selected — a bulk action can carry at most{" "}
+          <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>
+            {selectedCount}{expansionCopy.text(" records selected — a bulk action can carry at most")}{expansionCopy.text(" ")}
             {EVIDENCE_BULK_MAX_IDS}
           </strong>
-          <p className="app-hint">
-            Narrow the selection to {EVIDENCE_BULK_MAX_IDS} records or fewer and run the action
-            again. Nothing has been submitted.
-          </p>
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-hint">{expansionCopy.text("Narrow the selection to ")}{EVIDENCE_BULK_MAX_IDS}{expansionCopy.text(" records or fewer and run the action again. Nothing has been submitted.")}</p>
         </div>
-      ) : null}
-      {action === "TRASH" && protectedCount > 0 ? (
+      ) : null)}
+      {expansionCopy.text(action === "TRASH" && protectedCount > 0 ? (
         <div
           className="app-alert app-alert--warn evidence-library-bulk-helper"
           role="status"
           data-bulk-trash-helper
         >
-          <strong>
-            {protectedCount} of {selectedCount} selected records cannot be moved to trash
-          </strong>
-          <p className="app-hint">
-            {allSelectedProtected
+          <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>
+            {protectedCount}{expansionCopy.text(" of ")}{selectedCount}{expansionCopy.text(" selected records cannot be moved to trash")}</strong>
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-hint">
+            {expansionCopy.text(allSelectedProtected
               ? "All selected records are protected by retention or legal hold. Use Archive instead to remove them from Active evidence without deleting protected records."
-              : `${eligibleCount} eligible record${eligibleCount === 1 ? "" : "s"} will be moved to trash; ${protectedCount} protected record${protectedCount === 1 ? "" : "s"} will be skipped.`}
+              : `${eligibleCount} eligible record${eligibleCount === 1 ? "" : "s"} will be moved to trash; ${protectedCount} protected record${protectedCount === 1 ? "" : "s"} will be skipped.`)}
           </p>
         </div>
-      ) : null}
+      ) : null)}
 
       {/* ONE dialog for the whole action: confirm → committing → result.
           A second "results" modal used to open behind the first, which is why
@@ -397,7 +391,7 @@ export function BulkActionsToolbar({
       <Modal
         open={confirmOpen}
         onClose={closeDialog}
-        title={showResult ? "Bulk Action Results" : "Confirm Bulk Action"}
+        title={expansionCopy.text(showResult ? "Bulk Action Results" : "Confirm Bulk Action")}
         testid="evidence-bulk-confirm"
         /* While the request is committing the dialog cannot be dismissed:
            there is no cancellation for a mutation already in flight, and a
@@ -405,25 +399,21 @@ export function BulkActionsToolbar({
         dismissDisabled={running}
         footer={
           showResult ? (
-            <button
+            <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
               type="button"
               className="app-secondary-action"
               onClick={closeDialog}
               data-bulk-result-close
-            >
-              Close
-            </button>
+            >{expansionCopy.text("Close")}</button>
           ) : (
             <>
-              <button
+              <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                 type="button"
                 className="app-secondary-action"
                 onClick={closeDialog}
                 disabled={running}
-              >
-                Cancel
-              </button>
-              <button
+              >{expansionCopy.text("Cancel")}</button>
+              <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                 type="button"
                 className={action === "TRASH" ? "app-danger-action" : "app-primary-action"}
                 onClick={() => void runAction()}
@@ -431,7 +421,7 @@ export function BulkActionsToolbar({
                 aria-busy={running}
                 data-bulk-confirm-submit
               >
-                {running ? (
+                {expansionCopy.text(running ? (
                   <>
                     <Loader2
                       size={15}
@@ -439,77 +429,68 @@ export function BulkActionsToolbar({
                       aria-hidden="true"
                       className="app-spinner"
                     />
-                    {verb.pending}
+                    {expansionCopy.text(verb.pending)}
                   </>
                 ) : (
                   confirmLabel
-                )}
+                ))}
               </button>
             </>
           )
         }
       >
-        {showResult ? (
+        {expansionCopy.text(showResult ? (
           <div className="evidence-library-bulk-result" data-bulk-result-summary>
-            {queued ? (
+            {expansionCopy.text(queued ? (
               <>
-                <strong data-bulk-result-accepted>
-                  {result?.pendingCount ?? selectedCount} records accepted and queued
-                </strong>
-                <p className="evidence-library-muted">
-                  The workspace is processing them. This list updates when the run reports a
-                  terminal outcome.
-                </p>
+                <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} data-bulk-result-accepted>
+                  {expansionCopy.text(result?.pendingCount ?? selectedCount)}{expansionCopy.text(" records accepted and queued")}</strong>
+                <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-library-muted">{expansionCopy.text("The workspace is processing them. This list updates when the run reports a terminal outcome.")}</p>
               </>
             ) : (
               <>
-                <strong data-bulk-result-succeeded>
-                  {result?.successCount ?? 0} record{result?.successCount === 1 ? "" : "s"}{" "}
-                  {verb.past}
+                <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} data-bulk-result-succeeded>
+                  {expansionCopy.text(result?.successCount ?? 0)}{expansionCopy.text(" ")}{expansionCopy.plural("record", result?.successCount === 1)}{expansionCopy.text(" ")}
+                  {expansionCopy.text(verb.past)}
                 </strong>
-                {result && result.failedCount > 0 ? (
+                {expansionCopy.text(result && result.failedCount > 0 ? (
                   <>
-                    <strong data-bulk-result-failed>
-                      {result.failedCount} record{result.failedCount === 1 ? "" : "s"} could not be{" "}
-                      {verb.gerund}
+                    <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} data-bulk-result-failed>
+                      {result.failedCount}{expansionCopy.text(" ")}{expansionCopy.plural("record", result.failedCount === 1)}{expansionCopy.text(" could not be")}{expansionCopy.text(" ")}
+                      {expansionCopy.text(verb.gerund)}
                     </strong>
                     <ul className="evidence-library-bulk-reasons" data-bulk-result-reasons>
-                      {failureGroups.map((group) => (
+                      {expansionCopy.text(failureGroups.map((group) => (
                         <li key={group.key} data-bulk-result-reason={group.key}>
-                          <span>{group.label}</span>
-                          <span className="evidence-library-muted">
-                            {group.count} record{group.count === 1 ? "" : "s"}
+                          <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text(group.label)}</span>
+                          <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-library-muted">
+                            {group.count}{expansionCopy.text(" ")}{expansionCopy.plural("record", group.count === 1)}
                           </span>
                         </li>
-                      ))}
+                      )))}
                     </ul>
-                    <p className="evidence-library-muted">
-                      The records that could not be {verb.gerund} are still selected.
-                    </p>
+                    <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-library-muted">{expansionCopy.text("The records that could not be ")}{expansionCopy.text(verb.gerund)}{expansionCopy.text(" are still selected.")}</p>
                   </>
-                ) : null}
+                ) : null)}
               </>
-            )}
+            ))}
           </div>
         ) : (
           <>
-            <p>
-              {confirmLabel} will run for {selectedCount} currently selected records.
-            </p>
-            <p className="evidence-library-muted">
-              Bulk selection applies only to the records you selected in the currently loaded pages.
-            </p>
-            {action === "TRASH" ? (
+            <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>
+              {expansionCopy.text(confirmLabel)}{expansionCopy.text(" will run for ")}{selectedCount}{expansionCopy.text(" currently selected records.")}</p>
+            <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-library-muted">{expansionCopy.text("Bulk selection applies only to the records you selected in the currently loaded pages.")}</p>
+            {expansionCopy.text(action === "TRASH" ? (
               <>
-                <p className="evidence-library-muted" data-evidence-trash-lifecycle-note>
-                  {TRASH_LIFECYCLE_COPY}
+                <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-library-muted" data-evidence-trash-lifecycle-note>
+                  {expansionCopy.text(TRASH_LIFECYCLE_COPY)}
                 </p>
-                <p className="evidence-library-muted" data-evidence-trash-capacity-note>
-                  {TRASH_KEEPS_PLAN_CAPACITY_COPY}
+                <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-library-muted" data-evidence-trash-capacity-note>
+                  {expansionCopy.text(TRASH_KEEPS_PLAN_CAPACITY_COPY)}
                 </p>
               </>
-            ) : null}
-            {error ? (
+            ) : null)}
+            {expansionCopy.text(error ? (
               <div
                 className="app-alert app-alert--danger evidence-library-bulk-error"
                 role="alert"
@@ -517,11 +498,11 @@ export function BulkActionsToolbar({
                 ref={errorRef}
                 data-bulk-error
               >
-                {error}
+                {expansionCopy.text(error)}
               </div>
-            ) : null}
+            ) : null)}
           </>
-        )}
+        ))}
       </Modal>
     </>
   );

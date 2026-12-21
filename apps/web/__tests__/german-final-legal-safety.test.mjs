@@ -1,0 +1,12 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync,readdirSync} from 'node:fs';
+import path from 'node:path';
+import {fileURLToPath} from 'node:url';
+const web=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..'),slugs=['cookies','dpa','legal-changelog','privacy','subprocessors','terms'];
+const read=(lang,slug)=>readFileSync(path.join(web,'content/legal',lang,slug+'.md'),'utf8').replace(/\r\n/g,'\n');
+const numbers=s=>[...s.matchAll(/(?<![\w@])\d+(?:[.,:/-]\d+)*/g)].map(m=>m[0].replace(/[.,](?=\d{3}(?:\D|$))/g,'')).sort();
+const code=s=>[...s.matchAll(/`([^`]+)`/g)].map(m=>m[1]).sort();
+for(const slug of slugs)test('complete German '+slug+' preserves dates, numerical duties and protocol literals',()=>{const en=read('en',slug),de=read('de-current',slug);assert.deepEqual(numbers(de),numbers(en));assert.deepEqual(code(de),code(en));for(const value of ['SHA-256','RFC 3161','OpenTimestamps','S3 Object Lock','COMPLIANCE','2021/914','EUR 100','sendDefaultPii: false'])if(en.includes(value))assert.ok(de.includes(value),'Missing technical/legal anchor '+value);});
+test('all current canonical documents have an explicit German presentation',()=>{const all=readdirSync(path.join(web,'content/legal/en')).filter(f=>f.endsWith('.md')).map(f=>f.slice(0,-3)).sort(),meta=JSON.parse(readFileSync(path.join(web,'content/legal/de-current/presentation.json'),'utf8'));assert.equal(all.length,26);assert.deepEqual(Object.keys(meta).sort(),all);});
+test('cookie privacy defaults and processor audit limits stay explicit',()=>{const cookies=read('de-current','cookies'),privacy=read('de-current','privacy'),dpa=read('de-current','dpa');assert.ok(cookies.includes('nur nach gültiger Einwilligung'));assert.ok(cookies.includes('standardmäßig')||cookies.includes('HTTP-only'));assert.ok(privacy.includes('Wir verkaufen keine personenbezogenen Daten'));assert.ok(privacy.includes('nicht automatisch durch KI'));assert.ok(dpa.includes('höchstens einmal je zwölf Monate'));assert.ok(dpa.includes('außer wenn ein konkreter Vorfall'));assert.ok(dpa.includes('weder durch den Kunden noch durch PROOVRA verkürzt'));});

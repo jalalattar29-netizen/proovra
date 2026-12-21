@@ -1,4 +1,5 @@
 "use client";
+import { useBusinessCopy as useExpansionCopy } from "../../lib/business-copy/use-business-copy";
 
 /**
  * Phase B — Canonical operational breadcrumb.
@@ -55,6 +56,7 @@ export function OperationalBreadcrumb({
   routeId: string | null;
   items?: ReadonlyArray<BreadcrumbItem>;
 }) {
+  const expansionCopy = useExpansionCopy();
   const ctx = usePlatformContext();
   const groupDescriptor = routeId ? operationalGroupDescriptor(routeId) : null;
 
@@ -74,8 +76,8 @@ export function OperationalBreadcrumb({
   };
 
   return (
-    <nav
-      aria-label="Operational breadcrumb"
+    <nav data-business-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
+      aria-label={expansionCopy.text("Operational breadcrumb")}
       data-operational-breadcrumb
       data-operational-group={groupDescriptor?.id ?? ""}
       style={{
@@ -95,20 +97,18 @@ export function OperationalBreadcrumb({
       >
         {workspaceLabel}
       </Link>
-      {groupDescriptor ? (
+      {expansionCopy.text(groupDescriptor ? (
         <>
-          <span aria-hidden="true" style={{ opacity: 0.5 }}>
-            ›
-          </span>
-          <Link
+          <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} aria-hidden="true" style={{ opacity: 0.5 }}>{expansionCopy.text("›")}</span>
+          <Link data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
             href={groupHrefMap[groupDescriptor.id]}
             data-breadcrumb-group={groupDescriptor.id}
             style={{ color: "inherit", textDecoration: "none" }}
           >
-            {groupDescriptor.title}
+            {expansionCopy.text(groupDescriptor.title)}
           </Link>
         </>
-      ) : null}
+      ) : null)}
       {trail.map((item, idx) => {
         const isLast = idx === trail.length - 1;
         return (
@@ -116,19 +116,17 @@ export function OperationalBreadcrumb({
             key={`${idx}:${item.label}`}
             style={{ display: "inline-flex", alignItems: "center", gap: 6 }}
           >
-            <span aria-hidden="true" style={{ opacity: 0.5 }}>
-              ›
-            </span>
+            <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} aria-hidden="true" style={{ opacity: 0.5 }}>{expansionCopy.text("›")}</span>
             {item.href && !isLast ? (
-              <Link
+              <Link data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                 href={item.href}
                 data-breadcrumb-item
                 style={{ color: "inherit", textDecoration: "none" }}
               >
-                {item.label}
+                {expansionCopy.text(item.label)}
               </Link>
             ) : (
-              <span
+              <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                 data-breadcrumb-current={isLast ? "true" : "false"}
                 aria-current={isLast ? "page" : undefined}
                 style={{
@@ -136,7 +134,7 @@ export function OperationalBreadcrumb({
                   fontWeight: isLast ? 600 : 400,
                 }}
               >
-                {item.label}
+                {expansionCopy.text(item.label)}
               </span>
             )}
           </span>

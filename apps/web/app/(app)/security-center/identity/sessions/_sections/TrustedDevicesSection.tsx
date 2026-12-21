@@ -1,4 +1,5 @@
 "use client";
+import { useAssuranceCopy as useExpansionCopy } from "../../../../../../lib/assurance-copy/use-assurance-copy";
 
 /**
  * PHASE 12B — Trusted devices section. Product surface for
@@ -86,6 +87,7 @@ type TrustedDevice = {
 };
 
 export function TrustedDevicesSection() {
+  const expansionCopy = useExpansionCopy();
   const teamId = useTeamId();
   const { stamp, isStale } = useTenantGuard();
   const { addToast } = useToast();
@@ -130,13 +132,13 @@ export function TrustedDevicesSection() {
   const trustThisDevice = useCallback(async () => {
     if (!teamId) return;
     const ok = await confirm({
-      title: "Trust the browser you are using now?",
+      title: expansionCopy.text("Trust the browser you are using now?"),
       // PRO-A1Z-03 — trust is recorded and listed; no sign-in or step-up
       // decision reads it today, so the copy says only what it does.
-      description: `This browser is recorded as one you recognise for ${ttlDays} day${
+      description: expansionCopy.text(`This browser is recorded as one you recognise for ${ttlDays} day${
         ttlDays === 1 ? "" : "s"
-      }. You will still be asked for your second factor as usual. It applies to your own account only.`,
-      confirmLabel: "Trust this browser",
+      }. You will still be asked for your second factor as usual. It applies to your own account only.`),
+      confirmLabel: expansionCopy.text("Trust this browser"),
       tone: "warning",
       testId: "trusted-device-trust-self",
     });
@@ -165,18 +167,18 @@ export function TrustedDevicesSection() {
     } finally {
       setBusy(null);
     }
-  }, [teamId, ttlDays, confirm, stepUp, stamp, isStale, addToast, load]);
+  }, [teamId, ttlDays, confirm, stepUp, stamp, isStale, addToast, load, expansionCopy]);
 
   const revokeDevice = useCallback(
     async (device: TrustedDevice) => {
       if (!teamId) return;
       const own = scope === "self" || device.userId === viewerUserId;
       const ok = await confirm({
-        title: own ? "Stop trusting your device?" : "Stop trusting this device?",
-        description: own
+        title: expansionCopy.text(own ? "Stop trusting your device?" : "Stop trusting this device?"),
+        description: expansionCopy.text(own
           ? "You will be asked for your second factor again on that device the next time the policy requires one."
-          : "The member using this device will be asked for their second factor again the next time the policy requires one. You will confirm with your own second factor first.",
-        confirmLabel: "Remove trust",
+          : "The member using this device will be asked for their second factor again the next time the policy requires one. You will confirm with your own second factor first."),
+        confirmLabel: expansionCopy.text("Remove trust"),
         tone: "danger",
         testId: `trusted-device-revoke-${device.id}`,
       });
@@ -214,7 +216,7 @@ export function TrustedDevicesSection() {
         setBusy(null);
       }
     },
-    [teamId, scope, viewerUserId, confirm, stepUp, stamp, isStale, addToast, load],
+    [teamId, scope, viewerUserId, confirm, stepUp, stamp, isStale, addToast, load, expansionCopy],
   );
 
   const description =
@@ -222,28 +224,28 @@ export function TrustedDevicesSection() {
 
   if (!teamId) {
     return (
-      <PageSection title="Trusted devices" description={description}>
+      <PageSection title={expansionCopy.text("Trusted devices")} description={description}>
         <NoWorkspaceSelected purpose="Switch to a workspace to review its trusted devices." />
       </PageSection>
     );
   }
   if (state.kind === "loading") {
     return (
-      <PageSection title="Trusted devices" description={description}>
-        <SectionLoading label="Reading trusted devices…" />
+      <PageSection title={expansionCopy.text("Trusted devices")} description={description}>
+        <SectionLoading label={expansionCopy.text("Reading trusted devices…")} />
       </PageSection>
     );
   }
   if (state.kind === "denied") {
     return (
-      <PageSection title="Trusted devices" description={description}>
+      <PageSection title={expansionCopy.text("Trusted devices")} description={description}>
         <SectionDenied message={state.message} />
       </PageSection>
     );
   }
   if (state.kind === "plan_gated") {
     return (
-      <PageSection title="Trusted devices" description={description}>
+      <PageSection title={expansionCopy.text("Trusted devices")} description={description}>
         <SectionPlanGated
             message={state.message}
             feature={state.feature}
@@ -254,7 +256,7 @@ export function TrustedDevicesSection() {
   }
   if (state.kind === "error") {
     return (
-      <PageSection title="Trusted devices" description={description}>
+      <PageSection title={expansionCopy.text("Trusted devices")} description={description}>
         <SectionError message={state.message} onRetry={() => void load()} />
       </PageSection>
     );
@@ -263,70 +265,68 @@ export function TrustedDevicesSection() {
   const columns: DataTableColumn<TrustedDevice>[] = [
     {
       key: "user",
-      header: "Member",
+      header: expansionCopy.text("Member"),
       render: (d) => (
         <code className="adm-mono" title={d.userId}>
-          {shortId(d.userId)}
+          {expansionCopy.text(shortId(d.userId))}
         </code>
       ),
     },
     {
       key: "device",
-      header: "Device",
+      header: expansionCopy.text("Device"),
       render: (d) => (
         <div style={{ fontSize: 11 }}>
-          <div title={d.uaPreview ?? undefined}>
-            {describeClient(d.uaPreview) ?? "Unrecognised client"}
+          <div title={expansionCopy.text(d.uaPreview ?? undefined)}>
+            {expansionCopy.text(describeClient(d.uaPreview) ?? "Unrecognised client")}
           </div>
-          <div style={sectionMuted}>{d.ipPreview ?? "no network preview"}</div>
+          <div style={sectionMuted}>{expansionCopy.text(d.ipPreview ?? "no network preview")}</div>
         </div>
       ),
     },
     {
       key: "status",
-      header: "Status",
+      header: expansionCopy.text("Status"),
       render: (d) => (
-        <Badge tone={d.status === "ACTIVE" ? "verified" : "neutral"}>{identifierLabel(d.status)}</Badge>
+        <Badge tone={d.status === "ACTIVE" ? "verified" : "neutral"}>{expansionCopy.text(identifierLabel(d.status))}</Badge>
       ),
     },
     {
       key: "until",
-      header: "Trusted until",
+      header: expansionCopy.text("Trusted until"),
       nowrap: true,
-      render: (d) => <span style={sectionMuted}>{formatCellDateTime(d.trustedUntilUtc)}</span>,
+      render: (d) => <span style={sectionMuted}>{expansionCopy.text(formatCellDateTime(d.trustedUntilUtc))}</span>,
     },
     {
       key: "seen",
-      header: "Last seen",
+      header: expansionCopy.text("Last seen"),
       nowrap: true,
-      render: (d) => <span style={sectionMuted}>{formatCellDateTime(d.lastSeenAtUtc)}</span>,
+      render: (d) => <span style={sectionMuted}>{expansionCopy.text(formatCellDateTime(d.lastSeenAtUtc))}</span>,
     },
   ];
 
   const selfScope = scope === "self";
   return (
     <PageSection
-      title={selfScope ? "Your trusted devices" : "Trusted devices"}
+      title={expansionCopy.text(selfScope ? "Your trusted devices" : "Trusted devices")}
       description={
-        selfScope
+        expansionCopy.text(selfScope
           ? "Your own trusted devices in this workspace. You can remove trust from any of them. Workspace owners and admins manage every member's devices."
-          : description
+          : description)
       }
       data-trusted-devices-section
       data-trusted-devices-scope={scope}
       action={
-        <Button variant="secondary" onClick={() => void load()}>
-          Refresh
-        </Button>
+        <Button variant="secondary" onClick={() => void load()}>{expansionCopy.text("Refresh")}</Button>
       }
     >
-      {selfScope ? null : (
+      {expansionCopy.text(selfScope ? null : (
       <Card padding="comfortable" style={{ marginBottom: 12 }}>
         <div
           style={{ display: "flex", gap: 12, alignItems: "flex-end", flexWrap: "wrap" }}
         >
           <label style={{ maxWidth: 200 }}>
-            <span style={sectionLabelStyle}>Trust this browser for (days)</span>
+            <span style={sectionLabelStyle}>{expansionCopy.text("Trust this browser for (days)")}</span>
             <input
               type="number"
               min={1}
@@ -346,30 +346,26 @@ export function TrustedDevicesSection() {
             disabled={busy !== null}
             onClick={() => void trustThisDevice()}
             data-trusted-device-trust-self
-          >
-            Trust this browser
-          </Button>
+          >{expansionCopy.text("Trust this browser")}</Button>
         </div>
-        <p style={{ ...sectionMuted, margin: "8px 0 0" }}>
-          A browser can be recorded for at most 180 days.
-        </p>
+        <p style={{ ...sectionMuted, margin: "8px 0 0" }}>{expansionCopy.text("A browser can be recorded for at most 180 days.")}</p>
       </Card>
-      )}
+      ))}
 
       <DataTable
         columns={columns}
         rows={state.data}
         getRowId={(d) => d.id}
-        ariaLabel="Trusted devices"
+        ariaLabel={expansionCopy.text("Trusted devices")}
         emptyState={
           selfScope ? (
             <EmptyState variant="inline"
-              title="You have no trusted devices"
+              title={expansionCopy.text("You have no trusted devices")}
               purpose="Your second factor is requested every time the policy calls for one."
             />
           ) : (
             <EmptyState variant="inline"
-              title="No trusted devices"
+              title={expansionCopy.text("No trusted devices")}
               purpose="Nobody in this workspace has a trusted device, so the second factor is requested every time the policy calls for one."
             />
           )
@@ -382,9 +378,7 @@ export function TrustedDevicesSection() {
               loading={busy === `revoke-${d.id}`}
               disabled={busy !== null}
               onClick={() => void revokeDevice(d)}
-            >
-              Remove trust
-            </Button>
+            >{expansionCopy.text("Remove trust")}</Button>
           ) : null
         }
       />

@@ -1,4 +1,5 @@
 "use client";
+import {useClosureCopy} from "../lib/closure-copy/use-closure-copy";
 
 import { useEffect, useState } from "react";
 
@@ -20,6 +21,7 @@ import BottomOverlay from "./BottomOverlay";
 const UNSAVED_WARNING = "Finish or save any upload or draft first: reloading discards unsaved work.";
 
 export default function ContractSkewNotice() {
+  const closureCopy = useClosureCopy();
   const [direction, setDirection] = useState<ContractSkewDetail["direction"] | null>(null);
   const [dismissed, setDismissed] = useState(false);
   useEffect(() => {
@@ -60,7 +62,7 @@ export default function ContractSkewNotice() {
         }}
       >
         <span>
-          {message}
+          {closureCopy.text(message)}
           {pageIsNewer ? null : (
             <>
               {" "}
@@ -74,19 +76,15 @@ export default function ContractSkewNotice() {
               type="button"
               onClick={() => window.location.reload()}
               style={{ background: "#f8fafc", color: "#0f172a", border: 0, borderRadius: 8, padding: "6px 12px", cursor: "pointer" }}
-            >
-              Reload
-            </button>
+            >{closureCopy.text("Reload")}</button>
           )}
           {blocking ? null : (
             <button
               type="button"
-              aria-label="Dismiss"
+              aria-label={closureCopy.text("Dismiss")}
               onClick={() => setDismissed(true)}
               style={{ background: "transparent", color: "#f8fafc", border: "1px solid #475569", borderRadius: 8, padding: "6px 12px", cursor: "pointer" }}
-            >
-              Dismiss
-            </button>
+            >{closureCopy.text("Dismiss")}</button>
           )}
         </span>
       </div>

@@ -1,4 +1,5 @@
 "use client";
+import {useClosureCopy} from "../../../lib/closure-copy/use-closure-copy";
 
 /**
  * PHASE 12 — VERTICAL B (OPERATIONS_INTELLIGENCE).
@@ -215,6 +216,7 @@ export function WorkflowOperationsSection({
 }: {
   teamId: string | null;
 }) {
+  const closureCopy = useClosureCopy();
   const guard = useTenantGuard();
   const stepUp = useStepUpAction({ teamId });
   const { confirm } = useConfirmAction();
@@ -313,8 +315,8 @@ export function WorkflowOperationsSection({
 
       if (availability.destructive) {
         const ok = await confirm({
-          title: `${availability.label} this workflow?`,
-          description: `"${workflow.title}" will move out of its current state (${workflow.status}). The change is recorded in the operational history.`,
+          title: closureCopy.text(`${availability.label} this workflow?`),
+          description: closureCopy.text(`"${workflow.title}" will move out of its current state (${workflow.status}). The change is recorded in the operational history.`),
           confirmLabel: availability.label,
           tone: "warning",
         });
@@ -428,7 +430,7 @@ export function WorkflowOperationsSection({
         setBusyKey(null);
       }
     },
-    [confirm, guard, load, setRowResult, stepUp, teamId],
+    [confirm, guard, load, setRowResult, stepUp, teamId, closureCopy],
   );
 
   // -------------------------------------------------------------------------
@@ -441,10 +443,10 @@ export function WorkflowOperationsSection({
       if (!teamId || !actionType || selected.size === 0) return;
       const targetIds = [...selected];
       const ok = await confirm({
-        title: `Apply "${action}" to ${targetIds.length} workflow${targetIds.length === 1 ? "" : "s"}?`,
+        title: closureCopy.text(`Apply "${action}" to ${targetIds.length} workflow${targetIds.length === 1 ? "" : "s"}?`),
         description:
-          "Each target is evaluated individually against your permissions — the bulk runner is a fan-out, not a bypass. You will see a per-row outcome.",
-        confirmLabel: "Run bulk action",
+          closureCopy.text("Each target is evaluated individually against your permissions — the bulk runner is a fan-out, not a bypass. You will see a per-row outcome."),
+        confirmLabel: closureCopy.text("Run bulk action"),
         tone: "warning",
       });
       if (!ok) return;
@@ -525,7 +527,7 @@ export function WorkflowOperationsSection({
         setBusyKey(null);
       }
     },
-    [confirm, guard, load, selected, setRowResult, stepUp, teamId],
+    [confirm, guard, load, selected, setRowResult, stepUp, teamId, closureCopy],
   );
 
   // -------------------------------------------------------------------------
@@ -535,42 +537,38 @@ export function WorkflowOperationsSection({
   if (!teamId) return null;
 
   return (
-    <section className="ec-section" data-cc-workflow-operations>
+    <section data-closure-ui={closureCopy.locale} className="ec-section" data-cc-workflow-operations>
       <StepUpModal control={stepUp} />
       <div className="ec-section-header">
-        <div className="ec-section-kicker">Workflow Operations</div>
+        <div className="ec-section-kicker">{closureCopy.text("Workflow Operations")}</div>
         <h2 className="ec-section-title">
           {state.kind === "ready"
-            ? `${state.data.workflows.length} operational workflow${state.data.workflows.length === 1 ? "" : "s"}`
-            : "Operational workflows"}
+            ? closureCopy.text(`${state.data.workflows.length} operational workflow${state.data.workflows.length === 1 ? "" : "s"}`)
+            : closureCopy.text("Operational workflows")}
         </h2>
       </div>
 
       <div className="ec-section-body">
         {state.kind === "loading" ? (
-          <p className="ec-section-note" data-cc-workflow-state="loading">
-            Loading operational workflows…
-          </p>
+          <p className="ec-section-note" data-cc-workflow-state="loading">{closureCopy.text("Loading operational workflows…")}</p>
         ) : null}
 
         {state.kind === "denied" ? (
           <div className="ec-empty" data-cc-workflow-state="denied">
-            <strong>Access restricted</strong>
+            <strong>{closureCopy.text("Access restricted")}</strong>
             <p className="ec-empty-hint">{state.reason}</p>
           </div>
         ) : null}
 
         {state.kind === "error" ? (
           <div className="ec-empty" data-cc-workflow-state="error">
-            <strong>Workflows unavailable</strong>
+            <strong>{closureCopy.text("Workflows unavailable")}</strong>
             <p className="ec-empty-hint">{state.message}</p>
             <button
               type="button"
               onClick={() => void load()}
               data-cc-workflow-retry
-            >
-              Try again
-            </button>
+            >{closureCopy.text("Try again")}</button>
           </div>
         ) : null}
 
@@ -581,27 +579,18 @@ export function WorkflowOperationsSection({
             className="ec-section-note"
             data-cc-workflow-state="read-only"
             data-cc-workflow-denial={state.data.denialReason ?? "none"}
-          >
-            You can see operational pressure in this workspace but cannot act on
-            it. Taking workflow actions needs an operations role.
-          </p>
+          >{closureCopy.text("You can see operational pressure in this workspace but cannot act on it. Taking workflow actions needs an operations role.")}</p>
         ) : null}
 
         {state.kind === "ready" && workflows.length === 0 ? (
           <div className="ec-empty" data-cc-workflow-state="empty">
-            <strong>No operational workflows open</strong>
-            <p className="ec-empty-hint">
-              Workflows are generated from real incidents and correlations. An
-              empty list means nothing in this workspace currently needs
-              operator action — it is not a failed read.
-            </p>
+            <strong>{closureCopy.text("No operational workflows open")}</strong>
+            <p className="ec-empty-hint">{closureCopy.text("Workflows are generated from real incidents and correlations. An empty list means nothing in this workspace currently needs operator action — it is not a failed read.")}</p>
           </div>
         ) : null}
 
         {state.kind === "ready" && state.chainsFailed ? (
-          <p className="ec-section-note" role="alert" data-cc-causality-list-error>
-            Causes could not be loaded, so workflows below show no &quot;Why&quot; explanation. This is a failed read, not an absence of causes.
-          </p>
+          <p className="ec-section-note" role="alert" data-cc-causality-list-error>{closureCopy.text("Causes could not be loaded, so workflows below show no \"Why\" explanation. This is a failed read, not an absence of causes.")}</p>
         ) : null}
 
         {state.kind === "ready" && workflows.length > 0 ? (
@@ -609,15 +598,13 @@ export function WorkflowOperationsSection({
             {/* Bulk toolbar — only meaningful once rows are selected. */}
             <div className="ec-subsection" data-cc-workflow-bulk>
               <div className="ec-subsection-head">
-                <h3 className="ec-subsection-title">
-                  Bulk actions · {selected.size} selected
-                </h3>
+                <h3 className="ec-subsection-title">{closureCopy.text("Bulk actions · ")}{selected.size}{closureCopy.text(" selected")}</h3>
               </div>
               <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
                 <input
                   className="cc-input"
-                  placeholder="Mitigation note"
-                  aria-label="Bulk mitigation note"
+                  placeholder={closureCopy.text("Mitigation note")}
+                  aria-label={closureCopy.text("Bulk mitigation note")}
                   defaultValue=""
                   onChange={(e) => {
                     inputRef.current["bulk:note"] = e.target.value;
@@ -626,8 +613,8 @@ export function WorkflowOperationsSection({
                 />
                 <input
                   className="cc-input"
-                  placeholder="Retry time, e.g. 2026-11-05T09:00:00Z"
-                  aria-label="Bulk retry time"
+                  placeholder={closureCopy.text("Retry time, e.g. 2026-11-05T09:00:00Z")}
+                  aria-label={closureCopy.text("Bulk retry time")}
                   defaultValue=""
                   onChange={(e) => {
                     inputRef.current["bulk:retry"] = e.target.value;
@@ -649,7 +636,7 @@ export function WorkflowOperationsSection({
                     onClick={() => void runBulk(action)}
                     data-cc-workflow-bulk-action={action}
                   >
-                    {busyKey === "bulk" ? "Working…" : `Bulk ${action}`}
+                    {busyKey === "bulk" ? closureCopy.text("Working…") : closureCopy.text(`Bulk ${action}`)}
                   </button>
                 ))}
               </div>
@@ -671,9 +658,8 @@ export function WorkflowOperationsSection({
                       data-cc-bulk-item-target={item.targetId}
                     >
                       <span className="ec-telemetry-label">
-                        {item.targetId.slice(0, 8)}…
-                      </span>
-                      <span className="ec-chip">{identifierLabel(item.status)}</span>
+                        {item.targetId.slice(0, 8)}{closureCopy.text("…")}</span>
+                      <span className="ec-chip">{closureCopy.text(identifierLabel(item.status))}</span>
                       {item.errorCode ? (
                         <span className="ec-chip-faint">{item.errorCode}</span>
                       ) : null}
@@ -689,7 +675,7 @@ export function WorkflowOperationsSection({
                 const result = rowResults[wf.id];
                 const isExpanded = expandedId === wf.id;
                 return (
-                  <li
+                  <li data-closure-ui={closureCopy.locale}
                     key={wf.id}
                     className="ec-telemetry-row"
                     tabIndex={-1}
@@ -712,33 +698,29 @@ export function WorkflowOperationsSection({
                               return next;
                             });
                           }}
-                          aria-label={`Select ${wf.title}`}
+                          aria-label={closureCopy.text(`Select ${wf.title}`)}
                           data-cc-workflow-select={wf.id}
                         />
                         <span className="ec-telemetry-label">{wf.title}</span>
                       </label>
-                      <span className="ec-chip">{identifierLabel(wf.status)}</span>
-                      <span className="ec-chip-faint">{identifierLabel(wf.severity)}</span>
-                      <span className="ec-chip-faint">{identifierLabel(wf.priority)}</span>
+                      <span className="ec-chip">{closureCopy.text(identifierLabel(wf.status))}</span>
+                      <span className="ec-chip-faint">{closureCopy.text(identifierLabel(wf.severity))}</span>
+                      <span className="ec-chip-faint">{closureCopy.text(identifierLabel(wf.priority))}</span>
                     </div>
                     <div className="ec-telemetry-meta">
                       <span>{wf.safeSummary}</span>
                       {wf.escalationLevel > 0 ? (
-                        <span className="ec-chip">
-                          escalation {wf.escalationLevel}
+                        <span className="ec-chip">{closureCopy.text("escalation ")}{wf.escalationLevel}
                         </span>
                       ) : null}
                       {wf.retryCount > 0 ? (
                         <span className="ec-chip-faint">
-                          {wf.retryCount} retries
-                        </span>
+                          {wf.retryCount}{closureCopy.text(" retries")}</span>
                       ) : null}
                       {wf.assignedOwnerUserId ? (
-                        <span className="ec-chip-faint">
-                          owner {wf.assignedOwnerUserId.slice(0, 8)}…
-                        </span>
+                        <span className="ec-chip-faint">{closureCopy.text("owner ")}{wf.assignedOwnerUserId.slice(0, 8)}{closureCopy.text("…")}</span>
                       ) : (
-                        <span className="ec-chip-faint">unassigned</span>
+                        <span className="ec-chip-faint">{closureCopy.text("unassigned")}</span>
                       )}
                     </div>
 
@@ -749,7 +731,7 @@ export function WorkflowOperationsSection({
                           const open = openChainKey === chainKey;
                           const panelId = `${causalityIdBase}-${wf.id}-${c.id}`;
                           return (
-                            <div key={c.id}>
+                            <div data-closure-ui={closureCopy.locale} key={c.id}>
                               <button
                                 type="button"
                                 className="ec-chip-faint"
@@ -758,8 +740,7 @@ export function WorkflowOperationsSection({
                                 onClick={() => setOpenChainKey(open ? null : chainKey)}
                                 data-cc-causality-toggle={c.id}
                                 style={{ textAlign: "left", whiteSpace: "normal", overflowWrap: "anywhere" }}
-                              >
-                                Why: {c.summary}
+                              >{closureCopy.text("Why: ")}{c.summary}
                               </button>
                               {open ? (
                                 <div id={panelId}>
@@ -785,16 +766,16 @@ export function WorkflowOperationsSection({
                       {wf.projection.actions.map((a) => {
                         const key = `${a.action}:${wf.id}`;
                         return (
-                          <span key={a.action} style={{ display: "inline-flex", gap: 4 }}>
+                          <span data-closure-ui={closureCopy.locale} key={a.action} style={{ display: "inline-flex", gap: 4 }}>
                             {a.available && ACTIONS_NEEDING_INPUT.has(a.action) ? (
                               <input
-                                aria-label={`${a.label} value`}
+                                aria-label={closureCopy.text(`${a.label} value`)}
                                 placeholder={
                                   a.action === "assign"
-                                    ? "assignee user id"
+                                    ? closureCopy.text("assignee user id")
                                     : a.action === "schedule-retry"
-                                      ? "ISO 8601"
-                                      : "note"
+                                      ? closureCopy.text("ISO 8601")
+                                      : closureCopy.text("note")
                                 }
                                 defaultValue=""
                                 onChange={(e) => {
@@ -808,7 +789,7 @@ export function WorkflowOperationsSection({
                               className="ec-chip"
                               disabled={!a.available || busyKey === key}
                               title={
-                                a.reason ? REASON_COPY[a.reason] : undefined
+                                a.reason ? closureCopy.text(REASON_COPY[a.reason]) : undefined
                               }
                               onClick={() => void runAction(wf, a)}
                               data-cc-workflow-action={a.action}
@@ -820,7 +801,7 @@ export function WorkflowOperationsSection({
                                 a.requiresStepUp ? "true" : "false"
                               }
                             >
-                              {busyKey === key ? "Working…" : a.label}
+                              {busyKey === key ? closureCopy.text("Working…") : a.label}
                               {a.requiresStepUp ? " ✓" : ""}
                             </button>
                           </span>
@@ -834,7 +815,7 @@ export function WorkflowOperationsSection({
                         }
                         data-cc-workflow-expand={wf.id}
                       >
-                        {isExpanded ? "Hide history" : "History"}
+                        {isExpanded ? closureCopy.text("Hide history") : closureCopy.text("History")}
                       </button>
                     </div>
 
@@ -860,11 +841,7 @@ export function WorkflowOperationsSection({
         ) : null}
       </div>
 
-      <div className="ec-section-foot">
-        Action availability is resolved by the server from your workspace
-        permissions and each workflow&apos;s state — this surface renders that
-        decision, it does not make it.
-      </div>
+      <div className="ec-section-foot">{closureCopy.text("Action availability is resolved by the server from your workspace permissions and each workflow's state — this surface renders that decision, it does not make it.")}</div>
     </section>
   );
 }
@@ -882,6 +859,7 @@ function CausalityChainDrilldown({
   chainId: string;
   visibleWorkflowIds: ReadonlyArray<string>;
 }) {
+  const closureCopy = useClosureCopy();
   const guard = useTenantGuard();
   const [state, setState] = useState<
     | { kind: "loading" }
@@ -928,29 +906,23 @@ function CausalityChainDrilldown({
   }, [guard, teamId, chainId, revision]);
 
   if (state.kind === "loading") {
-    return <p className="ec-section-note" role="status">Loading the cause…</p>;
+    return <p data-closure-ui={closureCopy.locale} className="ec-section-note" role="status">{closureCopy.text("Loading the cause…")}</p>;
   }
   if (state.kind === "missing") {
     return (
-      <p className="ec-section-note" role="alert" data-cc-causality-missing>
-        This cause is no longer recorded in this workspace. Refresh the workflows.
-      </p>
+      <p data-closure-ui={closureCopy.locale} className="ec-section-note" role="alert" data-cc-causality-missing>{closureCopy.text("This cause is no longer recorded in this workspace. Refresh the workflows.")}</p>
     );
   }
   if (state.kind === "denied") {
     return (
-      <p className="ec-section-note" role="alert" data-cc-causality-denied>
-        You do not have access to this cause in this workspace.
-      </p>
+      <p data-closure-ui={closureCopy.locale} className="ec-section-note" role="alert" data-cc-causality-denied>{closureCopy.text("You do not have access to this cause in this workspace.")}</p>
     );
   }
   if (state.kind === "error") {
     return (
-      <p className="ec-section-note" role="alert" data-cc-causality-error>
+      <p data-closure-ui={closureCopy.locale} className="ec-section-note" role="alert" data-cc-causality-error>
         {state.message}{" "}
-        <button type="button" onClick={() => setRevision((v) => v + 1)}>
-          Try again
-        </button>
+        <button type="button" onClick={() => setRevision((v) => v + 1)}>{closureCopy.text("Try again")}</button>
       </p>
     );
   }
@@ -963,44 +935,42 @@ function CausalityChainDrilldown({
     row?.focus();
   };
   return (
-    <div data-cc-causality-detail={chain.id} style={{ overflowWrap: "anywhere", minWidth: 0 }}>
+    <div data-closure-ui={closureCopy.locale} data-cc-causality-detail={chain.id} style={{ overflowWrap: "anywhere", minWidth: 0 }}>
       <h4 style={{ margin: "6px 0 4px" }}>{chain.title}</h4>
       <p style={{ margin: "0 0 6px" }}>{chain.summary}</p>
       <dl style={{ display: "flex", flexWrap: "wrap", gap: "4px 16px", margin: 0 }}>
-        <div><dt>Root cause</dt><dd>{identifierLabel(chain.rootCauseType)}</dd></div>
-        <div><dt>Severity</dt><dd>{identifierLabel(chain.severity)}</dd></div>
-        <div><dt>Status</dt><dd>{identifierLabel(chain.status)}</dd></div>
-        <div><dt>Started</dt><dd><time dateTime={chain.startAtUtc}>{formatUserDateTime(chain.startAtUtc)}</time></dd></div>
-        <div><dt>Last seen</dt><dd><time dateTime={chain.lastSeenAtUtc}>{formatUserDateTime(chain.lastSeenAtUtc)}</time></dd></div>
+        <div><dt>{closureCopy.text("Root cause")}</dt><dd>{closureCopy.text(identifierLabel(chain.rootCauseType))}</dd></div>
+        <div><dt>{closureCopy.text("Severity")}</dt><dd>{closureCopy.text(identifierLabel(chain.severity))}</dd></div>
+        <div><dt>{closureCopy.text("Status")}</dt><dd>{closureCopy.text(identifierLabel(chain.status))}</dd></div>
+        <div><dt>{closureCopy.text("Started")}</dt><dd><time dateTime={chain.startAtUtc}>{formatUserDateTime(chain.startAtUtc)}</time></dd></div>
+        <div><dt>{closureCopy.text("Last seen")}</dt><dd><time dateTime={chain.lastSeenAtUtc}>{formatUserDateTime(chain.lastSeenAtUtc)}</time></dd></div>
         <div>
-          <dt>Resolved</dt>
-          <dd>{chain.resolvedAtUtc ? <time dateTime={chain.resolvedAtUtc}>{formatUserDateTime(chain.resolvedAtUtc)}</time> : "Not resolved"}</dd>
+          <dt>{closureCopy.text("Resolved")}</dt>
+          <dd>{chain.resolvedAtUtc ? <time dateTime={chain.resolvedAtUtc}>{formatUserDateTime(chain.resolvedAtUtc)}</time> : closureCopy.text("Not resolved")}</dd>
         </div>
-        <div><dt>Linked incidents</dt><dd>{chain.linkedIncidentIds.length}</dd></div>
-        <div><dt>Linked cases</dt><dd>{chain.linkedCaseIds.length}</dd></div>
-        <div><dt>Linked evidence</dt><dd>{chain.linkedEvidenceIds.length}</dd></div>
+        <div><dt>{closureCopy.text("Linked incidents")}</dt><dd>{chain.linkedIncidentIds.length}</dd></div>
+        <div><dt>{closureCopy.text("Linked cases")}</dt><dd>{chain.linkedCaseIds.length}</dd></div>
+        <div><dt>{closureCopy.text("Linked evidence")}</dt><dd>{chain.linkedEvidenceIds.length}</dd></div>
       </dl>
-      <p style={{ margin: "6px 0 2px" }}>Workflows with this cause</p>
+      <p style={{ margin: "6px 0 2px" }}>{closureCopy.text("Workflows with this cause")}</p>
       {linkedWorkflows.length === 0 ? (
-        <p className="ec-section-note">No linked workflow is visible in this workspace.</p>
+        <p className="ec-section-note">{closureCopy.text("No linked workflow is visible in this workspace.")}</p>
       ) : (
         <ul className="ec-coord-list" data-cc-causality-workflows>
           {linkedWorkflows.map((w) => (
             <li key={w.id} className="ec-coord-row">
               {visibleWorkflowIds.includes(w.id) ? (
-                <button type="button" className="ec-chip-faint" onClick={() => focusRow(w.id)}>
-                  Go to {w.title}
+                <button type="button" className="ec-chip-faint" onClick={() => focusRow(w.id)}>{closureCopy.text("Go to ")}{w.title}
                 </button>
               ) : (
-                <span>{w.title} (not in the current list)</span>
+                <span>{w.title}{closureCopy.text(" (not in the current list)")}</span>
               )}
-              <span className="ec-chip-faint">{identifierLabel(w.status)}</span>
+              <span className="ec-chip-faint">{closureCopy.text(identifierLabel(w.status))}</span>
             </li>
           ))}
         </ul>
       )}
-      <p className="ec-section-note" style={{ margin: "4px 0 0" }}>
-        Cause ID <code data-identifier>{chain.id}</code>
+      <p className="ec-section-note" style={{ margin: "4px 0 0" }}>{closureCopy.text("Cause ID ")}<code data-identifier>{chain.id}</code>
       </p>
     </div>
   );
@@ -1027,6 +997,7 @@ function WorkflowHistory({
   teamId: string;
   workflowId: string;
 }) {
+  const closureCopy = useClosureCopy();
   const guard = useTenantGuard();
   const [state, setState] = useState<
     | { kind: "loading" }
@@ -1060,23 +1031,21 @@ function WorkflowHistory({
   }, [guard, teamId, workflowId]);
 
   if (state.kind === "loading") {
-    return <p className="ec-section-note">Loading history…</p>;
+    return <p data-closure-ui={closureCopy.locale} className="ec-section-note">{closureCopy.text("Loading history…")}</p>;
   }
   if (state.kind === "error") {
-    return <p className="ec-section-note">{state.message}</p>;
+    return <p data-closure-ui={closureCopy.locale} className="ec-section-note">{state.message}</p>;
   }
   if (state.events.length === 0) {
     return (
-      <p className="ec-section-note">
-        No operator events recorded for this workflow yet.
-      </p>
+      <p data-closure-ui={closureCopy.locale} className="ec-section-note">{closureCopy.text("No operator events recorded for this workflow yet.")}</p>
     );
   }
   return (
-    <ul className="ec-coord-list" data-cc-workflow-history={workflowId}>
+    <ul data-closure-ui={closureCopy.locale} className="ec-coord-list" data-cc-workflow-history={workflowId}>
       {state.events.map((e) => (
         <li key={e.id} className="ec-coord-row" data-cc-workflow-event={e.eventType}>
-          <span className="ec-coord-type">{identifierLabel(e.eventType)}</span>
+          <span className="ec-coord-type">{closureCopy.text(identifierLabel(e.eventType))}</span>
           <span className="ec-coord-explanation">{e.summary}</span>
           <time className="ec-chip-faint" dateTime={e.occurredAtUtc}>
             {formatUserDateTime(e.occurredAtUtc)}

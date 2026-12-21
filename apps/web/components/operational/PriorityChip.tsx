@@ -1,4 +1,5 @@
 "use client";
+import { useBusinessCopy as useExpansionCopy } from "../../lib/business-copy/use-business-copy";
 
 /**
  * Phase 25.6 — Reviewer queue PriorityChip.
@@ -52,6 +53,7 @@ export function PriorityChip({
   onSelect,
   dense = false,
 }: PriorityChipProps) {
+  const expansionCopy = useExpansionCopy();
   const palette = BAND_PALETTE[priority.band];
   const label = BAND_LABEL[priority.band];
   const summary = summarisePriorityReasons(priority.reasons, 3);
@@ -77,14 +79,14 @@ export function PriorityChip({
 
   const content = (
     <>
-      <span
+      <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
         data-priority-band-label
         style={{
           fontWeight: 700,
           letterSpacing: 0.5,
         }}
       >
-        {label}
+        {expansionCopy.text(label)}
       </span>
       <span
         data-priority-score
@@ -101,7 +103,7 @@ export function PriorityChip({
       >
         {priority.score}
       </span>
-      {topReason ? (
+      {expansionCopy.text(topReason ? (
         <span
           data-priority-top-reason
           style={{
@@ -115,7 +117,7 @@ export function PriorityChip({
         >
           {topReason}
         </span>
-      ) : null}
+      ) : null)}
     </>
   );
 
@@ -137,7 +139,7 @@ export function PriorityChip({
     );
   }
   return (
-    <span
+    <span data-business-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       data-priority-chip
       data-priority-band={priority.band}
       title={tooltip}

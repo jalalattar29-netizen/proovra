@@ -1,4 +1,5 @@
 "use client";
+import { useEvidenceCopy as useExpansionCopy } from "../../../../lib/evidence-copy/use-evidence-copy";
 
 /**
  * RETIRED ROUTE (team remediation T-077, stage D) — Reviewer Workspace →
@@ -40,6 +41,7 @@ export default function ReviewerWorkspaceRetired() {
 type State = { kind: "finding" } | { kind: "none" } | { kind: "failed"; message: string };
 
 function FocusModeRedirect() {
+  const expansionCopy = useExpansionCopy();
   const router = useRouter();
   // The router object is not a reason to read again (it is not stable in every host).
   const routerRef = useRef(router);
@@ -70,33 +72,27 @@ function FocusModeRedirect() {
   }, [teamId, attempt]);
 
   return (
-    <PageShell data-review-workspace-redirect header={<ReviewPageHeader title="Focus mode" backToHub />}>
-      {state.kind === "finding" ? (
-        <p className="app-field-help" role="status" data-focus-redirect-finding>
-          Opening your next review in focus mode…
-        </p>
-      ) : null}
-      {state.kind === "none" ? (
+    <PageShell data-review-workspace-redirect header={<ReviewPageHeader title={expansionCopy.text("Focus mode")} backToHub />}>
+      {expansionCopy.text(state.kind === "finding" ? (
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-field-help" role="status" data-focus-redirect-finding>{expansionCopy.text("Opening your next review in focus mode…")}</p>
+      ) : null)}
+      {expansionCopy.text(state.kind === "none" ? (
         <section className="app-panel">
           <EmptyState
-            title="No reviews are assigned to you."
+            title={expansionCopy.text("No reviews are assigned to you.")}
             purpose="Focus mode opens the next review assigned to you. Pick one up from the Inbox."
             action={
-              <Link href={inboxHref("UNASSIGNED")} className="app-secondary-action" data-focus-redirect-inbox>
-                Open the Inbox
-              </Link>
+              <Link data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} href={inboxHref("UNASSIGNED")} className="app-secondary-action" data-focus-redirect-inbox>{expansionCopy.text("Open the Inbox")}</Link>
             }
           />
         </section>
-      ) : null}
-      {state.kind === "failed" ? (
+      ) : null)}
+      {expansionCopy.text(state.kind === "failed" ? (
         <div className="app-alert app-alert--danger" role="alert" data-focus-redirect-error>
-          {state.message}{" "}
-          <button type="button" className="app-secondary-action" onClick={() => setAttempt((n) => n + 1)}>
-            Retry
-          </button>
+          {expansionCopy.text(state.message)}{expansionCopy.text(" ")}
+          <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} type="button" className="app-secondary-action" onClick={() => setAttempt((n) => n + 1)}>{expansionCopy.text("Retry")}</button>
         </div>
-      ) : null}
+      ) : null)}
     </PageShell>
   );
 }

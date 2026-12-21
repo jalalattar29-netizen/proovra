@@ -1,4 +1,5 @@
 "use client";
+import {usePublicCompletionCopy as useExpansionCopy} from "../../../../../lib/public-completion-copy/use-public-completion-copy";
 
 /**
  * TEAM-UI-SPEC §1/§2/§5 — the review inspector's own dialogs, on the canonical
@@ -70,11 +71,10 @@ function ConfirmFooter({
   onCancel: () => void;
   testAttr: string;
 }) {
+  const expansionCopy = useExpansionCopy();
   return (
     <>
-      <button type="button" className="app-secondary-action" onClick={onCancel} disabled={busy} data-inspector-dialog-cancel>
-        Cancel
-      </button>
+      <button type="button" className="app-secondary-action" onClick={onCancel} disabled={busy} data-inspector-dialog-cancel>{expansionCopy.text("Cancel")}</button>
       <button
         type="submit"
         form={formId}
@@ -135,6 +135,7 @@ export function ReassignDialog({
   onSubmit: (newAssigneeUserId: string) => Promise<string | null>;
   describeError: (err: unknown) => string;
 }) {
+  const expansionCopy = useExpansionCopy();
   const id = useId();
   const formId = `${id}-form`;
   const [reviewers, setReviewers] = useState<AssignableReviewer[] | null>(null);
@@ -190,8 +191,8 @@ export function ReassignDialog({
       title={title}
       description={
         handoff
-          ? "The first reviewer cannot take the second review. The server checks independence and eligibility."
-          : "Move this review to another eligible reviewer. The server checks eligibility."
+          ? expansionCopy.text("The first reviewer cannot take the second review. The server checks independence and eligibility.")
+          : expansionCopy.text("Move this review to another eligible reviewer. The server checks eligibility.")
       }
       onClose={onCancel}
       dismissDisabled={busy}
@@ -202,7 +203,7 @@ export function ReassignDialog({
           formId={formId}
           busy={busy}
           disabled={!choice || reviewers === null}
-          label={confirmLabelOverride ?? (handoff ? "Assign second reviewer" : "Reassign")}
+          label={confirmLabelOverride ?? (handoff ? expansionCopy.text("Assign second reviewer") : expansionCopy.text("Reassign"))}
           busyLabel="Assigning…"
           onCancel={onCancel}
           testAttr="reassign"
@@ -227,16 +228,14 @@ export function ReassignDialog({
         style={{ display: "grid", gap: 6, minWidth: 0 }}
       >
         <label className="app-field-label" htmlFor={`${id}-reviewer`}>
-          {handoff ? "Second reviewer" : "New reviewer"}
+          {handoff ? expansionCopy.text("Second reviewer") : expansionCopy.text("New reviewer")}
         </label>
         {loadError ? (
           <p role="alert" className="app-field-error" data-review-handoff-picker-error style={{ margin: 0 }}>
             {loadError}
           </p>
         ) : reviewers === null ? (
-          <p className="app-field-help" style={{ margin: 0 }}>
-            Loading reviewers…
-          </p>
+          <p className="app-field-help" style={{ margin: 0 }}>{expansionCopy.text("Loading reviewers…")}</p>
         ) : (
           <AppListbox
             id={`${id}-reviewer`}
@@ -277,21 +276,18 @@ export function ReassignDialog({
           />
         )}
         {reviewers !== null && reviewers.some((r) => !isPlacedReviewer(r)) ? (
-          <p className="app-field-help" data-reviewer-reassign-unplaced style={{ margin: 0 }}>
-            People who are not in a Collaboration Team yet cannot be given work.{" "}
+          <p className="app-field-help" data-reviewer-reassign-unplaced style={{ margin: 0 }}>{expansionCopy.text("People who are not in a Collaboration Team yet cannot be given work.")}{" "}
             <a href={COLLABORATION_TEAMS_HREF} data-reviewer-reassign-place-action>
               {PLACEMENT_ACTION_LABEL}
             </a>
           </p>
         ) : null}
         {reviewers !== null && reviewers.length === 0 && !loadError ? (
-          <p className="app-field-help" style={{ margin: 0 }}>
-            No other eligible reviewer is available in this workspace.
-          </p>
+          <p className="app-field-help" style={{ margin: 0 }}>{expansionCopy.text("No other eligible reviewer is available in this workspace.")}</p>
         ) : null}
         {error ? (
           <p role="alert" className="app-field-error" data-review-handoff-reassign-error style={{ margin: 0, overflowWrap: "anywhere" }}>
-            {error}
+            {expansionCopy.text(error)}
           </p>
         ) : null}
       </form>
@@ -379,6 +375,7 @@ export function EscalateDialog({
   teamId?: string | null;
   workflowId?: string | null;
 }) {
+  const expansionCopy = useExpansionCopy();
   const id = useId();
   const formId = `${id}-form`;
   const [reason, setReason] = useState<string>(ESCALATE_REASONS[0]);
@@ -415,8 +412,8 @@ export function EscalateDialog({
   return (
     <Modal
       open
-      title="Escalate this review"
-      description="Raises an escalation for the escalation managers. The summary is operational only — no allegations."
+      title={expansionCopy.text("Escalate this review")}
+      description={expansionCopy.text("Raises an escalation for the escalation managers. The summary is operational only — no allegations.")}
       onClose={onCancel}
       dismissDisabled={busy}
       testid="reviewer-escalate"
@@ -425,7 +422,7 @@ export function EscalateDialog({
           formId={formId}
           busy={busy}
           disabled={!trimmed}
-          label="Raise escalation"
+          label={expansionCopy.text("Raise escalation")}
           busyLabel="Raising…"
           onCancel={onCancel}
           testAttr="escalate"
@@ -455,9 +452,7 @@ export function EscalateDialog({
         }}
         style={{ display: "grid", gap: 6, minWidth: 0 }}
       >
-        <label className="app-field-label" htmlFor={`${id}-reason`}>
-          Reason
-        </label>
+        <label className="app-field-label" htmlFor={`${id}-reason`}>{expansionCopy.text("Reason")}</label>
         <AppListbox
           id={`${id}-reason`}
           value={reason}
@@ -468,9 +463,7 @@ export function EscalateDialog({
           style={{ maxWidth: "100%" }}
           triggerProps={{ "data-reviewer-escalate-reason": "" }}
         />
-        <label className="app-field-label" htmlFor={`${id}-severity`}>
-          Severity
-        </label>
+        <label className="app-field-label" htmlFor={`${id}-severity`}>{expansionCopy.text("Severity")}</label>
         <AppListbox
           id={`${id}-severity`}
           value={severity}
@@ -480,9 +473,7 @@ export function EscalateDialog({
           style={{ maxWidth: "100%" }}
           triggerProps={{ "data-reviewer-escalate-severity": "" }}
         />
-        <label className="app-field-label" htmlFor={`${id}-summary`}>
-          Summary
-        </label>
+        <label className="app-field-label" htmlFor={`${id}-summary`}>{expansionCopy.text("Summary")}</label>
         <textarea
           id={`${id}-summary`}
           className="app-input app-textarea"
@@ -492,13 +483,12 @@ export function EscalateDialog({
           rows={3}
           required
           aria-describedby={`${id}-summary-help`}
-          placeholder="For example: custody gap between capture and upload needs a manager's eye."
+          placeholder={expansionCopy.text("For example: custody gap between capture and upload needs a manager's eye.")}
           data-reviewer-escalate-summary
           style={{ boxSizing: "border-box" }}
         />
         <p id={`${id}-summary-help`} className="app-field-help" style={{ margin: 0 }}>
-          {summary.length}/{SUMMARY_MAX} characters. Operational facts only.
-        </p>
+          {summary.length}{expansionCopy.text("/")}{SUMMARY_MAX}{expansionCopy.text(" characters. Operational facts only.")}</p>
         <label className="review-check-row" data-reviewer-escalate-require-independent-row>
           <input
             type="checkbox"
@@ -509,17 +499,14 @@ export function EscalateDialog({
             data-reviewer-escalate-require-independent
             onChange={(e) => setRequireIndependent(e.target.checked)}
           />
-          <span>Also require an independent second decision</span>
+          <span>{expansionCopy.text("Also require an independent second decision")}</span>
         </label>
         {integrity ? (
-          <p className="app-field-help" data-reviewer-escalate-integrity style={{ margin: 0 }}>
-            An integrity concern always requires an independent second decision; it cannot be turned off.
-          </p>
+          <p className="app-field-help" data-reviewer-escalate-integrity style={{ margin: 0 }}>{expansionCopy.text("An integrity concern always requires an independent second decision; it cannot be turned off.")}</p>
         ) : null}
         {forces ? (
           <>
-            <label className="app-field-label" htmlFor={`${id}-independence-note`}>
-              Note for the second reviewer <span className="app-field-optional">(optional)</span>
+            <label className="app-field-label" htmlFor={`${id}-independence-note`}>{expansionCopy.text("Note for the second reviewer ")}<span className="app-field-optional">{expansionCopy.text("(optional)")}</span>
             </label>
             <textarea
               id={`${id}-independence-note`}
@@ -550,7 +537,7 @@ export function EscalateDialog({
         ) : null}
         {error ? (
           <p role="alert" className="app-field-error" data-reviewer-escalate-error style={{ margin: 0, overflowWrap: "anywhere" }}>
-            {error}
+            {expansionCopy.text(error)}
           </p>
         ) : null}
       </form>
@@ -582,6 +569,7 @@ export function RequestIndependentReviewDialog({
   teamId?: string | null;
   workflowId?: string | null;
 }) {
+  const expansionCopy = useExpansionCopy();
   const id = useId();
   const formId = `${id}-form`;
   const [note, setNote] = useState("");
@@ -602,8 +590,8 @@ export function RequestIndependentReviewDialog({
   return (
     <Modal
       open
-      title="Request independent review"
-      description="The decision on this review will then need a second, independent reviewer before it is final."
+      title={expansionCopy.text("Request independent review")}
+      description={expansionCopy.text("The decision on this review will then need a second, independent reviewer before it is final.")}
       onClose={onCancel}
       dismissDisabled={busy}
       testid="reviewer-request-independent"
@@ -612,7 +600,7 @@ export function RequestIndependentReviewDialog({
           formId={formId}
           busy={busy}
           disabled={!trimmed}
-          label="Request independent review"
+          label={expansionCopy.text("Request independent review")}
           busyLabel="Requesting…"
           onCancel={onCancel}
           testAttr="request-independent-review"
@@ -637,11 +625,9 @@ export function RequestIndependentReviewDialog({
         style={{ display: "grid", gap: 6, minWidth: 0 }}
       >
         <p className="app-field-help" style={{ margin: 0 }}>
-          {describeEscalationIndependence(true)}
+          {expansionCopy.text(describeEscalationIndependence(true))}
         </p>
-        <label className="app-field-label" htmlFor={`${id}-note`}>
-          Why is an independent review needed?
-        </label>
+        <label className="app-field-label" htmlFor={`${id}-note`}>{expansionCopy.text("Why is an independent review needed?")}</label>
         <textarea
           id={`${id}-note`}
           className="app-input app-textarea"
@@ -655,8 +641,7 @@ export function RequestIndependentReviewDialog({
           style={{ boxSizing: "border-box" }}
         />
         <p id={`${id}-note-help`} className="app-field-help" style={{ margin: 0 }}>
-          {note.length}/{INDEPENDENCE_NOTE_MAX} characters. Required.
-        </p>
+          {note.length}{expansionCopy.text("/")}{INDEPENDENCE_NOTE_MAX}{expansionCopy.text(" characters. Required.")}</p>
         {staffing ? (
           <p role="note" className="app-field-help" data-reviewer-request-independent-staffing style={{ margin: 0 }}>
             {staffing}
@@ -664,7 +649,7 @@ export function RequestIndependentReviewDialog({
         ) : null}
         {error ? (
           <p role="alert" className="app-field-error" data-reviewer-request-independent-error style={{ margin: 0, overflowWrap: "anywhere" }}>
-            {error}
+            {expansionCopy.text(error)}
           </p>
         ) : null}
       </form>
@@ -685,28 +670,23 @@ export function LeaveUnsavedCodingDialog({
   onStay: () => void;
   onLeave: () => void;
 }) {
+  const expansionCopy = useExpansionCopy();
   if (!open) return null;
   return (
     <Modal
       open
-      title="Leave with an unsaved assessment?"
-      description="Some assessment values are still saving or were not saved. If you leave now, those changes may be lost."
+      title={expansionCopy.text("Leave with an unsaved assessment?")}
+      description={expansionCopy.text("Some assessment values are still saving or were not saved. If you leave now, those changes may be lost.")}
       onClose={onStay}
       testid="reviewer-leave-unsaved-coding"
       footer={
         <>
-          <button type="button" className="app-secondary-action" onClick={onStay} data-review-leave-stay>
-            Stay on this review
-          </button>
-          <button type="button" className="app-danger-action" onClick={onLeave} data-review-leave-confirm>
-            Leave anyway
-          </button>
+          <button type="button" className="app-secondary-action" onClick={onStay} data-review-leave-stay>{expansionCopy.text("Stay on this review")}</button>
+          <button type="button" className="app-danger-action" onClick={onLeave} data-review-leave-confirm>{expansionCopy.text("Leave anyway")}</button>
         </>
       }
     >
-      <p className="app-field-help" style={{ margin: 0 }} data-review-leave-unsaved>
-        Wait for the coding fields to show “Saved”, or retry the ones marked “Not saved”, before leaving.
-      </p>
+      <p className="app-field-help" style={{ margin: 0 }} data-review-leave-unsaved>{expansionCopy.text("Wait for the coding fields to show “Saved”, or retry the ones marked “Not saved”, before leaving.")}</p>
     </Modal>
   );
 }
@@ -724,6 +704,7 @@ export function ArchiveDialog({
   onCancel: () => void;
   onSubmit: (note: string) => Promise<string | null>;
 }) {
+  const expansionCopy = useExpansionCopy();
   const id = useId();
   const formId = `${id}-form`;
   const [note, setNote] = useState("");
@@ -741,8 +722,8 @@ export function ArchiveDialog({
   return (
     <Modal
       open
-      title="Archive this review?"
-      description="Archiving ends this review. It keeps whatever the current round decided and cannot be undone from here."
+      title={expansionCopy.text("Archive this review?")}
+      description={expansionCopy.text("Archiving ends this review. It keeps whatever the current round decided and cannot be undone from here.")}
       onClose={onCancel}
       dismissDisabled={busy}
       testid="reviewer-archive"
@@ -751,7 +732,7 @@ export function ArchiveDialog({
           formId={formId}
           busy={busy}
           disabled={false}
-          label="Archive review"
+          label={expansionCopy.text("Archive review")}
           busyLabel="Archiving…"
           danger
           onCancel={onCancel}
@@ -776,12 +757,8 @@ export function ArchiveDialog({
         }}
         style={{ display: "grid", gap: 6, minWidth: 0 }}
       >
-        <p className="app-dialog__subtitle" style={{ marginTop: 0 }}>
-          Archiving ends this review. It keeps whatever the current round decided — it is not a verdict — and
-          cannot be undone from here.
-        </p>
-        <label className="app-field-label" htmlFor={`${id}-note`}>
-          Note <span className="app-field-optional">(optional)</span>
+        <p className="app-dialog__subtitle" style={{ marginTop: 0 }}>{expansionCopy.text("Archiving ends this review. It keeps whatever the current round decided — it is not a verdict — and cannot be undone from here.")}</p>
+        <label className="app-field-label" htmlFor={`${id}-note`}>{expansionCopy.text("Note ")}<span className="app-field-optional">{expansionCopy.text("(optional)")}</span>
         </label>
         <textarea
           id={`${id}-note`}
@@ -795,7 +772,7 @@ export function ArchiveDialog({
         />
         {error ? (
           <p role="alert" className="app-field-error" data-reviewer-archive-error style={{ margin: 0, overflowWrap: "anywhere" }}>
-            {error}
+            {expansionCopy.text(error)}
           </p>
         ) : null}
       </form>

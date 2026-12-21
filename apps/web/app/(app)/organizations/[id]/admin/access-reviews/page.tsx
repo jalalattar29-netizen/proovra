@@ -1,4 +1,5 @@
 "use client";
+import {useCollaborationCopy as useExpansionCopy} from "../../../../../../lib/collaboration-copy/use-collaboration-copy";
 
 /**
  * Phase 8 — Org admin / Access reviews tab.
@@ -39,6 +40,7 @@ export default function OrganizationAdminAccessReviewsPage() {
 }
 
 function AccessReviewsTab() {
+  const expansionCopy = useExpansionCopy();
   const params = useParams<{ id: string }>();
   const orgId = params?.id ?? "";
 
@@ -48,7 +50,7 @@ function AccessReviewsTab() {
       data-org-id={orgId}
       style={{ display: "flex", flexDirection: "column", gap: 24 }}
     >
-      <Card variant="admin" data-section="access-reviews-summary" title="Access reviews">
+      <Card variant="admin" data-section="access-reviews-summary" title={expansionCopy.text("Access reviews")}>
         <p
           style={{
             margin: 0,
@@ -56,12 +58,7 @@ function AccessReviewsTab() {
             lineHeight: 1.6,
             color: "var(--ink-secondary, #475569)",
           }}
-        >
-          Periodic access-review campaigns evaluate every grant for an
-          organization's workspaces. REVOKED decisions execute against the
-          underlying grant in the same transaction — campaigns are not
-          paper exercises.
-        </p>
+        >{expansionCopy.text("Periodic access-review campaigns evaluate every grant for an organization's workspaces. REVOKED decisions execute against the underlying grant in the same transaction — campaigns are not paper exercises.")}</p>
         <div
           data-state="not-configured-explainer"
           style={{
@@ -74,16 +71,12 @@ function AccessReviewsTab() {
             lineHeight: 1.55,
             color: "var(--ink-secondary, #475569)",
           }}
-        >
-          No campaign is required by default. If your org needs one, run
-          it from the canonical surface so audit + revocation execute
-          atomically.
-        </div>
+        >{expansionCopy.text("No campaign is required by default. If your org needs one, run it from the canonical surface so audit + revocation execute atomically.")}</div>
       </Card>
 
       <PageSection
-        title="Canonical access review surfaces"
-        description="Run and decide campaigns on the Governance Platform, where revocation is atomic and audited."
+        title={expansionCopy.text("Canonical access review surfaces")}
+        description={expansionCopy.text("Run and decide campaigns on the Governance Platform, where revocation is atomic and audited.")}
       >
         <div
           data-section="access-reviews-deep-links"
@@ -91,14 +84,14 @@ function AccessReviewsTab() {
         >
           <DeepLink
             testId="ar-deep-link-list"
-            label="Access reviews"
-            description="List, run, and decide pending access-review campaigns."
+            label={expansionCopy.text("Access reviews")}
+            description={expansionCopy.text("List, run, and decide pending access-review campaigns.")}
             href="/governance-platform/access-reviews"
           />
           <DeepLink
             testId="ar-deep-link-platform"
-            label="Governance Platform"
-            description="Cross-workspace governance dashboard (drift, policy hits, posture)."
+            label={expansionCopy.text("Governance Platform")}
+            description={expansionCopy.text("Cross-workspace governance dashboard (drift, policy hits, posture).")}
             href="/governance-platform"
           />
         </div>
@@ -118,6 +111,7 @@ function DeepLink({
   description: string;
   href: string;
 }) {
+  const expansionCopy = useExpansionCopy();
   return (
     <Card
       variant="summary"
@@ -145,9 +139,7 @@ function DeepLink({
         </div>
       </div>
       <Link href={href} data-testid={testId} style={{ textDecoration: "none", flexShrink: 0 }}>
-        <Button variant="secondary" size="sm">
-          Open →
-        </Button>
+        <Button variant="secondary" size="sm">{expansionCopy.text("Open →")}</Button>
       </Link>
     </Card>
   );

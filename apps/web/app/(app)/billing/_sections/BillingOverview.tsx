@@ -1,4 +1,5 @@
 "use client";
+import { useBusinessCopy as useExpansionCopy } from "../../../../lib/business-copy/use-business-copy";
 
 /**
  * THE BILLING OVERVIEW — one panel that answers the page's question.
@@ -96,6 +97,7 @@ export function BillingOverview({
   onStartSubscription?: (planKey: "PRO" | "TEAM") => void;
   changeBusyPlan: string | null;
 }) {
+  const expansionCopy = useExpansionCopy();
   const { plan, account, actions, contract } = projection;
   const lifecycle = presentLifecycle(plan.lifecycle, {
     periodEndUtc: plan.currentPeriodEndUtc,
@@ -127,19 +129,19 @@ export function BillingOverview({
   const metrics = buildMetrics(projection);
 
   return (
-    <section className="bill-overview" data-billing-overview>
+    <section data-business-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} className="bill-overview" data-billing-overview>
       <header className="bill-overview__head">
         <div className="bill-overview__identity">
-          <span className="bill-overview__eyebrow">Current plan</span>
-          <h2 className="bill-overview__plan" data-billing-plan-name>
-            {contract
+          <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="bill-overview__eyebrow">{expansionCopy.text("Current plan")}</span>
+          <h2 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="bill-overview__plan" data-billing-plan-name>
+            {expansionCopy.text(contract
               ? "Enterprise agreement"
               : plan.accessKind === "GRANTED"
                 ? `${plan.displayName} access`
-                : plan.displayName}
+                : plan.displayName)}
           </h2>
-          <p className="bill-overview__meta">
-            <bdi>{account.displayName}</bdi> · {cadence}
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="bill-overview__meta">
+            <bdi>{account.displayName}</bdi>{expansionCopy.text(" · ")}{cadence}
           </p>
         </div>
 
@@ -147,18 +149,18 @@ export function BillingOverview({
           {/* A price is only ever rendered for a real subscription: the
               server does not send one otherwise, and a figure a surface has
               been handed is a figure it will show. */}
-          {price ? (
+          {expansionCopy.text(price ? (
             <p className="bill-overview__price">
               <bdi className="bill-overview__amount">{price}</bdi>
-              <span className="bill-overview__cadence"> / month</span>
+              <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="bill-overview__cadence">{expansionCopy.text(" / month")}</span>
             </p>
           ) : plan.accessKind === "FREE" ? (
             <p className="bill-overview__price">
               <bdi className="bill-overview__amount">
-                {formatMoney(0, plan.currency ?? null) ?? "0"}
+                {expansionCopy.text(formatMoney(0, plan.currency ?? null) ?? "0")}
               </bdi>
             </p>
-          ) : null}
+          ) : null)}
 
           {/*
             BILLING UI REFINEMENT (2026-09-01) — the capsule is gone.
@@ -181,7 +183,7 @@ export function BillingOverview({
             data-billing-plan-status=""
             data-tone-source={lifecycle.tone}
           >
-            {lifecycle.label}
+            {expansionCopy.text(lifecycle.label)}
           </AppStatusText>
         </div>
 
@@ -194,7 +196,7 @@ export function BillingOverview({
             per plan offer, which is how a FREE account came to face "Subscribe
             to Pro" beside "Subscribe to Team" — both opening the same drawer.
           */}
-          <Button
+          <Button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
             variant="primary"
             size="md"
             onClick={onManagePlan}
@@ -207,7 +209,7 @@ export function BillingOverview({
             }
             data-billing-plan-management={actions.planManagement.mode}
           >
-            {actions.planManagement.label}
+            {expansionCopy.text(actions.planManagement.label)}
           </Button>
 
           {/*
@@ -223,8 +225,8 @@ export function BillingOverview({
             The page does not work out that granted PRO can buy TEAM. It is
             handed a plan key and a label.
           */}
-          {actions.secondaryPlanAction && onStartSubscription ? (
-            <button
+          {expansionCopy.text(actions.secondaryPlanAction && onStartSubscription ? (
+            <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
               type="button"
               // A PURCHASE, so it carries the filled weight this page's other
               // purchase entry points carry (Buy credits, storage). It was
@@ -238,44 +240,44 @@ export function BillingOverview({
               disabled={!actions.planManagement.enabled || changeBusyPlan !== null}
               data-billing-start-subscription={actions.secondaryPlanAction.planKey}
             >
-              {actions.secondaryPlanAction.label}
+              {expansionCopy.text(actions.secondaryPlanAction.label)}
             </button>
-          ) : null}
+          ) : null)}
         </div>
       </header>
 
       {/* The dates and promises that qualify everything above, on one line
           each, and only when the server gave them. */}
-      {(periodEnd && plan.accessKind === "SUBSCRIPTION") ||
+      {expansionCopy.text((periodEnd && plan.accessKind === "SUBSCRIPTION") ||
       plan.scheduledChange ||
       (lifecycle.detail && plan.lifecycle !== "PAST_DUE") ? (
         <div className="bill-overview__notes">
-          {periodEnd && plan.accessKind === "SUBSCRIPTION" ? (
-            <p className="bill-overview__note">
-              {plan.cancelAtPeriodEnd
+          {expansionCopy.text(periodEnd && plan.accessKind === "SUBSCRIPTION" ? (
+            <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="bill-overview__note">
+              {expansionCopy.text(plan.cancelAtPeriodEnd
                 ? `Cancels on ${periodEnd} — you keep ${plan.displayName} until then.`
-                : `Renews on ${periodEnd}.`}
+                : `Renews on ${periodEnd}.`)}
             </p>
-          ) : null}
-          {plan.scheduledChange ? (
-            <p className="bill-overview__note" data-billing-scheduled-change>
-              {plan.scheduledChange.effectiveAtUtc
+          ) : null)}
+          {expansionCopy.text(plan.scheduledChange ? (
+            <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="bill-overview__note" data-billing-scheduled-change>
+              {expansionCopy.text(plan.scheduledChange.effectiveAtUtc
                 ? `Moving to ${plan.scheduledChange.displayName} on ${formatDate(
                     plan.scheduledChange.effectiveAtUtc,
                   )}. You keep everything you have now until then.`
-                : `Moving to ${plan.scheduledChange.displayName} at the end of this billing period. You keep everything you have now until then.`}
+                : `Moving to ${plan.scheduledChange.displayName} at the end of this billing period. You keep everything you have now until then.`)}
             </p>
-          ) : null}
-          {lifecycle.detail && plan.lifecycle !== "PAST_DUE" ? (
-            <p className="bill-overview__note">{lifecycle.detail}</p>
-          ) : null}
+          ) : null)}
+          {expansionCopy.text(lifecycle.detail && plan.lifecycle !== "PAST_DUE" ? (
+            <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="bill-overview__note">{expansionCopy.text(lifecycle.detail)}</p>
+          ) : null)}
         </div>
-      ) : null}
+      ) : null)}
 
       <dl className="bill-metrics" data-billing-metrics>
-        {metrics.map((m) => (
+        {expansionCopy.text(metrics.map((m) => (
           <div className="bill-metric" key={m.label} data-billing-metric={m.label}>
-            <dt className="bill-metric__label">{m.label}</dt>
+            <dt data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="bill-metric__label">{expansionCopy.text(m.label)}</dt>
             <dd className="bill-metric__value">
               <bdi>{m.value}</bdi>
             </dd>
@@ -299,14 +301,14 @@ export function BillingOverview({
                             accessibility tree, so the muted rail is left as
                             the decoration it is and the WORDS carry the state
             */}
-            {m.ratio !== null ? (
+            {expansionCopy.text(m.ratio !== null ? (
               <div
                 className="bill-metric__track"
                 role="progressbar"
                 aria-valuemin={0}
                 aria-valuemax={100}
                 aria-valuenow={Math.round(m.ratio * 100)}
-                aria-label={`${m.label}: ${m.value}`}
+                aria-label={expansionCopy.text(`${m.label}: ${m.value}`)}
               >
                 <span
                   className="bill-metric__fill"
@@ -320,10 +322,10 @@ export function BillingOverview({
                 data-billing-metric-track="empty"
                 aria-hidden="true"
               />
-            )}
-            {m.note ? <p className="bill-metric__note">{m.note}</p> : null}
+            ))}
+            {expansionCopy.text(m.note ? <p className="bill-metric__note">{m.note}</p> : null)}
           </div>
-        ))}
+        )))}
       </dl>
     </section>
   );
@@ -510,6 +512,7 @@ export function EvidenceDetailCard({
   /** B6-F-68 — offered beside the credit purchase while storage is full. */
   onAddStorage?: () => void;
 }) {
+  const expansionCopy = useExpansionCopy();
   const admission = projection.evidenceAdmission;
   const meter = projection.usage.evidence;
   const wallet = projection.wallet;
@@ -608,15 +611,15 @@ export function EvidenceDetailCard({
     projection.historicalOutputEligibility?.eligibleWithoutOutputs ?? 0;
 
   return (
-    <section className="bill-panel" data-billing-evidence-detail>
-      <h3 className="bill-panel__title">Evidence</h3>
+    <section data-business-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} className="bill-panel" data-billing-evidence-detail>
+      <h3 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="bill-panel__title">{expansionCopy.text("Evidence")}</h3>
 
-      {lead ? (
+      {expansionCopy.text(lead ? (
         <p className="bill-panel__lead">
           {/* One isolation run over the whole sentence: isolating the number
               on its own reorders "176 lifetime records" in an RTL paragraph. */}
           <bdi>
-            {lead.value ? (
+            {expansionCopy.text(lead.value ? (
               <>
                 <span className="bill-lead__used" data-billing-evidence-count>
                   {lead.value}
@@ -625,70 +628,68 @@ export function EvidenceDetailCard({
               </>
             ) : (
               lead.rest
-            )}
+            ))}
           </bdi>
         </p>
-      ) : null}
+      ) : null)}
 
       <dl className="bill-facts">
-        {admission && admission.planIncludedLifetime !== null ? (
+        {expansionCopy.text(admission && admission.planIncludedLifetime !== null ? (
           <div className="bill-facts__row">
-            <dt className="bill-facts__label">
-              Included with {projection.plan.displayName}
+            <dt data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="bill-facts__label">{expansionCopy.text("Included with ")}{projection.plan.displayName}
             </dt>
             <dd className="bill-facts__value">
-              <bdi>{admission.planIncludedLifetime.toLocaleString()}</bdi>
+              <bdi>{expansionCopy.text(admission.planIncludedLifetime.toLocaleString())}</bdi>
             </dd>
           </div>
-        ) : null}
-        {grandfathered ? (
+        ) : null)}
+        {expansionCopy.text(grandfathered ? (
           <div className="bill-facts__row">
             {/* Stated as what it is — an agreed limit for this account — and
                 never as "what your plan includes", which is a different
                 number and was the sentence the page used to print. */}
-            <dt className="bill-facts__label">Agreed account limit</dt>
+            <dt data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="bill-facts__label">{expansionCopy.text("Agreed account limit")}</dt>
             <dd className="bill-facts__value">
-              <bdi>{admission!.effectiveLifetimeCap!.toLocaleString()}</bdi>
+              <bdi>{expansionCopy.text(admission!.effectiveLifetimeCap!.toLocaleString())}</bdi>
             </dd>
           </div>
-        ) : null}
-        {over > 0 ? (
+        ) : null)}
+        {expansionCopy.text(over > 0 ? (
           <div className="bill-facts__row" data-tone="pending">
-            <dt className="bill-facts__label">
-              Above the {grandfathered ? "agreed limit" : "included allowance"}
+            <dt data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="bill-facts__label">{expansionCopy.text("Above the ")}{expansionCopy.text(grandfathered ? "agreed limit" : "included allowance")}
             </dt>
             <dd className="bill-facts__value">
-              <bdi>{over.toLocaleString()}</bdi>
+              <bdi>{expansionCopy.text(over.toLocaleString())}</bdi>
             </dd>
           </div>
-        ) : null}
-        {windowNote ? (
+        ) : null)}
+        {expansionCopy.text(windowNote ? (
           <div className="bill-facts__row" data-billing-evidence-window>
             {/* Records AGE OUT of a rolling window and never age out of a
                 lifetime one, so waiting is a real answer in one case and never
                 in the other. Saying which window this is costs a row. */}
-            <dt className="bill-facts__label">Allowance period</dt>
+            <dt data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="bill-facts__label">{expansionCopy.text("Allowance period")}</dt>
             <dd className="bill-facts__value">{windowNote}</dd>
           </div>
-        ) : null}
-        {credits !== null ? (
+        ) : null)}
+        {expansionCopy.text(credits !== null ? (
           <div className="bill-facts__row">
-            <dt className="bill-facts__label">Credits available</dt>
+            <dt data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="bill-facts__label">{expansionCopy.text("Credits available")}</dt>
             <dd className="bill-facts__value" data-billing-credit-balance>
-              <bdi>{credits.toLocaleString()}</bdi>
+              <bdi>{expansionCopy.text(credits.toLocaleString())}</bdi>
             </dd>
           </div>
-        ) : null}
+        ) : null)}
       </dl>
 
       {/* ONE supporting line. The two cards between them carried three: what
           the next record needs, what credits are, and that they do not
           expire. */}
-      {offered?.next ?? described?.detail ? (
-        <p className="bill-panel__note" data-billing-evidence-next>
-          {offered?.next ?? described?.detail}
+      {expansionCopy.text(offered?.next ?? described?.detail ? (
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="bill-panel__note" data-billing-evidence-next>
+          {expansionCopy.text(offered?.next ?? described?.detail)}
         </p>
-      ) : null}
+      ) : null)}
 
       {/* COMMERCIAL + OUTPUT LIFECYCLE CLOSURE (2026-09-08) — what an upgrade
           means for work the customer already has.
@@ -697,55 +698,46 @@ export function EvidenceDetailCard({
           artifacts from a billing page would spend storage and work on a
           decision nobody made, and it is the automatic backfill this program
           deliberately did not build. Absent when the number is zero. */}
-      {historicalEligible > 0 ? (
-        <p
+      {expansionCopy.text(historicalEligible > 0 ? (
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
           className="bill-panel__note"
           data-billing-historical-eligibility={historicalEligible}
         >
-          {historicalEligible.toLocaleString()} existing evidence{" "}
-          {historicalEligible === 1 ? "record is" : "records are"} now eligible
-          for a report and verification package.{" "}
-          <Link href={projection.historicalOutputEligibility!.reviewHref}>
-            See first issuance pending
-          </Link>
+          {expansionCopy.text(historicalEligible.toLocaleString())}{" " + expansionCopy.plural("existing evidence record", historicalEligible === 1)}{expansionCopy.text(" ")}
+          {expansionCopy.text(historicalEligible === 1 ? "is" : "are")}{expansionCopy.text(" now eligible for a report and verification package.")}{expansionCopy.text(" ")}
+          <Link data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} href={projection.historicalOutputEligibility!.reviewHref}>{expansionCopy.text("See first issuance pending")}</Link>
         </p>
-      ) : null}
+      ) : null)}
 
-      {action === "BUY_CREDITS" && onBuyCredits ? (
+      {expansionCopy.text(action === "BUY_CREDITS" && onBuyCredits ? (
         <div className="bill-panel__actions">
-          <button
+          <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
             type="button"
             className="app-secondary-action app-secondary-action--lg app-secondary-action--filled"
             onClick={onBuyCredits}
             data-billing-buy-credits
             data-billing-evidence-action="BUY_CREDITS"
-          >
-            Buy credits
-          </button>
+          >{expansionCopy.text("Buy credits")}</button>
           {/* B6-F-68 — a credit does not make room; storage does. */}
-          {storageFull && onAddStorage ? (
-            <button
+          {expansionCopy.text(storageFull && onAddStorage ? (
+            <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
               type="button"
               className="app-secondary-action app-secondary-action--lg"
               onClick={onAddStorage}
               data-billing-evidence-add-storage
-            >
-              Add storage
-            </button>
-          ) : null}
+            >{expansionCopy.text("Add storage")}</button>
+          ) : null)}
         </div>
       ) : action === "SEE_PLANS" && onChoosePlan ? (
         <div className="bill-panel__actions">
-          <button
+          <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
             type="button"
             className="app-secondary-action app-secondary-action--lg"
             onClick={onChoosePlan}
             data-billing-evidence-action="SEE_PLANS"
-          >
-            Choose a plan
-          </button>
+          >{expansionCopy.text("Choose a plan")}</button>
         </div>
-      ) : null}
+      ) : null)}
     </section>
   );
 }
@@ -761,6 +753,7 @@ export function PlanCapabilitiesCard({
 }: {
   projection: BillingAccountProjection;
 }) {
+  const expansionCopy = useExpansionCopy();
   const c = projection.collaboration;
   const rows: Array<{ label: string; value: string }> = [];
 
@@ -789,25 +782,22 @@ export function PlanCapabilitiesCard({
   if (rows.length === 0) return null;
 
   return (
-    <section className="bill-panel" data-billing-capabilities>
-      <h3 className="bill-panel__title">Plan capabilities</h3>
+    <section data-business-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} className="bill-panel" data-billing-capabilities>
+      <h3 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="bill-panel__title">{expansionCopy.text("Plan capabilities")}</h3>
       <dl className="bill-facts">
         {rows.map((r) => (
           <div className="bill-facts__row" key={r.label}>
-            <dt className="bill-facts__label">{r.label}</dt>
+            <dt data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="bill-facts__label">{expansionCopy.text(r.label)}</dt>
             <dd className="bill-facts__value">
               <bdi>{r.value}</bdi>
             </dd>
           </div>
         ))}
       </dl>
-      <p className="bill-panel__note">
+      <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="bill-panel__note">
         {/* Named precisely: a Collaboration Team is a resource this tier
             includes, not a separately billed workspace. The model that said
-            otherwise is retired, and the copy must not bring it back. */}
-        Collaboration teams are part of your plan. They are not separately
-        billed workspaces.
-      </p>
+            otherwise is retired, and the copy must not bring it back. */}{expansionCopy.text("Collaboration teams are part of your plan. They are not separately billed workspaces.")}</p>
     </section>
   );
 }

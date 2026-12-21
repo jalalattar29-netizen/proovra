@@ -1,4 +1,6 @@
-"use client";
+"use client"; import { sessionStateStatus } from "../../lib/translation-closure-copy";
+import {useClosureCopy} from "../../lib/closure-copy/use-closure-copy";
+import { useBusinessCopy as useExpansionCopy } from "../../lib/business-copy/use-business-copy";
 
 /**
  * PRO-075 (UI-04) — what a signed-out visitor sees on an app route.
@@ -40,25 +42,27 @@ export function SignedOutAppState({
   search?: string;
   presentation?: "full-page" | "contained";
 }) {
+  const closureCopy = useClosureCopy();
+  const expansionCopy = useExpansionCopy();
   const returnPath = signInReturnPath(pathname, search);
   return (
-    <div data-signed-out-app-state>
+    <div data-closure-ui={closureCopy.locale} data-business-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} data-signed-out-app-state>
       <ProovraSystemState
         kind="forbidden"
         context={presentation === "full-page" ? "public" : "authenticated"}
         presentation={presentation}
-        statusLabel="Sign in"
-        title="Sign in to continue"
-        message="This page is part of your PROOVRA account. Sign in and you will come straight back here."
+        statusLabel={sessionStateStatus("signed-out", closureCopy.locale)}
+        title={expansionCopy.text("Sign in to continue")}
+        message={closureCopy.text("This page is part of your PROOVRA account. Sign in and you will come straight back here.")}
         actions={[
           {
-            label: "Sign in",
+            label: closureCopy.text("Sign in"),
             href: signInHref(pathname, search),
             variant: "primary",
             testId: "signed-out-sign-in",
           },
           {
-            label: "Create an account",
+            label: closureCopy.text("Create an account"),
             href: `/register?returnUrl=${encodeURIComponent(returnPath)}`,
             variant: "secondary",
             testId: "signed-out-register",
@@ -91,12 +95,14 @@ export function SessionEndedNotice({
   search?: string;
   onContinue: () => void;
 }) {
+  const closureCopy = useClosureCopy();
+  const expansionCopy = useExpansionCopy();
   const href = signInHref(pathname, search);
   return (
-    <div
+    <div data-closure-ui={closureCopy.locale} data-business-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       role="alertdialog"
       aria-modal="true"
-      aria-label="Your session has ended"
+      aria-label={expansionCopy.text("Your session has ended")}
       data-session-ended-notice
       style={{
         position: "fixed",
@@ -122,20 +128,20 @@ export function SessionEndedNotice({
           kind="forbidden"
           context="authenticated"
           presentation="contained"
-          statusLabel="Session ended"
-          title="Your session has ended"
-          message="Sign in again to keep working. Signing in here brings you straight back to this page, but anything not yet saved on it is lost — to keep it, sign in in a new tab and then continue here."
+          statusLabel={sessionStateStatus("ended", closureCopy.locale)}
+          title={expansionCopy.text("Your session has ended")}
+          message={closureCopy.text("Sign in again to keep working. Signing in here brings you straight back to this page, but anything not yet saved on it is lost — to keep it, sign in in a new tab and then continue here.")}
           actions={[
-            { label: "Sign in again", href, variant: "primary", testId: "session-ended-sign-in" },
+            { label: closureCopy.text("Sign in again"), href, variant: "primary", testId: "session-ended-sign-in" },
             {
-              label: "Sign in in a new tab",
+              label: closureCopy.text("Sign in in a new tab"),
               href,
               external: true,
               variant: "secondary",
               testId: "session-ended-sign-in-new-tab",
             },
             {
-              label: "I\u2019ve signed in \u2014 continue here",
+              label: closureCopy.text("I\u2019ve signed in \u2014 continue here"),
               onClick: onContinue,
               variant: "text",
               testId: "session-ended-continue",

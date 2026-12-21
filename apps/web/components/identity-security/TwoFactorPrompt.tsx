@@ -1,4 +1,5 @@
 "use client";
+import {useClosureCopy} from "../../lib/closure-copy/use-closure-copy";
 
 /**
  * T-034 (stage B) — A NON-BLOCKING PROMPT TO ENROL A SECOND FACTOR, BEFORE IT
@@ -20,6 +21,7 @@ import { apiFetch } from "../../lib/api";
 import { stepUpEnrollmentHref } from "./StepUpModal";
 
 export function TwoFactorPrompt({ enabled, returnTo = "/home" }: { enabled: boolean; returnTo?: string }) {
+  const closureCopy = useClosureCopy();
   const [hasMfa, setHasMfa] = useState<boolean | null>(null);
   useEffect(() => {
     if (!enabled) return;
@@ -38,21 +40,13 @@ export function TwoFactorPrompt({ enabled, returnTo = "/home" }: { enabled: bool
 
   if (!enabled || hasMfa !== false) return null;
   return (
-    <section className="app-panel" data-two-factor-prompt aria-labelledby="two-factor-prompt-title">
+    <section data-closure-ui={closureCopy.locale} className="app-panel" data-two-factor-prompt aria-labelledby="two-factor-prompt-title">
       <div className="app-panel__head">
-        <h2 className="app-panel__title" id="two-factor-prompt-title">
-          Enrol two-factor authentication
-        </h2>
+        <h2 className="app-panel__title" id="two-factor-prompt-title">{closureCopy.text("Enrol two-factor authentication")}</h2>
       </div>
       <div className="app-panel__body">
-        <p className="app-field-help" style={{ marginTop: 0 }}>
-          Your account has no second factor yet. Review decisions can ask for one when your workspace
-          requires it or a sign-in looks unusual, and saving Review settings always does. Set one up now
-          so a review is never held up.
-        </p>
-        <Link href={stepUpEnrollmentHref(returnTo)} className="app-secondary-action" data-two-factor-prompt-link>
-          Set up two-factor
-        </Link>
+        <p className="app-field-help" style={{ marginTop: 0 }}>{closureCopy.text("Your account has no second factor yet. Review decisions can ask for one when your workspace requires it or a sign-in looks unusual, and saving Review settings always does. Set one up now so a review is never held up.")}</p>
+        <Link href={stepUpEnrollmentHref(returnTo)} className="app-secondary-action" data-two-factor-prompt-link>{closureCopy.text("Set up two-factor")}</Link>
       </div>
     </section>
   );

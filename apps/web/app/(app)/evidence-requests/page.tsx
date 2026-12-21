@@ -1,4 +1,5 @@
 "use client";
+import {usePublicCompletionCopy as useExpansionCopy} from "../../../lib/public-completion-copy/use-public-completion-copy";
 
 /**
  * Evidence requests — the requests awaiting review (team remediation T-066,
@@ -32,6 +33,7 @@ export default function EvidenceRequestsPage() {
 }
 
 function EvidenceRequestsInner() {
+  const expansionCopy = useExpansionCopy();
   const teamId = useActiveSpaceId();
   const activeTeamRef = useRef<string | null>(teamId);
   activeTeamRef.current = teamId;
@@ -40,8 +42,8 @@ function EvidenceRequestsInner() {
       data-evidence-requests-page
       header={
         <PageHeader
-          title="Evidence requests"
-          subtitle="Responses to your evidence requests that are waiting for review."
+          title={expansionCopy.text("Evidence requests")}
+          subtitle={expansionCopy.text("Responses to your evidence requests that are waiting for review.")}
         />
       }
     >

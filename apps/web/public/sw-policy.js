@@ -22,18 +22,19 @@
  */
 /* global self */
 (function (root) {
-  var VERSION = "proovra-sw-v1";
+  var VERSION = "proovra-sw-v2";
   var CACHE_PREFIX = "proovra-";
   var STATIC_CACHE = VERSION + "-static";
   var OFFLINE_URL = "/offline.html";
   var PRECACHE = [
     OFFLINE_URL,
+    "/offline-locale.js",
     "/icons/icon-192.png",
     "/icons/icon-512.png",
   ];
 
   var SHELL_PREFIXES = ["/assets/", "/brand/", "/images/", "/icons/"];
-  var SHELL_EXACT = [OFFLINE_URL];
+  var SHELL_EXACT = [OFFLINE_URL, "/offline-locale.js"];
 
   /**
    * decide({ method, url, mode, origin }) → one of
@@ -58,7 +59,7 @@
     if (url.search && /(?:^|[?&])(X-Amz-|Signature=|token=)/i.test(url.search)) {
       return { strategy: "bypass" };
     }
-    if (path === "/manifest.webmanifest") return { strategy: "bypass" };
+    if (path === "/manifest.webmanifest" || path === "/manifest-de.webmanifest") return { strategy: "bypass" };
     if (req.mode === "navigate") return { strategy: "navigate-network" };
     if (path.indexOf("/_next/static/") === 0) return { strategy: "cache-first" };
     if (SHELL_EXACT.indexOf(path) !== -1) return { strategy: "stale-while-revalidate" };

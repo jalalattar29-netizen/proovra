@@ -1,4 +1,5 @@
 "use client";
+import { useEvidenceCopy as useExpansionCopy } from "../../../../../lib/evidence-copy/use-evidence-copy";
 
 /**
  * Evidence Detail — load and refresh states (Team remediation stage F:
@@ -52,37 +53,34 @@ export function EvidenceLoadErrorCard({
   failure: EvidenceLoadFailure | null;
   onRetry: () => void;
 }) {
+  const expansionCopy = useExpansionCopy();
   const kind = failure?.kind ?? "unavailable";
   return (
-    <div className="evidence-detail-page">
+    <div data-evidence-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} className="evidence-detail-page">
       <div className="evidence-detail-shell">
         <section
           className="evidence-detail-section evidence-detail-error-card"
           data-evidence-load-failure={kind}
           role="alert"
         >
-          <p className="evidence-detail-kicker">Evidence record</p>
-          <h1>
-            {kind === "not_found"
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-detail-kicker">{expansionCopy.text("Evidence record")}</p>
+          <h1 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>
+            {expansionCopy.text(kind === "not_found"
               ? "Record not found"
               : kind === "forbidden"
                 ? "You don't have permission to open this record"
-                : "Unable to load the record"}
+                : "Unable to load the record")}
           </h1>
-          <p>{failure?.message ?? "This evidence record is unavailable right now."}</p>
-          {kind === "unavailable" ? (
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text(failure?.message ?? "This evidence record is unavailable right now.")}</p>
+          {expansionCopy.text(kind === "unavailable" ? (
             <div className="evidence-detail-inline-actions">
-              <button type="button" className="app-primary-action" onClick={onRetry} data-evidence-load-retry>
-                Retry
-              </button>
+              <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} type="button" className="app-primary-action" onClick={onRetry} data-evidence-load-retry>{expansionCopy.text("Retry")}</button>
             </div>
           ) : (
             <div className="evidence-detail-inline-actions">
-              <a className="app-secondary-action" href="/evidence">
-                Back to Evidence
-              </a>
+              <a data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-secondary-action" href="/evidence">{expansionCopy.text("Back to Evidence")}</a>
             </div>
-          )}
+          ))}
         </section>
       </div>
     </div>
@@ -99,8 +97,9 @@ export function EvidenceRefreshBanner({
   onRetry: () => void;
   onDismiss: () => void;
 }) {
+  const expansionCopy = useExpansionCopy();
   return (
-    <aside
+    <aside data-evidence-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       className="evidence-detail-record-banner evidence-detail-record-banner--split"
       data-banner-tone="warn"
       role="status"
@@ -108,18 +107,13 @@ export function EvidenceRefreshBanner({
       data-evidence-refresh-error
     >
       <div className="evidence-detail-record-banner__copy">
-        <strong className="evidence-detail-record-banner__title">This page could not be refreshed</strong>
-        <span className="evidence-detail-record-banner__body">
-          {message} What you see is the last version that loaded.
-        </span>
+        <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-detail-record-banner__title">{expansionCopy.text("This page could not be refreshed")}</strong>
+        <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-detail-record-banner__body">
+          {expansionCopy.text(message)}{expansionCopy.text(" What you see is the last version that loaded.")}</span>
       </div>
       <div className="evidence-detail-inline-actions">
-        <button type="button" className="app-secondary-action" onClick={onRetry} data-evidence-refresh-retry>
-          Retry
-        </button>
-        <button type="button" className="app-ghost-action" onClick={onDismiss} data-evidence-refresh-dismiss>
-          Dismiss
-        </button>
+        <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} type="button" className="app-secondary-action" onClick={onRetry} data-evidence-refresh-retry>{expansionCopy.text("Retry")}</button>
+        <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} type="button" className="app-ghost-action" onClick={onDismiss} data-evidence-refresh-dismiss>{expansionCopy.text("Dismiss")}</button>
       </div>
     </aside>
   );
@@ -144,29 +138,25 @@ export function AssignCaseDialogBody({
   onSelect: (id: string) => void;
   onRetry: () => void;
 }) {
+  const expansionCopy = useExpansionCopy();
   if (casesFailed) {
     return (
-      <p className="evidence-detail-muted" role="alert" data-evidence-assign-case-error>
-        The cases could not be loaded.{" "}
-        <button type="button" className="app-secondary-action" onClick={onRetry} data-evidence-assign-case-retry>
-          Retry
-        </button>
+      <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-detail-muted" role="alert" data-evidence-assign-case-error>{expansionCopy.text("The cases could not be loaded.")}{expansionCopy.text(" ")}
+        <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} type="button" className="app-secondary-action" onClick={onRetry} data-evidence-assign-case-retry>{expansionCopy.text("Retry")}</button>
       </p>
     );
   }
   if (cases.length === 0) {
     return (
-      <p className="evidence-detail-muted" data-evidence-assign-case-empty>
-        No attachable cases are available in this workspace.
-      </p>
+      <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-detail-muted" data-evidence-assign-case-empty>{expansionCopy.text("No attachable cases are available in this workspace.")}</p>
     );
   }
   return (
-    <div data-evidence-assign-case-select>
+    <div data-evidence-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} data-evidence-assign-case-select>
       <AppListbox
         value={selectedCaseId || null}
-        placeholder="Select case"
-        ariaLabel="Select case"
+        placeholder={expansionCopy.text("Select case")}
+        ariaLabel={expansionCopy.text("Select case")}
         options={cases.map((item) => ({ value: item.id, label: item.name }))}
         onChange={(next) => onSelect(next)}
       />

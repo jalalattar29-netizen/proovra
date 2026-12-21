@@ -1,4 +1,5 @@
 "use client";
+import { useBusinessCopy as useExpansionCopy } from "../../../lib/business-copy/use-business-copy";
 
 /**
  * OPERATIONS — the workspace operational-condition workbench.
@@ -220,6 +221,7 @@ export default function OperationsPage() {
 }
 
 function OperationsWorkbench() {
+  const expansionCopy = useExpansionCopy();
   const router = useRouter();
   const searchParams = useSearchParams();
   const teamId = useActiveWorkspaceId();
@@ -1825,25 +1827,25 @@ function OperationsWorkbench() {
         <div className="app-page-header__text">
           {/* THE ONLY <h1> ON THIS PAGE. */}
           <h1 className="app-page-header__title">{copy.pageTitle}</h1>
-          <p className="app-page-header__subtitle">
-            {capabilities.canActOnAnything ? copy.subtitleOperator : copy.subtitleViewer}
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-page-header__subtitle">
+            {expansionCopy.text(capabilities.canActOnAnything ? copy.subtitleOperator : copy.subtitleViewer)}
           </p>
-          <p className="opsw-context" data-ops-context>
-            {workspaceName ? (
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="opsw-context" data-ops-context>
+            {expansionCopy.text(workspaceName ? (
               <>
-                <span>{copy.conditionsIn}</span>{" "}
+                <span>{copy.conditionsIn}</span>{expansionCopy.text(" ")}
                 <strong data-context-workspace>{workspaceName}</strong>
               </>
-            ) : null}
-            {lastLoadedAtUtc ? (
+            ) : null)}
+            {expansionCopy.text(lastLoadedAtUtc ? (
               <span className="opsw-context__stamp" data-ops-last-loaded>
                 {copy.updated} {formatUserDateTime(lastLoadedAtUtc)}
               </span>
-            ) : null}
+            ) : null)}
           </p>
         </div>
       </div>
-      {!gate ? (
+      {expansionCopy.text(!gate ? (
         <div className="app-page-header__actions">
           {/* OPS-032 — REFRESH RE-EXAMINES THE SOURCES. */}
           <button
@@ -1855,10 +1857,10 @@ function OperationsWorkbench() {
             data-ops-refresh
           >
             <IconRefresh size={16} />
-            <span>{refreshing ? copy.refreshing : copy.refresh}</span>
+            <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text(refreshing ? copy.refreshing : copy.refresh)}</span>
           </button>
         </div>
-      ) : null}
+      ) : null)}
     </div>
   );
 
@@ -2066,13 +2068,13 @@ function OperationsWorkbench() {
       <p className="app-visually-hidden" role="status" aria-live="polite" data-ops-live>
         {announcement}
       </p>
-      {mutationError ? (
+      {expansionCopy.text(mutationError ? (
         <InlineMutationError
           error={mutationError}
           onDismiss={() => showMutationError(null)}
           onRetry={mutationRetry ?? undefined}
         />
-      ) : null}
+      ) : null)}
 
       {summaryFailed ? (
         <DegradedNotice
@@ -2087,7 +2089,7 @@ function OperationsWorkbench() {
         THE RECONCILIATION BANNER — one notice at most, chosen by the run's own
         state, and only from a summary that was actually read.
       */}
-      {readiness === "FAILED" ? (
+      {expansionCopy.text(readiness === "FAILED" ? (
         <ReconciliationFailedNotice
           category={reconciliation?.safeFailureCategory ?? null}
           onRetry={() => void checkAgain()}
@@ -2113,11 +2115,11 @@ function OperationsWorkbench() {
           onCheck={() => void checkAgain()}
           busy={refreshing}
         />
-      ) : null}
+      ) : null)}
 
-      {readiness === "RUNNING" ? <ReconcilingNotice /> : null}
+      {expansionCopy.text(readiness === "RUNNING" ? <ReconcilingNotice /> : null)}
 
-      {firstLoad ? <LoadingState /> : null}
+      {expansionCopy.text(firstLoad ? <LoadingState /> : null)}
 
       {!firstLoad && queueFailed ? (
         <UnavailableState
@@ -2129,16 +2131,16 @@ function OperationsWorkbench() {
 
       {!firstLoad && !queueFailed ? (
         <>
-          {refreshing ? <RefreshingNotice /> : null}
+          {expansionCopy.text(refreshing ? <RefreshingNotice /> : null)}
 
-          {summary.kind === "ready" ? (
+          {expansionCopy.text(summary.kind === "ready" ? (
             <QueueSummary
               summary={summary.data}
               selected={selectedMetric}
               onSelect={selectMetric}
               showCollaborative={collaborative}
             />
-          ) : null}
+          ) : null)}
 
           <SavedViews
             views={savedViews}
@@ -2152,11 +2154,11 @@ function OperationsWorkbench() {
             canManageShared={capabilities.canManageSharedViews}
             onDelete={(view) => void deleteView(view)}
           />
-          {savedViewNoticeText ? (
+          {expansionCopy.text(savedViewNoticeText ? (
             <p className="opsw-muted" role="status" data-ops-saved-view-notice>
               {savedViewNoticeText}
             </p>
-          ) : null}
+          ) : null)}
 
           <FilterToolbar
             filters={filters}
@@ -2267,7 +2269,7 @@ function OperationsWorkbench() {
               )
             ) : (
               <>
-                {actionGroups.length > 0 ? (
+                {expansionCopy.text(actionGroups.length > 0 ? (
                   <section
                     className="opsw-section opsw-section--primary"
                     aria-labelledby="opsw-section-action"
@@ -2282,8 +2284,8 @@ function OperationsWorkbench() {
                   </section>
                 ) : (
                   collapsedSection("action-required", copy.sectionEmptyAction)
-                )}
-                {monitoringGroups.length > 0 ? (
+                ))}
+                {expansionCopy.text(monitoringGroups.length > 0 ? (
                   <section
                     className="opsw-section opsw-section--secondary"
                     aria-labelledby="opsw-section-monitoring"
@@ -2298,7 +2300,7 @@ function OperationsWorkbench() {
                   </section>
                 ) : (
                   collapsedSection("monitoring", copy.sectionEmptyMonitoring)
-                )}
+                ))}
               </>
             )
           ) : (grouped ? groups.length : rows.length) === 0 ? (
@@ -2312,11 +2314,11 @@ function OperationsWorkbench() {
             />
           ) : (
             <>
-              {showQuietNoActive ? (
+              {expansionCopy.text(showQuietNoActive ? (
                 <p className="opsw-muted opsw-quiet-line" role="status" data-ops-quiet-clear>
                   {copy.quietNoActive}
                 </p>
-              ) : null}
+              ) : null)}
               <IncidentSurface
                 rows={rows}
                 openId={openId}
@@ -2347,7 +2349,7 @@ function OperationsWorkbench() {
           {/* RESOLVED — every resolved condition, quiet reference content under the
               grouped sections. Not rendered under the first-use panel (there
               is no history to show), and one line when it is empty. */}
-          {grouped && !groupsError && !narrowing && !mayAssertClear ? (
+          {expansionCopy.text(grouped && !groupsError && !narrowing && !mayAssertClear ? (
             resolvedUnavailable ? (
               <div className="opsw-section-collapsed" data-ops-section="recently-resolved" data-ops-section-collapsed="true">
                 <p className="opsw-muted" role="status" data-ops-section-unavailable>{copy.sectionResolvedUnavailable}</p>
@@ -2373,12 +2375,12 @@ function OperationsWorkbench() {
             ) : (
               collapsedSection("recently-resolved", copy.sectionEmptyResolved)
             )
-          ) : null}
+          ) : null)}
 
           {/* OPS-020 — the flat list's pager only. */}
-          {!grouped && nextCursor ? (
+          {expansionCopy.text(!grouped && nextCursor ? (
             <div className="opsw-more">
-              <button
+              <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                 type="button"
                 className="app-secondary-action"
                 onClick={loadMore}
@@ -2386,9 +2388,9 @@ function OperationsWorkbench() {
                 aria-busy={loadingMore}
                 data-ops-load-more
               >
-                {loadingMore ? copy.loading : fillOperationsCopy(copy.loadMore, { n: fmt(PAGE_SIZE) })}
+                {expansionCopy.text(loadingMore ? copy.loading : fillOperationsCopy(copy.loadMore, { n: fmt(PAGE_SIZE) }))}
               </button>
-              {loadMoreError ? (
+              {expansionCopy.text(loadMoreError ? (
                 <span
                   className="opsw-more__error"
                   role="status"
@@ -2396,15 +2398,15 @@ function OperationsWorkbench() {
                 >
                   {loadMoreError.message}
                 </span>
-              ) : null}
+              ) : null)}
             </div>
-          ) : null}
+          ) : null)}
         </>
       ) : null}
 
       <StepUpModal control={stepUp} />
 
-      {openGroup && openGroupRef ? (
+      {expansionCopy.text(openGroup && openGroupRef ? (
         <GroupInspector
           group={openGroup}
           records={affected}
@@ -2417,9 +2419,9 @@ function OperationsWorkbench() {
           onOpenCondition={openIncident}
           canOpenRecords={canOpenRecords}
         />
-      ) : null}
+      ) : null)}
 
-      {openRow ? (
+      {expansionCopy.text(openRow ? (
         <IncidentInspector
           row={openRow}
           detail={detail}
@@ -2444,7 +2446,7 @@ function OperationsWorkbench() {
           onRemediate={(actionId, reason) => void remediate(actionId, reason)}
           onRetryRemediation={remediationRetry}
         />
-      ) : null}
+      ) : null)}
     </PageShell>
   );
 }

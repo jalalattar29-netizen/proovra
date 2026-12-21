@@ -1,4 +1,5 @@
 "use client";
+import { useEvidenceCopy as useExpansionCopy } from "../../../../../lib/evidence-copy/use-evidence-copy";
 
 /**
  * Discussion thread lifecycle — the selected thread's authoritative detail
@@ -96,6 +97,7 @@ export function DiscussionThreadLifecycle({
   /** Refresh the thread list after a confirmed change. */
   onChanged: () => void;
 }) {
+  const expansionCopy = useExpansionCopy();
   const { confirm } = useConfirmAction();
   const formId = useId();
   const [detail, setDetail] = useState<Load>({ status: "loading" });
@@ -302,62 +304,57 @@ export function DiscussionThreadLifecycle({
   }
 
   return (
-    <div className="evidence-lifecycle" data-discussion-lifecycle>
-      {detail.status === "loading" ? (
-        <p className="app-hint" role="status">
-          Loading thread details…
-        </p>
+    <div data-evidence-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} className="evidence-lifecycle" data-discussion-lifecycle>
+      {expansionCopy.text(detail.status === "loading" ? (
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-hint" role="status">{expansionCopy.text("Loading thread details…")}</p>
       ) : detail.status === "failed" ? (
-        <p className="app-field-error" role="alert" data-discussion-lifecycle-error>
-          {detail.message}
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-field-error" role="alert" data-discussion-lifecycle-error>
+          {expansionCopy.text(detail.message)}
         </p>
       ) : (
         <dl className="evidence-lifecycle__facts" data-discussion-lifecycle-detail>
           <div>
-            <dt>Assigned to</dt>
+            <dt data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Assigned to")}</dt>
             <dd data-discussion-assignee>
-              {assigneeName ?? "Unassigned"}
-              {thread?.assignedToUserId && assigneeName === "A workspace member" ? (
+              {expansionCopy.text(assigneeName ?? "Unassigned")}
+              {expansionCopy.text(thread?.assignedToUserId && assigneeName === "A workspace member" ? (
                 <>
-                  {" "}
+                  {expansionCopy.text(" ")}
                   <code data-identifier>{thread.assignedToUserId}</code>
                 </>
-              ) : null}
+              ) : null)}
             </dd>
           </div>
-          {detail.value.resolutionNote ? (
+          {expansionCopy.text(detail.value.resolutionNote ? (
             <div>
-              <dt>Resolution note (internal)</dt>
+              <dt data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Resolution note (internal)")}</dt>
               <dd data-discussion-resolution-note>{detail.value.resolutionNote}</dd>
             </div>
-          ) : null}
-          {thread?.escalatedAtUtc ? (
+          ) : null)}
+          {expansionCopy.text(thread?.escalatedAtUtc ? (
             <div>
-              <dt>Escalation reason (internal)</dt>
+              <dt data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Escalation reason (internal)")}</dt>
               <dd data-discussion-escalation-reason>
-                {detail.value.escalationReason ?? "No reason was recorded."}
+                {expansionCopy.text(detail.value.escalationReason ?? "No reason was recorded.")}
               </dd>
             </div>
-          ) : null}
-          {thread && thread.reopenCount > 0 ? (
+          ) : null)}
+          {expansionCopy.text(thread && thread.reopenCount > 0 ? (
             <div>
-              <dt>Times reopened</dt>
+              <dt data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Times reopened")}</dt>
               <dd>{thread.reopenCount}</dd>
             </div>
-          ) : null}
+          ) : null)}
         </dl>
-      )}
+      ))}
 
-      {!readOnly && thread && isActive(thread.status) && reviewerOperations === false ? (
-        <p className="app-hint" data-discussion-reviewer-ops-note>
-          Assigning and escalating threads are reviewer operations, which this workspace&apos;s plan
-          doesn&apos;t include. You can still discuss and resolve the thread.
-        </p>
-      ) : null}
+      {expansionCopy.text(!readOnly && thread && isActive(thread.status) && reviewerOperations === false ? (
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-hint" data-discussion-reviewer-ops-note>{expansionCopy.text("Assigning and escalating threads are reviewer operations, which this workspace's plan doesn't include. You can still discuss and resolve the thread.")}</p>
+      ) : null)}
 
-      {!readOnly ? (
-        <div className="evidence-lifecycle__actions" role="group" aria-label="Thread lifecycle">
-          {offered.map((action) => (
+      {expansionCopy.text(!readOnly ? (
+        <div className="evidence-lifecycle__actions" role="group" aria-label={expansionCopy.text("Thread lifecycle")}>
+          {expansionCopy.text(offered.map((action) => (
             <ReasonedActionButton
               key={action}
               className={action === "escalate" ? "app-secondary-action app-secondary-action--accent" : "app-secondary-action"}
@@ -372,7 +369,7 @@ export function DiscussionThreadLifecycle({
               }}
               data-discussion-lifecycle-action={action}
             >
-              {action === "resolve"
+              {expansionCopy.text(action === "resolve"
                 ? "Resolve"
                 : action === "reopen"
                   ? "Reopen"
@@ -380,11 +377,11 @@ export function DiscussionThreadLifecycle({
                     ? thread?.assignedToUserId
                       ? "Change assignee"
                       : "Assign"
-                    : "Escalate"}
+                    : "Escalate")}
             </ReasonedActionButton>
-          ))}
-          {detail.status !== "loading" ? (
-            <button
+          )))}
+          {expansionCopy.text(detail.status !== "loading" ? (
+            <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
               type="button"
               className="app-ghost-action"
               onClick={() => {
@@ -392,26 +389,24 @@ export function DiscussionThreadLifecycle({
                 setMutationError("");
                 setRevision((value) => value + 1);
               }}
-            >
-              Refresh thread
-            </button>
-          ) : null}
+            >{expansionCopy.text("Refresh thread")}</button>
+          ) : null)}
         </div>
-      ) : null}
+      ) : null)}
 
-      {open ? (
+      {expansionCopy.text(open ? (
         <form
           id={`${formId}-form`}
           className="evidence-lifecycle__form"
           onSubmit={submit}
-          aria-label={ACTION_LABEL[open]}
+          aria-label={expansionCopy.text(ACTION_LABEL[open])}
           data-discussion-lifecycle-form={open}
         >
-          {open === "assign" ? (
+          {expansionCopy.text(open === "assign" ? (
             <WorkspaceMemberSelect
               teamId={teamId}
               id={`${formId}-assignee`}
-              label="Assign to"
+              label={expansionCopy.text("Assign to")}
               value={assignee?.userId ?? null}
               onChange={setAssignee}
               disabled={busy}
@@ -419,12 +414,12 @@ export function DiscussionThreadLifecycle({
             />
           ) : (
             <div className="evidence-lifecycle__field">
-              <label className="evidence-detail-dialog-field__label" htmlFor={`${formId}-text`}>
-                {open === "resolve"
+              <label data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-detail-dialog-field__label" htmlFor={`${formId}-text`}>
+                {expansionCopy.text(open === "resolve"
                   ? "Resolution note (optional, internal)"
                   : open === "reopen"
                     ? "Reason for reopening (internal)"
-                    : "Reason for escalating (internal)"}
+                    : "Reason for escalating (internal)")}
               </label>
               <textarea
                 id={`${formId}-text`}
@@ -437,12 +432,10 @@ export function DiscussionThreadLifecycle({
                 onChange={(event) => setText(event.target.value)}
                 required={open !== "resolve"}
               />
-              <span className="app-hint">
-                {open === "resolve" ? "Up to 1,000 characters." : "Required. Up to 400 characters."} Visible only
-                to workspace reviewers.
-              </span>
+              <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-hint">
+                {expansionCopy.text(open === "resolve" ? "Up to 1,000 characters." : "Required. Up to 400 characters.")}{expansionCopy.text(" Visible only to workspace reviewers.")}</span>
             </div>
-          )}
+          ))}
           <div className="evidence-lifecycle__actions">
             <ReasonedActionButton
               type="submit"
@@ -451,26 +444,24 @@ export function DiscussionThreadLifecycle({
               disabled={Boolean(submitReason) || Boolean(lockedReason)}
               disabledReason={submitReason ?? lockedReason}
             >
-              {busy ? "Saving…" : ACTION_LABEL[open]}
+              {expansionCopy.text(busy ? "Saving…" : ACTION_LABEL[open])}
             </ReasonedActionButton>
-            <button type="button" className="app-secondary-action" onClick={closeForm} disabled={busy}>
-              Cancel
-            </button>
+            <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} type="button" className="app-secondary-action" onClick={closeForm} disabled={busy}>{expansionCopy.text("Cancel")}</button>
           </div>
         </form>
-      ) : null}
+      ) : null)}
 
       <div ref={noticeRef} tabIndex={-1} className="evidence-lifecycle__feedback">
-        {notice ? (
-          <p className="app-alert app-alert--ok" role="status" data-discussion-lifecycle-notice>
-            {notice}
+        {expansionCopy.text(notice ? (
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-alert app-alert--ok" role="status" data-discussion-lifecycle-notice>
+            {expansionCopy.text(notice)}
           </p>
-        ) : null}
-        {mutationError ? (
-          <p className="app-alert app-alert--danger" role="alert" data-discussion-lifecycle-mutation-error>
-            {mutationError}
+        ) : null)}
+        {expansionCopy.text(mutationError ? (
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-alert app-alert--danger" role="alert" data-discussion-lifecycle-mutation-error>
+            {expansionCopy.text(mutationError)}
           </p>
-        ) : null}
+        ) : null)}
       </div>
     </div>
   );

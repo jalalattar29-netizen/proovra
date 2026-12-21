@@ -1,4 +1,5 @@
 "use client";
+import {useClosureCopy} from "../../lib/closure-copy/use-closure-copy";
 
 /**
  * Phase G3.1 — Presence indicator (polling).
@@ -63,6 +64,7 @@ export function PresenceIndicator({
   resourceKind: ResourceKind;
   resourceId: string | null;
 }) {
+  const closureCopy = useClosureCopy();
   const [viewers, setViewers] = useState<ReadonlyArray<Viewer>>([]);
   const aliveRef = useRef(true);
   const teamIdRef = useRef(teamId);
@@ -155,7 +157,7 @@ export function PresenceIndicator({
   if (viewers.length === 0) return null;
 
   return (
-    <div
+    <div data-closure-ui={closureCopy.locale}
       data-presence-indicator
       data-presence-resource-kind={resourceKind}
       data-presence-resource-id={resourceId}
@@ -167,10 +169,10 @@ export function PresenceIndicator({
         fontSize: 12,
         color: "#475569",
       }}
-      title={`${viewers.length} other operator${viewers.length === 1 ? "" : "s"} also here`}
-      aria-label={`${viewers.length} other operator${viewers.length === 1 ? "" : "s"} also here`}
+      title={closureCopy.text(`${viewers.length} other operator${viewers.length === 1 ? "" : "s"} also here`)}
+      aria-label={closureCopy.text(`${viewers.length} other operator${viewers.length === 1 ? "" : "s"} also here`)}
     >
-      <span style={{ fontSize: 11, opacity: 0.7 }}>Also here:</span>
+      <span style={{ fontSize: 11, opacity: 0.7 }}>{closureCopy.text("Also here:")}</span>
       {viewers.slice(0, 4).map((v) => (
         <span
           key={v.userId}
@@ -188,7 +190,7 @@ export function PresenceIndicator({
         </span>
       ))}
       {viewers.length > 4 ? (
-        <span style={{ opacity: 0.7 }}>+{viewers.length - 4}</span>
+        <span style={{ opacity: 0.7 }}>{closureCopy.text("+")}{viewers.length - 4}</span>
       ) : null}
     </div>
   );

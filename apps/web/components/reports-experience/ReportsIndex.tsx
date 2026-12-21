@@ -1,4 +1,5 @@
 "use client";
+import { useEvidenceCopy as useExpansionCopy } from "../../lib/evidence-copy/use-evidence-copy";
 
 /**
  * Phase 32.8D — Enterprise Reports & Artifacts deliverables index.
@@ -45,8 +46,7 @@ import { ARTIFACT_WINDOW_BLOCKED_MESSAGE, openPendingArtifactWindow } from "../.
 // RELIABILITY CLOSURE (2026-09-09) — the canonical action label and the one
 // reader of the typed generation outcome, shared with Evidence Detail.
 import {
-  DOWNLOAD_PACKAGE_LABEL,
-  DOWNLOAD_REPORT_LABEL,
+  artifactDownloadLabel,
 } from "../../lib/evidence/generation-labels";
 import {
   outputActionLabel,
@@ -310,6 +310,7 @@ async function tryUserScopedReports(
 }
 
 export function ReportsIndex() {
+  const expansionCopy = useExpansionCopy();
   const { state: ctxState } = usePlatformContext();
   const workspaceId = useWorkspaceId();
   const locale = useOptionalLocale();
@@ -670,17 +671,17 @@ export function ReportsIndex() {
         <PageHeader
           eyebrow={copy.page.eyebrow}
           title={
-            <span className="app-title-row">
+            expansionCopy.text(<span className="app-title-row">
               <span aria-hidden className="app-title-icon">
                 <FileText strokeWidth={1.75} data-reports-title-icon />
               </span>
               <span data-reports-title>{copy.page.title}</span>
-            </span>
+            </span>)
           }
           subtitle={copy.page.subtitle}
           contextStrip={
-            <span title={envelope.generatedAt} className="rpt-refreshed">
-              {fillReportsCopy(copy.page.refreshed, { when: time.ago(envelope.generatedAt) })}
+            <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} title={envelope.generatedAt} className="rpt-refreshed">
+              {expansionCopy.text(fillReportsCopy(copy.page.refreshed, { when: time.ago(envelope.generatedAt) }))}
             </span>
           }
         />
@@ -690,12 +691,12 @@ export function ReportsIndex() {
 
       {/* ---------------------------------------------------- summary */}
       <PageSection title={copy.summary.heading} data-reports-summary>
-        {summaryData ? (
+        {expansionCopy.text(summaryData ? (
           <>
-            {metrics.length > 0 ? (
+            {expansionCopy.text(metrics.length > 0 ? (
             <div className="rpt-summary">
             <ul className="rpt-summary__grid" data-reports-summary-grid>
-              {metrics.map((m) => {
+              {expansionCopy.text(metrics.map((m) => {
                 const value = summaryData[m.field] as number;
                 const label = copy.metrics[m.copy].label;
                 const defId = `rpt-metric-def-${m.key}`;
@@ -708,7 +709,7 @@ export function ReportsIndex() {
                       className="app-metric-card rpt-metric"
                       data-app-metric-tone={m.tone}
                       aria-pressed={isOnly(filters, m.apply)}
-                      aria-label={fillReportsCopy(copy.summary.showRecords, { label, count: value })}
+                      aria-label={expansionCopy.text(fillReportsCopy(copy.summary.showRecords, { label, count: value }))}
                       aria-describedby={defId}
                       onClick={() => changeFilters(applyOnly(filters, m.apply))}
                       data-reports-summary-key={m.key}
@@ -723,14 +724,14 @@ export function ReportsIndex() {
                     </button>
                   </li>
                 );
-              })}
+              }))}
             </ul>
             </div>
-            ) : null}
+            ) : null)}
             <details className="rpt-breakdown" data-reports-breakdown>
               <summary className="rpt-breakdown__toggle">{copy.summary.breakdown}</summary>
               <div className="rpt-breakdown__groups">
-                {BREAKDOWN.map((group) => {
+                {expansionCopy.text(BREAKDOWN.map((group) => {
                   const items = group.items.filter(
                     (i) =>
                       typeof summaryData[i.field] === "number" &&
@@ -738,20 +739,20 @@ export function ReportsIndex() {
                   );
                   if (items.length === 0) return null;
                   return (
-                    <section key={group.group} className="rpt-breakdown__group" aria-label={copy.summary[group.group]}>
-                      <h3 className="rpt-breakdown__heading">{copy.summary[group.group]}</h3>
+                    <section key={group.group} className="rpt-breakdown__group" aria-label={expansionCopy.text(copy.summary[group.group])}>
+                      <h3 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="rpt-breakdown__heading">{expansionCopy.text(copy.summary[group.group])}</h3>
                       <ul className="rpt-breakdown__list">
-                        {items.map((i) => {
+                        {expansionCopy.text(items.map((i) => {
                           const value = summaryData[i.field] as number;
                           const label = copy.breakdown[i.field];
                           return (
                             <li key={i.field}>
-                              {i.apply ? (
+                              {expansionCopy.text(i.apply ? (
                                 <button
                                   type="button"
                                   className="rpt-breakdown__item"
                                   aria-pressed={isOnly(filters, i.apply)}
-                                  aria-label={fillReportsCopy(copy.summary.showRecords, { label, count: value })}
+                                  aria-label={expansionCopy.text(fillReportsCopy(copy.summary.showRecords, { label, count: value }))}
                                   onClick={() => changeFilters(applyOnly(filters, i.apply!))}
                                   data-reports-breakdown-key={i.field}
                                   data-reports-breakdown-value={String(value)}
@@ -768,48 +769,44 @@ export function ReportsIndex() {
                                   <span>{label}</span>
                                   <span className="rpt-breakdown__value">{value}</span>
                                 </span>
-                              )}
+                              ))}
                             </li>
                           );
-                        })}
+                        }))}
                       </ul>
                     </section>
                   );
-                })}
+                }))}
               </div>
             </details>
           </>
         ) : (
           <Card variant="status" tone="neutral">
-            <span
+            <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
               className="cc-section-note rpt-note"
               data-cc-section-status={summarySection.status}
               role={summaryFailed && !userScopedView ? "alert" : undefined}
               data-reports-summary-failed={summaryFailed && !userScopedView ? "true" : undefined}
             >
-              {!summaryAnswered
+              {expansionCopy.text(!summaryAnswered
                 ? copy.summary.loading
                 : userScopedView
                   ? copy.summary.userScoped
-                  : copy.summary.unavailable}
+                  : copy.summary.unavailable)}
             </span>
-            {summaryAnswered && summaryFailed && !userScopedView ? (
-              <button type="button" className="app-secondary-action" onClick={() => void loadSummary()} data-reports-summary-retry>
-                Retry
-              </button>
-            ) : null}
+            {expansionCopy.text(summaryAnswered && summaryFailed && !userScopedView ? (
+              <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} type="button" className="app-secondary-action" onClick={() => void loadSummary()} data-reports-summary-retry>{expansionCopy.text("Retry")}</button>
+            ) : null)}
           </Card>
-        )}
+        ))}
       </PageSection>
 
-      {fallbackFailed ? (
+      {expansionCopy.text(fallbackFailed ? (
         <div className="app-alert app-alert--warn" role="alert" data-reports-fallback-failed>
-          <p>Your own reports could not be checked, so this list may be incomplete.</p>
-          <button type="button" className="app-secondary-action" onClick={refreshAfterAction}>
-            Retry
-          </button>
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Your own reports could not be checked, so this list may be incomplete.")}</p>
+          <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} type="button" className="app-secondary-action" onClick={refreshAfterAction}>{expansionCopy.text("Retry")}</button>
         </div>
-      ) : null}
+      ) : null)}
 
       {/* ---------------------------------------------------- filters */}
       <PageSection title={copy.filters.heading} data-reports-filters>
@@ -835,17 +832,17 @@ export function ReportsIndex() {
               data-reports-search-input
             />
           </div>
-          {caps.recordStatus ? (
+          {expansionCopy.text(caps.recordStatus ? (
             <div
               className="cases-segments rpt-segments"
               role="group"
               aria-label={copy.filters.statusLabel}
               data-reports-status-selector
             >
-              {PRIMARY_STATUS_FILTERS.map((st) => {
+              {expansionCopy.text(PRIMARY_STATUS_FILTERS.map((st) => {
                 const active = filters.status === st;
                 return (
-                  <button
+                  <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                     key={st}
                     type="button"
                     aria-pressed={active}
@@ -853,13 +850,13 @@ export function ReportsIndex() {
                     data-reports-status-filter={st}
                     className={`cases-filter-chip${active ? " is-active" : ""}`}
                   >
-                    {copy.filters.status[st]}
+                    {expansionCopy.text(copy.filters.status[st])}
                   </button>
                 );
-              })}
+              }))}
             </div>
-          ) : null}
-          <button
+          ) : null)}
+          <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
             type="button"
             className="app-secondary-action rpt-advanced-toggle"
             aria-expanded={advancedOpen}
@@ -869,13 +866,13 @@ export function ReportsIndex() {
           >
             <SlidersHorizontal size={16} aria-hidden />
             <span>{copy.filters.advanced}</span>
-            {advancedCount > 0 ? (
-              <span className="rpt-advanced-toggle__count" data-reports-advanced-count={advancedCount}>
-                {fillReportsCopy(copy.filters.advancedActive, { n: advancedCount })}
+            {expansionCopy.text(advancedCount > 0 ? (
+              <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="rpt-advanced-toggle__count" data-reports-advanced-count={advancedCount}>
+                {expansionCopy.text(fillReportsCopy(copy.filters.advancedActive, { n: advancedCount }))}
               </span>
-            ) : null}
+            ) : null)}
           </button>
-          {caps.recordStatus ? (
+          {expansionCopy.text(caps.recordStatus ? (
             <div className="rpt-toolbar__sort" data-reports-sort={filters.sort}>
               <span className="app-visually-hidden" id={`${advancedPanelId}-sort`}>
                 {copy.filters.sortLabel}
@@ -890,12 +887,12 @@ export function ReportsIndex() {
                 ]}
               />
             </div>
-          ) : null}
-          {filtered ? (
+          ) : null)}
+          {expansionCopy.text(filtered ? (
             <button type="button" className="app-ghost-action" onClick={clearFilters} data-reports-clear-filters>
               {copy.filters.clear}
             </button>
-          ) : null}
+          ) : null)}
         </div>
 
         <div
@@ -907,7 +904,7 @@ export function ReportsIndex() {
           data-reports-advanced-panel
         >
           <div className="rpt-advanced__grid">
-            {caps.recordStatus ? (
+            {expansionCopy.text(caps.recordStatus ? (
             <div className="rpt-advanced__field" data-reports-advanced-status={filters.status}>
               <span className="rpt-advanced__label" id={`${advancedPanelId}-status`}>
                 {copy.filters.statusLabel}
@@ -920,7 +917,7 @@ export function ReportsIndex() {
                 options={STATUS_FILTERS.map((st) => ({ value: st, label: copy.filters.status[st] }))}
               />
             </div>
-            ) : null}
+            ) : null)}
             <div className="rpt-advanced__field" data-reports-advanced-report={filters.report}>
               <span className="rpt-advanced__label" id={`${advancedPanelId}-report`}>
                 {copy.filters.reportLabel}
@@ -977,40 +974,40 @@ export function ReportsIndex() {
           </button>
         </div>
 
-        {activeAdvanced.length > 0 ? (
+        {expansionCopy.text(activeAdvanced.length > 0 ? (
           <ul className="rpt-active-filters" data-reports-active-filters>
-            {activeAdvanced.map((a) => (
+            {expansionCopy.text(activeAdvanced.map((a) => (
               <li key={a.key}>
                 <button
                   type="button"
                   className="rpt-active-filter"
-                  aria-label={fillReportsCopy(copy.filters.removeFilter, { label: a.label })}
+                  aria-label={expansionCopy.text(fillReportsCopy(copy.filters.removeFilter, { label: a.label }))}
                   onClick={() => patchFilters(a.clear)}
                   data-reports-active-filter={a.key}
                 >
                   <span>{a.label}</span>
-                  <span aria-hidden>✕</span>
+                  <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} aria-hidden>{expansionCopy.text("✕")}</span>
                 </button>
               </li>
-            ))}
+            )))}
           </ul>
-        ) : null}
+        ) : null)}
       </PageSection>
 
       {/* ---------------------------------------------------- records */}
       <PageSection
-        title={`${copy.list.heading} · ${listTotal}`}
+        title={expansionCopy.text(`${copy.list.heading} · ${listTotal}`)}
         data-reports-list
         data-reports-refreshing={refreshing ? "true" : "false"}
         aria-busy={refreshing}
       >
-        {noCurrentArtifacts ? (
+        {expansionCopy.text(noCurrentArtifacts ? (
           <Card variant="status" tone="neutral">
             <div className="rpt-note" data-reports-no-artifacts>
               <strong>{copy.empty.noArtifactsTitle}</strong> {copy.empty.noArtifactsBody}
             </div>
           </Card>
-        ) : null}
+        ) : null)}
         {sections.artifacts.status !== "ok" && sections.artifacts.items.length === 0 ? (
           <Card variant="status" tone="pending">
             <span className="cc-section-note rpt-note" data-cc-section-status={sections.artifacts.status}>
@@ -1051,7 +1048,7 @@ export function ReportsIndex() {
           </div>
           </div>
         )}
-        {sections.artifacts.status === "ok" && (page > 1 || sections.artifacts.nextCursor) ? (
+        {expansionCopy.text(sections.artifacts.status === "ok" && (page > 1 || sections.artifacts.nextCursor) ? (
           <nav className="rpt-pagination" aria-label={copy.list.pagination} data-reports-pagination>
             <button
               type="button"
@@ -1062,10 +1059,10 @@ export function ReportsIndex() {
             >
               {copy.list.previous}
             </button>
-            <span className="rpt-pagination__status">
-              {pageCount !== null
+            <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="rpt-pagination__status">
+              {expansionCopy.text(pageCount !== null
                 ? fillReportsCopy(copy.list.pageOf, { page, count: pageCount })
-                : fillReportsCopy(copy.list.page, { page })}
+                : fillReportsCopy(copy.list.page, { page }))}
             </span>
             <button
               type="button"
@@ -1081,7 +1078,7 @@ export function ReportsIndex() {
               {copy.list.next}
             </button>
           </nav>
-        ) : null}
+        ) : null)}
       </PageSection>
 
       <PageSection data-reports-footnote>
@@ -1164,6 +1161,7 @@ function ArtifactRowView({
   ago: (iso: string | null | undefined) => string;
   onOutputsRequested?: () => void;
 }) {
+  const expansionCopy = useExpansionCopy();
   const title = getDisplayTitle({
     id: row.evidenceId,
     title: row.title,
@@ -1179,7 +1177,7 @@ function ArtifactRowView({
     row.package.state !== "ready" ? (row.outputs?.verificationPackage.latestAvailableVersion ?? null) : null;
 
   return (
-    <tr className="rpt-row" data-reports-row-id={row.evidenceId} data-reports-row-status={row.deliverable?.status}>
+    <tr data-evidence-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} className="rpt-row" data-reports-row-id={row.evidenceId} data-reports-row-status={row.deliverable?.status}>
       <td className="rpt-cell rpt-cell--evidence">
         <div className="rpt-evidence">
           <Link
@@ -1189,42 +1187,42 @@ function ArtifactRowView({
           >
             {title}
           </Link>
-          <span className="rpt-row__meta">
+          <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="rpt-row__meta">
             <span className="rpt-row__type">{typeLabel}</span>
-            {row.caseId ? (
+            {expansionCopy.text(row.caseId ? (
               // The NAME; the short id only for a legacy case that has none.
-              <Link href={`/cases/${row.caseId}`} className="rpt-row__case" data-reports-case-link={row.caseId}>
-                {row.caseTitle ?? `#${row.caseId.slice(0, 6)}`}
+              <Link data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} href={`/cases/${row.caseId}`} className="rpt-row__case" data-reports-case-link={row.caseId}>
+                {expansionCopy.text(row.caseTitle ?? `#${row.caseId.slice(0, 6)}`)}
               </Link>
-            ) : null}
-            {row.intakeCustomerId ? (
-              <span className="rpt-row__muted" data-reports-customer-id={row.intakeCustomerId}>
-                {fillReportsCopy(copy.list.customer, { id: row.intakeCustomerId })}
+            ) : null)}
+            {expansionCopy.text(row.intakeCustomerId ? (
+              <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="rpt-row__muted" data-reports-customer-id={row.intakeCustomerId}>
+                {expansionCopy.text(fillReportsCopy(copy.list.customer, { id: row.intakeCustomerId }))}
               </span>
-            ) : null}
+            ) : null)}
           </span>
         </div>
       </td>
       <td className="rpt-cell">
         <span className="rpt-cell__label">{copy.list.columns.status}</span>
-        {row.deliverable ? (
-          <span className="rpt-status-cell">
+        {expansionCopy.text(row.deliverable ? (
+          <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="rpt-status-cell">
             <AppStatusBadge
               tone={deliverableTone(row.deliverable.status, row.deliverable.reason, verbs.length > 0)}
               dot
               data-reports-row-status-badge={row.deliverable.status}
             >
-              {copy.statuses[row.deliverable.status]}
+              {expansionCopy.text(copy.statuses[row.deliverable.status])}
             </AppStatusBadge>
-            {row.deliverable.reason !== "COMPLETE" ? (
-              <span className="rpt-row__reason" data-reports-row-reason={row.deliverable.reason}>
-                {copy.reasons[row.deliverable.reason]}
+            {expansionCopy.text(row.deliverable.reason !== "COMPLETE" ? (
+              <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="rpt-row__reason" data-reports-row-reason={row.deliverable.reason}>
+                {expansionCopy.text(copy.reasons[row.deliverable.reason])}
               </span>
-            ) : null}
+            ) : null)}
           </span>
         ) : (
-          <span className="rpt-row__muted">—</span>
-        )}
+          <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="rpt-row__muted">{expansionCopy.text("—")}</span>
+        ))}
       </td>
       <td className="rpt-cell">
         <span className="rpt-cell__label">{copy.list.columns.report}</span>
@@ -1247,34 +1245,34 @@ function ArtifactRowView({
           ago={ago}
           dataAttr={{ "data-reports-package-state": row.package.state }}
         />
-        {olderPackage ? (
+        {expansionCopy.text(olderPackage ? (
           // It names the report it certifies, so it is never read as proof for
           // the latest report (2026-09-29).
-          <span className="rpt-row__muted rpt-row__note" data-reports-historical-package-version={olderPackage}>
-            {fillReportsCopy(copy.list.olderPackage, { n: olderPackage })}
+          <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="rpt-row__muted rpt-row__note" data-reports-historical-package-version={olderPackage}>
+            {expansionCopy.text(fillReportsCopy(copy.list.olderPackage, { n: olderPackage }))}
           </span>
-        ) : null}
+        ) : null)}
       </td>
       <td className="rpt-cell">
         <span className="rpt-cell__label">{copy.list.columns.integrity}</span>
-        {row.verificationStatus ? (
+        {expansionCopy.text(row.verificationStatus ? (
           // The ORIGINAL evidence integrity check — not a statement about any
           // report or package.
-          <span
+          <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
             className="rpt-status"
             data-tone={integrityTone(row.verificationStatus)}
             data-reports-verification={row.verificationStatus}
           >
-            {getVerificationStatusLabel(row.verificationStatus)}
+            {expansionCopy.text(getVerificationStatusLabel(row.verificationStatus))}
           </span>
         ) : (
-          <span className="rpt-row__muted">—</span>
-        )}
+          <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="rpt-row__muted">{expansionCopy.text("—")}</span>
+        ))}
       </td>
       <td className="rpt-cell">
         <span className="rpt-cell__label">{copy.list.columns.captured}</span>
         <time dateTime={row.createdAt} title={formatUserDate(row.createdAt)} className="rpt-row__muted">
-          {ago(row.createdAt)}
+          {expansionCopy.text(ago(row.createdAt))}
         </time>
       </td>
       <td className="rpt-cell rpt-cell--actions">
@@ -1305,17 +1303,18 @@ function OutputCell({
   ago: (iso: string | null | undefined) => string;
   dataAttr: Record<string, string>;
 }) {
+  const expansionCopy = useExpansionCopy();
   return (
-    <span className="rpt-output">
-      <span className="rpt-status" data-tone={outputTone(state)} {...dataAttr}>
-        {copy.outputStates[state]}
-        {version ? ` · ${fillReportsCopy(copy.list.version, { n: version })}` : ""}
+    <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} data-evidence-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} className="rpt-output">
+      <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="rpt-status" data-tone={outputTone(state)} {...dataAttr}>
+        {expansionCopy.text(copy.outputStates[state])}
+        {expansionCopy.text(version ? ` · ${fillReportsCopy(copy.list.version, { n: version })}` : "")}
       </span>
-      {state === "ready" && generatedAtUtc ? (
+      {expansionCopy.text(state === "ready" && generatedAtUtc ? (
         <time dateTime={generatedAtUtc} title={formatUserDate(generatedAtUtc)} className="rpt-row__muted">
-          {ago(generatedAtUtc)}
+          {expansionCopy.text(ago(generatedAtUtc))}
         </time>
-      ) : null}
+      ) : null)}
     </span>
   );
 }
@@ -1358,7 +1357,9 @@ function ArtifactRowActions({
   copy: ReportsCopy;
   onOutputsRequested?: () => void;
 }) {
+  const expansionCopy = useExpansionCopy();
   const router = useRouter();
+  const locale = useOptionalLocale();
   const [busy, setBusy] = useState<null | "report" | "package" | "regen">(null);
   const [error, setError] = useState<string | null>(null);
   // ET-RPT-06 — the outcome keeps its own tone.
@@ -1467,7 +1468,7 @@ function ArtifactRowActions({
   const menuActions: AppRowAction[] = [
     ...extraVerbs.map(({ kind, action }) => ({
       key: `verb-${kind}`,
-      label: outputActionLabel(kind, action, "compact"),
+      label: outputActionLabel(kind, action, "compact", undefined, locale),
       onSelect: () => void requestOutput(action, kind),
       disabled: busy !== null,
     })),
@@ -1483,9 +1484,9 @@ function ArtifactRowActions({
   ];
 
   return (
-    <div className="rpt-row__actions" data-reports-row-actions={row.evidenceId}>
+    <div data-evidence-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} className="rpt-row__actions" data-reports-row-actions={row.evidenceId}>
       {primaryVerb ? (
-        <button
+        <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
           type="button"
           className="app-primary-action rpt-row__action"
           data-reports-regenerate={row.evidenceId}
@@ -1496,14 +1497,14 @@ function ArtifactRowActions({
         >
           {/* The COMPACT label: a shortening of the full one, never a
               different name for the same operation. */}
-          {busy === "regen" ? copy.list.requesting : outputActionLabel(primaryVerb.kind, primaryVerb.action, "compact")}
+          {expansionCopy.text(busy === "regen" ? copy.list.requesting : outputActionLabel(primaryVerb.kind, primaryVerb.action, "compact", undefined, locale))}
         </button>
       ) : null}
       {reportReady ? (
         <GovernedExportAction
           evidenceId={row.evidenceId}
           teamId={teamId}
-          actionLabel={DOWNLOAD_REPORT_LABEL}
+          actionLabel={artifactDownloadLabel("report", locale)}
           compactWhenAllowed
           onAction={() => void triggerReport()}
           renderAction={({ disabled, onClick }) => (
@@ -1511,13 +1512,13 @@ function ArtifactRowActions({
               type="button"
               className={`${primaryVerb ? "app-secondary-action" : "app-primary-action"} rpt-row__action`}
               data-reports-download-report={row.evidenceId}
-              aria-label={DOWNLOAD_REPORT_LABEL}
-              title={DOWNLOAD_REPORT_LABEL}
+              aria-label={expansionCopy.text(artifactDownloadLabel("report", locale))}
+              title={expansionCopy.text(artifactDownloadLabel("report", locale))}
               onClick={onClick}
               disabled={busy !== null || disabled}
             >
               <Download size={14} aria-hidden />
-              <span>{busy === "report" ? copy.list.opening : copy.list.reportPdfShort}</span>
+              <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text(busy === "report" ? copy.list.opening : copy.list.reportPdfShort)}</span>
             </button>
           )}
         />
@@ -1527,16 +1528,16 @@ function ArtifactRowActions({
           href={`/evidence/${encodeURIComponent(row.evidenceId)}?tab=artifacts`}
           className="app-secondary-action rpt-row__action"
           data-reports-external-package={row.evidenceId}
-          title="Your role can download the external-disclosure package from the record's outputs."
+          title={expansionCopy.text("Your role can download the external-disclosure package from the record's outputs.")}
         >
-          <span>External package</span>
+          <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("External package")}</span>
         </Link>
       ) : null}
       {packageReady && fullForensicAllowed ? (
         <GovernedExportAction
           evidenceId={row.evidenceId}
           teamId={teamId}
-          actionLabel={DOWNLOAD_PACKAGE_LABEL}
+          actionLabel={artifactDownloadLabel("verificationPackage", locale)}
           compactWhenAllowed
           onAction={() => void triggerPackage()}
           renderAction={({ disabled, onClick }) => (
@@ -1544,38 +1545,38 @@ function ArtifactRowActions({
               type="button"
               className="app-secondary-action app-secondary-action--filled rpt-row__action"
               data-reports-download-package={row.evidenceId}
-              aria-label={DOWNLOAD_PACKAGE_LABEL}
-              title={DOWNLOAD_PACKAGE_LABEL}
+              aria-label={expansionCopy.text(artifactDownloadLabel("verificationPackage", locale))}
+              title={expansionCopy.text(artifactDownloadLabel("verificationPackage", locale))}
               onClick={onClick}
               disabled={busy !== null || disabled}
             >
               <Download size={14} aria-hidden />
-              <span>{busy === "package" ? copy.list.opening : copy.list.packageZipShort}</span>
+              <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text(busy === "package" ? copy.list.opening : copy.list.packageZipShort)}</span>
             </button>
           )}
         />
       ) : null}
       <AppRowMenu
-        label={fillReportsCopy(copy.list.moreActions, { title })}
+        label={expansionCopy.text(fillReportsCopy(copy.list.moreActions, { title }))}
         actions={menuActions}
         dataPrefix="reports"
         triggerLabel={copy.list.moreActionsShort}
         triggerLabelClassName="rpt-when-narrow"
         icon={<MoreHorizontal size={16} aria-hidden />}
       />
-      {withheld && withheldOutput ? (
-        <span
+      {expansionCopy.text(withheld && withheldOutput ? (
+        <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
           className="app-status-text rpt-row__note"
           data-tone="slate"
           data-reports-action-withheld={withheld}
-          title={outputNoteCopy(withheldOutput) ?? undefined}
+          title={expansionCopy.text(outputNoteCopy(withheldOutput) ?? undefined)}
         >
-          {outputNoteShort(withheldOutput)}
+          {expansionCopy.text(outputNoteShort(withheldOutput))}
         </span>
-      ) : null}
+      ) : null)}
       {error ? (
-        <span role="alert" className="app-status-text rpt-row__feedback" data-tone="red" data-reports-row-error={row.evidenceId}>
-          {error}
+        <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} role="alert" className="app-status-text rpt-row__feedback" data-tone="red" data-reports-row-error={row.evidenceId}>
+          {expansionCopy.text(error)}
         </span>
       ) : null}
       {regenNotice ? (
@@ -1614,11 +1615,12 @@ function ReportsEmptyState({
   onClear: () => void;
   copy: ReportsCopy;
 }) {
+  const expansionCopy = useExpansionCopy();
   return (
-    <div data-reports-empty={filtered ? "filtered" : "workspace"} data-reports-empty-kind={filtered ? "no_match" : "no_data"}>
+    <div data-evidence-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} data-reports-empty={filtered ? "filtered" : "workspace"} data-reports-empty-kind={filtered ? "no_match" : "no_data"}>
       <EmptyState
         framed
-        title={filtered ? copy.empty.filteredTitle : copy.empty.workspaceTitle}
+        title={expansionCopy.text(filtered ? copy.empty.filteredTitle : copy.empty.workspaceTitle)}
         purpose={filtered ? copy.empty.filteredBody : copy.empty.workspaceBody}
         action={
           filtered ? (
@@ -1669,13 +1671,14 @@ function ReportsNoWorkspace({ copy }: { copy: ReportsCopy }) {
 }
 
 function ReportsAuthError({ code, copy }: { code: "auth_required" | "permission_denied"; copy: ReportsCopy }) {
+  const expansionCopy = useExpansionCopy();
   return (
     <PageShell
       data-reports-auth-error={code}
       header={<PageHeader eyebrow={copy.page.eyebrow} title={copy.page.title} />}
     >
       <PageSection>
-        {code === "auth_required" ? (
+        {expansionCopy.text(code === "auth_required" ? (
           <AccessGate
             kind="PERMISSION_REQUIRED"
             surface="Reports"
@@ -1696,21 +1699,22 @@ function ReportsAuthError({ code, copy }: { code: "auth_required" | "permission_
             ]}
             testid="reports-access-gate-permission"
           />
-        )}
+        ))}
       </PageSection>
     </PageShell>
   );
 }
 
 function ReportsUnavailable({ message, copy }: { message: string; copy: ReportsCopy }) {
+  const expansionCopy = useExpansionCopy();
   return (
     <PageShell
       data-reports-unavailable
-      header={<PageHeader eyebrow={copy.page.eyebrow} title="Temporarily unavailable" subtitle={message} />}
+      header={<PageHeader eyebrow={copy.page.eyebrow} title={expansionCopy.text("Temporarily unavailable")} subtitle={message} />}
     >
       <PageSection>
         <Card variant="empty" padding="comfortable">
-          <EmptyState title="Reports & Artifacts couldn't load" purpose={message} />
+          <EmptyState title={expansionCopy.text("Reports & Artifacts couldn't load")} purpose={message} />
         </Card>
       </PageSection>
     </PageShell>

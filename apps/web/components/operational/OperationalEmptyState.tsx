@@ -1,4 +1,5 @@
 "use client";
+import { useBusinessCopy as useExpansionCopy } from "../../lib/business-copy/use-business-copy";
 
 /**
  * Phase 28-F (light-surface refresh, Phase 28-I).
@@ -205,6 +206,7 @@ function toneFor(variant: OperationalEmptyStateVariant) {
 }
 
 export function OperationalEmptyState(props: OperationalEmptyStateProps) {
+  const expansionCopy = useExpansionCopy();
   // Wave 2 Phase 4 — classification-driven path. When `classification`
   // is supplied, the primitive resolves the kicker/title/variant from
   // CLASSIFICATION_COPY so the page can never invent off-vocabulary
@@ -234,7 +236,7 @@ export function OperationalEmptyState(props: OperationalEmptyStateProps) {
   //   4. admin action + diag    → `adminAction` + `diagnosticsLink`
   //                               (rendered ONLY when isAdmin === true).
   return (
-    <div
+    <div data-business-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       role="status"
       data-empty-state-code={emptyStateCode}
       data-empty-state-variant={variant}
@@ -268,7 +270,7 @@ export function OperationalEmptyState(props: OperationalEmptyStateProps) {
           lineHeight: 1.35,
         }}
       >
-        {title}
+        {expansionCopy.text(title)}
       </div>
       <div
         style={{
@@ -278,9 +280,9 @@ export function OperationalEmptyState(props: OperationalEmptyStateProps) {
         }}
         data-empty-state-reason
       >
-        {reason}
+        {expansionCopy.text(reason)}
       </div>
-      {runtimeDependency ? (
+      {expansionCopy.text(runtimeDependency ? (
         <div
           style={{
             fontSize: 12,
@@ -290,16 +292,14 @@ export function OperationalEmptyState(props: OperationalEmptyStateProps) {
             lineHeight: 1.5,
           }}
         >
-          <strong style={{ color: tone.ink, fontWeight: 600 }}>
-            Runtime dependency:
-          </strong>{" "}
+          <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ color: tone.ink, fontWeight: 600 }}>{expansionCopy.text("Runtime dependency:")}</strong>{expansionCopy.text(" ")}
           {runtimeDependency}
         </div>
-      ) : null}
-      {actions && actions.length > 0 ? (
+      ) : null)}
+      {expansionCopy.text(actions && actions.length > 0 ? (
         <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-          {actions.map((a) => (
-            <Link
+          {expansionCopy.text(actions.map((a) => (
+            <Link data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
               key={a.href}
               href={a.href}
               style={{
@@ -309,9 +309,8 @@ export function OperationalEmptyState(props: OperationalEmptyStateProps) {
                 textUnderlineOffset: 3,
                 fontWeight: 600,
               }}
-            >
-              → {a.label}
-              {a.hint ? (
+            >{expansionCopy.text("→ ")}{expansionCopy.text(a.label)}
+              {expansionCopy.text(a.hint ? (
                 <span
                   style={{
                     color: tone.inkMuted,
@@ -321,28 +320,28 @@ export function OperationalEmptyState(props: OperationalEmptyStateProps) {
                 >
                   {a.hint}
                 </span>
-              ) : null}
+              ) : null)}
             </Link>
-          ))}
+          )))}
         </div>
-      ) : null}
-      {nextAction ? (
+      ) : null)}
+      {expansionCopy.text(nextAction ? (
         <EmptyStateActionButton
           affordance={nextAction}
           tone={tone}
           dataAttr="data-empty-state-next-action"
           primary
         />
-      ) : null}
-      {isAdmin && adminAction ? (
+      ) : null)}
+      {expansionCopy.text(isAdmin && adminAction ? (
         <EmptyStateActionButton
           affordance={adminAction}
           tone={tone}
           dataAttr="data-empty-state-admin-action"
         />
-      ) : null}
-      {isAdmin && diagnosticsLink ? (
-        <Link
+      ) : null)}
+      {expansionCopy.text(isAdmin && diagnosticsLink ? (
+        <Link data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
           href={diagnosticsLink}
           data-empty-state-diagnostics-link
           style={{
@@ -352,10 +351,9 @@ export function OperationalEmptyState(props: OperationalEmptyStateProps) {
             textUnderlineOffset: 3,
             fontWeight: 600,
           }}
-        >
-          → {diagnosticsLabel ?? "Open diagnostics"}
+        >{expansionCopy.text("→ ")}{expansionCopy.text(diagnosticsLabel ?? "Open diagnostics")}
         </Link>
-      ) : null}
+      ) : null)}
     </div>
   );
 }
@@ -377,6 +375,7 @@ function EmptyStateActionButton({
   dataAttr: string;
   primary?: boolean;
 }) {
+  const expansionCopy = useExpansionCopy();
   const baseStyle: React.CSSProperties = {
     fontSize: 13,
     fontWeight: 600,
@@ -394,26 +393,24 @@ function EmptyStateActionButton({
   attrs[dataAttr] = "true";
   if (affordance.href) {
     return (
-      <Link href={affordance.href} style={baseStyle} {...attrs}>
-        → {affordance.label}
+      <Link data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} href={affordance.href} style={baseStyle} {...attrs}>{expansionCopy.text("→ ")}{expansionCopy.text(affordance.label)}
       </Link>
     );
   }
   if (affordance.onClick) {
     return (
-      <button
+      <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
         type="button"
         onClick={affordance.onClick}
         style={baseStyle}
         {...attrs}
-      >
-        → {affordance.label}
+      >{expansionCopy.text("→ ")}{expansionCopy.text(affordance.label)}
       </button>
     );
   }
   return (
-    <span style={baseStyle} {...attrs}>
-      {affordance.label}
+    <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} data-business-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} style={baseStyle} {...attrs}>
+      {expansionCopy.text(affordance.label)}
     </span>
   );
 }
@@ -509,6 +506,7 @@ export function NoEscalationsEmptyState({
   /** True when a severity filter is also applied. */
   severityFiltered?: boolean;
 } = {}) {
+ const expansionCopy = useExpansionCopy();
   const healthDestination = useHealthDestination();
   const resolve = useReviewDestinationResolver();
   const title = ESCALATION_EMPTY_TITLE[filter] + (severityFiltered ? " at this severity." : ".");
@@ -516,7 +514,7 @@ export function NoEscalationsEmptyState({
     <OperationalEmptyState
       kicker="Escalations"
       emptyStateCode="no_escalations"
-      title={title}
+      title={expansionCopy.text(title)}
       reason={ESCALATION_EMPTY_REASON[filter]}
       actions={[
         ...reviewActions([
@@ -530,12 +528,13 @@ export function NoEscalationsEmptyState({
 }
 
 export function NoWorkloadSnapshotsEmptyState() {
+  const expansionCopy = useExpansionCopy();
   const resolve = useReviewDestinationResolver();
   return (
     <OperationalEmptyState
       kicker="Reviewers"
       emptyStateCode="no_workload_snapshots"
-      title="No reviewer activity in this range."
+      title={expansionCopy.text("No reviewer activity in this range.")}
       reason="No reviewer holds active work or completed a review in the selected range. Assigning reviews fills this table."
       actions={reviewActions([
         resolve("workspace.review_queues", {
@@ -548,12 +547,13 @@ export function NoWorkloadSnapshotsEmptyState() {
 }
 
 export function NoGovernanceIncidentsEmptyState() {
+  const expansionCopy = useExpansionCopy();
   const canRunbooks = useCan("RUNBOOKS_VIEW");
   return (
     <OperationalEmptyState
       kicker="Governance"
       emptyStateCode="no_governance_incidents"
-      title="No governance incidents open."
+      title={expansionCopy.text("No governance incidents open.")}
       reason="No drift, hold conflict, retention conflict, or escalation storm has been detected. New incidents appear here automatically when the canonical engines flag them."
       runtimeDependency="Immutable-storage reconciliation worker + reviewer reconciliation worker. Both write incidents on detected conflicts."
       actions={[
@@ -565,12 +565,13 @@ export function NoGovernanceIncidentsEmptyState() {
 }
 
 export function NoSlaBreachesEmptyState() {
+  const expansionCopy = useExpansionCopy();
   const resolve = useReviewDestinationResolver();
   return (
     <OperationalEmptyState
       kicker="SLA"
       emptyStateCode="no_sla_breaches"
-      title="No SLA breaches detected."
+      title={expansionCopy.text("No SLA breaches detected.")}
       reason="Every active review is within its SLA window. A review that passes its deadline appears here within a few minutes."
       actions={reviewActions([resolve("review.settings", { label: "View the review SLA policy" })])}
     />
@@ -578,11 +579,12 @@ export function NoSlaBreachesEmptyState() {
 }
 
 export function NoOperationalTimelineEmptyState() {
+  const expansionCopy = useExpansionCopy();
   return (
     <OperationalEmptyState
       kicker="Activity"
       emptyStateCode="no_operational_timeline"
-      title="No operational activity recorded."
+      title={expansionCopy.text("No operational activity recorded.")}
       reason="The platform writes a timeline entry on every lifecycle transition, reviewer action, and incident. New entries will appear here as activity occurs."
       runtimeDependency="EvidenceLifecycleEvent + EvidenceReviewWorkflowEvent + OperationalIncident tables."
     />
@@ -598,12 +600,13 @@ export function GovernanceSnapshotUnavailableNotice({
 }: {
   requestId?: string;
 }) {
+  const expansionCopy = useExpansionCopy();
   const healthDestination = useHealthDestination();
   return (
     <OperationalEmptyState
       kicker="Governance"
       emptyStateCode="governance_snapshot_unavailable"
-      title="Governance state could not be loaded."
+      title={expansionCopy.text("Governance state could not be loaded.")}
       reason={
         requestId
           ? `Export and package eligibility for this record cannot be confirmed right now. The platform is failing closed — treat as blocked until the snapshot is available. Quote request ${requestId.slice(0, 12)} to support.`

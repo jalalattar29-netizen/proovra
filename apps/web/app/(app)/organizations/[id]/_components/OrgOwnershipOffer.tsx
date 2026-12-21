@@ -1,4 +1,5 @@
 "use client";
+import {useCollaborationCopy as useExpansionCopy} from "../../../../../lib/collaboration-copy/use-collaboration-copy";
 
 /**
  * NEW-RG-26-4 / owner decision E (DEC-18) — the organization ownership offer.
@@ -77,6 +78,7 @@ export function OrgOwnershipOffer({
   refreshKey?: number;
   onAccepted?: () => void | Promise<void>;
 }) {
+  const expansionCopy = useExpansionCopy();
   const [state, setState] = useState<OfferResponse | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
@@ -157,14 +159,10 @@ export function OrgOwnershipOffer({
       {offer && isRecipient ? (
         <>
           <p style={{ margin: 0 }}>
-            {nameOf(offer.fromUserId)} has offered you ownership of <strong>{orgName || "this organization"}</strong>
-            {offer.expiresAtUtc ? ` (open until ${formatUserDate(offer.expiresAtUtc)})` : ""}. Accepting makes you the
-            organization owner and the owner of the organization&apos;s workspaces they own; they become an admin.
-          </p>
-          <p style={{ margin: 0, color: "var(--ink-secondary, #475569)" }} data-org-ownership-offer-billing>
-            Billing does not move with ownership: the organization&apos;s billing owner stays{" "}
-            {nameOf(state?.billingOwnerUserId)}.
-          </p>
+            {nameOf(offer.fromUserId)}{expansionCopy.text(" has offered you ownership of ")}<strong>{orgName || expansionCopy.text("this organization")}</strong>
+            {offer.expiresAtUtc ? expansionCopy.text(` (open until ${formatUserDate(offer.expiresAtUtc)})`) : ""}{expansionCopy.text(". Accepting makes you the organization owner and the owner of the organization's workspaces they own; they become an admin.")}</p>
+          <p style={{ margin: 0, color: "var(--ink-secondary, #475569)" }} data-org-ownership-offer-billing>{expansionCopy.text("Billing does not move with ownership: the organization's billing owner stays")}{" "}
+            {nameOf(state?.billingOwnerUserId)}{expansionCopy.text(".")}</p>
           <div style={{ display: "flex", gap: 8 }}>
             <Button
               size="sm"
@@ -173,28 +171,21 @@ export function OrgOwnershipOffer({
               loading={busy}
               disabled={busy}
               data-action="accept-org-ownership-offer"
-            >
-              Accept ownership
-            </Button>
+            >{expansionCopy.text("Accept ownership")}</Button>
             <Button
               size="sm"
               variant="ghost"
               onClick={() => void act("decline")}
               disabled={busy}
               data-action="decline-org-ownership-offer"
-            >
-              Decline
-            </Button>
+            >{expansionCopy.text("Decline")}</Button>
           </div>
         </>
       ) : null}
       {offer && isOfferer ? (
         <>
-          <p style={{ margin: 0 }}>
-            You offered ownership to {nameOf(offer.toUserId)}
-            {offer.expiresAtUtc ? ` (open until ${formatUserDate(offer.expiresAtUtc)})` : ""}. Nothing changes until they
-            accept.
-          </p>
+          <p style={{ margin: 0 }}>{expansionCopy.text("You offered ownership to ")}{nameOf(offer.toUserId)}
+            {offer.expiresAtUtc ? expansionCopy.text(` (open until ${formatUserDate(offer.expiresAtUtc)})`) : ""}{expansionCopy.text(". Nothing changes until they accept.")}</p>
           <div>
             <Button
               size="sm"
@@ -202,20 +193,18 @@ export function OrgOwnershipOffer({
               onClick={() => void act("cancel")}
               disabled={busy}
               data-action="cancel-org-ownership-offer"
-            >
-              Withdraw offer
-            </Button>
+            >{expansionCopy.text("Withdraw offer")}</Button>
           </div>
         </>
       ) : null}
       {message ? (
         <p role="status" aria-live="polite" style={{ margin: 0 }} data-org-ownership-offer-status>
-          {message}
+          {expansionCopy.text(message)}
         </p>
       ) : null}
       {stepUp ? (
         <StepUpVerify
-          title="Confirm accepting ownership of this organization."
+          title={expansionCopy.text("Confirm accepting ownership of this organization.")}
           methods={stepUp.methods}
           initialError={stepUp.message}
           busy={busy}

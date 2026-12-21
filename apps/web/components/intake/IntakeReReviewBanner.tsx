@@ -1,4 +1,5 @@
 "use client";
+import { useIntakeVerifyCopy as useExpansionCopy } from "../../lib/intake-verify-copy/use-intake-verify-copy";
 
 /**
  * Phase C3 — Reviewer re-request banner.
@@ -24,6 +25,7 @@ export function IntakeReReviewBanner({
 }: {
   deliverables: ReadonlyArray<IntakeDeliverable>;
 }) {
+  const expansionCopy = useExpansionCopy();
   const blocking = deliverables.filter(
     (d) =>
       d.status === "PENDING" ||
@@ -33,7 +35,7 @@ export function IntakeReReviewBanner({
   const requiredBlocking = blocking.filter((d) => d.required);
 
   return (
-    <section
+    <section data-intake-verify-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       data-intake-rerequest-banner
       role="alert"
       style={{
@@ -44,15 +46,9 @@ export function IntakeReReviewBanner({
         background: "#fef2f2",
       }}
     >
-      <strong style={{ fontSize: 14, color: "#991b1b" }}>
-        The workspace asked for more
-      </strong>
-      <p style={{ margin: "4px 0 0", fontSize: 13, color: "#7f1d1d" }}>
-        A reviewer has marked this request as needing more information. Check
-        the checklist below for the items they still need, then upload or
-        re-upload as required.
-      </p>
-      {requiredBlocking.length > 0 ? (
+      <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ fontSize: 14, color: "#991b1b" }}>{expansionCopy.text("The workspace asked for more")}</strong>
+      <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ margin: "4px 0 0", fontSize: 13, color: "#7f1d1d" }}>{expansionCopy.text("A reviewer has marked this request as needing more information. Check the checklist below for the items they still need, then upload or re-upload as required.")}</p>
+      {expansionCopy.text(requiredBlocking.length > 0 ? (
         <ul
           data-intake-rerequest-blocking
           style={{
@@ -62,18 +58,18 @@ export function IntakeReReviewBanner({
             color: "#7f1d1d",
           }}
         >
-          {requiredBlocking.slice(0, 10).map((d) => (
+          {expansionCopy.text(requiredBlocking.slice(0, 10).map((d) => (
             <li key={d.id}>
               <strong>{d.title}</strong>
-              {d.status === "REJECTED"
+              {expansionCopy.text(d.status === "REJECTED"
                 ? " — reviewer rejected the previous file. Please upload a replacement."
                 : d.status === "PARTIALLY_FULFILLED"
                   ? ` — ${d.fulfilledCount} of ${d.minCount} received so far.`
-                  : " — not yet provided."}
+                  : " — not yet provided.")}
             </li>
-          ))}
+          )))}
         </ul>
-      ) : null}
+      ) : null)}
     </section>
   );
 }

@@ -1,4 +1,5 @@
 "use client";
+import { useBusinessCopy as useExpansionCopy } from "../../../../lib/business-copy/use-business-copy";
 
 /**
  * BILLING COMMERCIAL CORRECTNESS (2026-08-27) — the billing-account selector.
@@ -39,6 +40,7 @@ export function AccountSelector({
   selected: BillingAccountRef;
   onSelect: (account: BillingAccountRef) => void;
 }) {
+  const expansionCopy = useExpansionCopy();
   const [open, setOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
   const triggerRef = useRef<HTMLButtonElement | null>(null);
@@ -81,13 +83,13 @@ export function AccountSelector({
   if (accounts.length < 2) return null;
 
   return (
-    <div style={{ position: "relative" }} data-billing-account-selector>
+    <div data-business-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} style={{ position: "relative" }} data-billing-account-selector>
       {/* A <span> + aria-labelledby rather than <label htmlFor>: a label
           associated with a button REPLACES the button's content as its
           accessible name, so a screen reader would announce "Billing account"
           and never say WHICH account is selected. Referencing both ids names it
           "Billing account, <account>". */}
-      <span
+      <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
         id="billing-account-label"
         style={{
           display: "block",
@@ -98,9 +100,7 @@ export function AccountSelector({
           color: "var(--silver-ink)",
           marginBottom: 6,
         }}
-      >
-        Billing account
-      </span>
+      >{expansionCopy.text("Billing account")}</span>
 
       <button
         id="billing-account-trigger"
@@ -145,20 +145,20 @@ export function AccountSelector({
           >
             {selected.displayName}
           </span>
-          <span
+          <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
             style={{ fontSize: "0.8rem", color: "var(--silver-ink)" }}
           >
-            {KIND_LABEL[selected.type]}
+            {expansionCopy.text(KIND_LABEL[selected.type])}
           </span>
         </span>
-        <span aria-hidden style={{ opacity: 0.6 }}>▾</span>
+        <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} aria-hidden style={{ opacity: 0.6 }}>{expansionCopy.text("▾")}</span>
       </button>
 
-      {open ? (
+      {expansionCopy.text(open ? (
         <ul
           ref={listRef}
           role="listbox"
-          aria-label="Billing account"
+          aria-label={expansionCopy.text("Billing account")}
           aria-activedescendant={`billing-account-option-${activeIndex}`}
           tabIndex={-1}
           onKeyDown={(e) => {
@@ -194,7 +194,7 @@ export function AccountSelector({
             boxShadow: "0 16px 40px rgba(15,23,42,0.14)",
           }}
         >
-          {accounts.map((account, index) => {
+          {expansionCopy.text(accounts.map((account, index) => {
             const isSelected = index === selectedIndex;
             const isActive = index === activeIndex;
             return (
@@ -216,7 +216,7 @@ export function AccountSelector({
                     : "transparent",
                 }}
               >
-                <span
+                <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                   style={{
                     display: "block",
                     fontWeight: isSelected ? 600 : 500,
@@ -225,23 +225,23 @@ export function AccountSelector({
                 >
                   {account.displayName}
                   {/* Selection is never colour-only. */}
-                  {isSelected ? (
-                    <span aria-hidden style={{ marginInlineStart: 8 }}>✓</span>
-                  ) : null}
+                  {expansionCopy.text(isSelected ? (
+                    <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} aria-hidden style={{ marginInlineStart: 8 }}>{expansionCopy.text("✓")}</span>
+                  ) : null)}
                 </span>
-                <span
+                <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                   style={{
                     fontSize: "0.8rem",
                     color: "var(--silver-ink)",
                   }}
                 >
-                  {KIND_LABEL[account.type]}
+                  {expansionCopy.text(KIND_LABEL[account.type])}
                 </span>
               </li>
             );
-          })}
+          }))}
         </ul>
-      ) : null}
+      ) : null)}
     </div>
   );
 }

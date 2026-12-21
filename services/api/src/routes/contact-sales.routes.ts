@@ -103,6 +103,7 @@ export async function contactSalesRoutes(app: FastifyInstance) {
     const result = await createContactSalesRequest(req.body, {
       ipAddress: readIp(req),
       userAgent: readHeader(req, "user-agent"),
+      locale: readHeader(req, "accept-language") === "de" ? "de" : "en",
     });
 
     return reply.code(201).send(result);

@@ -1,4 +1,5 @@
 "use client";
+import {useCollaborationCopy as useExpansionCopy} from "../../lib/collaboration-copy/use-collaboration-copy";
 
 /**
  * PROOVRA Phase 2B — Portal token entry.
@@ -53,6 +54,7 @@ function tokenProblem(denial: string | null, fallback: string): string {
 }
 
 export default function PortalTokenEntryPage() {
+  const expansionCopy = useExpansionCopy();
   const router = useRouter();
   const [token, setToken] = useState("");
   const [problem, setProblem] = useState<string | null>(null);
@@ -102,20 +104,12 @@ export default function PortalTokenEntryPage() {
         fontFamily: "Inter, system-ui, sans-serif",
       }}
     >
-      <h1 style={{ fontSize: 22, marginBottom: 6 }}>
-        PROOVRA External Reviewer Portal
-      </h1>
-      <p style={{ color: "var(--ink-secondary)", fontSize: 13, marginTop: 0, lineHeight: 1.55 }}>
-        Paste the invitation token you were sent. Your activity in the
-        portal is audited. PROOVRA records what you observe and decide;
-        it does not assert authenticity of content.
-      </p>
+      <h1 style={{ fontSize: 22, marginBottom: 6 }}>{expansionCopy.text("PROOVRA External Reviewer Portal")}</h1>
+      <p style={{ color: "var(--ink-secondary)", fontSize: 13, marginTop: 0, lineHeight: 1.55 }}>{expansionCopy.text("Paste the invitation token you were sent. Your activity in the portal is audited. PROOVRA records what you observe and decide; it does not assert authenticity of content.")}</p>
       <label
         htmlFor="portal-token-input"
         style={{ display: "block", fontSize: 12, fontWeight: 600, marginTop: 14 }}
-      >
-        Invitation token
-      </label>
+      >{expansionCopy.text("Invitation token")}</label>
       <input
         id="portal-token-input"
         data-portal-token-input
@@ -124,7 +118,7 @@ export default function PortalTokenEntryPage() {
         value={token}
         readOnly={codeStep !== null}
         onChange={(e) => setToken(e.target.value)}
-        placeholder="Paste your token"
+        placeholder={expansionCopy.text("Paste your token")}
         style={{
           width: "100%",
           padding: "9px 12px",
@@ -150,7 +144,7 @@ export default function PortalTokenEntryPage() {
             fontSize: 12,
           }}
         >
-          {problem}
+          {expansionCopy.text(problem)}
         </div>
       ) : null}
 
@@ -171,9 +165,7 @@ export default function PortalTokenEntryPage() {
                 setCodeStep(null);
                 setToken("");
               }}
-            >
-              Use a different invitation
-            </Button>
+            >{expansionCopy.text("Use a different invitation")}</Button>
           </div>
         </>
       ) : (
@@ -184,11 +176,11 @@ export default function PortalTokenEntryPage() {
             loading={busy}
             disabled={busy || token.trim().length < 8}
             disabledReason={
-              !busy && token.trim().length < 8 ? "Paste the full invitation token first." : undefined
+              !busy && token.trim().length < 8 ? expansionCopy.text("Paste the full invitation token first.") : undefined
             }
             onClick={() => void onSubmit()}
           >
-            {busy ? "Opening portal…" : "Open portal"}
+            {busy ? expansionCopy.text("Opening portal…") : expansionCopy.text("Open portal")}
           </Button>
         </div>
       )}

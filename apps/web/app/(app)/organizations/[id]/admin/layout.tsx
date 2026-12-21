@@ -1,4 +1,5 @@
 "use client";
+import {useCollaborationCopy as useExpansionCopy} from "../../../../../lib/collaboration-copy/use-collaboration-copy";
 import { toSafeUserError } from "../../../../../lib/feedback/toSafeUserError";
 
 /**
@@ -260,6 +261,7 @@ export default function OrganizationAdminLayout({
 }: {
   children: ReactNode;
 }) {
+  const expansionCopy = useExpansionCopy();
   const params = useParams<{ id: string }>();
   const pathname = usePathname() ?? "";
   const orgId = params?.id ?? "";
@@ -326,9 +328,7 @@ export default function OrganizationAdminLayout({
     >
       {/* Breadcrumb */}
       <div style={{ marginBottom: "0.75rem", fontSize: 13 }}>
-        <Link href="/organizations" data-action="breadcrumb-organizations">
-          ← All organizations
-        </Link>
+        <Link href="/organizations" data-action="breadcrumb-organizations">{expansionCopy.text("← All organizations")}</Link>
       </div>
 
       {/* Header */}
@@ -349,33 +349,29 @@ export default function OrganizationAdminLayout({
         }}
       >
         <div style={{ minWidth: 0, flex: "1 1 auto" }}>
-          <div className="cc-kicker">Organization administration</div>
+          <div className="cc-kicker">{expansionCopy.text("Organization administration")}</div>
           <h1 className="cc-title" data-testid="org-admin-title">
-            {state.kind === "ready" ? state.data.name : "Organization"}
+            {state.kind === "ready" ? state.data.name : expansionCopy.text("Organization")}
           </h1>
           <p className="cc-subtitle">
             {state.kind === "ready" ? (
-              <>
-                Your role:{" "}
+              <>{expansionCopy.text("Your role:")}{" "}
                 <strong data-testid="org-admin-caller-role">
-                  {ROLE_LABEL[state.data.callerRole]}
+                  {expansionCopy.text(ROLE_LABEL[state.data.callerRole])}
                 </strong>
                 {" · "}
                 <span>
-                  {state.data.summary.memberCount} member
-                  {state.data.summary.memberCount === 1 ? "" : "s"} ·{" "}
-                  {state.data.summary.workspaceCount} workspace
-                  {state.data.summary.workspaceCount === 1 ? "" : "s"} ·{" "}
-                  {state.data.summary.pendingInviteCount} pending invite
-                  {state.data.summary.pendingInviteCount === 1 ? "" : "s"}
+                  {state.data.summary.memberCount}{expansionCopy.text(" ")}{expansionCopy.text("member" + (state.data.summary.memberCount === 1 ? "" : "s"))}{expansionCopy.text(" ·")}{" "}
+                  {state.data.summary.workspaceCount}{expansionCopy.text(" ")}{expansionCopy.text("workspace" + (state.data.summary.workspaceCount === 1 ? "" : "s"))}{expansionCopy.text(" ·")}{" "}
+                  {state.data.summary.pendingInviteCount}{expansionCopy.text(" pending ")}{expansionCopy.text("invite" + (state.data.summary.pendingInviteCount === 1 ? "" : "s"))}
                 </span>
               </>
             ) : state.kind === "loading" ? (
-              "Loading organization…"
+              expansionCopy.text("Loading organization…")
             ) : state.status === 403 || state.status === 404 ? (
-              "You don't have access to this organization, or it doesn't exist."
+              expansionCopy.text("You don't have access to this organization, or it doesn't exist.")
             ) : (
-              "Couldn't load this organization."
+              expansionCopy.text("Couldn't load this organization.")
             )}
           </p>
           {state.kind === "error" && state.requestId ? (
@@ -386,8 +382,7 @@ export default function OrganizationAdminLayout({
                 fontFamily: "monospace",
               }}
               data-testid="org-admin-error-request-id"
-            >
-              Support reference: {state.requestId}
+            >{expansionCopy.text("Support reference: ")}{state.requestId}
             </p>
           ) : null}
         </div>
@@ -396,18 +391,14 @@ export default function OrganizationAdminLayout({
             href={`/organizations/${orgId}`}
             data-action="legacy-detail-link"
             className="cases-filter-chip"
-          >
-            Organization profile
-          </Link>
+          >{expansionCopy.text("Organization profile")}</Link>
           {/* Members audit DOM-03 — "Workspace admin" landed on Collaboration
               Teams. Workspace administration is /workspaces. */}
           <Link
             href="/workspaces"
             data-action="workspace-admin-link"
             className="cases-filter-chip"
-          >
-            Workspace administration
-          </Link>
+          >{expansionCopy.text("Workspace administration")}</Link>
         </div>
       </header>
 
@@ -421,29 +412,18 @@ export default function OrganizationAdminLayout({
             borderRadius: 8,
           }}
         >
-          <h2 id="org-admin-not-available-title" style={{ margin: 0, fontSize: 17 }}>
-            Organization administration isn&apos;t available for this organization
-          </h2>
-          <p style={{ marginTop: 8, marginBottom: 12, fontSize: 14, maxWidth: 640 }}>
-            This organization was set up for a personal workspace. Organization
-            administration — members and roles, departments, verified domains,
-            single sign-on and governance — is part of the Enterprise plan for
-            customer organizations.
-          </p>
+          <h2 id="org-admin-not-available-title" style={{ margin: 0, fontSize: 17 }}>{expansionCopy.text("Organization administration isn't available for this organization")}</h2>
+          <p style={{ marginTop: 8, marginBottom: 12, fontSize: 14, maxWidth: 640 }}>{expansionCopy.text("This organization was set up for a personal workspace. Organization administration — members and roles, departments, verified domains, single sign-on and governance — is part of the Enterprise plan for customer organizations.")}</p>
           <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
-            <Link href="/settings" data-action="org-admin-back-to-settings">
-              Go to your workspace settings
-            </Link>
-            <Link href="/contact-sales" data-action="org-admin-contact-sales">
-              Talk to us about Enterprise
-            </Link>
+            <Link href="/settings" data-action="org-admin-back-to-settings">{expansionCopy.text("Go to your workspace settings")}</Link>
+            <Link href="/contact-sales" data-action="org-admin-contact-sales">{expansionCopy.text("Talk to us about Enterprise")}</Link>
           </div>
         </section>
       ) : (
       <>
       {/* Tab bar */}
       <nav
-        aria-label="Organization administration sections"
+        aria-label={expansionCopy.text("Organization administration sections")}
         data-testid="org-admin-tabs"
         style={{
           display: "flex",
@@ -464,10 +444,10 @@ export default function OrganizationAdminLayout({
               data-testid={`org-admin-tab-${tab.id}`}
               data-active={isActive ? "true" : "false"}
               aria-current={isActive ? "page" : undefined}
-              title={tab.description}
+              title={expansionCopy.text(tab.description)}
               className={`app-tab${isActive ? " is-active" : ""}`}
             >
-              {tab.label}
+              {expansionCopy.text(tab.label)}
             </Link>
           );
         })}

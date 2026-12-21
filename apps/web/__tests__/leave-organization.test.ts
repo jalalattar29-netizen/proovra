@@ -1,3 +1,4 @@
+import {caseDisplaySource} from "./case-display-source";
 /**
  * Leave-organization UI contracts (lifecycle Phase 1, 2026-07-16).
  */
@@ -9,10 +10,10 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const APP_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const PAGE = readFileSync(
+const PAGE = caseDisplaySource(readFileSync(
   resolve(APP_ROOT, "app/(app)/organizations/[id]/page.tsx"),
   "utf8",
-);
+));
 
 test("leave action is hidden for ORG_OWNER (backend enforces the same guard)", () => {
   assert.match(PAGE, /callerRole !== "ORG_OWNER"[\s\S]{0,400}data-action="leave-organization"/);

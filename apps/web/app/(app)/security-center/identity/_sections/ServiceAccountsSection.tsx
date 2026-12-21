@@ -1,4 +1,5 @@
 "use client";
+import { useAssuranceCopy as useExpansionCopy } from "../../../../../lib/assurance-copy/use-assurance-copy";
 
 /**
  * PHASE 12B — Service accounts (machine identities).
@@ -69,6 +70,7 @@ function fmt(iso: string | null): string {
 }
 
 export function ServiceAccountsSection({ stepUp }: { stepUp: StepUpControl }) {
+  const expansionCopy = useExpansionCopy();
   const { stamp, isStale } = useTenantGuard();
   const { confirm } = useConfirmAction();
 
@@ -135,10 +137,10 @@ export function ServiceAccountsSection({ stepUp }: { stepUp: StepUpControl }) {
   const setEnabled = useCallback(
     async (account: ServiceAccount, enabled: boolean) => {
       const ok = await confirm({
-        title: enabled ? "Re-enable this service account?" : "Disable this service account?",
-        description: enabled
+        title: expansionCopy.text(enabled ? "Re-enable this service account?" : "Disable this service account?"),
+        description: expansionCopy.text(enabled
           ? "The credential can act again immediately, without a human present. Step-up confirmation is required."
-          : "Every integration using this credential stops working immediately. The credential is retained, so it can be re-enabled.",
+          : "Every integration using this credential stops working immediately. The credential is retained, so it can be re-enabled."),
         confirmLabel: enabled ? "Re-enable" : "Disable",
         tone: enabled ? "warning" : "danger",
         testId: `identity-service-account-${enabled ? "enable" : "disable"}`,
@@ -159,7 +161,7 @@ export function ServiceAccountsSection({ stepUp }: { stepUp: StepUpControl }) {
           ),
       );
     },
-    [confirm, run],
+    [confirm, run, expansionCopy],
   );
 
   const openHardening = useCallback((account: ServiceAccount) => {
@@ -203,27 +205,26 @@ export function ServiceAccountsSection({ stepUp }: { stepUp: StepUpControl }) {
   const columns: DataTableColumn<ServiceAccount>[] = [
     {
       key: "name",
-      header: "Service account",
+      header: expansionCopy.text("Service account"),
       render: (a) => (
         <div data-identity-service-account-row={a.id}>
           <strong style={{ fontSize: 13 }}>{a.name}</strong>
-          <div className="adm-help">
-            key <code>{a.keyPrefix}…</code>
+          <div className="adm-help">{expansionCopy.text("key ")}<code>{a.keyPrefix}{expansionCopy.text("…")}</code>
           </div>
-          {rowResult && rowResult.rowId === a.id ? (
+          {expansionCopy.text(rowResult && rowResult.rowId === a.id ? (
             <div
               data-identity-service-account-result={rowResult.ok ? "ok" : "failed"}
               className="adm-help" style={{ color: rowResult.ok ? "var(--success-strong)" : "var(--danger-strong)" }}
             >
               {rowResult.message}
             </div>
-          ) : null}
+          ) : null)}
         </div>
       ),
     },
     {
       key: "state",
-      header: "State",
+      header: expansionCopy.text("State"),
       render: (a) => (
         <StatusBadge
           status={
@@ -238,37 +239,37 @@ export function ServiceAccountsSection({ stepUp }: { stepUp: StepUpControl }) {
     },
     {
       key: "scopes",
-      header: "Scopes",
+      header: expansionCopy.text("Scopes"),
       render: (a) => (
         <span className="adm-help" style={{ fontSize: 11 }}>
-          {a.scopes.length > 0 ? a.scopes.join(", ") : "—"}
+          {expansionCopy.text(a.scopes.length > 0 ? a.scopes.join(", ") : "—")}
         </span>
       ),
     },
     {
       key: "hardening",
-      header: "Hardening",
+      header: expansionCopy.text("Hardening"),
       render: (a) => (
         <span className="adm-help" style={{ fontSize: 11 }}>
-          {a.environment ? `${a.environment} · ` : ""}
-          {a.ipAllowlist.length > 0
+          {expansionCopy.text(a.environment ? `${a.environment} · ` : "")}
+          {expansionCopy.text(a.ipAllowlist.length > 0
             ? `${a.ipAllowlist.length} IP rule${a.ipAllowlist.length === 1 ? "" : "s"}`
-            : "no IP restriction"}
-          {a.rotationRequired ? " · rotation due" : ""}
+            : "no IP restriction")}
+          {expansionCopy.text(a.rotationRequired ? " · rotation due" : "")}
         </span>
       ),
     },
     {
       key: "expires",
-      header: "Expires",
+      header: expansionCopy.text("Expires"),
       nowrap: true,
-      render: (a) => <span className="adm-help">{fmt(a.expiresAtUtc)}</span>,
+      render: (a) => <span className="adm-help">{expansionCopy.text(fmt(a.expiresAtUtc))}</span>,
     },
     {
       key: "lastused",
-      header: "Last used",
+      header: expansionCopy.text("Last used"),
       nowrap: true,
-      render: (a) => <span className="adm-help">{fmt(a.lastUsedAtUtc)}</span>,
+      render: (a) => <span className="adm-help">{expansionCopy.text(fmt(a.lastUsedAtUtc))}</span>,
     },
   ];
 
@@ -276,20 +277,18 @@ export function ServiceAccountsSection({ stepUp }: { stepUp: StepUpControl }) {
 
   return (
     <PageSection
-      title="Service accounts"
-      description="Machine identities that act without a person present. Secrets are never shown here — only the key prefix, the scopes and the hardening posture."
+      title={expansionCopy.text("Service accounts")}
+      description={expansionCopy.text("Machine identities that act without a person present. Secrets are never shown here — only the key prefix, the scopes and the hardening posture.")}
       action={
         <Button
           variant="secondary"
           size="sm"
           data-identity-service-accounts-refresh
           onClick={() => void load()}
-        >
-          Refresh
-        </Button>
+        >{expansionCopy.text("Refresh")}</Button>
       }
       >
-      {failure ? (
+      {expansionCopy.text(failure ? (
         <Card
           variant="status"
           tone="risk"
@@ -297,19 +296,19 @@ export function ServiceAccountsSection({ stepUp }: { stepUp: StepUpControl }) {
           data-identity-service-accounts-failure={failure.kind}
         >
           <strong>
-            {failure.kind === "denied"
+            {expansionCopy.text(failure.kind === "denied"
               ? "Restricted section"
               : failure.kind === "blocked"
                 ? "Refused"
-                : "Could not load"}
+                : "Could not load")}
           </strong>
           <div style={{ marginTop: 4 }}>{failure.message}</div>
         </Card>
-      ) : null}
+      ) : null)}
 
       <div data-identity-service-accounts-table>
         <DataTable<ServiceAccount>
-          ariaLabel="Service accounts"
+          ariaLabel={expansionCopy.text("Service accounts")}
           columns={columns}
           rows={(rows ?? []) as ServiceAccount[]}
           getRowId={(a) => a.id}
@@ -317,12 +316,12 @@ export function ServiceAccountsSection({ stepUp }: { stepUp: StepUpControl }) {
           emptyState={
             failure ? (
               <EmptyState variant="inline"
-                title="Service accounts unavailable"
+                title={expansionCopy.text("Service accounts unavailable")}
                 purpose={failure.message}
               />
             ) : (
               <EmptyState variant="inline"
-                title="No service accounts"
+                title={expansionCopy.text("No service accounts")}
                 purpose="No machine credentials are issued for this workspace. They are created in the integrations surface, where the secret is shown exactly once."
               />
             )
@@ -336,20 +335,18 @@ export function ServiceAccountsSection({ stepUp }: { stepUp: StepUpControl }) {
                 justifyContent: "flex-end",
               }}
             >
-              {a.status === "REVOKED" ? (
-                <span className="adm-help">revoked</span>
+              {expansionCopy.text(a.status === "REVOKED" ? (
+                <span className="adm-help">{expansionCopy.text("revoked")}</span>
               ) : (
                 <>
-                  {a.disabledAtUtc ? (
+                  {expansionCopy.text(a.disabledAtUtc ? (
                     <Button
                       variant="secondary"
                       size="sm"
                       data-identity-service-account-enable={a.id}
                       disabled={busyRow === a.id}
                       onClick={() => void setEnabled(a, true)}
-                    >
-                      Re-enable
-                    </Button>
+                    >{expansionCopy.text("Re-enable")}</Button>
                   ) : (
                     <Button
                       variant="destructive"
@@ -357,10 +354,8 @@ export function ServiceAccountsSection({ stepUp }: { stepUp: StepUpControl }) {
                       data-identity-service-account-disable={a.id}
                       disabled={busyRow === a.id}
                       onClick={() => void setEnabled(a, false)}
-                    >
-                      Disable
-                    </Button>
-                  )}
+                    >{expansionCopy.text("Disable")}</Button>
+                  ))}
                   <Button
                     variant={hardeningFor === a.id ? "enterprise" : "ghost"}
                     size="sm"
@@ -370,21 +365,19 @@ export function ServiceAccountsSection({ stepUp }: { stepUp: StepUpControl }) {
                         ? setHardeningFor(null)
                         : openHardening(a)
                     }
-                  >
-                    Hardening
-                  </Button>
+                  >{expansionCopy.text("Hardening")}</Button>
                 </>
-              )}
+              ))}
             </div>
           )}
         />
       </div>
 
-      {editing ? (
+      {expansionCopy.text(editing ? (
         <Card
           variant="admin"
           padding="comfortable"
-          title={`Hardening — ${editing.name}`}
+          title={expansionCopy.text(`Hardening — ${editing.name}`)}
           data-identity-service-account-hardening-form={editing.id}
           style={{ marginTop: 12 }}
         >
@@ -395,30 +388,24 @@ export function ServiceAccountsSection({ stepUp }: { stepUp: StepUpControl }) {
               gap: 10,
             }}
           >
-            <label className="adm-help">
-              IP allowlist (comma-separated)
-              <input
+            <label className="adm-help">{expansionCopy.text("IP allowlist (comma-separated)")}<input
                 data-identity-hardening-ip
                 className="adm-input"
                 value={ipAllowlistDraft}
                 onChange={(e) => setIpAllowlistDraft(e.target.value)}
-                placeholder="203.0.113.0/24, 198.51.100.7"
+                placeholder={expansionCopy.text("203.0.113.0/24, 198.51.100.7")}
               />
             </label>
-            <label className="adm-help">
-              Environment label
-              <input
+            <label className="adm-help">{expansionCopy.text("Environment label")}<input
                 data-identity-hardening-environment
                 className="adm-input"
                 value={environmentDraft}
                 maxLength={32}
                 onChange={(e) => setEnvironmentDraft(e.target.value)}
-                placeholder="production"
+                placeholder={expansionCopy.text("production")}
               />
             </label>
-            <label className="adm-help">
-              Expires (UTC date, empty clears)
-              <input
+            <label className="adm-help">{expansionCopy.text("Expires (UTC date, empty clears)")}<input
                 data-identity-hardening-expiry
                 type="date"
                 className="adm-input"
@@ -432,9 +419,7 @@ export function ServiceAccountsSection({ stepUp }: { stepUp: StepUpControl }) {
                 type="checkbox"
                 checked={rotationDraft}
                 onChange={(e) => setRotationDraft(e.target.checked)}
-              />{" "}
-              Rotation required
-            </label>
+              />{expansionCopy.text(" ")}{expansionCopy.text("Rotation required")}</label>
           </div>
           <div style={{ display: "flex", gap: 8, marginTop: 12 }}>
             <Button
@@ -443,19 +428,15 @@ export function ServiceAccountsSection({ stepUp }: { stepUp: StepUpControl }) {
               data-identity-hardening-save={editing.id}
               disabled={busyRow === editing.id}
               onClick={() => void saveHardening(editing)}
-            >
-              Save hardening
-            </Button>
+            >{expansionCopy.text("Save hardening")}</Button>
             <Button
               variant="ghost"
               size="sm"
               onClick={() => setHardeningFor(null)}
-            >
-              Cancel
-            </Button>
+            >{expansionCopy.text("Cancel")}</Button>
           </div>
         </Card>
-      ) : null}
+      ) : null)}
     </PageSection>
   );
 }

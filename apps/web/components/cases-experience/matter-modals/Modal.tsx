@@ -1,4 +1,5 @@
 "use client";
+import { useCasesCopy as useExpansionCopy } from "../../../lib/cases-copy/use-cases-copy";
 
 /**
  * Phase 32.8D-frontend-closure-2 — Accessible modal primitive.
@@ -29,6 +30,7 @@
 import React, { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
+import { useSharedUiCopy } from "../../../lib/use-shared-ui-copy";
 
 const FOCUSABLE_SELECTOR = [
   "a[href]",
@@ -73,6 +75,8 @@ export function Modal({
    */
   initialFocus?: string;
 }) {
+  const expansionCopy = useExpansionCopy();
+  const sharedCopy = useSharedUiCopy();
   const dialogRef = useRef<HTMLDivElement | null>(null);
   const previouslyFocusedRef = useRef<HTMLElement | null>(null);
   const titleId = useId();
@@ -271,19 +275,19 @@ export function Modal({
           <h2 id={titleId} data-matter-modal-title className="app-dialog__title">
             {title}
           </h2>
-          {!dismissDisabled ? (
+          {expansionCopy.text(!dismissDisabled ? (
             <button
               type="button"
               className="app-ghost-action"
               data-matter-modal-close
               onClick={onClose}
-              aria-label="Close"
+              aria-label={sharedCopy.close}
             >
               <X size={16} strokeWidth={2} aria-hidden="true" />
             </button>
-          ) : null}
+          ) : null)}
         </header>
-        {description ? (
+        {expansionCopy.text(description ? (
           <span
             id={descriptionId}
             data-matter-modal-description
@@ -291,15 +295,15 @@ export function Modal({
           >
             {description}
           </span>
-        ) : null}
+        ) : null)}
         <div data-matter-modal-body className="app-dialog__body">
           {children}
         </div>
-        {footer ? (
+        {expansionCopy.text(footer ? (
           <footer data-matter-modal-footer className="app-dialog__footer">
             {footer}
           </footer>
-        ) : null}
+        ) : null)}
       </div>
     </div>,
     portalTarget,

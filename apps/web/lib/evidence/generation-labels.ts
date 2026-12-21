@@ -53,6 +53,12 @@ import type { EvidenceOutputState } from "@proovra/shared";
 export const DOWNLOAD_REPORT_LABEL = "Download Report PDF";
 export const DOWNLOAD_PACKAGE_LABEL = "Download Verification Package ZIP";
 
+export function artifactDownloadLabel(kind: "report" | "verificationPackage", locale?: string | null): string {
+  if (locale === "de") return kind === "report" ? "Bericht als PDF herunterladen" : "Verifizierungspaket als ZIP herunterladen";
+  return kind === "report" ? DOWNLOAD_REPORT_LABEL : DOWNLOAD_PACKAGE_LABEL;
+}
+
+
 // ===========================================================================
 // P2-4 CLOSURE (2026-09-10) — THE CASES VOCABULARY FOR ONE OUTPUT STATE.
 // ===========================================================================

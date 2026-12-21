@@ -1,3 +1,4 @@
+import { emailLocaleArgs, emailLocaleFields } from "./customer-email-locale.js";
 // Contact Sales lead capture — sibling to demo-request.service.ts.
 //
 // Flow:
@@ -64,6 +65,7 @@ export type CreateContactSalesInput = z.infer<typeof createContactSalesSchema>;
 export type CreateContactSalesContext = {
   ipAddress?: string | null;
   userAgent?: string | null;
+  locale?: "en" | "de";
 };
 
 function envString(name: string): string | undefined {
@@ -88,10 +90,10 @@ function normalizeEmail(value: string): string {
  * have asked: letters (any script), apostrophes and hyphens only, at most 40
  * characters. Anything else (a URL, markup, a long string) greets "there".
  */
-function firstNameFromFullName(fullName: string): string {
+function firstNameFromFullName(fullName: string, locale?: "de"): string {
   const first = (fullName.trim().split(/\s+/)[0] ?? "").trim();
-  if (first.length === 0 || first.length > 40) return "there";
-  return /^[\p{L}\p{M}'’-]+$/u.test(first) ? first : "there";
+  if (first.length === 0 || first.length > 40) return locale === "de" ? "" : "there";
+  return /^[\p{L}\p{M}'’-]+$/u.test(first) ? first : (locale === "de" ? "" : "there");
 }
 
 function inferPriority(input: {
@@ -290,6 +292,7 @@ export async function createContactSalesRequest(
 
       ipAddress: normalizeText(context.ipAddress),
       userAgent: normalizeText(context.userAgent),
+      ...(context.locale === "de" ? { emailLocale: "de" } : {}),
     },
   });
 
@@ -367,7 +370,8 @@ export async function createContactSalesRequest(
           const quickLinks = getDemoRequestQuickLinks(created.workEmail);
           autoReply = leadOutcomeFromEmail(await emailService.sendContactSalesAutoReply({
             to: created.workEmail,
-            fullName: firstNameFromFullName(created.fullName),
+            ...emailLocaleFields(created.emailLocale),
+            fullName: firstNameFromFullName(created.fullName, ...emailLocaleArgs(created.emailLocale)),
             sampleReportUrl: quickLinks.sampleReportUrl,
             verificationDemoUrl: quickLinks.verificationDemoUrl,
             methodologyUrl: quickLinks.methodologyUrl,

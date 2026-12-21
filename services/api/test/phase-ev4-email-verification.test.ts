@@ -177,8 +177,13 @@ describe("EV phase 3 — email template", () => {
     );
   });
 
-  it("test 11: real implementation calls resend.emails.send with the verify subject", () => {
-    expect(EMAIL_SVC_SRC).toMatch(/subject:\s*`Verify your \$\{app\} account`/);
+  it("test 11: verification subject preserves English by default and selects German only for de", () => {
+    expect(EMAIL_SVC_SRC).toMatch(
+      /async\s+sendEmailVerificationEmail\(\s*email:\s*string,\s*verifyUrl:\s*string,\s*locale:\s*"en"\s*\|\s*"de"\s*=\s*"en"\s*\)/,
+    );
+    expect(EMAIL_SVC_SRC).toMatch(
+      /subject:\s*locale\s*===\s*"de"\s*\?\s*`Ihr \$\{app\}-Konto bestätigen`\s*:\s*`Verify your \$\{app\} account`/,
+    );
   });
 });
 

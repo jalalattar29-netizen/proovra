@@ -1,3 +1,4 @@
+import { emailLocaleArgs } from "../services/customer-email-locale.js";
 /**
  * Enterprise Routes
  * API endpoints for API keys, batch analysis, team management, and webhooks
@@ -820,14 +821,16 @@ export async function enterpriseRoutes(app: FastifyInstance) {
                       where: { id: workspace.teamId },
                       select: { name: true },
                     });
+                    const recipientLanguage = emailLocaleArgs((await prisma.user.findUnique({ where: { id: userId }, select: { locale: true } }))?.locale);
                     void emailService.sendBatchComplete(
                       userEmail,
-                      team?.name?.trim() || "your workspace",
+                      team?.name?.trim() || (recipientLanguage[0] === "de" ? "Ihr Arbeitsbereich" : "your workspace"),
                       completedJob.name,
                       completedJob.totalItems,
                       completedJob.failedItems,
                       // PRO-PW-04 — APP_URL was read nowhere else; THE app-host authority.
-                      batchCompletionEmailLink(getEmailAppBaseUrl())
+                      batchCompletionEmailLink(getEmailAppBaseUrl()),
+                      ...recipientLanguage
                     );
                   }
                 }

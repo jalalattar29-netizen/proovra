@@ -1,4 +1,5 @@
 "use client";
+import { useBusinessCopy as useExpansionCopy } from "../../../../lib/business-copy/use-business-copy";
 
 import * as React from "react";
 
@@ -110,18 +111,17 @@ export function PaymentMethodChoice({
   unavailable?: PaymentProvider[];
   note?: string | null;
 }) {
+  const expansionCopy = useExpansionCopy();
   return (
-    <section>
-      <h3 className="bill-section__heading" id={headingId}>
-        Payment method
-      </h3>
+    <section data-business-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}>
+      <h3 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="bill-section__heading" id={headingId}>{expansionCopy.text("Payment method")}</h3>
       <div
         role="radiogroup"
         aria-labelledby={headingId}
         className="bill-choice bill-choice--payment"
         data-billing-payment-choice
       >
-        {OPTIONS.map((option) => {
+        {expansionCopy.text(OPTIONS.map((option) => {
           const off = unavailable.includes(option.provider);
           const checked = !off && value === option.provider;
           return (
@@ -151,27 +151,24 @@ export function PaymentMethodChoice({
                 {/* The accessible name. Visually hidden because the marks are
                     what a paying customer reads — but never absent, because
                     a mark is not a name. */}
-                <span className="app-visually-hidden">{option.label}</span>
+                <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-visually-hidden">{expansionCopy.text(option.label)}</span>
                 <span className="bill-pay__marks">{option.marks}</span>
               </span>
             </label>
           );
-        })}
+        }))}
       </div>
       <div role="status" aria-live="polite">
-        {note ? (
+        {expansionCopy.text(note ? (
           <p className="bill-summary__note" data-billing-provider-note>
             {note}
           </p>
-        ) : null}
+        ) : null)}
       </div>
-      <p className="bill-summary__note">
+      <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="bill-summary__note">
         {/* Legally cautious, and true: no tax engine, no billing address and
             no VAT-id authority exists, so the product does not claim to
-            calculate or collect VAT. */}
-        Displayed prices exclude any taxes that may be handled by the payment
-        provider where applicable.
-      </p>
+            calculate or collect VAT. */}{expansionCopy.text("Displayed prices exclude any taxes that may be handled by the payment provider where applicable.")}</p>
     </section>
   );
 }

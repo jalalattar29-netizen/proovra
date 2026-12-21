@@ -1,4 +1,5 @@
 "use client";
+import { useAssuranceCopy as useExpansionCopy } from "../../../../../lib/assurance-copy/use-assurance-copy";
 
 /**
  * SSO CONNECTIONS — create, lifecycle, signing and domain policy.
@@ -167,6 +168,7 @@ function readDenial(err: unknown): Denial | null {
 }
 
 function DenialPanel({ denial }: { denial: Denial }) {
+  const expansionCopy = useExpansionCopy();
   return (
     <Card
       variant="status"
@@ -176,9 +178,9 @@ function DenialPanel({ denial }: { denial: Denial }) {
       data-denial-kind={denial.kind}
     >
       <strong style={{ fontSize: 14 }}>
-        {denial.kind === "entitlement"
+        {expansionCopy.text(denial.kind === "entitlement"
           ? "Not included in this plan"
-          : "You don't have access to identity providers"}
+          : "You don't have access to identity providers")}
       </strong>
       <p className="adm-help" style={{ marginTop: 6, marginBottom: 0, maxWidth: 620 }}>
         {denial.detail}
@@ -196,6 +198,7 @@ export function IdentityProvidersSection({
   /** Report a change so every section on the page re-reads. */
   onChanged: () => void;
 }) {
+  const expansionCopy = useExpansionCopy();
   const teamId = useTeamId();
   const stepUp = useStepUpAction({ teamId });
   const { confirm } = useConfirmAction();
@@ -343,13 +346,13 @@ export function IdentityProvidersSection({
       if (nextStatus === "REVOKED" || nextStatus === "DISABLED") {
         const ok = await confirm({
           title:
-            nextStatus === "REVOKED"
+            expansionCopy.text(nextStatus === "REVOKED"
               ? "Revoke this identity provider?"
-              : "Disable this identity provider?",
+              : "Disable this identity provider?"),
           description:
-            nextStatus === "REVOKED"
+            expansionCopy.text(nextStatus === "REVOKED"
               ? "Revoking is permanent and applies to every workspace of your organization. Anyone who signs in through this provider will be unable to authenticate, and the connection cannot be re-activated — you would have to configure a new one."
-              : "While disabled, nobody in any workspace of your organization can sign in through this provider. You can re-activate it later.",
+              : "While disabled, nobody in any workspace of your organization can sign in through this provider. You can re-activate it later."),
           confirmLabel: nextStatus === "REVOKED" ? "Revoke provider" : "Disable provider",
           tone: "danger",
           testId: `provider-transition-${nextStatus.toLowerCase()}`,
@@ -381,7 +384,7 @@ export function IdentityProvidersSection({
         setBusy(null);
       }
     },
-    [teamId, onChanged, stepUp, confirm, stamp, isStale],
+    [teamId, onChanged, stepUp, confirm, stamp, isStale, expansionCopy],
   );
 
   const updatePolicy = useCallback(
@@ -432,33 +435,30 @@ export function IdentityProvidersSection({
   return (
     <>
       <OrganizationIdentityScopeNote subject="Single sign-on connections, their signing and domain policy" />
-      {error ? <AdmInline state="error">{error}</AdmInline> : null}
-      {revealedSecret ? (
+      {expansionCopy.text(error ? <AdmInline state="error">{expansionCopy.text(error)}</AdmInline> : null)}
+      {expansionCopy.text(revealedSecret ? (
         <Card variant="status" tone="verified" padding="compact">
-          <strong>Client secret created.</strong> Copy now — this is the
-          only time it will be shown:{" "}
+          <strong>{expansionCopy.text("Client secret created.")}</strong>{expansionCopy.text(" Copy now — this is the only time it will be shown:")}{expansionCopy.text(" ")}
           <code style={{ fontFamily: "monospace" }}>{revealedSecret}</code>
           <Button
             variant="secondary"
             size="sm"
             style={{ marginInlineStart: 12 }}
             onClick={() => setRevealedSecret(null)}
-          >
-            Dismiss
-          </Button>
+          >{expansionCopy.text("Dismiss")}</Button>
         </Card>
-      ) : null}
+      ) : null)}
 
       <PageSection
-        title="Readiness"
-        description="Whether each connection can actually sign someone in, which organization domains are DNS-verified, and whether this organization requires directory-managed identity. Every check is computed server-side."
+        title={expansionCopy.text("Readiness")}
+        description={expansionCopy.text("Whether each connection can actually sign someone in, which organization domains are DNS-verified, and whether this organization requires directory-managed identity. Every check is computed server-side.")}
       >
         <FederationReadinessSection teamId={teamId} />
       </PageSection>
 
       <PageSection
-        title="Connections"
-        description="Every identity provider of your organization, shared by all of its workspaces: create one, move it through its lifecycle, and set its signing and domain policy."
+        title={expansionCopy.text("Connections")}
+        description={expansionCopy.text("Every identity provider of your organization, shared by all of its workspaces: create one, move it through its lifecycle, and set its signing and domain policy.")}
       >
         <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: 8 }}>
           <Button
@@ -468,18 +468,16 @@ export function IdentityProvidersSection({
             aria-expanded={showCreate}
             aria-controls={CREATE_FORM_ID}
             data-testid="sso-new-connection"
-          >
-            New connection
-          </Button>
+          >{expansionCopy.text("New connection")}</Button>
         </div>
 
         {showCreate ? (
           <section
             id={CREATE_FORM_ID}
-            aria-label="New SSO connection"
+            aria-label={expansionCopy.text("New SSO connection")}
             style={{ marginBottom: 12 }}
           >
-            <Card variant="admin" padding="comfortable" title="New SSO connection">
+            <Card variant="admin" padding="comfortable" title={expansionCopy.text("New SSO connection")}>
               <div
                 style={{
                   display: "grid",
@@ -487,7 +485,7 @@ export function IdentityProvidersSection({
                   gap: 12,
                 }}
               >
-                <Field label="Provider">
+                <Field label={expansionCopy.text("Provider")}>
                   <AppListbox
                     value={createForm.provider}
                     options={[
@@ -497,31 +495,31 @@ export function IdentityProvidersSection({
                     triggerRef={firstFieldRef}
                   />
                 </Field>
-                <Field label="Display name">
+                <Field label={expansionCopy.text("Display name")}>
                   <input
                     className="adm-input"
                     value={createForm.displayName}
                     onChange={(e) => setCreateForm((p) => ({ ...p, displayName: e.target.value }))}
-                    placeholder="Acme Corp Okta"
+                    placeholder={expansionCopy.text("Acme Corp Okta")}
                   />
                 </Field>
-                {isOidc ? (
+                {expansionCopy.text(isOidc ? (
                   <>
-                    <Field label="Issuer URL (OIDC discovery)">
+                    <Field label={expansionCopy.text("Issuer URL (OIDC discovery)")}>
                       <input
                         className="adm-input"
                         value={createForm.issuerUrl}
                         onChange={(e) => setCreateForm((p) => ({ ...p, issuerUrl: e.target.value }))}
                       />
                     </Field>
-                    <Field label="Client ID">
+                    <Field label={expansionCopy.text("Client ID")}>
                       <input
                         className="adm-input"
                         value={createForm.clientId}
                         onChange={(e) => setCreateForm((p) => ({ ...p, clientId: e.target.value }))}
                       />
                     </Field>
-                    <Field label="Client secret">
+                    <Field label={expansionCopy.text("Client secret")}>
                       <input
                         type="password"
                         className="adm-input"
@@ -532,18 +530,18 @@ export function IdentityProvidersSection({
                       />
                     </Field>
                   </>
-                ) : null}
-                <Field label="Allowed email domains (comma-separated)">
+                ) : null)}
+                <Field label={expansionCopy.text("Allowed email domains (comma-separated)")}>
                   <input
                     className="adm-input"
                     value={createForm.allowedEmailDomains}
                     onChange={(e) =>
                       setCreateForm((p) => ({ ...p, allowedEmailDomains: e.target.value }))
                     }
-                    placeholder="acme.com, ops.acme.com"
+                    placeholder={expansionCopy.text("acme.com, ops.acme.com")}
                   />
                 </Field>
-                <Field label="JIT default role">
+                <Field label={expansionCopy.text("JIT default role")}>
                   <AppListbox
                     value={createForm.jitDefaultRole}
                     options={[
@@ -565,19 +563,17 @@ export function IdentityProvidersSection({
                   disabled={busy === "create"}
                   onClick={submitCreate}
                 >
-                  {busy === "create" ? "Creating…" : "Create connection"}
+                  {expansionCopy.text(busy === "create" ? "Creating…" : "Create connection")}
                 </Button>
-                <Button variant="ghost" onClick={cancelCreate}>
-                  Cancel
-                </Button>
+                <Button variant="ghost" onClick={cancelCreate}>{expansionCopy.text("Cancel")}</Button>
               </div>
             </Card>
           </section>
         ) : null}
 
-        {providers === null ? (
+        {expansionCopy.text(providers === null ? (
           <Card variant="summary" padding="comfortable" data-testid="providers-loading">
-            <p className="adm-help">Loading identity providers…</p>
+            <p className="adm-help">{expansionCopy.text("Loading identity providers…")}</p>
           </Card>
         ) : denial ? (
           <DenialPanel denial={denial} />
@@ -585,7 +581,7 @@ export function IdentityProvidersSection({
           <EmptyState
             variant="inline"
             framed
-            title="No SSO provider configured"
+            title={expansionCopy.text("No SSO provider configured")}
             purpose="Connect an identity provider (Okta, Entra ID, Google Workspace, or generic OIDC/SAML) with New connection above to enable single sign-on and just-in-time provisioning across your organization's workspaces."
           />
         ) : (
@@ -601,58 +597,53 @@ export function IdentityProvidersSection({
             <table className="adm-table">
               <thead>
                 <tr>
-                  <th>Provider</th>
-                  <th>Name</th>
-                  <th>Status</th>
-                  <th>JIT</th>
-                  <th>Domains</th>
-                  <th>Last used</th>
-                  <th>Actions</th>
+                  <th>{expansionCopy.text("Provider")}</th>
+                  <th>{expansionCopy.text("Name")}</th>
+                  <th>{expansionCopy.text("Status")}</th>
+                  <th>{expansionCopy.text("JIT")}</th>
+                  <th>{expansionCopy.text("Domains")}</th>
+                  <th>{expansionCopy.text("Last used")}</th>
+                  <th>{expansionCopy.text("Actions")}</th>
                 </tr>
               </thead>
               <tbody>
-                {providers.map((p) => (
+                {expansionCopy.text(providers.map((p) => (
                   <React.Fragment key={p.id}>
                     <tr>
                       <td>
-                        <span style={{ fontWeight: 600 }}>{PROVIDER_LABELS[p.provider]}</span>
+                        <span style={{ fontWeight: 600 }}>{expansionCopy.text(PROVIDER_LABELS[p.provider])}</span>
                       </td>
                       <td>
                         {p.displayName}
-                        {p.clientSecretPreview ? (
-                          <div className="adm-help" style={{ fontFamily: "monospace", fontSize: 11 }}>
-                            secret {p.clientSecretPreview}
+                        {expansionCopy.text(p.clientSecretPreview ? (
+                          <div className="adm-help" style={{ fontFamily: "monospace", fontSize: 11 }}>{expansionCopy.text("secret ")}{p.clientSecretPreview}
                           </div>
-                        ) : null}
+                        ) : null)}
                       </td>
                       <td>
                         <span data-connection-status={p.status}>
                           <Badge tone={connectionStatusTone(p.status)}>
-                            {ssoConnectionStatusLabel(p.status)}
+                            {expansionCopy.text(ssoConnectionStatusLabel(p.status))}
                           </Badge>
                         </span>
-                        {p.status === "SUSPENDED" ? (
-                          <div className="adm-help" style={{ fontSize: 11, marginTop: 4, maxWidth: 220 }}>
-                            Paused while your organization is suspended.
-                            Resuming the organization restores it; here it can
-                            only be revoked.
-                          </div>
-                        ) : null}
+                        {expansionCopy.text(p.status === "SUSPENDED" ? (
+                          <div className="adm-help" style={{ fontSize: 11, marginTop: 4, maxWidth: 220 }}>{expansionCopy.text("Paused while your organization is suspended. Resuming the organization restores it; here it can only be revoked.")}</div>
+                        ) : null)}
                       </td>
                       <td>
-                        <span className="adm-help">{p.jitDefaultRole ?? "disabled"}</span>
+                        <span className="adm-help">{expansionCopy.text(p.jitDefaultRole ?? "disabled")}</span>
                       </td>
                       <td>
-                        {p.allowedEmailDomains.length === 0 ? (
-                          <span className="adm-help">any</span>
+                        {expansionCopy.text(p.allowedEmailDomains.length === 0 ? (
+                          <span className="adm-help">{expansionCopy.text("any")}</span>
                         ) : (
                           <span className="adm-help" style={{ fontSize: 11 }}>
-                            {p.allowedEmailDomains.join(", ")}
+                            {expansionCopy.text(p.allowedEmailDomains.join(", "))}
                           </span>
-                        )}
+                        ))}
                       </td>
                       <td>
-                        <span className="adm-help">{formatCellDateTime(p.lastUsedAtUtc)}</span>
+                        <span className="adm-help">{expansionCopy.text(formatCellDateTime(p.lastUsedAtUtc))}</span>
                       </td>
                       <td>
                         <div style={{ display: "flex", gap: 4, flexWrap: "wrap" }}>
@@ -662,52 +653,44 @@ export function IdentityProvidersSection({
                             aria-expanded={expanded === p.id}
                             onClick={() => setExpanded((cur) => (cur === p.id ? null : p.id))}
                           >
-                            {expanded === p.id ? "Hide policy" : "Signing & policy"}
+                            {expansionCopy.text(expanded === p.id ? "Hide policy" : "Signing & policy")}
                           </Button>
-                          {p.status === "PENDING" ? (
+                          {expansionCopy.text(p.status === "PENDING" ? (
                             <Button
                               variant="secondary"
                               size="sm"
                               disabled={busy === p.id}
                               onClick={() => transition(p.id, "ACTIVE")}
-                            >
-                              Activate
-                            </Button>
-                          ) : null}
-                          {p.status === "ACTIVE" ? (
+                            >{expansionCopy.text("Activate")}</Button>
+                          ) : null)}
+                          {expansionCopy.text(p.status === "ACTIVE" ? (
                             <Button
                               variant="secondary"
                               size="sm"
                               disabled={busy === p.id}
                               onClick={() => transition(p.id, "DISABLED")}
-                            >
-                              Disable
-                            </Button>
-                          ) : null}
-                          {p.status === "DISABLED" ? (
+                            >{expansionCopy.text("Disable")}</Button>
+                          ) : null)}
+                          {expansionCopy.text(p.status === "DISABLED" ? (
                             <Button
                               variant="secondary"
                               size="sm"
                               disabled={busy === p.id}
                               onClick={() => transition(p.id, "ACTIVE")}
-                            >
-                              Re-activate
-                            </Button>
-                          ) : null}
-                          {p.status !== "REVOKED" ? (
+                            >{expansionCopy.text("Re-activate")}</Button>
+                          ) : null)}
+                          {expansionCopy.text(p.status !== "REVOKED" ? (
                             <Button
                               variant="destructive"
                               size="sm"
                               disabled={busy === p.id}
                               onClick={() => transition(p.id, "REVOKED")}
-                            >
-                              Revoke
-                            </Button>
-                          ) : null}
+                            >{expansionCopy.text("Revoke")}</Button>
+                          ) : null)}
                         </div>
                       </td>
                     </tr>
-                    {expanded === p.id ? (
+                    {expansionCopy.text(expanded === p.id ? (
                       <tr>
                         <td style={{ padding: 0 }} colSpan={7}>
                           <PolicyPanel
@@ -718,9 +701,9 @@ export function IdentityProvidersSection({
                           />
                         </td>
                       </tr>
-                    ) : null}
+                    ) : null)}
                   </React.Fragment>
-                ))}
+                )))}
               </tbody>
             </table>
             {/* The connection list reads under a fixed server cap, which the
@@ -732,7 +715,7 @@ export function IdentityProvidersSection({
               data-testid="admin-providers-count"
             />
           </div>
-        )}
+        ))}
       </PageSection>
 
       <StepUpModal control={stepUp} />
@@ -757,6 +740,7 @@ function PolicyPanel({
     clientSecret?: string;
   }) => void;
 }) {
+  const expansionCopy = useExpansionCopy();
   const isSaml = SAML_PROVIDERS.includes(connection.provider);
   const noVerifiedDomains = verifiedDomainCount === 0;
   // PRO-A2U-05 — removing the request-signing key is destructive: confirm first.
@@ -776,7 +760,7 @@ function PolicyPanel({
   const nothingToInstall = keyDraft.trim() === "" && certDraft.trim() === "";
 
   return (
-    <div
+    <div data-assurance-ui={expansionCopy.locale === "de" ? "de" : undefined}
       style={{
         background: "var(--surface-muted)",
         borderTop: `1px solid var(--border-default)`,
@@ -786,20 +770,18 @@ function PolicyPanel({
         gap: 16,
       }}
     >
-      {isSaml ? (
+      {expansionCopy.text(isSaml ? (
         <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-          <strong style={{ fontSize: 13 }}>SAML SP request signing</strong>
-          <div className="adm-help" style={{ fontSize: 12 }}>
-            Signing key source: <strong>{signingSourceLabel}</strong>
-            {connection.samlSpKeyFingerprint ? (
+          <strong style={{ fontSize: 13 }}>{expansionCopy.text("SAML SP request signing")}</strong>
+          <div className="adm-help" style={{ fontSize: 12 }}>{expansionCopy.text("Signing key source: ")}<strong>{signingSourceLabel}</strong>
+            {expansionCopy.text(connection.samlSpKeyFingerprint ? (
               <>
-                {" · "}fingerprint (SHA-256):{" "}
+                {expansionCopy.text(" · ")}{expansionCopy.text("fingerprint (SHA-256):")}{expansionCopy.text(" ")}
                 <code style={{ fontFamily: "monospace", fontSize: 11 }}>
-                  {connection.samlSpKeyFingerprint.slice(0, 16)}…
-                </code>
+                  {expansionCopy.text(connection.samlSpKeyFingerprint.slice(0, 16))}{expansionCopy.text("…")}</code>
               </>
-            ) : null}
-            {" · "}SP certificate: {connection.samlSpCertificateConfigured ? "configured" : "none"}
+            ) : null)}
+            {expansionCopy.text(" · ")}{expansionCopy.text("SP certificate: ")}{expansionCopy.text(connection.samlSpCertificateConfigured ? "configured" : "none")}
           </div>
           <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13 }}>
             <input
@@ -808,24 +790,19 @@ function PolicyPanel({
               disabled={busy}
               onChange={(e) => onUpdate({ samlSignRequests: e.target.checked })}
             />
-            <span>Sign AuthnRequests</span>
+            <span>{expansionCopy.text("Sign AuthnRequests")}</span>
           </label>
-          {connection.samlSignRequests && connection.samlSpSigningKeySource === "none" ? (
-            <div className="adm-help" style={{ fontSize: 12, color: "var(--warning-strong)" }}>
-              Signing is enabled but no signing key is available. Add a
-              per-connection key below — until then requests are sent unsigned.
-            </div>
-          ) : null}
+          {expansionCopy.text(connection.samlSignRequests && connection.samlSpSigningKeySource === "none" ? (
+            <div className="adm-help" style={{ fontSize: 12, color: "var(--warning-strong)" }}>{expansionCopy.text("Signing is enabled but no signing key is available. Add a per-connection key below — until then requests are sent unsigned.")}</div>
+          ) : null)}
 
-          <div className="adm-help" style={{ fontSize: 12, marginTop: 4 }}>
-            Replace signing key (PEM, write-only — never shown again):
-          </div>
+          <div className="adm-help" style={{ fontSize: 12, marginTop: 4 }}>{expansionCopy.text("Replace signing key (PEM, write-only — never shown again):")}</div>
           <textarea
             value={keyDraft}
             disabled={busy}
             onChange={(e) => setKeyDraft(e.target.value)}
-            aria-label="New SAML SP signing key (PEM)"
-            placeholder="-----BEGIN PRIVATE KEY-----&#10;…&#10;-----END PRIVATE KEY-----"
+            aria-label={expansionCopy.text("New SAML SP signing key (PEM)")}
+            placeholder={expansionCopy.text("-----BEGIN PRIVATE KEY-----\n…\n-----END PRIVATE KEY-----")}
             className="adm-input"
             style={{ minHeight: 80, fontFamily: "monospace", fontSize: 11 }}
           />
@@ -833,8 +810,8 @@ function PolicyPanel({
             value={certDraft}
             disabled={busy}
             onChange={(e) => setCertDraft(e.target.value)}
-            aria-label="SAML SP certificate (base64), optional"
-            placeholder="SP certificate (base64, no PEM header) — optional"
+            aria-label={expansionCopy.text("SAML SP certificate (base64), optional")}
+            placeholder={expansionCopy.text("SP certificate (base64, no PEM header) — optional")}
             className="adm-input"
             style={{ minHeight: 60, fontFamily: "monospace", fontSize: 11 }}
           />
@@ -854,9 +831,9 @@ function PolicyPanel({
                 setCertDraft("");
               }}
             >
-              {busy ? "Saving…" : "Install / rotate key"}
+              {expansionCopy.text(busy ? "Saving…" : "Install / rotate key")}
             </Button>
-            {connection.samlSpKeyConfigured ? (
+            {expansionCopy.text(connection.samlSpKeyConfigured ? (
               <Button
                 variant="secondary"
                 size="sm"
@@ -875,27 +852,19 @@ function PolicyPanel({
                     if (ok) onUpdate({ samlSpPrivateKey: "" });
                   })()
                 }
-              >
-                Clear stored key
-              </Button>
-            ) : null}
-            {nothingToInstall ? (
-              <span id={keyReasonId} className="adm-help" style={{ fontSize: 12 }}>
-                Paste a signing key or a certificate to install.
-              </span>
-            ) : null}
+              >{expansionCopy.text("Clear stored key")}</Button>
+            ) : null)}
+            {expansionCopy.text(nothingToInstall ? (
+              <span id={keyReasonId} className="adm-help" style={{ fontSize: 12 }}>{expansionCopy.text("Paste a signing key or a certificate to install.")}</span>
+            ) : null)}
           </div>
         </div>
       ) : (
         <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-          <div className="adm-help" style={{ fontSize: 12 }}>
-            SP request signing applies to SAML connections only.
-          </div>
+          <div className="adm-help" style={{ fontSize: 12 }}>{expansionCopy.text("SP request signing applies to SAML connections only.")}</div>
           <label style={{ display: "flex", flexDirection: "column", gap: 4, fontSize: 13 }}>
-            <strong>Replace client secret</strong>
-            <span className="adm-help" style={{ fontSize: 12 }}>
-              Sign-in needs the secret your identity provider issued. It is stored encrypted and never shown again.
-            </span>
+            <strong>{expansionCopy.text("Replace client secret")}</strong>
+            <span className="adm-help" style={{ fontSize: 12 }}>{expansionCopy.text("Sign-in needs the secret your identity provider issued. It is stored encrypted and never shown again.")}</span>
             <input
               type="password"
               autoComplete="off"
@@ -914,16 +883,15 @@ function PolicyPanel({
                 setSecretDraft("");
               }}
             >
-              {busy ? "Saving…" : "Save client secret"}
+              {expansionCopy.text(busy ? "Saving…" : "Save client secret")}
             </Button>
           </div>
         </div>
-      )}
+      ))}
 
       <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-        <strong style={{ fontSize: 13 }}>Verified-domain restriction</strong>
-        <div className="adm-help" style={{ fontSize: 12 }}>
-          Verified organization domains: <strong>{verifiedDomainCount}</strong>
+        <strong style={{ fontSize: 13 }}>{expansionCopy.text("Verified-domain restriction")}</strong>
+        <div className="adm-help" style={{ fontSize: 12 }}>{expansionCopy.text("Verified organization domains: ")}<strong>{verifiedDomainCount}</strong>
         </div>
         <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13 }}>
           <input
@@ -935,25 +903,24 @@ function PolicyPanel({
             }
             onChange={(e) => onUpdate({ restrictToVerifiedDomains: e.target.checked })}
           />
-          <span>Restrict SSO logins to verified domains</span>
+          <span>{expansionCopy.text("Restrict SSO logins to verified domains")}</span>
         </label>
-        {noVerifiedDomains && !connection.restrictToVerifiedDomains ? (
+        {expansionCopy.text(noVerifiedDomains && !connection.restrictToVerifiedDomains ? (
           <div
             id={domainReasonId}
             className="adm-help"
             style={{ fontSize: 12, color: "var(--warning-strong)" }}
-          >
-            Verify at least one organization domain before enabling this restriction.
-          </div>
-        ) : null}
+          >{expansionCopy.text("Verify at least one organization domain before enabling this restriction.")}</div>
+        ) : null)}
       </div>
     </div>
   );
 }
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
+  const expansionCopy = useExpansionCopy();
   return (
-    <label
+    <label data-assurance-ui={expansionCopy.locale === "de" ? "de" : undefined}
       style={{
         display: "flex",
         flexDirection: "column",
@@ -962,7 +929,7 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
         color: "var(--ink-secondary)",
       }}
     >
-      <span>{label}</span>
+      <span>{expansionCopy.text(label)}</span>
       {children}
     </label>
   );

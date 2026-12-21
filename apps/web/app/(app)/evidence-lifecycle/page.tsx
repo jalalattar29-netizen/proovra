@@ -1,4 +1,6 @@
 "use client";
+import {useClosureCopy} from "../../../lib/closure-copy/use-closure-copy";
+import { useEvidenceCopy as useExpansionCopy } from "../../../lib/evidence-copy/use-evidence-copy";
 
 /**
  * Lifecycle Operations console (Surface A).
@@ -292,6 +294,8 @@ export default function EvidenceLifecyclePage() {
 // ---------------------------------------------------------------------------
 
 function Shell() {
+  const closureCopy = useClosureCopy();
+  const expansionCopy = useExpansionCopy();
   const [state, setState] = useState<LoadState>({ phase: "loading" });
   const [busy, setBusy] = useState(false);
 
@@ -348,9 +352,9 @@ function Shell() {
       data-evidence-lifecycle-phase={state.phase}
       header={
         <PageHeader
-          eyebrow="Evidence Lifecycle"
-          title="Lifecycle Operations"
-          subtitle="Manage retention, legal holds, archive tiers, destruction, webhooks and chain transfers."
+          eyebrow={expansionCopy.text("Evidence Lifecycle")}
+          title={expansionCopy.text("Lifecycle Operations")}
+          subtitle={closureCopy.text("Manage retention, legal holds, archive tiers, destruction, webhooks and chain transfers.")}
           primaryAction={
             <Button
               type="button"
@@ -373,19 +377,17 @@ function Shell() {
                 width: "100%",
               }}
             >
-              {SUB_PAGES.map(({ href, label }) => (
+              {expansionCopy.text(SUB_PAGES.map(({ href, label }) => (
                 <a key={href} href={href} style={navLink}>
                   {label}
                 </a>
-              ))}
+              )))}
               <span style={{ flex: 1 }} />
-              <a
+              <a data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                 href="/governance/lifecycle"
                 data-lifecycle-cross-link
                 style={crossLinkStyle}
-              >
-                Open Governance Posture →
-              </a>
+              >{expansionCopy.text("Open Governance Posture →")}</a>
             </nav>
           }
         />
@@ -401,29 +403,19 @@ function Shell() {
           borderRadius: 8,
           fontSize: 12,
         }}
-      >
-        This console is for lifecycle actions. For read-only lifecycle posture
-        and governance overview, open{" "}
-        <a
+      >{expansionCopy.text("This console is for lifecycle actions. For read-only lifecycle posture and governance overview, open")}{expansionCopy.text(" ")}
+        <a data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
           href="/governance/lifecycle"
           style={{ color: "#1e3a8a", fontWeight: 600, textDecoration: "underline" }}
-        >
-          Governance Posture
-        </a>
-        .
-      </div>
+        >{expansionCopy.text("Governance Posture")}</a>{expansionCopy.text(".")}</div>
 
-      {state.phase === "loading" ? (
-        <div data-evidence-lifecycle-state="loading" style={mutedNoteStyle}>
-          Loading lifecycle dashboard…
-        </div>
-      ) : null}
+      {expansionCopy.text(state.phase === "loading" ? (
+        <div data-evidence-lifecycle-state="loading" style={mutedNoteStyle}>{expansionCopy.text("Loading lifecycle dashboard…")}</div>
+      ) : null)}
 
-      {state.phase === "empty" ? (
-        <div data-evidence-lifecycle-state="empty" style={mutedNoteStyle}>
-          No lifecycle activity recorded yet for this workspace.
-        </div>
-      ) : null}
+      {expansionCopy.text(state.phase === "empty" ? (
+        <div data-evidence-lifecycle-state="empty" style={mutedNoteStyle}>{expansionCopy.text("No lifecycle activity recorded yet for this workspace.")}</div>
+      ) : null)}
 
       {/*
         Evidence Lifecycle REAL FIX — the old hard red-error banner was
@@ -434,58 +426,53 @@ function Shell() {
         below. If this branch ever fires (defensive path), we still show
         the chrome + a soft note rather than a red error.
       */}
-      {state.phase === "error" ? (
+      {expansionCopy.text(state.phase === "error" ? (
         <div data-evidence-lifecycle-state="error" style={noticeBoxStyle}>
-          <strong>Lifecycle activity counts unavailable.</strong>
-          <div style={{ marginTop: 4 }}>{state.message}</div>
+          <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Lifecycle activity counts unavailable.")}</strong>
+          <div style={{ marginTop: 4 }}>{expansionCopy.text(state.message)}</div>
         </div>
-      ) : null}
+      ) : null)}
 
-      {state.phase === "entitlement-required" ? (
+      {expansionCopy.text(state.phase === "entitlement-required" ? (
         <div
           data-evidence-lifecycle-state="entitlement-required"
           data-permission-denied="ENTITLEMENT_REQUIRED"
           style={denialBoxStyle}
         >
-          <strong>Entitlement required.</strong>
-          <div style={{ marginTop: 4 }}>
-            Lifecycle Operations requires the{" "}
-            <code>{state.missingFeature ?? "FEATURE_LIFECYCLE_DASHBOARD"}</code>{" "}
-            entitlement on this workspace.
-          </div>
+          <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Entitlement required.")}</strong>
+          <div style={{ marginTop: 4 }}>{expansionCopy.text("Lifecycle Operations requires the")}{expansionCopy.text(" ")}
+            <code>{expansionCopy.text(state.missingFeature ?? "FEATURE_LIFECYCLE_DASHBOARD")}</code>{expansionCopy.text(" ")}{expansionCopy.text("entitlement on this workspace.")}</div>
         </div>
-      ) : null}
+      ) : null)}
 
-      {state.phase === "permission-required" ? (
+      {expansionCopy.text(state.phase === "permission-required" ? (
         <div
           data-evidence-lifecycle-state="permission-required"
           data-permission-denied="PERMISSION_REQUIRED"
           style={denialBoxStyle}
         >
           {/* PV-STATE-001 — the permission in words, never the raw key. */}
-          <strong>Permission required.</strong>{" "}
-          {permissionRequiredDetail(state.permission)}
+          <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Permission required.")}</strong>{expansionCopy.text(" ")}
+          {expansionCopy.text(permissionRequiredDetail(state.permission))}
           <div style={{ marginTop: 4, fontSize: 12 }}>
-            <a href="/security-center/identity">Open Security Center</a>
+            <a data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} href="/security-center/identity">{expansionCopy.text("Open Security Center")}</a>
           </div>
         </div>
-      ) : null}
+      ) : null)}
 
-      {state.phase === "needs-setup" ? (
+      {expansionCopy.text(state.phase === "needs-setup" ? (
         <div data-evidence-lifecycle-state="needs-setup" style={noticeBoxStyle}>
-          <strong>Lifecycle Operations needs setup.</strong>
-          <div style={{ marginTop: 4 }}>
-            One or more lifecycle workers are not enabled
-            {state.missingFlags && state.missingFlags.length > 0
+          <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Lifecycle Operations needs setup.")}</strong>
+          <div style={{ marginTop: 4 }}>{expansionCopy.text("One or more lifecycle workers are not enabled")}{expansionCopy.text(state.missingFlags && state.missingFlags.length > 0
               ? `: ${state.missingFlags.join(", ")}`
-              : "."}
+              : ".")}
           </div>
         </div>
-      ) : null}
+      ) : null)}
 
-      {state.phase === "loaded" ? (
+      {expansionCopy.text(state.phase === "loaded" ? (
         <LoadedDashboard dashboard={state.dashboard} />
-      ) : null}
+      ) : null)}
     </PageShell>
   );
 }
@@ -495,14 +482,15 @@ function Shell() {
 // ---------------------------------------------------------------------------
 
 function LoadedDashboard({ dashboard }: { dashboard: LifecycleDashboard }) {
+  const expansionCopy = useExpansionCopy();
   const caps = dashboard.capabilities;
   return (
-    <div
+    <div data-evidence-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       data-evidence-lifecycle-state="loaded"
       data-evidence-lifecycle-degraded={dashboard.degraded ? "true" : "false"}
       style={{ display: "grid", gap: 12, marginTop: 12 }}
     >
-      {dashboard.degraded ? (
+      {expansionCopy.text(dashboard.degraded ? (
         <div
           role="status"
           data-evidence-lifecycle-degraded-banner
@@ -515,12 +503,12 @@ function LoadedDashboard({ dashboard }: { dashboard: LifecycleDashboard }) {
             fontSize: 12,
           }}
         >
-          <strong>Lifecycle activity counts unavailable.</strong>{" "}
-          {dashboard.degradedReason ??
-            "The activity projector did not respond — your data is safe, counts will repopulate automatically."}
+          <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Lifecycle activity counts unavailable.")}</strong>{expansionCopy.text(" ")}
+          {expansionCopy.text(dashboard.degradedReason ??
+            "The activity projector did not respond — your data is safe, counts will repopulate automatically.")}
         </div>
-      ) : null}
-      {dashboard.entitlementMissing ? (
+      ) : null)}
+      {expansionCopy.text(dashboard.entitlementMissing ? (
         <div
           role="status"
           data-evidence-lifecycle-entitlement-banner
@@ -533,39 +521,35 @@ function LoadedDashboard({ dashboard }: { dashboard: LifecycleDashboard }) {
             fontSize: 12,
           }}
         >
-          <strong>Advanced lifecycle metrics are gated.</strong> Your
-          workspace&apos;s plan doesn&apos;t include the lifecycle dashboard,
-          so per-tile counts may not back-fill from older activity. Contact
-          your account team to enable it.
-        </div>
-      ) : null}
+          <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Advanced lifecycle metrics are gated.")}</strong>{expansionCopy.text(" Your workspace's plan doesn't include the lifecycle dashboard, so per-tile counts may not back-fill from older activity. Contact your account team to enable it.")}</div>
+      ) : null)}
       <CapabilityLauncherRow caps={caps} />
       <TileGroup
-        title="Retention"
+        title={expansionCopy.text("Retention")}
         anchor="retention"
         data={dashboard.retention}
         capability={caps?.retention}
       />
       <TileGroup
-        title="Legal Holds"
+        title={expansionCopy.text("Legal Holds")}
         anchor="legal-holds"
         data={dashboard.legalHolds}
         capability={caps?.legalHolds}
       />
       <TileGroup
-        title="Archive"
+        title={expansionCopy.text("Archive")}
         anchor="archive"
         data={dashboard.archive}
         capability={caps?.archive}
       />
       <TileGroup
-        title="Destruction"
+        title={expansionCopy.text("Destruction")}
         anchor="destruction"
         data={dashboard.destruction}
         capability={caps?.destruction}
       />
       <TileGroup
-        title="Upcoming Expirations"
+        title={expansionCopy.text("Upcoming Expirations")}
         anchor="upcoming-expirations"
         data={dashboard.upcomingExpirations}
       />
@@ -573,14 +557,14 @@ function LoadedDashboard({ dashboard }: { dashboard: LifecycleDashboard }) {
           authority for this summary + its drill-down. The counts embedded
           in the dashboard envelope are passed as an explicit fallback for
           the case where the dedicated read is denied. */}
-      <LifecycleSectionBoundary label="Policy violations">
+      <LifecycleSectionBoundary label={expansionCopy.text("Policy violations")}>
         <PolicyViolationsPanel
           fallbackByCode={violationsFallbackByCode(dashboard.violations)}
         />
       </LifecycleSectionBoundary>
       {/* PHASE 12B — bounded lifecycle manifest preview (delegated-tier
           gated server-side). */}
-      <LifecycleSectionBoundary label="Verification package preview">
+      <LifecycleSectionBoundary label={expansionCopy.text("Verification package preview")}>
         <VerificationPackagePreviewPanel />
       </LifecycleSectionBoundary>
     </div>
@@ -608,11 +592,12 @@ function CapabilityLauncherRow({
 }: {
   caps: LifecycleDashboardCapabilities | undefined;
 }) {
+  const expansionCopy = useExpansionCopy();
   return (
     <Card
       variant="admin"
       data-lifecycle-launcher-row
-      title="Capability operations"
+      title={expansionCopy.text("Capability operations")}
     >
       <div
         style={{
@@ -621,7 +606,7 @@ function CapabilityLauncherRow({
           gap: 10,
         }}
       >
-        {SUB_PAGES.map(({ href, label, capabilityKey }) => {
+        {expansionCopy.text(SUB_PAGES.map(({ href, label, capabilityKey }) => {
           const state = caps?.[capabilityKey];
           const allowed = isMutationAllowed(state);
           const status = state?.status ?? null;
@@ -644,12 +629,12 @@ function CapabilityLauncherRow({
                 flexDirection: "column",
                 gap: 6,
               }}
-              title={tooltip || undefined}
+              title={expansionCopy.text(tooltip || undefined)}
             >
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                 <strong style={{ fontSize: 13 }}>{label}</strong>
-                {status ? (
-                  <span
+                {expansionCopy.text(status ? (
+                  <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                     data-capability-badge={status}
                     style={{
                       padding: "2px 8px",
@@ -661,14 +646,14 @@ function CapabilityLauncherRow({
                       borderRadius: 999,
                     }}
                   >
-                    {CAPABILITY_LABEL[status]}
+                    {expansionCopy.text(CAPABILITY_LABEL[status])}
                   </span>
-                ) : null}
+                ) : null)}
               </div>
-              {state?.reason ? (
-                <small style={{ fontSize: 11, color: "#64748b" }}>{state.reason}</small>
-              ) : null}
-              <a
+              {expansionCopy.text(state?.reason ? (
+                <small data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ fontSize: 11, color: "#64748b" }}>{expansionCopy.text(state.reason)}</small>
+              ) : null)}
+              <a data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                 href={allowed ? href : undefined}
                 aria-disabled={!allowed}
                 onClick={allowed ? undefined : (e) => e.preventDefault()}
@@ -677,16 +662,16 @@ function CapabilityLauncherRow({
                   ...(allowed ? null : launcherButtonDisabled),
                 }}
                 title={
-                  allowed
+                  expansionCopy.text(allowed
                     ? `Open ${label}`
-                    : state?.reason ?? `${label} mutations are not available.`
+                    : state?.reason ?? `${label} mutations are not available.`)
                 }
               >
-                {allowed ? `Open ${label} →` : `Open ${label} (read-only)`}
+                {expansionCopy.text(allowed ? `Open ${label} →` : `Open ${label} (read-only)`)}
               </a>
             </div>
           );
-        })}
+        }))}
       </div>
     </Card>
   );
@@ -707,6 +692,7 @@ function TileGroup({
   data: Record<string, number> | undefined;
   capability?: LifecycleCapabilityState;
 }) {
+  const expansionCopy = useExpansionCopy();
   const entries = data ? Object.entries(data) : [];
   const status = capability?.status;
   const palette = status
@@ -728,10 +714,10 @@ function TileGroup({
         }}
       >
         <strong style={{ fontSize: 14 }}>{title}</strong>
-        {capability && palette ? (
-          <span
+        {expansionCopy.text(capability && palette ? (
+          <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
             data-capability-badge={status}
-            title={capability.reason ?? undefined}
+            title={expansionCopy.text(capability.reason ?? undefined)}
             style={{
               padding: "2px 8px",
               fontSize: 10,
@@ -742,12 +728,12 @@ function TileGroup({
               borderRadius: 999,
             }}
           >
-            {CAPABILITY_LABEL[capability.status]}
+            {expansionCopy.text(CAPABILITY_LABEL[capability.status])}
           </span>
-        ) : null}
+        ) : null)}
       </div>
-      {entries.length === 0 ? (
-        <small style={{ color: "#64748b" }}>No data.</small>
+      {expansionCopy.text(entries.length === 0 ? (
+        <small data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ color: "#64748b" }}>{expansionCopy.text("No data.")}</small>
       ) : (
         <div
           style={{
@@ -756,7 +742,7 @@ function TileGroup({
             gap: 10,
           }}
         >
-          {entries.map(([k, v]) => (
+          {expansionCopy.text(entries.map(([k, v]) => (
             <div
               key={k}
               style={{
@@ -769,13 +755,13 @@ function TileGroup({
               <small style={{ fontSize: 11, color: "#475569", fontWeight: 600 }}>
                 {k}
               </small>
-              <strong style={{ fontSize: 22, display: "block", marginTop: 4 }}>
-                {typeof v === "number" || typeof v === "string" ? String(v) : "—"}
+              <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ fontSize: 22, display: "block", marginTop: 4 }}>
+                {expansionCopy.text(typeof v === "number" || typeof v === "string" ? String(v) : "—")}
               </strong>
             </div>
-          ))}
+          )))}
         </div>
-      )}
+      ))}
     </Card>
   );
 }

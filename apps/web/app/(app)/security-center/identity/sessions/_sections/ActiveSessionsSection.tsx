@@ -1,4 +1,5 @@
 "use client";
+import { useAssuranceCopy as useExpansionCopy } from "../../../../../../lib/assurance-copy/use-assurance-copy";
 
 /**
  * PHASE 12B — Active sessions console section.
@@ -148,6 +149,7 @@ const DESCRIPTION =
   "Every live session in the workspace you are currently in. Device and network previews are shown; raw addresses, user-agent strings and session tokens are never stored or rendered. Revocation is enforced by the session-revocation registry — the next request from that session is refused.";
 
 export function ActiveSessionsSection() {
+  const expansionCopy = useExpansionCopy();
   const teamId = useTeamId();
   const { stamp, isStale } = useTenantGuard();
   const { addToast } = useToast();
@@ -294,8 +296,8 @@ export function ActiveSessionsSection() {
       failureMessage: string;
     }) => {
       const ok = await confirm({
-        title: opts.confirmTitle,
-        description: opts.confirmDescription,
+        title: expansionCopy.text(opts.confirmTitle),
+        description: expansionCopy.text(opts.confirmDescription),
         confirmLabel: opts.confirmLabel,
         tone: opts.tone ?? "danger",
         ...(opts.requireConfirmText
@@ -328,28 +330,28 @@ export function ActiveSessionsSection() {
         setBusy(null);
       }
     },
-    [confirm, stepUp, stamp, isStale, addToast, reload],
+    [confirm, stepUp, stamp, isStale, addToast, reload, expansionCopy],
   );
 
   const description = <SectionDescription text={DESCRIPTION} />;
 
   if (!teamId) {
     return (
-      <PageSection title="Active sessions" description={description}>
+      <PageSection title={expansionCopy.text("Active sessions")} description={description}>
         <NoWorkspaceSelected purpose="Switch to a workspace to view and govern its live sessions." />
       </PageSection>
     );
   }
   if (sessionsState.kind === "loading") {
     return (
-      <PageSection title="Active sessions" description={description}>
-        <SectionLoading label="Reading the live session inventory…" />
+      <PageSection title={expansionCopy.text("Active sessions")} description={description}>
+        <SectionLoading label={expansionCopy.text("Reading the live session inventory…")} />
       </PageSection>
     );
   }
   if (sessionsState.kind === "denied") {
     return (
-      <PageSection title="Active sessions" description={description}>
+      <PageSection title={expansionCopy.text("Active sessions")} description={description}>
         <SectionDenied
           message={sessionsState.message}
           hint="Session governance requires owner or admin access on this workspace. This is a refusal — it does not mean the workspace has no sessions."
@@ -359,7 +361,7 @@ export function ActiveSessionsSection() {
   }
   if (sessionsState.kind === "plan_gated") {
     return (
-      <PageSection title="Active sessions" description={description}>
+      <PageSection title={expansionCopy.text("Active sessions")} description={description}>
         <SectionPlanGated
             message={sessionsState.message}
             feature={sessionsState.feature}
@@ -370,7 +372,7 @@ export function ActiveSessionsSection() {
   }
   if (sessionsState.kind === "error") {
     return (
-      <PageSection title="Active sessions" description={description}>
+      <PageSection title={expansionCopy.text("Active sessions")} description={description}>
         <SectionError message={sessionsState.message} onRetry={() => void reload()} />
       </PageSection>
     );
@@ -390,10 +392,10 @@ export function ActiveSessionsSection() {
   const sessionColumns: DataTableColumn<ActiveSession>[] = [
     {
       key: "user",
-      header: "Member",
+      header: expansionCopy.text("Member"),
       render: (s) => (
         <div style={{ display: "grid", gap: 2, minWidth: 0 }}>
-          <span title={s.userId} style={{ whiteSpace: "nowrap" }}>{recordReference("Member", s.userId)}</span>
+          <span title={s.userId} style={{ whiteSpace: "nowrap" }}>{expansionCopy.text(recordReference("Member", s.userId))}</span>
           {/* TIMELINE IS A READ, AND IT WAS COSTING THE ROW ITS LAST ACTION.
               Four controls in the actions cell made the table 1268px inside a
               1216px wrapper, so on a 1440px desktop "Revoke all" sat at x=1403
@@ -415,50 +417,48 @@ export function ActiveSessionsSection() {
               fontSize: 11.5,
               cursor: "pointer",
             }}
-          >
-            Timeline
-          </button>
+          >{expansionCopy.text("Timeline")}</button>
         </div>
       ),
     },
     {
       key: "status",
-      header: "Status",
+      header: expansionCopy.text("Status"),
       render: (s) =>
         s.revoked ? (
-          <Badge tone="neutral">revoked</Badge>
+          <Badge tone="neutral">{expansionCopy.text("revoked")}</Badge>
         ) : new Date(s.expiresAtUtc) < new Date() ? (
-          <Badge tone="neutral">expired</Badge>
+          <Badge tone="neutral">{expansionCopy.text("expired")}</Badge>
         ) : isQuarantined(s) ? (
-          <Badge tone="pending">quarantined</Badge>
+          <Badge tone="pending">{expansionCopy.text("quarantined")}</Badge>
         ) : (
-          <Badge tone="verified">active</Badge>
+          <Badge tone="verified">{expansionCopy.text("active")}</Badge>
         ),
     },
     {
       key: "sso",
-      header: "Identity provider",
+      header: expansionCopy.text("Identity provider"),
       render: (s) => (
         <span style={sectionMuted}>
-          {s.ssoConnectionId ? `${s.ssoConnectionId.slice(0, 8)}…` : "password / local"}
+          {expansionCopy.text(s.ssoConnectionId ? `${s.ssoConnectionId.slice(0, 8)}…` : "password / local")}
         </span>
       ),
     },
     {
       key: "lastseen",
-      header: "Last seen",
+      header: expansionCopy.text("Last seen"),
       nowrap: true,
-      render: (s) => <span style={sectionMuted}>{formatCellDateTime(s.lastSeenAtUtc)}</span>,
+      render: (s) => <span style={sectionMuted}>{expansionCopy.text(formatCellDateTime(s.lastSeenAtUtc))}</span>,
     },
     {
       key: "expires",
-      header: "Expires",
+      header: expansionCopy.text("Expires"),
       nowrap: true,
-      render: (s) => <span style={sectionMuted}>{formatCellDateTime(s.expiresAtUtc)}</span>,
+      render: (s) => <span style={sectionMuted}>{expansionCopy.text(formatCellDateTime(s.expiresAtUtc))}</span>,
     },
     {
       key: "device",
-      header: "Device",
+      header: expansionCopy.text("Device"),
       /**
        * A DESCRIPTOR, NOT THE USER-AGENT.
        *
@@ -477,9 +477,9 @@ export function ActiveSessionsSection() {
       render: (s) => {
         const described = describeClient(s.uaPreview);
         return (
-          <div style={{ fontSize: 11 }} title={s.uaPreview ?? undefined}>
-            <div>{described ?? "Unrecognised client"}</div>
-            <div style={sectionMuted}>{s.ipPreview ?? "no network preview"}</div>
+          <div style={{ fontSize: 11 }} title={expansionCopy.text(s.uaPreview ?? undefined)}>
+            <div>{expansionCopy.text(described ?? "Unrecognised client")}</div>
+            <div style={sectionMuted}>{expansionCopy.text(s.ipPreview ?? "no network preview")}</div>
           </div>
         );
       },
@@ -489,31 +489,31 @@ export function ActiveSessionsSection() {
   const quarantineColumns: DataTableColumn<QuarantineRow>[] = [
     {
       key: "user",
-      header: "Member",
+      header: expansionCopy.text("Member"),
       render: (q) => (
-        <span title={q.userId} style={{ whiteSpace: "nowrap" }}>{recordReference("Member", q.userId)}</span>
+        <span title={q.userId} style={{ whiteSpace: "nowrap" }}>{expansionCopy.text(recordReference("Member", q.userId))}</span>
       ),
     },
     {
       key: "reason",
-      header: "Why",
+      header: expansionCopy.text("Why"),
       render: (q) => <span style={sectionMuted}>{q.quarantineReason}</span>,
     },
     {
       key: "at",
-      header: "Held since",
+      header: expansionCopy.text("Held since"),
       nowrap: true,
       render: (q) => (
-        <span style={sectionMuted}>{formatCellDateTime(q.quarantinedAtUtc)}</span>
+        <span style={sectionMuted}>{expansionCopy.text(formatCellDateTime(q.quarantinedAtUtc))}</span>
       ),
     },
     {
       key: "release",
-      header: "Auto-release",
+      header: expansionCopy.text("Auto-release"),
       nowrap: true,
       render: (q) => (
         <span style={sectionMuted}>
-          {q.quarantineReleaseAtUtc ? formatCellDateTime(q.quarantineReleaseAtUtc) : "manual"}
+          {expansionCopy.text(q.quarantineReleaseAtUtc ? formatCellDateTime(q.quarantineReleaseAtUtc) : "manual")}
         </span>
       ),
     },
@@ -531,13 +531,11 @@ export function ActiveSessionsSection() {
 
   return (
     <PageSection
-      title="Active sessions"
+      title={expansionCopy.text("Active sessions")}
       description={description}
       data-active-sessions-section
       action={
-        <Button variant="secondary" onClick={() => void reload()}>
-          Refresh
-        </Button>
+        <Button variant="secondary" onClick={() => void reload()}>{expansionCopy.text("Refresh")}</Button>
       }
     >
       {/* WHAT YOU SEE, separated from WHAT AN ACTION WILL DO.
@@ -554,7 +552,7 @@ export function ActiveSessionsSection() {
         }}
       >
         <FilterBar.Select
-          label="Revoked sessions"
+          label={expansionCopy.text("Revoked sessions")}
           value={includeRevoked ? "include" : "exclude"}
           onChange={(v) => setIncludeRevoked(v === "include")}
           options={[
@@ -563,7 +561,7 @@ export function ActiveSessionsSection() {
           ]}
         />
         <FilterBar.Select
-          label="Expired sessions"
+          label={expansionCopy.text("Expired sessions")}
           value={includeExpired ? "include" : "exclude"}
           onChange={(v) => setIncludeExpired(v === "include")}
           options={[
@@ -578,7 +576,7 @@ export function ActiveSessionsSection() {
           style={{ display: "flex", gap: 16, alignItems: "flex-end", flexWrap: "wrap" }}
         >
           <label style={{ minWidth: 220 }}>
-            <span style={sectionLabelStyle}>Reason used when you quarantine</span>
+            <span style={sectionLabelStyle}>{expansionCopy.text("Reason used when you quarantine")}</span>
             <AppListbox
               value={quarantineReason}
               options={[
@@ -595,10 +593,10 @@ export function ActiveSessionsSection() {
         rows={sessions}
         getRowId={(s) => s.id}
         loading={sessionsBusy}
-        ariaLabel="Active sessions inventory"
+        ariaLabel={expansionCopy.text("Active sessions inventory")}
         emptyState={
           <EmptyState variant="inline"
-            title="No sessions match these filters"
+            title={expansionCopy.text("No sessions match these filters")}
             purpose="Nobody currently holds a live session in this workspace under the filters above. Turn on “Show revoked” or “Show expired” to widen the view."
           />
         }
@@ -621,7 +619,7 @@ export function ActiveSessionsSection() {
             }}
           >
             {/* Timeline moved to the Member cell — see the comment there. */}
-            {!s.revoked && !isQuarantined(s) ? (
+            {expansionCopy.text(!s.revoked && !isQuarantined(s) ? (
               <Button
                 variant="secondary"
                 size="sm"
@@ -641,11 +639,9 @@ export function ActiveSessionsSection() {
                     failureMessage: "We couldn't quarantine that session.",
                   })
                 }
-              >
-                Quarantine
-              </Button>
-            ) : null}
-            {!s.revoked ? (
+              >{expansionCopy.text("Quarantine")}</Button>
+            ) : null)}
+            {expansionCopy.text(!s.revoked ? (
               <Button
                 variant="destructive"
                 size="sm"
@@ -664,10 +660,8 @@ export function ActiveSessionsSection() {
                     failureMessage: "We couldn't revoke that session.",
                   })
                 }
-              >
-                Revoke
-              </Button>
-            ) : null}
+              >{expansionCopy.text("Revoke")}</Button>
+            ) : null)}
             {/*
               ONE RED BUTTON PER ROW, AND IT IS THE ROW'S OWN ACTION.
 
@@ -697,7 +691,7 @@ export function ActiveSessionsSection() {
               size="sm"
               loading={busy === `session-revoke-all-${s.userId}`}
               disabled={busy !== null}
-              title="Signs this member out of every device. Requires step-up verification."
+              title={expansionCopy.text("Signs this member out of every device. Requires step-up verification.")}
               onClick={() =>
                 void runMutation({
                   key: `session-revoke-all-${s.userId}`,
@@ -711,15 +705,13 @@ export function ActiveSessionsSection() {
                   confirmTitle: "Revoke every session for this member?",
                   confirmDescription:
                     "This member is signed out of every device, everywhere. Their account and data are untouched. This action requires step-up verification and is recorded in the audit log.",
-                  confirmLabel: "Revoke all sessions",
+                  confirmLabel: expansionCopy.text("Revoke all sessions"),
                   requireConfirmText: "REVOKE ALL",
                   successMessage: "All sessions revoked for that member.",
                   failureMessage: "We couldn't revoke that member's sessions.",
                 })
               }
-            >
-              Revoke all
-            </Button>
+            >{expansionCopy.text("Revoke all")}</Button>
           </div>
         )}
       />
@@ -737,11 +729,9 @@ export function ActiveSessionsSection() {
         data-testid="admin-sessions-count"
       />
 
-      <h3 style={{ fontSize: 13, fontWeight: 700, margin: "20px 0 8px" }}>
-        Sessions held for review
-      </h3>
+      <h3 style={{ fontSize: 13, fontWeight: 700, margin: "20px 0 8px" }}>{expansionCopy.text("Sessions held for review")}</h3>
       {quarantineState.kind === "loading" ? (
-        <SectionLoading label="Reading the sessions held for review…" />
+        <SectionLoading label={expansionCopy.text("Reading the sessions held for review…")} />
       ) : quarantineState.kind === "denied" ? (
         <SectionDenied message={quarantineState.message} />
       ) : quarantineState.kind === "plan_gated" ? (
@@ -762,10 +752,10 @@ export function ActiveSessionsSection() {
             rows={quarantineState.data.items}
             getRowId={(q) => q.sessionId}
             loading={quarantineBusy}
-            ariaLabel="Quarantined sessions"
+            ariaLabel={expansionCopy.text("Quarantined sessions")}
             emptyState={
               <EmptyState variant="inline"
-                title="Nothing is on hold"
+                title={expansionCopy.text("Nothing is on hold")}
                 purpose="No session in this workspace is currently quarantined. Held sessions appear here with the reason and the auto-release time."
               />
             }
@@ -785,15 +775,13 @@ export function ActiveSessionsSection() {
                     confirmTitle: "Release this hold?",
                     confirmDescription:
                       "The session returns to normal and the member can perform privileged actions again.",
-                    confirmLabel: "Release hold",
+                    confirmLabel: expansionCopy.text("Release hold"),
                     tone: "warning",
                     successMessage: "Hold released.",
                     failureMessage: "We couldn't release that hold.",
                   })
                 }
-              >
-                Release
-              </Button>
+              >{expansionCopy.text("Release")}</Button>
             )}
           />
           <ResultCount

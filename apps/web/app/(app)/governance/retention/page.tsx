@@ -1,4 +1,5 @@
 "use client";
+import {useAdvancedCopy as useExpansionCopy} from "../../../../lib/advanced-copy/use-advanced-copy";
 
 /**
  * Phase 27 — Retention Policies console.
@@ -192,6 +193,7 @@ export default function RetentionPoliciesPage() {
 }
 
 function RetentionPoliciesPageInner() {
+  const expansionCopy = useExpansionCopy();
   const { askReason } = useConfirmAction();
   const teamId = useTeamId();
   const [policies, setPolicies] = useState<Policy[] | null>(null);
@@ -350,10 +352,10 @@ function RetentionPoliciesPageInner() {
   ): Promise<void> {
     if (!teamId) return;
     const note = await askReason({
-      title: "Change note",
-      description: "Required. It is kept in the audit trail.",
+      title: expansionCopy.text("Change note"),
+      description: expansionCopy.text("Required. It is kept in the audit trail."),
       reasonLabel: "Why change this policy?",
-      confirmLabel: "Continue",
+      confirmLabel: expansionCopy.text("Continue"),
       testId: "retention-policy-transition-note",
     });
     if (!note) return;
@@ -388,7 +390,7 @@ function RetentionPoliciesPageInner() {
   const columns: DataTableColumn<Policy>[] = [
     {
       key: "policy",
-      header: "Policy",
+      header: expansionCopy.text("Policy"),
       render: (p) => (
         <div>
           <div style={{ fontWeight: 600 }}>{p.displayName}</div>
@@ -397,14 +399,10 @@ function RetentionPoliciesPageInner() {
           ) : null}
           <div style={{ display: "flex", flexWrap: "wrap", gap: 4, marginTop: 4 }}>
             {p.immutable ? (
-              <Badge tone="governance" subtle>
-                Immutable
-              </Badge>
+              <Badge tone="governance" subtle>{expansionCopy.text("Immutable")}</Badge>
             ) : null}
             {p.autoExtensionEnabled ? (
-              <Badge tone="info" subtle>
-                Auto-extend
-              </Badge>
+              <Badge tone="info" subtle>{expansionCopy.text("Auto-extend")}</Badge>
             ) : null}
           </div>
         </div>
@@ -412,10 +410,10 @@ function RetentionPoliciesPageInner() {
     },
     {
       key: "scope",
-      header: "Scope",
+      header: expansionCopy.text("Scope"),
       render: (p) => (
         <div>
-          {SCOPE_LABEL[p.scope]}
+          {expansionCopy.text(SCOPE_LABEL[p.scope])}
           {p.scopeQualifier ? (
             <div style={mutedStyle}>{p.scopeQualifier}</div>
           ) : null}
@@ -424,7 +422,7 @@ function RetentionPoliciesPageInner() {
     },
     {
       key: "retention",
-      header: "Retention",
+      header: expansionCopy.text("Retention"),
       nowrap: true,
       render: (p) =>
         p.retentionDays === null
@@ -433,12 +431,12 @@ function RetentionPoliciesPageInner() {
     },
     {
       key: "status",
-      header: "Status",
+      header: expansionCopy.text("Status"),
       render: (p) => <StatusBadge status={p.status} />,
     },
     {
       key: "version",
-      header: "Version",
+      header: expansionCopy.text("Version"),
       nowrap: true,
       render: (p) => `v${p.currentVersion}`,
     },
@@ -449,47 +447,46 @@ function RetentionPoliciesPageInner() {
   const candidateColumns: DataTableColumn<RetentionCandidate>[] = [
     {
       key: "evidence",
-      header: "Evidence",
+      header: expansionCopy.text("Evidence"),
       render: (c) => (
         <Link
           href={`/evidence/${c.id}`}
           style={{ ...monoLinkStyle }}
           data-retention-candidate-row={c.id}
         >
-          {c.id.slice(0, 8)}…
-        </Link>
+          {c.id.slice(0, 8)}{expansionCopy.text("…")}</Link>
       ),
     },
     {
       key: "retentionUntil",
-      header: "Retention until",
+      header: expansionCopy.text("Retention until"),
       nowrap: true,
       render: (c) => formatUserDateTime(c.retentionUntilUtc),
     },
     {
       key: "flagged",
-      header: "Flagged",
+      header: expansionCopy.text("Flagged"),
       nowrap: true,
       render: (c) =>
         c.flaggedAtUtc ? (
           formatUserDateTime(c.flaggedAtUtc)
         ) : (
-          <span style={mutedStyle}>—</span>
+          <span style={mutedStyle}>{expansionCopy.text("—")}</span>
         ),
     },
     {
       key: "source",
-      header: "Policy source",
+      header: expansionCopy.text("Policy source"),
       render: (c) =>
         c.retentionPolicySource ? (
           <code style={{ fontSize: 12 }}>{c.retentionPolicySource}</code>
         ) : (
-          <span style={mutedStyle}>—</span>
+          <span style={mutedStyle}>{expansionCopy.text("—")}</span>
         ),
     },
     {
       key: "verificationPage",
-      header: "Verification page",
+      header: expansionCopy.text("Verification page"),
       // The shared disclosure vocabulary; an unknown or absent value reads as
       // the fail-closed default, never as a raw code.
       render: (c) =>
@@ -497,14 +494,13 @@ function RetentionPoliciesPageInner() {
     },
     {
       key: "case",
-      header: "Matter",
+      header: expansionCopy.text("Matter"),
       render: (c) =>
         c.caseId ? (
           <Link href={`/cases/${c.caseId}`} style={monoLinkStyle}>
-            {c.caseId.slice(0, 8)}…
-          </Link>
+            {c.caseId.slice(0, 8)}{expansionCopy.text("…")}</Link>
         ) : (
-          <span style={mutedStyle}>—</span>
+          <span style={mutedStyle}>{expansionCopy.text("—")}</span>
         ),
     },
   ];
@@ -513,9 +509,9 @@ function RetentionPoliciesPageInner() {
     <PageShell
       header={
         <PageHeader
-          eyebrow="Governance"
-          title="Retention policies"
-          subtitle="Versioned retention rules. The most specific rule wins: case, then evidence type, then regulatory, then workspace. Every change creates a new version; earlier versions are kept."
+          eyebrow={expansionCopy.text("Governance")}
+          title={expansionCopy.text("Retention policies")}
+          subtitle={expansionCopy.text("Versioned retention rules. The most specific rule wins: case, then evidence type, then regulatory, then workspace. Every change creates a new version; earlier versions are kept.")}
           contextStrip={
             <OperationalBreadcrumb
               routeId="governance.retention"
@@ -529,20 +525,14 @@ function RetentionPoliciesPageInner() {
               variant="enterprise"
               onClick={() => setShowCreate(true)}
               disabled={!teamId}
-            >
-              New policy
-            </Button>
+            >{expansionCopy.text("New policy")}</Button>
           }
         />
       }
     >
       <nav style={navStyle}>
-        <Link href="/governance/lifecycle" style={navLinkStyle}>
-          ← Governance operations
-        </Link>
-        <Link href="/governance/destruction" style={navLinkStyle}>
-          Destruction queue →
-        </Link>
+        <Link href="/governance/lifecycle" style={navLinkStyle}>{expansionCopy.text("← Governance operations")}</Link>
+        <Link href="/governance/destruction" style={navLinkStyle}>{expansionCopy.text("Destruction queue →")}</Link>
       </nav>
 
       {/* Phase F — surface the Phase B0 inheritance resolver so
@@ -562,11 +552,11 @@ function RetentionPoliciesPageInner() {
           decides; this section only reports the decision, its source, and
           the bounded conflict codes it emitted. */}
       <PageSection
-        title="Effective retention"
+        title={expansionCopy.text("Effective retention")}
         action={
           <FilterBar>
             <FilterBar.Select
-              label="Evidence type"
+              label={expansionCopy.text("Evidence type")}
               showLabel
               value={evidenceTypeFilter}
               onChange={setEvidenceTypeFilter}
@@ -579,7 +569,7 @@ function RetentionPoliciesPageInner() {
               ]}
             />
             <FilterBar.Select
-              label="Jurisdiction"
+              label={expansionCopy.text("Jurisdiction")}
               showLabel
               value={jurisdictionFilter}
               onChange={setJurisdictionFilter}
@@ -596,7 +586,7 @@ function RetentionPoliciesPageInner() {
         {!teamId ? (
           <EmptyState
             framed
-            title="No workspace selected"
+            title={expansionCopy.text("No workspace selected")}
             purpose="Switch to an organization workspace to resolve its effective retention rule."
           />
         ) : effectiveFailure ? (
@@ -609,12 +599,10 @@ function RetentionPoliciesPageInner() {
             {effectiveFailure.message}
           </Card>
         ) : effectiveLoading && !effective ? (
-          <p style={mutedStyle} data-effective-retention-loading>
-            Resolving effective retention…
-          </p>
+          <p style={mutedStyle} data-effective-retention-loading>{expansionCopy.text("Resolving effective retention…")}</p>
         ) : !effective ? (
           <EmptyState
-            title="No retention decision available"
+            title={expansionCopy.text("No retention decision available")}
             purpose="The governance engine returned no decision for this scope."
           />
         ) : (
@@ -625,13 +613,13 @@ function RetentionPoliciesPageInner() {
           >
             <div style={effectiveGridStyle}>
               <div>
-                <div style={fieldLabelTextStyle}>Source</div>
+                <div style={fieldLabelTextStyle}>{expansionCopy.text("Source")}</div>
                 <div style={{ fontWeight: 600 }}>
-                  {RETENTION_SOURCE_LABEL[effective.source]}
+                  {expansionCopy.text(RETENTION_SOURCE_LABEL[effective.source])}
                 </div>
               </div>
               <div>
-                <div style={fieldLabelTextStyle}>Retention</div>
+                <div style={fieldLabelTextStyle}>{expansionCopy.text("Retention")}</div>
                 <div style={{ fontWeight: 600 }} data-effective-retention-days>
                   {(() => {
                     const days = governingRetentionDays(effective);
@@ -639,45 +627,38 @@ function RetentionPoliciesPageInner() {
                   })()}
                 </div>
                 {effective.mandatoryFloorApplied ? (
-                  <div style={{ ...mutedStyle, fontSize: 12 }} data-effective-retention-floor>
-                    Raised to the organization&apos;s required minimum
-                  </div>
+                  <div style={{ ...mutedStyle, fontSize: 12 }} data-effective-retention-floor>{expansionCopy.text("Raised to the organization's required minimum")}</div>
                 ) : null}
               </div>
               <div>
-                <div style={fieldLabelTextStyle}>Governing policy</div>
+                <div style={fieldLabelTextStyle}>{expansionCopy.text("Governing policy")}</div>
                 <div>
                   {effective.policy ? (
                     <>
                       <span style={{ fontWeight: 600 }}>
                         {effective.policy.displayName}
                       </span>{" "}
-                      <span style={mutedStyle}>
-                        ({SCOPE_LABEL[effective.policy.scope]} · v
-                        {effective.policy.currentVersion})
-                      </span>
+                      <span style={mutedStyle}>{expansionCopy.text("(")}{expansionCopy.text(SCOPE_LABEL[effective.policy.scope])}{expansionCopy.text(" · v")}{effective.policy.currentVersion}{expansionCopy.text(")")}</span>
                     </>
                   ) : (
-                    <span style={mutedStyle}>None</span>
+                    <span style={mutedStyle}>{expansionCopy.text("None")}</span>
                   )}
                 </div>
               </div>
               <div>
-                <div style={fieldLabelTextStyle}>Immutable</div>
+                <div style={fieldLabelTextStyle}>{expansionCopy.text("Immutable")}</div>
                 <div>
                   {effective.policy?.immutable ||
                   effective.inheritedTemplate?.immutable ? (
-                    <Badge tone="governance" subtle>
-                      Immutable
-                    </Badge>
+                    <Badge tone="governance" subtle>{expansionCopy.text("Immutable")}</Badge>
                   ) : (
-                    <span style={mutedStyle}>No</span>
+                    <span style={mutedStyle}>{expansionCopy.text("No")}</span>
                   )}
                 </div>
               </div>
             </div>
             <p style={{ ...mutedStyle, marginTop: 10, marginBottom: 0 }}>
-              {retentionDecisionReasonLabel(effective.reason)}{" "}
+              {expansionCopy.text(retentionDecisionReasonLabel(effective.reason))}{" "}
               <code data-identifier>{effective.reason}</code>
             </p>
             {effective.conflicts.length > 0 ? (
@@ -689,7 +670,7 @@ function RetentionPoliciesPageInner() {
                     data-effective-retention-conflict={c.code}
                   >
                     <Badge tone="risk" subtle>
-                      {retentionConflictLabel(c.code)}
+                      {expansionCopy.text(retentionConflictLabel(c.code))}
                     </Badge>{" "}
                     {c.detail}
                   </li>
@@ -705,11 +686,11 @@ function RetentionPoliciesPageInner() {
           offers drill-down only. Approving destruction happens in the
           destruction queue, behind its own review + step-up gate. */}
       <PageSection
-        title="Reconciliation candidates"
+        title={expansionCopy.text("Reconciliation candidates")}
         action={
           <FilterBar>
             <FilterBar.Select
-              label="Page size"
+              label={expansionCopy.text("Page size")}
               showLabel
               value={String(candidateLimit)}
               onChange={(v) => setCandidateLimit(Number(v))}
@@ -721,16 +702,11 @@ function RetentionPoliciesPageInner() {
           </FilterBar>
         }
       >
-        <p style={{ ...mutedStyle, marginTop: 0 }}>
-          Sealed records flagged as past their effective
-          horizon, newest flag first. Records under legal hold are excluded by
-          the engine and never appear here. This view proposes nothing — it
-          reports what the worker found.
-        </p>
+        <p style={{ ...mutedStyle, marginTop: 0 }}>{expansionCopy.text("Sealed records flagged as past their effective horizon, newest flag first. Records under legal hold are excluded by the engine and never appear here. This view proposes nothing — it reports what the worker found.")}</p>
         {!teamId ? (
           <EmptyState
             framed
-            title="No workspace selected"
+            title={expansionCopy.text("No workspace selected")}
             purpose="Switch to an organization workspace to view its reconciliation candidates."
           />
         ) : candidatesFailure ? (
@@ -745,14 +721,14 @@ function RetentionPoliciesPageInner() {
         ) : (
           <div data-retention-candidates-table>
             <DataTable
-              ariaLabel="Retention reconciliation candidates"
-              columns={candidateColumns}
+              ariaLabel={expansionCopy.text("Retention reconciliation candidates")}
+              columns={expansionCopy.columns(candidateColumns)}
               rows={candidates ?? []}
               getRowId={(c) => c.id}
               loading={!candidates}
               emptyState={
                 <EmptyState
-                  title="No records flagged"
+                  title={expansionCopy.text("No records flagged")}
                   purpose="No sealed record has been flagged as past its retention period."
                 />
               }
@@ -762,11 +738,11 @@ function RetentionPoliciesPageInner() {
       </PageSection>
 
       <PageSection
-        title="Policies"
+        title={expansionCopy.text("Policies")}
         action={
           <FilterBar>
             <FilterBar.Select
-              label="Status"
+              label={expansionCopy.text("Status")}
               showLabel
               value={statusFilter}
               onChange={(v) => setStatusFilter(v as PolicyStatus | "ALL")}
@@ -781,12 +757,11 @@ function RetentionPoliciesPageInner() {
           </FilterBar>
         }
       >
-        {error ? <div style={errorBoxStyle} role="alert">{error}</div> : null}
+        {error ? <div style={errorBoxStyle} role="alert">{expansionCopy.text(error)}</div> : null}
         {lifecycleTemplateCount > 0 ? (
           <p data-retention-other-table style={{ ...mutedStyle, margin: "8px 0" }}>
-            {lifecycleTemplateCount} more in force in{" "}
-            <a href="/evidence-lifecycle/retention">Evidence Lifecycle → Retention</a>.
-          </p>
+            {lifecycleTemplateCount}{expansionCopy.text(" more in force in")}{" "}
+            <a href="/evidence-lifecycle/retention">{expansionCopy.text("Evidence Lifecycle → Retention")}</a>{expansionCopy.text(".")}</p>
         ) : null}
         {policyNotice ? (
           <p role="status" data-retention-policy-notice style={{ ...mutedStyle, margin: "8px 0" }}>
@@ -797,13 +772,13 @@ function RetentionPoliciesPageInner() {
         {!teamId ? (
           <EmptyState
             framed
-            title="No workspace selected"
+            title={expansionCopy.text("No workspace selected")}
             purpose="Switch to an organization workspace to view and manage its retention policies."
           />
         ) : (
           <DataTable
-            ariaLabel="Retention policies"
-            columns={columns}
+            ariaLabel={expansionCopy.text("Retention policies")}
+            columns={expansionCopy.columns(columns)}
             rows={visiblePolicies}
             getRowId={(p) => p.id}
             loading={!policies}
@@ -813,41 +788,33 @@ function RetentionPoliciesPageInner() {
                   variant="secondary"
                   size="sm"
                   onClick={() => loadVersions(p.id)}
-                >
-                  Versions
-                </Button>
+                >{expansionCopy.text("Versions")}</Button>
                 {p.status === "ACTIVE" || p.status === "PAUSED" ? (
                   <Button
                     variant="secondary"
                     size="sm"
-                    aria-label={`Edit retention policy ${p.displayName}`}
+                    aria-label={expansionCopy.text(`Edit retention policy ${p.displayName}`)}
                     aria-haspopup="dialog"
                     data-retention-policy-edit={p.id}
                     onClick={() => {
                       setPolicyNotice(null);
                       setEditingPolicy(p);
                     }}
-                  >
-                    Edit
-                  </Button>
+                  >{expansionCopy.text("Edit")}</Button>
                 ) : null}
                 {p.status === "ACTIVE" ? (
                   <Button
                     variant="secondary"
                     size="sm"
                     onClick={() => transition(p, "PAUSED")}
-                  >
-                    Pause
-                  </Button>
+                  >{expansionCopy.text("Pause")}</Button>
                 ) : null}
                 {p.status === "PAUSED" ? (
                   <Button
                     variant="secondary"
                     size="sm"
                     onClick={() => transition(p, "ACTIVE")}
-                  >
-                    Resume
-                  </Button>
+                  >{expansionCopy.text("Resume")}</Button>
                 ) : null}
                 {p.status === "ACTIVE" || p.status === "PAUSED" ? (
                   <>
@@ -855,16 +822,12 @@ function RetentionPoliciesPageInner() {
                       variant="secondary"
                       size="sm"
                       onClick={() => transition(p, "SUPERSEDED")}
-                    >
-                      Supersede
-                    </Button>
+                    >{expansionCopy.text("Supersede")}</Button>
                     <Button
                       variant="destructive"
                       size="sm"
                       onClick={() => transition(p, "ARCHIVED")}
-                    >
-                      Archive
-                    </Button>
+                    >{expansionCopy.text("Archive")}</Button>
                   </>
                 ) : null}
                 {p.status === "SUPERSEDED" ? (
@@ -872,24 +835,20 @@ function RetentionPoliciesPageInner() {
                     variant="destructive"
                     size="sm"
                     onClick={() => transition(p, "ARCHIVED")}
-                  >
-                    Archive
-                  </Button>
+                  >{expansionCopy.text("Archive")}</Button>
                 ) : null}
               </div>
             )}
             emptyState={
               <EmptyState
-                title="No retention policy configured"
+                title={expansionCopy.text("No retention policy configured")}
                 purpose="No policies match the current filter. Create a scoped retention policy to govern how long sealed evidence is preserved."
                 action={
                   <Button
                     variant="enterprise"
                     onClick={() => setShowCreate(true)}
                     disabled={!teamId}
-                  >
-                    New policy
-                  </Button>
+                  >{expansionCopy.text("New policy")}</Button>
                 }
               />
             }
@@ -950,46 +909,41 @@ function VersionsModal({
   versions: Version[] | null;
   onClose: () => void;
 }) {
+  const expansionCopy = useExpansionCopy();
   return (
     <div style={modalBackdropStyle} role="dialog" aria-modal>
       <div style={{ ...modalStyle, maxWidth: 720 }}>
-        <h3 style={sectionTitleStyle}>Policy versions</h3>
-        <p style={{ ...mutedStyle, marginBottom: 12 }}>
-          Append-only history. Each row is the snapshot of the policy at that
-          version, with the structured diff against the previous version.
-        </p>
+        <h3 style={sectionTitleStyle}>{expansionCopy.text("Policy versions")}</h3>
+        <p style={{ ...mutedStyle, marginBottom: 12 }}>{expansionCopy.text("Append-only history. Each row is the snapshot of the policy at that version, with the structured diff against the previous version.")}</p>
         {!versions ? (
-          <p style={mutedStyle}>Loading versions…</p>
+          <p style={mutedStyle}>{expansionCopy.text("Loading versions…")}</p>
         ) : versions.length === 0 ? (
-          <p style={mutedStyle}>No versions to show.</p>
+          <p style={mutedStyle}>{expansionCopy.text("No versions to show.")}</p>
         ) : (
           <ul style={listStyle}>
             {versions.map((v) => (
               <li key={v.version} style={versionRowStyle}>
                 <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
-                  <strong>v{v.version}</strong>
+                  <strong>{expansionCopy.text("v")}{v.version}</strong>
                   <span style={mutedStyle}>
                     {formatUserDateTime(v.authoredAtUtc)}
                   </span>
                 </div>
-                <div style={{ fontSize: 13, marginTop: 4 }}>
-                  Retention:{" "}
+                <div style={{ fontSize: 13, marginTop: 4 }}>{expansionCopy.text("Retention:")}{" "}
                   <strong>
                     {v.retentionDays === null
-                      ? "Indefinite"
-                      : `${v.retentionDays} days`}
+                      ? expansionCopy.text("Indefinite")
+                      : expansionCopy.text(`${v.retentionDays} days`)}
                   </strong>
                   {v.immutable ? (
-                    <span style={{ marginLeft: 8 }}>· Immutable</span>
+                    <span style={{ marginLeft: 8 }}>{expansionCopy.text("· Immutable")}</span>
                   ) : null}
                 </div>
                 {v.changeNote ? (
                   <div style={mutedStyle}>{v.changeNote}</div>
                 ) : null}
                 <details style={{ marginTop: 6 }}>
-                  <summary style={{ fontSize: 12, color: "#475569" }}>
-                    Structured diff
-                  </summary>
+                  <summary style={{ fontSize: 12, color: "#475569" }}>{expansionCopy.text("Structured diff")}</summary>
                   <pre style={preStyle}>
                     {JSON.stringify(v.diffJson, null, 2)}
                   </pre>
@@ -1005,9 +959,7 @@ function VersionsModal({
             marginTop: 16,
           }}
         >
-          <button type="button" style={secondaryButtonStyle} onClick={onClose}>
-            Close
-          </button>
+          <button type="button" style={secondaryButtonStyle} onClick={onClose}>{expansionCopy.text("Close")}</button>
         </div>
       </div>
     </div>
@@ -1026,6 +978,7 @@ function CreatePolicyModal({
   onCancel: () => void;
   onCreated: () => Promise<void>;
 }) {
+  const expansionCopy = useExpansionCopy();
   const [createError, setCreateError] = useState<string | null>(null);
   const [displayName, setDisplayName] = useState("");
   const [description, setDescription] = useState("");
@@ -1086,33 +1039,33 @@ function CreatePolicyModal({
   return (
     <div style={modalBackdropStyle} role="dialog" aria-modal>
       <div style={{ ...modalStyle, maxWidth: 560 }}>
-        <h3 style={sectionTitleStyle}>New retention policy</h3>
+        <h3 style={sectionTitleStyle}>{expansionCopy.text("New retention policy")}</h3>
         {createError ? (
           <div style={errorBoxStyle} role="alert" data-retention-create-error>
             {createError}
           </div>
         ) : null}
 
-        <Field label="Display name">
+        <Field label={expansionCopy.text("Display name")}>
           <input
             style={inputStyle}
             value={displayName}
             onChange={(e) => setDisplayName(e.target.value.slice(0, 180))}
-            placeholder="e.g. EU GDPR Standard 30d"
+            placeholder={expansionCopy.text("e.g. EU GDPR Standard 30d")}
             autoFocus
           />
         </Field>
 
-        <Field label="Description (operator-readable only)">
+        <Field label={expansionCopy.text("Description (operator-readable only)")}>
           <textarea
             style={{ ...inputStyle, minHeight: 60 }}
             value={description}
             onChange={(e) => setDescription(e.target.value.slice(0, 2000))}
-            placeholder="Optional description. Never store privileged legal text."
+            placeholder={expansionCopy.text("Optional description. Never store privileged legal text.")}
           />
         </Field>
 
-        <Field label="Scope">
+        <Field label={expansionCopy.text("Scope")}>
           <AppListbox
             value={scope}
             options={[
@@ -1126,43 +1079,43 @@ function CreatePolicyModal({
         </Field>
 
         {scope === "EVIDENCE_TYPE" ? (
-          <Field label="Evidence type qualifier">
+          <Field label={expansionCopy.text("Evidence type qualifier")}>
             <input
               style={inputStyle}
               value={scopeQualifier}
               onChange={(e) =>
                 setScopeQualifier(e.target.value.slice(0, 40))
               }
-              placeholder="PHOTO | VIDEO | AUDIO | DOCUMENT"
+              placeholder={expansionCopy.text("PHOTO | VIDEO | AUDIO | DOCUMENT")}
             />
           </Field>
         ) : null}
 
         {scope === "REGULATORY" ? (
-          <Field label="Jurisdiction code">
+          <Field label={expansionCopy.text("Jurisdiction code")}>
             <input
               style={inputStyle}
               value={scopeQualifier}
               onChange={(e) =>
                 setScopeQualifier(e.target.value.slice(0, 40))
               }
-              placeholder="e.g. EU, US-NY, UK"
+              placeholder={expansionCopy.text("e.g. EU, US-NY, UK")}
             />
           </Field>
         ) : null}
 
         {scope === "CASE" ? (
-          <Field label="Case ID">
+          <Field label={expansionCopy.text("Case ID")}>
             <input
               style={inputStyle}
               value={caseId}
               onChange={(e) => setCaseId(e.target.value.trim())}
-              placeholder="Paste the case ID"
+              placeholder={expansionCopy.text("Paste the case ID")}
             />
           </Field>
         ) : null}
 
-        <Field label="Retention (days). Empty = indefinite.">
+        <Field label={expansionCopy.text("Retention (days). Empty = indefinite.")}>
           <input
             type="number"
             min={0}
@@ -1174,17 +1127,17 @@ function CreatePolicyModal({
         </Field>
 
         <Toggle
-          label="Immutable — block destruction even after expiry"
+          label={expansionCopy.text("Immutable — block destruction even after expiry")}
           value={immutable}
           onChange={setImmutable}
         />
         <Toggle
-          label="Auto-extend on custody activity"
+          label={expansionCopy.text("Auto-extend on custody activity")}
           value={autoExtensionEnabled}
           onChange={setAutoExtensionEnabled}
         />
         {autoExtensionEnabled ? (
-          <Field label="Auto-extension window (days)">
+          <Field label={expansionCopy.text("Auto-extension window (days)")}>
             <input
               type="number"
               min={1}
@@ -1196,12 +1149,12 @@ function CreatePolicyModal({
           </Field>
         ) : null}
 
-        <Field label="Change note (required for audit)">
+        <Field label={expansionCopy.text("Change note (required for audit)")}>
           <input
             style={inputStyle}
             value={changeNote}
             onChange={(e) => setChangeNote(e.target.value.slice(0, 2000))}
-            placeholder="Initial policy"
+            placeholder={expansionCopy.text("Initial policy")}
           />
         </Field>
 
@@ -1213,16 +1166,14 @@ function CreatePolicyModal({
             marginTop: 16,
           }}
         >
-          <button type="button" style={secondaryButtonStyle} onClick={onCancel}>
-            Cancel
-          </button>
+          <button type="button" style={secondaryButtonStyle} onClick={onCancel}>{expansionCopy.text("Cancel")}</button>
           <button
             type="button"
             style={primaryButtonStyle}
             disabled={busy || !displayName.trim()}
             onClick={submit}
           >
-            {busy ? "Creating…" : "Create policy"}
+            {busy ? expansionCopy.text("Creating…") : expansionCopy.text("Create policy")}
           </button>
         </div>
       </div>

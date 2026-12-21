@@ -1,4 +1,5 @@
 "use client";
+import { useEvidenceCopy as useExpansionCopy } from "../../../lib/evidence-copy/use-evidence-copy";
 
 /**
  * /share/[id] — A RETIRED LINK SHAPE (Free audit F-27a).
@@ -21,13 +22,14 @@ import { MarketingHeader } from "../../../components/marketing/MarketingHeader";
 import { EnterpriseFooter } from "../../../components/marketing/EnterpriseFooter";
 
 export default function SharePage() {
+  const expansionCopy = useExpansionCopy();
   return (
-    <div className="page landing-page">
+    <div data-evidence-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} className="page landing-page">
       <div className="relative min-h-screen overflow-hidden">
         <div className="absolute inset-0">
           <img
             src="/assets/hero/register-logo...png"
-            alt=""
+            alt={expansionCopy.text("")}
             className="h-full w-full object-cover object-center"
           />
         </div>
@@ -43,24 +45,15 @@ export default function SharePage() {
 
                 <div className="relative z-10 px-7 py-8 md:px-8 md:py-9">
                   <div className="mb-5" data-share-retired>
-                    <h2 className="m-0 text-[1.55rem] font-semibold tracking-[-0.03em] text-[#1d3136]">
-                      This link format is no longer used
-                    </h2>
-                    <p className="mt-2 mb-0 text-[0.96rem] leading-[1.8] text-[#55666a]">
-                      PROOVRA records are shared with their verification link,
-                      which opens on the Verify page. If someone sent you a
-                      record, ask them for its verification link, or enter the
-                      record&apos;s reference on the Verify page.
-                    </p>
+                    <h2 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="m-0 text-[1.55rem] font-semibold tracking-[-0.03em] text-[#1d3136]">{expansionCopy.text("This link format is no longer used")}</h2>
+                    <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="mt-2 mb-0 text-[0.96rem] leading-[1.8] text-[#55666a]">{expansionCopy.text("PROOVRA records are shared with their verification link, which opens on the Verify page. If someone sent you a record, ask them for its verification link, or enter the record's reference on the Verify page.")}</p>
                   </div>
 
-                  <Link
+                  <Link data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                     href="/verify"
                     className="inline-flex items-center rounded-[14px] bg-[#1d3136] px-5 py-3 text-[0.95rem] font-semibold text-white no-underline"
                     data-share-retired-verify
-                  >
-                    Open the Verify page
-                  </Link>
+                  >{expansionCopy.text("Open the Verify page")}</Link>
                 </div>
               </Card>
             </div>

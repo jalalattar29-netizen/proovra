@@ -1,4 +1,5 @@
 "use client";
+import { useEvidenceCopy as useExpansionCopy } from "../../lib/evidence-copy/use-evidence-copy";
 
 /**
  * PHASE 12B (Evidence Operations) — Redaction region list + removal.
@@ -54,6 +55,7 @@ export function RegionListPanel({
   versionLocked: boolean;
   onChanged: () => void;
 }) {
+  const expansionCopy = useExpansionCopy();
   const [pendingId, setPendingId] = useState<string | null>(null);
   const [confirmId, setConfirmId] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -107,74 +109,68 @@ export function RegionListPanel({
   );
 
   return (
-    <section data-redaction-region-list style={sectionStyle}>
+    <section data-evidence-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} data-redaction-region-list style={sectionStyle}>
       <header style={headerStyle}>
-        <strong style={{ fontSize: 13 }}>Regions on this version</strong>
+        <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ fontSize: 13 }}>{expansionCopy.text("Regions on this version")}</strong>
         <span style={{ flex: 1 }} />
-        <small style={{ color: "#475569", fontSize: 11 }}>
-          {regions.length} region{regions.length === 1 ? "" : "s"}
+        <small data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ color: "#475569", fontSize: 11 }}>
+          {regions.length}{expansionCopy.text(" region")}{expansionCopy.text(regions.length === 1 ? "" : "s")}
         </small>
       </header>
 
-      {notice ? (
-        <p data-redaction-region-notice style={noticeStyle}>
-          {notice}
+      {expansionCopy.text(notice ? (
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} data-redaction-region-notice style={noticeStyle}>
+          {expansionCopy.text(notice)}
         </p>
-      ) : null}
+      ) : null)}
 
-      {regions.length === 0 ? (
-        <p data-redaction-region-empty style={mutedStyle}>
-          No regions yet. Draw one on the viewer above, or accept a
-          detection suggestion, to mask part of this record in the
-          redacted copy.
-        </p>
+      {expansionCopy.text(regions.length === 0 ? (
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} data-redaction-region-empty style={mutedStyle}>{expansionCopy.text("No regions yet. Draw one on the viewer above, or accept a detection suggestion, to mask part of this record in the redacted copy.")}</p>
       ) : (
         <table data-redaction-region-table style={tableStyle}>
           <thead>
             <tr style={{ textAlign: "left", color: "#475569" }}>
-              <th style={thStyle}>What</th>
-              <th style={thStyle}>How it is masked</th>
-              <th style={thStyle}>Where it came from</th>
-              <th style={thStyle}>Added</th>
+              <th style={thStyle}>{expansionCopy.text("What")}</th>
+              <th style={thStyle}>{expansionCopy.text("How it is masked")}</th>
+              <th style={thStyle}>{expansionCopy.text("Where it came from")}</th>
+              <th style={thStyle}>{expansionCopy.text("Added")}</th>
               <th style={thStyle} />
             </tr>
           </thead>
           <tbody>
-            {regions.map((r) => (
+            {expansionCopy.text(regions.map((r) => (
               <tr key={r.id} data-redaction-region-row={r.id}>
-                <td style={tdStyle}>{humaniseKind(r.kind)}</td>
-                <td style={tdStyle}>{humaniseMethod(r.method)}</td>
+                <td style={tdStyle}>{expansionCopy.text(humaniseKind(r.kind))}</td>
+                <td style={tdStyle}>{expansionCopy.text(humaniseMethod(r.method))}</td>
                 <td style={tdStyle}>
-                  {r.sourceProvider
+                  {expansionCopy.text(r.sourceProvider
                     ? `Suggested (${r.sourceProvider})`
-                    : "Added by a reviewer"}
+                    : "Added by a reviewer")}
                 </td>
-                <td style={tdStyle}>{safeDate(r.createdAtUtc)}</td>
+                <td style={tdStyle}>{expansionCopy.text(safeDate(r.createdAtUtc))}</td>
                 <td style={tdStyle}>
-                  {versionLocked ? (
-                    <span style={mutedStyle}>Locked</span>
+                  {expansionCopy.text(versionLocked ? (
+                    <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={mutedStyle}>{expansionCopy.text("Locked")}</span>
                   ) : confirmId === r.id ? (
                     <span style={{ display: "flex", gap: 6 }}>
-                      <button
+                      <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                         type="button"
                         data-redaction-region-remove-confirm={r.id}
                         disabled={pendingId === r.id}
                         onClick={() => void remove(r.id)}
                         style={dangerButtonStyle}
                       >
-                        {pendingId === r.id ? "Removing…" : "Confirm remove"}
+                        {expansionCopy.text(pendingId === r.id ? "Removing…" : "Confirm remove")}
                       </button>
-                      <button
+                      <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                         type="button"
                         data-redaction-region-remove-cancel={r.id}
                         onClick={() => setConfirmId(null)}
                         style={subtleButtonStyle}
-                      >
-                        Cancel
-                      </button>
+                      >{expansionCopy.text("Cancel")}</button>
                     </span>
                   ) : (
-                    <button
+                    <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                       type="button"
                       data-redaction-region-remove={r.id}
                       onClick={() => {
@@ -182,23 +178,18 @@ export function RegionListPanel({
                         setConfirmId(r.id);
                       }}
                       style={subtleButtonStyle}
-                    >
-                      Remove
-                    </button>
-                  )}
+                    >{expansionCopy.text("Remove")}</button>
+                  ))}
                 </td>
               </tr>
-            ))}
+            )))}
           </tbody>
         </table>
-      )}
+      ))}
 
-      {versionLocked && regions.length > 0 ? (
-        <p data-redaction-region-locked-note style={mutedStyle}>
-          This version is no longer a draft, so its regions are fixed.
-          Create a new version to change what is masked.
-        </p>
-      ) : null}
+      {expansionCopy.text(versionLocked && regions.length > 0 ? (
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} data-redaction-region-locked-note style={mutedStyle}>{expansionCopy.text("This version is no longer a draft, so its regions are fixed. Create a new version to change what is masked.")}</p>
+      ) : null)}
     </section>
   );
 }

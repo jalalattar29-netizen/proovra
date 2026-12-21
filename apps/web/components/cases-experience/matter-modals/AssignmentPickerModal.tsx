@@ -1,4 +1,5 @@
 "use client";
+import { useCasesCopy as useExpansionCopy } from "../../../lib/cases-copy/use-cases-copy";
 
 /**
  * Phase 32.8D-frontend-closure — Assignment picker modal.
@@ -97,6 +98,7 @@ export function AssignmentPickerModal({
     note: string | null;
   }) => Promise<{ ok: boolean }>;
 }) {
+  const expansionCopy = useExpansionCopy();
   const [search, setSearch] = useState("");
   const [state, setState] = useState<LoadState>({ status: "loading" });
   const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
@@ -227,7 +229,7 @@ export function AssignmentPickerModal({
   return (
     <Modal
       open={open}
-      title="Add assignment"
+      title={expansionCopy.text("Add assignment")}
       onClose={onClose}
       testid="assignment-picker"
       dismissDisabled={submitting}
@@ -239,9 +241,7 @@ export function AssignmentPickerModal({
             data-matter-assignment-picker-cancel
             onClick={onClose}
             disabled={submitting}
-          >
-            Cancel
-          </button>
+          >{expansionCopy.text("Cancel")}</button>
           <button
             type="button"
             className="cases-filter-chip is-active"
@@ -249,14 +249,14 @@ export function AssignmentPickerModal({
             onClick={() => void handleSubmit()}
             disabled={!selectedUserId || submitting || alreadyHasThisRole}
             title={
-              !selectedUserId
+              expansionCopy.text(!selectedUserId
                 ? "Select a workspace member"
                 : alreadyHasThisRole
                   ? "This member already holds that case role"
-                  : "Add assignment"
+                  : "Add assignment")
             }
           >
-            {submitting ? "Adding…" : "Add assignment"}
+            {expansionCopy.text(submitting ? "Adding…" : "Add assignment")}
           </button>
         </>
       }
@@ -266,15 +266,15 @@ export function AssignmentPickerModal({
           className="cc-section-note"
           data-matter-assignment-picker-personal-mode
         >
-          {state.status === "ready" && state.reason
+          {expansionCopy.text(state.status === "ready" && state.reason
             ? state.reason
-            : "Personal cases do not support assignments. Switch to a workspace."}
+            : "Personal cases do not support assignments. Switch to a workspace.")}
         </div>
       ) : (
         <>
           <input
             type="search"
-            placeholder="Search by name or email"
+            placeholder={expansionCopy.text("Search by name or email")}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             data-matter-assignment-picker-search-input
@@ -292,7 +292,7 @@ export function AssignmentPickerModal({
             }}
           >
             {state.status === "loading" ? (
-              <div className="cc-section-note">Loading workspace members…</div>
+              <div className="cc-section-note">{expansionCopy.text("Loading workspace members…")}</div>
             ) : state.status === "error" ? (
               <div
                 className="cc-section-note"
@@ -301,13 +301,11 @@ export function AssignmentPickerModal({
                 {state.message}
               </div>
             ) : candidates.length === 0 ? (
-              <div className="cc-section-note">
-                No workspace members match the search.
-              </div>
+              <div className="cc-section-note">{expansionCopy.text("No workspace members match the search.")}</div>
             ) : (
               <ul
                 role="listbox"
-                aria-label="Workspace members"
+                aria-label={expansionCopy.text("Workspace members")}
                 style={{ listStyle: "none", padding: 0, margin: 0 }}
               >
                 {candidates.map((c) => {
@@ -351,7 +349,7 @@ export function AssignmentPickerModal({
                               whiteSpace: "nowrap",
                             }}
                           >
-                            {c.displayName ?? "(no name on record)"}
+                            {expansionCopy.text(c.displayName ?? "(no name on record)")}
                           </div>
                           {c.email ? (
                             <small
@@ -370,18 +368,18 @@ export function AssignmentPickerModal({
                         >
                           {c.workspaceRole}
                         </span>
-                        {c.existingAssignmentRoles.length > 0 ? (
+                        {expansionCopy.text(c.existingAssignmentRoles.length > 0 ? (
                           <span
                             className="app-status-badge" data-tone="slate"
                             data-matter-assignment-picker-row-existing
                             data-existing-roles={c.existingAssignmentRoles.join(
                               ",",
                             )}
-                            title={`Already assigned as ${c.existingAssignmentRoles.join(", ")}`}
+                            title={expansionCopy.text(`Already assigned as ${c.existingAssignmentRoles.join(", ")}`)}
                           >
-                            {c.existingAssignmentRoles.join(" / ")}
+                            {expansionCopy.text(c.existingAssignmentRoles.join(" / "))}
                           </span>
-                        ) : null}
+                        ) : null)}
                       </button>
                     </li>
                   );
@@ -390,7 +388,7 @@ export function AssignmentPickerModal({
             )}
           </div>
 
-          {state.status === "ready" && state.nextCursor ? (
+          {expansionCopy.text(state.status === "ready" && state.nextCursor ? (
             <div
               data-matter-assignment-picker-load-more-row
               style={{ display: "flex", justifyContent: "center", marginBottom: 12 }}
@@ -402,17 +400,17 @@ export function AssignmentPickerModal({
                 disabled={state.loadingMore}
                 onClick={() => void loadMore()}
               >
-                {state.loadingMore ? "Loading…" : "Load more candidates"}
+                {expansionCopy.text(state.loadingMore ? "Loading…" : "Load more candidates")}
               </button>
             </div>
-          ) : null}
+          ) : null)}
 
           <div
             style={{ display: "grid", gap: 10 }}
             data-matter-assignment-picker-form
           >
             <label style={{ display: "grid", gap: 4 }}>
-              <span style={{ fontSize: 12, opacity: 0.85 }}>Role</span>
+              <span style={{ fontSize: 12, opacity: 0.85 }}>{expansionCopy.text("Role")}</span>
               <AppListbox
                 value={role}
                 options={[
@@ -427,14 +425,10 @@ export function AssignmentPickerModal({
               <div
                 className="cc-section-note"
                 data-matter-assignment-picker-conflict
-              >
-                This user already holds the {role} role on this case.
-              </div>
+              >{expansionCopy.text("This user already holds the ")}{role}{expansionCopy.text(" role on this case.")}</div>
             ) : null}
             <label style={{ display: "grid", gap: 4 }}>
-              <span style={{ fontSize: 12, opacity: 0.85 }}>
-                Note (optional, ≤ 400 characters)
-              </span>
+              <span style={{ fontSize: 12, opacity: 0.85 }}>{expansionCopy.text("Note (optional, ≤ 400 characters)")}</span>
               <textarea
                 value={note}
                 onChange={(e) => setNote(e.target.value)}
@@ -442,7 +436,7 @@ export function AssignmentPickerModal({
                 rows={3}
                 disabled={submitting}
                 data-matter-assignment-picker-note
-                placeholder="Why this assignment? Any handoff notes?"
+                placeholder={expansionCopy.text("Why this assignment? Any handoff notes?")}
                 style={{
                   background: "rgba(255,255,255,0.03)",
                   border: "1px solid rgba(255,255,255,0.08)",

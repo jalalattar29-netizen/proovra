@@ -1,4 +1,5 @@
 "use client";
+import { useEvidenceCopy as useExpansionCopy } from "../../lib/evidence-copy/use-evidence-copy";
 
 /**
  * PROOVRA Phase 3A — Image redaction viewer.
@@ -70,6 +71,7 @@ export function ImageRedactionViewer({
   }>;
   onChanged: () => void;
 }) {
+  const expansionCopy = useExpansionCopy();
   const [method, setMethod] = useState<"BLUR" | "PIXELATE" | "BLACKOUT">(
     "BLACKOUT",
   );
@@ -177,7 +179,7 @@ export function ImageRedactionViewer({
   }, [addRegion, drag, canAuthor]);
 
   return (
-    <section
+    <section data-evidence-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       data-redaction-image-viewer
       style={{
         background: "#fff",
@@ -194,11 +196,9 @@ export function ImageRedactionViewer({
           marginBottom: 8,
         }}
       >
-        <strong style={{ fontSize: 13 }}>Image redaction</strong>
+        <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ fontSize: 13 }}>{expansionCopy.text("Image redaction")}</strong>
         <span style={{ flex: 1 }} />
-        <label style={{ fontSize: 11, color: "#475569" }}>
-          Method&nbsp;
-          <AppListbox
+        <label data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ fontSize: 11, color: "#475569" }}>{expansionCopy.text("Method ")}<AppListbox
             value={method}
             // PRO-R3-04 — the renderer paints an opaque black-out for every
             // region; methods it does not render are not offered.
@@ -233,11 +233,11 @@ export function ImageRedactionViewer({
           cursor: canAuthor ? "crosshair" : "not-allowed",
         }}
       >
-        {showImage ? (
+        {expansionCopy.text(showImage ? (
           <img
             data-redaction-image-preview
             src={preview.url}
-            alt="The record being redacted"
+            alt={expansionCopy.text("The record being redacted")}
             draggable={false}
             onLoad={(e) => {
               const el = e.currentTarget;
@@ -261,7 +261,7 @@ export function ImageRedactionViewer({
             }}
           />
         ) : (
-          <span
+          <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
             data-redaction-image-placeholder
             style={{
               position: "absolute",
@@ -275,12 +275,12 @@ export function ImageRedactionViewer({
               padding: 12,
             }}
           >
-            {preview.state === "loading"
+            {expansionCopy.text(preview.state === "loading"
               ? "Loading the image…"
-              : "The image could not be shown here (your access may not include the original), so regions cannot be added here."}
+              : "The image could not be shown here (your access may not include the original), so regions cannot be added here.")}
           </span>
-        )}
-        {drag ? (
+        ))}
+        {expansionCopy.text(drag ? (
           <div
             data-redaction-image-active-rect
             style={{
@@ -294,8 +294,8 @@ export function ImageRedactionViewer({
               pointerEvents: "none",
             }}
           />
-        ) : null}
-        {regions.map((r) => (
+        ) : null)}
+        {expansionCopy.text(regions.map((r) => (
           <div
             key={r.id}
             data-redaction-image-region={r.id}
@@ -309,30 +309,27 @@ export function ImageRedactionViewer({
               background: "rgba(220, 38, 38, 0.18)",
             }}
           />
-        ))}
+        )))}
       </div>
 
       <RegionCoordinateForm disabled={!canAuthor} onAdd={addRegion} />
-      {!versionLocked && !imageShown ? (
+      {expansionCopy.text(!versionLocked && !imageShown ? (
         <RegionAuthoringBlockedNotice waiting={preview.state === "loading" || (showImage && !imageLoaded)} subject="image" />
-      ) : null}
+      ) : null)}
 
-      <small
+      <small data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
         style={{
           display: "block",
           marginTop: 6,
           color: "#475569",
           fontSize: 11,
         }}
-      >
-        Regions are saved as you draw them. The redacted copy is generated
-        in the background; the original evidence is never modified.
-      </small>
-      {addError ? (
-        <p role="alert" data-redaction-region-add-error style={{ color: "var(--status-risk-fg, #991b1b)", fontSize: 12.5, margin: "8px 0 0" }}>
-          {addError}
+      >{expansionCopy.text("Regions are saved as you draw them. The redacted copy is generated in the background; the original evidence is never modified.")}</small>
+      {expansionCopy.text(addError ? (
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} role="alert" data-redaction-region-add-error style={{ color: "var(--status-risk-fg, #991b1b)", fontSize: 12.5, margin: "8px 0 0" }}>
+          {expansionCopy.text(addError)}
         </p>
-      ) : null}
+      ) : null)}
     </section>
   );
 }

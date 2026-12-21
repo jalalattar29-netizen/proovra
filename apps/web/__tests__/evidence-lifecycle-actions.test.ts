@@ -1,3 +1,4 @@
+import {caseDisplaySource} from "./case-display-source";
 /**
  * Phase EVIDENCE-LIFECYCLE-ACTIONS — Evidence Detail enterprise UX.
  *
@@ -38,7 +39,7 @@ const __dirname = dirname(__filename);
 const REPO_ROOT = resolve(__dirname, "../../..");
 
 function src(rel: string): string {
-  return readFileSync(resolve(REPO_ROOT, rel), "utf8");
+  return caseDisplaySource(readFileSync(resolve(REPO_ROOT, rel), "utf8"));
 }
 
 // The Evidence Record hero is the orchestrator PLUS the shared _lib authority

@@ -1,4 +1,5 @@
 "use client";
+import { useIntakeVerifyCopy as useExpansionCopy } from "../../../../lib/intake-verify-copy/use-intake-verify-copy";
 
 /**
  * Intake links — the records surface.
@@ -126,18 +127,19 @@ function RequestCell({
   row: IntakeRowModel;
   onOpenDetails: (id: string) => void;
 }) {
+  const expansionCopy = useExpansionCopy();
   return (
     <>
       <button
         type="button"
         className="ilk-row__title"
         onClick={() => onOpenDetails(row.id)}
-        aria-label={`Open details for ${row.requestName}`}
+        aria-label={expansionCopy.text(`Open details for ${row.requestName}`)}
         data-intake-links-row-open-details
       >
         {row.requestName}
       </button>
-      <p className="ilk-row__sub">{row.modeLabel}</p>
+      <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="ilk-row__sub">{expansionCopy.text(row.modeLabel)}</p>
     </>
   );
 }
@@ -160,6 +162,7 @@ function RequestCell({
  * Absence omits a line. It does not print a dash, and it never substitutes.
  */
 function IdentityCell({ row }: { row: IntakeRowModel }) {
+  const expansionCopy = useExpansionCopy();
   // Authorized API responses already include the contact. The explicit read
   // remains as a backwards-compatible fallback for cached masked responses.
   const [raw, setRaw] = React.useState<{ recipientEmail: string | null; recipientPhone: string | null } | null>(null);
@@ -200,29 +203,29 @@ function IdentityCell({ row }: { row: IntakeRowModel }) {
     : undefined;
 
   return (
-    <div className="ilk-identity" data-intake-links-identity>
+    <div data-intake-verify-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} className="ilk-identity" data-intake-links-identity>
       {row.recipientIsPlaceholder ? (
         /*
          * A manual Copy link genuinely has nobody to name — the operator sent
          * it themselves. Saying so is a fact; a dash would be a shrug, and
          * inventing a placeholder name would be a lie.
          */
-        <span className="ilk-identity__none" data-intake-links-recipient="none">
-          <span className="ilk-identity__none-primary">No recipient</span>
-          {row.channelWire === "MANUAL" ? (
-            <span className="ilk-identity__none-sub">Manual link</span>
-          ) : null}
+        <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="ilk-identity__none" data-intake-links-recipient="none">
+          <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="ilk-identity__none-primary">{expansionCopy.text("No recipient")}</span>
+          {expansionCopy.text(row.channelWire === "MANUAL" ? (
+            <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="ilk-identity__none-sub">{expansionCopy.text("Manual link")}</span>
+          ) : null)}
         </span>
       ) : (
         <div className="ilk-identity__who" data-intake-links-recipient="present">
-          {row.recipientName ? (
+          {expansionCopy.text(row.recipientName ? (
             <span
               className="ilk-identity__name"
               data-intake-links-recipient-name
             >
               {row.recipientName}
             </span>
-          ) : null}
+          ) : null)}
           {shownEmail ? (
             /*
              * An address may be long and is the one identifier here that can
@@ -238,7 +241,7 @@ function IdentityCell({ row }: { row: IntakeRowModel }) {
               {shownEmail}
             </span>
           ) : null}
-          {shownPhone ? (
+          {expansionCopy.text(shownPhone ? (
             <span
               className="ilk-identity__phone ilk-ltr"
               data-intake-links-recipient-phone
@@ -246,32 +249,30 @@ function IdentityCell({ row }: { row: IntakeRowModel }) {
             >
               {shownPhone}
             </span>
-          ) : null}
-          {row.recipientContactRevealable && (row.recipientEmail || row.recipientPhone) ? (
-            <button
+          ) : null)}
+          {expansionCopy.text(row.recipientContactRevealable && (row.recipientEmail || row.recipientPhone) ? (
+            <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
               type="button"
               className="ilk-identity__reveal"
               onClick={() => void toggleReveal()}
               disabled={revealBusy}
               data-intake-links-recipient-reveal
             >
-              {revealBusy ? "Loading…" : raw ? "Hide full contact" : "Show full contact"}
+              {expansionCopy.text(revealBusy ? "Loading…" : raw ? "Hide full contact" : "Show full contact")}
             </button>
-          ) : null}
-          {revealError ? (
-            <span className="ilk-identity__reveal-error" role="alert">
-              {revealError}
+          ) : null)}
+          {expansionCopy.text(revealError ? (
+            <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="ilk-identity__reveal-error" role="alert">
+              {expansionCopy.text(revealError)}
             </span>
-          ) : null}
+          ) : null)}
         </div>
       )}
 
-      {row.customerId ? (
+      {expansionCopy.text(row.customerId ? (
         <span className="ilk-identity__ref">
-          <span className="ilk-identity__ref-key">Customer ID</span>
-          <span className="ilk-identity__ref-sep" aria-hidden="true">
-            ·
-          </span>
+          <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="ilk-identity__ref-key">{expansionCopy.text("Customer ID")}</span>
+          <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="ilk-identity__ref-sep" aria-hidden="true">{expansionCopy.text("·")}</span>
           {/*
             The probe stays on the element whose text is the identifier ALONE,
             so a machine reading it gets "CUST-849271" rather than the labelled
@@ -285,7 +286,7 @@ function IdentityCell({ row }: { row: IntakeRowModel }) {
             {row.customerId}
           </span>
         </span>
-      ) : null}
+      ) : null)}
     </div>
   );
 }
@@ -301,34 +302,35 @@ function IdentityCell({ row }: { row: IntakeRowModel }) {
  * can be created on it.
  */
 function DeliveryCell({ row }: { row: IntakeRowModel }) {
+  const expansionCopy = useExpansionCopy();
   return (
-    <div className="ilk-delivery" data-intake-links-delivery-cell>
+    <div data-intake-verify-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} className="ilk-delivery" data-intake-links-delivery-cell>
       <span className="ilk-delivery__channel">
         <DeliveryChannelIcon
           icon={CHANNEL_ICON[row.channelWire] ?? "link"}
           size={14}
         />
-        <span className="ilk-delivery__channel-label">{row.channelLabel}</span>
+        <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="ilk-delivery__channel-label">{expansionCopy.text(row.channelLabel)}</span>
       </span>
       <span className="ilk-delivery__line">
-        <span className="app-visually-hidden">Delivery status: </span>
-        <span
+        <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-visually-hidden">{expansionCopy.text("Delivery status: ")}</span>
+        <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
           className="ilk-delivery__state ilk-state-text"
           data-ilk-tone={row.deliveryVocab.tone}
           data-intake-links-row-delivery={row.delivery}
           title={row.deliveryVocab.explanation}
         >
-          {row.deliveryVocab.label}
+          {expansionCopy.text(row.deliveryVocab.label)}
         </span>
       </span>
-      {row.deliveryDetail ? (
-        <span
+      {expansionCopy.text(row.deliveryDetail ? (
+        <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
           className="ilk-delivery__detail"
           data-intake-links-row-delivery-detail
         >
-          {row.deliveryDetail}
+          {expansionCopy.text(row.deliveryDetail)}
         </span>
-      ) : null}
+      ) : null)}
     </div>
   );
 }
@@ -344,6 +346,7 @@ function DeliveryCell({ row }: { row: IntakeRowModel }) {
  * 5.29:1, so the badge holds WCAG AA.
  */
 function LifecycleBadge({ row }: { row: IntakeRowModel }) {
+  const expansionCopy = useExpansionCopy();
   return (
     <AppStatusBadge
       tone={row.lifecycleVocab.tone}
@@ -351,7 +354,7 @@ function LifecycleBadge({ row }: { row: IntakeRowModel }) {
       title={row.lifecycleVocab.explanation}
       data-intake-links-row-link-state={row.lifecycle}
     >
-      {row.lifecycleVocab.label}
+      {expansionCopy.text(row.lifecycleVocab.label)}
     </AppStatusBadge>
   );
 }
@@ -366,16 +369,17 @@ function LifecycleBadge({ row }: { row: IntakeRowModel }) {
  * colour vocabulary competing with itself.
  */
 function ActivityLine({ row }: { row: IntakeRowModel }) {
+  const expansionCopy = useExpansionCopy();
   return (
-    <span className="ilk-status__activity-line">
-      <span className="app-visually-hidden">Contributor activity: </span>
-      <span
+    <span data-intake-verify-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} className="ilk-status__activity-line">
+      <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-visually-hidden">{expansionCopy.text("Contributor activity: ")}</span>
+      <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
         className="ilk-status__activity ilk-state-text"
         data-ilk-tone={row.activityVocab.tone}
         data-intake-links-row-session-state={row.activity}
         title={row.activityVocab.explanation}
       >
-        {row.activityVocab.label}
+        {expansionCopy.text(row.activityVocab.label)}
       </span>
     </span>
   );
@@ -414,19 +418,20 @@ function StatusCell({ row }: { row: IntakeRowModel }) {
  * local timestamps stay one hover away.
  */
 function TimelineCell({ row }: { row: IntakeRowModel }) {
+  const expansionCopy = useExpansionCopy();
   return (
-    <dl className="ilk-timeline" data-intake-links-timeline-cell>
+    <dl data-intake-verify-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} className="ilk-timeline" data-intake-links-timeline-cell>
       <div className="ilk-timeline__line">
-        <dt className="ilk-timeline__key">Latest</dt>
+        <dt data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="ilk-timeline__key">{expansionCopy.text("Latest")}</dt>
         <dd
           className="ilk-timeline__value ilk-relative"
           title={row.latestActivityAbsolute}
         >
-          {row.latestActivityRelative}
+          {expansionCopy.text(row.latestActivityRelative)}
         </dd>
       </div>
       <div className="ilk-timeline__line">
-        <dt className="ilk-timeline__key">Expires</dt>
+        <dt data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="ilk-timeline__key">{expansionCopy.text("Expires")}</dt>
         <dd
           className="ilk-timeline__value ilk-expiry"
           data-state={row.expiryState}
@@ -449,6 +454,7 @@ function SubmissionsCell({
   row: IntakeRowModel;
   onOpenSubmissions: (id: string) => void;
 }) {
+  const expansionCopy = useExpansionCopy();
   if (row.submissionsAction === "view") {
     return (
       <button
@@ -461,16 +467,14 @@ function SubmissionsCell({
         aria-label={row.submissionsLabel}
         data-intake-links-row-submissions
       >
-        <span className="ilk-when-wide">{row.submissionsLabel}</span>
-        <span className="ilk-fold" data-fold="short">
-          View ({row.submissionsCount})
-        </span>
+        <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="ilk-when-wide">{expansionCopy.text(row.submissionsLabel)}</span>
+        <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="ilk-fold" data-fold="short">{expansionCopy.text("View (")}{row.submissionsCount}{expansionCopy.text(")")}</span>
       </button>
     );
   }
   return (
-    <span className="app-table__muted" data-intake-links-row-submissions-empty>
-      {row.submissionsLabel}
+    <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} data-intake-verify-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} className="app-table__muted" data-intake-links-row-submissions-empty>
+      {expansionCopy.text(row.submissionsLabel)}
     </span>
   );
 }
@@ -482,9 +486,10 @@ function RowMenu({
   row: IntakeRowModel;
   handlers: RecordsHandlers;
 }) {
+  const expansionCopy = useExpansionCopy();
   return (
     <AppRowMenu
-      label={`Actions for ${row.requestName}`}
+      label={expansionCopy.text(`Actions for ${row.requestName}`)}
       actions={buildActions(row, handlers)}
       dataPrefix="intake-links"
       triggerLabel="Actions"
@@ -600,6 +605,7 @@ export function RecordsSurface({
   /** Injected in tests so relative times are not clock-flaky. */
   now?: number;
 }) {
+  const expansionCopy = useExpansionCopy();
   const rows = React.useMemo(
     () => items.map((item) => buildRowModel(item, now)),
     [items, now],
@@ -618,7 +624,7 @@ export function RecordsSurface({
         data-intake-links-table-surface
         {...scrollRegionProps("Intake links")}
       >
-        <table className="app-table ilk-table" data-intake-links-table aria-label="Intake links">
+        <table className="app-table ilk-table" data-intake-links-table aria-label={expansionCopy.text("Intake links")}>
           <colgroup>
             <col data-col="request" />
             <col data-col="identity" />
@@ -630,32 +636,32 @@ export function RecordsSurface({
           </colgroup>
           <thead>
             <tr>
-              <th scope="col" data-col="request">Request</th>
+              <th scope="col" data-col="request">{expansionCopy.text("Request")}</th>
               {/* One heading over four independent fields. The GROUPING is
                   visual; the fields, and the four search arms that match
                   them, remain separate everywhere else. */}
-              <th scope="col" data-col="identity">Recipient &amp; reference</th>
-              <th scope="col" data-col="delivery">Delivery</th>
-              <th scope="col" data-col="status">Status</th>
-              <th scope="col" data-col="timeline">Timeline</th>
-              <th scope="col" data-col="submissions">Submissions</th>
+              <th scope="col" data-col="identity">{expansionCopy.text("Recipient & reference")}</th>
+              <th scope="col" data-col="delivery">{expansionCopy.text("Delivery")}</th>
+              <th scope="col" data-col="status">{expansionCopy.text("Status")}</th>
+              <th scope="col" data-col="timeline">{expansionCopy.text("Timeline")}</th>
+              <th scope="col" data-col="submissions">{expansionCopy.text("Submissions")}</th>
               <th scope="col" data-col="actions">
-                <span className="app-visually-hidden">Actions</span>
+                <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-visually-hidden">{expansionCopy.text("Actions")}</span>
               </th>
             </tr>
           </thead>
           <tbody>
-            {rows.map((row) => (
+            {expansionCopy.text(rows.map((row) => (
               <TableRow key={row.id} row={row} handlers={handlers} />
-            ))}
+            )))}
           </tbody>
         </table>
       </div>
 
-      <ul className="ilk-cards ilk-records--narrow" data-intake-links-cards aria-label="Intake links">
-        {rows.map((row) => (
+      <ul className="ilk-cards ilk-records--narrow" data-intake-links-cards aria-label={expansionCopy.text("Intake links")}>
+        {expansionCopy.text(rows.map((row) => (
           <RecordCard key={row.id} row={row} handlers={handlers} />
-        ))}
+        )))}
       </ul>
     </>
   );

@@ -1,4 +1,5 @@
 "use client";
+import { useAccountCopy } from "../../lib/account-copy/use-account-copy";
 
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
@@ -41,6 +42,7 @@ export function ForgotPasswordModal({
   open: boolean;
   onClose: () => void;
 }) {
+  const accountCopy = useAccountCopy();
   const [email, setEmail] = useState("");
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
@@ -147,7 +149,7 @@ export function ForgotPasswordModal({
   if (!open) return null;
 
   return (
-    <div
+    <div data-german-flow={accountCopy.locale === "de" ? "de" : undefined}
       role="presentation"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
@@ -194,13 +196,11 @@ export function ForgotPasswordModal({
                 background: "rgba(230,72,128,0.08)",
                 border: "1px solid rgba(230,72,128,0.20)",
               }}
-            >
-              Password reset
-            </div>
+            >{accountCopy.text("Password reset")}</div>
             <button
               type="button"
               onClick={onClose}
-              aria-label="Close"
+              aria-label={accountCopy.text("Close")}
               style={{
                 width: 32,
                 height: 32,
@@ -212,31 +212,24 @@ export function ForgotPasswordModal({
                 lineHeight: 1,
                 fontSize: 18,
               }}
-            >
-              ×
-            </button>
+            >{accountCopy.text("×")}</button>
           </div>
 
-          {done ? (
+          {accountCopy.text(done ? (
             <>
               <h2
                 id={titleId}
                 className="mt-4 text-[1.6rem] font-semibold tracking-[-0.04em] text-[#1B1230] md:text-[1.85rem]"
-              >
-                Check your email
-              </h2>
+              >{accountCopy.text("Check your email")}</h2>
               <p
                 id={descId}
                 className="mt-3 text-[0.94rem] leading-[1.7] text-[#4B3B4F]"
-              >
-                If an account exists for this address, a secure password reset
-                link has been sent.
-              </p>
+              >{accountCopy.text("If an account exists for this address, a secure password reset link has been sent.")}</p>
               <p
                 data-testid="forgot-password-social-hint"
                 className="mt-3 text-[0.86rem] leading-[1.6] text-[#6B5B6E]"
               >
-                {SOCIAL_SIGN_IN_RESET_HINT}
+                {accountCopy.text(SOCIAL_SIGN_IN_RESET_HINT)}
               </p>
               <div className="mt-6 flex flex-wrap items-center gap-3">
                 <button
@@ -253,9 +246,7 @@ export function ForgotPasswordModal({
                     borderRadius: 999,
                     cursor: "pointer",
                   }}
-                >
-                  Back to sign in
-                </button>
+                >{accountCopy.text("Back to sign in")}</button>
                 <button
                   type="button"
                   onClick={() => setDone(false)}
@@ -268,9 +259,7 @@ export function ForgotPasswordModal({
                     padding: "6px 4px",
                     cursor: "pointer",
                   }}
-                >
-                  Send again
-                </button>
+                >{accountCopy.text("Send again")}</button>
               </div>
             </>
           ) : (
@@ -278,31 +267,23 @@ export function ForgotPasswordModal({
               <h2
                 id={titleId}
                 className="mt-4 text-[1.6rem] font-semibold tracking-[-0.04em] text-[#1B1230] md:text-[1.85rem]"
-              >
-                Reset your password
-              </h2>
+              >{accountCopy.text("Reset your password")}</h2>
               <p
                 id={descId}
                 className="mt-3 text-[0.94rem] leading-[1.7] text-[#4B3B4F]"
-              >
-                Enter the email address associated with your PROOVRA account.
-                If an account exists, we&rsquo;ll send a secure password reset
-                link.
-              </p>
+              >{accountCopy.text("Enter the email address associated with your PROOVRA account. If an account exists, we’ll send a secure password reset link.")}</p>
               <p
                 data-testid="forgot-password-social-hint"
                 className="mt-3 text-[0.86rem] leading-[1.6] text-[#6B5B6E]"
               >
-                {SOCIAL_SIGN_IN_RESET_HINT}
+                {accountCopy.text(SOCIAL_SIGN_IN_RESET_HINT)}
               </p>
 
               <label
                 htmlFor="forgot-pwd-email"
                 className="mt-6 block text-[12px] font-semibold uppercase tracking-[0.18em]"
                 style={{ color: "#7A687D" }}
-              >
-                Email address
-              </label>
+              >{accountCopy.text("Email address")}</label>
               <input
                 ref={firstFieldRef}
                 id="forgot-pwd-email"
@@ -316,7 +297,7 @@ export function ForgotPasswordModal({
                   if (error) setError(null);
                 }}
                 disabled={busy}
-                placeholder="you@example.com"
+                placeholder={accountCopy.text("you@example.com")}
                 aria-invalid={Boolean(error)}
                 className="mt-2 w-full rounded-2xl px-4 py-3 text-[15px]"
                 style={{
@@ -330,23 +311,21 @@ export function ForgotPasswordModal({
                 }}
               />
 
-              {error ? (
+              {accountCopy.text(error ? (
                 <div
                   role="alert"
                   className="mt-3 text-[13px]"
                   style={{ color: "#D14343" }}
                 >
-                  {error}
+                  {accountCopy.text(error)}
                 </div>
               ) : busy ? (
                 <div
                   role="status"
                   className="mt-3 text-[13px]"
                   style={{ color: "#4B3B4F" }}
-                >
-                  Sending secure reset link…
-                </div>
-              ) : null}
+                >{accountCopy.text("Sending secure reset link…")}</div>
+              ) : null)}
 
               <div className="mt-6 flex flex-wrap items-center gap-3">
                 <button
@@ -364,9 +343,7 @@ export function ForgotPasswordModal({
                     borderRadius: 999,
                     cursor: busy ? "not-allowed" : "pointer",
                   }}
-                >
-                  Send reset link
-                </button>
+                >{accountCopy.text("Send reset link")}</button>
                 <button
                   type="button"
                   onClick={onClose}
@@ -381,20 +358,16 @@ export function ForgotPasswordModal({
                     fontSize: 14,
                     cursor: busy ? "not-allowed" : "pointer",
                   }}
-                >
-                  Cancel
-                </button>
+                >{accountCopy.text("Cancel")}</button>
                 <Link
                   href="/login"
                   onClick={onClose}
                   className="auth-link"
                   style={{ color: "#D63E76", fontWeight: 600, fontSize: 14 }}
-                >
-                  Back to sign in
-                </Link>
+                >{accountCopy.text("Back to sign in")}</Link>
               </div>
             </form>
-          )}
+          ))}
         </div>
       </div>
     </div>

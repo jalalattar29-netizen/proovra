@@ -1,4 +1,6 @@
 "use client";
+import {useClosureCopy} from "../../../../lib/closure-copy/use-closure-copy";
+import { useEvidenceCopy as useExpansionCopy } from "../../../../lib/evidence-copy/use-evidence-copy";
 
 import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
@@ -234,8 +236,9 @@ function buildPublicVerificationRow(detail: DetailWorkspaceState): ArtifactRow {
 }
 
 function ArtifactStatusRow({ row }: { row: ArtifactRow }) {
+  const expansionCopy = useExpansionCopy();
   return (
-    <li
+    <li data-evidence-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       className="evidence-library-artifact"
       data-evidence-artifact={row.key}
       data-state={row.state}
@@ -255,7 +258,7 @@ function ArtifactStatusRow({ row }: { row: ArtifactRow }) {
       {/* The state is announced to assistive tech but is carried VISUALLY by
           the icon tone and the card treatment, matching the reference, which
           has no trailing pill on these rows. */}
-      <span className="app-visually-hidden">{STATE_LABEL[row.state]}</span>
+      <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-visually-hidden">{expansionCopy.text(STATE_LABEL[row.state])}</span>
     </li>
   );
 }
@@ -308,14 +311,15 @@ function PreviewNotice({
   message: string;
   testId: string;
 }) {
+  const expansionCopy = useExpansionCopy();
   return (
-    <div
+    <div data-evidence-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       className="evidence-library-preview__notice"
       data-tone={tone}
       data-evidence-preview-state={testId}
     >
       <strong>{title}</strong>
-      <p className="app-hint">{message}</p>
+      <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-hint">{expansionCopy.text(message)}</p>
     </div>
   );
 }
@@ -327,6 +331,8 @@ function PreviewMedia({
   item: EvidenceListItem;
   detail: DetailWorkspaceState;
 }) {
+  const closureCopy = useClosureCopy();
+  const expansionCopy = useExpansionCopy();
   const resolution = resolvePreview(detail);
   const accessibleName =
     (resolution.kind === "renderable" || resolution.kind === "unsupported"
@@ -345,8 +351,8 @@ function PreviewMedia({
     return (
       <PreviewNotice
         tone="warn"
-        title="Preview restricted"
-        message="The content-access policy on this record does not grant preserved-content preview here. Metadata and integrity state remain available."
+        title={expansionCopy.text("Preview restricted")}
+        message={closureCopy.text("The content-access policy on this record does not grant preserved-content preview here. Metadata and integrity state remain available.")}
         testId="restricted"
       />
     );
@@ -356,8 +362,8 @@ function PreviewMedia({
     return (
       <PreviewNotice
         tone="muted"
-        title="No preview available"
-        message="No previewable preserved content is projected for this record in queue view."
+        title={expansionCopy.text("No preview available")}
+        message={closureCopy.text("No previewable preserved content is projected for this record in queue view.")}
         testId="unavailable"
       />
     );
@@ -367,8 +373,8 @@ function PreviewMedia({
     return (
       <PreviewNotice
         tone="muted"
-        title="Preview not supported"
-        message={`${accessibleName} cannot be previewed in queue view. Open the evidence record for full preserved-content review.`}
+        title={expansionCopy.text("Preview not supported")}
+        message={closureCopy.text(`${accessibleName} cannot be previewed in queue view. Open the evidence record for full preserved-content review.`)}
         testId="unsupported"
       />
     );
@@ -378,22 +384,22 @@ function PreviewMedia({
     return (
       <PreviewNotice
         tone="warn"
-        title="Preview could not be loaded"
-        message={`${accessibleName} did not load. Open the evidence record to review the preserved content directly.`}
+        title={expansionCopy.text("Preview could not be loaded")}
+        message={closureCopy.text(`${accessibleName} did not load. Open the evidence record to review the preserved content directly.`)}
         testId="error"
       />
     );
   }
 
   return (
-    <div
+    <div data-closure-ui={closureCopy.locale} data-evidence-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       className="evidence-library-preview__frame"
       data-loading={loadState === "loading" ? "true" : undefined}
     >
-      {loadState === "loading" ? (
+      {expansionCopy.text(loadState === "loading" ? (
         <span className="app-skeleton evidence-library-preview__skeleton" aria-hidden="true" />
-      ) : null}
-      {resolution.item.kind === "image" ? (
+      ) : null)}
+      {expansionCopy.text(resolution.item.kind === "image" ? (
         <img
           src={resolution.url}
           alt={accessibleName}
@@ -429,7 +435,7 @@ function PreviewMedia({
           onLoad={() => setLoadState("ready")}
           onError={() => setLoadState("error")}
         />
-      )}
+      ))}
     </div>
   );
 }
@@ -483,17 +489,16 @@ export function QueueSelectionPreview({
   /** ET-PKG-07 — opens the record's public-link controls; nothing is copied from the record id. */
   onManageVerificationLinks: () => void;
 }) {
+  const closureCopy = useClosureCopy();
+  const expansionCopy = useExpansionCopy();
   let body: ReactNode;
   let footer: ReactNode = null;
 
   if (!item) {
     body = (
       <div className="evidence-library-inspector__empty" data-evidence-inspector-state="empty">
-        <strong>No record selected</strong>
-        <p className="app-hint">
-          Choose a record in the evidence queue to preview its status, integrity state and export
-          readiness here.
-        </p>
+        <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("No record selected")}</strong>
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-hint">{expansionCopy.text("Choose a record in the evidence queue to preview its status, integrity state and export readiness here.")}</p>
       </div>
     );
   } else if (loading) {
@@ -503,7 +508,7 @@ export function QueueSelectionPreview({
         role="status"
         aria-live="polite"
         aria-busy="true"
-        aria-label="Loading selected record"
+        aria-label={expansionCopy.text("Loading selected record")}
         data-evidence-inspector-state="loading"
       >
         <span className="app-skeleton evidence-library-skeleton-block" />
@@ -517,8 +522,8 @@ export function QueueSelectionPreview({
         context="authenticated"
         presentation="contained"
         testId="queue-preview-error"
-        title="Queue preview unavailable"
-        message={error || "The selected queue record could not be previewed."}
+        title={expansionCopy.text("Queue preview unavailable")}
+        message={error || closureCopy.text("The selected queue record could not be previewed.")}
       />
     );
   } else {
@@ -568,19 +573,17 @@ export function QueueSelectionPreview({
 
     body = (
       <>
-        <button
+        <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
           type="button"
           className="app-secondary-action app-secondary-action--filled app-secondary-action--block"
           onClick={onOpenRecord}
           data-evidence-inspector-open
         >
-          <ExternalLink size={16} strokeWidth={1.9} aria-hidden="true" />
-          Open Evidence
-        </button>
+          <ExternalLink size={16} strokeWidth={1.9} aria-hidden="true" />{expansionCopy.text("Open Evidence")}</button>
 
         <dl className="evidence-library-key-grid" data-evidence-inspector-metadata>
           <div className="evidence-library-key-card">
-            <dt>Record</dt>
+            <dt data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Record")}</dt>
             <dd>
               <strong className="evidence-library-key-card__record" title={title}>
                 {title}
@@ -591,73 +594,73 @@ export function QueueSelectionPreview({
             </dd>
           </div>
           <div className="evidence-library-key-card" data-preview-status>
-            <dt>Status</dt>
+            <dt data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Status")}</dt>
             <dd>
-              <strong
+              <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                 className="evidence-library-key-card__status"
                 data-tone={getStatusBadgeTone(item)}
               >
-                {getRecordStatusLabel(item.status)}
+                {expansionCopy.text(getRecordStatusLabel(item.status))}
               </strong>
               {/* FIX 2 — surface the integrity verification state
                   directly in the preview. Previously only the type
                   label appeared here, so reviewers had to open the
                   record to see whether the integrity check flagged
                   anything. Data already on `item`, no new fetch. */}
-              <p data-preview-integrity>{getVerificationStatusLabel(item.verificationStatus)}</p>
-              <p className="app-hint">
-                {getEvidenceTypeLabel(item)}
-                {item.itemCount > 1 ? ` · ${item.itemCount} items` : ""}
+              <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} data-preview-integrity>{expansionCopy.text(getVerificationStatusLabel(item.verificationStatus))}</p>
+              <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-hint">
+                {expansionCopy.text(getEvidenceTypeLabel(item))}
+                {expansionCopy.text(item.itemCount > 1 ? ` · ${item.itemCount} items` : "")}
               </p>
             </dd>
           </div>
           <div className="evidence-library-key-card" data-preview-case>
-            <dt>Case</dt>
+            <dt data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Case")}</dt>
             <dd>
-              <strong>{caseName ?? "Not assigned"}</strong>
+              <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text(caseName ?? "Not assigned")}</strong>
               {/* FIX 6 — reviewer-assignment row only when reviewer-ops
                   is in scope. Personal Space hides it. */}
               {canSeeReviewerOps ? (
                 <p data-preview-assigned-reviewer>
                   {item.reviewWorkflow?.assignedTo?.displayName ??
                     item.reviewWorkflow?.assignedTo?.email ??
-                    "No reviewer assigned"}
+                    expansionCopy.text("No reviewer assigned")}
                 </p>
               ) : null}
             </dd>
           </div>
           <div className="evidence-library-key-card" data-preview-created>
-            <dt>Created</dt>
+            <dt data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Created")}</dt>
             <dd>
               <strong className="evidence-library-technical" dir="ltr">
                 {splitUtcDateTime(item.createdAt).date}
               </strong>
-              {splitUtcDateTime(item.createdAt).time ? (
+              {expansionCopy.text(splitUtcDateTime(item.createdAt).time ? (
                 <p className="evidence-library-technical" dir="ltr">
                   {splitUtcDateTime(item.createdAt).time}
                 </p>
-              ) : null}
+              ) : null)}
               {/* FIX 6 — due-date row is enterprise-only, same gate. */}
-              {canSeeReviewerOps ? (
-                <p data-preview-due-date>
-                  {item.reviewWorkflow?.dueAt
+              {expansionCopy.text(canSeeReviewerOps ? (
+                <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} data-preview-due-date>
+                  {expansionCopy.text(item.reviewWorkflow?.dueAt
                     ? `Due ${formatUtcDateTime(item.reviewWorkflow.dueAt)}`
-                    : "No due date recorded"}
+                    : "No due date recorded")}
                 </p>
-              ) : null}
+              ) : null)}
             </dd>
           </div>
         </dl>
 
-        <p className="evidence-library-inspector__section-label">Evidence Preview</p>
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-library-inspector__section-label">{expansionCopy.text("Evidence Preview")}</p>
         <div className="evidence-library-preview" data-evidence-inspector-preview>
           <PreviewMedia item={item} detail={detail} />
         </div>
 
         <ul className="evidence-library-artifacts" data-evidence-inspector-artifacts>
-          {artifactRows.map((row) => (
+          {expansionCopy.text(artifactRows.map((row) => (
             <ArtifactStatusRow key={row.key} row={row} />
-          ))}
+          )))}
         </ul>
       </>
     );
@@ -672,7 +675,7 @@ export function QueueSelectionPreview({
             hierarchy and made the two downloads indistinguishable. The stacked
             full-width layout continues to come from the Inspector's own footer
             rule, not from the button. */}
-        <button
+        <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
           type="button"
           className="app-primary-action"
           onClick={onDownloadReport}
@@ -681,10 +684,8 @@ export function QueueSelectionPreview({
           aria-describedby={reportDisabledReason ? REPORT_REASON_ID : undefined}
           data-evidence-inspector-download-report
         >
-          <Download size={16} strokeWidth={1.9} aria-hidden="true" />
-          Download Report
-        </button>
-        <button
+          <Download size={16} strokeWidth={1.9} aria-hidden="true" />{expansionCopy.text("Download Report")}</button>
+        <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
           type="button"
           className="app-secondary-action app-secondary-action--filled"
           onClick={onDownloadVerificationPackage}
@@ -693,10 +694,8 @@ export function QueueSelectionPreview({
           aria-describedby={packageDisabledReason ? PACKAGE_REASON_ID : undefined}
           data-evidence-inspector-download-package
         >
-          <Download size={16} strokeWidth={1.9} aria-hidden="true" />
-          Download Verification Package
-        </button>
-        <button
+          <Download size={16} strokeWidth={1.9} aria-hidden="true" />{expansionCopy.text("Download Verification Package")}</button>
+        <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
           type="button"
           className="app-secondary-action"
           onClick={onManageVerificationLinks}
@@ -704,12 +703,10 @@ export function QueueSelectionPreview({
           title={linkDisabledReason}
           data-evidence-inspector-manage-links
         >
-          <Copy size={16} strokeWidth={1.9} aria-hidden="true" />
-          Manage Verification Links
-        </button>
+          <Copy size={16} strokeWidth={1.9} aria-hidden="true" />{expansionCopy.text("Manage Verification Links")}</button>
         {/* A disabled download states WHY as text, not only in a `title`
             attribute a keyboard or screen-reader user never reaches. */}
-        {reportDisabledReason ? (
+        {expansionCopy.text(reportDisabledReason ? (
           <p
             id={REPORT_REASON_ID}
             className="app-hint evidence-library-inspector__reason"
@@ -717,8 +714,8 @@ export function QueueSelectionPreview({
           >
             {reportDisabledReason}
           </p>
-        ) : null}
-        {packageDisabledReason ? (
+        ) : null)}
+        {expansionCopy.text(packageDisabledReason ? (
           <p
             id={PACKAGE_REASON_ID}
             className="app-hint evidence-library-inspector__reason"
@@ -726,7 +723,7 @@ export function QueueSelectionPreview({
           >
             {packageDisabledReason}
           </p>
-        ) : null}
+        ) : null)}
       </>
     );
   }
@@ -750,7 +747,7 @@ export function QueueSelectionPreview({
   }
 
   return (
-    <aside
+    <aside data-closure-ui={closureCopy.locale} data-evidence-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       className="evidence-library-inspector"
       aria-labelledby="evidence-inspector-title"
       data-evidence-inspector
@@ -769,7 +766,7 @@ export function QueueSelectionPreview({
             type="button"
             className="app-ghost-action evidence-library-inspector__close"
             onClick={onClose}
-            aria-label="Close queue selection"
+            aria-label={expansionCopy.text("Close queue selection")}
             data-evidence-inspector-close
           >
             <X size={18} strokeWidth={2} aria-hidden="true" />
@@ -783,7 +780,7 @@ export function QueueSelectionPreview({
 
       <div className="evidence-library-inspector__body">{body}</div>
 
-      {footer ? <footer className="evidence-library-inspector__footer">{footer}</footer> : null}
+      {expansionCopy.text(footer ? <footer className="evidence-library-inspector__footer">{footer}</footer> : null)}
     </aside>
   );
 }

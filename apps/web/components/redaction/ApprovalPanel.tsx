@@ -1,4 +1,5 @@
 "use client";
+import { useEvidenceCopy as useExpansionCopy } from "../../lib/evidence-copy/use-evidence-copy";
 
 /**
  * PROOVRA Phase 3A — Approval Panel.
@@ -104,6 +105,7 @@ export function ApprovalPanel({
    */
   onQuarantine?: (derivativeId: string, reason: string) => Promise<QuarantineOutcome>;
 }) {
+  const expansionCopy = useExpansionCopy();
   const [rationale, setRationale] = useState<string>("");
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [derivativeError, setDerivativeError] = useState<string | null>(null);
@@ -220,7 +222,7 @@ export function ApprovalPanel({
   }, [onTransition, rationale, version.id]);
 
   return (
-    <section
+    <section data-evidence-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       data-redaction-approval-panel
       data-redaction-approval-version={version.id}
       data-redaction-version-state={version.state}
@@ -234,17 +236,14 @@ export function ApprovalPanel({
       <header
         style={{ display: "flex", alignItems: "baseline", gap: 8, marginBottom: 8 }}
       >
-        <strong style={{ fontSize: 13 }}>Approval</strong>
-        <small style={{ color: "#475569", fontSize: 11 }}>
-          Current state · {identifierLabel(version.state)}
+        <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ fontSize: 13 }}>{expansionCopy.text("Approval")}</strong>
+        <small data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ color: "#475569", fontSize: 11 }}>{expansionCopy.text("Current state · ")}{expansionCopy.text(identifierLabel(version.state))}
         </small>
       </header>
 
-      {readOnly ? null : (
+      {expansionCopy.text(readOnly ? null : (
       <>
-      <label style={{ fontSize: 11, color: "#475569" }}>
-        Rationale (bounded ≤ 600 chars — required to reject or request changes)
-        <textarea
+      <label data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ fontSize: 11, color: "#475569" }}>{expansionCopy.text("Rationale (bounded ≤ 600 chars — required to reject or request changes)")}<textarea
           data-redaction-approval-rationale
           rows={2}
           value={rationale}
@@ -263,17 +262,14 @@ export function ApprovalPanel({
         />
       </label>
 
-      {version.state === "IN_REVIEW" && viewerIsAuthor ? (
-        <p data-redaction-approval-author-note style={{ fontSize: 12, color: "#475569", margin: "0 0 8px" }}>
-          You authored this version, so you cannot approve it. Another owner or administrator of
-          this workspace must approve it; if you are the only one, add a second administrator.
-        </p>
-      ) : null}
+      {expansionCopy.text(version.state === "IN_REVIEW" && viewerIsAuthor ? (
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} data-redaction-approval-author-note style={{ fontSize: 12, color: "#475569", margin: "0 0 8px" }}>{expansionCopy.text("You authored this version, so you cannot approve it. Another owner or administrator of this workspace must approve it; if you are the only one, add a second administrator.")}</p>
+      ) : null)}
       <div
         data-redaction-approval-actions
         style={{ display: "flex", gap: 6, flexWrap: "wrap" }}
       >
-        <button
+        <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
           type="button"
           data-redaction-approval-submit
           onClick={onClickSubmit}
@@ -283,10 +279,8 @@ export function ApprovalPanel({
             background: canSubmit ? "#0f172a" : "#94a3b8",
             cursor: canSubmit ? "pointer" : "not-allowed",
           }}
-        >
-          Submit for approval
-        </button>
-        <button
+        >{expansionCopy.text("Submit for approval")}</button>
+        <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
           type="button"
           data-redaction-approval-approve
           onClick={() => onClickApprove("APPROVE")}
@@ -296,10 +290,8 @@ export function ApprovalPanel({
             background: canApprove ? "#16a34a" : "#86efac",
             cursor: canApprove ? "pointer" : "not-allowed",
           }}
-        >
-          Approve
-        </button>
-        <button
+        >{expansionCopy.text("Approve")}</button>
+        <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
           type="button"
           data-redaction-approval-changes
           onClick={() => onClickApprove("REQUEST_CHANGES")}
@@ -308,10 +300,8 @@ export function ApprovalPanel({
             ...subtleButton,
             cursor: canApprove ? "pointer" : "not-allowed",
           }}
-        >
-          Request changes
-        </button>
-        <button
+        >{expansionCopy.text("Request changes")}</button>
+        <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
           type="button"
           data-redaction-approval-reject
           onClick={() => onClickApprove("REJECT")}
@@ -320,10 +310,8 @@ export function ApprovalPanel({
             ...dangerButton,
             cursor: canApprove ? "pointer" : "not-allowed",
           }}
-        >
-          Reject
-        </button>
-        <button
+        >{expansionCopy.text("Reject")}</button>
+        <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
           type="button"
           data-redaction-approval-publish
           onClick={onClickPublish}
@@ -335,16 +323,14 @@ export function ApprovalPanel({
             cursor: canPublish ? "pointer" : "not-allowed",
           }}
           title={
-            !canPublish && version.state === "APPROVED"
+            expansionCopy.text(!canPublish && version.state === "APPROVED"
               ? "Publishing requires a READY derivative"
-              : undefined
+              : undefined)
           }
-        >
-          Publish
-        </button>
+        >{expansionCopy.text("Publish")}</button>
       </div>
       </>
-      )}
+      ))}
 
       <section
         data-redaction-derivative-panel
@@ -356,22 +342,20 @@ export function ApprovalPanel({
           borderRadius: 8,
         }}
       >
-        <strong style={{ fontSize: 12 }}>Redacted copy</strong>
+        <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ fontSize: 12 }}>{expansionCopy.text("Redacted copy")}</strong>
 
-        {!derivativeSupported ? (
+        {expansionCopy.text(!derivativeSupported ? (
           // VIDEO/AUDIO — the server refuses with UNSUPPORTED_REDACTION_MEDIA,
           // so the UI never offers the affordance.
-          <p
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
             data-redaction-derivative-unsupported
             style={{ color: "#475569", fontSize: 11, margin: "4px 0 0" }}
-          >
-            Redacted-copy rendering isn&apos;t available for{" "}
-            <code>{artifactKind}</code> yet.
-          </p>
+          >{expansionCopy.text("Redacted-copy rendering isn't available for")}{expansionCopy.text(" ")}
+            <code>{artifactKind}</code>{expansionCopy.text(" yet.")}</p>
         ) : (
           <>
-            <p style={{ color: "#475569", fontSize: 11, margin: "4px 0 6px" }}>
-              {derivative == null
+            <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ color: "#475569", fontSize: 11, margin: "4px 0 6px" }}>
+              {expansionCopy.text(derivative == null
                 ? "No redacted copy has been requested for this version."
                 : derivativeInFlight
                 ? "Rendering… this usually takes under a minute."
@@ -381,21 +365,20 @@ export function ApprovalPanel({
                 ? "Rendering failed."
                 : derivative.state === "QUARANTINED"
                 ? "This redacted copy was quarantined by an administrator."
-                : `Redacted copy state: ${identifierLabel(derivative.state)}.`}
+                : `Redacted copy state: ${identifierLabel(derivative.state)}.`)}
             </p>
 
-            {derivative?.state === "FAILED" && derivative.failureReason ? (
-              <p
+            {expansionCopy.text(derivative?.state === "FAILED" && derivative.failureReason ? (
+              <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                 data-redaction-derivative-failure-reason
                 style={{ color: "#7f1d1d", fontSize: 11, margin: "0 0 6px" }}
-              >
-                Reason: <code>{derivative.failureReason.slice(0, 120)}</code>
+              >{expansionCopy.text("Reason: ")}<code>{expansionCopy.text(derivative.failureReason.slice(0, 120))}</code>
               </p>
-            ) : null}
+            ) : null)}
 
             <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-              {readOnly ? null : (
-              <button
+              {expansionCopy.text(readOnly ? null : (
+              <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                 type="button"
                 data-redaction-derivative-request
                 onClick={onClickRequestDerivative}
@@ -406,34 +389,34 @@ export function ApprovalPanel({
                   color: canRequestDerivative ? "#0f172a" : "#94a3b8",
                 }}
                 title={
-                  derivative?.state === "QUARANTINED"
+                  expansionCopy.text(derivative?.state === "QUARANTINED"
                     ? "A quarantined copy cannot be re-rendered."
                     : !canRequestDerivative &&
                         version.state !== "APPROVED" &&
                         version.state !== "PUBLISHED"
                       ? "The version must be approved before a redacted copy can be rendered"
-                      : undefined
+                      : undefined)
                 }
               >
-                {derivative?.state === "FAILED"
+                {expansionCopy.text(derivative?.state === "FAILED"
                   ? "Retry redacted copy"
                   : derivativeInFlight
                   ? "Rendering…"
-                  : "Request redacted copy"}
+                  : "Request redacted copy")}
               </button>
-              )}
+              ))}
 
-              {derivative?.state === "READY" ? (
+              {expansionCopy.text(derivative?.state === "READY" ? (
                 <>
-                  <button
+                  <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                     type="button"
                     data-redaction-derivative-preview
                     onClick={onClickPreview}
                     style={subtleButton}
                   >
-                    {artifactKind === "IMAGE" ? "Preview" : "Open preview"}
+                    {expansionCopy.text(artifactKind === "IMAGE" ? "Preview" : "Open preview")}
                   </button>
-                  <button
+                  <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                     type="button"
                     data-redaction-derivative-download
                     onClick={onClickDownload}
@@ -441,31 +424,29 @@ export function ApprovalPanel({
                       ...primaryButton,
                       background: "#0f172a",
                     }}
-                  >
-                    Download redacted copy
-                  </button>
+                  >{expansionCopy.text("Download redacted copy")}</button>
                 </>
-              ) : null}
+              ) : null)}
             </div>
 
-            {derivative && onQuarantine ? (
+            {expansionCopy.text(derivative && onQuarantine ? (
               <DerivativeQuarantineControl
                 derivativeId={derivative.id}
                 quarantined={derivative.state === "QUARANTINED"}
                 onQuarantine={onQuarantine}
               />
-            ) : null}
+            ) : null)}
 
-            {derivativeError ? (
-              <p
+            {expansionCopy.text(derivativeError ? (
+              <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                 data-redaction-derivative-error
                 style={{ color: "#7f1d1d", fontSize: 11, margin: "6px 0 0" }}
               >
-                {derivativeError}
+                {expansionCopy.text(derivativeError)}
               </p>
-            ) : null}
+            ) : null)}
 
-            {previewUrl && artifactKind === "IMAGE" ? (
+            {expansionCopy.text(previewUrl && artifactKind === "IMAGE" ? (
               // A plain <img> is deliberate here: `previewUrl` is a short-lived
               // signed URL for a redacted derivative, which next/image would
               // proxy and cache. Every other image in this app is a plain <img>
@@ -477,7 +458,7 @@ export function ApprovalPanel({
               <img
                 data-redaction-derivative-preview-image
                 src={previewUrl}
-                alt="Redacted copy preview"
+                alt={expansionCopy.text("Redacted copy preview")}
                 style={{
                   display: "block",
                   marginTop: 8,
@@ -487,40 +468,36 @@ export function ApprovalPanel({
                   border: "1px solid #e2e8f0",
                 }}
               />
-            ) : null}
+            ) : null)}
           </>
-        )}
+        ))}
       </section>
 
       <section
         data-redaction-approval-history
         style={{ marginTop: 10 }}
       >
-        <strong style={{ fontSize: 12 }}>Approval history</strong>
-        {version.approvals.length === 0 ? (
-          <p style={{ color: "#475569", fontSize: 11, marginTop: 4 }}>
-            No approvals recorded yet.
-          </p>
+        <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ fontSize: 12 }}>{expansionCopy.text("Approval history")}</strong>
+        {expansionCopy.text(version.approvals.length === 0 ? (
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ color: "#475569", fontSize: 11, marginTop: 4 }}>{expansionCopy.text("No approvals recorded yet.")}</p>
         ) : (
           <ul
             data-redaction-approval-rows
             style={{ margin: "4px 0 0", paddingLeft: 18, fontSize: 11 }}
           >
-            {version.approvals.map((a) => (
+            {expansionCopy.text(version.approvals.map((a) => (
               <li
                 key={a.id}
                 data-redaction-approval-row={a.verdict}
               >
-                <span>{identifierLabel(a.verdict)}</span>{" "}
-                · {formatUserDateTime(a.decidedAtUtc)}{" "}
-                · approver <code>{a.approverUserId.slice(0, 8)}…</code>
-                {a.rationale ? (
-                  <span style={{ color: "#475569" }}> — {a.rationale.slice(0, 80)}</span>
-                ) : null}
+                <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text(identifierLabel(a.verdict))}</span>{expansionCopy.text(" ")}{expansionCopy.text("· ")}{formatUserDateTime(a.decidedAtUtc)}{expansionCopy.text(" ")}{expansionCopy.text("· approver ")}<code>{expansionCopy.text(a.approverUserId.slice(0, 8))}{expansionCopy.text("…")}</code>
+                {expansionCopy.text(a.rationale ? (
+                  <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ color: "#475569" }}>{expansionCopy.text(" — ")}{expansionCopy.text(a.rationale.slice(0, 80))}</span>
+                ) : null)}
               </li>
-            ))}
+            )))}
           </ul>
-        )}
+        ))}
       </section>
     </section>
   );
@@ -584,6 +561,7 @@ function DerivativeQuarantineControl({
   quarantined: boolean;
   onQuarantine: (derivativeId: string, reason: string) => Promise<QuarantineOutcome>;
 }) {
+  const expansionCopy = useExpansionCopy();
   const formId = useId();
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState("");
@@ -633,13 +611,11 @@ function DerivativeQuarantineControl({
   }
 
   return (
-    <div data-redaction-derivative-quarantine style={{ marginTop: 8, minWidth: 0 }}>
-      {quarantined ? (
-        <p style={{ fontSize: 11, margin: 0 }}>
-          This copy is quarantined. It cannot be downloaded, published or re-rendered.
-        </p>
+    <div data-evidence-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} data-redaction-derivative-quarantine style={{ marginTop: 8, minWidth: 0 }}>
+      {expansionCopy.text(quarantined ? (
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ fontSize: 11, margin: 0 }}>{expansionCopy.text("This copy is quarantined. It cannot be downloaded, published or re-rendered.")}</p>
       ) : (
-        <Button
+        <Button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
           ref={toggleRef}
           size="sm"
           variant="destructive"
@@ -648,11 +624,9 @@ function DerivativeQuarantineControl({
           disabled={busy}
           onClick={() => (open ? close() : setOpen(true))}
           data-redaction-derivative-quarantine-toggle
-        >
-          Quarantine redacted copy
-        </Button>
-      )}
-      {open && !quarantined ? (
+        >{expansionCopy.text("Quarantine redacted copy")}</Button>
+      ))}
+      {expansionCopy.text(open && !quarantined ? (
         <form
           id={formId}
           aria-busy={busy}
@@ -662,13 +636,8 @@ function DerivativeQuarantineControl({
           }}
           style={{ display: "grid", gap: 6, marginTop: 6, minWidth: 0 }}
         >
-          <p style={{ fontSize: 11, margin: 0 }}>
-            Only redaction administrators can quarantine a copy. Use it when the
-            copy&apos;s integrity cannot be trusted; retry a failed render instead.
-          </p>
-          <label htmlFor={`${formId}-reason`} style={{ fontSize: 11 }}>
-            Reason for quarantine ({trimmed.length}/{QUARANTINE_REASON_MAX})
-          </label>
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ fontSize: 11, margin: 0 }}>{expansionCopy.text("Only redaction administrators can quarantine a copy. Use it when the copy's integrity cannot be trusted; retry a failed render instead.")}</p>
+          <label data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} htmlFor={`${formId}-reason`} style={{ fontSize: 11 }}>{expansionCopy.text("Reason for quarantine (")}{trimmed.length}{expansionCopy.text("/")}{QUARANTINE_REASON_MAX}{expansionCopy.text(")")}</label>
           <textarea
             id={`${formId}-reason`}
             ref={reasonRef}
@@ -683,7 +652,7 @@ function DerivativeQuarantineControl({
             style={{ width: "100%", boxSizing: "border-box", fontSize: 12 }}
           />
           <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-            <Button
+            <Button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
               type="submit"
               size="sm"
               variant="destructive"
@@ -691,30 +660,26 @@ function DerivativeQuarantineControl({
               disabled={Boolean(submitDisabledReason)}
               disabledReason={submitDisabledReason}
               data-redaction-derivative-quarantine-submit
-            >
-              Quarantine copy
-            </Button>
-            <Button
+            >{expansionCopy.text("Quarantine copy")}</Button>
+            <Button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
               size="sm"
               onClick={close}
               disabled={busy}
               data-redaction-derivative-quarantine-cancel
-            >
-              Cancel
-            </Button>
+            >{expansionCopy.text("Cancel")}</Button>
           </div>
         </form>
-      ) : null}
-      {result?.kind === "done" ? (
-        <p role="status" data-redaction-derivative-quarantine-result="done" style={{ fontSize: 11 }}>
-          {result.message}
+      ) : null)}
+      {expansionCopy.text(result?.kind === "done" ? (
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} role="status" data-redaction-derivative-quarantine-result="done" style={{ fontSize: 11 }}>
+          {expansionCopy.text(result.message)}
         </p>
-      ) : null}
-      {result?.kind === "error" ? (
-        <p role="alert" data-redaction-derivative-quarantine-result="error" style={{ fontSize: 11 }}>
-          {result.message}
+      ) : null)}
+      {expansionCopy.text(result?.kind === "error" ? (
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} role="alert" data-redaction-derivative-quarantine-result="error" style={{ fontSize: 11 }}>
+          {expansionCopy.text(result.message)}
         </p>
-      ) : null}
+      ) : null)}
     </div>
   );
 }

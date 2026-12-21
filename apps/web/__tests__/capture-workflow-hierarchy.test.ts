@@ -1,3 +1,4 @@
+import {caseDisplaySource} from "./case-display-source";
 import { enclosingSource } from "../../../scripts/source-contract/index.mjs";
 /**
  * CAPTURE — one stepper, one ingestion point, one screenful of context.
@@ -29,7 +30,7 @@ import { resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
-const read = (rel: string) => readFileSync(resolve(ROOT, rel), "utf8");
+const read = (rel: string) => caseDisplaySource(readFileSync(resolve(ROOT, rel), "utf8"));
 
 /** Strip comments — a prose mention of a retired pattern is not a usage. */
 const code = (text: string) =>

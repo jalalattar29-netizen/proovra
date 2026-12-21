@@ -1,4 +1,5 @@
 "use client";
+import { useIntakeVerifyCopy as useExpansionCopy } from "../../../lib/intake-verify-copy/use-intake-verify-copy";
 
 import {
   Scale,
@@ -50,20 +51,19 @@ const CARDS = [
 ];
 
 export function VerifyUseCasesSection() {
+  const expansionCopy = useExpansionCopy();
   return (
-    <section className="bg-[#F7FAFC] py-16 md:py-20">
+    <section data-intake-verify-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} className="bg-[#F7FAFC] py-16 md:py-20">
       <div className="mx-auto max-w-[1200px] px-6 md:px-8">
         <div className="mx-auto flex max-w-[820px] flex-col items-center text-center">
-          <SectionEyebrow color="#10A37F">For reviewers and organizations</SectionEyebrow>
-          <h2
+          <SectionEyebrow color="#10A37F">{expansionCopy.text("For reviewers and organizations")}</SectionEyebrow>
+          <h2 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
             className="mt-3 text-[1.9rem] font-semibold leading-[1.12] tracking-[-0.02em] md:text-[2.2rem]"
             style={{ color: SECTION_INK }}
-          >
-            Built for review across functions.
-          </h2>
+          >{expansionCopy.text("Built for review across functions.")}</h2>
         </div>
         <div className="mt-6 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-          {CARDS.map((c) => (
+          {expansionCopy.text(CARDS.map((c) => (
             <article
               key={c.title}
               className="rounded-[16px] border bg-white p-5"
@@ -79,17 +79,17 @@ export function VerifyUseCasesSection() {
               >
                 <c.Icon size={18} style={{ color: c.color }} strokeWidth={2} />
               </span>
-              <h3
+              <h3 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                 className="mt-4 text-[15px] font-semibold tracking-[-0.005em]"
                 style={{ color: SECTION_INK }}
               >
-                {c.title}
+                {expansionCopy.text(c.title)}
               </h3>
-              <p className="mt-2 text-[13.5px] leading-[1.6]" style={{ color: SECTION_MUTED }}>
-                {c.body}
+              <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="mt-2 text-[13.5px] leading-[1.6]" style={{ color: SECTION_MUTED }}>
+                {expansionCopy.text(c.body)}
               </p>
             </article>
-          ))}
+          )))}
         </div>
       </div>
     </section>

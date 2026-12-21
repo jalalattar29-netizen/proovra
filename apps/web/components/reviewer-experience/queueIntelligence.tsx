@@ -1,4 +1,5 @@
 "use client";
+import {useClosureCopy} from "../../lib/closure-copy/use-closure-copy";
 
 /**
  * Reviewer queue intelligence hydration (PHASE 12B), the Inbox's signals.
@@ -237,14 +238,15 @@ export function useQueueIntelligence(
  * not scored (the notice above the list says why).
  */
 export function QueueAttentionLine({ intelligence }: { intelligence: QueueWorkflowIntelligence | undefined }) {
+  const closureCopy = useClosureCopy();
   const reasons = attentionReasons(intelligence ?? null);
   if (reasons.length === 0) return null;
   return (
-    <span className="review-attention" data-inbox-attention={intelligence?.workflowId} title={attentionSentence(reasons) ?? undefined}>
-      <span className="review-attention__lead">Needs attention because </span>
+    <span data-closure-ui={closureCopy.locale} className="review-attention" data-inbox-attention={intelligence?.workflowId} title={attentionSentence(reasons) ?? undefined}>
+      <span className="review-attention__lead">{closureCopy.text("Needs attention because ")}</span>
       {reasons.map((r, i) => (
         <span key={r.key}>
-          {i > 0 ? <span aria-hidden="true"> · </span> : null}
+          {i > 0 ? <span aria-hidden="true">{closureCopy.text(" · ")}</span> : null}
           <AppStatusText tone={r.tone} data-inbox-attention-reason={r.key}>
             {i === 0 ? r.text.charAt(0).toLowerCase() + r.text.slice(1) : r.text}
           </AppStatusText>
@@ -262,29 +264,28 @@ export function QueueIntelligenceNotice({
   state: QueueIntelligenceState;
   onRetry: () => void;
 }) {
+  const closureCopy = useClosureCopy();
   if (state.kind === "IDLE" || state.kind === "LOADING") return null;
   if (state.kind === "READY") {
     if (state.degradedCount === 0 && state.notRequestedCount === 0) return null;
     return (
-      <div data-queue-intelligence-notice="PARTIAL" className="app-alert">
+      <div data-closure-ui={closureCopy.locale} data-queue-intelligence-notice="PARTIAL" className="app-alert">
         {state.degradedCount > 0
-          ? `${state.degradedCount} row${state.degradedCount === 1 ? "" : "s"} could not be checked for deadlines and escalations. `
+          ? closureCopy.text(`${state.degradedCount} row${state.degradedCount === 1 ? "" : "s"} could not be checked for deadlines and escalations. `)
           : ""}
         {state.notRequestedCount > 0
-          ? `Signals cover the first ${QUEUE_INTELLIGENCE_MAX_IDS} loaded rows; ${state.notRequestedCount} newer row${state.notRequestedCount === 1 ? "" : "s"} are not checked.`
+          ? closureCopy.text(`Signals cover the first ${QUEUE_INTELLIGENCE_MAX_IDS} loaded rows; ${state.notRequestedCount} newer row${state.notRequestedCount === 1 ? "" : "s"} are not checked.`)
           : ""}
       </div>
     );
   }
   return (
-    <div role="status" data-queue-intelligence-notice={state.kind} className="app-alert">
+    <div data-closure-ui={closureCopy.locale} role="status" data-queue-intelligence-notice={state.kind} className="app-alert">
       {state.message}
       {state.kind === "ERROR" ? (
         <>
           {" "}
-          <button type="button" className="app-secondary-action" data-queue-intelligence-retry onClick={onRetry}>
-            Retry
-          </button>
+          <button type="button" className="app-secondary-action" data-queue-intelligence-retry onClick={onRetry}>{closureCopy.text("Retry")}</button>
         </>
       ) : null}
     </div>

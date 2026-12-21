@@ -1,3 +1,5 @@
+import { verifiedRecipientEmailLocaleArgs } from "../customer-email-locale.js";
+import { germanReviewerInvitation } from "./customer-email-presentation.js";
 /**
  * PROOVRA Phase 2B Closure — Portal invitation email service.
  *
@@ -123,10 +125,13 @@ export async function sendInvitationEmail(
       ),
     );
 
-  const subject = `You have been invited to review materials in ${brand}`;
+  const preferredLocale = (await verifiedRecipientEmailLocaleArgs(prisma, input.recipientEmail))[0] ?? "en";
+  const render = (locale: "en" | "de") => {
+  const subject = locale === "de" ? `Sie wurden zur Prüfung von Materialien in ${brand} eingeladen` : `You have been invited to review materials in ${brand}`;
 
   const html = renderInvitationHtml({
     brand,
+    ...(locale === "de" ? { locale: "de" as const } : {}),
     support,
     acceptUrl,
     recipientDisplayName: input.recipientDisplayName ?? null,
@@ -139,6 +144,7 @@ export async function sendInvitationEmail(
   });
   const text = renderInvitationText({
     brand,
+    ...(locale === "de" ? { locale: "de" as const } : {}),
     support,
     acceptUrl,
     recipientDisplayName: input.recipientDisplayName ?? null,
@@ -149,6 +155,10 @@ export async function sendInvitationEmail(
     mfaRequired: input.mfaRequired,
     ssoEnabled: input.ssoEnabled,
   });
+
+    return {subject,html,text};
+  };
+  let {subject,html,text} = render(preferredLocale);
 
   // Which MESSAGE this is: the grant's current content generation, and the
   // resend sequence within it. See `resolveDeliveryIntentCoordinates`.
@@ -190,7 +200,9 @@ export async function sendInvitationEmail(
     recipientEmail: input.recipientEmail.slice(0, 320),
     subject: subject.slice(0, 200),
     bulkBatchId: input.bulkBatchId ?? null,
+    ...(preferredLocale === "de" ? { locale: "de" as const } : {}),
   });
+  ({subject,html,text} = render(delivery.locale ?? "en"));
 
   const res = await sendCustomEmailViaResend({
     from,
@@ -599,8 +611,9 @@ async function reserveDeliveryIntent(
     recipientEmail: string;
     subject: string;
     bulkBatchId: string | null;
+    locale?: "de";
   },
-): Promise<{ id: string; intentKey: string }> {
+): Promise<{ id: string; intentKey: string; locale?: "de" }> {
   const intentKey = deliveryIntentKey(
     input.grantId,
     input.contentVersion,
@@ -620,10 +633,11 @@ async function reserveDeliveryIntent(
         resendSeq: input.resendSeq,
         intentKey,
         bulkBatchId: input.bulkBatchId,
+        ...(input.locale === "de" ? { emailLocale: "de" } : {}),
       },
-      select: { id: true },
+      select: { id: true, emailLocale: true },
     });
-    return { id: created.id, intentKey };
+    return { id: created.id, intentKey, ...(created.emailLocale === "de" ? { locale: "de" as const } : {}) };
   } catch (err) {
     const code =
       err && typeof err === "object" && "code" in err
@@ -632,7 +646,7 @@ async function reserveDeliveryIntent(
     if (code !== "P2002") throw err;
     const existing = await prisma.externalReviewInvitationDelivery.findFirst({
       where: { teamId: input.teamId, intentKey },
-      select: { id: true },
+      select: { id: true, emailLocale: true },
     });
     if (!existing) {
       // The constraint fired but the row is not visible. That is not a state
@@ -648,7 +662,7 @@ async function reserveDeliveryIntent(
       where: { id: existing.id },
       data: { attempt: { increment: 1 } },
     });
-    return { id: existing.id, intentKey };
+    return { id: existing.id, intentKey, ...(existing.emailLocale === "de" ? { locale: "de" as const } : {}) };
   }
 }
 
@@ -703,6 +717,7 @@ async function resolveDeliveryIntentCoordinates(
 }
 
 type InvitationRenderProps = {
+  locale?: "de";
   brand: string;
   support: string;
   acceptUrl: string;
@@ -716,6 +731,7 @@ type InvitationRenderProps = {
 };
 
 function renderInvitationHtml(p: InvitationRenderProps): string {
+  if (p.locale === "de") return germanReviewerInvitation(p).html;
   const greeting = p.recipientDisplayName
     ? `Hi ${escapeEmailHtml(p.recipientDisplayName)},`
     : `Hello,`;
@@ -766,6 +782,7 @@ function renderInvitationHtml(p: InvitationRenderProps): string {
 }
 
 function renderInvitationText(p: InvitationRenderProps): string {
+  if (p.locale === "de") return germanReviewerInvitation(p).text;
   const lines: string[] = [];
   lines.push(
     p.recipientDisplayName ? `Hi ${p.recipientDisplayName},` : `Hello,`,

@@ -1,4 +1,5 @@
 "use client";
+import {useCollaborationCopy as useExpansionCopy} from "../../../../../lib/collaboration-copy/use-collaboration-copy";
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -82,6 +83,7 @@ function SettingsTab({
   canTransferLead: boolean;
   onError: (err: unknown, fallback?: SafeErrorFallback) => void;
 }) {
+  const expansionCopy = useExpansionCopy();
   const { addToast } = useToast();
   const { confirm } = useConfirmAction();
   const router = useRouter();
@@ -109,9 +111,9 @@ function SettingsTab({
     if (!target) return;
     const name = memberLabel(target);
     const ok = await confirm({
-      title: "Make this member a Lead?",
-      description: `${name} will become a Lead of this Collaboration Team, with full team management including archiving and granting leadership. This does not change workspace ownership or billing.`,
-      confirmLabel: "Make Lead",
+      title: expansionCopy.text("Make this member a Lead?"),
+      description: expansionCopy.text(`${name} will become a Lead of this Collaboration Team, with full team management including archiving and granting leadership. This does not change workspace ownership or billing.`),
+      confirmLabel: expansionCopy.text("Make Lead"),
       tone: "neutral",
     });
     if (!ok) return;
@@ -200,10 +202,10 @@ function SettingsTab({
    */
   const onUnarchive = async () => {
     const ok = await confirm({
-      title: `Restore "${team.name}"?`,
+      title: expansionCopy.text(`Restore "${team.name}"?`),
       description:
-        "Restoring makes this Collaboration Team active again, so it uses one of your plan's active Team slots. Your plan, the number of active Teams and the team's member capacity are checked first. Tasks cancelled and invitations revoked when it was archived stay as they are.",
-      confirmLabel: "Restore Collaboration Team",
+        expansionCopy.text("Restoring makes this Collaboration Team active again, so it uses one of your plan's active Team slots. Your plan, the number of active Teams and the team's member capacity are checked first. Tasks cancelled and invitations revoked when it was archived stay as they are."),
+      confirmLabel: expansionCopy.text("Restore Collaboration Team"),
       tone: "neutral",
     });
     if (!ok) return;
@@ -227,9 +229,7 @@ function SettingsTab({
     return (
       <div className="app-panel" data-testid="settings-permission-denied">
         <div className="app-panel__body">
-          <p style={{ margin: 0, color: "#5F6878", fontSize: 13.5 }}>
-            Only LEAD and ADMIN can change team settings.
-          </p>
+          <p style={{ margin: 0, color: "#5F6878", fontSize: 13.5 }}>{expansionCopy.text("Only LEAD and ADMIN can change team settings.")}</p>
         </div>
       </div>
     );
@@ -276,7 +276,7 @@ function SettingsTab({
         {/* A. General details */}
         <div className="app-panel">
           <div className="app-panel__head">
-            <h3 className="app-panel__title">General details</h3>
+            <h3 className="app-panel__title">{expansionCopy.text("General details")}</h3>
           </div>
           <div className="app-panel__body">
             <form onSubmit={onSave}>
@@ -284,9 +284,7 @@ function SettingsTab({
                 <label
                   className="app-field-label"
                   htmlFor="settings-name-input"
-                >
-                  Team name
-                </label>
+                >{expansionCopy.text("Team name")}</label>
                 <input
                   id="settings-name-input"
                   value={name}
@@ -302,9 +300,7 @@ function SettingsTab({
                 <label
                   className="app-field-label"
                   htmlFor="settings-description-input"
-                >
-                  Description
-                </label>
+                >{expansionCopy.text("Description")}</label>
                 <textarea
                   id="settings-description-input"
                   value={description}
@@ -314,9 +310,7 @@ function SettingsTab({
                   data-testid="settings-description"
                   className="app-form-input"
                 />
-                <p className="app-field-help">
-                  What this team is for. Visible to members.
-                </p>
+                <p className="app-field-help">{expansionCopy.text("What this team is for. Visible to members.")}</p>
               </div>
 
               <button
@@ -325,7 +319,7 @@ function SettingsTab({
                 className="app-primary-action"
                 data-testid="settings-save"
               >
-                {busy ? "Saving…" : "Save changes"}
+                {busy ? expansionCopy.text("Saving…") : expansionCopy.text("Save changes")}
               </button>
             </form>
           </div>
@@ -334,16 +328,14 @@ function SettingsTab({
         {/* B. Team configuration */}
         <div className="app-panel">
           <div className="app-panel__head">
-            <h3 className="app-panel__title">Team configuration</h3>
+            <h3 className="app-panel__title">{expansionCopy.text("Team configuration")}</h3>
           </div>
           <div className="app-panel__body">
             <label
               className="app-field-label"
               htmlFor="settings-team-type-listbox"
               id="settings-team-type-label"
-            >
-              Team type
-            </label>
+            >{expansionCopy.text("Team type")}</label>
             <AppListbox<CollaborationTeamType>
               id="settings-team-type-listbox"
               value={teamType}
@@ -359,11 +351,7 @@ function SettingsTab({
                 and echoed, and no branch anywhere in the API or the console
                 reads it. It is a classification an operator sets and filters
                 by, so that is what it now claims to be.
-              */}
-              Classifies the team&rsquo;s operational purpose. Used for
-              filtering and reporting; it does not change how the team works.
-              Save changes above to apply.
-            </p>
+              */}{expansionCopy.text("Classifies the team’s operational purpose. Used for filtering and reporting; it does not change how the team works. Save changes above to apply.")}</p>
             {/* Value carrier — preserves the settings-team-type test contract. */}
             <span data-testid="settings-team-type" hidden>
               {teamType}
@@ -400,23 +388,18 @@ function SettingsTab({
             data-testid="settings-leadership"
           >
             <div className="app-panel__head">
-              <h3 className="app-panel__title">Leadership</h3>
+              <h3 className="app-panel__title">{expansionCopy.text("Leadership")}</h3>
             </div>
             <div className="app-panel__body">
               {leadCandidates.length === 0 ? (
-                <p className="app-table__muted" style={{ margin: 0 }}>
-                  There is no other active member to make a Lead. Add someone to
-                  the team first, from the Members tab.
-                </p>
+                <p className="app-table__muted" style={{ margin: 0 }}>{expansionCopy.text("There is no other active member to make a Lead. Add someone to the team first, from the Members tab.")}</p>
               ) : (
                 <>
                   <label
                     className="app-field-label"
                     htmlFor="settings-transfer-lead-listbox"
                     id="settings-transfer-lead-label"
-                  >
-                    Make another member Lead
-                  </label>
+                  >{expansionCopy.text("Make another member Lead")}</label>
                   <div style={{ maxWidth: 340 }}>
                     <AppListbox<string>
                       id="settings-transfer-lead-listbox"
@@ -433,13 +416,7 @@ function SettingsTab({
                       onChange={(v) => setLeadTarget(v)}
                     />
                   </div>
-                  <p className="app-field-help">
-                    Grants Lead on <strong>this Collaboration Team</strong> —
-                    full team management, including archiving and leadership.
-                    This does not change workspace ownership, workspace roles or
-                    billing. A team can have more than one Lead; to step down
-                    afterwards, change your own role from the Members tab.
-                  </p>
+                  <p className="app-field-help">{expansionCopy.text("Grants Lead on ")}<strong>{expansionCopy.text("this Collaboration Team")}</strong>{expansionCopy.text(" — full team management, including archiving and leadership. This does not change workspace ownership, workspace roles or billing. A team can have more than one Lead; to step down afterwards, change your own role from the Members tab.")}</p>
                   <button
                     type="button"
                     className="app-secondary-action"
@@ -448,7 +425,7 @@ function SettingsTab({
                     onClick={() => void onTransferLead()}
                     data-testid="settings-transfer-lead"
                   >
-                    {busy ? "Working…" : "Make Lead"}
+                    {busy ? expansionCopy.text("Working…") : expansionCopy.text("Make Lead")}
                   </button>
                 </>
               )}
@@ -471,11 +448,9 @@ function SettingsTab({
             className="app-panel__head"
             style={{ borderBottomColor: "rgba(201, 54, 62, 0.16)" }}
           >
-            <h3 className="app-panel__title" style={{ color: "#A9222B" }}>
-              Danger zone
-            </h3>
+            <h3 className="app-panel__title" style={{ color: "#A9222B" }}>{expansionCopy.text("Danger zone")}</h3>
             {isArchived ? (
-              <AppStatusBadge tone="red">Archived</AppStatusBadge>
+              <AppStatusBadge tone="red">{expansionCopy.text("Archived")}</AppStatusBadge>
             ) : null}
           </div>
           <div className="app-panel__body">
@@ -499,7 +474,7 @@ function SettingsTab({
                     color: "#172033",
                   }}
                 >
-                  {isArchived ? "Restore Collaboration Team" : "Archive Collaboration Team"}
+                  {isArchived ? expansionCopy.text("Restore Collaboration Team") : expansionCopy.text("Archive Collaboration Team")}
                 </p>
                 <p
                   style={{
@@ -510,8 +485,8 @@ function SettingsTab({
                   }}
                 >
                   {isArchived
-                    ? "This Collaboration Team is archived: its members have no access through it and it takes no new work, and its membership, assignments, discussion and activity are preserved. Restoring checks your plan, your active Teams and its member capacity first."
-                    : "Archiving ends access through this team and stops new work, and keeps the team and its whole history. Collaboration Teams are never deleted. You'll confirm the team's name and that it is you."}
+                    ? expansionCopy.text("This Collaboration Team is archived: its members have no access through it and it takes no new work, and its membership, assignments, discussion and activity are preserved. Restoring checks your plan, your active Teams and its member capacity first.")
+                    : expansionCopy.text("Archiving ends access through this team and stops new work, and keeps the team and its whole history. Collaboration Teams are never deleted. You'll confirm the team's name and that it is you.")}
                 </p>
               </div>
               {isArchived ? (
@@ -522,7 +497,7 @@ function SettingsTab({
                   className="app-secondary-action"
                   data-testid="settings-unarchive"
                 >
-                  {busy ? "Restoring…" : "Restore Collaboration Team"}
+                  {busy ? expansionCopy.text("Restoring…") : expansionCopy.text("Restore Collaboration Team")}
                 </button>
               ) : (
                 <button
@@ -531,9 +506,7 @@ function SettingsTab({
                   disabled={!canArchive || busy}
                   className="app-danger-action"
                   data-testid="settings-archive"
-                >
-                  Archive Collaboration Team
-                </button>
+                >{expansionCopy.text("Archive Collaboration Team")}</button>
               )}
             </div>
 

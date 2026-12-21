@@ -437,10 +437,8 @@ export type IntakeMessageRenderInput = {
   /** Channel discriminator — drives small per-channel tweaks (e.g.
    *  WhatsApp uses `*bold*` markdown). */
   channel: "EMAIL" | "SMS" | "WHATSAPP";
-  /** Locale — currently ONLY "en" is supported; the parameter is here
-   *  so a future i18n layer can hang off the same signature without
-   *  another breaking change. */
-  locale?: "en";
+  /** Locale for the email presentation. SMS/WhatsApp retain their existing English templates. */
+  locale?: "en" | "de";
 };
 
 export type RenderedEmail = {
@@ -488,6 +486,7 @@ function htmlAttrEscape(s: string): string {
 export function renderIntakeEmailMessage(
   input: IntakeMessageRenderInput,
 ): RenderedEmail {
+  if (input.locale === "de") return renderIntakeEmailGerman(input);
   const noun = intakeRequestTypeNounLabel(input.requestTypeSlug);
   const askLine = intakeRequestTypeLabel(input.requestTypeSlug);
   const absoluteExpiry = formatAbsoluteExpiry(input.expiresAtUtc);
@@ -536,6 +535,27 @@ export function renderIntakeEmailMessage(
     `</div>`;
 
   return { subject, text, html };
+}
+
+const INTAKE_EMAIL_DE: Readonly<Record<string, readonly [string, string]>> = {
+  "general-evidence-record": ["Allgemeine Beweismittelanfrage", "Es wurden Dateien von Ihnen angefordert."],
+  "photos-videos": ["Fotos und Videos", "Es wurden Fotos und Videos angefordert."],
+  documents: ["Dokumente", "Es wurden Dokumente angefordert."],
+  "insurance-claim": ["Beweismittel für einen Versicherungsfall", "Es wurden Beweismittel für einen Versicherungsfall angefordert."],
+  "legal-matter": ["Dokumente für eine Rechtsangelegenheit", "Es wurden Dokumente für eine Rechtsangelegenheit angefordert."],
+  "property-damage": ["Beweismittel zu einem Sachschaden", "Es wurden Beweismittel zu einem Sachschaden angefordert."],
+  "incident-investigation": ["Untersuchung eines Vorfalls", "Es wurden Beweismittel für die Untersuchung eines Vorfalls angefordert."],
+  "compliance-audit": ["Einreichung für eine Compliance-Prüfung", "Es wurden Dokumente für eine Compliance-Prüfung angefordert."],
+  "journalism-field-capture": ["Einreichung durch eine Quelle oder bezeugende Person", "Es wurden Dateien für eine sichere Medieneinreichung angefordert."],
+};
+function renderIntakeEmailGerman(input: IntakeMessageRenderInput): RenderedEmail {
+  const [noun, ask] = INTAKE_EMAIL_DE[input.requestTypeSlug ?? ""] ?? ["Beweismittelanfrage", "Es wurden Dateien von Ihnen angefordert."];
+  const expires = formatAbsoluteExpiry(input.expiresAtUtc);
+  const subject = input.requestTypeSlug ? `Sichere Beweismittelanfrage: ${noun}` : `Sichere Beweismittelanfrage über ${INTAKE_BRAND_NAME}`;
+  const expiry = expires === "expiration not set" ? "Keine Ablaufzeit festgelegt." : `Dieser Link verfällt am ${expires}.`;
+  const text = [`${INTAKE_BRAND_NAME} – sichere Einreichung`, "", `${input.senderDisplay} fordert Dateien über ${INTAKE_BRAND_NAME} an.`, "", `Anfrage: ${noun}`, ...(input.recipientLabel ? [`Referenz: ${input.recipientLabel}`] : []), ask, "", "Reichen Sie die angeforderten Dateien über den folgenden sicheren Uploadlink ein.", "Es ist kein Konto erforderlich.", "", `Sicher hochladen:\n${input.intakeUrl}`, "", expiry, "Bitte leiten Sie diesen Link nicht weiter.", "", "Wenn Sie diese Anfrage nicht erwartet haben, können Sie diese Nachricht ignorieren.", "", `Sicher versendet über ${INTAKE_BRAND_NAME}.`, ""].join("\n");
+  const html = `<div lang="de" style="font-family:-apple-system,Segoe UI,Roboto,sans-serif;color:#0f172a;line-height:1.5;max-width:560px;overflow-wrap:anywhere"><p><strong>${INTAKE_BRAND_NAME} – sichere Einreichung</strong></p><p><strong>${htmlEscape(input.senderDisplay)}</strong> fordert Dateien über ${INTAKE_BRAND_NAME} an.</p><p><strong>Anfrage:</strong> ${htmlEscape(noun)}</p>${input.recipientLabel ? `<p><strong>Referenz:</strong> ${htmlEscape(input.recipientLabel)}</p>` : ""}<p>${htmlEscape(ask)}</p><p>Reichen Sie die angeforderten Dateien über den folgenden sicheren Uploadlink ein. Es ist kein Konto erforderlich.</p><p><a href="${htmlAttrEscape(input.intakeUrl)}" style="display:inline-block;padding:12px 22px;background:#0f172a;color:#fff;text-decoration:none;border-radius:8px">Dateien sicher hochladen</a></p><p>Falls die Schaltfläche nicht funktioniert, fügen Sie diesen Link in Ihren Browser ein:<br><span style="word-break:break-all">${htmlEscape(input.intakeUrl)}</span></p><p>${htmlEscape(expiry)}</p><p>Bitte leiten Sie diesen Link nicht weiter.</p><p>Wenn Sie diese Anfrage nicht erwartet haben, können Sie diese Nachricht ignorieren.</p><hr><p>Sicher versendet über ${INTAKE_BRAND_NAME}.</p></div>`;
+  return {subject,text,html};
 }
 
 // -----------------------------------------------------------------------------

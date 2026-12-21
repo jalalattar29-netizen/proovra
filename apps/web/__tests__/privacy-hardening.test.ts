@@ -160,11 +160,11 @@ test("PrivacyPreferencesLauncher exposes the right ARIA label and uses openCooki
   assert.ok(existsSync(file), "launcher component must exist");
   const text = readFileSync(file, "utf8");
   assert.ok(
-    text.includes('aria-label="Open privacy preferences"'),
+    text.includes('aria-label={copy.open}') && readFileSync(resolve(APP_ROOT, 'lib/privacy-ui-copy.ts'), 'utf8').includes('open: "Open privacy preferences"'),
     "launcher must have aria-label='Open privacy preferences'",
   );
   assert.ok(
-    text.includes('title="Privacy preferences"'),
+    text.includes('title={copy.title}') && readFileSync(resolve(APP_ROOT, 'lib/privacy-ui-copy.ts'), 'utf8').includes('title: "Privacy preferences"'),
     "launcher must have title='Privacy preferences'",
   );
   assert.ok(
@@ -183,19 +183,15 @@ test("PrivacyPreferencesLauncher exposes the right ARIA label and uses openCooki
   assert.ok(!text.includes("🍪"), "no cookie emoji");
 });
 
-test("launcher is mounted exactly once in the root layout", () => {
-  const layout = resolve(APP_ROOT, "app", "layout.tsx");
-  const text = readFileSync(layout, "utf8");
-  const imports = (
-    text.match(/^\s*import\s+PrivacyPreferencesLauncher\b/gm) ?? []
-  ).length;
-  const jsxMounts = (text.match(/<PrivacyPreferencesLauncher\b/g) ?? []).length;
-  assert.equal(imports, 1, `layout.tsx must import the launcher exactly once`);
-  assert.equal(
-    jsxMounts,
-    1,
-    `layout.tsx must render <PrivacyPreferencesLauncher /> exactly once`,
-  );
+test("launcher is mounted exactly once inside the root locale provider", () => {
+  const layout = readFileSync(resolve(APP_ROOT, "app/layout.tsx"), "utf8");
+  const providers = readFileSync(resolve(APP_ROOT, "app/providers.tsx"), "utf8");
+  const combined = layout + providers;
+  assert.equal((combined.match(/^\s*import\s+PrivacyPreferencesLauncher\b/gm) ?? []).length, 1);
+  assert.equal((combined.match(/<PrivacyPreferencesLauncher\b/g) ?? []).length, 1);
+  assert.equal((layout.match(/<Providers\b/g) ?? []).length, 1);
+  assert.ok(providers.indexOf("<LocaleContext.Provider") < providers.indexOf("<PrivacyPreferencesLauncher"));
+  assert.ok(providers.indexOf("<PrivacyPreferencesLauncher") < providers.indexOf("</LocaleContext.Provider>"));
 });
 
 test("Sentry init enables redaction options", () => {

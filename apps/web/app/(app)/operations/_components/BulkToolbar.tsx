@@ -1,4 +1,5 @@
 "use client";
+import { useBusinessCopy as useExpansionCopy } from "../../../../lib/business-copy/use-business-copy";
 
 /**
  * Operations workbench — the bulk toolbar.
@@ -77,6 +78,7 @@ export function BulkToolbar({
   /** The PER-TARGET result of the last sweep, or null. */
   outcome: string | null;
 }) {
+  const expansionCopy = useExpansionCopy();
   const [assignee, setAssignee] = React.useState("");
   const copy = useOpsCopy();
   const fmt = useOpsNumber();
@@ -106,20 +108,20 @@ export function BulkToolbar({
     ) : null;
   }
   return (
-    <div
+    <div data-business-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       className="opsw-bulk"
       role="region"
       aria-label={copy.bulkRegionLabel}
       data-ops-bulk-toolbar
       data-ops-bulk-count={count}
     >
-      <p className="opsw-bulk__count" role="status">
-        {count === 1
+      <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="opsw-bulk__count" role="status">
+        {expansionCopy.text(count === 1
           ? copy.bulkSelectedOne
-          : fillOperationsCopy(copy.bulkSelectedMany, { n: fmt(count) })}
+          : fillOperationsCopy(copy.bulkSelectedMany, { n: fmt(count) }))}
       </p>
       <div className="opsw-bulk__actions">
-        {capabilities.canAcknowledge ? (
+        {expansionCopy.text(capabilities.canAcknowledge ? (
           <button
             type="button"
             className="app-secondary-action"
@@ -129,8 +131,8 @@ export function BulkToolbar({
           >
             {copy.acknowledge}
           </button>
-        ) : null}
-        {capabilities.canSuppress ? (
+        ) : null)}
+        {expansionCopy.text(capabilities.canSuppress ? (
           <button
             type="button"
             className="app-secondary-action app-secondary-action--danger"
@@ -141,7 +143,7 @@ export function BulkToolbar({
           >
             {copy.stopNotifying}
           </button>
-        ) : null}
+        ) : null)}
         {canAssign ? (
           // The hook sits on the WRAPPER: AppListbox does not forward
           // arbitrary data-* props, and a contract attribute that silently
@@ -172,7 +174,7 @@ export function BulkToolbar({
                       o.email?.trim() ||
                       o.userId.slice(0, 8),
                   })),
-              ]}
+              ]} wrapValue={expansionCopy.locale === "de"}
             />
           </div>
         ) : null}
@@ -185,7 +187,7 @@ export function BulkToolbar({
           {copy.bulkClear}
         </button>
       </div>
-      {capabilities.canSuppress && suppressOpen ? (
+      {expansionCopy.text(capabilities.canSuppress && suppressOpen ? (
         <div className="opsw-bulk__reason" data-ops-bulk-suppress-reason-field>
           <label className="opsw-remediation__reason">
             <span className="opsw-muted">{copy.bulkSuppressReasonLabel}</span>
@@ -204,20 +206,20 @@ export function BulkToolbar({
             disabled={busy || suppressReason.trim().length < 3}
             // A disabled control says WHY (a11y): the reason is required.
             aria-describedby={suppressReason.trim().length < 3 ? reasonHintId : undefined}
-            title={suppressReason.trim().length < 3 ? copy.bulkReasonTooShort : undefined}
+            title={expansionCopy.text(suppressReason.trim().length < 3 ? copy.bulkReasonTooShort : undefined)}
             onClick={() => onSuppress(suppressReason.trim())}
             data-ops-bulk-action="suppress-confirm"
           >
             {copy.stopNotifying}
           </button>
-          {suppressReason.trim().length < 3 ? (
+          {expansionCopy.text(suppressReason.trim().length < 3 ? (
             <span id={reasonHintId} className="opsw-muted" data-ops-disabled-reason>
               {copy.bulkReasonTooShort}
             </span>
-          ) : null}
+          ) : null)}
         </div>
-      ) : null}
-      {outcome ? (
+      ) : null)}
+      {expansionCopy.text(outcome ? (
         <p
           className="opsw-bulk__outcome"
           role="status"
@@ -226,7 +228,7 @@ export function BulkToolbar({
         >
           {outcome}
         </p>
-      ) : null}
+      ) : null)}
     </div>
   );
 }

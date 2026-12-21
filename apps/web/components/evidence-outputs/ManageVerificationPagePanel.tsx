@@ -1,4 +1,5 @@
 "use client";
+import { useEvidenceCopy as useExpansionCopy } from "../../lib/evidence-copy/use-evidence-copy";
 
 /**
  * MANAGE VERIFICATION PAGE — the ONE owner control for the record's permanent
@@ -140,6 +141,7 @@ export function ManageVerificationPagePanel({
   /** Called after a change the record page summarises (disclosure, access). */
   onChanged?: () => void;
 }) {
+  const expansionCopy = useExpansionCopy();
   const { addToast } = useToast();
   const { confirm } = useConfirmAction();
   const stepUp = useStepUpAction({ teamId });
@@ -334,108 +336,91 @@ export function ManageVerificationPagePanel({
   const permissionId = `${ids}-permission`;
 
   return (
-    <section
+    <section data-evidence-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       id="verification-page"
       className="evidence-detail-links-panel"
       data-evidence-section="verification-page"
       aria-labelledby={titleId}
     >
-      <h2 id={titleId} className="evidence-detail-verify-card__title">
-        Manage verification page
-      </h2>
-      <p className="app-field__help" data-verification-page-explainer>
-        Every finalized record has one permanent verification page. You choose what it discloses; it never offers the
-        original files.
-      </p>
+      <h2 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} id={titleId} className="evidence-detail-verify-card__title">{expansionCopy.text("Manage verification page")}</h2>
+      <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-field__help" data-verification-page-explainer>{expansionCopy.text("Every finalized record has one permanent verification page. You choose what it discloses; it never offers the original files.")}</p>
 
-      {loadState === "loading" ? <p className="app-field__help">Loading the verification page…</p> : null}
-      {loadState === "error" ? (
-        <p className="app-field__help" role="alert" data-verification-page-unavailable>
-          The verification page could not be loaded right now.{" "}
-          <button type="button" className="evidence-detail-inline-link" onClick={() => void load()}>
-            Try again
-          </button>
+      {expansionCopy.text(loadState === "loading" ? <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-field__help">{expansionCopy.text("Loading the verification page…")}</p> : null)}
+      {expansionCopy.text(loadState === "error" ? (
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-field__help" role="alert" data-verification-page-unavailable>{expansionCopy.text("The verification page could not be loaded right now.")}{expansionCopy.text(" ")}
+          <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} type="button" className="evidence-detail-inline-link" onClick={() => void load()}>{expansionCopy.text("Try again")}</button>
         </p>
-      ) : null}
+      ) : null)}
 
-      {loadState === "ready" && access ? (
+      {expansionCopy.text(loadState === "ready" && access ? (
         <div className="evidence-detail-verification-page" data-verification-access-status={access.status}>
           {/* ---- The permanent reference -------------------------------- */}
           <div className="evidence-detail-link-row__main">
-            <strong>Access</strong>
+            <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Access")}</strong>
             <AppStatusBadge tone={STATUS_TONE[access.status]} data-verification-access-badge={access.status}>
-              <span className="evidence-detail-status-icon">{STATUS_ICON[access.status]}</span>
-              {VERIFICATION_ACCESS_STATUS_LABEL[access.status]}
+              <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-detail-status-icon">{expansionCopy.text(STATUS_ICON[access.status])}</span>
+              {expansionCopy.text(VERIFICATION_ACCESS_STATUS_LABEL[access.status])}
             </AppStatusBadge>
           </div>
-          <p className="app-field__help">{STATUS_DETAIL[access.status]}</p>
-          {access.withdrawal?.changedAtUtc ? (
-            <p className="app-field__help">Changed {formatUserDateTime(access.withdrawal.changedAtUtc)}.</p>
-          ) : null}
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-field__help">{expansionCopy.text(STATUS_DETAIL[access.status])}</p>
+          {expansionCopy.text(access.withdrawal?.changedAtUtc ? (
+            <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-field__help">{expansionCopy.text("Changed ")}{formatUserDateTime(access.withdrawal.changedAtUtc)}{expansionCopy.text(".")}</p>
+          ) : null)}
 
-          {url && access.reference ? (
+          {expansionCopy.text(url && access.reference ? (
             <>
-              <p className="app-field__help">
-                Verification reference: <code data-verification-access-reference>{access.reference}</code>
+              <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-field__help">{expansionCopy.text("Verification reference: ")}<code data-verification-access-reference>{access.reference}</code>
               </p>
               <input
                 className="app-input"
                 readOnly
                 value={url}
                 onFocus={(e) => e.currentTarget.select()}
-                aria-label="Verification page link"
+                aria-label={expansionCopy.text("Verification page link")}
                 data-verification-access-url
               />
               <div className="evidence-detail-link-row__actions">
-                <button
+                <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                   type="button"
                   className="app-secondary-action"
                   onClick={() => void copy(url, "Verification link")}
                   data-verification-access-action="copy-link"
-                >
-                  Copy link
-                </button>
-                <a
+                >{expansionCopy.text("Copy link")}</button>
+                <a data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                   href={url}
                   target="_blank"
                   rel="noreferrer noopener"
                   className="app-secondary-action"
                   data-verification-access-action="open"
-                >
-                  Open page
-                </a>
-                <button
+                >{expansionCopy.text("Open page")}</a>
+                <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                   type="button"
                   className="app-secondary-action"
                   onClick={() => void copy(access.reference!, "Verification reference")}
                   data-verification-access-action="copy-reference"
-                >
-                  Copy reference
-                </button>
-                <button
+                >{expansionCopy.text("Copy reference")}</button>
+                <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                   type="button"
                   className="evidence-detail-inline-link"
                   aria-expanded={showQr}
                   onClick={() => setShowQr((v) => !v)}
                   data-verification-access-action="qr"
                 >
-                  {showQr ? "Hide QR code" : "Show QR code"}
+                  {expansionCopy.text(showQr ? "Hide QR code" : "Show QR code")}
                 </button>
               </div>
-              {showQr ? (
+              {expansionCopy.text(showQr ? (
                 <div data-verification-access-qr>
                   <QRCodeSVG value={url} size={148} />
                 </div>
-              ) : null}
+              ) : null)}
             </>
-          ) : null}
+          ) : null)}
 
           {/* ---- What the page discloses -------------------------------- */}
-          {saved ? (
+          {expansionCopy.text(saved ? (
             <div className="evidence-detail-disclosure" data-verification-disclosure={saved.mode}>
-              <h3 className="evidence-detail-disclosure__heading" id={modeLabelId}>
-                What the page discloses
-              </h3>
+              <h3 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-detail-disclosure__heading" id={modeLabelId}>{expansionCopy.text("What the page discloses")}</h3>
               <div
                 role="radiogroup"
                 aria-labelledby={modeLabelId}
@@ -444,7 +429,7 @@ export function ManageVerificationPagePanel({
                 className="evidence-detail-segmented"
                 data-verification-disclosure-modes
               >
-                {DISCLOSURE_MODE_OPTIONS.map((option, index) => {
+                {expansionCopy.text(DISCLOSURE_MODE_OPTIONS.map((option, index) => {
                   const checked = draftMode === option.value;
                   return (
                     <button
@@ -463,18 +448,18 @@ export function ManageVerificationPagePanel({
                       onClick={() => chooseMode(option.value)}
                       onKeyDown={(e) => onRadioKey(e, index)}
                     >
-                      <span className="evidence-detail-segmented__label">
-                        {option.value === "CONTENT_PREVIEW" ? (
+                      <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-detail-segmented__label">
+                        {expansionCopy.text(option.value === "CONTENT_PREVIEW" ? (
                           <Eye size={14} aria-hidden="true" />
                         ) : (
                           <EyeOff size={14} aria-hidden="true" />
-                        )}
-                        {option.label}
+                        ))}
+                        {expansionCopy.text(option.label)}
                       </span>
                       <span className="evidence-detail-segmented__hint">{option.description}</span>
                     </button>
                   );
-                })}
+                }))}
               </div>
 
               <div className="evidence-detail-disclosure__location">
@@ -493,54 +478,49 @@ export function ManageVerificationPagePanel({
                     }}
                     data-verification-disclosure-location
                   />
-                  <span>Show recorded location</span>
+                  <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Show recorded location")}</span>
                 </label>
-                <p className="app-field__help" id={locationHelpId} data-verification-disclosure-location-help>
-                  {draftMode === "CONTENT_PREVIEW"
+                <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-field__help" id={locationHelpId} data-verification-disclosure-location-help>
+                  {expansionCopy.text(draftMode === "CONTENT_PREVIEW"
                     ? "Adds where the record was captured, when a location was recorded."
-                    : "Available only with Content preview. Verification only never shows the recorded location."}
+                    : "Available only with Content preview. Verification only never shows the recorded location.")}
                 </p>
               </div>
 
               <div className="app-alert app-alert--warn" role="note" data-verification-disclosure-warning>
-                <ShieldAlert size={16} aria-hidden="true" />{" "}
-                Anyone holding the permanent verification reference — including from a printed report or its QR code —
-                can view the information this page discloses.
-              </div>
+                <ShieldAlert size={16} aria-hidden="true" />{expansionCopy.text(" ")}{expansionCopy.text("Anyone holding the permanent verification reference — including from a printed report or its QR code — can view the information this page discloses.")}</div>
 
-              {!canChange ? (
-                <p className="app-field__help" id={permissionId} data-verification-disclosure-forbidden>
-                  Changing what the page discloses needs a role with the publish permission in this workspace.
-                </p>
-              ) : null}
+              {expansionCopy.text(!canChange ? (
+                <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-field__help" id={permissionId} data-verification-disclosure-forbidden>{expansionCopy.text("Changing what the page discloses needs a role with the publish permission in this workspace.")}</p>
+              ) : null)}
 
-              {conflict ? (
+              {expansionCopy.text(conflict ? (
                 <div className="app-alert app-alert--warn" role="alert" data-verification-disclosure-conflict>
                   {conflict}
                 </div>
-              ) : null}
-              {problem ? (
+              ) : null)}
+              {expansionCopy.text(problem ? (
                 <p className="app-field-error" role="alert" data-verification-disclosure-problem>
                   {problem}
                 </p>
-              ) : null}
-              <p className="app-field__help" role="status" aria-live="polite" data-verification-disclosure-notice>
-                {notice ?? ""}
+              ) : null)}
+              <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-field__help" role="status" aria-live="polite" data-verification-disclosure-notice>
+                {expansionCopy.text(notice ?? "")}
               </p>
 
-              {canChange ? (
+              {expansionCopy.text(canChange ? (
                 <div className="evidence-detail-link-row__actions">
-                  <button
+                  <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                     type="button"
                     className="app-primary-action"
                     disabled={!dirty || busy !== null}
                     onClick={() => void save()}
                     data-verification-disclosure-action="save"
                   >
-                    {busy === "disclosure" ? "Saving…" : "Save disclosure"}
+                    {expansionCopy.text(busy === "disclosure" ? "Saving…" : "Save disclosure")}
                   </button>
-                  {dirty ? (
-                    <button
+                  {expansionCopy.text(dirty ? (
+                    <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                       type="button"
                       className="app-secondary-action"
                       disabled={busy !== null}
@@ -551,103 +531,92 @@ export function ManageVerificationPagePanel({
                         setProblem(null);
                       }}
                       data-verification-disclosure-action="reset"
-                    >
-                      Keep current setting
-                    </button>
-                  ) : null}
+                    >{expansionCopy.text("Keep current setting")}</button>
+                  ) : null)}
                 </div>
-              ) : null}
-              {dirty && showsMore ? (
-                <p className="app-field__help" data-verification-disclosure-step-up-hint>
-                  Showing more on the verification page asks you to confirm your identity first.
-                </p>
-              ) : null}
+              ) : null)}
+              {expansionCopy.text(dirty && showsMore ? (
+                <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-field__help" data-verification-disclosure-step-up-hint>{expansionCopy.text("Showing more on the verification page asks you to confirm your identity first.")}</p>
+              ) : null)}
 
               {/* ---- What anonymous visitors see — printed from the server ---- */}
               <div className="evidence-detail-visitor-preview" data-verification-visitor-preview>
-                <h3 className="evidence-detail-disclosure__heading">What anonymous visitors see</h3>
-                <p className="app-field__help" data-verification-visitor-preview-basis>
-                  {dirty
+                <h3 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-detail-disclosure__heading">{expansionCopy.text("What anonymous visitors see")}</h3>
+                <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-field__help" data-verification-visitor-preview-basis>
+                  {expansionCopy.text(dirty
                     ? `This describes the saved setting (${modeLabel(saved.mode)}). Save to apply your change.`
                     : `Currently: ${policySentence(saved.mode, saved.showRecordedLocation)}${
                         saved.changedAtUtc ? ` · changed ${formatUserDateTime(saved.changedAtUtc)}` : ""
-                      }.`}
+                      }.`)}
                 </p>
-                <PreviewList title="Shown" kind="shown" items={saved.visitorPreview.shown} />
-                <PreviewList title="Withheld by the disclosure policy" kind="withheld" items={saved.visitorPreview.withheld} />
-                <PreviewList title="Never shown" kind="never" items={saved.visitorPreview.never} />
+                <PreviewList title={expansionCopy.text("Shown")} kind="shown" items={saved.visitorPreview.shown} />
+                <PreviewList title={expansionCopy.text("Withheld by the disclosure policy")} kind="withheld" items={saved.visitorPreview.withheld} />
+                <PreviewList title={expansionCopy.text("Never shown")} kind="never" items={saved.visitorPreview.never} />
               </div>
             </div>
           ) : (
-            <p className="app-field__help" data-verification-disclosure-unavailable>
-              What the page discloses can be chosen once its verification page is issued.
-            </p>
-          )}
+            <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-field__help" data-verification-disclosure-unavailable>{expansionCopy.text("What the page discloses can be chosen once its verification page is issued.")}</p>
+          ))}
 
           {/* ---- Withdraw / reinstate (access) --------------------------- */}
-          {access.canWithdraw && access.reference && access.status !== "PURGED" ? (
+          {expansionCopy.text(access.canWithdraw && access.reference && access.status !== "PURGED" ? (
             <details className="evidence-detail-advanced" data-verification-access-withdrawal>
-              <summary>Withdraw or reinstate (legal, privacy or security)</summary>
-              {access.status === "WITHDRAWN" ? (
-                <button
+              <summary>{expansionCopy.text("Withdraw or reinstate (legal, privacy or security)")}</summary>
+              {expansionCopy.text(access.status === "WITHDRAWN" ? (
+                <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                   type="button"
                   className="app-secondary-action"
                   disabled={busy !== null}
                   onClick={() => void reinstate()}
                   data-verification-access-action="reinstate"
-                >
-                  Reinstate verification page
-                </button>
+                >{expansionCopy.text("Reinstate verification page")}</button>
               ) : (
                 <div className="evidence-detail-link-form">
-                  <label className="app-field-label" htmlFor={`${ids}-reason`}>
-                    Reason
-                  </label>
+                  <label data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-field-label" htmlFor={`${ids}-reason`}>{expansionCopy.text("Reason")}</label>
                   <AppListbox
                     id={`${ids}-reason`}
-                    ariaLabel="Reason"
+                    ariaLabel={expansionCopy.text("Reason")}
                     value={reason}
                     options={WITHDRAW_REASONS}
                     onChange={setReason}
                   />
-                  <button
+                  <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                     type="button"
                     className="app-secondary-action evidence-detail-destructive-action"
                     disabled={busy !== null}
                     onClick={() => void withdraw()}
                     data-verification-access-action="withdraw"
-                  >
-                    Withdraw verification page
-                  </button>
+                  >{expansionCopy.text("Withdraw verification page")}</button>
                 </div>
-              )}
+              ))}
             </details>
-          ) : null}
+          ) : null)}
         </div>
-      ) : null}
+      ) : null)}
       <StepUpModal control={stepUp} />
     </section>
   );
 }
 
 function PreviewList({ title, kind, items }: { title: string; kind: "shown" | "withheld" | "never"; items: string[] }) {
+  const expansionCopy = useExpansionCopy();
   if (items.length === 0) return null;
   return (
-    <div className="evidence-detail-visitor-preview__group" data-verification-visitor-preview-group={kind}>
-      <h4 className="evidence-detail-visitor-preview__title">
-        {kind === "shown" ? (
+    <div data-evidence-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} className="evidence-detail-visitor-preview__group" data-verification-visitor-preview-group={kind}>
+      <h4 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-detail-visitor-preview__title">
+        {expansionCopy.text(kind === "shown" ? (
           <CheckCircle2 size={14} aria-hidden="true" />
         ) : kind === "withheld" ? (
           <EyeOff size={14} aria-hidden="true" />
         ) : (
           <Ban size={14} aria-hidden="true" />
-        )}{" "}
+        ))}{expansionCopy.text(" ")}
         {title}
       </h4>
       <ul className="evidence-detail-visitor-preview__list">
-        {items.map((item) => (
+        {expansionCopy.text(items.map((item) => (
           <li key={item}>{item}</li>
-        ))}
+        )))}
       </ul>
     </div>
   );

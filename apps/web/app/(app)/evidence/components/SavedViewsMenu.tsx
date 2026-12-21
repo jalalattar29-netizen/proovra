@@ -1,3 +1,5 @@
+"use client";
+import { useEvidenceCopy as useExpansionCopy } from "../../../../lib/evidence-copy/use-evidence-copy";
 import { identifierLabel } from "@proovra/shared";
 import { Modal } from "../../../../components/cases-experience/matter-modals/Modal";
 import type { EvidenceSavedView } from "../lib/evidence-library-types";
@@ -38,6 +40,7 @@ export function SavedViewsMenu({
   onDeleteView: (id: string) => Promise<void>;
   onSetDefault: (id: string) => Promise<void>;
 }) {
+  const expansionCopy = useExpansionCopy();
   // PRO-E1-08 — the envelope states the caller's role in each view's workspace.
   const envelope = useOptionalPlatformContext()?.envelope ?? null;
   const [isOpen, setIsOpen] = useState(false);
@@ -82,56 +85,47 @@ export function SavedViewsMenu({
           restoration, Escape and backdrop dismissal). Every callback,
           validation rule and destructive semantic is unchanged. */}
       <>
-        <button
+        <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
           type="button"
           className="app-secondary-action app-secondary-action--filled"
           onClick={() => setIsOpen(true)}
           data-evidence-saved-views-trigger
         >
-          <BookmarkIcon size={16} strokeWidth={1.9} aria-hidden="true" />
-          Saved Views
-        </button>
-        <button
+          <BookmarkIcon size={16} strokeWidth={1.9} aria-hidden="true" />{expansionCopy.text("Saved Views")}</button>
+        <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
           type="button"
           className="app-secondary-action"
           onClick={() => setSaveOpen(true)}
           data-evidence-save-view-trigger
         >
-          <Plus size={16} strokeWidth={1.9} aria-hidden="true" />
-          Save Current View
-        </button>
+          <Plus size={16} strokeWidth={1.9} aria-hidden="true" />{expansionCopy.text("Save Current View")}</button>
       </>
 
       <Modal
         open={isOpen}
         onClose={() => setIsOpen(false)}
-        title="Saved Views"
+        title={expansionCopy.text("Saved Views")}
         testid="evidence-saved-views"
         footer={
-          <button type="button" className="app-secondary-action" onClick={() => setIsOpen(false)}>
-            Close
-          </button>
+          <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} type="button" className="app-secondary-action" onClick={() => setIsOpen(false)}>{expansionCopy.text("Close")}</button>
         }
       >
-        {views.length === 0 ? (
-          <p className="evidence-library-muted">No saved views yet.</p>
+        {expansionCopy.text(views.length === 0 ? (
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-library-muted">{expansionCopy.text("No saved views yet.")}</p>
         ) : (
           <div className="evidence-library-note-grid">
-            {views.map((view) => (
+            {expansionCopy.text(views.map((view) => (
               <div key={view.id} className="evidence-library-note-card">
                 <strong>{view.name}</strong>
-                <p>{view.description || "Saved evidence library filter set."}</p>
-                <p className="evidence-library-muted">
-                  Scope: {identifierLabel(view.scope)} • Sort: {view.filters.sort}
-                  {view.teamId ? " • Team view" : " • Personal view"}
-                  {view.isDefault ? " • Default" : ""}
+                <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text(view.description || "Saved evidence library filter set.")}</p>
+                <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-library-muted">{expansionCopy.text("Scope: ")}{expansionCopy.text(identifierLabel(view.scope))}{expansionCopy.text(" • Sort: ")}{view.filters.sort}
+                  {expansionCopy.text(view.teamId ? " • Team view" : " • Personal view")}
+                  {expansionCopy.text(view.isDefault ? " • Default" : "")}
                 </p>
                 <div className="evidence-library-panel__actions">
-                  <button type="button" className="app-secondary-action" onClick={() => onApplyView(view)}>
-                    Load View
-                  </button>
-                  {mayEditSavedView(view, currentUserId, envelope) ? (
-                  <button
+                  <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} type="button" className="app-secondary-action" onClick={() => onApplyView(view)}>{expansionCopy.text("Load View")}</button>
+                  {expansionCopy.text(mayEditSavedView(view, currentUserId, envelope) ? (
+                  <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                     type="button"
                     className="app-secondary-action"
                     onClick={() => {
@@ -141,58 +135,48 @@ export function SavedViewsMenu({
                       setIsDefault(view.isDefault);
                       setSaveOpen(true);
                     }}
-                  >
-                    Rename
-                  </button>
-                  ) : null}
-                  {ownsSavedView(view, currentUserId) ? (
-                    <button
+                  >{expansionCopy.text("Rename")}</button>
+                  ) : null)}
+                  {expansionCopy.text(ownsSavedView(view, currentUserId) ? (
+                    <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                       type="button"
                       className="app-secondary-action"
                       onClick={() => void onSetDefault(view.id).catch(() => undefined)}
                       disabled={view.isDefault}
                       data-evidence-saved-view-make-default
                     >
-                      {view.isDefault ? "Default View" : "Make Default"}
+                      {expansionCopy.text(view.isDefault ? "Default View" : "Make Default")}
                     </button>
-                  ) : null}
-                  {confirmDeleteId === view.id ? (
+                  ) : null)}
+                  {expansionCopy.text(confirmDeleteId === view.id ? (
                     <>
-                      <span className="evidence-library-muted" role="status">
-                        Delete this saved view? This cannot be undone.
-                      </span>
-                      <button
+                      <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-library-muted" role="status">{expansionCopy.text("Delete this saved view? This cannot be undone.")}</span>
+                      <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                         type="button"
                         className="app-danger-action"
                         onClick={() => {
                           setConfirmDeleteId(null);
                           void onDeleteView(view.id).catch(() => undefined);
                         }}
-                      >
-                        Confirm delete
-                      </button>
-                      <button
+                      >{expansionCopy.text("Confirm delete")}</button>
+                      <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                         type="button"
                         className="app-secondary-action"
                         onClick={() => setConfirmDeleteId(null)}
-                      >
-                        Keep view
-                      </button>
+                      >{expansionCopy.text("Keep view")}</button>
                     </>
                   ) : mayEditSavedView(view, currentUserId, envelope) ? (
-                    <button
+                    <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                       type="button"
                       className="app-danger-action"
                       onClick={() => setConfirmDeleteId(view.id)}
-                    >
-                      Delete
-                    </button>
-                  ) : null}
+                    >{expansionCopy.text("Delete")}</button>
+                  ) : null)}
                 </div>
               </div>
-            ))}
+            )))}
           </div>
-        )}
+        ))}
       </Modal>
 
       <Modal
@@ -206,10 +190,10 @@ export function SavedViewsMenu({
           setIsDefault(false);
           setTeamId("");
         }}
-        title={editView ? "Update Saved View" : "Save Current View"}
+        title={expansionCopy.text(editView ? "Update Saved View" : "Save Current View")}
         footer={
           <>
-            <button
+            <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
               type="button"
               className="app-secondary-action"
               onClick={() => {
@@ -220,10 +204,8 @@ export function SavedViewsMenu({
                 setIsDefault(false);
                 setTeamId("");
               }}
-            >
-              Cancel
-            </button>
-            <button
+            >{expansionCopy.text("Cancel")}</button>
+            <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
               type="button"
               className="app-primary-action"
               onClick={() =>
@@ -245,13 +227,13 @@ export function SavedViewsMenu({
               }
               disabled={!name.trim() || saving}
             >
-              {saving ? "Saving..." : editView ? "Update View" : "Save View"}
+              {expansionCopy.text(saving ? "Saving..." : editView ? "Update View" : "Save View")}
             </button>
           </>
         }
       >
         <div className="evidence-library-filter-group">
-          <label htmlFor="saved-view-name">View name</label>
+          <label data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} htmlFor="saved-view-name">{expansionCopy.text("View name")}</label>
           <input
             id="saved-view-name"
             className="app-form-input"
@@ -260,7 +242,7 @@ export function SavedViewsMenu({
           />
         </div>
         <div className="evidence-library-filter-group">
-          <label htmlFor="saved-view-description">Description</label>
+          <label data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} htmlFor="saved-view-description">{expansionCopy.text("Description")}</label>
           <input
             id="saved-view-description"
             className="app-form-input"
@@ -270,7 +252,7 @@ export function SavedViewsMenu({
         </div>
         {!editView ? (
           <div className="evidence-library-filter-group">
-            <label id="saved-view-team-label" htmlFor="saved-view-team">View scope</label>
+            <label data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} id="saved-view-team-label" htmlFor="saved-view-team">{expansionCopy.text("View scope")}</label>
             <AppListbox
               id="saved-view-team"
               ariaLabelledby="saved-view-team-label"
@@ -283,15 +265,13 @@ export function SavedViewsMenu({
             />
           </div>
         ) : null}
-        {editViewOwned ? (
+        {expansionCopy.text(editViewOwned ? (
           <label className="evidence-library-checkbox">
             <input className="app-checkbox" type="checkbox" checked={isDefault} onChange={(event) => setIsDefault(event.target.checked)} />
-            <span>Make this my default view</span>
+            <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Make this my default view")}</span>
           </label>
-        ) : null}
-        <p className="evidence-library-muted">
-          This view will restore search, scope, status, type, review, export, case, retention, and sort.
-        </p>
+        ) : null)}
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-library-muted">{expansionCopy.text("This view will restore search, scope, status, type, review, export, case, retention, and sort.")}</p>
       </Modal>
     </>
   );

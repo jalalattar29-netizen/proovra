@@ -1,4 +1,5 @@
 "use client";
+import { useEvidenceCopy as useExpansionCopy } from "../../../../../lib/evidence-copy/use-evidence-copy";
 
 /**
  * PHASE 12B (Evidence Operations) — Provenance chain section.
@@ -162,6 +163,7 @@ export function EvidenceProvenanceChainSection({
 }: {
   evidenceId: string;
 }) {
+  const expansionCopy = useExpansionCopy();
   const workspaceId = useActiveWorkspaceId();
   const personalWorkspace = useActiveSpace()?.type === "PERSONAL";
   const { stamp, isStale } = useTenantGuard();
@@ -222,7 +224,7 @@ export function EvidenceProvenanceChainSection({
   }, [load, workspaceId]);
 
   return (
-    <section
+    <section data-evidence-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       className="evidence-detail-section"
       data-evidence-provenance-section
       data-evidence-provenance-state={state.kind}
@@ -230,40 +232,36 @@ export function EvidenceProvenanceChainSection({
       <div className="evidence-detail-section-header">
         <SectionHeading
           kicker="Provenance"
-          title="How this record reached PROOVRA"
+          title={expansionCopy.text("How this record reached PROOVRA")}
           icon={ShieldCheck}
         />
       </div>
 
-      {state.kind === "loading" ? (
-        <p data-evidence-provenance-loading className="evidence-detail-muted">
-          Loading the provenance record…
-        </p>
-      ) : null}
+      {expansionCopy.text(state.kind === "loading" ? (
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} data-evidence-provenance-loading className="evidence-detail-muted">{expansionCopy.text("Loading the provenance record…")}</p>
+      ) : null)}
 
-      {state.kind === "denied" ? (
-        <p data-evidence-provenance-denied className="evidence-detail-muted">
-          {state.message}
+      {expansionCopy.text(state.kind === "denied" ? (
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} data-evidence-provenance-denied className="evidence-detail-muted">
+          {expansionCopy.text(state.message)}
         </p>
-      ) : null}
+      ) : null)}
 
-      {state.kind === "error" ? (
+      {expansionCopy.text(state.kind === "error" ? (
         <div data-evidence-provenance-error className="evidence-detail-muted">
-          <p className="evd-muted">{state.message}</p>
-          <button
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evd-muted">{expansionCopy.text(state.message)}</p>
+          <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
             type="button"
             data-evidence-provenance-retry
             onClick={() => void load()}
             className="app-secondary-action"
-          >
-            Try again
-          </button>
+          >{expansionCopy.text("Try again")}</button>
         </div>
-      ) : null}
+      ) : null)}
 
-      {state.kind === "ready" ? (
+      {expansionCopy.text(state.kind === "ready" ? (
         <ProvenanceChainBody chain={state.chain} />
-      ) : null}
+      ) : null)}
     </section>
   );
 }
@@ -306,6 +304,7 @@ export function captureManifestItems(
 }
 
 function ProvenanceChainBody({ chain }: { chain: ProvenanceChainView }) {
+  const expansionCopy = useExpansionCopy();
   // UC-0: acquisition truth is the canonical acquisition authority, and the
   // public Class A/B/C "capture record" copy was retired (D2) — it claimed a
   // "verified device check" that the fail-closed attestation can never support.
@@ -378,57 +377,52 @@ function ProvenanceChainBody({ chain }: { chain: ProvenanceChainView }) {
   const manifestItems = captureManifestItems(facts, formatUserDateTime);
 
   return (
-    <div data-evidence-provenance-body>
+    <div data-evidence-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} data-evidence-provenance-body>
       <KeyValueGrid items={captureItems} />
 
-      {manifestItems.length > 0 ? (
+      {expansionCopy.text(manifestItems.length > 0 ? (
         <div className="evd-block" data-evidence-provenance-manifest>
-          <strong className="evd-kicker">Capture details reported by the capture client</strong>
-          {facts && !facts.reportedComplete ? (
-            <p className="evd-muted" data-evidence-provenance-partial>
-              The capture client reported this capture as not complete. Review the limitations below.
-            </p>
-          ) : null}
+          <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evd-kicker">{expansionCopy.text("Capture details reported by the capture client")}</strong>
+          {expansionCopy.text(facts && !facts.reportedComplete ? (
+            <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evd-muted" data-evidence-provenance-partial>{expansionCopy.text("The capture client reported this capture as not complete. Review the limitations below.")}</p>
+          ) : null)}
           <KeyValueGrid items={manifestItems} />
-          {facts && captureCompletenessNote(facts) ? (
-            <p className="evd-muted evd-block--tight" data-evidence-provenance-completeness-note>
-              {captureCompletenessNote(facts)}
+          {expansionCopy.text(facts && captureCompletenessNote(facts) ? (
+            <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evd-muted evd-block--tight" data-evidence-provenance-completeness-note>
+              {expansionCopy.text(captureCompletenessNote(facts))}
             </p>
-          ) : null}
+          ) : null)}
         </div>
-      ) : null}
+      ) : null)}
 
       <div className="evd-block">
-        <strong className="evd-kicker">Preservation steps recorded</strong>
+        <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evd-kicker">{expansionCopy.text("Preservation steps recorded")}</strong>
         <KeyValueGrid items={preservationItems} />
-        <p className="evd-muted evd-block--tight">
-          These steps are the same events listed on the Custody tab — open
-          Custody for the full timeline, including who performed each step.
-        </p>
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evd-muted evd-block--tight">{expansionCopy.text("These steps are the same events listed on the Custody tab — open Custody for the full timeline, including who performed each step.")}</p>
       </div>
 
-      {chain.derivations.length > 0 ? (
+      {expansionCopy.text(chain.derivations.length > 0 ? (
         <div className="evd-block" data-evidence-provenance-derivations>
-          <strong className="evd-kicker">Files derived from this one</strong>
+          <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evd-kicker">{expansionCopy.text("Files derived from this one")}</strong>
           <ul className="evd-list">
-            {chain.derivations.map((d) => (
+            {expansionCopy.text(chain.derivations.map((d) => (
               <li key={`${d.derivedEvidenceId}:${d.derivedAtUtc}`}>
                 <Link2 size={12} aria-hidden className="evd-inline-icon" />
-                <code>{d.derivedEvidenceId.slice(0, 8)}…</code> ·{" "}
-                {d.transformLabel || "derived copy"} ·{" "}
+                <code>{expansionCopy.text(d.derivedEvidenceId.slice(0, 8))}{expansionCopy.text("…")}</code>{expansionCopy.text(" ·")}{expansionCopy.text(" ")}
+                {expansionCopy.text(d.transformLabel || "derived copy")}{expansionCopy.text(" ·")}{expansionCopy.text(" ")}
                 {formatUserDateTime(d.derivedAtUtc)}
               </li>
-            ))}
+            )))}
           </ul>
         </div>
-      ) : null}
+      ) : null)}
 
       <div className="evd-block">
-        <strong className="evd-kicker">What this does not tell you</strong>
+        <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evd-kicker">{expansionCopy.text("What this does not tell you")}</strong>
         <ul className="evd-list" data-evidence-provenance-limitations>
-          {chain.limitations.map((code) => (
-            <li key={code}>{LIMITATION_COPY[code] ?? humaniseEnum(code)}</li>
-          ))}
+          {expansionCopy.text(chain.limitations.map((code) => (
+            <li key={code}>{expansionCopy.text(LIMITATION_COPY[code] ?? humaniseEnum(code))}</li>
+          )))}
         </ul>
       </div>
     </div>

@@ -1,4 +1,4 @@
-"use client";
+"use client"; import { useOwnedPresentationCopy } from "../../lib/owned-presentation-copy";
 
 /**
  * PROOVRA Phase 1 — Reviewer Workspace REPORT side-pane.
@@ -35,7 +35,7 @@ export function SidePaneReport({
     | { phase: "LOADING" }
     | { phase: "READY"; result: EvidenceArtifactsResult };
   onRetry: () => void;
-}) {
+}) { const ownedCopy = useOwnedPresentationCopy();
   if (state.phase === "LOADING") {
     return (
       <PaneFrame>
@@ -43,7 +43,7 @@ export function SidePaneReport({
           data-side-pane-report-loading
           style={{ margin: 0, color: "#475569" }}
         >
-          Loading…
+          {ownedCopy.text("Loading…")}
         </p>
       </PaneFrame>
     );
@@ -52,10 +52,10 @@ export function SidePaneReport({
   if (!result.ok) {
     const message =
       result.reason === "FORBIDDEN"
-        ? "Report status is not available — you do not have access."
+        ? ownedCopy.text("Report status is not available — you do not have access.")
         : result.reason === "NOT_FOUND"
-          ? "Report status is not available for this evidence."
-          : "Could not load report status — please retry.";
+          ? ownedCopy.text("Report status is not available for this evidence.")
+          : ownedCopy.text("Could not load report status — please retry.");
     return (
       <PaneFrame>
         <p
@@ -71,7 +71,7 @@ export function SidePaneReport({
             onClick={onRetry}
             style={retryBtnStyle}
           >
-            Retry
+            {ownedCopy.text("Retry")}
           </button>
         ) : null}
       </PaneFrame>
@@ -91,7 +91,7 @@ export function SidePaneReport({
           data-side-pane-report-empty="NO_ARTIFACT"
           style={{ margin: 0, color: "#475569" }}
         >
-          No report generated for this evidence yet.
+          {ownedCopy.text("No report generated for this evidence yet.")}
         </p>
       </PaneFrame>
     );
@@ -99,15 +99,15 @@ export function SidePaneReport({
   return (
     <PaneFrame>
       <Tile
-        label="Report"
-        primaryStatus={reportStatusLabel(s)}
+        label={ownedCopy.text("Report")}
+        primaryStatus={reportStatusLabel(ownedCopy, s)}
         version={s.reportVersion}
         generatedAt={s.reportGeneratedAtUtc}
         dataTag="report"
       />
       <Tile
-        label="Verification package"
-        primaryStatus={packageStatusLabel(s)}
+        label={ownedCopy.text("Verification package")}
+        primaryStatus={packageStatusLabel(ownedCopy, s)}
         version={s.packageVersion}
         generatedAt={s.packageGeneratedAtUtc}
         dataTag="package"
@@ -117,23 +117,23 @@ export function SidePaneReport({
         data-side-pane-report-detail-link
         style={{ fontSize: 11, color: "#0f172a", textDecoration: "underline" }}
       >
-        Open evidence record ↗
+        {ownedCopy.text("Open evidence record ↗")}
       </Link>
     </PaneFrame>
   );
 }
 
-function reportStatusLabel(s: EvidenceArtifactSidePaneState): string {
-  if (s.reportAvailable) return "Available";
-  if (s.reportPending) return "Pending";
-  return "Not generated";
+function reportStatusLabel(copy: ReturnType<typeof useOwnedPresentationCopy>, s: EvidenceArtifactSidePaneState): string {
+  if (s.reportAvailable) return copy.text("Available");
+  if (s.reportPending) return copy.text("Pending");
+  return copy.text("Not generated");
 }
 
-function packageStatusLabel(s: EvidenceArtifactSidePaneState): string {
-  if (s.packageBlocked) return "Blocked by governance";
-  if (s.packageAvailable) return "Available";
-  if (s.packagePending) return "Pending";
-  return "Not generated";
+function packageStatusLabel(copy: ReturnType<typeof useOwnedPresentationCopy>, s: EvidenceArtifactSidePaneState): string {
+  if (s.packageBlocked) return copy.text("Blocked by governance");
+  if (s.packageAvailable) return copy.text("Available");
+  if (s.packagePending) return copy.text("Pending");
+  return copy.text("Not generated");
 }
 
 function Tile({
@@ -175,7 +175,7 @@ function Tile({
   );
 }
 
-function PaneFrame({ children }: { children: React.ReactNode }) {
+function PaneFrame({ children }: { children: React.ReactNode }) { const ownedCopy = useOwnedPresentationCopy();
   return (
     <section
       data-side-pane="REPORT"
@@ -192,7 +192,7 @@ function PaneFrame({ children }: { children: React.ReactNode }) {
         gap: 8,
       }}
     >
-      <strong style={{ fontSize: 12, color: "#0f172a" }}>REPORT</strong>
+      <strong style={{ fontSize: 12, color: "#0f172a" }}>{ownedCopy.locale === "de" ? "BERICHT" : "REPORT"}</strong>
       {children}
     </section>
   );

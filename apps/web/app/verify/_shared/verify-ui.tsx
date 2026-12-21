@@ -1,3 +1,5 @@
+"use client";
+import { useIntakeVerifyCopy as useExpansionCopy } from "../../../lib/intake-verify-copy/use-intake-verify-copy";
 /**
  * THE PUBLIC VERIFY VISUAL VOCABULARY — shared by every Public Verify page: the
  * record page's basic view and PROOVRA's public package record. One state
@@ -48,9 +50,10 @@ export function Row(props: {
   /** Overrides the state's tone when the badge speaks its own vocabulary. */
   tone?: "success" | "neutral" | "danger";
 }) {
+  const expansionCopy = useExpansionCopy();
   const tone = props.tone ? OWN_TONE[props.tone] : STATE_TONE[props.state];
   return (
-    <div
+    <div data-intake-verify-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       data-testid={props.testId}
       style={{
         display: "grid",
@@ -62,10 +65,10 @@ export function Row(props: {
       }}
     >
       <div>
-        <div style={{ fontWeight: 600 }}>{props.label}</div>
+        <div style={{ fontWeight: 600, overflowWrap: "anywhere" }}>{props.label}</div>
         <div style={{ fontSize: 14, color: "#475569", marginTop: 4, overflowWrap: "anywhere" }}>{props.detail}</div>
       </div>
-      <span
+      <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
         style={{
           fontSize: 13,
           fontWeight: 600,
@@ -75,9 +78,9 @@ export function Row(props: {
           padding: "4px 10px",
           whiteSpace: "nowrap",
         }}
-        aria-label={`${props.label}: ${props.badge ?? STATE_LABEL[props.state]}`}
+        aria-label={expansionCopy.text(`${props.label}: ${props.badge ?? STATE_LABEL[props.state]}`)}
       >
-        {props.badge ?? STATE_LABEL[props.state]}
+        {expansionCopy.text(props.badge ?? STATE_LABEL[props.state])}
       </span>
     </div>
   );

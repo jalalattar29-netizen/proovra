@@ -1,4 +1,6 @@
 "use client";
+import {useClosureCopy} from "../../../../lib/closure-copy/use-closure-copy";
+import { useEvidenceCopy as useExpansionCopy } from "../../../../lib/evidence-copy/use-evidence-copy";
 
 /**
  * PROOVRA Phase 2B Closure — External Review Management Console.
@@ -342,6 +344,8 @@ export default function ExternalInvitationsPage() {
 }
 
 function ExternalReviewManagementConsole() {
+  const closureCopy = useClosureCopy();
+  const expansionCopy = useExpansionCopy();
   // F-33 (Review remediation 2026-11-27) — the CANONICAL active workspace id,
   // Personal Team workspaces included. The team-only hook answers null for a
   // Personal workspace, which left the scope picker "still loading" and made
@@ -535,26 +539,24 @@ function ExternalReviewManagementConsole() {
       header={
         <ReviewPageHeader
           backToHub
-          title="External review"
-          subtitle="External reviewer invitations, delivery and audit for this workspace. Every action you take here is recorded on the grant's audit timeline."
+          title={expansionCopy.text("External review")}
+          subtitle={closureCopy.text("External reviewer invitations, delivery and audit for this workspace. Every action you take here is recorded on the grant's audit timeline.")}
           primaryAction={
             // T-136 — one entry point for one or many invitations. While the
             // form is open its Issue is the one primary.
             inviting || readOnly ? null : (
-              <button
+              <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                 type="button"
                 className="app-primary-action"
                 data-invite-reviewer-action
                 data-capability-allowed={caps.canBulkInvite ? "true" : "false"}
                 disabled={!caps.canBulkInvite}
-                title={caps.canBulkInvite ? undefined : EXTERNAL_REVIEW_MANAGE_EXPLANATION}
+                title={expansionCopy.text(caps.canBulkInvite ? undefined : EXTERNAL_REVIEW_MANAGE_EXPLANATION)}
                 onClick={() => {
                   setSelected(null);
                   setInviting(true);
                 }}
-              >
-                Invite reviewer
-              </button>
+              >{expansionCopy.text("Invite reviewer")}</button>
             )
           }
           secondaryActions={
@@ -563,7 +565,7 @@ function ExternalReviewManagementConsole() {
             // Bulk revoke applies to the rows of a lifecycle tab, so it is not
             // offered while the invite form is open (whose one primary is Issue).
             inviting || readOnly ? null : (
-            <button
+            <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
               type="button"
               className="app-secondary-action app-secondary-action--danger"
               data-bulk-revoke-action
@@ -571,15 +573,13 @@ function ExternalReviewManagementConsole() {
               onClick={onBulkRevoke}
               disabled={!caps.canBulkRevoke || multiSelected.size === 0}
               title={
-                !caps.canBulkRevoke
+                expansionCopy.text(!caps.canBulkRevoke
                   ? "You do not have permission to bulk revoke invitations"
                   : multiSelected.size === 0
                   ? "Select at least one row to bulk revoke"
-                  : undefined
+                  : undefined)
               }
-            >
-              Bulk revoke ({multiSelected.size})
-            </button>
+            >{expansionCopy.text("Bulk revoke (")}{multiSelected.size}{expansionCopy.text(")")}</button>
             )
           }
         />
@@ -593,11 +593,11 @@ function ExternalReviewManagementConsole() {
         data-console-tabs
         className="app-tabs"
         role="tablist"
-        aria-label="Invitation lifecycle"
+        aria-label={expansionCopy.text("Invitation lifecycle")}
         style={{ overflowX: "auto", maxWidth: "100%" }}
       >
-        {tabOrder.map((t, idx) => (
-          <button
+        {expansionCopy.text(tabOrder.map((t, idx) => (
+          <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
             type="button"
             key={t.id}
             id={`external-review-tab-${t.id}`}
@@ -622,61 +622,54 @@ function ExternalReviewManagementConsole() {
               document.getElementById(`external-review-tab-${target.id}`)?.focus();
             }}
           >
-            {t.label}
-            {rows !== null ? (
-              <span data-tab-count={t.id} className="app-tab__count">
-                {counts[t.id] ?? 0}
+            {expansionCopy.text(t.label)}
+            {expansionCopy.text(rows !== null ? (
+              <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} data-tab-count={t.id} className="app-tab__count">
+                {expansionCopy.text(counts[t.id] ?? 0)}
               </span>
-            ) : null}
+            ) : null)}
           </button>
-        ))}
+        )))}
       </nav>
 
-      {readOnly && !listDenied ? (
+      {expansionCopy.text(readOnly && !listDenied ? (
         <section
           data-external-review-read-only
           className="app-panel"
           role="note"
         >
-          <p className="app-panel__body" style={{ margin: 0 }}>
-            Read-only. You can see this workspace's external reviewer
-            invitations and their activity. {EXTERNAL_REVIEW_MANAGE_EXPLANATION}
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-panel__body" style={{ margin: 0 }}>{expansionCopy.text("Read-only. You can see this workspace's external reviewer invitations and their activity. ")}{EXTERNAL_REVIEW_MANAGE_EXPLANATION}
           </p>
         </section>
-      ) : null}
+      ) : null)}
 
-      {listDenied ? (
+      {expansionCopy.text(listDenied ? (
         <section
           data-external-review-list-denied
           className="app-panel"
           role="alert"
         >
-          <p className="app-panel__body" style={{ margin: 0 }}>
-          You do not have permission to view external reviewer
-          invitations. Ask a workspace administrator or supervisor.
-          </p>
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-panel__body" style={{ margin: 0 }}>{expansionCopy.text("You do not have permission to view external reviewer invitations. Ask a workspace administrator or supervisor.")}</p>
         </section>
-      ) : null}
+      ) : null)}
 
-      {listError ? (
+      {expansionCopy.text(listError ? (
         <section data-external-review-list-error className="app-panel" role="alert">
-          <p className="app-panel__body app-field-error" style={{ margin: 0 }}>
-            {rows === null
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-panel__body app-field-error" style={{ margin: 0 }}>
+            {expansionCopy.text(rows === null
               ? "The invitations could not be loaded."
-              : "The invitations could not be refreshed; the list below may be out of date."}{" "}
-            <button
+              : "The invitations could not be refreshed; the list below may be out of date.")}{expansionCopy.text(" ")}
+            <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
               type="button"
               className="app-secondary-action"
               data-external-review-list-retry
               onClick={() => void refresh()}
-            >
-              Retry
-            </button>
+            >{expansionCopy.text("Retry")}</button>
           </p>
         </section>
-      ) : null}
+      ) : null)}
 
-      {banner ? (
+      {expansionCopy.text(banner ? (
         <section
           data-console-banner
           data-console-banner-tone={banner.tone}
@@ -690,7 +683,7 @@ function ExternalReviewManagementConsole() {
             {banner.text}
           </p>
         </section>
-      ) : null}
+      ) : null)}
 
       <div
         id="external-review-tabpanel"
@@ -698,7 +691,7 @@ function ExternalReviewManagementConsole() {
         aria-labelledby={`external-review-tab-${tab}`}
         style={{ minWidth: 0 }}
       >
-      {inviting ? (
+      {expansionCopy.text(inviting ? (
         <BulkInvitePanel
           caps={caps}
           teamId={teamId}
@@ -727,7 +720,7 @@ function ExternalReviewManagementConsole() {
         <div
           className={selected ? "external-review-split has-drawer" : "external-review-split"}
         >
-          {rows === null && listError ? null : (
+          {expansionCopy.text(rows === null && listError ? null : (
           <InvitationsTable
             rows={filtered}
             selectable={!readOnly}
@@ -736,8 +729,8 @@ function ExternalReviewManagementConsole() {
             onToggleMulti={onToggleMulti}
             selectedId={selected}
           />
-          )}
-          {selectedRow ? (
+          ))}
+          {expansionCopy.text(selectedRow ? (
             <InvitationDetailDrawer
               row={selectedRow}
               caps={
@@ -771,9 +764,9 @@ function ExternalReviewManagementConsole() {
               onReread={refresh}
               onNotice={(tone, text) => setBanner({ tone, text })}
             />
-          ) : null}
+          ) : null)}
         </div>
-      )}
+      ))}
       </div>
 
       {/* Single centrally-hosted step-up modal — drives the challenge
@@ -842,12 +835,13 @@ function InvitationsTable({
   onSelect: (grantId: string) => void;
   onToggleMulti: (grantId: string) => void;
 }) {
+  const expansionCopy = useExpansionCopy();
   if (rows.length === 0) {
     return (
       <section data-invitations-empty>
         <EmptyState
           framed
-          title="No invitations match this tab"
+          title={expansionCopy.text("No invitations match this tab")}
           purpose="External reviewer invitations in this lifecycle state will appear here."
         />
       </section>
@@ -857,30 +851,30 @@ function InvitationsTable({
     // TEAM-UI-SPEC §4 — ten columns: the shared responsive cutover
     // (`.app-table[data-responsive]`) turns each invitation into a labelled
     // card at ≤ 720 px, so nothing is clipped at 320/390 px.
-    <section
+    <section data-evidence-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       data-invitations-table-wrap
       className="app-table-surface app-table-surface--scroll"
     >
       <table data-invitations-table className="app-table" data-responsive="">
         <thead>
           <tr>
-            {selectable ? (
-              <th scope="col"><span className="app-visually-hidden">Select</span></th>
-            ) : null}
-            <th scope="col">Email</th>
-            <th scope="col">Role</th>
-            <th scope="col">Auth</th>
-            <th scope="col">MFA</th>
-            <th scope="col">Watermark</th>
-            <th scope="col">Delivery</th>
-            <th scope="col">Sent</th>
-            <th scope="col">Expires</th>
-            <th scope="col">Activity</th>
-            <th scope="col"><span className="app-visually-hidden">Actions</span></th>
+            {expansionCopy.text(selectable ? (
+              <th scope="col"><span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-visually-hidden">{expansionCopy.text("Select")}</span></th>
+            ) : null)}
+            <th scope="col">{expansionCopy.text("Email")}</th>
+            <th scope="col">{expansionCopy.text("Role")}</th>
+            <th scope="col">{expansionCopy.text("Auth")}</th>
+            <th scope="col">{expansionCopy.text("MFA")}</th>
+            <th scope="col">{expansionCopy.text("Watermark")}</th>
+            <th scope="col">{expansionCopy.text("Delivery")}</th>
+            <th scope="col">{expansionCopy.text("Sent")}</th>
+            <th scope="col">{expansionCopy.text("Expires")}</th>
+            <th scope="col">{expansionCopy.text("Activity")}</th>
+            <th scope="col"><span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-visually-hidden">{expansionCopy.text("Actions")}</span></th>
           </tr>
         </thead>
         <tbody>
-          {rows.map((r) => {
+          {expansionCopy.text(rows.map((r) => {
             const isSelected = selectedId === r.grantId;
             return (
               <tr
@@ -892,22 +886,22 @@ function InvitationsTable({
                 onClick={() => onSelect(r.grantId)}
                 style={{ cursor: "pointer" }}
               >
-                {selectable ? (
+                {expansionCopy.text(selectable ? (
                   <td data-label="Select" onClick={(e) => e.stopPropagation()}>
                     <input
                       type="checkbox"
                       data-row-multi={r.grantId}
-                      aria-label={`Select ${r.inviteEmail}`}
+                      aria-label={expansionCopy.text(`Select ${r.inviteEmail}`)}
                       checked={multiSelected.has(r.grantId)}
                       onChange={() => onToggleMulti(r.grantId)}
                     />
                   </td>
-                ) : null}
+                ) : null)}
                 <td data-label="Email" style={{ overflowWrap: "anywhere" }}>
                   <span className="app-table__primary">{r.inviteEmail}</span>
                 </td>
                 <td data-label="Role">
-                  {identifierLabel(r.role)}
+                  {expansionCopy.text(identifierLabel(r.role))}
                 </td>
                 <td data-label="Auth">
                   <Chip
@@ -916,46 +910,44 @@ function InvitationsTable({
                     label={r.authMethod}
                   />
                 </td>
-                <td data-label="MFA">{r.mfaRequired ? "Yes" : "No"}</td>
+                <td data-label="MFA">{expansionCopy.text(r.mfaRequired ? "Yes" : "No")}</td>
                 <td data-label="Watermark">{r.watermarkPolicy}</td>
                 <td data-label="Delivery">
-                  {r.latestDelivery ? (
+                  {expansionCopy.text(r.latestDelivery ? (
                     <Chip
                       data-delivery-chip={r.latestDelivery.status}
                       tone={deliveryTone(r.latestDelivery.status)}
-                      label={identifierLabel(r.latestDelivery.status)}
+                      label={expansionCopy.text(identifierLabel(r.latestDelivery.status))}
                     />
                   ) : (
-                    <span className="app-table__muted">—</span>
-                  )}
+                    <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-table__muted">{expansionCopy.text("—")}</span>
+                  ))}
                 </td>
                 <td data-label="Sent">
                   {formatUserDate(r.inviteSentAtUtc)}
                 </td>
                 <td data-label="Expires">
-                  {r.expiresAtUtc
+                  {expansionCopy.text(r.expiresAtUtc
                     ? formatUserDate(r.expiresAtUtc)
-                    : "—"}
+                    : "—")}
                 </td>
                 <td data-label="Activity">{r.activityCount}</td>
                 <td data-label="" onClick={(e) => e.stopPropagation()}>
                   {/* TEAM-UI-SPEC §4 — the row's navigation as a real,
                       keyboard-reachable ghost action (the row click stays
                       as a pointer shortcut). */}
-                  <button
+                  <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                     type="button"
                     className="app-ghost-action"
                     data-invitation-open={r.grantId}
-                    aria-label={`Open ${r.inviteEmail}`}
+                    aria-label={expansionCopy.text(`Open ${r.inviteEmail}`)}
                     aria-expanded={isSelected}
                     onClick={() => onSelect(r.grantId)}
-                  >
-                    Open
-                  </button>
+                  >{expansionCopy.text("Open")}</button>
                 </td>
               </tr>
             );
-          })}
+          }))}
         </tbody>
       </table>
     </section>
@@ -991,6 +983,8 @@ function InvitationDetailDrawer({
   onReread: () => Promise<boolean>;
   onNotice: (tone: "ok" | "warn", text: string) => void;
 }) {
+  const closureCopy = useClosureCopy();
+  const expansionCopy = useExpansionCopy();
   // T-158 — "error" is a failed read (shown with Retry), never "nothing yet".
   const [activity, setActivity] = useState<ActivityRow[] | null | "error">(null);
   // PRO-R1-02 — the reviewer's verdicts, rationale and comments on this
@@ -1076,13 +1070,13 @@ function InvitationDetailDrawer({
       return;
     }
     const confirmed = await confirmAction({
-      title: `End ${row.inviteEmail}'s portal sessions?`,
+      title: closureCopy.text(`End ${row.inviteEmail}'s portal sessions?`),
       description:
-        "Every signed-in portal session for this invitation stops working " +
-        "immediately. The invitation stays valid, so the reviewer can sign " +
-        "in again with their link. To withdraw access altogether, revoke " +
-        "the invitation instead.",
-      confirmLabel: "End sessions",
+        closureCopy.text("Every signed-in portal session for this invitation stops working ") +
+        closureCopy.text("immediately. The invitation stays valid, so the reviewer can sign ") +
+        closureCopy.text("in again with their link. To withdraw access altogether, revoke ") +
+        closureCopy.text("the invitation instead."),
+      confirmLabel: closureCopy.text("End sessions"),
       tone: "danger",
     });
     if (!confirmed) return;
@@ -1115,7 +1109,7 @@ function InvitationDetailDrawer({
     } finally {
       setEndingSessions(false);
     }
-  }, [caps.canEndSessions, confirmAction, row.grantId, row.inviteEmail, loadActivity, onReread, onRefuse, onNotice]);
+  }, [caps.canEndSessions, confirmAction, row.grantId, row.inviteEmail, loadActivity, onReread, onRefuse, onNotice, closureCopy]);
 
   const onResend = useCallback(async () => {
     if (!caps.canResend) {
@@ -1145,9 +1139,9 @@ function InvitationDetailDrawer({
   const onRenew = useCallback(async () => {
     if (!teamId || row.viewerCanRenew !== true) return;
     const ok = await confirmAction({
-      title: `Renew access for ${EXTERNAL_REVIEW_RENEW_DAYS} days?`,
-      description: `${row.inviteEmail} keeps access, which now ends ${EXTERNAL_REVIEW_RENEW_DAYS} days from today. The renewal is recorded in the workspace audit log.`,
-      confirmLabel: `Renew for ${EXTERNAL_REVIEW_RENEW_DAYS} days`,
+      title: closureCopy.text(`Renew access for ${EXTERNAL_REVIEW_RENEW_DAYS} days?`),
+      description: closureCopy.text(`${row.inviteEmail} keeps access, which now ends ${EXTERNAL_REVIEW_RENEW_DAYS} days from today. The renewal is recorded in the workspace audit log.`),
+      confirmLabel: closureCopy.text(`Renew for ${EXTERNAL_REVIEW_RENEW_DAYS} days`),
     });
     if (!ok) return;
     try {
@@ -1157,7 +1151,7 @@ function InvitationDetailDrawer({
       if ((err as { code?: string } | null)?.code === "STEP_UP_CANCEL") return;
       onNotice("warn", externalReviewRenewRefusal(err));
     }
-  }, [teamId, row.viewerCanRenew, row.inviteEmail, row.grantId, confirmAction, stepUp, onChanged, onNotice]);
+  }, [teamId, row.viewerCanRenew, row.inviteEmail, row.grantId, confirmAction, stepUp, onChanged, onNotice, closureCopy]);
 
   const onRevoke = useCallback(async () => {
     if (!caps.canRevoke) {
@@ -1166,9 +1160,9 @@ function InvitationDetailDrawer({
     }
     // PRO-R2Z-07 — revoke asks first, as "End sessions" does.
     const ok = await confirmAction({
-      title: "Revoke this invitation?",
-      description: `${row.inviteEmail}'s access ends immediately. A revoked invitation cannot be restored; you would issue a new one.`,
-      confirmLabel: "Revoke access",
+      title: closureCopy.text("Revoke this invitation?"),
+      description: closureCopy.text(`${row.inviteEmail}'s access ends immediately. A revoked invitation cannot be restored; you would issue a new one.`),
+      confirmLabel: closureCopy.text("Revoke access"),
       tone: "danger",
     });
     if (!ok) return;
@@ -1189,14 +1183,14 @@ function InvitationDetailDrawer({
       });
       onRefuse(denialFromError(err));
     }
-  }, [caps.canRevoke, row.grantId, row.inviteEmail, onChanged, onRefuse, confirmAction]);
+  }, [caps.canRevoke, row.grantId, row.inviteEmail, onChanged, onRefuse, confirmAction, closureCopy]);
 
   return (
-    <aside
+    <aside data-closure-ui={closureCopy.locale} data-evidence-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       data-invitation-detail-drawer
       data-grant-id={row.grantId}
       className="app-panel"
-      aria-label={`Invitation for ${row.inviteEmail}`}
+      aria-label={expansionCopy.text(`Invitation for ${row.inviteEmail}`)}
       style={{
         padding: 16,
         display: "flex",
@@ -1209,43 +1203,41 @@ function InvitationDetailDrawer({
         <h2 className="app-panel__title" style={{ flex: "1 1 160px", minWidth: 0, overflowWrap: "anywhere" }}>
           {row.inviteEmail}
         </h2>
-        <button
+        <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
           type="button"
           data-drawer-close
           className="app-ghost-action"
           onClick={onClose}
-        >
-          Close
-        </button>
+        >{expansionCopy.text("Close")}</button>
       </div>
 
       <div style={chipsRowStyle}>
         <Chip
           tone={row.grantState === "REVOKED" ? "warn" : row.expired ? "warn" : "ok"}
-          label={`State: ${row.grantState ?? "—"}`}
+          label={expansionCopy.text(`State: ${row.grantState ?? "—"}`)}
         />
-        <Chip tone="muted" label={`Role: ${identifierLabel(row.role)}`} />
-        <Chip tone="info" label={`Auth: ${row.authMethod}`} />
-        {row.mfaRequired ? <Chip tone="warn" label="MFA required" /> : null}
-        <Chip tone="muted" label={`Watermark: ${row.watermarkPolicy}`} />
-        {row.expiresAtUtc ? (
+        <Chip tone="muted" label={expansionCopy.text(`Role: ${identifierLabel(row.role)}`)} />
+        <Chip tone="info" label={expansionCopy.text(`Auth: ${row.authMethod}`)} />
+        {expansionCopy.text(row.mfaRequired ? <Chip tone="warn" label={expansionCopy.text("MFA required")} /> : null)}
+        <Chip tone="muted" label={expansionCopy.text(`Watermark: ${row.watermarkPolicy}`)} />
+        {expansionCopy.text(row.expiresAtUtc ? (
           <Chip
             tone={row.expired ? "warn" : "muted"}
-            label={`Expires ${formatUserDateTime(row.expiresAtUtc)}`}
+            label={expansionCopy.text(`Expires ${formatUserDateTime(row.expiresAtUtc)}`)}
           />
-        ) : null}
-        {row.ssoConnectionId ? (
+        ) : null)}
+        {expansionCopy.text(row.ssoConnectionId ? (
           <Chip
             tone="info"
-            label={`SSO bound: ${row.ssoConnectionId.slice(0, 8)}…`}
+            label={expansionCopy.text(`SSO bound: ${row.ssoConnectionId.slice(0, 8)}…`)}
           />
-        ) : null}
-        {row.ssoSubjectHash ? (
+        ) : null)}
+        {expansionCopy.text(row.ssoSubjectHash ? (
           <Chip
             tone="ok"
-            label={`SSO subject pinned`}
+            label={expansionCopy.text(`SSO subject pinned`)}
           />
-        ) : null}
+        ) : null)}
       </div>
 
       {/* TEAM-UI-SPEC §1 — Resend and Renew are ordinary (secondary);
@@ -1262,7 +1254,7 @@ function InvitationDetailDrawer({
           flexWrap: "wrap",
         }}
       >
-        <button
+        <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
           type="button"
           className="app-secondary-action"
           data-invitation-resend={row.grantId}
@@ -1271,24 +1263,20 @@ function InvitationDetailDrawer({
           disabled={!caps.canResend || lifecycleBlock !== null}
           aria-describedby={lifecycleBlock ? `invitation-lifecycle-reason-${row.grantId}` : undefined}
           title={
-            !caps.canResend
+            expansionCopy.text(!caps.canResend
               ? "You do not have permission to resend invitations"
-              : undefined
+              : undefined)
           }
-        >
-          Resend invitation email
-        </button>
-        {row.viewerCanRenew === true ? (
-          <button
+        >{expansionCopy.text("Resend invitation email")}</button>
+        {expansionCopy.text(row.viewerCanRenew === true ? (
+          <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
             type="button"
             className="app-secondary-action"
             data-invitation-renew={row.grantId}
             onClick={() => void onRenew()}
-          >
-            Renew access
-          </button>
-        ) : null}
-        <button
+          >{expansionCopy.text("Renew access")}</button>
+        ) : null)}
+        <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
           type="button"
           className="app-secondary-action app-secondary-action--danger"
           data-invitation-revoke={row.grantId}
@@ -1297,14 +1285,12 @@ function InvitationDetailDrawer({
           disabled={!caps.canRevoke || lifecycleBlock !== null}
           aria-describedby={lifecycleBlock ? `invitation-lifecycle-reason-${row.grantId}` : undefined}
           title={
-            !caps.canRevoke
+            expansionCopy.text(!caps.canRevoke
               ? "You do not have permission to revoke invitations"
-              : undefined
+              : undefined)
           }
-        >
-          Revoke
-        </button>
-        <button
+        >{expansionCopy.text("Revoke")}</button>
+        <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
           type="button"
           className="app-secondary-action app-secondary-action--danger"
           data-invitation-end-sessions={row.grantId}
@@ -1316,9 +1302,9 @@ function InvitationDetailDrawer({
             caps.canEndSessions ? undefined : `end-sessions-reason-${row.grantId}`
           }
         >
-          {endingSessions ? "Ending sessions…" : "End sessions"}
+          {expansionCopy.text(endingSessions ? "Ending sessions…" : "End sessions")}
         </button>
-        {lifecycleBlock ? (
+        {expansionCopy.text(lifecycleBlock ? (
           <p
             id={`invitation-lifecycle-reason-${row.grantId}`}
             data-invitation-lifecycle-reason
@@ -1327,18 +1313,15 @@ function InvitationDetailDrawer({
           >
             {lifecycleBlock}
           </p>
-        ) : null}
-        {!caps.canEndSessions ? (
-          <p
+        ) : null)}
+        {expansionCopy.text(!caps.canEndSessions ? (
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
             id={`end-sessions-reason-${row.grantId}`}
             data-end-sessions-disabled-reason
             className="app-field-help"
             style={{ margin: 0, flexBasis: "100%" }}
-          >
-            Only workspace administrators and supervisors can end a
-            reviewer&apos;s portal sessions.
-          </p>
-        ) : null}
+          >{expansionCopy.text("Only workspace administrators and supervisors can end a reviewer's portal sessions.")}</p>
+        ) : null)}
       </section>
 
       <section
@@ -1346,18 +1329,12 @@ function InvitationDetailDrawer({
         className="app-panel"
         style={{ padding: 12, display: "grid", gap: 6 }}
       >
-        <h3 className="app-panel__title">
-          Break-glass: manual token reveal
-        </h3>
-        <p className="app-field-help" style={{ margin: 0 }}>
-          Manual token reveal is for fallback only — the normal
-          enterprise flow is the invitation email + optional SSO. Use
-          this only when the recipient cannot receive the email.
-        </p>
+        <h3 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-panel__title">{expansionCopy.text("Break-glass: manual token reveal")}</h3>
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-field-help" style={{ margin: 0 }}>{expansionCopy.text("Manual token reveal is for fallback only — the normal enterprise flow is the invitation email + optional SSO. Use this only when the recipient cannot receive the email.")}</p>
         {!revealed && !confirmReveal ? (
           // TEAM-UI-SPEC §1 — revealing rotates the grant token (the old
           // link stops working): a `--danger` entry to a danger confirm.
-          <button
+          <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
             type="button"
             className="app-secondary-action app-secondary-action--danger"
             style={{ justifySelf: "start" }}
@@ -1369,15 +1346,13 @@ function InvitationDetailDrawer({
             }}
             disabled={!caps.canRevealToken}
             title={
-              caps.canRevealToken
+              expansionCopy.text(caps.canRevealToken
                 ? undefined
-                : "You do not have permission to reveal raw invitation tokens. Token reveal is restricted to the workspace OWNER as a split-of-duty control — workspace ADMIN and SUPERVISOR cannot perform it."
+                : "You do not have permission to reveal raw invitation tokens. Token reveal is restricted to the workspace OWNER as a split-of-duty control — workspace ADMIN and SUPERVISOR cannot perform it.")
             }
-          >
-            Enable token reveal
-          </button>
+          >{expansionCopy.text("Enable token reveal")}</button>
         ) : null}
-        {confirmReveal && !revealed && caps.canRevealToken ? (
+        {expansionCopy.text(confirmReveal && !revealed && caps.canRevealToken ? (
           <BreakGlassReveal
             grantId={row.grantId}
             stepUp={stepUp}
@@ -1390,12 +1365,10 @@ function InvitationDetailDrawer({
               setConfirmReveal(false);
             }}
           />
-        ) : null}
+        ) : null)}
         {revealed ? (
           <div style={{ display: "grid", gap: 6 }}>
-            <label className="app-field-label" htmlFor={`break-glass-token-${row.grantId}`}>
-              Raw token (shown ONCE)
-            </label>
+            <label data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-field-label" htmlFor={`break-glass-token-${row.grantId}`}>{expansionCopy.text("Raw token (shown ONCE)")}</label>
             <textarea
               id={`break-glass-token-${row.grantId}`}
               data-break-glass-token
@@ -1405,15 +1378,13 @@ function InvitationDetailDrawer({
               className="app-input"
               style={{ fontFamily: "ui-monospace, SFMono-Regular, monospace" }}
             />
-            <button
+            <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
               type="button"
               className="app-secondary-action"
               style={{ justifySelf: "start" }}
               data-break-glass-clear
               onClick={() => setRevealed(null)}
-            >
-              I have copied the token
-            </button>
+            >{expansionCopy.text("I have copied the token")}</button>
           </div>
         ) : null}
       </section>
@@ -1424,69 +1395,66 @@ function InvitationDetailDrawer({
         className="app-panel"
         style={panelStyle}
       >
-        <h3 className="app-panel__title">Delivery status</h3>
-        {deliveries === null ? (
-          <p role="status" className="app-field-help" style={{ margin: 0 }}>Loading…</p>
+        <h3 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-panel__title">{expansionCopy.text("Delivery status")}</h3>
+        {expansionCopy.text(deliveries === null ? (
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} role="status" className="app-field-help" style={{ margin: 0 }}>{expansionCopy.text("Loading…")}</p>
         ) : deliveries === "error" ? (
-          <p role="alert" data-drawer-delivery-error className="app-field-error" style={{ margin: 0 }}>
-            Delivery status could not be loaded.{" "}
-            <button type="button" className="app-secondary-action" data-drawer-retry onClick={retryDrawer}>
-              Retry
-            </button>
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} role="alert" data-drawer-delivery-error className="app-field-error" style={{ margin: 0 }}>{expansionCopy.text("Delivery status could not be loaded.")}{expansionCopy.text(" ")}
+            <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} type="button" className="app-secondary-action" data-drawer-retry onClick={retryDrawer}>{expansionCopy.text("Retry")}</button>
           </p>
         ) : deliveries.length === 0 ? (
-          <p className="app-field-help" style={{ margin: 0 }}>No invitation emails have been sent yet.</p>
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-field-help" style={{ margin: 0 }}>{expansionCopy.text("No invitation emails have been sent yet.")}</p>
         ) : (
           <div className="app-table-surface--scroll">
           <table data-deliveries-table className="app-table" data-responsive="">
             <thead>
               <tr>
-                <th scope="col">Status</th>
-                <th scope="col">Attempt</th>
-                <th scope="col">Provider</th>
-                <th scope="col">Queued</th>
-                <th scope="col">Sent</th>
-                <th scope="col">Failure</th>
+                <th scope="col">{expansionCopy.text("Status")}</th>
+                <th scope="col">{expansionCopy.text("Attempt")}</th>
+                <th scope="col">{expansionCopy.text("Provider")}</th>
+                <th scope="col">{expansionCopy.text("Queued")}</th>
+                <th scope="col">{expansionCopy.text("Sent")}</th>
+                <th scope="col">{expansionCopy.text("Failure")}</th>
               </tr>
             </thead>
             <tbody>
-              {deliveries.map((d) => (
+              {expansionCopy.text(deliveries.map((d) => (
                 <tr key={d.id} data-delivery-row={d.id}>
                   <td data-label="Status">
                     <Chip
                       data-delivery-status={d.status}
                       tone={deliveryTone(d.status)}
-                      label={identifierLabel(d.status)}
+                      label={expansionCopy.text(identifierLabel(d.status))}
                     />
                   </td>
                   <td data-label="Attempt">{d.attempt}</td>
                   <td data-label="Provider">
-                    {invitationDeliveryProviderLabel(d.provider)}{" "}
+                    {expansionCopy.text(invitationDeliveryProviderLabel(d.provider))}{expansionCopy.text(" ")}
                     <code data-identifier>{d.provider}</code>
                   </td>
                   <td data-label="Queued">
                     {formatUserDateTime(d.queuedAtUtc)}
                   </td>
                   <td data-label="Sent">
-                    {d.sentAtUtc
+                    {expansionCopy.text(d.sentAtUtc
                       ? formatUserDateTime(d.sentAtUtc)
-                      : "—"}
+                      : "—")}
                   </td>
                   <td data-label="Failure">
-                    {d.failureReason ? (
+                    {expansionCopy.text(d.failureReason ? (
                       <code className="app-field-error" style={{ margin: 0 }}>
                         {d.failureReason}
                       </code>
                     ) : (
                       "—"
-                    )}
+                    ))}
                   </td>
                 </tr>
-              ))}
+              )))}
             </tbody>
           </table>
           </div>
-        )}
+        ))}
       </section>
 
       <section
@@ -1494,79 +1462,68 @@ function InvitationDetailDrawer({
         className="app-panel"
         style={panelStyle}
       >
-        <h3 className="app-panel__title">SSO federation</h3>
+        <h3 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-panel__title">{expansionCopy.text("SSO federation")}</h3>
         <div style={{ overflowWrap: "anywhere" }}>
-          <p style={{ margin: 0, marginBottom: 4 }}>
-            Auth method: <code data-sso-auth-method>{row.authMethod}</code>
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ margin: 0, marginBottom: 4 }}>{expansionCopy.text("Auth method: ")}<code data-sso-auth-method>{row.authMethod}</code>
           </p>
-          <p style={{ margin: 0, marginBottom: 4 }}>
-            SSO connection:{" "}
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ margin: 0, marginBottom: 4 }}>{expansionCopy.text("SSO connection:")}{expansionCopy.text(" ")}
             <code data-sso-connection-id>
-              {row.ssoConnectionId ?? "(none)"}
+              {expansionCopy.text(row.ssoConnectionId ?? "(none)")}
             </code>
           </p>
-          <p style={{ margin: 0, marginBottom: 4 }}>
-            Allowed domains:{" "}
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ margin: 0, marginBottom: 4 }}>{expansionCopy.text("Allowed domains:")}{expansionCopy.text(" ")}
             {row.allowedDomains.length === 0 ? (
-              <span className="app-table__muted">(exact email match required)</span>
+              <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-table__muted">{expansionCopy.text("(exact email match required)")}</span>
             ) : (
-              <span data-sso-allowed-domains>
-                {row.allowedDomains.map((d) => (
+              <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} data-sso-allowed-domains>
+                {expansionCopy.text(row.allowedDomains.map((d) => (
                   <Chip key={d} tone="info" label={d} />
-                ))}
+                )))}
               </span>
             )}
           </p>
-          {row.ssoBoundAtUtc ? (
-            <p style={{ margin: 0, marginBottom: 4 }}>
-              SSO bound at:{" "}
+          {expansionCopy.text(row.ssoBoundAtUtc ? (
+            <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ margin: 0, marginBottom: 4 }}>{expansionCopy.text("SSO bound at:")}{expansionCopy.text(" ")}
               <span data-sso-bound-at>
                 {formatUserDateTime(row.ssoBoundAtUtc)}
               </span>
             </p>
-          ) : null}
+          ) : null)}
           {row.ssoSubjectHash ? (
-            <p style={{ margin: 0 }}>
-              Subject hash pinned ({row.ssoSubjectHash.slice(0, 8)}…). Any
-              future SSO assertion with a different nameId will be
-              refused.
-            </p>
+            <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ margin: 0 }}>{expansionCopy.text("Subject hash pinned (")}{expansionCopy.text(row.ssoSubjectHash.slice(0, 8))}{expansionCopy.text("…). Any future SSO assertion with a different nameId will be refused.")}</p>
           ) : null}
         </div>
       </section>
 
       <section data-drawer-feedback-panel className="app-panel" style={panelStyle}>
-        <h3 className="app-panel__title">Reviewer feedback</h3>
-        {feedback === null ? (
-          <p role="status" className="app-field-help" style={{ margin: 0 }}>Loading…</p>
+        <h3 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-panel__title">{expansionCopy.text("Reviewer feedback")}</h3>
+        {expansionCopy.text(feedback === null ? (
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} role="status" className="app-field-help" style={{ margin: 0 }}>{expansionCopy.text("Loading…")}</p>
         ) : feedback === "unavailable" ? (
-          <p role="alert" className="app-field-error" style={{ margin: 0 }}>
-            Reviewer feedback could not be loaded.{" "}
-            <button type="button" className="app-secondary-action" data-drawer-retry onClick={retryDrawer}>
-              Retry
-            </button>
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} role="alert" className="app-field-error" style={{ margin: 0 }}>{expansionCopy.text("Reviewer feedback could not be loaded.")}{expansionCopy.text(" ")}
+            <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} type="button" className="app-secondary-action" data-drawer-retry onClick={retryDrawer}>{expansionCopy.text("Retry")}</button>
           </p>
         ) : feedback.decisions.length === 0 && feedback.comments.length === 0 ? (
-          <p className="app-field-help" style={{ margin: 0 }}>The reviewer has not commented or decided yet.</p>
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-field-help" style={{ margin: 0 }}>{expansionCopy.text("The reviewer has not commented or decided yet.")}</p>
         ) : (
           <div style={{ display: "grid", gap: 6, overflowWrap: "anywhere" }}>
-            {feedback.decisions.map((d) => (
+            {expansionCopy.text(feedback.decisions.map((d) => (
               <div key={d.id} data-feedback-decision={d.verdict}>
-                <strong>Decision: {identifierLabel(d.verdict)}</strong>{" "}
+                <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Decision: ")}{expansionCopy.text(identifierLabel(d.verdict))}</strong>{expansionCopy.text(" ")}
                 <span className="app-table__muted">{formatUserDateTime(d.submittedAtUtc)}</span>
-                {d.rationale ? <p style={{ margin: "2px 0 0", whiteSpace: "pre-wrap" }}>{d.rationale}</p> : null}
+                {expansionCopy.text(d.rationale ? <p style={{ margin: "2px 0 0", whiteSpace: "pre-wrap" }}>{d.rationale}</p> : null)}
               </div>
-            ))}
-            {feedback.comments.map((c) => (
+            )))}
+            {expansionCopy.text(feedback.comments.map((c) => (
               <div key={c.id} data-feedback-comment style={{ paddingLeft: c.parentCommentId ? 12 : 0 }}>
-                <span className="app-table__muted">
-                  {c.authorDisplay ?? "Reviewer"} · {formatUserDateTime(c.createdAt)}
+                <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-table__muted">
+                  {expansionCopy.text(c.authorDisplay ?? "Reviewer")}{expansionCopy.text(" · ")}{formatUserDateTime(c.createdAt)}
                 </span>
                 <p style={{ margin: "2px 0 0", whiteSpace: "pre-wrap" }}>{c.body}</p>
               </div>
-            ))}
+            )))}
           </div>
-        )}
+        ))}
       </section>
 
       <section
@@ -1574,24 +1531,21 @@ function InvitationDetailDrawer({
         className="app-panel"
         style={panelStyle}
       >
-        <h3 className="app-panel__title">Activity timeline</h3>
-        {activity === null ? (
-          <p role="status" className="app-field-help" style={{ margin: 0 }}>Loading…</p>
+        <h3 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-panel__title">{expansionCopy.text("Activity timeline")}</h3>
+        {expansionCopy.text(activity === null ? (
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} role="status" className="app-field-help" style={{ margin: 0 }}>{expansionCopy.text("Loading…")}</p>
         ) : activity === "error" ? (
-          <p role="alert" data-drawer-activity-error className="app-field-error" style={{ margin: 0 }}>
-            The activity timeline could not be loaded.{" "}
-            <button type="button" className="app-secondary-action" data-drawer-retry onClick={retryDrawer}>
-              Retry
-            </button>
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} role="alert" data-drawer-activity-error className="app-field-error" style={{ margin: 0 }}>{expansionCopy.text("The activity timeline could not be loaded.")}{expansionCopy.text(" ")}
+            <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} type="button" className="app-secondary-action" data-drawer-retry onClick={retryDrawer}>{expansionCopy.text("Retry")}</button>
           </p>
         ) : activity.length === 0 ? (
-          <p className="app-field-help" style={{ margin: 0 }}>No activity recorded yet.</p>
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-field-help" style={{ margin: 0 }}>{expansionCopy.text("No activity recorded yet.")}</p>
         ) : (
           <ul
             data-activity-timeline
             style={{ margin: 0, padding: 0, listStyle: "none" }}
           >
-            {activity.map((a) => (
+            {expansionCopy.text(activity.map((a) => (
               <li
                 key={a.id}
                 data-activity-row={a.code}
@@ -1602,16 +1556,16 @@ function InvitationDetailDrawer({
                   gap: 8,
                 }}
               >
-                <span style={{ flex: "1 1 200px", minWidth: 0, overflowWrap: "anywhere" }}>
-                  {identifierLabel(a.code)} <code data-identifier>{a.code}</code>
+                <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ flex: "1 1 200px", minWidth: 0, overflowWrap: "anywhere" }}>
+                  {expansionCopy.text(identifierLabel(a.code))} <code data-identifier>{a.code}</code>
                 </span>
                 <span className="app-table__muted">
                   {formatUserDateTime(a.occurredAtUtc)}
                 </span>
               </li>
-            ))}
+            )))}
           </ul>
-        )}
+        ))}
       </section>
     </aside>
   );
@@ -1628,6 +1582,7 @@ function BreakGlassReveal({
   onCancel: () => void;
   onRevealed: (rawToken: string) => void;
 }) {
+  const expansionCopy = useExpansionCopy();
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -1682,38 +1637,34 @@ function BreakGlassReveal({
     }
   }, [grantId, reason, onRevealed, stepUp]);
   return (
-    <div data-break-glass-form style={{ display: "grid", gap: 6 }}>
-      <label className="app-field-label" htmlFor={`break-glass-reason-${grantId}`}>
-        Operator reason
-      </label>
+    <div data-evidence-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} data-break-glass-form style={{ display: "grid", gap: 6 }}>
+      <label data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-field-label" htmlFor={`break-glass-reason-${grantId}`}>{expansionCopy.text("Operator reason")}</label>
       <textarea
         id={`break-glass-reason-${grantId}`}
         data-break-glass-reason
         rows={2}
-        placeholder="Operator reason (e.g. reviewer cannot receive email — Acme Co.)"
+        placeholder={expansionCopy.text("Operator reason (e.g. reviewer cannot receive email — Acme Co.)")}
         value={reason}
         onChange={(e) => setReason(e.target.value)}
         className="app-input"
         aria-invalid={err ? true : undefined}
       />
-      {err ? (
+      {expansionCopy.text(err ? (
         <p role="alert" className="app-field-error" style={{ margin: 0 }}>
           {err}
         </p>
-      ) : null}
+      ) : null)}
       {/* TEAM-UI-SPEC §1 — Cancel secondary + the irreversible confirm as
           `app-danger-action` (the reveal rotates the grant token). */}
       <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-        <button
+        <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
           type="button"
           className="app-secondary-action"
           data-break-glass-cancel
           onClick={onCancel}
           disabled={busy}
-        >
-          Cancel
-        </button>
-        <button
+        >{expansionCopy.text("Cancel")}</button>
+        <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
           type="button"
           className="app-danger-action"
           data-break-glass-confirm
@@ -1721,7 +1672,7 @@ function BreakGlassReveal({
           disabled={busy}
           aria-busy={busy || undefined}
         >
-          {busy ? "Revealing…" : "Reveal raw token"}
+          {expansionCopy.text(busy ? "Revealing…" : "Reveal raw token")}
         </button>
       </div>
     </div>
@@ -1745,6 +1696,7 @@ function BulkInvitePanel({
   onCompleted: (tally: BulkIssueTally) => Promise<void>;
   onCancel?: () => void;
 }) {
+  const expansionCopy = useExpansionCopy();
   const { addToast } = useToast();
   // D16 — every grant needs ONE target in this workspace. Without it the
   // API answers each row POLICY_DENIED and writes nothing.
@@ -1910,7 +1862,7 @@ function BulkInvitePanel({
                 : null;
 
   return (
-    <section
+    <section data-evidence-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       data-bulk-invite-panel
       className="app-panel"
       style={{
@@ -1921,10 +1873,8 @@ function BulkInvitePanel({
       }}
     >
       <header>
-        <h2 className="app-panel__title">Invite external reviewers</h2>
-        <p className="app-field-help" style={{ margin: "4px 0 0" }}>
-          One reviewer or many: enter one per line. Accepted formats:
-        </p>
+        <h2 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-panel__title">{expansionCopy.text("Invite external reviewers")}</h2>
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-field-help" style={{ margin: "4px 0 0" }}>{expansionCopy.text("One reviewer or many: enter one per line. Accepted formats:")}</p>
         <ul
           className="app-field-help"
           style={{
@@ -1934,19 +1884,16 @@ function BulkInvitePanel({
           }}
         >
           <li>
-            <code>reviewer@example.com</code>
+            <code>{expansionCopy.text("reviewer@example.com")}</code>
           </li>
           <li>
-            <code>reviewer@example.com,Display Name</code>
+            <code>{expansionCopy.text("reviewer@example.com,Display Name")}</code>
           </li>
           <li>
-            <code>reviewer@example.com,Display Name,Organization</code>
+            <code>{expansionCopy.text("reviewer@example.com,Display Name,Organization")}</code>
           </li>
         </ul>
-        <p className="app-field-help" style={{ margin: 0 }}>
-          Bounded ≤ {BULK_INVITATION_MAX_ROWS} rows per call. One failing
-          row never aborts the batch.
-        </p>
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-field-help" style={{ margin: 0 }}>{expansionCopy.text("Bounded ≤ ")}{BULK_INVITATION_MAX_ROWS}{expansionCopy.text(" rows per call. One failing row never aborts the batch.")}</p>
       </header>
 
       <ReviewScopePicker teamId={teamId} onChange={setScope} />
@@ -1958,11 +1905,11 @@ function BulkInvitePanel({
           gap: 12,
         }}
       >
-        <Field label={`Reviewers (≤ ${BULK_INVITATION_MAX_ROWS})`}>
+        <Field label={expansionCopy.text(`Reviewers (≤ ${BULK_INVITATION_MAX_ROWS})`)}>
           <textarea
             data-bulk-paste
             rows={10}
-            placeholder={"reviewer@example.com\nsue@acme.com,Sue Q.,Acme"}
+            placeholder={expansionCopy.text("reviewer@example.com\nsue@acme.com,Sue Q.,Acme")}
             value={pasted}
             onChange={(e) => setPasted(e.target.value)}
             className="app-input"
@@ -1972,19 +1919,17 @@ function BulkInvitePanel({
               boxSizing: "border-box",
             }}
           />
-          <small data-bulk-paste-count className="app-field-help">
-            {parsed.length} {parsed.length === 1 ? "row" : "rows"} parsed
-            {invalidCount > 0 ? ` · ${invalidCount} invalid (flagged below)` : ""}
-            {parsed.length > BULK_INVITATION_MAX_ROWS ? ` · over the ${BULK_INVITATION_MAX_ROWS}-row limit` : ""}.
-          </small>
+          <small data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} data-bulk-paste-count className="app-field-help">
+            {parsed.length} {expansionCopy.text(parsed.length === 1 ? "row" : "rows")}{expansionCopy.text(" parsed")}{expansionCopy.text(invalidCount > 0 ? ` · ${invalidCount} invalid (flagged below)` : "")}
+            {expansionCopy.text(parsed.length > BULK_INVITATION_MAX_ROWS ? ` · over the ${BULK_INVITATION_MAX_ROWS}-row limit` : "")}{expansionCopy.text(".")}</small>
           {parsed.length > 0 ? (
             <table data-bulk-paste-preview className="app-table" data-responsive="">
               <thead>
                 <tr>
-                  <th scope="col">Email</th>
-                  <th scope="col">Display</th>
-                  <th scope="col">Org</th>
-                  <th scope="col">Validity</th>
+                  <th scope="col">{expansionCopy.text("Email")}</th>
+                  <th scope="col">{expansionCopy.text("Display")}</th>
+                  <th scope="col">{expansionCopy.text("Org")}</th>
+                  <th scope="col">{expansionCopy.text("Validity")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -1995,14 +1940,14 @@ function BulkInvitePanel({
                     data-bulk-paste-valid={p.valid ? "true" : "false"}
                   >
                     <td data-label="Email" style={{ overflowWrap: "anywhere" }}>{p.email}</td>
-                    <td data-label="Display">{p.displayName ?? "—"}</td>
-                    <td data-label="Org">{p.organization ?? "—"}</td>
+                    <td data-label="Display">{expansionCopy.text(p.displayName ?? "—")}</td>
+                    <td data-label="Org">{expansionCopy.text(p.organization ?? "—")}</td>
                     <td data-label="Validity">
-                      {p.valid ? (
-                        <Chip tone="ok" label="Valid" />
+                      {expansionCopy.text(p.valid ? (
+                        <Chip tone="ok" label={expansionCopy.text("Valid")} />
                       ) : (
-                        <Chip tone="warn" label={bulkInvitationOutcomeLabel("INVALID_EMAIL")} />
-                      )}
+                        <Chip tone="warn" label={expansionCopy.text(bulkInvitationOutcomeLabel("INVALID_EMAIL"))} />
+                      ))}
                     </td>
                   </tr>
                 ))}
@@ -2012,7 +1957,7 @@ function BulkInvitePanel({
         </Field>
 
         <div style={{ display: "grid", gap: 8 }}>
-          <Field label="Default role">
+          <Field label={expansionCopy.text("Default role")}>
             <AppListbox
               value={defaultRole}
               options={[
@@ -2022,7 +1967,7 @@ function BulkInvitePanel({
               triggerProps={{ "data-bulk-default-role": "" }}
             />
           </Field>
-          <Field label="On-screen watermark (portal panel only; downloads are not marked)">
+          <Field label={expansionCopy.text("On-screen watermark (portal panel only; downloads are not marked)")}>
             <AppListbox
               value={defaultWatermark}
               options={[
@@ -2032,7 +1977,7 @@ function BulkInvitePanel({
               triggerProps={{ "data-bulk-default-watermark": "" }}
             />
           </Field>
-          <Field label="Expires in (hours)">
+          <Field label={expansionCopy.text("Expires in (hours)")}>
             <input
               data-bulk-default-hours
               type="number"
@@ -2046,13 +1991,11 @@ function BulkInvitePanel({
               aria-describedby={hours === null ? "bulk-hours-error" : undefined}
               className="app-input"
             />
-            {hours === null ? (
-              <small id="bulk-hours-error" data-bulk-hours-error className="app-field-error">
-                Enter a whole number of hours between {EXTERNAL_REVIEW_EXPIRY_HOURS_MIN} and {EXTERNAL_REVIEW_EXPIRY_HOURS_MAX}.
-              </small>
-            ) : null}
+            {expansionCopy.text(hours === null ? (
+              <small data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} id="bulk-hours-error" data-bulk-hours-error className="app-field-error">{expansionCopy.text("Enter a whole number of hours between ")}{EXTERNAL_REVIEW_EXPIRY_HOURS_MIN}{expansionCopy.text(" and ")}{EXTERNAL_REVIEW_EXPIRY_HOURS_MAX}{expansionCopy.text(".")}</small>
+            ) : null)}
           </Field>
-          <label
+          <label data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
             className="app-field-label"
             style={{
               display: "flex",
@@ -2065,14 +2008,9 @@ function BulkInvitePanel({
               type="checkbox"
               checked={defaultMfa}
               onChange={(e) => setDefaultMfa(e.target.checked)}
-            />
-            Require MFA for each row
-          </label>
+            />{expansionCopy.text("Require MFA for each row")}</label>
 
-          <p data-bulk-sign-in-note className="app-field-help" style={{ margin: 0 }}>
-            Reviewers sign in with the emailed link, plus the emailed code when MFA is required.
-            Single sign-on is not available for outside reviewers.
-          </p>
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} data-bulk-sign-in-note className="app-field-help" style={{ margin: 0 }}>{expansionCopy.text("Reviewers sign in with the emailed link, plus the emailed code when MFA is required. Single sign-on is not available for outside reviewers.")}</p>
         </div>
       </div>
 
@@ -2088,58 +2026,55 @@ function BulkInvitePanel({
           disabled={submitBlockedReason !== null}
           disabledReason={submitBlockedReason ?? undefined}
         >
-          {busy
+          {expansionCopy.text(busy
             ? "Issuing…"
-            : `Issue ${parsed.length} invitation${parsed.length === 1 ? "" : "s"}`}
+            : `Issue ${parsed.length} invitation${parsed.length === 1 ? "" : "s"}`)}
         </CanonicalActionButton>
-        {onCancel ? (
-          <button
+        {expansionCopy.text(onCancel ? (
+          <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
             type="button"
             className="app-ghost-action"
             data-invite-cancel
             style={{ marginLeft: 8 }}
             onClick={onCancel}
             disabled={busy}
-          >
-            Cancel
-          </button>
-        ) : null}
+          >{expansionCopy.text("Cancel")}</button>
+        ) : null)}
       </div>
 
-      {outcomes ? (
+      {expansionCopy.text(outcomes ? (
         <section data-bulk-outcomes style={{ minWidth: 0 }}>
-          <strong>
-            {outcomes.bulkBatchId ? (
-              <>
-                Batch{" "}
-                <code data-identifier>{outcomes.bulkBatchId.slice(0, 8)}…</code>
+          <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>
+            {expansionCopy.text(outcomes.bulkBatchId ? (
+              <>{expansionCopy.text("Batch")}{expansionCopy.text(" ")}
+                <code data-identifier>{expansionCopy.text(outcomes.bulkBatchId.slice(0, 8))}{expansionCopy.text("…")}</code>
               </>
             ) : (
               "Nothing was sent"
-            )}
+            ))}
           </strong>
           <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 4 }}>
-            {Object.entries(outcomes.summary).map(([k, v]) => (
+            {expansionCopy.text(Object.entries(outcomes.summary).map(([k, v]) => (
               <Chip
                 key={k}
                 data-bulk-summary={k}
                 tone={k === "INVITED" ? "ok" : k === "FAILED" ? "warn" : "muted"}
-                label={`${bulkInvitationOutcomeLabel(k)}: ${v}`}
+                label={expansionCopy.text(`${bulkInvitationOutcomeLabel(k)}: ${v}`)}
               />
-            ))}
+            )))}
           </div>
           <div className="app-table-surface--scroll" style={{ marginTop: 6 }}>
           <table data-bulk-outcome-table className="app-table" data-responsive="">
             <thead>
               <tr>
-                <th scope="col">Email</th>
-                <th scope="col">Outcome</th>
-                <th scope="col">Access</th>
-                <th scope="col">Reason</th>
+                <th scope="col">{expansionCopy.text("Email")}</th>
+                <th scope="col">{expansionCopy.text("Outcome")}</th>
+                <th scope="col">{expansionCopy.text("Access")}</th>
+                <th scope="col">{expansionCopy.text("Reason")}</th>
               </tr>
             </thead>
             <tbody>
-              {outcomes.rows.map((r, idx) => (
+              {expansionCopy.text(outcomes.rows.map((r, idx) => (
                 <tr
                   key={`${idx}-${r.inviteEmail}`}
                   data-bulk-outcome-row={r.inviteEmail}
@@ -2155,33 +2090,33 @@ function BulkInvitePanel({
                           ? "info"
                           : "warn"
                       }
-                      label={bulkInvitationOutcomeLabel(r.outcome)}
+                      label={expansionCopy.text(bulkInvitationOutcomeLabel(r.outcome))}
                     />
                   </td>
                   <td data-label="Access">
-                    {r.grantId ? (
+                    {expansionCopy.text(r.grantId ? (
                       // Closure 2026-11-29 (X-2) — no id fragment on screen.
                       "Created"
                     ) : (
                       "Not created"
-                    )}
+                    ))}
                   </td>
                   <td data-label="Reason" data-bulk-outcome-reason>
-                    {bulkOutcomeReason(r) ?? "—"}
-                    {r.denial ? (
+                    {expansionCopy.text(bulkOutcomeReason(r) ?? "—")}
+                    {expansionCopy.text(r.denial ? (
                       <>
-                        {" "}
+                        {expansionCopy.text(" ")}
                         <code data-identifier>{r.denial}</code>
                       </>
-                    ) : null}
+                    ) : null)}
                   </td>
                 </tr>
-              ))}
+              )))}
             </tbody>
           </table>
           </div>
         </section>
-      ) : null}
+      ) : null)}
     </section>
   );
 }
@@ -2248,11 +2183,12 @@ function Chip({
   label: string;
   tone: "ok" | "info" | "muted" | "warn";
 } & React.HTMLAttributes<HTMLSpanElement>) {
+  const expansionCopy = useExpansionCopy();
   // TEAM-UI-SPEC §1 — status reads as the canonical `app-chip` family.
   const toneClass =
     tone === "ok" ? " app-chip--ok" : tone === "warn" ? " app-chip--warn" : "";
   return (
-    <span {...rest} data-chip-tone={tone} className={`app-chip${toneClass}`} style={{ marginRight: 4 }}>
+    <span data-evidence-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} {...rest} data-chip-tone={tone} className={`app-chip${toneClass}`} style={{ marginRight: 4 }}>
       {label}
     </span>
   );
@@ -2265,8 +2201,9 @@ function Field({
   label: string;
   children: React.ReactNode;
 }) {
+  const expansionCopy = useExpansionCopy();
   return (
-    <label style={{ display: "flex", flexDirection: "column", gap: 4, minWidth: 0 }}>
+    <label data-evidence-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} style={{ display: "flex", flexDirection: "column", gap: 4, minWidth: 0 }}>
       <span className="app-field-label">{label}</span>
       {children}
     </label>

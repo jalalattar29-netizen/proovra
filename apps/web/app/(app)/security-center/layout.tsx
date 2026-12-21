@@ -9,4 +9,7 @@
  * via Next.js `notFound()`.
  */
 
-export { default } from "../../../components/surface/EnterpriseSurfaceLayout";
+import type {ReactNode} from "react";
+import EnterpriseSurfaceLayout from "../../../components/surface/EnterpriseSurfaceLayout";
+import {AssuranceSurface} from "../../../lib/assurance-copy/AssuranceSurface";
+export default function SecurityCenterLayout({children}:{children:ReactNode}){return <AssuranceSurface><EnterpriseSurfaceLayout>{children}</EnterpriseSurfaceLayout></AssuranceSurface>;}

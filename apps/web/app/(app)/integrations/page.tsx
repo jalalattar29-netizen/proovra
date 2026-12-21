@@ -1,4 +1,5 @@
 "use client";
+import { useBusinessCopy as useExpansionCopy } from "../../../lib/business-copy/use-business-copy";
 
 /**
  * Phase 10 — Integration platform admin UI.
@@ -191,6 +192,7 @@ type IntegrationsDiagnostics = {
 };
 
 function IntegrationsPageInner() {
+  const expansionCopy = useExpansionCopy();
   const teamId = useTeamId();
   // Creating, rotating, revoking and re-pointing a credential or webhook each ask
   // for a fresh step-up. Without this every one of them refused the owner.
@@ -839,19 +841,14 @@ useEffect(() => {
   }
 
   return (
-    <div style={pageStyle}>
+    <div data-business-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} style={pageStyle}>
       <StepUpModal control={stepUp} />
       <header>
-        <h1 style={titleStyle}>Integrations</h1>
-        <p style={mutedStyle}>
-          API keys authenticate machine-to-machine access to the workspace.
-          Webhook endpoints receive event notifications. Keys and signing
-          secrets are shown exactly once at creation — capture them then
-          and store them in your own credential vault.
-        </p>
+        <h1 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={titleStyle}>{expansionCopy.text("Integrations")}</h1>
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={mutedStyle}>{expansionCopy.text("API keys authenticate machine-to-machine access to the workspace. Webhook endpoints receive event notifications. Keys and signing secrets are shown exactly once at creation — capture them then and store them in your own credential vault.")}</p>
       </header>
 
-      {error === "INTEGRATIONS_DISABLED" ? (
+      {expansionCopy.text(error === "INTEGRATIONS_DISABLED" ? (
         <IntegrationsDisabledPanel
           isAdmin={isAdmin}
           diagnostics={diagnostics}
@@ -869,17 +866,17 @@ useEffect(() => {
           code={errorCode}
           isAdmin={isAdmin}
         />
-      ) : null}
+      ) : null)}
 
-      {disclosed ? (
+      {expansionCopy.text(disclosed ? (
         <DisclosureBanner
           disclosed={disclosed}
           onClose={() => setDisclosed(null)}
         />
-      ) : null}
+      ) : null)}
 
-      {!teamId ? (
-        <p style={mutedStyle}>Switch to a workspace to manage integrations.</p>
+      {expansionCopy.text(!teamId ? (
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={mutedStyle}>{expansionCopy.text("Switch to a workspace to manage integrations.")}</p>
       ) : (
         <>
           <PageStatusBanner
@@ -894,43 +891,36 @@ useEffect(() => {
               admin-gated surface. We use the canonical /teams/<teamId>
               page (no new infra) and pass the Phase-2 filter param so
               the timeline lands pre-scoped to integration events. */}
-          {isAdmin ? (
+          {expansionCopy.text(isAdmin ? (
             <p
               style={{ marginTop: 8, fontSize: 13 }}
               data-testid="integrations-view-all-activity-wrapper"
             >
-              <Link
+              <Link data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                 href={`/teams/${encodeURIComponent(teamId)}?activityTarget=integration`}
-                title="Opens the full workspace activity timeline filtered to integration events."
+                title={expansionCopy.text("Opens the full workspace activity timeline filtered to integration events.")}
                 data-testid="integrations-view-all-activity-link"
                 style={{ color: "#0369a1", textDecoration: "underline" }}
-              >
-                View all integration activity
-              </Link>
+              >{expansionCopy.text("View all integration activity")}</Link>
             </p>
-          ) : null}
+          ) : null)}
 
           <section style={cardStyle} data-testid="integrations-api-keys-section">
             <div style={cardHeaderStyle}>
-              <h2 style={sectionTitleStyle}>API keys</h2>
-              <button
+              <h2 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={sectionTitleStyle}>{expansionCopy.text("API keys")}</h2>
+              <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                 type="button"
                 style={primaryButtonStyle}
                 onClick={() => setShowCreateKey(true)}
-              >
-                New API key
-              </button>
+              >{expansionCopy.text("New API key")}</button>
             </div>
-            {apiKeys === null ? (
-              <p style={mutedStyle}>Loading…</p>
+            {expansionCopy.text(apiKeys === null ? (
+              <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={mutedStyle}>{expansionCopy.text("Loading…")}</p>
             ) : apiKeys.length === 0 ? (
-              <p
+              <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                 style={mutedStyle}
                 data-testid="integrations-api-keys-empty-state"
-              >
-                No API keys yet. Create your first key to integrate with
-                the Proovra API.
-              </p>
+              >{expansionCopy.text("No API keys yet. Create your first key to integrate with the Proovra API.")}</p>
             ) : (
               <ApiKeysTable
                 rows={apiKeys}
@@ -940,33 +930,28 @@ useEffect(() => {
                 onExpiry={(id) => setExpiryForId(id)}
                 onUsage={(id) => void openUsageFor(id)}
               />
-            )}
+            ))}
           </section>
 
           <section style={cardStyle}>
             <div style={cardHeaderStyle}>
-              <h2 style={sectionTitleStyle}>Webhook endpoints</h2>
-              <button
+              <h2 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={sectionTitleStyle}>{expansionCopy.text("Webhook endpoints")}</h2>
+              <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                 type="button"
                 style={primaryButtonStyle}
                 onClick={() => setShowCreateWebhook(true)}
-              >
-                New webhook
-              </button>
+              >{expansionCopy.text("New webhook")}</button>
             </div>
-            {webhooks === null ? (
-              <p style={mutedStyle}>Loading…</p>
+            {expansionCopy.text(webhooks === null ? (
+              <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={mutedStyle}>{expansionCopy.text("Loading…")}</p>
             ) : webhooks.length === 0 ? (
-              <p
+              <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                 style={mutedStyle}
                 data-testid="integrations-webhooks-empty-state"
-              >
-                No webhook endpoints yet. Receive event notifications when
-                evidence is captured, finalized, or requested.
-              </p>
+              >{expansionCopy.text("No webhook endpoints yet. Receive event notifications when evidence is captured, finalized, or requested.")}</p>
             ) : (
               <ul style={listStyle} data-testid="integrations-webhooks-list">
-                {webhooks.map((w) => {
+                {expansionCopy.text(webhooks.map((w) => {
                   const isExpanded = expandedHookId === w.id;
                   return (
                     <li
@@ -998,22 +983,21 @@ useEffect(() => {
                             {w.url}
                           </div>
                           <div style={mutedStyle}>
-                            <code>{w.secretPrefix}…</code>
-                            {" · "}
-                            {w.eventTypes.length === 0
+                            <code>{w.secretPrefix}{expansionCopy.text("…")}</code>
+                            {expansionCopy.text(" · ")}
+                            {expansionCopy.text(w.eventTypes.length === 0
                               ? "All events"
-                              : `${w.eventTypes.length} event type${w.eventTypes.length === 1 ? "" : "s"}`}{" "}
-                            · failures: {w.failureCount}
-                            {w.lastSuccessAtUtc
+                              : `${w.eventTypes.length} event type${w.eventTypes.length === 1 ? "" : "s"}`)}{expansionCopy.text(" ")}{expansionCopy.text("· failures: ")}{w.failureCount}
+                            {expansionCopy.text(w.lastSuccessAtUtc
                               ? ` · last success ${formatUserDateTime(w.lastSuccessAtUtc)}`
-                              : ""}
+                              : "")}
                           </div>
                           {/* Phase 4 — rotation history surface. While the
                               previous secret is still inside its grace window
                               we show the prior prefix + cutoff so the
                               operator knows receivers have until <cutoff> to
                               switch over. */}
-                          {w.previousSecretPrefix &&
+                          {expansionCopy.text(w.previousSecretPrefix &&
                           w.previousSecretValidUntilUtc ? (
                             <div
                               style={{
@@ -1021,20 +1005,18 @@ useEffect(() => {
                                 color: "#0369a1",
                               }}
                               data-testid={`integrations-webhook-grace-${w.id}`}
-                            >
-                              Previous secret{" "}
-                              <code>{w.previousSecretPrefix}…</code> still
-                              signing until{" "}
+                            >{expansionCopy.text("Previous secret")}{expansionCopy.text(" ")}
+                              <code>{w.previousSecretPrefix}{expansionCopy.text("…")}</code>{expansionCopy.text(" still signing until")}{expansionCopy.text(" ")}
                               {formatUserDateTime(
                                 w.previousSecretValidUntilUtc,
                               )}
                             </div>
-                          ) : null}
+                          ) : null)}
                         </div>
-                        <span style={statusBadgeStyle(w.status)}>
-                          {deliveryStatusLabel(w.status)}
+                        <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={statusBadgeStyle(w.status)}>
+                          {expansionCopy.text(deliveryStatusLabel(w.status))}
                         </span>
-                        <button
+                        <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                           type="button"
                           style={secondaryButtonStyle}
                           onClick={() =>
@@ -1045,49 +1027,43 @@ useEffect(() => {
                           data-testid={`integrations-webhook-deliveries-toggle-${w.id}`}
                           aria-expanded={isExpanded}
                         >
-                          {isExpanded ? "Hide deliveries" : "Deliveries"}
+                          {expansionCopy.text(isExpanded ? "Hide deliveries" : "Deliveries")}
                         </button>
-                        {w.status === "ACTIVE" ? (
+                        {expansionCopy.text(w.status === "ACTIVE" ? (
                           <>
-                            <button
+                            <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                               type="button"
                               style={secondaryButtonStyle}
                               disabled={sendingTestForId === w.id}
                               onClick={() => void sendWebhookTestEvent(w.id)}
                               data-testid={`integrations-webhook-test-${w.id}`}
                             >
-                              {sendingTestForId === w.id
+                              {expansionCopy.text(sendingTestForId === w.id
                                 ? "Sending…"
-                                : "Send test"}
+                                : "Send test")}
                             </button>
-                            <button
+                            <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                               type="button"
                               style={secondaryButtonStyle}
                               onClick={() => setRotateWebhookForId(w.id)}
                               data-testid={`integrations-webhook-rotate-${w.id}`}
-                            >
-                              Rotate secret
-                            </button>
-                            <button
+                            >{expansionCopy.text("Rotate secret")}</button>
+                            <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                               type="button"
                               style={secondaryButtonStyle}
                               onClick={() => disableWebhook(w.id)}
-                            >
-                              Disable
-                            </button>
+                            >{expansionCopy.text("Disable")}</button>
                           </>
                         ) : (
-                          <button
+                          <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                             type="button"
                             style={secondaryButtonStyle}
                             onClick={() => void enableWebhook(w.id)}
                             data-testid={`integrations-webhook-enable-${w.id}`}
-                          >
-                            Enable
-                          </button>
-                        )}
+                          >{expansionCopy.text("Enable")}</button>
+                        ))}
                       </div>
-                      {isExpanded ? (
+                      {expansionCopy.text(isExpanded ? (
                         <WebhookDeliveriesPanel
                           endpointId={w.id}
                           deliveries={deliveriesByEndpoint[w.id]}
@@ -1110,40 +1086,40 @@ useEffect(() => {
                           }
                           sendingTest={sendingTestForId === w.id}
                         />
-                      ) : null}
+                      ) : null)}
                       {/* Phase 4 (UI) — Rotation & activity disclosure.
                           Lazy-loaded, default-collapsed, reuses the
                           canonical TeamActivity feed via the Phase-2
                           filter route. Failures stay local to this panel
                           and do NOT block the rest of the card. */}
-                      {teamId ? (
+                      {expansionCopy.text(teamId ? (
                         <WebhookRotationAndActivityPanel
                           teamId={teamId}
                           webhookEndpointId={w.id}
                         />
-                      ) : null}
+                      ) : null)}
                     </li>
                   );
-                })}
+                }))}
               </ul>
-            )}
+            ))}
           </section>
         </>
-      )}
+      ))}
 
-      {showCreateKey ? (
+      {expansionCopy.text(showCreateKey ? (
         <CreateApiKeyDialog
           onCancel={() => setShowCreateKey(false)}
           onCreate={createApiKey}
         />
-      ) : null}
-      {showCreateWebhook ? (
+      ) : null)}
+      {expansionCopy.text(showCreateWebhook ? (
         <CreateWebhookDialog
           onCancel={() => setShowCreateWebhook(false)}
           onCreate={createWebhook}
         />
-      ) : null}
-      {revokeReasonForId ? (
+      ) : null)}
+      {expansionCopy.text(revokeReasonForId ? (
         <RevokeApiKeyDialog
           credential={apiKeys?.find((k) => k.id === revokeReasonForId) ?? null}
           onCancel={() => setRevokeReasonForId(null)}
@@ -1151,8 +1127,8 @@ useEffect(() => {
             void submitRevokeApiKey(revokeReasonForId, reason)
           }
         />
-      ) : null}
-      {rotateForId ? (
+      ) : null)}
+      {expansionCopy.text(rotateForId ? (
         <RotateApiKeyDialog
           credential={apiKeys?.find((k) => k.id === rotateForId) ?? null}
           onCancel={() => setRotateForId(null)}
@@ -1160,8 +1136,8 @@ useEffect(() => {
             void submitRotateApiKey(rotateForId, graceMinutes)
           }
         />
-      ) : null}
-      {rotateWebhookForId ? (
+      ) : null)}
+      {expansionCopy.text(rotateWebhookForId ? (
         <RotateWebhookDialog
           webhook={
             webhooks?.find((w) => w.id === rotateWebhookForId) ?? null
@@ -1173,15 +1149,15 @@ useEffect(() => {
             void submitRotateWebhookSecret(hook.id, hook.url, graceMinutes);
           }}
         />
-      ) : null}
-      {expiryForId ? (
+      ) : null)}
+      {expansionCopy.text(expiryForId ? (
         <ApiKeyExpiryDialog
           credential={apiKeys?.find((k) => k.id === expiryForId) ?? null}
           onCancel={() => setExpiryForId(null)}
           onSubmit={(value) => void submitApiKeyExpiry(expiryForId, value)}
         />
-      ) : null}
-      {usageForId ? (
+      ) : null)}
+      {expansionCopy.text(usageForId ? (
         <ApiKeyUsageDialog
           credential={apiKeys?.find((k) => k.id === usageForId) ?? null}
           rows={usageRows}
@@ -1192,7 +1168,7 @@ useEffect(() => {
             setUsageError(null);
           }}
         />
-      ) : null}
+      ) : null)}
     </div>
   );
 }
@@ -1259,6 +1235,7 @@ const INTEGRATIONS_HEALTH_REFRESH_MS = 60_000;
 const HEALTH_METRIC_MISSING_PLACEHOLDER = "—";
 
 function HealthSummary({ teamId }: { teamId: string }) {
+  const expansionCopy = useExpansionCopy();
   const [snapshot, setSnapshot] =
     useState<IntegrationsHealthSnapshot | null>(null);
   const [hasLoadedOnce, setHasLoadedOnce] = useState(false);
@@ -1300,8 +1277,8 @@ function HealthSummary({ teamId }: { teamId: string }) {
   if (!hasLoadedOnce && snapshot === null) {
     return (
       <section style={cardStyle} data-testid="integrations-health-card">
-        <h2 style={sectionTitleStyle}>Health</h2>
-        <p style={mutedStyle}>Loading…</p>
+        <h2 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={sectionTitleStyle}>{expansionCopy.text("Health")}</h2>
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={mutedStyle}>{expansionCopy.text("Loading…")}</p>
       </section>
     );
   }
@@ -1311,22 +1288,17 @@ function HealthSummary({ teamId }: { teamId: string }) {
     // friendly empty state with the error reason as a muted hint.
     return (
       <section style={cardStyle} data-testid="integrations-health-card">
-        <h2 style={sectionTitleStyle}>Health</h2>
-        <p
+        <h2 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={sectionTitleStyle}>{expansionCopy.text("Health")}</h2>
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
           style={mutedStyle}
           data-testid="integrations-health-empty-state"
-        >
-          No activity in this workspace yet.
-        </p>
-        {loadError ? (
-          <p
+        >{expansionCopy.text("No activity in this workspace yet.")}</p>
+        {expansionCopy.text(loadError ? (
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
             style={{ ...mutedStyle, marginTop: 8 }}
             data-testid="integrations-health-load-error"
-          >
-            Could not load the latest snapshot. Retrying in the
-            background.
-          </p>
-        ) : null}
+          >{expansionCopy.text("Could not load the latest snapshot. Retrying in the background.")}</p>
+        ) : null)}
       </section>
     );
   }
@@ -1344,13 +1316,11 @@ function HealthSummary({ teamId }: { teamId: string }) {
   if (!hasAnyActivity) {
     return (
       <section style={cardStyle} data-testid="integrations-health-card">
-        <h2 style={sectionTitleStyle}>Health</h2>
-        <p
+        <h2 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={sectionTitleStyle}>{expansionCopy.text("Health")}</h2>
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
           style={mutedStyle}
           data-testid="integrations-health-empty-state"
-        >
-          No activity in this workspace yet.
-        </p>
+        >{expansionCopy.text("No activity in this workspace yet.")}</p>
       </section>
     );
   }
@@ -1370,41 +1340,41 @@ function HealthSummary({ teamId }: { teamId: string }) {
   );
 
   return (
-    <section style={cardStyle} data-testid="integrations-health-card">
-      <h2 style={sectionTitleStyle}>Health</h2>
+    <section data-business-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} style={cardStyle} data-testid="integrations-health-card">
+      <h2 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={sectionTitleStyle}>{expansionCopy.text("Health")}</h2>
       <div style={summaryGridStyle}>
         <SummaryStat
-          label="API keys (active)"
+          label={expansionCopy.text("API keys (active)")}
           value={String(snapshot.activeApiKeys)}
           testId="integrations-health-active-api-keys"
         />
         <SummaryStat
-          label="API keys (revoked)"
+          label={expansionCopy.text("API keys (revoked)")}
           value={String(snapshot.revokedApiKeys)}
           testId="integrations-health-revoked-api-keys"
         />
         <SummaryStat
-          label="Keys used (last 24h)"
+          label={expansionCopy.text("Keys used (last 24h)")}
           value={String(snapshot.keysUsedLast24h)}
           testId="integrations-health-keys-used-24h"
         />
         <SummaryStat
-          label="Webhooks (active)"
+          label={expansionCopy.text("Webhooks (active)")}
           value={String(snapshot.activeWebhooks)}
           testId="integrations-health-active-webhooks"
         />
         <SummaryStat
-          label="Webhooks (disabled)"
+          label={expansionCopy.text("Webhooks (disabled)")}
           value={String(snapshot.disabledWebhooks)}
           testId="integrations-health-disabled-webhooks"
         />
         <SummaryStat
-          label="Deliveries (last 24h)"
+          label={expansionCopy.text("Deliveries (last 24h)")}
           value={String(snapshot.deliveriesLast24h)}
           testId="integrations-health-deliveries-24h"
         />
         <SummaryStat
-          label="Success rate (last 24h)"
+          label={expansionCopy.text("Success rate (last 24h)")}
           value={successRateLabel}
           tone={
             snapshot.successRateLast24h !== null &&
@@ -1415,13 +1385,13 @@ function HealthSummary({ teamId }: { teamId: string }) {
           testId="integrations-health-success-rate-24h"
         />
         <SummaryStat
-          label="Failed deliveries (last 24h)"
+          label={expansionCopy.text("Failed deliveries (last 24h)")}
           value={String(snapshot.failedDeliveriesLast24h)}
           tone={snapshot.failedDeliveriesLast24h > 0 ? "warn" : "neutral"}
           testId="integrations-health-failed-24h"
         />
         <SummaryStat
-          label="Endpoints currently failing"
+          label={expansionCopy.text("Endpoints currently failing")}
           value={String(snapshot.endpointsCurrentlyFailing)}
           tone={
             snapshot.endpointsCurrentlyFailing > 0 ? "warn" : "neutral"
@@ -1429,40 +1399,37 @@ function HealthSummary({ teamId }: { teamId: string }) {
           testId="integrations-health-endpoints-failing"
         />
         <SummaryStat
-          label="Pending or retry-scheduled"
+          label={expansionCopy.text("Pending or retry-scheduled")}
           value={String(snapshot.pendingOrRetryScheduledCount)}
           testId="integrations-health-pending-or-retry"
         />
         <SummaryStat
-          label="Oldest pending delivery"
+          label={expansionCopy.text("Oldest pending delivery")}
           value={oldestPendingLabel}
           testId="integrations-health-oldest-pending"
         />
         <SummaryStat
-          label="Last successful delivery"
+          label={expansionCopy.text("Last successful delivery")}
           value={lastSuccessLabel}
           testId="integrations-health-last-success"
         />
         <SummaryStat
-          label="Last failed delivery"
+          label={expansionCopy.text("Last failed delivery")}
           value={lastFailureLabel}
           testId="integrations-health-last-failure"
         />
         <SummaryStat
-          label="Avg latency (24h)"
+          label={expansionCopy.text("Avg latency (24h)")}
           value={averageLatencyLabel}
           testId="integrations-health-avg-latency-24h"
         />
       </div>
-      {loadError ? (
-        <p
+      {expansionCopy.text(loadError ? (
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
           style={{ ...mutedStyle, marginTop: 8 }}
           data-testid="integrations-health-refresh-error"
-        >
-          Could not refresh the snapshot just now. Last good values
-          shown — retrying in the background.
-        </p>
-      ) : null}
+        >{expansionCopy.text("Could not refresh the snapshot just now. Last good values shown — retrying in the background.")}</p>
+      ) : null)}
     </section>
   );
 }
@@ -1509,8 +1476,9 @@ function SummaryStat({
   tone?: "neutral" | "warn";
   testId?: string;
 }) {
+  const expansionCopy = useExpansionCopy();
   return (
-    <div style={summaryStatStyle} data-testid={testId}>
+    <div data-business-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} style={summaryStatStyle} data-testid={testId}>
       <div
         style={{
           fontSize: 22,
@@ -1576,9 +1544,10 @@ export function verifyProovraWebhook({
 }`;
 
 function SignatureDocsPanel() {
+  const expansionCopy = useExpansionCopy();
   const [open, setOpen] = useState(false);
   return (
-    <section style={cardStyle} data-testid="integrations-signature-docs-panel">
+    <section data-business-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} style={cardStyle} data-testid="integrations-signature-docs-panel">
       <div
         style={{
           display: "flex",
@@ -1586,52 +1555,38 @@ function SignatureDocsPanel() {
           alignItems: "center",
         }}
       >
-        <h2 style={sectionTitleStyle}>How to verify webhooks</h2>
-        <button
+        <h2 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={sectionTitleStyle}>{expansionCopy.text("How to verify webhooks")}</h2>
+        <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
           type="button"
           style={secondaryButtonStyle}
           onClick={() => setOpen((v) => !v)}
           data-testid="integrations-signature-docs-toggle"
           aria-expanded={open}
         >
-          {open ? "Hide" : "Show"}
+          {expansionCopy.text(open ? "Hide" : "Show")}
         </button>
       </div>
-      {open ? (
+      {expansionCopy.text(open ? (
         <div style={{ marginTop: 8 }}>
-          <p style={mutedStyle}>
-            Each outbound webhook delivery includes these headers:
-          </p>
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={mutedStyle}>{expansionCopy.text("Each outbound webhook delivery includes these headers:")}</p>
           <ul style={{ ...mutedStyle, paddingLeft: 20 }}>
             <li>
-              <code>X-Proovra-Event</code> — event type
-            </li>
+              <code>{expansionCopy.text("X-Proovra-Event")}</code>{expansionCopy.text(" — event type")}</li>
             <li>
-              <code>X-Proovra-Event-Id</code> — unique delivery id
-            </li>
+              <code>{expansionCopy.text("X-Proovra-Event-Id")}</code>{expansionCopy.text(" — unique delivery id")}</li>
             <li>
-              <code>X-Proovra-Timestamp</code> — unix milliseconds
-            </li>
+              <code>{expansionCopy.text("X-Proovra-Timestamp")}</code>{expansionCopy.text(" — unix milliseconds")}</li>
             <li>
-              <code>X-Proovra-Signature</code> —{" "}
-              <code>v1=&lt;hex&gt;</code> in steady state, or{" "}
-              <code>v1=&lt;new&gt;,v1=&lt;old&gt;</code> during a
-              rotation grace window.
-            </li>
+              <code>{expansionCopy.text("X-Proovra-Signature")}</code>{expansionCopy.text(" —")}{expansionCopy.text(" ")}
+              <code>{expansionCopy.text("v1=<hex>")}</code>{expansionCopy.text(" in steady state, or")}{expansionCopy.text(" ")}
+              <code>{expansionCopy.text("v1=<new>,v1=<old>")}</code>{expansionCopy.text(" during a rotation grace window.")}</li>
           </ul>
 
-          <h3 style={subHeadingStyle}>Verifier (Node.js)</h3>
-          <p style={mutedStyle}>
-            Conceptually: take{" "}
-            <code>{`const entries = signature_header.split(",")`}</code>
-            , compute the expected <code>v1=&lt;hex&gt;</code> for your
-            stored raw secret, and accept the request if{" "}
-            <code data-identifier>entries.some(...)</code> matches in constant time.
-            Below is a minimal reference implementation using{" "}
-            <code>crypto.timingSafeEqual</code> — it keeps working
-            through a rotation grace window without any code changes
-            because it iterates over every entry.
-          </p>
+          <h3 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={subHeadingStyle}>{expansionCopy.text("Verifier (Node.js)")}</h3>
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={mutedStyle}>{expansionCopy.text("Conceptually: take")}{expansionCopy.text(" ")}
+            <code>{expansionCopy.text(`const entries = signature_header.split(",")`)}</code>{expansionCopy.text(", compute the expected ")}<code>{expansionCopy.text("v1=<hex>")}</code>{expansionCopy.text(" for your stored raw secret, and accept the request if")}{expansionCopy.text(" ")}
+            <code data-identifier>{expansionCopy.text("entries.some(...)")}</code>{expansionCopy.text(" matches in constant time. Below is a minimal reference implementation using")}{expansionCopy.text(" ")}
+            <code>{expansionCopy.text("crypto.timingSafeEqual")}</code>{expansionCopy.text(" — it keeps working through a rotation grace window without any code changes because it iterates over every entry.")}</p>
           <pre
             style={codeBlockStyle}
             data-testid="integrations-signature-docs-node-verifier"
@@ -1639,79 +1594,32 @@ function SignatureDocsPanel() {
             {NODE_VERIFIER_SNIPPET}
           </pre>
 
-          <h3 style={subHeadingStyle}>Idempotency</h3>
-          <p style={mutedStyle}>
-            The same event MAY be delivered more than once after a
-            transient failure. Use <code>X-Proovra-Event-Id</code> as
-            an idempotency key — if you have already processed an event
-            id, ack with 2xx and discard the duplicate. Never trust a
-            duplicate event id twice.
-          </p>
+          <h3 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={subHeadingStyle}>{expansionCopy.text("Idempotency")}</h3>
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={mutedStyle}>{expansionCopy.text("The same event MAY be delivered more than once after a transient failure. Use ")}<code>{expansionCopy.text("X-Proovra-Event-Id")}</code>{expansionCopy.text(" as an idempotency key — if you have already processed an event id, ack with 2xx and discard the duplicate. Never trust a duplicate event id twice.")}</p>
 
-          <h3 style={subHeadingStyle}>Timestamp tolerance</h3>
-          <p style={mutedStyle}>
-            Reject deliveries whose <code>X-Proovra-Timestamp</code> is
-            older than 5 minutes (or from the future by more than 1
-            minute) to prevent replay. The reference verifier above
-            already enforces a 5-minute window in both directions.
-          </p>
+          <h3 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={subHeadingStyle}>{expansionCopy.text("Timestamp tolerance")}</h3>
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={mutedStyle}>{expansionCopy.text("Reject deliveries whose ")}<code>{expansionCopy.text("X-Proovra-Timestamp")}</code>{expansionCopy.text(" is older than 5 minutes (or from the future by more than 1 minute) to prevent replay. The reference verifier above already enforces a 5-minute window in both directions.")}</p>
 
-          <h3 style={subHeadingStyle}>Retry behavior</h3>
-          <p style={mutedStyle}>
-            A 5xx response, a 408 or 429, or a network error marks the
-            attempt as failed and schedules an exponential backoff retry.
-            Any other 4xx response is final: the delivery fails at once
-            and is not retried, because a wrong URL or a refused request
-            does not correct itself. Fix the endpoint, then use{" "}
-            <strong>Retry</strong> on the row. After
-            enough consecutive failures the dispatcher auto-disables the
-            endpoint and surfaces it in the &ldquo;Needs attention&rdquo;
-            page banner. Always return a 2xx response as soon as you
-            have persisted the event id; deferred work belongs on your
-            own queue.
-          </p>
+          <h3 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={subHeadingStyle}>{expansionCopy.text("Retry behavior")}</h3>
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={mutedStyle}>{expansionCopy.text("A 5xx response, a 408 or 429, or a network error marks the attempt as failed and schedules an exponential backoff retry. Any other 4xx response is final: the delivery fails at once and is not retried, because a wrong URL or a refused request does not correct itself. Fix the endpoint, then use")}{expansionCopy.text(" ")}
+            <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Retry")}</strong>{expansionCopy.text(" on the row. After enough consecutive failures the dispatcher auto-disables the endpoint and surfaces it in the “Needs attention” page banner. Always return a 2xx response as soon as you have persisted the event id; deferred work belongs on your own queue.")}</p>
 
-          <h3 style={subHeadingStyle}>Delivery history</h3>
-          <p style={mutedStyle}>
-            Click <strong>Deliveries</strong> on any endpoint to see the
-            last 25 attempts: status, attempt count, response code, and
-            (when present) the error message. Use{" "}
-            <strong>Retry</strong> on a FAILED row to force a fresh
-            attempt without waiting for the scheduler.
-          </p>
+          <h3 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={subHeadingStyle}>{expansionCopy.text("Delivery history")}</h3>
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={mutedStyle}>{expansionCopy.text("Click ")}<strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Deliveries")}</strong>{expansionCopy.text(" on any endpoint to see the last 25 attempts: status, attempt count, response code, and (when present) the error message. Use")}{expansionCopy.text(" ")}
+            <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Retry")}</strong>{expansionCopy.text(" on a FAILED row to force a fresh attempt without waiting for the scheduler.")}</p>
 
-          <h3 style={subHeadingStyle}>Test events</h3>
-          <p style={mutedStyle}>
-            <strong>Send test</strong> dispatches a synthetic event
-            (<code data-identifier>webhook.test</code>) through the same signing and
-            retry path as production traffic. The deliveries panel
-            tags the row so it is easy to recognise. Subscription
-            filters are bypassed — the test always goes to the targeted
-            endpoint as long as it is ACTIVE.
-          </p>
+          <h3 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={subHeadingStyle}>{expansionCopy.text("Test events")}</h3>
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={mutedStyle}>
+            <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Send test")}</strong>{expansionCopy.text(" dispatches a synthetic event (")}<code data-identifier>{expansionCopy.text("webhook.test")}</code>{expansionCopy.text(") through the same signing and retry path as production traffic. The deliveries panel tags the row so it is easy to recognise. Subscription filters are bypassed — the test always goes to the targeted endpoint as long as it is ACTIVE.")}</p>
 
-          <h3 style={subHeadingStyle}>Secret rotation</h3>
-          <p style={mutedStyle}>
-            <strong>Rotate secret</strong> issues a new raw signing
-            secret and keeps the previous secret signing alongside it
-            for the grace window you pick (default 60 minutes, max 24
-            hours). During the window the{" "}
-            <code>X-Proovra-Signature</code> header carries two
-            comma-separated entries (<code>v1=&lt;new&gt;,v1=&lt;old&gt;</code>)
-            so receivers can roll the new value into production without
-            dropping events. After the cutoff only the new secret signs.
-            The new raw secret is shown <strong>exactly once</strong>{" "}
-            in the disclosure banner — store it in your own credential
-            vault immediately.
-          </p>
+          <h3 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={subHeadingStyle}>{expansionCopy.text("Secret rotation")}</h3>
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={mutedStyle}>
+            <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Rotate secret")}</strong>{expansionCopy.text(" issues a new raw signing secret and keeps the previous secret signing alongside it for the grace window you pick (default 60 minutes, max 24 hours). During the window the")}{expansionCopy.text(" ")}
+            <code>{expansionCopy.text("X-Proovra-Signature")}</code>{expansionCopy.text(" header carries two comma-separated entries (")}<code>{expansionCopy.text("v1=<new>,v1=<old>")}</code>{expansionCopy.text(") so receivers can roll the new value into production without dropping events. After the cutoff only the new secret signs. The new raw secret is shown ")}<strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("exactly once")}</strong>{expansionCopy.text(" ")}{expansionCopy.text("in the disclosure banner — store it in your own credential vault immediately.")}</p>
         </div>
       ) : (
-        <p style={mutedStyle}>
-          Verification scheme, multi-sig rotation grace window,
-          idempotency, replay protection, retry/delivery history, test
-          events, and a Node.js reference verifier.
-        </p>
-      )}
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={mutedStyle}>{expansionCopy.text("Verification scheme, multi-sig rotation grace window, idempotency, replay protection, retry/delivery history, test events, and a Node.js reference verifier.")}</p>
+      ))}
     </section>
   );
 }
@@ -1743,6 +1651,7 @@ function DisclosureBanner({
       };
   onClose: () => void;
 }) {
+  const expansionCopy = useExpansionCopy();
   const isWebhook =
     disclosed.kind === "webhook" || disclosed.kind === "webhook_rotated";
   const raw =
@@ -1755,67 +1664,47 @@ function DisclosureBanner({
       ? `for ${disclosed.url}`
       : `for "${disclosed.name}"`;
   return (
-    <div style={disclosureBoxStyle} role="alert" data-testid="integrations-disclosure-banner">
-      <div style={{ fontWeight: 600, marginBottom: 4 }}>
-        Save this {label} now
-      </div>
+    <div data-business-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} style={disclosureBoxStyle} role="alert" data-testid="integrations-disclosure-banner">
+      <div style={{ fontWeight: 600, marginBottom: 4 }}>{expansionCopy.text("Save this ")}{label}{expansionCopy.text(" now")}</div>
       <div style={mutedStyle}>
-        {context}. This value is shown exactly once and cannot be
-        recovered. Store it in your own credential vault.
-      </div>
+        {context}{expansionCopy.text(". This value is shown exactly once and cannot be recovered. Store it in your own credential vault.")}</div>
       <code style={codeBlockStyle}>{raw}</code>
-      {disclosed.kind === "api_key_rotated" ? (
-        <p
+      {expansionCopy.text(disclosed.kind === "api_key_rotated" ? (
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
           style={{
             ...mutedStyle,
             marginTop: 8,
             marginBottom: 0,
           }}
           data-testid="integrations-rotation-grace-hint"
-        >
-          The previous key (
-          <code>{disclosed.previousKeyPrefix}…</code>) will keep working
-          until{" "}
+        >{expansionCopy.text("The previous key (")}<code>{disclosed.previousKeyPrefix}{expansionCopy.text("…")}</code>{expansionCopy.text(") will keep working until")}{expansionCopy.text(" ")}
           <strong>
             {formatUserDateTime(disclosed.previousValidUntilUtc)}
-          </strong>
-          . After that moment only the new key above is accepted.
-        </p>
-      ) : null}
-      {disclosed.kind === "webhook_rotated" ? (
-        <p
+          </strong>{expansionCopy.text(". After that moment only the new key above is accepted.")}</p>
+      ) : null)}
+      {expansionCopy.text(disclosed.kind === "webhook_rotated" ? (
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
           style={{
             ...mutedStyle,
             marginTop: 8,
             marginBottom: 0,
           }}
           data-testid="integrations-webhook-rotation-grace-hint"
-        >
-          Outbound events will be signed with{" "}
-          <strong>both</strong> the new secret above AND the previous
-          secret (<code>{disclosed.previousSecretPrefix}…</code>) until{" "}
+        >{expansionCopy.text("Outbound events will be signed with")}{expansionCopy.text(" ")}
+          <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("both")}</strong>{expansionCopy.text(" the new secret above AND the previous secret (")}<code>{disclosed.previousSecretPrefix}{expansionCopy.text("…")}</code>{expansionCopy.text(") until")}{expansionCopy.text(" ")}
           <strong>
             {formatUserDateTime(disclosed.previousSecretValidUntilUtc)}
-          </strong>
-          . The <code>X-Proovra-Signature</code> header carries a
-          comma-separated list <code>v1=&lt;new&gt;,v1=&lt;old&gt;</code>{" "}
-          during the window so receivers can switch over without dropping
-          events. After the cutoff only the new secret signs.
-        </p>
-      ) : null}
+          </strong>{expansionCopy.text(". The ")}<code>{expansionCopy.text("X-Proovra-Signature")}</code>{expansionCopy.text(" header carries a comma-separated list ")}<code>{expansionCopy.text("v1=<new>,v1=<old>")}</code>{expansionCopy.text(" ")}{expansionCopy.text("during the window so receivers can switch over without dropping events. After the cutoff only the new secret signs.")}</p>
+      ) : null)}
       <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
-        <button
+        <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
           type="button"
           style={primaryButtonStyle}
           onClick={() => {
             void navigator.clipboard.writeText(raw);
           }}
-        >
-          Copy
-        </button>
-        <button type="button" style={secondaryButtonStyle} onClick={onClose}>
-          I&apos;ve stored it
-        </button>
+        >{expansionCopy.text("Copy")}</button>
+        <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} type="button" style={secondaryButtonStyle} onClick={onClose}>{expansionCopy.text("I've stored it")}</button>
       </div>
     </div>
   );
@@ -1836,6 +1725,7 @@ function CreateApiKeyDialog({
     scopes: string[];
   }) => void;
 }) {
+  const expansionCopy = useExpansionCopy();
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [scopes, setScopes] = useState<string[]>([COMMON_SCOPES[0]]);
@@ -1847,29 +1737,29 @@ function CreateApiKeyDialog({
   }
 
   return (
-    <div style={modalBackdropStyle} role="dialog" aria-modal>
+    <div data-business-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} style={modalBackdropStyle} role="dialog" aria-modal>
       <div style={modalStyle}>
-        <h3 style={sectionTitleStyle}>New API key</h3>
-        <Field label="Name">
+        <h3 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={sectionTitleStyle}>{expansionCopy.text("New API key")}</h3>
+        <Field label={expansionCopy.text("Name")}>
           <input
             style={inputStyle}
             value={name}
             onChange={(e) => setName(e.target.value.slice(0, 180))}
-            placeholder="e.g. Production data sync"
+            placeholder={expansionCopy.text("e.g. Production data sync")}
             autoFocus
           />
         </Field>
-        <Field label="Description (optional)">
+        <Field label={expansionCopy.text("Description (optional)")}>
           <textarea
             style={{ ...inputStyle, minHeight: 60 }}
             value={description}
             onChange={(e) => setDescription(e.target.value.slice(0, 2000))}
-            placeholder="What is this key for?"
+            placeholder={expansionCopy.text("What is this key for?")}
           />
         </Field>
-        <Field label="Scopes">
+        <Field label={expansionCopy.text("Scopes")}>
           <div>
-            {COMMON_SCOPES.map((s) => (
+            {expansionCopy.text(COMMON_SCOPES.map((s) => (
               <label
                 key={s}
                 style={{
@@ -1887,7 +1777,7 @@ function CreateApiKeyDialog({
                 />
                 <code>{s}</code>
               </label>
-            ))}
+            )))}
           </div>
         </Field>
         <div
@@ -1898,17 +1788,13 @@ function CreateApiKeyDialog({
             marginTop: 12,
           }}
         >
-          <button type="button" style={secondaryButtonStyle} onClick={onCancel}>
-            Cancel
-          </button>
-          <button
+          <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} type="button" style={secondaryButtonStyle} onClick={onCancel}>{expansionCopy.text("Cancel")}</button>
+          <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
             type="button"
             style={primaryButtonStyle}
             disabled={name.trim().length === 0 || scopes.length === 0}
             onClick={() => onCreate({ name: name.trim(), description, scopes })}
-          >
-            Create
-          </button>
+          >{expansionCopy.text("Create")}</button>
         </div>
       </div>
     </div>
@@ -1926,6 +1812,7 @@ function CreateWebhookDialog({
     eventTypes: string[];
   }) => void;
 }) {
+  const expansionCopy = useExpansionCopy();
   const [url, setUrl] = useState("");
   const [description, setDescription] = useState("");
   const [eventTypes, setEventTypes] = useState<string[]>([]);
@@ -1937,29 +1824,29 @@ function CreateWebhookDialog({
   }
 
   return (
-    <div style={modalBackdropStyle} role="dialog" aria-modal>
+    <div data-business-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} style={modalBackdropStyle} role="dialog" aria-modal>
       <div style={{ ...modalStyle, maxWidth: 560 }}>
-        <h3 style={sectionTitleStyle}>New webhook</h3>
-        <Field label="URL (HTTPS only)">
+        <h3 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={sectionTitleStyle}>{expansionCopy.text("New webhook")}</h3>
+        <Field label={expansionCopy.text("URL (HTTPS only)")}>
           <input
             style={inputStyle}
             value={url}
             onChange={(e) => setUrl(e.target.value.slice(0, 2048))}
-            placeholder="https://example.com/proovra/webhook"
+            placeholder={expansionCopy.text("https://example.com/proovra/webhook")}
             autoFocus
           />
         </Field>
-        <Field label="Description (optional)">
+        <Field label={expansionCopy.text("Description (optional)")}>
           <input
             style={inputStyle}
             value={description}
             onChange={(e) => setDescription(e.target.value.slice(0, 400))}
-            placeholder="What is this endpoint for?"
+            placeholder={expansionCopy.text("What is this endpoint for?")}
           />
         </Field>
-        <Field label="Event types (leave all unchecked to subscribe to all)">
+        <Field label={expansionCopy.text("Event types (leave all unchecked to subscribe to all)")}>
           <div style={{ maxHeight: 240, overflowY: "auto" }}>
-            {ALL_EVENT_TYPES.map((e) => (
+            {expansionCopy.text(ALL_EVENT_TYPES.map((e) => (
               <label
                 key={e}
                 style={{
@@ -1977,7 +1864,7 @@ function CreateWebhookDialog({
                 />
                 <code>{e}</code>
               </label>
-            ))}
+            )))}
           </div>
         </Field>
         <div
@@ -1988,19 +1875,15 @@ function CreateWebhookDialog({
             marginTop: 12,
           }}
         >
-          <button type="button" style={secondaryButtonStyle} onClick={onCancel}>
-            Cancel
-          </button>
-          <button
+          <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} type="button" style={secondaryButtonStyle} onClick={onCancel}>{expansionCopy.text("Cancel")}</button>
+          <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
             type="button"
             style={primaryButtonStyle}
             disabled={!/^https:\/\//.test(url.trim())}
             onClick={() =>
               onCreate({ url: url.trim(), description, eventTypes })
             }
-          >
-            Create
-          </button>
+          >{expansionCopy.text("Create")}</button>
         </div>
       </div>
     </div>
@@ -2014,8 +1897,9 @@ function Field({
   label: string;
   children: React.ReactNode;
 }) {
+  const expansionCopy = useExpansionCopy();
   return (
-    <div style={{ marginBottom: 12 }}>
+    <div data-business-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} style={{ marginBottom: 12 }}>
       <label style={labelStyle}>{label}</label>
       {children}
     </div>
@@ -2070,9 +1954,10 @@ function ApiKeysTable({
   onExpiry: (id: string) => void;
   onUsage: (id: string) => void;
 }) {
+  const expansionCopy = useExpansionCopy();
   return (
-    <ul style={listStyle} data-testid="integrations-api-keys-list">
-      {rows.map((k) => {
+    <ul data-business-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} style={listStyle} data-testid="integrations-api-keys-list">
+      {expansionCopy.text(rows.map((k) => {
         const expiry = k.expiresAtUtc ? new Date(k.expiresAtUtc) : null;
         const expiryExpired = expiry !== null && expiry.getTime() < Date.now();
         const grace = k.previousValidUntilUtc
@@ -2095,117 +1980,97 @@ function ApiKeysTable({
             >
             <div style={{ flex: 1, minWidth: 0 }}>
               <div style={{ fontWeight: 600 }}>
-                {k.name}{" "}
-                {k.rotationRequired ? (
-                  <span style={chipWarn} data-testid="api-key-rotation-required">
-                    rotation required
-                  </span>
-                ) : null}
+                {k.name}{expansionCopy.text(" ")}
+                {expansionCopy.text(k.rotationRequired ? (
+                  <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={chipWarn} data-testid="api-key-rotation-required">{expansionCopy.text("rotation required")}</span>
+                ) : null)}
               </div>
               <div style={mutedStyle}>
-                <code>{k.keyPrefix}…</code>{" "}
-                {k.scopes.length > 0 ? (
-                  <>
-                    · <span title={k.scopes.join(", ")}>
-                      {k.scopes.length} scope
-                      {k.scopes.length === 1 ? "" : "s"}
+                <code>{k.keyPrefix}{expansionCopy.text("…")}</code>{expansionCopy.text(" ")}
+                {expansionCopy.text(k.scopes.length > 0 ? (
+                  <>{expansionCopy.text("· ")}<span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} title={expansionCopy.text(k.scopes.join(", "))}>
+                      {k.scopes.length}{expansionCopy.text(" scope")}{expansionCopy.text(k.scopes.length === 1 ? "" : "s")}
                     </span>
                   </>
-                ) : null}{" "}
-                · created {formatUserDate(k.createdAt)}
-                {k.lastUsedAtUtc ? (
-                  <> · last used {formatUserDateTime(k.lastUsedAtUtc)}</>
+                ) : null)}{expansionCopy.text(" ")}{expansionCopy.text("· created ")}{formatUserDate(k.createdAt)}
+                {expansionCopy.text(k.lastUsedAtUtc ? (
+                  <>{expansionCopy.text(" · last used ")}{formatUserDateTime(k.lastUsedAtUtc)}</>
                 ) : (
-                  <> · never used</>
-                )}
+                  <>{expansionCopy.text(" · never used")}</>
+                ))}
               </div>
               <div style={mutedStyle}>
-                {expiry ? (
-                  <>
-                    expires {formatUserDateTime(expiry)}
-                    {expiryExpired ? " (expired)" : ""}
+                {expansionCopy.text(expiry ? (
+                  <>{expansionCopy.text("expires ")}{formatUserDateTime(expiry)}
+                    {expansionCopy.text(expiryExpired ? " (expired)" : "")}
                   </>
                 ) : (
-                  <>no expiry</>
-                )}
-                {k.ipAllowlist.length > 0 ? (
+                  <>{expansionCopy.text("no expiry")}</>
+                ))}
+                {expansionCopy.text(k.ipAllowlist.length > 0 ? (
                   <>
-                    {" "}· IP allowlist: {k.ipAllowlist.length} entr
-                    {k.ipAllowlist.length === 1 ? "y" : "ies"}
+                    {expansionCopy.text(" ")}{expansionCopy.text("· IP allowlist: ")}{k.ipAllowlist.length}{" "}{expansionCopy.plural("entry", k.ipAllowlist.length === 1)}
                   </>
-                ) : null}
+                ) : null)}
               </div>
-              {graceActive && k.previousKeyPrefix ? (
-                <div style={mutedStyle} data-testid="api-key-previous-grace">
-                  Previous key <code>{k.previousKeyPrefix}…</code> accepted
-                  until {formatUserDateTime(grace)}.
-                </div>
-              ) : null}
-              {k.status === "REVOKED" && k.revokedReason ? (
+              {expansionCopy.text(graceActive && k.previousKeyPrefix ? (
+                <div style={mutedStyle} data-testid="api-key-previous-grace">{expansionCopy.text("Previous key ")}<code>{k.previousKeyPrefix}{expansionCopy.text("…")}</code>{expansionCopy.text(" accepted until ")}{formatUserDateTime(grace)}{expansionCopy.text(".")}</div>
+              ) : null)}
+              {expansionCopy.text(k.status === "REVOKED" && k.revokedReason ? (
                 <div style={mutedStyle} data-testid="api-key-revoked-reason">
                   {/* A2-10 — a key the SYSTEM ended (its creator was suspended or
                       left, the workspace or account closed) says so in words;
                       a reason a person typed is shown as written. */}
-                  {apiKeyRevocationNote(k.revokedReason) ?? `Revoked reason: ${k.revokedReason}`}
+                  {expansionCopy.text(apiKeyRevocationNote(k.revokedReason) ?? `Revoked reason: ${k.revokedReason}`)}
                 </div>
-              ) : null}
+              ) : null)}
             </div>
-            <span style={statusBadgeStyle(k.status)}>{deliveryStatusLabel(k.status)}</span>
-            {k.status === "ACTIVE" ? (
+            <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={statusBadgeStyle(k.status)}>{expansionCopy.text(deliveryStatusLabel(k.status))}</span>
+            {expansionCopy.text(k.status === "ACTIVE" ? (
               <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-                <button
+                <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                   type="button"
                   style={secondaryButtonStyle}
                   onClick={() => onUsage(k.id)}
                   data-testid={`api-key-usage-${k.id}`}
-                >
-                  Usage
-                </button>
-                <button
+                >{expansionCopy.text("Usage")}</button>
+                <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                   type="button"
                   style={secondaryButtonStyle}
                   onClick={() => onExpiry(k.id)}
                   data-testid={`api-key-expiry-${k.id}`}
-                >
-                  Expiry
-                </button>
-                <button
+                >{expansionCopy.text("Expiry")}</button>
+                <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                   type="button"
                   style={secondaryButtonStyle}
                   onClick={() => onRotate(k.id)}
                   data-testid={`api-key-rotate-${k.id}`}
-                >
-                  Rotate
-                </button>
-                <button
+                >{expansionCopy.text("Rotate")}</button>
+                <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                   type="button"
                   style={secondaryButtonStyle}
                   onClick={() => onRevoke(k.id)}
                   data-testid={`api-key-revoke-${k.id}`}
-                >
-                  Revoke
-                </button>
+                >{expansionCopy.text("Revoke")}</button>
               </div>
             ) : (
-              <button
+              <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                 type="button"
                 style={secondaryButtonStyle}
                 onClick={() => onUsage(k.id)}
                 data-testid={`api-key-usage-${k.id}`}
-              >
-                Usage
-              </button>
-            )}
+              >{expansionCopy.text("Usage")}</button>
+            ))}
             </div>
-            {teamId ? (
+            {expansionCopy.text(teamId ? (
               <ApiKeyActivityPanel
                 teamId={teamId}
                 apiCredentialId={k.id}
               />
-            ) : null}
+            ) : null)}
           </li>
         );
-      })}
+      }))}
     </ul>
   );
 }
@@ -2228,28 +2093,25 @@ function RevokeApiKeyDialog({
   onCancel: () => void;
   onSubmit: (reason: string) => void;
 }) {
+  const expansionCopy = useExpansionCopy();
   const [reason, setReason] = useState("");
   if (!credential) return null;
   return (
-    <div
+    <div data-business-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       style={modalBackdropStyle}
       role="dialog"
       aria-modal
       data-testid="integrations-api-key-revoke-dialog"
     >
       <div style={modalStyle}>
-        <h3 style={sectionTitleStyle}>Revoke API key</h3>
-        <p style={mutedStyle}>
-          Revoking <strong>{credential.name}</strong> (
-          <code>{credential.keyPrefix}…</code>) stops it from authenticating
-          immediately. This is permanent — issue a new key to replace it.
-        </p>
-        <Field label="Reason (recorded in audit log)">
+        <h3 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={sectionTitleStyle}>{expansionCopy.text("Revoke API key")}</h3>
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={mutedStyle}>{expansionCopy.text("Revoking ")}<strong>{credential.name}</strong>{expansionCopy.text(" (")}<code>{credential.keyPrefix}{expansionCopy.text("…")}</code>{expansionCopy.text(") stops it from authenticating immediately. This is permanent — issue a new key to replace it.")}</p>
+        <Field label={expansionCopy.text("Reason (recorded in audit log)")}>
           <textarea
             style={{ ...inputStyle, minHeight: 60 }}
             value={reason}
             onChange={(e) => setReason(e.target.value.slice(0, 400))}
-            placeholder="e.g. Compromised in incident #1234"
+            placeholder={expansionCopy.text("e.g. Compromised in incident #1234")}
             autoFocus
             data-testid="integrations-api-key-revoke-reason"
           />
@@ -2262,17 +2124,13 @@ function RevokeApiKeyDialog({
             marginTop: 12,
           }}
         >
-          <button type="button" style={secondaryButtonStyle} onClick={onCancel}>
-            Cancel
-          </button>
-          <button
+          <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} type="button" style={secondaryButtonStyle} onClick={onCancel}>{expansionCopy.text("Cancel")}</button>
+          <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
             type="button"
             style={dangerButtonStyle}
             onClick={() => onSubmit(reason)}
             data-testid="integrations-api-key-revoke-confirm"
-          >
-            Revoke key
-          </button>
+          >{expansionCopy.text("Revoke key")}</button>
         </div>
       </div>
     </div>
@@ -2304,31 +2162,27 @@ function RotateApiKeyDialog({
   onCancel: () => void;
   onSubmit: (graceMinutes: number) => void;
 }) {
+  const expansionCopy = useExpansionCopy();
   const [graceMinutes, setGraceMinutes] = useState<number>(60);
   if (!credential) return null;
   return (
-    <div
+    <div data-business-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       style={modalBackdropStyle}
       role="dialog"
       aria-modal
       data-testid="integrations-api-key-rotate-dialog"
     >
       <div style={modalStyle}>
-        <h3 style={sectionTitleStyle}>Rotate API key</h3>
-        <p style={mutedStyle}>
-          Generates a new raw key for <strong>{credential.name}</strong>. The
-          old key (<code>{credential.keyPrefix}…</code>) will keep working
-          alongside the new one for the grace window below, then stop. The new
-          key is shown exactly once after you confirm.
-        </p>
-        <Field label="Grace window for the previous key">
+        <h3 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={sectionTitleStyle}>{expansionCopy.text("Rotate API key")}</h3>
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={mutedStyle}>{expansionCopy.text("Generates a new raw key for ")}<strong>{credential.name}</strong>{expansionCopy.text(". The old key (")}<code>{credential.keyPrefix}{expansionCopy.text("…")}</code>{expansionCopy.text(") will keep working alongside the new one for the grace window below, then stop. The new key is shown exactly once after you confirm.")}</p>
+        <Field label={expansionCopy.text("Grace window for the previous key")}>
           <div
             style={{ display: "flex", gap: 6, flexWrap: "wrap" }}
             role="group"
-            aria-label="Rotation grace window"
+            aria-label={expansionCopy.text("Rotation grace window")}
           >
-            {ROTATION_GRACE_PRESETS.map((p) => (
-              <button
+            {expansionCopy.text(ROTATION_GRACE_PRESETS.map((p) => (
+              <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                 key={p.minutes}
                 type="button"
                 style={
@@ -2339,9 +2193,9 @@ function RotateApiKeyDialog({
                 onClick={() => setGraceMinutes(p.minutes)}
                 data-testid={`integrations-rotate-grace-${p.minutes}`}
               >
-                {p.label}
+                {expansionCopy.text(p.label)}
               </button>
-            ))}
+            )))}
           </div>
           <input
             type="number"
@@ -2367,17 +2221,13 @@ function RotateApiKeyDialog({
             marginTop: 12,
           }}
         >
-          <button type="button" style={secondaryButtonStyle} onClick={onCancel}>
-            Cancel
-          </button>
-          <button
+          <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} type="button" style={secondaryButtonStyle} onClick={onCancel}>{expansionCopy.text("Cancel")}</button>
+          <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
             type="button"
             style={primaryButtonStyle}
             onClick={() => onSubmit(graceMinutes)}
             data-testid="integrations-api-key-rotate-confirm"
-          >
-            Rotate key
-          </button>
+          >{expansionCopy.text("Rotate key")}</button>
         </div>
       </div>
     </div>
@@ -2404,27 +2254,21 @@ function RotateWebhookDialog({
   onCancel: () => void;
   onSubmit: (graceMinutes: number) => void;
 }) {
+  const expansionCopy = useExpansionCopy();
   const [graceMinutes, setGraceMinutes] = useState<number>(60);
   if (!webhook) return null;
   return (
-    <div
+    <div data-business-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       style={modalBackdropStyle}
       role="dialog"
       aria-modal
       data-testid="integrations-webhook-rotate-dialog"
     >
       <div style={modalStyle}>
-        <h3 style={sectionTitleStyle}>Rotate webhook signing secret</h3>
-        <p style={mutedStyle}>
-          Generates a new raw signing secret for{" "}
-          <strong style={{ wordBreak: "break-all" }}>{webhook.url}</strong>.
-          During the grace window below, outbound events will be signed
-          with <strong>both</strong> the new secret and the previous
-          secret (<code>{webhook.secretPrefix}…</code>) so receivers can
-          roll the new value into production without dropping events.
-          The new raw secret is shown exactly once after you confirm.
-        </p>
-        <p
+        <h3 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={sectionTitleStyle}>{expansionCopy.text("Rotate webhook signing secret")}</h3>
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={mutedStyle}>{expansionCopy.text("Generates a new raw signing secret for")}{expansionCopy.text(" ")}
+          <strong style={{ wordBreak: "break-all" }}>{webhook.url}</strong>{expansionCopy.text(". During the grace window below, outbound events will be signed with ")}<strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("both")}</strong>{expansionCopy.text(" the new secret and the previous secret (")}<code>{webhook.secretPrefix}{expansionCopy.text("…")}</code>{expansionCopy.text(") so receivers can roll the new value into production without dropping events. The new raw secret is shown exactly once after you confirm.")}</p>
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
           style={{
             ...mutedStyle,
             backgroundColor: "#ecfeff",
@@ -2432,21 +2276,16 @@ function RotateWebhookDialog({
             borderRadius: 6,
             padding: 8,
           }}
-        >
-          The <code>X-Proovra-Signature</code> header will carry
-          a comma-separated list{" "}
-          <code>v1=&lt;new&gt;,v1=&lt;old&gt;</code> while the window is
-          open. Update your verifier to accept either entry before the
-          cutoff. After the cutoff only the new secret signs.
-        </p>
-        <Field label="Grace window (both signatures will be emitted)">
+        >{expansionCopy.text("The ")}<code>{expansionCopy.text("X-Proovra-Signature")}</code>{expansionCopy.text(" header will carry a comma-separated list")}{expansionCopy.text(" ")}
+          <code>{expansionCopy.text("v1=<new>,v1=<old>")}</code>{expansionCopy.text(" while the window is open. Update your verifier to accept either entry before the cutoff. After the cutoff only the new secret signs.")}</p>
+        <Field label={expansionCopy.text("Grace window (both signatures will be emitted)")}>
           <div
             style={{ display: "flex", gap: 6, flexWrap: "wrap" }}
             role="group"
-            aria-label="Rotation grace window"
+            aria-label={expansionCopy.text("Rotation grace window")}
           >
-            {ROTATION_GRACE_PRESETS.map((p) => (
-              <button
+            {expansionCopy.text(ROTATION_GRACE_PRESETS.map((p) => (
+              <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                 key={p.minutes}
                 type="button"
                 style={
@@ -2457,9 +2296,9 @@ function RotateWebhookDialog({
                 onClick={() => setGraceMinutes(p.minutes)}
                 data-testid={`integrations-webhook-rotate-grace-${p.minutes}`}
               >
-                {p.label}
+                {expansionCopy.text(p.label)}
               </button>
-            ))}
+            )))}
           </div>
           <input
             type="number"
@@ -2485,17 +2324,13 @@ function RotateWebhookDialog({
             marginTop: 12,
           }}
         >
-          <button type="button" style={secondaryButtonStyle} onClick={onCancel}>
-            Cancel
-          </button>
-          <button
+          <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} type="button" style={secondaryButtonStyle} onClick={onCancel}>{expansionCopy.text("Cancel")}</button>
+          <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
             type="button"
             style={primaryButtonStyle}
             onClick={() => onSubmit(graceMinutes)}
             data-testid="integrations-webhook-rotate-confirm"
-          >
-            Rotate secret
-          </button>
+          >{expansionCopy.text("Rotate secret")}</button>
         </div>
       </div>
     </div>
@@ -2521,6 +2356,7 @@ function ApiKeyExpiryDialog({
   onCancel: () => void;
   onSubmit: (expiresAtUtc: string | null) => void;
 }) {
+  const expansionCopy = useExpansionCopy();
   const [value, setValue] = useState<string>(() => {
     if (!credential?.expiresAtUtc) return "";
     // Convert ISO to value compatible with <input type="datetime-local">
@@ -2536,20 +2372,16 @@ function ApiKeyExpiryDialog({
     !Number.isNaN(parsed.getTime()) &&
     parsed.getTime() < Date.now();
   return (
-    <div
+    <div data-business-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       style={modalBackdropStyle}
       role="dialog"
       aria-modal
       data-testid="integrations-api-key-expiry-dialog"
     >
       <div style={modalStyle}>
-        <h3 style={sectionTitleStyle}>Manage expiry</h3>
-        <p style={mutedStyle}>
-          When set, <strong>{credential.name}</strong> auto-rejects every
-          authentication attempt after the chosen moment. Clear it to remove
-          the cap.
-        </p>
-        <Field label="Expiry (local time)">
+        <h3 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={sectionTitleStyle}>{expansionCopy.text("Manage expiry")}</h3>
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={mutedStyle}>{expansionCopy.text("When set, ")}<strong>{credential.name}</strong>{expansionCopy.text(" auto-rejects every authentication attempt after the chosen moment. Clear it to remove the cap.")}</p>
+        <Field label={expansionCopy.text("Expiry (local time)")}>
           <input
             type="datetime-local"
             value={value}
@@ -2558,12 +2390,9 @@ function ApiKeyExpiryDialog({
             data-testid="integrations-api-key-expiry-input"
           />
         </Field>
-        {parsedInPast ? (
-          <p style={{ ...mutedStyle, color: "var(--orange-500, #EA580C)" }}>
-            That moment is in the past — the credential will reject every call
-            as soon as you save.
-          </p>
-        ) : null}
+        {expansionCopy.text(parsedInPast ? (
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ ...mutedStyle, color: "var(--orange-500, #EA580C)" }}>{expansionCopy.text("That moment is in the past — the credential will reject every call as soon as you save.")}</p>
+        ) : null)}
         <div
           style={{
             display: "flex",
@@ -2573,18 +2402,14 @@ function ApiKeyExpiryDialog({
             flexWrap: "wrap",
           }}
         >
-          <button type="button" style={secondaryButtonStyle} onClick={onCancel}>
-            Cancel
-          </button>
-          <button
+          <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} type="button" style={secondaryButtonStyle} onClick={onCancel}>{expansionCopy.text("Cancel")}</button>
+          <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
             type="button"
             style={secondaryButtonStyle}
             onClick={() => onSubmit(null)}
             data-testid="integrations-api-key-expiry-clear"
-          >
-            Clear expiry
-          </button>
-          <button
+          >{expansionCopy.text("Clear expiry")}</button>
+          <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
             type="button"
             style={primaryButtonStyle}
             disabled={value.trim().length === 0}
@@ -2593,9 +2418,7 @@ function ApiKeyExpiryDialog({
               onSubmit(parsed.toISOString());
             }}
             data-testid="integrations-api-key-expiry-save"
-          >
-            Save
-          </button>
+          >{expansionCopy.text("Save")}</button>
         </div>
       </div>
     </div>
@@ -2624,35 +2447,30 @@ function ApiKeyUsageDialog({
   error: string | null;
   onClose: () => void;
 }) {
+  const expansionCopy = useExpansionCopy();
   if (!credential) return null;
   return (
-    <div
+    <div data-business-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       style={modalBackdropStyle}
       role="dialog"
       aria-modal
       data-testid="integrations-api-key-usage-dialog"
     >
       <div style={{ ...modalStyle, maxWidth: 640 }}>
-        <h3 style={sectionTitleStyle}>Usage — {credential.name}</h3>
-        <p style={mutedStyle}>
-          Recent calls authenticated by this credential. Limited to the last
-          50 events.
-        </p>
-        {error ? (
-          <p style={{ ...mutedStyle, color: "#7f1d1d" }}>{error}</p>
+        <h3 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={sectionTitleStyle}>{expansionCopy.text("Usage — ")}{credential.name}</h3>
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={mutedStyle}>{expansionCopy.text("Recent calls authenticated by this credential. Limited to the last 50 events.")}</p>
+        {expansionCopy.text(error ? (
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ ...mutedStyle, color: "#7f1d1d" }}>{expansionCopy.text(error)}</p>
         ) : rows === null ? (
-          <p style={mutedStyle}>Loading usage…</p>
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={mutedStyle}>{expansionCopy.text("Loading usage…")}</p>
         ) : rows.length === 0 ? (
-          <p style={mutedStyle} data-testid="integrations-api-key-usage-empty">
-            No recorded calls yet. The first authenticated request will appear
-            here.
-          </p>
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={mutedStyle} data-testid="integrations-api-key-usage-empty">{expansionCopy.text("No recorded calls yet. The first authenticated request will appear here.")}</p>
         ) : (
           <ul
             style={{ ...listStyle, maxHeight: 320, overflowY: "auto" }}
             data-testid="integrations-api-key-usage-list"
           >
-            {rows.map((u) => (
+            {expansionCopy.text(rows.map((u) => (
               <li
                 key={u.id}
                 style={{ padding: "8px 0", borderBottom: "1px solid #e2e8f0" }}
@@ -2676,14 +2494,13 @@ function ApiKeyUsageDialog({
                   </div>
                 </div>
                 <div style={mutedStyle}>
-                  {identifierLabel(u.action)}
-                  {u.failureReason ? <> · reason: {u.failureReason}</> : null}{" "}
-                  · {formatUserDateTime(u.createdAt)}
+                  {expansionCopy.text(identifierLabel(u.action))}
+                  {expansionCopy.text(u.failureReason ? <>{expansionCopy.text(" · reason: ")}{u.failureReason}</> : null)}{expansionCopy.text(" ")}{expansionCopy.text("· ")}{formatUserDateTime(u.createdAt)}
                 </div>
               </li>
-            ))}
+            )))}
           </ul>
-        )}
+        ))}
         <div
           style={{
             display: "flex",
@@ -2692,9 +2509,7 @@ function ApiKeyUsageDialog({
             marginTop: 12,
           }}
         >
-          <button type="button" style={primaryButtonStyle} onClick={onClose}>
-            Close
-          </button>
+          <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} type="button" style={primaryButtonStyle} onClick={onClose}>{expansionCopy.text("Close")}</button>
         </div>
       </div>
     </div>
@@ -2751,8 +2566,9 @@ function WebhookDeliveriesPanel({
   /** BATCH J — the outcome of the last delivery action on this endpoint. */
   actionMessage?: { tone: "status" | "alert"; text: string } | null;
 }) {
+  const expansionCopy = useExpansionCopy();
   return (
-    <div
+    <div data-business-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       style={{
         marginTop: 10,
         padding: 12,
@@ -2770,42 +2586,40 @@ function WebhookDeliveriesPanel({
           marginBottom: 8,
         }}
       >
-        <div style={{ fontWeight: 600, fontSize: 13 }}>
-          Recent deliveries (last 25)
-        </div>
+        <div style={{ fontWeight: 600, fontSize: 13 }}>{expansionCopy.text("Recent deliveries (last 25)")}</div>
         <div style={{ display: "flex", gap: 8 }}>
-          {onSendTest ? (
-            <button
+          {expansionCopy.text(onSendTest ? (
+            <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
               type="button"
               style={secondaryButtonStyle}
               onClick={onSendTest}
               disabled={sendingTest}
               data-testid={`integrations-webhook-deliveries-panel-test-${endpointId}`}
             >
-              {sendingTest ? "Sending…" : "Send test event"}
+              {expansionCopy.text(sendingTest ? "Sending…" : "Send test event")}
             </button>
-          ) : null}
-          <button
+          ) : null)}
+          <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
             type="button"
             style={secondaryButtonStyle}
             onClick={onRefresh}
             disabled={loading}
             data-testid={`integrations-webhook-deliveries-panel-refresh-${endpointId}`}
           >
-            {loading ? "Loading…" : "Refresh"}
+            {expansionCopy.text(loading ? "Loading…" : "Refresh")}
           </button>
         </div>
       </div>
-      {actionMessage ? (
-        <p
+      {expansionCopy.text(actionMessage ? (
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
           role={actionMessage.tone}
           style={{ ...mutedStyle, margin: "0 0 8px" }}
           data-testid={`integrations-webhook-delivery-action-${endpointId}`}
         >
-          {actionMessage.text}
+          {expansionCopy.text(actionMessage.text)}
         </p>
-      ) : null}
-      {error ? (
+      ) : null)}
+      {expansionCopy.text(error ? (
         <div
           role="alert"
           style={{
@@ -2815,20 +2629,18 @@ function WebhookDeliveriesPanel({
           }}
           data-testid={`integrations-webhook-deliveries-error-${endpointId}`}
         >
-          {error}
+          {expansionCopy.text(error)}
         </div>
       ) : loading && !deliveries ? (
-        <p style={mutedStyle}>Loading deliveries…</p>
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={mutedStyle}>{expansionCopy.text("Loading deliveries…")}</p>
       ) : !deliveries || deliveries.length === 0 ? (
-        <p
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
           style={mutedStyle}
           data-testid={`integrations-webhook-deliveries-empty-${endpointId}`}
-        >
-          No deliveries yet. Send a test event to validate this endpoint.
-        </p>
+        >{expansionCopy.text("No deliveries yet. Send a test event to validate this endpoint.")}</p>
       ) : (
         <ul style={{ ...listStyle, maxHeight: 360, overflowY: "auto" }}>
-          {deliveries.map((d) => {
+          {expansionCopy.text(deliveries.map((d) => {
             const isRetryable =
               d.status === "FAILED" || d.status === "RETRY_SCHEDULED";
             const isInflight = retryingDeliveryId === d.id;
@@ -2867,17 +2679,15 @@ function WebhookDeliveriesPanel({
                           borderRadius: 4,
                         }}
                       >
-                        {deliveryStatusLabel(d.eventType)}
+                        {expansionCopy.text(deliveryStatusLabel(d.eventType))}
                       </code>
-                      {isTest ? (
-                        <span
+                      {expansionCopy.text(isTest ? (
+                        <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                           style={chipWarn}
                           data-testid={`integrations-webhook-delivery-test-chip-${d.id}`}
-                        >
-                          test
-                        </span>
-                      ) : null}
-                      <span
+                        >{expansionCopy.text("test")}</span>
+                      ) : null)}
+                      <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                         style={
                           d.status === "SENT"
                             ? chipOk
@@ -2886,29 +2696,26 @@ function WebhookDeliveriesPanel({
                               : chipWarn
                         }
                       >
-                        {deliveryStatusLabel(d.status)}
+                        {expansionCopy.text(deliveryStatusLabel(d.status))}
                       </span>
-                      <span style={mutedStyle}>
-                        attempts: {d.attemptCount}
+                      <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={mutedStyle}>{expansionCopy.text("attempts: ")}{d.attemptCount}
                       </span>
-                      {typeof d.responseStatus === "number" ? (
-                        <span style={mutedStyle}>
-                          HTTP {d.responseStatus}
+                      {expansionCopy.text(typeof d.responseStatus === "number" ? (
+                        <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={mutedStyle}>{expansionCopy.text("HTTP ")}{d.responseStatus}
                         </span>
-                      ) : null}
+                      ) : null)}
                     </div>
                     <div style={mutedStyle}>
-                      {formatUserDateTime(d.createdAt)} · event{" "}
-                      <code>{d.eventId.slice(0, 8)}…</code>
-                      {d.nextAttemptAtUtc ? (
+                      {formatUserDateTime(d.createdAt)}{expansionCopy.text(" · event")}{expansionCopy.text(" ")}
+                      <code>{expansionCopy.text(d.eventId.slice(0, 8))}{expansionCopy.text("…")}</code>
+                      {expansionCopy.text(d.nextAttemptAtUtc ? (
                         <>
-                          {" "}
-                          · next attempt{" "}
+                          {expansionCopy.text(" ")}{expansionCopy.text("· next attempt")}{expansionCopy.text(" ")}
                           {formatUserDateTime(d.nextAttemptAtUtc)}
                         </>
-                      ) : null}
+                      ) : null)}
                     </div>
-                    {d.errorMessage ? (
+                    {expansionCopy.text(d.errorMessage ? (
                       <div
                         style={{
                           ...mutedStyle,
@@ -2921,26 +2728,26 @@ function WebhookDeliveriesPanel({
                         title={d.errorMessage}
                         data-testid={`integrations-webhook-delivery-error-${d.id}`}
                       >
-                        {d.errorMessage.length > 200
+                        {expansionCopy.text(d.errorMessage.length > 200
                           ? `${d.errorMessage.slice(0, 200)}…`
-                          : d.errorMessage}
+                          : d.errorMessage)}
                       </div>
-                    ) : null}
+                    ) : null)}
                   </div>
                   <div style={{ display: "flex", flexWrap: "wrap", gap: 6, justifyContent: "flex-end" }}>
-                  {isRetryable ? (
-                    <button
+                  {expansionCopy.text(isRetryable ? (
+                    <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                       type="button"
                       style={secondaryButtonStyle}
                       onClick={() => onRetry(d.id)}
                       disabled={isInflight}
                       data-testid={`integrations-webhook-delivery-retry-${d.id}`}
                     >
-                      {isInflight ? "Retrying…" : "Retry"}
+                      {expansionCopy.text(isInflight ? "Retrying…" : "Retry")}
                     </button>
-                  ) : null}
-                  {d.status === "RETRY_SCHEDULED" && onCancelRetry ? (
-                    <Button
+                  ) : null)}
+                  {expansionCopy.text(d.status === "RETRY_SCHEDULED" && onCancelRetry ? (
+                    <Button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                       size="sm"
                       loading={cancellingDeliveryId === d.id}
                       disabled={cancellingDeliveryId !== null || isInflight}
@@ -2951,20 +2758,20 @@ function WebhookDeliveriesPanel({
                             ? "Another scheduled retry is being cancelled."
                             : undefined
                       }
-                      aria-label={`Cancel scheduled retry of ${deliveryStatusLabel(d.eventType)} delivery`}
+                      aria-label={expansionCopy.text(`Cancel scheduled retry of ${deliveryStatusLabel(d.eventType)} delivery`)}
                       onClick={() => onCancelRetry(d)}
                       data-testid={`integrations-webhook-delivery-cancel-${d.id}`}
                     >
-                      {cancellingDeliveryId === d.id ? "Cancelling…" : "Cancel retry"}
+                      {expansionCopy.text(cancellingDeliveryId === d.id ? "Cancelling…" : "Cancel retry")}
                     </Button>
-                  ) : null}
+                  ) : null)}
                   </div>
                 </div>
               </li>
             );
-          })}
+          }))}
         </ul>
-      )}
+      ))}
     </div>
   );
 }
@@ -3071,6 +2878,7 @@ function ApiKeyActivityPanel({
   teamId: string;
   apiCredentialId: string;
 }) {
+  const expansionCopy = useExpansionCopy();
   const [expanded, setExpanded] = useState(false);
   const [rows, setRows] = useState<ApiKeyActivityRow[] | null>(null);
   const [loading, setLoading] = useState(false);
@@ -3118,18 +2926,18 @@ function ApiKeyActivityPanel({
   }
 
   return (
-    <div
+    <div data-business-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       style={{ marginTop: 8 }}
       data-testid={`integrations-api-key-activity-${apiCredentialId}`}
     >
-      <button
+      <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
         type="button"
         style={secondaryButtonStyle}
         onClick={onToggle}
         aria-expanded={expanded}
         data-testid={`integrations-api-key-activity-toggle-${apiCredentialId}`}
       >
-        {expanded ? "Hide activity" : "Activity"}
+        {expansionCopy.text(expanded ? "Hide activity" : "Activity")}
       </button>
       {expanded ? (
         <div
@@ -3143,26 +2951,22 @@ function ApiKeyActivityPanel({
           data-testid={`integrations-api-key-activity-panel-${apiCredentialId}`}
         >
           {loading ? (
-            <p
+            <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
               style={mutedStyle}
               data-testid={`integrations-api-key-activity-loading-${apiCredentialId}`}
-            >
-              Loading activity…
-            </p>
+            >{expansionCopy.text("Loading activity…")}</p>
           ) : error ? (
-            <p
+            <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
               style={{ ...mutedStyle, color: "#7f1d1d" }}
               data-testid={`integrations-api-key-activity-error-${apiCredentialId}`}
             >
-              {error}
+              {expansionCopy.text(error)}
             </p>
           ) : rows === null || rows.length === 0 ? (
-            <p
+            <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
               style={mutedStyle}
               data-testid={`integrations-api-key-activity-empty-${apiCredentialId}`}
-            >
-              Activity will appear here after this key is created, rotated, used, or revoked.
-            </p>
+            >{expansionCopy.text("Activity will appear here after this key is created, rotated, used, or revoked.")}</p>
           ) : (
             <ul style={listStyle}>
               {rows.slice(0, 10).map((r) => {
@@ -3179,19 +2983,18 @@ function ApiKeyActivityPanel({
                     data-testid={`integrations-api-key-activity-row-${r.id}`}
                   >
                     <div style={{ fontSize: 13, color: "#0f172a" }}>
-                      <strong>{label}</strong> by {actorLabel}
+                      <strong>{label}</strong>{expansionCopy.text(" by ")}{actorLabel}
                     </div>
                     <div style={mutedStyle}>
                       {formatUserDateTime(r.createdAt)}
                     </div>
-                    {r.reason ? (
+                    {expansionCopy.text(r.reason ? (
                       <div
                         style={mutedStyle}
                         data-testid={`integrations-api-key-activity-reason-${r.id}`}
-                      >
-                        Reason: {r.reason}
+                      >{expansionCopy.text("Reason: ")}{r.reason}
                       </div>
-                    ) : null}
+                    ) : null)}
                   </li>
                 );
               })}
@@ -3326,6 +3129,7 @@ function WebhookRotationAndActivityPanel({
   teamId: string;
   webhookEndpointId: string;
 }) {
+  const expansionCopy = useExpansionCopy();
   const [expanded, setExpanded] = useState(false);
   const [rows, setRows] = useState<WebhookActivityRow[] | null>(null);
   const [loading, setLoading] = useState(false);
@@ -3372,18 +3176,18 @@ function WebhookRotationAndActivityPanel({
   }
 
   return (
-    <div
+    <div data-business-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       style={{ marginTop: 8 }}
       data-testid={`integrations-webhook-activity-${webhookEndpointId}`}
     >
-      <button
+      <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
         type="button"
         style={secondaryButtonStyle}
         onClick={onToggle}
         aria-expanded={expanded}
         data-testid={`integrations-webhook-activity-toggle-${webhookEndpointId}`}
       >
-        {expanded ? "Hide rotation & activity" : "Rotation & activity"}
+        {expansionCopy.text(expanded ? "Hide rotation & activity" : "Rotation & activity")}
       </button>
       {expanded ? (
         <div
@@ -3397,26 +3201,22 @@ function WebhookRotationAndActivityPanel({
           data-testid={`integrations-webhook-activity-panel-${webhookEndpointId}`}
         >
           {loading ? (
-            <p
+            <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
               style={mutedStyle}
               data-testid={`integrations-webhook-activity-loading-${webhookEndpointId}`}
-            >
-              Loading activity…
-            </p>
+            >{expansionCopy.text("Loading activity…")}</p>
           ) : error ? (
-            <p
+            <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
               style={{ ...mutedStyle, color: "#7f1d1d" }}
               data-testid={`integrations-webhook-activity-error-${webhookEndpointId}`}
             >
-              {error}
+              {expansionCopy.text(error)}
             </p>
           ) : rows === null || rows.length === 0 ? (
-            <p
+            <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
               style={mutedStyle}
               data-testid={`integrations-webhook-activity-empty-${webhookEndpointId}`}
-            >
-              Webhook activity will appear after test events, retries, rotations, or delivery failures.
-            </p>
+            >{expansionCopy.text("Webhook activity will appear after test events, retries, rotations, or delivery failures.")}</p>
           ) : (
             <ul style={listStyle}>
               {rows.slice(0, 10).map((r) => {
@@ -3435,37 +3235,35 @@ function WebhookRotationAndActivityPanel({
                     data-testid={`integrations-webhook-activity-row-${r.id}`}
                   >
                     <div style={{ fontSize: 13, color: "#0f172a" }}>
-                      {isRotation ? (
+                      {expansionCopy.text(isRotation ? (
                         <>
-                          <strong>{label}</strong> by {actorLabel}
-                          {r.previousSecretPrefix ? (
+                          <strong>{label}</strong>{expansionCopy.text(" by ")}{actorLabel}
+                          {expansionCopy.text(r.previousSecretPrefix ? (
                             <>
-                              {" "}
-                              · previous prefix{" "}
-                              <code>{r.previousSecretPrefix}…</code>
+                              {expansionCopy.text(" ")}{expansionCopy.text("· previous prefix")}{expansionCopy.text(" ")}
+                              <code>{r.previousSecretPrefix}{expansionCopy.text("…")}</code>
                             </>
-                          ) : null}
+                          ) : null)}
                         </>
                       ) : (
                         <>
-                          <strong>{label}</strong> by {actorLabel}
+                          <strong>{label}</strong>{expansionCopy.text(" by ")}{actorLabel}
                         </>
-                      )}
+                      ))}
                     </div>
                     <div style={mutedStyle}>
                       {formatUserDateTime(r.createdAt)}
                     </div>
-                    {isRotation && r.previousSecretValidUntilUtc ? (
+                    {expansionCopy.text(isRotation && r.previousSecretValidUntilUtc ? (
                       <div
                         style={{ ...mutedStyle, color: "#0369a1" }}
                         data-testid={`integrations-webhook-activity-grace-${r.id}`}
-                      >
-                        grace until{" "}
+                      >{expansionCopy.text("grace until")}{expansionCopy.text(" ")}
                         {formatUserDateTime(
                           r.previousSecretValidUntilUtc,
                         )}
                       </div>
-                    ) : null}
+                    ) : null)}
                   </li>
                 );
               })}
@@ -3708,6 +3506,7 @@ function PageStatusBanner({
   disabled: boolean;
   webhooks: Webhook[] | null;
 }) {
+  const expansionCopy = useExpansionCopy();
   // While webhooks are still loading, render nothing — the page already
   // shows the "Loading…" placeholder in the lists below. We don't want
   // a flicker between "Enabled" → "Needs attention" once data arrives.
@@ -3719,8 +3518,7 @@ function PageStatusBanner({
         style={pageBannerNeutralStyle}
         role="status"
       >
-        <strong>Disabled</strong> — admin configuration required.
-      </div>
+        <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Disabled")}</strong>{expansionCopy.text(" — admin configuration required.")}</div>
     );
   }
   if (webhooks === null) return null;
@@ -3735,19 +3533,17 @@ function PageStatusBanner({
         style={pageBannerWarnStyle}
         role="status"
       >
-        <strong>Needs attention</strong> — {failing} endpoint
-        {failing === 1 ? "" : "s"} failing.
-      </div>
+        <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Needs attention")}</strong>{expansionCopy.text(" — ")}{failing}{" "}{expansionCopy.plural("endpoint", failing === 1)}{expansionCopy.text(" failing.")}</div>
     );
   }
   return (
-    <div
+    <div data-business-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       data-testid={PAGE_STATUS_BANNER_TEST_ID}
       data-status="enabled"
       style={pageBannerOkStyle}
       role="status"
     >
-      <strong>Enabled</strong>
+      <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Enabled")}</strong>
     </div>
   );
 }
@@ -3772,6 +3568,7 @@ function IntegrationsErrorBanner({
   code: string | null;
   isAdmin: boolean;
 }) {
+  const expansionCopy = useExpansionCopy();
   const safe = (() => {
     const trimmed = message.trim();
     if (trimmed.startsWith("{") || trimmed.startsWith("[")) {
@@ -3780,20 +3577,19 @@ function IntegrationsErrorBanner({
     return trimmed.length > 0 ? trimmed : "Could not load integrations.";
   })();
   return (
-    <div
+    <div data-business-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       style={errorBoxStyle}
       role="alert"
       data-testid="integrations-error-banner"
     >
       <span>{safe}</span>
-      {isAdmin && code ? (
-        <span
+      {expansionCopy.text(isAdmin && code ? (
+        <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
           style={errorCodeChipStyle}
           data-testid="integrations-error-code-chip"
-        >
-          code={code}
+        >{expansionCopy.text("code=")}{code}
         </span>
-      ) : null}
+      ) : null)}
     </div>
   );
 }
@@ -3822,6 +3618,7 @@ function IntegrationsDisabledPanel(props: {
       }
     | null;
 }): JSX.Element {
+  const expansionCopy = useExpansionCopy();
   const { isAdmin, diagnostics } = props;
   // PV-COPY-001 — the body names the reason the API reported, and only that
   // reason. It used to state "the signing secret is not configured" for every
@@ -3836,7 +3633,7 @@ function IntegrationsDisabledPanel(props: {
         ? "Integrations are switched off for this deployment. API keys, webhooks and connectors stay unavailable until a platform administrator turns them on."
         : "Integrations are unavailable on this deployment right now, so API keys, webhooks and connectors cannot be created or used.";
   return (
-    <section
+    <section data-business-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       data-testid="integrations-disabled-panel"
       data-integrations-disabled-reason={reason ?? "unknown"}
       style={{
@@ -3848,9 +3645,7 @@ function IntegrationsDisabledPanel(props: {
         maxWidth: 640,
       }}
     >
-      <h2 style={{ fontSize: 16, fontWeight: 600, color: "#0f172a", margin: 0 }}>
-        Integrations are not available on this workspace.
-      </h2>
+      <h2 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ fontSize: 16, fontWeight: 600, color: "#0f172a", margin: 0 }}>{expansionCopy.text("Integrations are not available on this workspace.")}</h2>
       <p
         style={{
           fontSize: 14,
@@ -3866,14 +3661,12 @@ function IntegrationsDisabledPanel(props: {
         message. They sit behind a disclosure an administrator opens when
         triaging, instead of leading the panel beside the explanation.
       */}
-      {isAdmin && diagnostics ? (
+      {expansionCopy.text(isAdmin && diagnostics ? (
         <details
           data-testid="integrations-disabled-admin-detail"
           style={{ marginTop: 12 }}
         >
-          <summary style={{ fontSize: 13, cursor: "pointer" }}>
-            Technical details
-          </summary>
+          <summary style={{ fontSize: 13, cursor: "pointer" }}>{expansionCopy.text("Technical details")}</summary>
         <div
           style={{
             marginTop: 8,
@@ -3882,7 +3675,7 @@ function IntegrationsDisabledPanel(props: {
             gap: 6,
           }}
         >
-          <span
+          <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
             data-testid="integrations-disabled-reason-chip"
             style={{
               display: "inline-flex",
@@ -3895,10 +3688,9 @@ function IntegrationsDisabledPanel(props: {
               fontFamily:
                 "ui-monospace, SFMono-Regular, Menlo, Monaco, monospace",
             }}
-          >
-            reason={diagnostics.reason ?? "unknown"}
+          >{expansionCopy.text("reason=")}{expansionCopy.text(diagnostics.reason ?? "unknown")}
           </span>
-          <span
+          <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
             style={{
               display: "inline-flex",
               alignItems: "center",
@@ -3910,15 +3702,13 @@ function IntegrationsDisabledPanel(props: {
               fontFamily:
                 "ui-monospace, SFMono-Regular, Menlo, Monaco, monospace",
             }}
-          >
-            apiKeySecret=
-            {diagnostics.apiKeySecretBound
+          >{expansionCopy.text("apiKeySecret=")}{expansionCopy.text(diagnostics.apiKeySecretBound
               ? diagnostics.apiKeySecretLengthValid
                 ? "ok"
                 : "too_short"
-              : "unbound"}
+              : "unbound")}
           </span>
-          <span
+          <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
             style={{
               display: "inline-flex",
               alignItems: "center",
@@ -3930,10 +3720,9 @@ function IntegrationsDisabledPanel(props: {
               fontFamily:
                 "ui-monospace, SFMono-Regular, Menlo, Monaco, monospace",
             }}
-          >
-            cronSecret={diagnostics.cronSecretBound ? "ok" : "unbound"}
+          >{expansionCopy.text("cronSecret=")}{expansionCopy.text(diagnostics.cronSecretBound ? "ok" : "unbound")}
           </span>
-          <span
+          <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
             style={{
               display: "inline-flex",
               alignItems: "center",
@@ -3945,23 +3734,19 @@ function IntegrationsDisabledPanel(props: {
               fontFamily:
                 "ui-monospace, SFMono-Regular, Menlo, Monaco, monospace",
             }}
-          >
-            envSource={diagnostics.envSourceHint}
+          >{expansionCopy.text("envSource=")}{diagnostics.envSourceHint}
           </span>
         </div>
         </details>
-      ) : null}
-      <p
+      ) : null)}
+      <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
         style={{
           fontSize: 13,
           color: "#64748b",
           marginTop: 12,
           marginBottom: 0,
         }}
-      >
-        If you expected integrations to be available, contact your platform
-        administrator or consult the deployment runbook for next steps.
-      </p>
+      >{expansionCopy.text("If you expected integrations to be available, contact your platform administrator or consult the deployment runbook for next steps.")}</p>
     </section>
   );
 }

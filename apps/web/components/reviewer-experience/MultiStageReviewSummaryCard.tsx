@@ -1,4 +1,5 @@
 "use client";
+import {useClosureCopy} from "../../lib/closure-copy/use-closure-copy";
 
 /**
  * Phase B.3 — Multi-stage review summary card.
@@ -56,6 +57,7 @@ type ReviewSummaryEnvelope = {
 };
 
 export function MultiStageReviewSummaryCard({ teamId }: { teamId: string }) {
+  const closureCopy = useClosureCopy();
   const [state, setState] = useState<
     | { kind: "loading" }
     | { kind: "ready"; data: ReviewSummaryEnvelope }
@@ -110,42 +112,31 @@ export function MultiStageReviewSummaryCard({ teamId }: { teamId: string }) {
     success: "success",
   };
   return (
-    <section
+    <section data-closure-ui={closureCopy.locale}
       className="app-panel"
       data-reviewer-section="multi-stage-review-summary"
       data-multi-stage-state={state.kind}
       aria-labelledby="multi-stage-summary-title"
     >
       <div className="app-panel__head">
-        <h2 className="app-panel__title" id="multi-stage-summary-title">
-          Multi-stage review summary
-        </h2>
+        <h2 className="app-panel__title" id="multi-stage-summary-title">{closureCopy.text("Multi-stage review summary")}</h2>
       </div>
       <div className="app-panel__body review-panel-stack">
-        <p className="app-field-help">
-          Workflow counts by derived multi-stage review state across the last{" "}
-          {state.kind === "ready" ? state.data.summary.windowDays : 90} days.
-          Items in the “Conflict” bucket need a workspace Owner or Admin to
-          adjudicate them.
-        </p>
+        <p className="app-field-help">{closureCopy.text("Workflow counts by derived multi-stage review state across the last")}{" "}
+          {state.kind === "ready" ? state.data.summary.windowDays : 90}{closureCopy.text(" days. Items in the “Conflict” bucket need a workspace Owner or Admin to adjudicate them.")}</p>
 
         {state.kind === "loading" ? (
-          <p className="app-field-help" data-multi-stage-state-loading>
-            Loading multi-stage review state…
-          </p>
+          <p className="app-field-help" data-multi-stage-state-loading>{closureCopy.text("Loading multi-stage review state…")}</p>
         ) : null}
 
         {state.kind === "error" ? (
-          <div className="app-alert app-alert--warn" role="alert" data-multi-stage-state-error>
-            Multi-stage review summary unavailable.{" "}
+          <div className="app-alert app-alert--warn" role="alert" data-multi-stage-state-error>{closureCopy.text("Multi-stage review summary unavailable.")}{" "}
             <button
               type="button"
               className="app-secondary-action"
               onClick={() => void load()}
               data-multi-stage-retry
-            >
-              Retry
-            </button>
+            >{closureCopy.text("Retry")}</button>
           </div>
         ) : null}
 
@@ -159,7 +150,7 @@ export function MultiStageReviewSummaryCard({ teamId }: { teamId: string }) {
               const count = state.data.summary.byState[chip.key];
               const preview = state.data.preview[chip.key];
               return (
-                <div
+                <div data-closure-ui={closureCopy.locale}
                   key={chip.key}
                   className="app-metric-card"
                   data-app-metric-tone={METRIC_TONE[chip.tone]}
@@ -168,7 +159,7 @@ export function MultiStageReviewSummaryCard({ teamId }: { teamId: string }) {
                   data-multi-stage-summary-tile-tone={chip.tone}
                 >
                   <div className="app-metric-card__value">{count}</div>
-                  <div className="app-metric-card__label">{chip.label}</div>
+                  <div className="app-metric-card__label">{closureCopy.text(chip.label)}</div>
                   {preview.length > 0 ? (
                     <ul className="app-metric-card__meta review-tools" data-multi-stage-summary-preview={chip.key}>
                       {preview.slice(0, 3).map((p) => (

@@ -1,4 +1,5 @@
 "use client";
+import { useBusinessCopy as useExpansionCopy } from "../../../../lib/business-copy/use-business-copy";
 
 /**
  * MANAGE PLAN — everything a customer can do about a subscription they have.
@@ -82,6 +83,7 @@ export function ManagePlanDrawer({
    */
   reviewerOperationsEnding?: Partial<Record<string, EndsReviewerOperations | null>>;
 }) {
+  const expansionCopy = useExpansionCopy();
   const { plan, actions, planOffers } = projection;
   const lifecycle = presentLifecycle(plan.lifecycle, {
     periodEndUtc: plan.currentPeriodEndUtc,
@@ -96,29 +98,27 @@ export function ManagePlanDrawer({
     <BillingDrawer
       open={open}
       title={
-        plan.accessKind === "CONTRACT"
+        expansionCopy.text(plan.accessKind === "CONTRACT"
           ? "Your agreement"
           : plan.accessKind === "GRANTED"
             ? "Access details"
-            : "Manage plan"
+            : "Manage plan")
       }
       description={
-        plan.accessKind === "SUBSCRIPTION"
+        expansionCopy.text(plan.accessKind === "SUBSCRIPTION"
           ? `Your subscription for ${projection.account.displayName}.`
-          : `Your plan for ${projection.account.displayName}.`
+          : `Your plan for ${projection.account.displayName}.`)
       }
       onClose={onClose}
       testId="billing-manage-plan-drawer"
       footer={
-        <Button variant="ghost" size="sm" onClick={onClose} disabled={busy}>
-          Close
-        </Button>
+        <Button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} variant="ghost" size="sm" onClick={onClose} disabled={busy}>{expansionCopy.text("Close")}</Button>
       }
     >
       <div className="bill-drawer-body">
         {/* ---- What you are on, stated before anything can be done to it --- */}
         <section>
-          <h3 className="bill-section__heading">Current plan</h3>
+          <h3 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="bill-section__heading">{expansionCopy.text("Current plan")}</h3>
           <div className="bill-summary" data-billing-manage-current>
             {/*
               ONE line for the thing itself.
@@ -128,19 +128,19 @@ export function ManagePlanDrawer({
               the customer had just read. "Pro · $19 / month" is the same two
               facts in the shape a person already reads them.
             */}
-            <p className="bill-panel__lead" data-billing-manage-plan-name>
+            <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="bill-panel__lead" data-billing-manage-plan-name>
               <bdi>{plan.displayName}</bdi>
-              {price ? (
+              {expansionCopy.text(price ? (
                 <>
-                  {" · "}
+                  {expansionCopy.text(" · ")}
                   <bdi>{price}</bdi>
-                  {plan.model === "MONTHLY" ? " / month" : null}
+                  {expansionCopy.text(plan.model === "MONTHLY" ? " / month" : null)}
                 </>
-              ) : null}
+              ) : null)}
             </p>
 
-            <p className="bill-summary__note" data-billing-manage-meta>
-              {[
+            <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="bill-summary__note" data-billing-manage-meta>
+              {expansionCopy.text([
                 lifecycle.label,
                 periodEnd && plan.model === "MONTHLY"
                   ? `${plan.cancelAtPeriodEnd ? "Access until" : "Renews"} ${periodEnd}`
@@ -148,38 +148,38 @@ export function ManagePlanDrawer({
                 plan.paymentProviderLabel ? `Paid by ${plan.paymentProviderLabel}` : null,
               ]
                 .filter(Boolean)
-                .join(" · ")}
+                .join(" · "))}
             </p>
 
             {/* A scheduled change is stated HERE, before the moves, because it
                 changes what every one of them means. */}
-            {plan.scheduledChange ? (
-              <p className="bill-summary__note" data-billing-manage-scheduled>
+            {expansionCopy.text(plan.scheduledChange ? (
+              <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="bill-summary__note" data-billing-manage-scheduled>
                 {/* BILLING PAYPAL INTEGRITY (2026-09-28) — a PayPal revision
                     the buyer has not approved is NOT a scheduled change. It
                     used to read "Moving to Team on …" for ever, and hid the
                     offers below, so the approval could never be issued again. */}
-                {plan.scheduledChange.awaitingApproval
+                {expansionCopy.text(plan.scheduledChange.awaitingApproval
                   ? `Your change to ${plan.scheduledChange.displayName} is waiting for your approval at PayPal. Nothing changes until you approve it. Choose it again below for a new approval link; an unapproved change lapses after 3 days.`
                   : plan.scheduledChange.effectiveAtUtc
                     ? `Moving to ${plan.scheduledChange.displayName} on ${formatDate(
                         plan.scheduledChange.effectiveAtUtc,
                       )}. You keep everything you have now until then.`
-                    : `Moving to ${plan.scheduledChange.displayName} at the end of this billing period. You keep everything you have now until then.`}
+                    : `Moving to ${plan.scheduledChange.displayName} at the end of this billing period. You keep everything you have now until then.`)}
               </p>
-            ) : null}
+            ) : null)}
           </div>
         </section>
 
-        {plan.providerTransition ? (
+        {expansionCopy.text(plan.providerTransition ? (
           <section data-billing-provider-transition>
-            <h3 className="bill-section__heading">Plan change in progress</h3>
+            <h3 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="bill-section__heading">{expansionCopy.text("Plan change in progress")}</h3>
             <div className="bill-summary">
               <p className="bill-panel__lead">
                 <bdi>{plan.providerTransition.displayName}</bdi>
               </p>
-              <p className="bill-summary__note">
-                {[
+              <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="bill-summary__note">
+                {expansionCopy.text([
                   plan.providerTransition.providerLabel
                     ? `Awaiting confirmation from ${plan.providerTransition.providerLabel}`
                     : "Awaiting confirmation from your payment provider",
@@ -188,39 +188,39 @@ export function ManagePlanDrawer({
                     : null,
                 ]
                   .filter(Boolean)
-                  .join(" · ")}
+                  .join(" · "))}
               </p>
             </div>
           </section>
-        ) : null}
+        ) : null)}
 
         {/* PRO-BL1-02 — the one link out: the provider's own hosted page for the
             payment method, a failed payment and invoices / receipts. */}
-        {actions.paymentManagement && onManagePayment && plan.accessKind === "SUBSCRIPTION" ? (
+        {expansionCopy.text(actions.paymentManagement && onManagePayment && plan.accessKind === "SUBSCRIPTION" ? (
           <section data-billing-payment-management>
-            <h3 className="bill-section__heading">Payment method and invoices</h3>
-            <p className="bill-choice__meta">
-              {actions.paymentManagement.provider === "PAYPAL"
+            <h3 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="bill-section__heading">{expansionCopy.text("Payment method and invoices")}</h3>
+            <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="bill-choice__meta">
+              {expansionCopy.text(actions.paymentManagement.provider === "PAYPAL"
                 ? "Change how PayPal pays this subscription, or see your receipts, in your PayPal account."
-                : "Update your card, pay an outstanding invoice, and get your invoices and receipts on Stripe's own secure billing page. PROOVRA shows no card details itself."}
+                : "Update your card, pay an outstanding invoice, and get your invoices and receipts on Stripe's own secure billing page. PROOVRA shows no card details itself.")}
             </p>
             <div className="bill-stacked-actions">
-              <Button variant="secondary" size="sm" disabled={busy} onClick={onManagePayment} data-billing-manage-payment>
-                {actions.paymentManagement.provider === "PAYPAL" ? "Open PayPal" : "Manage payment and invoices"}
+              <Button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} variant="secondary" size="sm" disabled={busy} onClick={onManagePayment} data-billing-manage-payment>
+                {expansionCopy.text(actions.paymentManagement.provider === "PAYPAL" ? "Open PayPal" : "Manage payment and invoices")}
               </Button>
             </div>
           </section>
-        ) : null}
+        ) : null)}
 
         {/* PRO-BL1-05 — a confirmed scheduled downgrade can be withdrawn. The
             server composes the action (withdrawOffer); without it nothing is
             offered, as before. */}
-        {plan.scheduledChange?.withdrawOffer &&
+        {expansionCopy.text(plan.scheduledChange?.withdrawOffer &&
         !plan.scheduledChange.awaitingApproval &&
         !plan.providerTransition &&
         plan.accessKind === "SUBSCRIPTION" ? (
           <section data-billing-withdraw-scheduled>
-            <h3 className="bill-section__heading">Scheduled change</h3>
+            <h3 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="bill-section__heading">{expansionCopy.text("Scheduled change")}</h3>
             <div className="bill-stacked-actions">
               <Button
                 variant="secondary"
@@ -246,7 +246,7 @@ export function ManagePlanDrawer({
             </div>
             <p className="bill-move__meta">{plan.scheduledChange.withdrawOffer.effectSummary}</p>
           </section>
-        ) : null}
+        ) : null)}
 
         {/* ---- Moving between tiers ---------------------------------------
             Each move is a BUTTON and one line about that move — never a
@@ -259,14 +259,14 @@ export function ManagePlanDrawer({
             GRANTED access is excluded. There is no provider relationship
             behind it, so a tier move here would be a purchase dressed as a
             change, and the matrix says access information only. -------- */}
-        {offers.length > 0 &&
+        {expansionCopy.text(offers.length > 0 &&
         (!plan.scheduledChange || plan.scheduledChange.awaitingApproval) &&
         !plan.providerTransition &&
         plan.accessKind === "SUBSCRIPTION" ? (
           <section>
-            <h3 className="bill-section__heading">Change plan</h3>
+            <h3 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="bill-section__heading">{expansionCopy.text("Change plan")}</h3>
             <ul className="bill-move-list">
-              {offers.map((offer) => {
+              {expansionCopy.text(offers.map((offer) => {
                 const addonNote = downgradeAddonNote(projection, offer);
                 // TEAM-SPEC §0/R1 — said BEFORE the move is chosen, and only
                 // when the server says this move ends reviewer operations.
@@ -308,12 +308,12 @@ export function ManagePlanDrawer({
                         purchase. */}
                     {offer.actionLabel}
                   </Button>
-                  <p
+                  <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                     className="bill-move__meta"
                     data-billing-manage-effect={offer.planKey}
                   >
-                    {offer.effectSummary}{" "}
-                    <span data-billing-manage-timing={offer.planKey}>
+                    {offer.effectSummary}{expansionCopy.text(" ")}
+                    <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} data-billing-manage-timing={offer.planKey}>
                       {/*
                        * The TIMING is read from the server's `effect`, never
                        * asserted here — and it is the only thing said about
@@ -322,19 +322,19 @@ export function ManagePlanDrawer({
                        * this period", which is a proration nothing in this
                        * product calculates and no provider had told us.
                        */}
-                      {offer.effect === "IMMEDIATE"
+                      {expansionCopy.text(offer.effect === "IMMEDIATE"
                         ? "Starts immediately."
                         : periodEnd
                           ? `Takes effect on ${periodEnd}.`
-                          : "Takes effect at the end of the period you have already paid for."}
+                          : "Takes effect at the end of the period you have already paid for.")}
                     </span>
                   </p>
-                  {addonNote ? (
+                  {expansionCopy.text(addonNote ? (
                     <p className="bill-move__meta" data-billing-manage-addon-note={offer.planKey}>
                       {addonNote}
                     </p>
-                  ) : null}
-                  {reviewNote ? (
+                  ) : null)}
+                  {expansionCopy.text(reviewNote ? (
                     <p
                       className="bill-move__meta"
                       role="note"
@@ -342,9 +342,9 @@ export function ManagePlanDrawer({
                     >
                       {reviewNote}
                     </p>
-                  ) : null}
+                  ) : null)}
                   {/* T-105 (MEM-01) — today's behaviour, said before a lowering. */}
-                  {offer.action === "DOWNGRADE" ? (
+                  {expansionCopy.text(offer.action === "DOWNGRADE" ? (
                     <p
                       className="bill-move__meta"
                       role="note"
@@ -352,13 +352,13 @@ export function ManagePlanDrawer({
                     >
                       {MEMBER_ACCESS_AFTER_PLAN_CHANGE}
                     </p>
-                  ) : null}
+                  ) : null)}
                 </li>
                 );
-              })}
+              }))}
             </ul>
           </section>
-        ) : null}
+        ) : null)}
 
         {/*
           A GRANTED tier has no billing relationship to end.
@@ -370,25 +370,16 @@ export function ManagePlanDrawer({
           provider to cancel, so the section says that rather than offering a
           button with no provider behind it.
         */}
-        {plan.accessKind === "GRANTED" ? (
+        {expansionCopy.text(plan.accessKind === "GRANTED" ? (
           <section data-billing-granted-access>
-            <h3 className="bill-section__heading">How you have this plan</h3>
-            <p className="bill-choice__meta">
-              {plan.displayName} access was granted to this account. There is no
-              active billing subscription behind it: nothing is charged, and it
-              does not renew automatically. If you expected to be billed for
-              this, contact support and we will look at it with you.
-            </p>
+            <h3 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="bill-section__heading">{expansionCopy.text("How you have this plan")}</h3>
+            <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="bill-choice__meta">
+              {plan.displayName}{expansionCopy.text(" access was granted to this account. There is no active billing subscription behind it: nothing is charged, and it does not renew automatically. If you expected to be billed for this, contact support and we will look at it with you.")}</p>
           </section>
         ) : plan.accessKind === "CONTRACT" ? (
           <section data-billing-agreement>
-            <h3 className="bill-section__heading">Changing your agreement</h3>
-            <p className="bill-choice__meta">
-              Enterprise terms are set by your agreement. Your account manager
-              is the person who can change them — this page cannot, and offering
-              a checkout that replaced a signed agreement with a card payment
-              would be worse than offering none.
-            </p>
+            <h3 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="bill-section__heading">{expansionCopy.text("Changing your agreement")}</h3>
+            <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="bill-choice__meta">{expansionCopy.text("Enterprise terms are set by your agreement. Your account manager is the person who can change them — this page cannot, and offering a checkout that replaced a signed agreement with a card payment would be worse than offering none.")}</p>
           </section>
         ) : plan.accessKind !== "SUBSCRIPTION" ? (
           /*
@@ -414,29 +405,27 @@ export function ManagePlanDrawer({
               the same verb, so nobody has to work out whether three different
               words mean three different things.
             */}
-            <h3 className="bill-section__heading">Cancel subscription</h3>
+            <h3 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="bill-section__heading">{expansionCopy.text("Cancel subscription")}</h3>
 
-            {plan.cancelAtPeriodEnd ? (
-              <p className="bill-choice__meta" data-billing-manage-cancelling>
-                {periodEnd
+            {expansionCopy.text(plan.cancelAtPeriodEnd ? (
+              <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="bill-choice__meta" data-billing-manage-cancelling>
+                {expansionCopy.text(periodEnd
                   ? `Cancels on ${periodEnd}. You keep ${plan.displayName} until then, and nothing is charged again.`
-                  : "This subscription is cancelling at the end of the period you have paid for. Nothing is charged again."}
-                {onResume && plan.paymentProviderLabel !== "PayPal" ? (
+                  : "This subscription is cancelling at the end of the period you have paid for. Nothing is charged again.")}
+                {expansionCopy.text(onResume && plan.paymentProviderLabel !== "PayPal" ? (
                   <span className="bill-stacked-actions" style={{ display: "flex", marginBlockStart: 12 }}>
-                    <Button
+                    <Button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                       variant="secondary"
                       disabled={busy}
                       onClick={onResume}
                       data-billing-manage-resume
-                    >
-                      Restart subscription
-                    </Button>
+                    >{expansionCopy.text("Restart subscription")}</Button>
                   </span>
-                ) : null}
+                ) : null)}
               </p>
             ) : actions.canRequestCancellation ? (
               <>
-                <p className="bill-choice__meta" data-billing-manage-cancel-copy>
+                <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="bill-choice__meta" data-billing-manage-cancel-copy>
                   {/*
                    * The ONE place the evidence reassurance is given, because
                    * this is the only action in the drawer where losing it is
@@ -452,7 +441,7 @@ export function ManagePlanDrawer({
                   {/* B6-F-67 — the same provider statement the confirmation
                       makes: PayPal ends a subscription immediately, so the
                       period-end sentence was untrue for it. */}
-                  {plan.paymentProviderLabel === "PayPal" && plan.cancellationKeepsPaidPeriod
+                  {expansionCopy.text(plan.paymentProviderLabel === "PayPal" && plan.cancellationKeepsPaidPeriod
                     ? periodEnd
                       ? `PayPal stops the subscription immediately; you keep your plan until ${periodEnd}, the end of the period you have paid for, and then move to Free.`
                       : "PayPal stops the subscription immediately; you keep your plan until the end of the period you have paid for, and then move to Free."
@@ -460,11 +449,8 @@ export function ManagePlanDrawer({
                     ? "PayPal ends a subscription immediately: your plan moves to Free when PayPal confirms the cancellation."
                     : periodEnd
                       ? `Your plan will move to Free at the end of the period you have paid for, on ${periodEnd}.`
-                      : "Your plan will move to Free once your payment provider confirms; we will tell you the exact date then."}{" "}
-                  Your existing evidence and custody records remain available
-                  under the applicable retention and access rules.
-                </p>
-                {(() => {
+                      : "Your plan will move to Free once your payment provider confirms; we will tell you the exact date then.")}{expansionCopy.text(" ")}{expansionCopy.text("Your existing evidence and custody records remain available under the applicable retention and access rules.")}</p>
+                {expansionCopy.text((() => {
                   // TEAM-SPEC §0/R1 — cancelling ends reviewer operations too.
                   // Said BEFORE the cancel button from the projection's
                   // `cancellation.endsReviewerOperations`, with the server's
@@ -483,13 +469,13 @@ export function ManagePlanDrawer({
                       {note}
                     </p>
                   ) : null;
-                })()}
+                })())}
                 {/* T-105 (MEM-01) — today's behaviour, said before cancelling. */}
                 <p className="bill-choice__meta" role="note" data-billing-manage-member-access-note="FREE">
                   {MEMBER_ACCESS_AFTER_PLAN_CHANGE}
                 </p>
                 <div className="bill-stacked-actions" style={{ marginBlockStart: 12 }}>
-                  <Button
+                  <Button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                     /*
                      * Outlined red, scoped to the drawer: this is the entry
                      * point, not the confirmation. The filled destructive
@@ -504,9 +490,7 @@ export function ManagePlanDrawer({
                     loading={cancelBusy}
                     disabled={busy}
                     data-billing-manage-cancel
-                  >
-                    Cancel subscription
-                  </Button>
+                  >{expansionCopy.text("Cancel subscription")}</Button>
                 </div>
               </>
             ) : (
@@ -518,17 +502,17 @@ export function ManagePlanDrawer({
                * subscription we cannot find looked identical — like a product
                * with no cancellation at all.
                */
-              <p className="bill-choice__meta" data-billing-manage-cancel-unavailable>
-                {actions.cancellationUnavailableReason === "NO_SUBSCRIPTION_BOUND"
+              <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="bill-choice__meta" data-billing-manage-cancel-unavailable>
+                {expansionCopy.text(actions.cancellationUnavailableReason === "NO_SUBSCRIPTION_BOUND"
                   ? // B6-F-67 — no reassurance we cannot back: this is the
                     // case where a charge may be running with nothing for us
                     // to stop.
                     "We cannot find a live subscription for this plan with your payment provider, so there is nothing here for us to stop. Please contact support and we will look at it with you."
-                  : "Ending this subscription is done by the account's billing owner."}
+                  : "Ending this subscription is done by the account's billing owner.")}
               </p>
-            )}
+            ))}
           </section>
-        )}
+        ))}
       </div>
     </BillingDrawer>
   );

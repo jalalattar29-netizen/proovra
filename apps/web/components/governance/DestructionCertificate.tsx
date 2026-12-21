@@ -1,4 +1,5 @@
 "use client";
+import {useAdvancedCopy as useExpansionCopy} from "../../lib/advanced-copy/use-advanced-copy";
 
 /**
  * Phase F — Destruction Certificate viewer.
@@ -53,6 +54,7 @@ export function DestructionCertificate({
   reviewId: string;
   teamId: string | null;
 }) {
+  const expansionCopy = useExpansionCopy();
   const [data, setData] = useState<CertificateResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -110,16 +112,14 @@ export function DestructionCertificate({
 
   if (loading) {
     return (
-      <div data-destruction-cert-loading style={panelStyle}>
-        Loading destruction certificate…
-      </div>
+      <div data-destruction-cert-loading style={panelStyle}>{expansionCopy.text("Loading destruction certificate…")}</div>
     );
   }
   if (error) {
     return (
       <div data-destruction-cert-error role="alert" style={panelStyle}>
-        <strong>Destruction certificate unavailable</strong>
-        <p style={mutedStyle}>{error}</p>
+        <strong>{expansionCopy.text("Destruction certificate unavailable")}</strong>
+        <p style={mutedStyle}>{expansionCopy.text(error)}</p>
       </div>
     );
   }
@@ -132,10 +132,8 @@ export function DestructionCertificate({
       style={{ ...panelStyle, padding: "0.85rem 1rem" }}
     >
       <header style={{ marginBottom: 10 }}>
-        <strong style={{ fontSize: 14 }}>Destruction certificate</strong>
-        <p style={{ ...mutedStyle, margin: "4px 0 0" }}>
-          Operational traceability record. Not a legal admissibility statement.
-        </p>
+        <strong style={{ fontSize: 14 }}>{expansionCopy.text("Destruction certificate")}</strong>
+        <p style={{ ...mutedStyle, margin: "4px 0 0" }}>{expansionCopy.text("Operational traceability record. Not a legal admissibility statement.")}</p>
       </header>
 
       <dl
@@ -148,37 +146,37 @@ export function DestructionCertificate({
           marginBottom: 12,
         }}
       >
-        <dt style={labelStyle}>Review</dt>
+        <dt style={labelStyle}>{expansionCopy.text("Review")}</dt>
         <dd>
           <code>{data.certificate.reviewId}</code>
         </dd>
 
-        <dt style={labelStyle}>Evidence</dt>
+        <dt style={labelStyle}>{expansionCopy.text("Evidence")}</dt>
         <dd>
           <code>{data.certificate.evidenceId}</code>
         </dd>
 
-        <dt style={labelStyle}>Executed at</dt>
+        <dt style={labelStyle}>{expansionCopy.text("Executed at")}</dt>
         <dd>{formatDate(data.certificate.executedAtUtc)}</dd>
 
-        <dt style={labelStyle}>Decided at</dt>
+        <dt style={labelStyle}>{expansionCopy.text("Decided at")}</dt>
         <dd>{formatDate(data.certificate.decidedAtUtc)}</dd>
 
-        <dt style={labelStyle}>Decided by</dt>
+        <dt style={labelStyle}>{expansionCopy.text("Decided by")}</dt>
         <dd>
           {data.certificate.decidedByUserId ? (
             <code>{data.certificate.decidedByUserId}</code>
           ) : (
-            <span style={mutedStyle}>not recorded</span>
+            <span style={mutedStyle}>{expansionCopy.text("not recorded")}</span>
           )}
         </dd>
 
-        <dt style={labelStyle}>Reason</dt>
+        <dt style={labelStyle}>{expansionCopy.text("Reason")}</dt>
         <dd>{data.certificate.reason}</dd>
 
         {data.certificate.decisionNote ? (
           <>
-            <dt style={labelStyle}>Decision note</dt>
+            <dt style={labelStyle}>{expansionCopy.text("Decision note")}</dt>
             <dd style={{ whiteSpace: "pre-wrap" }}>
               {data.certificate.decisionNote}
             </dd>
@@ -187,28 +185,28 @@ export function DestructionCertificate({
 
         {data.certificate.retentionPolicyId ? (
           <>
-            <dt style={labelStyle}>Retention policy</dt>
+            <dt style={labelStyle}>{expansionCopy.text("Retention policy")}</dt>
             <dd>
               <code>{data.certificate.retentionPolicyId}</code>
               {data.certificate.retentionPolicyVersion != null
-                ? ` (version ${data.certificate.retentionPolicyVersion})`
+                ? expansionCopy.text(` (version ${data.certificate.retentionPolicyVersion})`)
                 : ""}
             </dd>
           </>
         ) : null}
 
-        <dt style={labelStyle}>Certificate hash</dt>
+        <dt style={labelStyle}>{expansionCopy.text("Certificate hash")}</dt>
         <dd>
           {data.certificate.certificateHash ? (
             <code style={{ fontSize: 11 }}>
               {data.certificate.certificateHash}
             </code>
           ) : (
-            <span style={mutedStyle}>not recorded</span>
+            <span style={mutedStyle}>{expansionCopy.text("not recorded")}</span>
           )}
         </dd>
 
-        <dt style={labelStyle}>Lineage hash</dt>
+        <dt style={labelStyle}>{expansionCopy.text("Lineage hash")}</dt>
         <dd>
           {data.certificate.lineageHash ? (
             <code style={{ fontSize: 11 }}>
@@ -217,16 +215,16 @@ export function DestructionCertificate({
                 : JSON.stringify(data.certificate.lineageHash)}
             </code>
           ) : (
-            <span style={mutedStyle}>not chained</span>
+            <span style={mutedStyle}>{expansionCopy.text("not chained")}</span>
           )}
         </dd>
 
-        <dt style={labelStyle}>Lifecycle event</dt>
+        <dt style={labelStyle}>{expansionCopy.text("Lifecycle event")}</dt>
         <dd>
           {data.certificate.lifecycleEventId ? (
             <code>{data.certificate.lifecycleEventId}</code>
           ) : (
-            <span style={mutedStyle}>none</span>
+            <span style={mutedStyle}>{expansionCopy.text("none")}</span>
           )}
         </dd>
       </dl>
@@ -247,9 +245,7 @@ export function DestructionCertificate({
               background: "#f1f5f9",
               display: "inline-block",
             }}
-          >
-            Download certificate JSON
-          </a>
+          >{expansionCopy.text("Download certificate JSON")}</a>
         </p>
       ) : null}
 
@@ -264,9 +260,7 @@ export function DestructionCertificate({
       >
         <summary
           style={{ cursor: "pointer", fontSize: 13, fontWeight: 600 }}
-        >
-          Important operational caveats ({data.caveats.length})
-        </summary>
+        >{expansionCopy.text("Important operational caveats (")}{data.caveats.length}{expansionCopy.text(")")}</summary>
         <ul
           style={{ margin: "8px 0 0", paddingLeft: 18, fontSize: 12.5 }}
         >

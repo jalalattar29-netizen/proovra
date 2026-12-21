@@ -1,4 +1,5 @@
 "use client";
+import { useBusinessCopy as useExpansionCopy } from "../../lib/business-copy/use-business-copy";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
@@ -199,6 +200,7 @@ export function AppAccountToolbar({
   mobileSidebarOpen?: boolean;
   onToggleMobileSidebar?: () => void;
 }) {
+  const expansionCopy = useExpansionCopy();
   const pathname = usePathname();
   const router = useRouter();
   const ctx = usePlatformContext();
@@ -410,14 +412,14 @@ export function AppAccountToolbar({
   const showSwitcher = menu.workspaces.total > 0;
 
   return (
-    <div className="app-account-toolbar" data-app-account-toolbar>
+    <div data-business-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} className="app-account-toolbar" data-app-account-toolbar>
       <div className="app-account-toolbar-inner">
         <div className="app-header-zone-left">
-          <button
+          <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
             type="button"
             className="app-account-toolbar-mobile-menu"
             onClick={onToggleMobileSidebar}
-            aria-label={mobileSidebarOpen ? t("shellCloseNavigation") : t("shellOpenNavigation")}
+            aria-label={expansionCopy.text(mobileSidebarOpen ? t("shellCloseNavigation") : t("shellOpenNavigation"))}
             /* The STATE, exposed. The label changed between "Open" and
                "Close" and nothing announced the panel as expanded, so a
                screen-reader user could not tell whether pressing it would
@@ -425,7 +427,7 @@ export function AppAccountToolbar({
             aria-expanded={mobileSidebarOpen}
             aria-controls="app-mobile-drawer"
           >
-            {mobileSidebarOpen ? <X size={20} /> : <Menu size={20} />}
+            {expansionCopy.text(mobileSidebarOpen ? <X size={20} /> : <Menu size={20} />)}
           </button>
 
           {/* Phase HEADER-CLEAN — the global header no longer renders
@@ -440,16 +442,16 @@ export function AppAccountToolbar({
             className="app-header-search"
             onClick={handleSearchClick}
             // B2A-F-19 — the palette lists pages, not records: the label says so.
-            aria-label={t("shellOpenCommandPalette")}
+            aria-label={expansionCopy.text(t("shellOpenCommandPalette"))}
             data-app-header-search
           >
             <Search size={16} strokeWidth={1.9} />
-            <span className="app-header-search-text">
-              {t("shellJumpToPage")}
+            <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-header-search-text">
+              {expansionCopy.text(t("shellJumpToPage"))}
             </span>
             <kbd className="app-header-search-kbd" aria-hidden="true">
-              {isMac ? "⌘" : "Ctrl"}
-              <span>K</span>
+              {expansionCopy.text(isMac ? "⌘" : "Ctrl")}
+              <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("K")}</span>
             </kbd>
           </button>
         </div>
@@ -457,16 +459,16 @@ export function AppAccountToolbar({
         <div className="app-header-zone-right">
           {/* Free audit F-10 — not offered where the ACTIVE workspace's plan
               excludes cases (server-projected; unknown keeps it). */}
-          {ctx.envelope?.planFeatures?.casesIncluded === false ? null : (
+          {expansionCopy.text(ctx.envelope?.planFeatures?.casesIncluded === false ? null : (
             <Link
               href="/cases"
               className="app-header-primary-action"
               data-app-header-primary-action
             >
               <Plus size={16} strokeWidth={2} />
-              <span>{t("shellNewCase")}</span>
+              <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text(t("shellNewCase"))}</span>
             </Link>
-          )}
+          ))}
 
           <span className="app-header-divider" aria-hidden="true" />
 
@@ -474,19 +476,19 @@ export function AppAccountToolbar({
               pill (service impact + their incidents + escalations). A context
               the runtime gate refuses mounts nothing — no request, no wrapper,
               no gap. */}
-          {runtimeTeamId ? (
+          {expansionCopy.text(runtimeTeamId ? (
             <div
               className="app-topbar-v2-runtime"
               data-app-topbar-runtime
-              aria-label={t("shellSystemStatus")}
+              aria-label={expansionCopy.text(t("shellSystemStatus"))}
             >
               <GlobalRuntimeIndicator teamId={runtimeTeamId} />
             </div>
-          ) : null}
+          ) : null)}
 
           <NotificationBell />
 
-          <div className="app-topbar-v2-language" aria-label={t("shellLanguage")}>
+          <div className="app-topbar-v2-language" aria-label={expansionCopy.text(t("shellLanguage"))}>
             <LanguageSwitcher />
           </div>
 
@@ -508,7 +510,7 @@ export function AppAccountToolbar({
             ref={switcherRef}
             onBlur={switcherKeys.onRootBlur}
           >
-            <button
+            <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
               ref={switcherKeys.triggerRef}
               type="button"
               className={`app-topbar-v2-workspace-button ${
@@ -519,24 +521,24 @@ export function AppAccountToolbar({
               onKeyUp={switcherKeys.onTriggerKeyUp}
               aria-haspopup="menu"
               aria-expanded={switcherOpen}
-              aria-label={fillCopy(t("shellActiveWorkspaceAria"), { name: workspaceName })}
+              aria-label={expansionCopy.text(fillCopy(t("shellActiveWorkspaceAria"), { name: workspaceName }))}
             >
-              <span className="app-topbar-v2-workspace-icon" aria-hidden="true">
-                {activeSpace?.type === "PERSONAL" && activeSpace.shared ? (
+              <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-topbar-v2-workspace-icon" aria-hidden="true">
+                {expansionCopy.text(activeSpace?.type === "PERSONAL" && activeSpace.shared ? (
                   <Users size={16} strokeWidth={1.9} />
                 ) : activeSpace?.type === "PERSONAL" ? (
                   <UserCircle size={16} strokeWidth={1.9} />
                 ) : (
                   <Building2 size={16} strokeWidth={1.9} />
-                )}
+                ))}
               </span>
               <div className="app-topbar-v2-workspace-copy">
                 <strong data-context-chip-name>{workspaceName}</strong>
                 <span data-context-chip-scope-line>{scopeLine}</span>
               </div>
-              {menu.workspaces.total > 1 ? (
+              {expansionCopy.text(menu.workspaces.total > 1 ? (
                 <ChevronDown size={14} strokeWidth={1.9} />
-              ) : null}
+              ) : null)}
             </button>
 
             {switcherOpen ? (
@@ -544,16 +546,16 @@ export function AppAccountToolbar({
                 ref={switcherKeys.menuRef}
                 className="app-topbar-v2-workspace-menu"
                 role="menu"
-                aria-label={t("shellSwitchWorkspace")}
+                aria-label={expansionCopy.text(t("shellSwitchWorkspace"))}
                 onKeyDown={switcherKeys.onMenuKeyDown}
                 data-app-context-switcher
               >
                 <div className="app-topbar-v2-workspace-menu-header">
-                  <strong>{t("shellSwitchWorkspace")}</strong>
-                  <span data-context-switcher-count>
-                    {menu.workspaces.total <= 1
+                  <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text(t("shellSwitchWorkspace"))}</strong>
+                  <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} data-context-switcher-count>
+                    {expansionCopy.text(menu.workspaces.total <= 1
                       ? t("shellOnlyPersonalSpace")
-                      : fillCopy(t("shellWorkspaceCount"), { count: menu.workspaces.total })}
+                      : fillCopy(t("shellWorkspaceCount"), { count: menu.workspaces.total }))}
                   </span>
                 </div>
 
@@ -564,27 +566,27 @@ export function AppAccountToolbar({
                   <div
                     className="app-topbar-v2-workspace-menu-degraded"
                     role="alertdialog"
-                    aria-label={t("shellUnsavedWorkWarning")}
+                    aria-label={expansionCopy.text(t("shellUnsavedWorkWarning"))}
                     data-context-switch-confirm
                   >
-                    <strong>{fillCopy(t("shellUnsavedWorkIn"), { name: workspaceName })}</strong>
-                    {pendingSwitch.dirtyLabels.map((label) => (
-                      <div key={label}>• {label}</div>
-                    ))}
+                    <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text(fillCopy(t("shellUnsavedWorkIn"), { name: workspaceName }))}</strong>
+                    {expansionCopy.text(pendingSwitch.dirtyLabels.map((label) => (
+                      <div key={label}>{expansionCopy.text("• ")}{label}</div>
+                    )))}
                     <div style={{ marginTop: 6, display: "flex", gap: 8 }}>
-                      <button
+                      <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                         type="button"
                         onClick={() => performSwitch(pendingSwitch.workspaceId)}
                         data-context-switch-confirm-proceed
                       >
-                        {t("shellSwitchAnyway")}
+                        {expansionCopy.text(t("shellSwitchAnyway"))}
                       </button>
-                      <button
+                      <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                         type="button"
                         onClick={() => setPendingSwitch(null)}
                         data-context-switch-confirm-cancel
                       >
-                        {t("shellStayHere")}
+                        {expansionCopy.text(t("shellStayHere"))}
                       </button>
                     </div>
                   </div>
@@ -594,7 +596,7 @@ export function AppAccountToolbar({
                     space, no owned workspace and no organization must say so
                     rather than open a blank panel. Restored here (the shared
                     shell authority) rather than at any one route. */}
-                {!menu.workspaces.personal &&
+                {expansionCopy.text(!menu.workspaces.personal &&
                 menu.workspaces.owned.length === 0 &&
                 menu.workspaces.shared.length === 0 &&
                 menu.workspaces.organizations.length === 0 ? (
@@ -603,38 +605,38 @@ export function AppAccountToolbar({
                     data-context-group="EMPTY"
                     role="status"
                   >
-                    {t("shellNoWorkspaces")}
+                    {expansionCopy.text(t("shellNoWorkspaces"))}
                   </div>
-                ) : null}
+                ) : null)}
 
-                {menu.workspaces.personal ? (
+                {expansionCopy.text(menu.workspaces.personal ? (
                   <div
                     className="app-topbar-v2-workspace-menu-group"
                     data-context-group="PERSONAL"
                   >
                     <div className="app-topbar-v2-workspace-menu-group-label">
-                      {t("shellPersonal")}
+                      {expansionCopy.text(t("shellPersonal"))}
                     </div>
                     <SwitcherOption
                       option={menu.workspaces.personal}
                       // The resolver's fixed English name for the personal space.
-                      label={t("shellPersonalSpace")}
+                      label={expansionCopy.text(t("shellPersonalSpace"))}
                       icon={<UserCircle size={14} strokeWidth={1.9} />}
                       chip={t("shellPersonal")}
                       onSelect={handleSwitchWorkspace}
                     />
                   </div>
-                ) : null}
+                ) : null)}
 
-                {menu.workspaces.owned.length > 0 ? (
+                {expansionCopy.text(menu.workspaces.owned.length > 0 ? (
                   <div
                     className="app-topbar-v2-workspace-menu-group"
                     data-context-group="OWNED"
                   >
                     <div className="app-topbar-v2-workspace-menu-group-label">
-                      {t("shellYourWorkspaces")}
+                      {expansionCopy.text(t("shellYourWorkspaces"))}
                     </div>
-                    {menu.workspaces.owned.map((w) => (
+                    {expansionCopy.text(menu.workspaces.owned.map((w) => (
                       <SwitcherOption
                         key={w.id}
                         option={w}
@@ -642,21 +644,21 @@ export function AppAccountToolbar({
                         chip={t("shellWorkspace")}
                         onSelect={handleSwitchWorkspace}
                       />
-                    ))}
+                    )))}
                   </div>
-                ) : null}
+                ) : null)}
 
                 {/* AUD-0047 — Pro/Team workspaces the actor joined by
                     invitation. Same option renderer, same switch. */}
-                {menu.workspaces.shared.length > 0 ? (
+                {expansionCopy.text(menu.workspaces.shared.length > 0 ? (
                   <div
                     className="app-topbar-v2-workspace-menu-group"
                     data-context-group="SHARED"
                   >
                     <div className="app-topbar-v2-workspace-menu-group-label">
-                      {t("shellSharedWithYou")}
+                      {expansionCopy.text(t("shellSharedWithYou"))}
                     </div>
-                    {menu.workspaces.shared.map((w) => (
+                    {expansionCopy.text(menu.workspaces.shared.map((w) => (
                       <SwitcherOption
                         key={w.id}
                         option={w}
@@ -664,11 +666,11 @@ export function AppAccountToolbar({
                         chip={w.roleLabel ? formatRoleChip(w.roleLabel) : t("shellShared")}
                         onSelect={handleSwitchWorkspace}
                       />
-                    ))}
+                    )))}
                   </div>
-                ) : null}
+                ) : null)}
 
-                {menu.workspaces.organizations.map((group) => (
+                {expansionCopy.text(menu.workspaces.organizations.map((group) => (
                   <div
                     key={group.organizationId}
                     className="app-topbar-v2-workspace-menu-group"
@@ -676,9 +678,9 @@ export function AppAccountToolbar({
                     data-context-organization={group.organizationId}
                   >
                     <div className="app-topbar-v2-workspace-menu-group-label">
-                      {group.organizationName ?? t("shellOrganizations")}
+                      {expansionCopy.text(group.organizationName ?? t("shellOrganizations"))}
                     </div>
-                    {group.workspaces.map((w) => (
+                    {expansionCopy.text(group.workspaces.map((w) => (
                       <SwitcherOption
                         key={w.id}
                         option={w}
@@ -686,9 +688,9 @@ export function AppAccountToolbar({
                         chip={t("shellOrganization")}
                         onSelect={handleSwitchWorkspace}
                       />
-                    ))}
+                    )))}
                   </div>
-                ))}
+                )))}
               </div>
             ) : null}
           </div>
@@ -717,7 +719,7 @@ export function AppAccountToolbar({
               !brokenAvatarUrls.has(envelope.user.avatarUrl) ? (
                 <img
                   src={envelope.user.avatarUrl}
-                  alt={fillCopy(t("shellAvatarAlt"), { name: displayName })}
+                  alt={expansionCopy.text(fillCopy(t("shellAvatarAlt"), { name: displayName }))}
                   className="app-topbar-v2-avatar"
                   referrerPolicy="no-referrer"
                   onError={() => {
@@ -734,23 +736,23 @@ export function AppAccountToolbar({
               ) : (
                 <div
                   className="app-topbar-v2-avatar-fallback"
-                  aria-label={fillCopy(t("shellAvatarInitialsAria"), { name: displayName })}
+                  aria-label={expansionCopy.text(fillCopy(t("shellAvatarInitialsAria"), { name: displayName }))}
                 >
-                  {getInitials(envelope)}
+                  {expansionCopy.text(getInitials(envelope))}
                 </div>
               )}
 
               <div className="app-topbar-v2-user-copy">
                 <strong>{displayName}</strong>
-                <span>
-                  {isPlatformAdmin ? (
+                <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>
+                  {expansionCopy.text(isPlatformAdmin ? (
                     <>
                       <ShieldCheck size={12} strokeWidth={2} />
-                      {t("shellPlatformAdmin")}
+                      {expansionCopy.text(t("shellPlatformAdmin"))}
                     </>
                   ) : (
                     t("shellAccount")
-                  )}
+                  ))}
                 </span>
               </div>
 
@@ -762,7 +764,7 @@ export function AppAccountToolbar({
                 ref={accountKeys.menuRef}
                 className="app-topbar-v2-account-menu"
                 role="menu"
-                aria-label={t("shellAccount")}
+                aria-label={expansionCopy.text(t("shellAccount"))}
                 onKeyDown={accountKeys.onMenuKeyDown}
                 data-app-topbar-account-menu
                 data-platform-state={state.name}
@@ -771,21 +773,21 @@ export function AppAccountToolbar({
                 <div className="app-topbar-v2-account-menu-header">
                   <strong>{displayName}</strong>
                   <span>{envelope?.user.email ?? t("shellSignedInAccount")}</span>
-                  {activeSpace ? (
-                    <span
+                  {expansionCopy.text(activeSpace ? (
+                    <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                       data-account-menu-header-workspace
                       className="app-topbar-v2-account-menu-workspace-badge"
                     >
-                      {activeSpace.type === "PERSONAL" && activeSpace.shared ? (
+                      {expansionCopy.text(activeSpace.type === "PERSONAL" && activeSpace.shared ? (
                         <Users size={11} strokeWidth={2} />
                       ) : activeSpace.type === "PERSONAL" ? (
                         <UserCircle size={11} strokeWidth={2} />
                       ) : (
                         <Building2 size={11} strokeWidth={2} />
-                      )}
+                      ))}
                       {workspaceName}
                     </span>
-                  ) : null}
+                  ) : null)}
                 </div>
 
                 {/* Section 1 — account management. */}
@@ -795,7 +797,7 @@ export function AppAccountToolbar({
                     data-account-menu-section="account"
                   >
                     {menu.account.map((item) => (
-                      <Link
+                      <Link data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                         key={item.id}
                         href={item.href}
                         role="menuitem"
@@ -803,7 +805,7 @@ export function AppAccountToolbar({
                         data-account-menu-item={item.id}
                       >
                         <AccountMenuIcon iconKey={item.iconKey} />
-                        {menuItemLabel(t, item)}
+                        {expansionCopy.text(menuItemLabel(t, item))}
                       </Link>
                     ))}
                   </div>
@@ -812,22 +814,22 @@ export function AppAccountToolbar({
                 {/* Switch workspace — opens the SAME canonical switcher
                     panel the persistent context chip owns (one resolver,
                     one panel, two triggers — never a second implementation). */}
-                {showSwitcher ? (
+                {expansionCopy.text(showSwitcher ? (
                   <div
                     className="app-topbar-v2-account-menu-section"
                     data-account-menu-section="workspaces"
                   >
-                    <button
+                    <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                       type="button"
                       role="menuitem"
                       onClick={openSwitcher}
                       data-account-menu-item="switch-workspace"
                     >
                       <Users size={16} strokeWidth={1.9} />
-                      {t("shellSwitchWorkspace")}
+                      {expansionCopy.text(t("shellSwitchWorkspace"))}
                     </button>
                   </div>
-                ) : null}
+                ) : null)}
 
                 {/* Organization management — member-gated, route-gated. */}
                 {menu.organization.length > 0 ? (
@@ -836,7 +838,7 @@ export function AppAccountToolbar({
                     data-account-menu-section="organization"
                   >
                     {menu.organization.map((item) => (
-                      <Link
+                      <Link data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                         key={item.id}
                         href={item.href}
                         role="menuitem"
@@ -844,7 +846,7 @@ export function AppAccountToolbar({
                         data-account-menu-item={item.id}
                       >
                         <AccountMenuIcon iconKey={item.iconKey} />
-                        {menuItemLabel(t, item)}
+                        {expansionCopy.text(menuItemLabel(t, item))}
                       </Link>
                     ))}
                   </div>
@@ -862,7 +864,7 @@ export function AppAccountToolbar({
                     className="app-topbar-v2-account-menu-section"
                     data-account-menu-section="platform"
                     role="group"
-                    aria-label={t("shellMenuPlatformSection") || "Platform administration"}
+                    aria-label={expansionCopy.text(t("shellMenuPlatformSection") || "Platform administration")}
                   >
                     {menu.platform.map((item) => {
                       const label = menuItemLabel(t, item);
@@ -870,17 +872,17 @@ export function AppAccountToolbar({
                         ? t("shellMenuVerificationRequired") || item.note || null
                         : null;
                       return (
-                        <Link
+                        <Link data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                           key={item.id}
                           href={item.href}
                           role="menuitem"
                           onClick={() => setAccountOpen(false)}
                           data-account-menu-item={item.id}
                           data-account-menu-item-state={item.state ?? "READY"}
-                          aria-label={note ? `${label}, ${note}` : undefined}
+                          aria-label={expansionCopy.text(note ? `${label}, ${note}` : undefined)}
                         >
                           <AccountMenuIcon iconKey={item.iconKey} />
-                          {note ? (
+                          {expansionCopy.text(note ? (
                             /* The state sits UNDER the label. Beside it, in a
                                menu this narrow, both wrapped onto two lines. */
                             <span style={{ display: "grid", minWidth: 0 }}>
@@ -899,7 +901,7 @@ export function AppAccountToolbar({
                             </span>
                           ) : (
                             label
-                          )}
+                          ))}
                         </Link>
                       );
                     })}
@@ -912,7 +914,7 @@ export function AppAccountToolbar({
                   data-account-menu-section="support"
                 >
                   {menu.support.map((item) => (
-                    <a
+                    <a data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                       key={item.id}
                       href={item.href}
                       role="menuitem"
@@ -921,18 +923,16 @@ export function AppAccountToolbar({
                       onClick={() => setAccountOpen(false)}
                       data-account-menu-item={item.id}
                       aria-label={
-                        item.external
+                        expansionCopy.text(item.external
                           ? fillCopy(t("shellOpensInNewTab"), { label: menuItemLabel(t, item) })
-                          : undefined
+                          : undefined)
                       }
                     >
                       <AccountMenuIcon iconKey={item.iconKey} />
-                      {menuItemLabel(t, item)}
-                      {item.external ? (
-                        <span aria-hidden="true" style={{ marginInlineStart: "auto" }}>
-                          ↗
-                        </span>
-                      ) : null}
+                      {expansionCopy.text(menuItemLabel(t, item))}
+                      {expansionCopy.text(item.external ? (
+                        <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} aria-hidden="true" style={{ marginInlineStart: "auto" }}>{expansionCopy.text("↗")}</span>
+                      ) : null)}
                     </a>
                   ))}
                 </div>
@@ -942,7 +942,7 @@ export function AppAccountToolbar({
                   className="app-topbar-v2-account-menu-section"
                   data-account-menu-section="session"
                 >
-                  <button
+                  <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                     type="button"
                     role="menuitem"
                     onClick={onLogout}
@@ -950,7 +950,7 @@ export function AppAccountToolbar({
                     data-account-menu-item="signout"
                   >
                     <LogOut size={16} strokeWidth={1.9} />
-                    {t("shellSignOut")}
+                    {expansionCopy.text(t("shellSignOut"))}
                   </button>
                 </div>
               </div>
@@ -987,8 +987,9 @@ function SwitcherOption({
   label?: string;
   onSelect: (workspaceId: string) => void;
 }) {
+  const expansionCopy = useExpansionCopy();
   return (
-    <button
+    <button data-business-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       type="button"
       role="menuitem"
       onClick={() => onSelect(option.id)}
@@ -1002,7 +1003,7 @@ function SwitcherOption({
       aria-current={option.active ? "true" : undefined}
     >
       {icon}
-      <span style={{ flex: 1 }}>{label ?? option.label}</span>
+      <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ flex: 1 }}>{expansionCopy.text(label ?? option.label)}</span>
       <small data-workspace-scope-chip={option.kind}>{chip}</small>
     </button>
   );

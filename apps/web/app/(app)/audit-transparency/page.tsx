@@ -1,4 +1,5 @@
 "use client";
+import {useClosureCopy} from "../../../lib/closure-copy/use-closure-copy";
 
 /**
  * PROOVRA Phase 3B — Audit & Transparency Center.
@@ -53,6 +54,7 @@ export default function AuditTransparencyCenterPage() {
 }
 
 function AuditTransparencyShell() {
+  const closureCopy = useClosureCopy();
   const [entries, setEntries] = useState<AuditTransparencyEntry[]>([]);
   const [category, setCategory] = useState<
     AuditTransparencyCategory | "ALL"
@@ -95,9 +97,9 @@ function AuditTransparencyShell() {
     <PageShell
       header={
         <PageHeader
-          eyebrow="Compliance"
-          title="Audit & Transparency Center"
-          subtitle="One audit timeline across PROOVRA's activity records. It shows counts and references, never personal data."
+          eyebrow={closureCopy.text("Compliance")}
+          title={closureCopy.text("Audit & Transparency Center")}
+          subtitle={closureCopy.text("One audit timeline across PROOVRA's activity records. It shows counts and references, never personal data.")}
         />
       }
     >
@@ -113,12 +115,12 @@ function AuditTransparencyShell() {
                 loading={busy}
                 disabled={busy}
               >
-                {busy ? "Loading…" : "Refresh"}
+                {busy ? closureCopy.text("Loading…") : closureCopy.text("Refresh")}
               </Button>
             }
           >
             <FilterBar.Select
-              label="Category"
+              label={closureCopy.text("Category")}
               showLabel
               data-audit-transparency-category
               value={category}
@@ -157,13 +159,13 @@ function AuditTransparencyShell() {
             >
               <thead>
                 <tr>
-                  <th style={th}>When</th>
-                  <th style={th}>Category</th>
-                  <th style={th}>Code</th>
-                  <th style={th}>Label</th>
-                  <th style={th}>Failure reason</th>
-                  <th style={th}>Source</th>
-                  <th style={th}>Actor</th>
+                  <th style={th}>{closureCopy.text("When")}</th>
+                  <th style={th}>{closureCopy.text("Category")}</th>
+                  <th style={th}>{closureCopy.text("Code")}</th>
+                  <th style={th}>{closureCopy.text("Label")}</th>
+                  <th style={th}>{closureCopy.text("Failure reason")}</th>
+                  <th style={th}>{closureCopy.text("Source")}</th>
+                  <th style={th}>{closureCopy.text("Actor")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -174,10 +176,10 @@ function AuditTransparencyShell() {
                         compact
                         title={
                           failure === "plan"
-                            ? "This workspace's plan does not include the audit timeline."
+                            ? closureCopy.text("This workspace's plan does not include the audit timeline.")
                             : failure === "denied"
-                              ? "You do not have access to this audit timeline."
-                              : "The audit timeline could not be loaded."
+                              ? closureCopy.text("You do not have access to this audit timeline.")
+                              : closureCopy.text("The audit timeline could not be loaded.")
                         }
                         purpose={
                           failure === "failed"
@@ -192,7 +194,7 @@ function AuditTransparencyShell() {
                     <td colSpan={7} style={{ padding: 0 }}>
                       <EmptyState
                         compact
-                        title="No activity in the selected window."
+                        title={closureCopy.text("No activity in the selected window.")}
                         purpose="Audit entries across the selected category appear here as bounded, PII-free records."
                       />
                     </td>
@@ -205,7 +207,7 @@ function AuditTransparencyShell() {
                       (e.payload as Record<string, unknown> | null)?.reason ??
                       null;
                     return (
-                      <tr
+                      <tr data-closure-ui={closureCopy.locale}
                         key={`${e.occurredAtUtc}:${e.code}:${idx}`}
                         data-audit-transparency-row={e.code}
                         data-audit-transparency-category-row={e.category}
@@ -213,9 +215,9 @@ function AuditTransparencyShell() {
                         <td style={td}>
                           {formatUtcAuditDateTime(e.occurredAtUtc)}
                         </td>
-                        <td style={td}>{identifierLabel(e.category)}</td>
+                        <td style={td}>{closureCopy.text(identifierLabel(e.category))}</td>
                         <td style={td}>
-                          {identifierLabel(e.code)}
+                          {closureCopy.text(identifierLabel(e.code))}
                         </td>
                         <td style={td}>{e.label}</td>
                         <td
@@ -233,13 +235,12 @@ function AuditTransparencyShell() {
                           )}
                         </td>
                         <td style={td}>
-                          {identifierLabel(e.sourceService)}
+                          {closureCopy.text(identifierLabel(e.sourceService))}
                         </td>
                         <td style={td}>
                           {e.actorUserId ? (
                             <code style={codeStyle}>
-                              {e.actorUserId.slice(0, 8)}…
-                            </code>
+                              {e.actorUserId.slice(0, 8)}{closureCopy.text("…")}</code>
                           ) : (
                             "—"
                           )}

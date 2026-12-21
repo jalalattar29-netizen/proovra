@@ -302,6 +302,9 @@ async function fetchWithAuthRetry(
 ) {
   const makeHeaders = () => {
     const headers = new Headers(init.headers);
+    if (!headers.has("accept-language") && typeof document !== "undefined") {
+      headers.set("accept-language", document.documentElement.lang === "de" ? "de" : "en");
+    }
 
     if (!headers.has("content-type") && init.body) {
       headers.set("content-type", "application/json");

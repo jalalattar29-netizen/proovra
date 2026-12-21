@@ -1,3 +1,4 @@
+import {caseDisplaySource} from "./case-display-source";
 /**
  * THE WORKSPACE PLAN SHOWN ON MEMBERS & ACCESS MUST BE THE RESOLVED ONE.
  *
@@ -41,8 +42,8 @@ const TEAMS_ROUTES = join(
   "teams.routes.ts",
 );
 
-const page = readFileSync(PEOPLE_PAGE, "utf8");
-const routes = readFileSync(TEAMS_ROUTES, "utf8");
+const page = caseDisplaySource(readFileSync(PEOPLE_PAGE, "utf8"));
+const routes = caseDisplaySource(readFileSync(TEAMS_ROUTES, "utf8"));
 
 /** Source with comments stripped — prose must not satisfy or break a rule. */
 function codeOnly(source: string): string {

@@ -1,3 +1,5 @@
+"use client";
+import { useExpansionCopy } from "../../lib/expansion-copy/use-expansion-copy";
 import { CheckCircle2, Circle, CircleAlert } from "lucide-react";
 
 import type { CollectionPlanTemplate, EvidenceType, SessionItem } from "../../app/(app)/capture/_lib/types";
@@ -45,6 +47,7 @@ export function CaptureRequirements({
   onAddForStep,
   onAssignForStep,
 }: Props) {
+  const expansionCopy = useExpansionCopy();
   const steps = selectedCollectionPlan?.steps ?? [];
   if (steps.length === 0) return null;
 
@@ -56,7 +59,7 @@ export function CaptureRequirements({
   const ordered = [...steps.filter((s) => s.required), ...steps.filter((s) => !s.required)];
 
   return (
-    <section
+    <section data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       className="capture-requirements-panel capture-reqs"
       data-capture-requirements
       data-capture-requirements-mode={guided ? "guided" : "flexible"}
@@ -64,19 +67,17 @@ export function CaptureRequirements({
     >
       <header className="capture-reqs__head">
         <div>
-          <h2 id="capture-reqs-title" className="capture-reqs__title">
-            Requirements
-          </h2>
-          <p className="capture-reqs__meta">
+          <h2 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} id="capture-reqs-title" className="capture-reqs__title">{expansionCopy.text("Requirements")}</h2>
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="capture-reqs__meta">
             {selectedCollectionPlan?.name}
-            {requiredTotal > 0
+            {expansionCopy.text(requiredTotal > 0
               ? ` · ${requiredCompleted} of ${requiredTotal} ${guided ? "required" : "recommended"} assigned`
-              : ""}
+              : "")}
           </p>
         </div>
-        {!guided && requiredTotal > 0 ? (
-          <span className="capture-reqs__mode-note">Flexible mode: these do not block signing</span>
-        ) : null}
+        {expansionCopy.text(!guided && requiredTotal > 0 ? (
+          <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="capture-reqs__mode-note">{expansionCopy.text("Flexible mode: these do not block signing")}</span>
+        ) : null)}
       </header>
 
       <ol className="capture-reqs__list">
@@ -86,7 +87,7 @@ export function CaptureRequirements({
           const tier = step.required ? (guided ? "required" : "recommended") : "optional";
           const tierLabel = tier === "required" ? "Required" : tier === "recommended" ? "Recommended" : "Optional";
           const blocking = tier === "required" && !mapped;
-          const accepts = step.acceptedKinds?.map(formatEvidenceTypeLabel).join(", ");
+          const accepts = step.acceptedKinds?.map(kind => expansionCopy.text(formatEvidenceTypeLabel(kind))).join(", ");
           const isPrimary = isPrimaryChecklistStepId(step.id);
           const actionLabel = hasUnassigned
             ? isPrimary
@@ -104,46 +105,45 @@ export function CaptureRequirements({
               data-capture-requirement-tier={tier}
               data-capture-requirement-state={mapped ? "met" : "open"}
             >
-              <span className="capture-reqs__icon" aria-hidden="true">
-                {mapped ? (
+              <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="capture-reqs__icon" aria-hidden="true">
+                {expansionCopy.text(mapped ? (
                   <CheckCircle2 size={18} strokeWidth={2.2} />
                 ) : blocking ? (
                   <CircleAlert size={18} strokeWidth={2.2} />
                 ) : (
                   <Circle size={18} strokeWidth={2} />
-                )}
+                ))}
               </span>
               <div className="capture-reqs__copy">
                 <p className="capture-reqs__name">
                   <strong>{step.title}</strong>
-                  <span className={`capture-reqs__tier is-${tier}`}>{tierLabel}</span>
+                  <span className={`capture-reqs__tier is-${tier}`}>{expansionCopy.text(tierLabel)}</span>
                 </p>
-                <p className="capture-reqs__desc">
+                <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="capture-reqs__desc">
                   {step.description}
-                  {accepts ? <span className="capture-reqs__accepts"> Accepts {accepts}.</span> : null}
+                  {expansionCopy.text(accepts ? <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="capture-reqs__accepts">{expansionCopy.text(" Accepts ")}{accepts}{expansionCopy.text(".")}</span> : null)}
                 </p>
-                <p className="capture-visually-hidden">
-                  {mapped
+                <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="capture-visually-hidden">
+                  {expansionCopy.text(mapped
                     ? `${count} file${count === 1 ? "" : "s"} assigned.`
                     : blocking
                       ? "Not assigned yet. Needed before Review & Sign."
-                      : "Not assigned yet."}
+                      : "Not assigned yet.")}
                 </p>
               </div>
               <div className="capture-reqs__state">
                 {mapped ? (
-                  <span className="capture-reqs__done">
-                    {count} file{count === 1 ? "" : "s"} assigned
-                  </span>
+                  <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="capture-reqs__done">
+                    {count}{expansionCopy.text(" ")}{expansionCopy.plural("file", count === 1)}{expansionCopy.text(" assigned")}</span>
                 ) : (
                   <button
                     type="button"
                     className={`capture-reqs__action ${blocking ? "is-primary" : ""}`}
                     disabled={busy}
                     onClick={() => (hasUnassigned ? onAssignForStep(step.id) : onAddForStep(step.id))}
-                    aria-label={`${actionLabel} for ${step.title}`}
+                    aria-label={expansionCopy.text(`${expansionCopy.text(actionLabel)} for ${step.title}`)}
                   >
-                    {actionLabel}
+                    {expansionCopy.text(actionLabel)}
                   </button>
                 )}
               </div>

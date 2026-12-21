@@ -1,4 +1,5 @@
 "use client";
+import { useIntakeVerifyCopy as useExpansionCopy } from "../../../lib/intake-verify-copy/use-intake-verify-copy";
 
 import { useRouter } from "next/navigation";
 import {
@@ -33,8 +34,9 @@ const HELPER_BULLETS = [
 ];
 
 export function VerifyHero() {
+  const expansionCopy = useExpansionCopy();
   return (
-    <section className="relative overflow-hidden bg-white">
+    <section data-intake-verify-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} className="relative overflow-hidden bg-white">
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 z-0 bg-[url('/assets/hero/verify-hero.png')] bg-cover bg-center bg-no-repeat"
@@ -53,49 +55,37 @@ export function VerifyHero() {
         >
           <div className="grid gap-10 lg:grid-cols-[minmax(0,580px)_1fr] lg:items-start lg:gap-12">
             <div>
-              <span className="inline-flex items-center gap-2 rounded-full border border-[#DDE7F3] bg-white px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.22em] text-[#2563EB] shadow-[0_2px_8px_rgba(37,99,235,0.06)]">
-                <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-[#2563EB]" />
-                Public Verify
-              </span>
-              <h1 className="mt-5 max-w-[600px] text-[2rem] font-semibold leading-[1.06] tracking-[-0.028em] text-[#071326] md:text-[2.6rem] lg:text-[2.95rem]">
-                Review digital evidence through a verification-first record.{" "}
-                <span
+              <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="inline-flex items-center gap-2 rounded-full border border-[#DDE7F3] bg-white px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.22em] text-[#2563EB] shadow-[0_2px_8px_rgba(37,99,235,0.06)]">
+                <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-[#2563EB]" />{expansionCopy.text("Public Verify")}</span>
+              <h1 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="mt-5 max-w-[600px] text-[2rem] font-semibold leading-[1.06] tracking-[-0.028em] text-[#071326] md:text-[2.6rem] lg:text-[2.95rem]">{expansionCopy.text("Review digital evidence through a verification-first record.")}{expansionCopy.text(" ")}
+                <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                   className="bg-clip-text text-transparent"
                   style={{
                     backgroundImage:
                       "linear-gradient(90deg,#2563EB 0%,#7C3AED 60%,#DB2777 100%)",
                   }}
-                >
-                  No account required.
-                </span>
+                >{expansionCopy.text("No account required.")}</span>
               </h1>
-              <p className="mt-5 max-w-[560px] text-[15.5px] leading-[1.7] text-[#526176]">
-                Open a PROOVRA verification token or public verification ID to
-                inspect recorded integrity state, custody context, timing
-                context, access activity, and supporting verification materials
-                where available.
-              </p>
+              <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="mt-5 max-w-[560px] text-[15.5px] leading-[1.7] text-[#526176]">{expansionCopy.text("Open a PROOVRA verification token or public verification ID to inspect recorded integrity state, custody context, timing context, access activity, and supporting verification materials where available.")}</p>
 
               <div className="mt-6 flex flex-wrap gap-3">
-                <a
+                <a data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                   href="#token-card"
                   className="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-2xl bg-[#07132B] px-5 py-2.5 text-[14px] font-semibold text-white shadow-[0_12px_28px_rgba(7,19,43,0.22)] transition hover:bg-[#0B1E3A]"
-                >
-                  Open verification
-                  <ArrowRight size={14} />
+                >{expansionCopy.text("Open verification")}<ArrowRight size={14} />
                 </a>
               </div>
 
               <ul className="mt-6 flex max-w-[560px] flex-wrap gap-2">
-                {TRUST_CHIPS.map((label) => (
+                {expansionCopy.text(TRUST_CHIPS.map((label) => (
                   <li
                     key={label}
                     className="inline-flex items-center gap-2 rounded-full border border-[#DDE7F3] bg-white px-3 py-1.5 text-[12.5px] font-medium text-[#0F172A] shadow-[0_2px_8px_rgba(15,23,42,0.04)]"
                   >
                     <CheckCircle2 size={13} strokeWidth={2.4} className="text-[#10A37F]" />
-                    {label}
+                    {expansionCopy.text(label)}
                   </li>
-                ))}
+                )))}
               </ul>
             </div>
 
@@ -109,17 +99,13 @@ export function VerifyHero() {
                 className="rounded-[14px] border bg-white/85 px-4 py-3 text-[12.5px] leading-[1.55] text-[#526176] shadow-[0_8px_22px_rgba(15,23,42,0.06)] backdrop-blur"
                 style={{ borderColor: SECTION_BORDER }}
               >
-                <strong className="font-semibold text-[#07142F]">Boundary notice.</strong>{" "}
-                PROOVRA verifies recorded technical and workflow materials. It does
-                not determine factual truth, authorship, identity, legal
-                admissibility, or evidentiary weight.
-              </div>
+                <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="font-semibold text-[#07142F]">{expansionCopy.text("Boundary notice.")}</strong>{expansionCopy.text(" ")}{expansionCopy.text("PROOVRA verifies recorded technical and workflow materials. It does not determine factual truth, authorship, identity, legal admissibility, or evidentiary weight.")}</div>
 
               <ul
                 className="rounded-[14px] border bg-white/85 px-4 py-3 shadow-[0_8px_22px_rgba(15,23,42,0.06)] backdrop-blur"
                 style={{ borderColor: SECTION_BORDER }}
               >
-                {HELPER_BULLETS.map((line) => (
+                {expansionCopy.text(HELPER_BULLETS.map((line) => (
                   <li
                     key={line}
                     className="mt-1.5 flex items-start gap-2.5 text-[12.5px] leading-[1.55] text-[#0F172A] first:mt-0"
@@ -129,9 +115,9 @@ export function VerifyHero() {
                       strokeWidth={2.4}
                       className="mt-0.5 shrink-0 text-[#10A37F]"
                     />
-                    <span>{line}</span>
+                    <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text(line)}</span>
                   </li>
-                ))}
+                )))}
               </ul>
             </div>
           </div>
@@ -142,6 +128,7 @@ export function VerifyHero() {
 }
 
 function VerifyTokenCard() {
+  const expansionCopy = useExpansionCopy();
   const router = useRouter();
   const [token, setToken] = useState("");
   const [touched, setTouched] = useState(false);
@@ -177,7 +164,7 @@ function VerifyTokenCard() {
   };
 
   return (
-    <div
+    <div data-intake-verify-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       id="token-card"
       className="overflow-hidden rounded-[20px] border bg-white"
       style={{
@@ -198,12 +185,8 @@ function VerifyTokenCard() {
             <ShieldCheck size={18} strokeWidth={2} className="text-[#2563EB]" />
           </span>
           <div>
-            <h2 className="text-[17px] font-semibold tracking-[-0.005em] text-[#07142F]">
-              Enter verification token
-            </h2>
-            <p className="text-[13px] text-[#526176]">
-              Paste the token from a PROOVRA report or shared verification record.
-            </p>
+            <h2 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="text-[17px] font-semibold tracking-[-0.005em] text-[#07142F]">{expansionCopy.text("Enter verification token")}</h2>
+            <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="text-[13px] text-[#526176]">{expansionCopy.text("Paste the token from a PROOVRA report or shared verification record.")}</p>
           </div>
         </div>
       </div>
@@ -213,12 +196,10 @@ function VerifyTokenCard() {
         className="px-5 pb-5 pt-4 md:px-6 md:pb-6"
         noValidate
       >
-        <label
+        <label data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
           htmlFor="verification-token"
           className="text-[12px] font-semibold uppercase tracking-[0.12em] text-[#475569]"
-        >
-          Verification token or public verification ID
-        </label>
+        >{expansionCopy.text("Verification token or public verification ID")}</label>
         <input
           id="verification-token"
           data-testid="verification-token-input"
@@ -230,7 +211,7 @@ function VerifyTokenCard() {
           }}
           onBlur={() => setTouched(true)}
           onKeyDown={onKeyDown}
-          placeholder="Paste token here"
+          placeholder={expansionCopy.text("Paste token here")}
           autoComplete="off"
           autoCorrect="off"
           autoCapitalize="none"
@@ -246,32 +227,25 @@ function VerifyTokenCard() {
         />
 
         {showEmptyError ? (
-          <p
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
             role="alert"
             className="mt-2 inline-flex items-center gap-1.5 text-[12.5px] font-medium text-[#B91C1C]"
           >
-            <AlertTriangle size={13} strokeWidth={2.4} />
-            Enter a verification token to continue.
-          </p>
+            <AlertTriangle size={13} strokeWidth={2.4} />{expansionCopy.text("Enter a verification token to continue.")}</p>
         ) : invalid ? (
-          <p
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
             role="alert"
             className="mt-2 inline-flex items-center gap-1.5 text-[12.5px] font-medium text-[#B91C1C]"
           >
-            <AlertTriangle size={13} strokeWidth={2.4} />
-            Paste a PROOVRA verification link or reference (pvr_…).
-          </p>
+            <AlertTriangle size={13} strokeWidth={2.4} />{expansionCopy.text("Paste a PROOVRA verification link or reference (pvr_…).")}</p>
         ) : (
-          <p
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
             id="verification-token-help"
             className="mt-2 text-[12px] leading-[1.55] text-[#526176]"
-          >
-            This opens a read-only verification view. It does not modify the
-            evidence record.
-          </p>
+          >{expansionCopy.text("This opens a read-only verification view. It does not modify the evidence record.")}</p>
         )}
 
-        <button
+        <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
           type="submit"
           data-testid="verification-submit"
           className="mt-4 inline-flex items-center justify-center gap-2 rounded-[12px] px-5 py-2.5 text-[14px] font-semibold transition"
@@ -281,9 +255,7 @@ function VerifyTokenCard() {
             border: "1px solid #07132B",
             boxShadow: "0 12px 28px rgba(7,19,43,0.22)",
           }}
-        >
-          Open verification
-          <ArrowRight size={14} />
+        >{expansionCopy.text("Open verification")}<ArrowRight size={14} />
         </button>
       </form>
     </div>

@@ -1,4 +1,5 @@
 "use client";
+import { useBusinessCopy as useExpansionCopy } from "../../lib/business-copy/use-business-copy";
 
 /**
  * PHASE 13 — organization membership lifecycle (the reversible half).
@@ -128,6 +129,7 @@ export function OrgMemberLifecycleControls({
   revocationReason = null,
   onChanged,
 }: OrgMemberLifecycleControlsProps) {
+  const expansionCopy = useExpansionCopy();
   const [busy, setBusy] = useState<Action | null>(null);
   const [confirming, setConfirming] = useState(false);
   const [reason, setReason] = useState("");
@@ -226,14 +228,14 @@ export function OrgMemberLifecycleControls({
   const canRestore = status === "SUSPENDED";
 
   return (
-    <div
+    <div data-business-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       data-org-member-lifecycle={membershipId}
       aria-busy={busy !== null}
       style={{ display: "flex", flexDirection: "column", gap: 6, minWidth: 0 }}
     >
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-        {canSuspend ? (
-        <Button
+        {expansionCopy.text(canSuspend ? (
+        <Button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
           type="button"
           variant="secondary"
           size="sm"
@@ -247,14 +249,12 @@ export function OrgMemberLifecycleControls({
           }}
           data-action="suspend-org-member"
           data-testid={`member-suspend-${membershipId}`}
-          aria-label={`Suspend ${memberLabel}`}
+          aria-label={expansionCopy.text(`Suspend ${memberLabel}`)}
           aria-describedby={reasonId}
-        >
-          Suspend…
-        </Button>
-        ) : null}
-        {canRestore ? (
-        <Button
+        >{expansionCopy.text("Suspend…")}</Button>
+        ) : null)}
+        {expansionCopy.text(canRestore ? (
+        <Button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
           type="button"
           variant="secondary"
           size="sm"
@@ -263,56 +263,41 @@ export function OrgMemberLifecycleControls({
           onClick={() => void run("restore")}
           data-action="restore-org-member"
           data-testid={`member-restore-${membershipId}`}
-          aria-label={`Restore ${memberLabel}`}
+          aria-label={expansionCopy.text(`Restore ${memberLabel}`)}
           aria-describedby={reasonId}
-        >
-          Restore
-        </Button>
-        ) : null}
+        >{expansionCopy.text("Restore")}</Button>
+        ) : null)}
       </div>
 
       {/* Why no transition is offered, said plainly rather than left blank. */}
-      {status === "REVOKED" ? (
-        <p
+      {expansionCopy.text(status === "REVOKED" ? (
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
           data-state="revoked-terminal"
           style={{ margin: 0, fontSize: 12, color: "var(--ink-muted, #94a3b8)" }}
-        >
-          This membership was revoked
-          {revokedAtUtc ? ` on ${formatUserDate(revokedAtUtc)}` : ""}
-          {revocationReason ? ` — ${revocationReason}` : ""}. Revoking is final;
-          invite the person again to restore access.
-        </p>
-      ) : null}
-      {status === "SUSPENDED" && (suspendedAtUtc || suspensionReason) ? (
-        <p
+        >{expansionCopy.text("This membership was revoked")}{expansionCopy.text(revokedAtUtc ? ` on ${formatUserDate(revokedAtUtc)}` : "")}
+          {expansionCopy.text(revocationReason ? ` — ${revocationReason}` : "")}{expansionCopy.text(". Revoking is final; invite the person again to restore access.")}</p>
+      ) : null)}
+      {expansionCopy.text(status === "SUSPENDED" && (suspendedAtUtc || suspensionReason) ? (
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
           data-state="suspended-detail"
           style={{ margin: 0, fontSize: 12, color: "var(--ink-muted, #94a3b8)" }}
-        >
-          Suspended
-          {suspendedAtUtc ? ` on ${formatUserDate(suspendedAtUtc)}` : ""}
-          {suspensionReason ? ` — ${suspensionReason}` : ""}.
-        </p>
-      ) : null}
+        >{expansionCopy.text("Suspended")}{expansionCopy.text(suspendedAtUtc ? ` on ${formatUserDate(suspendedAtUtc)}` : "")}
+          {expansionCopy.text(suspensionReason ? ` — ${suspensionReason}` : "")}{expansionCopy.text(".")}</p>
+      ) : null)}
 
-      {!canManage ? (
-        <p id={`member-lifecycle-forbidden-${membershipId}`} data-state="forbidden" style={{ margin: 0, fontSize: 12, color: "var(--ink-muted, #94a3b8)" }}>
-          You don&apos;t have permission to change member status.
-        </p>
-      ) : null}
-      {canManage && isSelf ? (
-        <p id={`member-lifecycle-self-${membershipId}`} data-state="self-action-blocked" style={{ margin: 0, fontSize: 12, color: "var(--ink-muted, #94a3b8)" }}>
-          You can&apos;t change your own membership status.
-        </p>
-      ) : null}
-      {ownerTargetLocked ? (
-        <p id={`member-lifecycle-owner-${membershipId}`} data-state="owner-target-blocked" style={{ margin: 0, fontSize: 12, color: "var(--ink-muted, #94a3b8)" }}>
-          Only an owner can suspend or restore another owner.
-        </p>
-      ) : null}
+      {expansionCopy.text(!canManage ? (
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} id={`member-lifecycle-forbidden-${membershipId}`} data-state="forbidden" style={{ margin: 0, fontSize: 12, color: "var(--ink-muted, #94a3b8)" }}>{expansionCopy.text("You don't have permission to change member status.")}</p>
+      ) : null)}
+      {expansionCopy.text(canManage && isSelf ? (
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} id={`member-lifecycle-self-${membershipId}`} data-state="self-action-blocked" style={{ margin: 0, fontSize: 12, color: "var(--ink-muted, #94a3b8)" }}>{expansionCopy.text("You can't change your own membership status.")}</p>
+      ) : null)}
+      {expansionCopy.text(ownerTargetLocked ? (
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} id={`member-lifecycle-owner-${membershipId}`} data-state="owner-target-blocked" style={{ margin: 0, fontSize: 12, color: "var(--ink-muted, #94a3b8)" }}>{expansionCopy.text("Only an owner can suspend or restore another owner.")}</p>
+      ) : null)}
 
       {/* Explicit confirmation step — the request does not leave until the
           operator confirms AND supplies a reason. */}
-      {confirming ? (
+      {expansionCopy.text(confirming ? (
         <div
           data-org-member-suspend-confirm={membershipId}
           style={{
@@ -324,21 +309,11 @@ export function OrgMemberLifecycleControls({
             maxWidth: 420,
           }}
         >
-          <p style={{ margin: 0, fontSize: 12.5, color: "var(--ink-secondary, #475569)" }}>
-            Suspend <strong>{memberLabel}</strong>? Their organization access
-            and their access to this organization&apos;s workspaces stop
-            immediately, and sessions signed in through this organization&apos;s
-            single sign-on end. Their own account and Personal Space are not
-            affected. The membership and its history are
-            kept, and restoring it returns the workspace access this suspension
-            paused.
-          </p>
-          <label
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ margin: 0, fontSize: 12.5, color: "var(--ink-secondary, #475569)" }}>{expansionCopy.text("Suspend ")}<strong>{memberLabel}</strong>{expansionCopy.text("? Their organization access and their access to this organization's workspaces stop immediately, and sessions signed in through this organization's single sign-on end. Their own account and Personal Space are not affected. The membership and its history are kept, and restoring it returns the workspace access this suspension paused.")}</p>
+          <label data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
             htmlFor={`suspend-reason-${membershipId}`}
             style={{ display: "block", marginTop: 8, fontSize: 12, fontWeight: 600, color: "var(--ink-secondary, #475569)" }}
-          >
-            Reason (recorded on the audit event)
-          </label>
+          >{expansionCopy.text("Reason (recorded on the audit event)")}</label>
           <input
             id={`suspend-reason-${membershipId}`}
             type="text"
@@ -363,16 +338,16 @@ export function OrgMemberLifecycleControls({
               color: "var(--ink-primary, #0f172a)",
             }}
           />
-          {validationError ? (
+          {expansionCopy.text(validationError ? (
             <p
               data-state="invalid"
               style={{ margin: "6px 0 0", fontSize: 12, color: "var(--status-risk-fg, #991b1b)" }}
             >
               {validationError}
             </p>
-          ) : null}
+          ) : null)}
           <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
-            <Button
+            <Button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
               type="button"
               variant="destructive"
               size="sm"
@@ -381,10 +356,8 @@ export function OrgMemberLifecycleControls({
               onClick={() => void run("suspend")}
               data-action="confirm-suspend-org-member"
               data-testid={`member-suspend-confirm-${membershipId}`}
-            >
-              Confirm suspension
-            </Button>
-            <Button
+            >{expansionCopy.text("Confirm suspension")}</Button>
+            <Button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
               type="button"
               variant="ghost"
               size="sm"
@@ -395,12 +368,10 @@ export function OrgMemberLifecycleControls({
                 setValidationError(null);
               }}
               data-action="cancel-suspend-org-member"
-            >
-              Keep active
-            </Button>
+            >{expansionCopy.text("Keep active")}</Button>
           </div>
         </div>
-      ) : null}
+      ) : null)}
 
       {/* One announcement region for both outcomes. */}
       <div
@@ -409,7 +380,7 @@ export function OrgMemberLifecycleControls({
         data-org-member-lifecycle-status={membershipId}
         style={{ fontSize: 12, color: error ? "var(--status-risk-fg, #991b1b)" : "var(--ink-secondary, #475569)" }}
       >
-        {busy === "suspend"
+        {expansionCopy.text(busy === "suspend"
           ? "Suspending…"
           : busy === "restore"
             ? "Restoring…"
@@ -417,7 +388,7 @@ export function OrgMemberLifecycleControls({
               ? error
               : notice
                 ? notice
-                : ""}
+                : "")}
       </div>
     </div>
   );

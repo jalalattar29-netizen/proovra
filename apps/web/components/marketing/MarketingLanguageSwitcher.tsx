@@ -16,6 +16,7 @@
  * consent) and, for `ar`, flips `document.documentElement.dir` to RTL.
  */
 
+import { useSharedUiCopy } from "../../lib/use-shared-ui-copy";
 import { useEffect, useRef, useState } from "react";
 import { ChevronDown } from "lucide-react";
 import { usePathname } from "next/navigation";
@@ -40,8 +41,9 @@ export function MarketingLanguageSwitcher({
 }: {
   variant?: "desktop" | "mobile";
 }) {
+  const sharedCopy = useSharedUiCopy();
   const { locale, setLocale, setLocaleMode } = useLocale();
-  const englishOnlyPage = isEnglishOnlyPublicPath(usePathname());
+  const englishOnlyPage = isEnglishOnlyPublicPath(usePathname(), locale);
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
 
@@ -81,14 +83,14 @@ export function MarketingLanguageSwitcher({
     variant === "mobile" ? "bottom-full mb-2 right-0" : "top-full mt-2 right-0";
 
   return (
-    <div ref={rootRef} className="relative">
+    <div ref={rootRef} className="relative" lang={locale === "de" ? "de" : "en"}>
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-haspopup="menu"
         aria-expanded={open}
-        aria-label={`Language — ${current.name}`}
-        title="Language"
+        aria-label={`${sharedCopy.language} — ${current.name}`}
+        title={sharedCopy.language}
         className="flex items-center gap-1 rounded-full px-2.5 py-2 text-[14px] font-medium text-[#0F172A] transition-colors hover:bg-[#F1F5F9]"
       >
         <span>{current.display}</span>
@@ -101,7 +103,7 @@ export function MarketingLanguageSwitcher({
       {open ? (
         <div
           role="menu"
-          aria-label="Select language"
+          aria-label={sharedCopy.selectLanguage}
           className={`absolute ${menuPositionClass} z-[120] w-[200px] rounded-[16px] border border-[#E5E7EB] bg-white p-1.5 shadow-[0_24px_60px_rgba(15,23,42,0.12)]`}
         >
           {LANGUAGES.map((l) => {
@@ -121,7 +123,7 @@ export function MarketingLanguageSwitcher({
                   <span lang={l.code}>{l.name}</span>
                   {/* MOBILE-009 — only English is complete; the others are said to be partial. */}
                   {l.code !== "en" ? (
-                    <span className="text-[11px] font-normal text-[#64748B]">Partial translation</span>
+                    <span className="text-[11px] font-normal text-[#64748B]">{sharedCopy.partialTranslation}</span>
                   ) : null}
                 </span>
                 <span
@@ -137,8 +139,8 @@ export function MarketingLanguageSwitcher({
           <p className="px-3 pb-1.5 pt-2 text-[11px] leading-snug text-[#64748B]" data-language-scope>
             {/* PRO-PW-10 — said honestly where the page itself is English-only. */}
             {englishOnlyPage
-              ? "This page is in English only. Your choice applies to the parts of PROOVRA that are translated."
-              : "Parts of PROOVRA, including reports and legal documents, are in English only."}
+              ? sharedCopy.englishOnlyPage
+              : sharedCopy.englishOnlyParts}
           </p>
         </div>
       ) : null}

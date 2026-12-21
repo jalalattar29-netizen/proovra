@@ -1,4 +1,5 @@
 "use client";
+import { useBusinessCopy as useExpansionCopy } from "../../lib/business-copy/use-business-copy";
 
 /**
  * PHASE 11 §6 — the REAL authorized workspace-admin audit surface.
@@ -42,6 +43,7 @@ type OutcomeFilter = "" | "success" | "denied" | "error";
 const AUDIT_EXPORT_MAX_PAGES = 200;
 
 export function WorkspaceAuditTab({ teamId }: { teamId: string }) {
+  const expansionCopy = useExpansionCopy();
   const [rows, setRows] = useState<AuditRow[]>([]);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [outcome, setOutcome] = useState<OutcomeFilter>("");
@@ -142,21 +144,18 @@ export function WorkspaceAuditTab({ teamId }: { teamId: string }) {
   );
 
   return (
-    <section className="cc-section" data-tab-body="audit" data-workspace-audit>
+    <section data-business-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} className="cc-section" data-tab-body="audit" data-workspace-audit>
       <header className="cc-section-header">
-        <h2 className="cc-section-title">Audit history</h2>
-        <p className="cc-section-sub">
-          Every event is recorded against this workspace with a tamper-evident
-          integrity chain. Filters run on the server.
-        </p>
+        <h2 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="cc-section-title">{expansionCopy.text("Audit history")}</h2>
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="cc-section-sub">{expansionCopy.text("Every event is recorded against this workspace with a tamper-evident integrity chain. Filters run on the server.")}</p>
       </header>
 
       <div className="cc-toolbar" data-workspace-audit-filters>
         <input
           type="text"
           value={action}
-          placeholder="Filter by action (exact)"
-          aria-label="Filter by action"
+          placeholder={expansionCopy.text("Filter by action (exact)")}
+          aria-label={expansionCopy.text("Filter by action")}
           onChange={(e) => setAction(e.target.value)}
           className="cc-input"
         />
@@ -169,67 +168,63 @@ export function WorkspaceAuditTab({ teamId }: { teamId: string }) {
             { value: "error", label: "Error" },
           ]}
           onChange={(next) => setOutcome(next as OutcomeFilter)}
-          ariaLabel={"Filter by outcome"}
+          ariaLabel={expansionCopy.text("Filter by outcome")} wrapValue={expansionCopy.locale === "de"}
         />
-        <button
+        <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
           type="button"
           onClick={() => void exportAudit()}
           data-workspace-audit-export
           className="cc-button"
-        >
-          Export
-        </button>
+        >{expansionCopy.text("Export")}</button>
       </div>
-      {exportNote ? (
+      {expansionCopy.text(exportNote ? (
         <p role="status" className="cc-section-sub" data-workspace-audit-export-note>
           {exportNote}
         </p>
-      ) : null}
+      ) : null)}
 
-      {error ? (
-        <p role="status" data-workspace-audit-denied className="cc-empty">
-          {error}
+      {expansionCopy.text(error ? (
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} role="status" data-workspace-audit-denied className="cc-empty">
+          {expansionCopy.text(error)}
         </p>
       ) : !hasRows ? (
-        <p className="cc-empty" aria-live="polite">
-          {emptyLabel}
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="cc-empty" aria-live="polite">
+          {expansionCopy.text(emptyLabel)}
         </p>
       ) : (
         <table className="cc-table" data-workspace-audit-rows>
           <thead>
             <tr>
-              <th scope="col">When (UTC)</th>
-              <th scope="col">Action</th>
-              <th scope="col">Outcome</th>
-              <th scope="col">Resource</th>
+              <th scope="col">{expansionCopy.text("When (UTC)")}</th>
+              <th scope="col">{expansionCopy.text("Action")}</th>
+              <th scope="col">{expansionCopy.text("Outcome")}</th>
+              <th scope="col">{expansionCopy.text("Resource")}</th>
             </tr>
           </thead>
           <tbody>
-            {rows.map((r) => (
+            {expansionCopy.text(rows.map((r) => (
               <tr key={r.eventId} data-audit-event-id={r.eventId}>
                 <td>{r.occurredAtUtc}</td>
-                <td>{identifierLabel(r.action)}</td>
-                <td data-audit-outcome={r.outcome ?? ""}>{r.outcome ? identifierLabel(r.outcome) : "—"}</td>
+                <td>{expansionCopy.text(identifierLabel(r.action))}</td>
+                <td data-audit-outcome={r.outcome ?? ""}>{expansionCopy.text(r.outcome ? identifierLabel(r.outcome) : "—")}</td>
                 <td>
-                  {r.resourceType ? `${identifierLabel(r.resourceType)}:${r.resourceId ?? ""}` : "—"}
+                  {expansionCopy.text(r.resourceType ? `${identifierLabel(r.resourceType)}:${r.resourceId ?? ""}` : "—")}
                 </td>
               </tr>
-            ))}
+            )))}
           </tbody>
         </table>
-      )}
+      ))}
 
-      {nextCursor ? (
-        <button
+      {expansionCopy.text(nextCursor ? (
+        <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
           type="button"
           onClick={() => void load(nextCursor)}
           disabled={loading}
           data-workspace-audit-more
           className="cc-button"
-        >
-          Load more
-        </button>
-      ) : null}
+        >{expansionCopy.text("Load more")}</button>
+      ) : null)}
     </section>
   );
 }

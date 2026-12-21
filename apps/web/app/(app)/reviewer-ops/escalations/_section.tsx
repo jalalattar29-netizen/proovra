@@ -1,4 +1,5 @@
 "use client";
+import {usePublicCompletionCopy as useExpansionCopy} from "../../../../lib/public-completion-copy/use-public-completion-copy";
 
 /**
  * Monitoring → Escalations (`/reviewer-ops/sla?section=escalations`;
@@ -302,6 +303,7 @@ function verdictFor(e: EscalationProjection, move: EscalationMove): EscalationVi
  * resolves for the actor (PERSONAL_OR_ORG + reviewer operations, TEAM-SPEC R1).
  */
 export function EscalationsSection() {
+  const expansionCopy = useExpansionCopy();
   const teamId = useActiveSpaceId();
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -497,7 +499,7 @@ export function EscalationsSection() {
   );
 
   if (!teamId) {
-    return <p className="app-field-help" data-escalations-loading>Loading workspace…</p>;
+    return <p className="app-field-help" data-escalations-loading>{expansionCopy.text("Loading workspace…")}</p>;
   }
 
   const shown = rows?.length ?? 0;
@@ -509,9 +511,7 @@ export function EscalationsSection() {
   return (
     <div className="review-monitoring-section" data-monitoring-section-body="escalations">
       <div className="review-toolbar review-monitoring-section__head">
-        <p className="app-field-help" style={{ margin: 0 }}>
-          Reviews that passed their deadline or were raised by a person. Open, acknowledged and reassigned escalations count toward deadline pressure.
-        </p>
+        <p className="app-field-help" style={{ margin: 0 }}>{expansionCopy.text("Reviews that passed their deadline or were raised by a person. Open, acknowledged and reassigned escalations count toward deadline pressure.")}</p>
         <span className="review-toolbar__spacer" />
         <button
           type="button"
@@ -519,20 +519,18 @@ export function EscalationsSection() {
           onClick={load}
           disabled={busy !== null}
           data-escalations-refresh
-        >
-          Refresh
-        </button>
+        >{expansionCopy.text("Refresh")}</button>
       </div>
 
       <FilterBar>
         <FilterBar.Select
-          label="Status"
+          label={expansionCopy.text("Status")}
           value={status}
           onChange={(v) => setStatus(v as EscalationStatusFilter)}
           options={ESCALATION_STATUS_FILTERS.map((s) => ({ value: s.value, label: s.label }))}
         />
         <FilterBar.Select
-          label="Severity"
+          label={expansionCopy.text("Severity")}
           value={severity}
           onChange={setSeverity}
           options={SEVERITY_FILTERS.map((s) => ({ value: s.value, label: s.label }))}
@@ -540,36 +538,28 @@ export function EscalationsSection() {
       </FilterBar>
 
       {rows !== null && total !== null ? (
-        <p className="app-field-help" data-escalations-count role="status">
-          Showing {shown} of {total} escalation{total === 1 ? "" : "s"}.
-          {status === "ACTIVE" ? " Active means open, acknowledged or reassigned." : ""}
-          {linkedPrepended ? " The linked escalation is shown first." : ""}
+        <p className="app-field-help" data-escalations-count role="status">{expansionCopy.text("Showing ")}{shown}{expansionCopy.text(" of ")}{total}{expansionCopy.text(total === 1 ? " escalation" : " escalations")}{expansionCopy.text(".")}{status === "ACTIVE" ? expansionCopy.text(" Active means open, acknowledged or reassigned.") : ""}
+          {linkedPrepended ? expansionCopy.text(" The linked escalation is shown first.") : ""}
         </p>
       ) : null}
 
       {linkedMissing ? (
-        <div className="app-alert" role="status" data-escalation-link-missing>
-          The linked escalation is not visible to you in this workspace. It may have been removed, or
-          its review may be one you cannot open.
-        </div>
+        <div className="app-alert" role="status" data-escalation-link-missing>{expansionCopy.text("The linked escalation is not visible to you in this workspace. It may have been removed, or its review may be one you cannot open.")}</div>
       ) : null}
       {linkedFailed ? (
-        <div className="app-alert app-alert--danger" role="alert" data-escalation-link-failed>
-          The linked escalation could not be loaded.{" "}
+        <div className="app-alert app-alert--danger" role="alert" data-escalation-link-failed>{expansionCopy.text("The linked escalation could not be loaded.")}{" "}
           <button
             type="button"
             className="app-secondary-action"
             onClick={() => setLinkAttempt((n) => n + 1)}
             data-escalation-link-retry
-          >
-            Retry
-          </button>
+          >{expansionCopy.text("Retry")}</button>
         </div>
       ) : null}
 
       {error ? (
         <div className="app-alert app-alert--danger" role="alert" data-escalations-error>
-          {error}
+          {expansionCopy.text(error)}
         </div>
       ) : null}
       {notice ? (
@@ -581,9 +571,7 @@ export function EscalationsSection() {
       <RuntimeStatusBanner requires={["reviewAutomation"]} />
 
       {rows === null ? (
-        <p className="app-field-help" aria-live="polite" data-escalations-loading-rows>
-          Loading escalations…
-        </p>
+        <p className="app-field-help" aria-live="polite" data-escalations-loading-rows>{expansionCopy.text("Loading escalations…")}</p>
       ) : (shownRows ?? []).length === 0 ? (
         <section className="app-panel app-panel__body">
           <NoEscalationsEmptyState filter={status} severityFiltered={severity !== ""} />
@@ -592,18 +580,18 @@ export function EscalationsSection() {
         <div className="app-table-surface app-table-surface--scroll">
           <table
             className="app-table review-escalation-table"
-            aria-label="Escalations"
+            aria-label={expansionCopy.text("Escalations")}
             data-escalations-table
             data-responsive="stacked"
           >
             <thead>
               <tr>
-                <th scope="col">Review</th>
-                <th scope="col">Status</th>
-                <th scope="col">Reason</th>
-                <th scope="col">Raised</th>
+                <th scope="col">{expansionCopy.text("Review")}</th>
+                <th scope="col">{expansionCopy.text("Status")}</th>
+                <th scope="col">{expansionCopy.text("Reason")}</th>
+                <th scope="col">{expansionCopy.text("Raised")}</th>
                 <th scope="col">
-                  <span className="app-visually-hidden">Actions</span>
+                  <span className="app-visually-hidden">{expansionCopy.text("Actions")}</span>
                 </th>
               </tr>
             </thead>
@@ -678,26 +666,23 @@ export function EscalationsSection() {
 
 /** What the dialog says before a resolve / suppress: which escalation, and what it changes. */
 function MoveDialogContext({ e, move }: { e: EscalationProjection; move: "resolve" | "suppress" }) {
+  const expansionCopy = useExpansionCopy();
   const lifts = Boolean(e.forcesIndependentReview ?? e.independenceCause) && !isClosed(e);
   return (
     <div className="review-escalation-dialog__context">
       <p className="app-field-help" style={{ margin: 0 }} data-escalation-dialog-subject>
-        {escalationReasonLabel(e.reason)} · {escalationSeverityLabel(e.severity)} · {STATUS_LABEL[e.status]}. This
-        {move === "resolve" ? " closes" : " silences"} the escalation; it does not decide the review or approve evidence.
-        {e.incident && e.incident.status !== "RESOLVED" ? " Its operational incident closes with it." : ""}
+        {expansionCopy.text(escalationReasonLabel(e.reason))}{expansionCopy.text(" · ")}{expansionCopy.text(escalationSeverityLabel(e.severity))}{expansionCopy.text(" · ")}{expansionCopy.text(STATUS_LABEL[e.status])}{expansionCopy.text(". This")}{move === "resolve" ? expansionCopy.text(" closes") : expansionCopy.text(" silences")}{expansionCopy.text(" the escalation; it does not decide the review or approve evidence.")}{e.incident && e.incident.status !== "RESOLVED" ? expansionCopy.text(" Its operational incident closes with it.") : ""}
       </p>
       {lifts ? (
-        <p className="app-alert app-alert--warn" style={{ margin: "6px 0 0" }} data-escalation-dialog-independence>
-          This escalation requires an independent second decision on the review. Once it is {move === "resolve" ? "resolved" : "suppressed"},
-          that requirement no longer comes from it (other reasons, such as a recorded disagreement, still apply).
-        </p>
+        <p className="app-alert app-alert--warn" style={{ margin: "6px 0 0" }} data-escalation-dialog-independence>{expansionCopy.text("This escalation requires an independent second decision on the review. Once it is ")}{move === "resolve" ? expansionCopy.text("resolved") : expansionCopy.text("suppressed")}{expansionCopy.text(", that requirement no longer comes from it (other reasons, such as a recorded disagreement, still apply).")}</p>
       ) : null}
     </div>
   );
 }
 
 function TimeStamp({ iso }: { iso: string | null | undefined }) {
-  if (!iso) return <>—</>;
+  const expansionCopy = useExpansionCopy();
+  if (!iso) return <>{expansionCopy.text("—")}</>;
   return <time dateTime={iso}>{formatUserDateTime(iso)}</time>;
 }
 
@@ -722,6 +707,7 @@ function EscalationRow({
   onMove: (move: EscalationMove) => void;
   onOpenReview: (href: string) => void;
 }) {
+  const expansionCopy = useExpansionCopy();
   const ref = escalationRef(e);
   const detailsId = `escalation-${e.id}-details`;
   const closed = isClosed(e);
@@ -791,7 +777,7 @@ function EscalationRow({
             tabIndex={-1}
             data-escalation-anchor
           >
-            {highlighted ? <span className="app-visually-hidden">Linked escalation: </span> : null}
+            {highlighted ? <span className="app-visually-hidden">{expansionCopy.text("Linked escalation: ")}</span> : null}
             {reviewHref ? (
               <Link href={reviewHref} className="review-rows__ref review-escalation-table__ref" data-escalation-open-review>
                 {ref}
@@ -803,32 +789,25 @@ function EscalationRow({
         </th>
         <td data-review-cell="status" data-label="Status">
           <span className="app-status-text-row">
-            <AppStatusText tone={escalationSeverityTone(e.severity)}>{escalationSeverityLabel(e.severity)}</AppStatusText>
-            <AppStatusText tone={statusTone(e.status)}>{STATUS_LABEL[e.status] ?? "Unknown status"}</AppStatusText>
-            {highlighted ? <AppStatusText tone="blue">Linked</AppStatusText> : null}
+            <AppStatusText tone={escalationSeverityTone(e.severity)}>{expansionCopy.text(escalationSeverityLabel(e.severity))}</AppStatusText>
+            <AppStatusText tone={statusTone(e.status)}>{STATUS_LABEL[e.status] ?? expansionCopy.text("Unknown status")}</AppStatusText>
+            {highlighted ? <AppStatusText tone="blue">{expansionCopy.text("Linked")}</AppStatusText> : null}
           </span>
         </td>
         <td data-review-cell="extra" data-label="Reason">
-          <span className="review-escalation-table__reason">{escalationReasonLabel(e.reason)}</span>
+          <span className="review-escalation-table__reason">{expansionCopy.text(escalationReasonLabel(e.reason))}</span>
           <span className="review-escalation-table__flags">
             {closed ? (
               <span className="review-escalation-table__flag" data-escalation-terminal>
-                {STATUS_LABEL[e.status]} — no further actions
-              </span>
+                {expansionCopy.text(STATUS_LABEL[e.status])}{expansionCopy.text(" — no further actions")}</span>
             ) : readOnly ? (
-              <span className="review-escalation-table__flag" data-escalation-view-only data-escalation-restriction="view-only">
-                View only
-                <span className="app-visually-hidden"> — {escalationMoveReason("reviewer_required")}</span>
+              <span className="review-escalation-table__flag" data-escalation-view-only data-escalation-restriction="view-only">{expansionCopy.text("View only")}<span className="app-visually-hidden">{expansionCopy.text(" — ")}{expansionCopy.text(escalationMoveReason("reviewer_required"))}</span>
               </span>
             ) : independenceBlocked ? (
-              <span className="review-escalation-table__flag" data-escalation-restriction="independence">
-                Independent closer needed
-              </span>
+              <span className="review-escalation-table__flag" data-escalation-restriction="independence">{expansionCopy.text("Independent closer needed")}</span>
             ) : null}
             {e.independenceCause && !closed ? (
-              <span className="review-escalation-table__flag" data-escalation-independence={e.independenceCause}>
-                Needs an independent decision
-              </span>
+              <span className="review-escalation-table__flag" data-escalation-independence={e.independenceCause}>{expansionCopy.text("Needs an independent decision")}</span>
             ) : null}
           </span>
         </td>
@@ -844,7 +823,7 @@ function EscalationRow({
         <td data-review-cell="actions" data-label="Actions">
           <AppRowMenu
             actions={actions}
-            label={`Actions for the escalation on ${ref}`}
+            label={expansionCopy.text(`Actions for the escalation on ${ref}`)}
             dataPrefix="escalation"
             triggerLabel="Actions"
             triggerLabelClassName="review-escalation-table__menu-word"
@@ -857,27 +836,27 @@ function EscalationRow({
           <td colSpan={5}>
             <dl className="app-kv-list review-escalation-table__details">
               <div className="app-kv-row">
-                <dt className="app-kv-key">Summary</dt>
+                <dt className="app-kv-key">{expansionCopy.text("Summary")}</dt>
                 <dd className="app-kv-value">{presentReviewEscalationSummary(e.safeSummary)}</dd>
               </div>
               <div className="app-kv-row">
-                <dt className="app-kv-key">Origin</dt>
+                <dt className="app-kv-key">{expansionCopy.text("Origin")}</dt>
                 <dd className="app-kv-value">
-                  {e.createdByName ? `Raised by ${e.createdByName}` : "Raised automatically"} on <TimeStamp iso={e.createdAt} />
+                  {e.createdByName ? expansionCopy.text(`Raised by ${e.createdByName}`) : expansionCopy.text("Raised automatically")}{expansionCopy.text(" on ")}<TimeStamp iso={e.createdAt} />
                 </dd>
               </div>
               {e.assignedToUserId ? (
                 <div className="app-kv-row">
-                  <dt className="app-kv-key">Assigned to</dt>
-                  <dd className="app-kv-value">{e.assignedToName ?? "a workspace member"}</dd>
+                  <dt className="app-kv-key">{expansionCopy.text("Assigned to")}</dt>
+                  <dd className="app-kv-value">{e.assignedToName ?? expansionCopy.text("a workspace member")}</dd>
                 </div>
               ) : null}
               {e.status === "RESOLVED" ? (
                 <div className="app-kv-row" data-escalation-outcome="resolved">
-                  <dt className="app-kv-key">Resolved</dt>
+                  <dt className="app-kv-key">{expansionCopy.text("Resolved")}</dt>
                   <dd className="app-kv-value">
                     <TimeStamp iso={e.resolvedAtUtc} />
-                    {e.resolvedByName ? ` by ${e.resolvedByName}` : " by PROOVRA when the review was finished"}
+                    {e.resolvedByName ? expansionCopy.text(` by ${e.resolvedByName}`) : expansionCopy.text(" by PROOVRA when the review was finished")}
                     {e.resolutionNote ? (
                       <span className="review-escalation-table__note" data-escalation-resolution-note>
                         {e.resolutionNote}
@@ -888,10 +867,10 @@ function EscalationRow({
               ) : null}
               {e.status === "SUPPRESSED" ? (
                 <div className="app-kv-row" data-escalation-outcome="suppressed">
-                  <dt className="app-kv-key">Suppressed</dt>
+                  <dt className="app-kv-key">{expansionCopy.text("Suppressed")}</dt>
                   <dd className="app-kv-value">
                     <TimeStamp iso={e.suppressedAtUtc} />
-                    {e.suppressedByName ? ` by ${e.suppressedByName}` : ""}
+                    {e.suppressedByName ? expansionCopy.text(` by ${e.suppressedByName}`) : ""}
                     {e.suppressionReason ? (
                       <span className="review-escalation-table__note" data-escalation-suppression-reason>
                         {e.suppressionReason}
@@ -901,14 +880,14 @@ function EscalationRow({
                 </div>
               ) : null}
               <div className="app-kv-row">
-                <dt className="app-kv-key">History</dt>
+                <dt className="app-kv-key">{expansionCopy.text("History")}</dt>
                 <dd className="app-kv-value">
                   <ol className="review-escalation-table__history" data-escalation-history>
                     {historyOf(e).map((h, i) => (
                       <li key={`${h.event}-${i}`} data-escalation-history-event={h.event}>
-                        {HISTORY_LABEL[h.event]} <TimeStamp iso={h.atUtc} />
-                        {h.actorName ? ` by ${h.actorName}` : h.event === "raised" ? " automatically" : ""}
-                        {h.event === "reassigned" && h.targetName ? ` to ${h.targetName}` : ""}
+                        {expansionCopy.text(HISTORY_LABEL[h.event])} <TimeStamp iso={h.atUtc} />
+                        {h.actorName ? expansionCopy.text(` by ${h.actorName}`) : h.event === "raised" ? expansionCopy.text(" automatically") : ""}
+                        {h.event === "reassigned" && h.targetName ? expansionCopy.text(` to ${h.targetName}`) : ""}
                       </li>
                     ))}
                   </ol>
@@ -916,20 +895,20 @@ function EscalationRow({
               </div>
               {independenceText(e) ? (
                 <div className="app-kv-row">
-                  <dt className="app-kv-key">Independence</dt>
+                  <dt className="app-kv-key">{expansionCopy.text("Independence")}</dt>
                   <dd className="app-kv-value" data-escalation-independence-text>
-                    {independenceText(e)}
-                    {e.independenceNote ? ` Note: ${e.independenceNote}` : ""}
-                    {lifts ? " Resolving or suppressing this escalation lifts that requirement." : ""}
+                    {expansionCopy.text(independenceText(e))}
+                    {e.independenceNote ? expansionCopy.text(` Note: ${e.independenceNote}`) : ""}
+                    {lifts ? expansionCopy.text(" Resolving or suppressing this escalation lifts that requirement.") : ""}
                   </dd>
                 </div>
               ) : null}
               {e.incidentId ? (
                 <div className="app-kv-row">
-                  <dt className="app-kv-key">Operational incident</dt>
+                  <dt className="app-kv-key">{expansionCopy.text("Operational incident")}</dt>
                   <dd className="app-kv-value">
                     <span data-escalation-incident-status>
-                      {e.incident ? `Incident ${(INCIDENT_STATUS_LABEL[e.incident.status] ?? "status unknown").toLowerCase()}` : "Incident status unavailable"}
+                      {e.incident ? expansionCopy.text(`Incident ${(INCIDENT_STATUS_LABEL[e.incident.status] ?? "status unknown").toLowerCase()}`) : expansionCopy.text("Incident status unavailable")}
                     </span>
                     {operationsHref ? (
                       <>
@@ -938,25 +917,21 @@ function EscalationRow({
                           href={`${operationsHref}?incident=${encodeURIComponent(e.incidentId)}`}
                           className="app-inline-link"
                           data-escalation-incident-link
-                        >
-                          Open in Operations
-                        </Link>
+                        >{expansionCopy.text("Open in Operations")}</Link>
                       </>
                     ) : null}
-                    <span className="review-escalation-table__note">
-                      The incident tracks this escalation in Operations. It closes when the escalation is resolved or suppressed here, and cannot be closed there while the escalation is active.
-                    </span>
+                    <span className="review-escalation-table__note">{expansionCopy.text("The incident tracks this escalation in Operations. It closes when the escalation is resolved or suppressed here, and cannot be closed there while the escalation is active.")}</span>
                   </dd>
                 </div>
               ) : null}
               {byClass.size > 0 ? (
                 <div className="app-kv-row">
-                  <dt className="app-kv-key">Restrictions</dt>
+                  <dt className="app-kv-key">{expansionCopy.text("Restrictions")}</dt>
                   <dd className="app-kv-value" data-escalation-restrictions>
                     <ul className="review-escalation-table__history">
                       {Array.from(byClass.entries()).map(([key, r]) => (
                         <li key={key} data-escalation-action-reason={r.moves.join(",")} data-escalation-restriction-class={key.split(":")[0]}>
-                          {r.moves.join(" and ")} ({r.classLabel}): {r.reason}
+                          {r.moves.join(" and ")}{expansionCopy.text(" (")}{r.classLabel}{expansionCopy.text("): ")}{r.reason}
                         </li>
                       ))}
                     </ul>

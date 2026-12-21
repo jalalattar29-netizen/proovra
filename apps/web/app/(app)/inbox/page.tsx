@@ -1,4 +1,5 @@
 "use client";
+import {usePublicCompletionCopy as useExpansionCopy} from "../../../lib/public-completion-copy/use-public-completion-copy";
 import { toSafeUserError } from "../../../lib/feedback/toSafeUserError";
 
 /**
@@ -480,6 +481,7 @@ export default function InboxPage() {
 }
 
 function InboxPageInner() {
+  const expansionCopy = useExpansionCopy();
   const locale = useOptionalLocale();
   const [state, setState] = useState<LoadState>({ kind: "loading" });
   /**
@@ -1259,10 +1261,10 @@ function InboxPageInner() {
               <span aria-hidden className="app-title-icon">
                 <Bell strokeWidth={1.75} data-notifications-title-icon />
               </span>
-              <span data-notifications-title>Notifications</span>
+              <span data-notifications-title>{expansionCopy.text("Notifications")}</span>
             </span>
           }
-          subtitle="Updates, assignments, mentions and integrity alerts relevant to you."
+          subtitle={expansionCopy.text("Updates, assignments, mentions and integrity alerts relevant to you.")}
           primaryAction={
             /* The CANONICAL primary action, the same one the header's New Case
                button paints — reused as a class, not re-typed as a hex. It was
@@ -1282,7 +1284,7 @@ function InboxPageInner() {
                 aria-hidden="true"
                 data-notifications-refresh-icon
               />
-              {state.kind === "loading" ? "Refreshing…" : "Refresh"}
+              {state.kind === "loading" ? expansionCopy.text("Refreshing…") : expansionCopy.text("Refresh")}
             </button>
           }
         />
@@ -1313,10 +1315,8 @@ function InboxPageInner() {
       {shellData &&
       shellData.completeness &&
       !shellData.completeness.mayAssertAllClear ? (
-        <p data-notifications-incomplete className="ops-metrics__note">
-          Some sources could not be read, so this may not be everything.
-          {shellData.completeness.incompleteSources.length > 0
-            ? ` Affected: ${notificationSourceLabels(locale, shellData.completeness.incompleteSources).join(", ")}.`
+        <p data-notifications-incomplete className="ops-metrics__note">{expansionCopy.text("Some sources could not be read, so this may not be everything.")}{shellData.completeness.incompleteSources.length > 0
+            ? expansionCopy.text(` Affected: ${notificationSourceLabels(locale, shellData.completeness.incompleteSources).join(", ")}.`)
             : ""}
         </p>
       ) : null}
@@ -1326,9 +1326,7 @@ function InboxPageInner() {
           data-inbox-history-unavailable
           role="status"
           className="ops-note"
-        >
-          Archived notifications are not available in this environment yet.
-        </section>
+        >{expansionCopy.text("Archived notifications are not available in this environment yet.")}</section>
       ) : null}
 
       {/* THE TWO BULK-READ BUTTONS USED TO BE HERE.
@@ -1363,7 +1361,7 @@ function InboxPageInner() {
         <section
           data-inbox-toolbar
           className="ops-toolbar"
-          aria-label="Notification filters and sorting"
+          aria-label={expansionCopy.text("Notification filters and sorting")}
         >
           {/* TWO quick controls, not three. `Archived` left this row for the
               Filters panel: it is a STATUS, and standing it beside All and
@@ -1386,7 +1384,7 @@ function InboxPageInner() {
                   disabled={impossible}
                   title={
                     impossible
-                      ? "Archived notifications are always marked read."
+                      ? expansionCopy.text("Archived notifications are always marked read.")
                       : undefined
                   }
                   data-inbox-filter-chip={key}
@@ -1401,7 +1399,7 @@ function InboxPageInner() {
                 >
                   {key === "all" || key === "unread" || key === "read"
                     ? notificationReadViewLabel(locale, key)
-                    : PRIMARY_VIEW_LABELS[key]}
+                    : expansionCopy.text(PRIMARY_VIEW_LABELS[key])}
                   {/* The ONE count shown: the server's unread total over the
                       whole scope (never the loaded page). All has no badge —
                       no authoritative total of live + history is served for
@@ -1424,8 +1422,7 @@ function InboxPageInner() {
                 (aria-describedby) — outside the button so its name stays "Unread". */}
             {unreadBadge != null && unreadBadge > 0 ? (
               <span id="inbox-unread-count-desc" className="app-visually-hidden">
-                {unreadBadge} unread
-              </span>
+                {unreadBadge}{expansionCopy.text(" unread")}</span>
             ) : null}
           </div>
 
@@ -1443,9 +1440,7 @@ function InboxPageInner() {
                   data-active={activeFilterCount > 0 ? "true" : "false"}
                   onClick={() => setFiltersOpen((v) => !v)}
                 >
-                  <SlidersHorizontal size={15} strokeWidth={2} aria-hidden />
-                  Filters
-                  {activeFilterCount > 0 ? (
+                  <SlidersHorizontal size={15} strokeWidth={2} aria-hidden />{expansionCopy.text("Filters")}{activeFilterCount > 0 ? (
                     <span
                       className="ops-filters-count"
                       data-inbox-active-filter-count={activeFilterCount}
@@ -1464,7 +1459,7 @@ function InboxPageInner() {
                   matchAnchorWidth={false}
                   role="dialog"
                   id="inbox-advanced-filters"
-                  aria-label="Filters"
+                  aria-label={expansionCopy.text("Filters")}
                   className="ops-filters-panel"
                   data-inbox-filters-panel
                 >
@@ -1476,7 +1471,7 @@ function InboxPageInner() {
                     className="ops-filters-group"
                     data-inbox-filter-group="status"
                   >
-                    <h3 className="ops-filters-group__label">Status</h3>
+                    <h3 className="ops-filters-group__label">{expansionCopy.text("Status")}</h3>
                     <div className="ops-filters-group__items">
                       <button
                         type="button"
@@ -1487,9 +1482,7 @@ function InboxPageInner() {
                           archived ? "true" : "false"
                         }
                         onClick={toggleArchived}
-                      >
-                        Archived
-                      </button>
+                      >{expansionCopy.text("Archived")}</button>
                     </div>
                   </div>
 
@@ -1517,7 +1510,7 @@ function InboxPageInner() {
                               }
                               onClick={() => selectAdvancedFilter(key)}
                             >
-                              {INBOX_FILTER_LABELS[key]}
+                              {expansionCopy.text(INBOX_FILTER_LABELS[key])}
                             </button>
                           );
                         })}
@@ -1540,9 +1533,7 @@ function InboxPageInner() {
                       <h3
                         className="ops-filters-group__label"
                         id="inbox-workspace-scope-label"
-                      >
-                        Workspace
-                      </h3>
+                      >{expansionCopy.text("Workspace")}</h3>
                       <AppListbox
                         value={workspaceFilter}
                         options={workspaceOptions}
@@ -1559,26 +1550,20 @@ function InboxPageInner() {
                       data-action="clear-advanced-filters"
                       disabled={activeFilterCount === 0}
                       onClick={clearAllFilters}
-                    >
-                      Clear filters
-                    </button>
+                    >{expansionCopy.text("Clear filters")}</button>
                     <button
                       type="button"
                       className="app-primary-action"
                       data-action="close-advanced-filters"
                       onClick={closeFilters}
-                    >
-                      Done
-                    </button>
+                    >{expansionCopy.text("Done")}</button>
                   </div>
                 </AppAnchoredOverlay>
               </>
             ) : null}
 
             <div className="ops-sort">
-              <span className="ops-sort__label" id="inbox-sort-label">
-                Sort
-              </span>
+              <span className="ops-sort__label" id="inbox-sort-label">{expansionCopy.text("Sort")}</span>
               <AppListbox
                 value={sort}
                 options={SORT_OPTIONS.map((o) => ({
@@ -1602,7 +1587,7 @@ function InboxPageInner() {
         <section
           data-inbox-active-filters
           className="ops-active-filters"
-          aria-label="Active filters"
+          aria-label={expansionCopy.text("Active filters")}
         >
           <ul className="app-chip-row">
             {activeChips.map((chip) => (
@@ -1612,7 +1597,7 @@ function InboxPageInner() {
                   <button
                     type="button"
                     className="ops-active-chip__remove"
-                    aria-label={`Remove ${chip.label} filter`}
+                    aria-label={expansionCopy.text(`Remove ${chip.label} filter`)}
                     data-action="remove-filter"
                     data-inbox-remove-filter={chip.id}
                     onClick={chip.clear}
@@ -1628,9 +1613,7 @@ function InboxPageInner() {
             className="ops-link-btn"
             data-action="clear-all-filters"
             onClick={clearAllFilters}
-          >
-            Clear all
-          </button>
+          >{expansionCopy.text("Clear all")}</button>
         </section>
       )}
 
@@ -1664,16 +1647,13 @@ function InboxPageInner() {
               : notificationShowingLine(locale, { shown: visibleItems.length, total: null, archived, view: primaryView, englishNoun: resultNoun })}
           </strong>
           {state.data.anyTruncated && state.data.truncated && (
-            <span style={{ opacity: 0.85 }}>
-              Some sources were capped:{" "}
+            <span style={{ opacity: 0.85 }}>{expansionCopy.text("Some sources were capped:")}{" "}
               {notificationSourceLabels(
                 locale,
                 Object.entries(state.data.truncated)
                   .filter(([, capped]) => capped)
                   .map(([key]) => key),
-              ).join(", ")}
-              . Open the relevant console for the full list.
-            </span>
+              ).join(", ")}{expansionCopy.text(". Open the relevant console for the full list.")}</span>
           )}
         </section>
       )}
@@ -1682,7 +1662,7 @@ function InboxPageInner() {
       {state.kind === "loading" && (
         <div data-state="loading">
           <Card variant="empty" padding="comfortable">
-            <span style={{ opacity: 0.75, fontSize: 13 }}>Loading inbox…</span>
+            <span style={{ opacity: 0.75, fontSize: 13 }}>{expansionCopy.text("Loading inbox…")}</span>
           </Card>
         </div>
       )}
@@ -1690,7 +1670,7 @@ function InboxPageInner() {
       {state.kind === "error" && (
         <div data-state="error" role="alert">
           <Card variant="status" tone="risk" padding="comfortable">
-            <strong>Couldn’t load inbox.</strong>
+            <strong>{expansionCopy.text("Couldn’t load inbox.")}</strong>
             <div
               style={{
                 fontSize: 13,
@@ -1706,9 +1686,7 @@ function InboxPageInner() {
                 size="sm"
                 onClick={() => void load()}
                 data-action="retry-inbox"
-              >
-                Retry
-              </Button>
+              >{expansionCopy.text("Retry")}</Button>
             </div>
           </Card>
         </div>
@@ -1730,9 +1708,7 @@ function InboxPageInner() {
                 onClick={clearAllFilters}
                 data-action="clear-filter"
                 className="app-secondary-action"
-              >
-                Clear filters
-              </button>
+              >{expansionCopy.text("Clear filters")}</button>
             ) : null}
           </div>
         </div>
@@ -1801,7 +1777,7 @@ function InboxPageInner() {
                               data-tone={item.tone}
                               className="ops-item__chip"
                             >
-                              {TONE_LABELS[item.tone]}
+                              {expansionCopy.text(TONE_LABELS[item.tone])}
                             </span>
                             <span
                               data-category-chip={item.category}
@@ -1831,8 +1807,8 @@ function InboxPageInner() {
                                 }
                               >
                                 {new Date(item.dueAt).getTime() < Date.now()
-                                  ? "Overdue · "
-                                  : "Due "}
+                                  ? expansionCopy.text("Overdue · ")
+                                  : expansionCopy.text("Due ")}
                                 {formatUserDate(item.dueAt)}
                               </span>
                             )}
@@ -1841,22 +1817,19 @@ function InboxPageInner() {
                                 resolution; each state is a real
                                 timestamp, never inferred. */}
                             {item.resolvedAt ? (
-                              <span data-inbox-item-resolved>
-                                No longer active{" "}
+                              <span data-inbox-item-resolved>{expansionCopy.text("No longer active")}{" "}
                                 {formatUserDate(
                                   item.sourceClearedAt ?? item.resolvedAt,
                                 )}
                               </span>
                             ) : null}
                             {item.dismissedAt ? (
-                              <span data-inbox-item-dismissed>
-                                Archived {formatUserDate(item.dismissedAt)}
+                              <span data-inbox-item-dismissed>{expansionCopy.text("Archived ")}{formatUserDate(item.dismissedAt)}
                               </span>
                             ) : null}
                             {item.snoozedUntil &&
                             new Date(item.snoozedUntil).getTime() > Date.now() ? (
-                              <span data-inbox-item-snoozed>
-                                Reminder set for {formatUserDate(item.snoozedUntil)}
+                              <span data-inbox-item-snoozed>{expansionCopy.text("Reminder set for ")}{formatUserDate(item.snoozedUntil)}
                               </span>
                             ) : null}
                           </div>
@@ -1899,13 +1872,9 @@ function InboxPageInner() {
                                the message. Same geometry, only the fill
                                differs. */
                             className="app-secondary-action app-secondary-action--filled ops-item__open"
-                          >
-                            Open
-                          </Link>
+                          >{expansionCopy.text("Open")}</Link>
                           {deniedItemKey === item.itemKey ? (
-                            <span role="status" data-inbox-item-destination-denied>
-                              This item is not available.
-                            </span>
+                            <span role="status" data-inbox-item-destination-denied>{expansionCopy.text("This item is not available.")}</span>
                           ) : null}
                           {item.canMarkRead &&
                             (item.isRead ? (
@@ -1917,10 +1886,8 @@ function InboxPageInner() {
                                 onClick={() => void markUnread(item)}
                                 disabled={pendingItemKey === item.itemKey}
                                 aria-busy={pendingItemKey === item.itemKey}
-                                aria-label={`Mark as unread: ${say(item).title}`}
-                              >
-                                Mark as unread
-                              </button>
+                                aria-label={expansionCopy.text(`Mark as unread: ${say(item).title}`)}
+                              >{expansionCopy.text("Mark as unread")}</button>
                             ) : (
                               <button
                                 type="button"
@@ -1930,10 +1897,8 @@ function InboxPageInner() {
                                 onClick={() => void markRead(item)}
                                 disabled={pendingItemKey === item.itemKey}
                                 aria-busy={pendingItemKey === item.itemKey}
-                                aria-label={`Mark as read: ${say(item).title}`}
-                              >
-                                Mark as read
-                              </button>
+                                aria-label={expansionCopy.text(`Mark as read: ${say(item).title}`)}
+                              >{expansionCopy.text("Mark as read")}</button>
                             ))}
                           {/* ARCHIVE vs UNARCHIVE. An already-archived row
                               (History) offers the way back out; anything else
@@ -1947,10 +1912,8 @@ function InboxPageInner() {
                               onClick={() => void unarchiveItem(item)}
                               disabled={pendingItemKey === item.itemKey}
                               aria-busy={pendingItemKey === item.itemKey}
-                              aria-label={`Unarchive: ${say(item).title}`}
-                            >
-                              Unarchive
-                            </button>
+                              aria-label={expansionCopy.text(`Unarchive: ${say(item).title}`)}
+                            >{expansionCopy.text("Unarchive")}</button>
                           ) : (
                             item.canDismiss && (
                               <button
@@ -1961,10 +1924,8 @@ function InboxPageInner() {
                                 onClick={() => void archiveItem(item)}
                                 disabled={pendingItemKey === item.itemKey}
                                 aria-busy={pendingItemKey === item.itemKey}
-                                aria-label={`Archive: ${say(item).title}`}
-                              >
-                                Archive
-                              </button>
+                                aria-label={expansionCopy.text(`Archive: ${say(item).title}`)}
+                              >{expansionCopy.text("Archive")}</button>
                             )
                           )}
                         </div>
@@ -1995,7 +1956,7 @@ function InboxPageInner() {
             data-action="load-more-inbox"
             data-inbox-next-cursor={nextCursor}
           >
-            {loadingMore ? "Loading…" : "Load more"}
+            {loadingMore ? expansionCopy.text("Loading…") : expansionCopy.text("Load more")}
           </Button>
         </div>
       )}
@@ -2005,9 +1966,7 @@ function InboxPageInner() {
         </p>
       ) : null}
       {state.kind === "ready" && loadMoreError ? (
-        <p role="status" data-inbox-load-more-error className="ops-metrics__note">
-          Couldn’t load more notifications. The ones above are unchanged — use Load more to try again.
-        </p>
+        <p role="status" data-inbox-load-more-error className="ops-metrics__note">{expansionCopy.text("Couldn’t load more notifications. The ones above are unchanged — use Load more to try again.")}</p>
       ) : null}
 
     </PageShell>

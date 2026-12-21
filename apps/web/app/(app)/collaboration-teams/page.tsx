@@ -29,6 +29,7 @@
  */
 
 "use client";
+import {useCollaborationCopy as useExpansionCopy} from "../../../lib/collaboration-copy/use-collaboration-copy";
 
 import Link from "next/link";
 import { COLLABORATION_TEAM_WORKLOAD_COPY } from "@proovra/shared";
@@ -115,6 +116,7 @@ const TEAM_TYPE_LABELS: Record<CollaborationTeamType, string> = {
 const PLAN_LOCKED_COPY = TEAMS_PLAN_LOCKED_COPY;
 
 function TeamsOverview() {
+  const expansionCopy = useExpansionCopy();
   const router = useRouter();
   const { addToast } = useToast();
   const [loading, setLoading] = useState(true);
@@ -416,21 +418,18 @@ function TeamsOverview() {
           <TeamsGlyph />
         </span>
         <div className="app-page-header__text">
-          <h1 className="app-page-header__title">Collaboration Teams</h1>
+          <h1 className="app-page-header__title">{expansionCopy.text("Collaboration Teams")}</h1>
           <p className="app-page-header__subtitle">
             {/*
               The counterpart sentence to Members &amp; Access (owner decision
               2026-10-25). That surface decides WHO can reach this workspace;
               a Collaboration Team groups those members — and, where a case is
               granted to it, controls who can open that case.
-            */}
-            Group workspace members to control case access and coordinate work.{" "}
+            */}{expansionCopy.text("Group workspace members to control case access and coordinate work.")}{" "}
             <Link
               href={WORKSPACE_PEOPLE_PATH}
               data-testid="teams-to-members-and-access"
-            >
-              Manage members &amp; access
-            </Link>
+            >{expansionCopy.text("Manage members & access")}</Link>
           </p>
         </div>
       </div>
@@ -442,11 +441,9 @@ function TeamsOverview() {
           <WorkspaceUpgradeLink
             className="app-primary-action"
             testId="teams-plan-locked-upgrade-cta"
-            ariaLabel={`Upgrade plan — ${PLAN_LOCKED_COPY}`}
+            ariaLabel={expansionCopy.text(`Upgrade plan — ${PLAN_LOCKED_COPY}`)}
             title={PLAN_LOCKED_COPY}
-          >
-            Upgrade plan
-          </WorkspaceUpgradeLink>
+          >{expansionCopy.text("Upgrade plan")}</WorkspaceUpgradeLink>
         ) : (
           <>
             {planForCapacity !== null && !loading && !error ? (
@@ -473,15 +470,15 @@ function TeamsOverview() {
               aria-disabled={atCapacity || undefined}
               aria-label={
                 createDisabledReason
-                  ? `Create Collaboration Team — ${createDisabledReason}`
-                  : "Create Collaboration Team"
+                  ? expansionCopy.text(`Create Collaboration Team — ${createDisabledReason}`)
+                  : expansionCopy.text("Create Collaboration Team")
               }
               title={createDisabledReason ?? undefined}
             >
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                 <path d="M12 5v14M5 12h14" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
               </svg>
-              <span>Create Collaboration Team</span>
+              <span>{expansionCopy.text("Create Collaboration Team")}</span>
             </button>
           </>
         )}
@@ -565,10 +562,9 @@ function TeamsOverview() {
               <li>
                 <div className="app-metric-card" data-app-metric-tone="info">
                   <div className="app-metric-card__value">{rollup.work.open}</div>
-                  <div className="app-metric-card__label">Open work</div>
-                  <div className="app-metric-card__meta">
-                    across {rollup.groups.withOpenWork} of {rollup.groups.active}{" "}
-                    {rollup.groups.active === 1 ? "Collaboration Team" : "Collaboration Teams"}
+                  <div className="app-metric-card__label">{expansionCopy.text("Open work")}</div>
+                  <div className="app-metric-card__meta">{expansionCopy.text("across ")}{rollup.groups.withOpenWork}{expansionCopy.text(" of ")}{rollup.groups.active}{" "}
+                    {rollup.groups.active === 1 ? expansionCopy.text("Collaboration Team") : expansionCopy.text("Collaboration Teams")}
                   </div>
                 </div>
               </li>
@@ -584,10 +580,8 @@ function TeamsOverview() {
                   <div className="app-metric-card__value">
                     {rollup.work.unassigned}
                   </div>
-                  <div className="app-metric-card__label">Unassigned</div>
-                  <div className="app-metric-card__meta">
-                    held by a Collaboration Team, not by a person
-                  </div>
+                  <div className="app-metric-card__label">{expansionCopy.text("Unassigned")}</div>
+                  <div className="app-metric-card__meta">{expansionCopy.text("held by a Collaboration Team, not by a person")}</div>
                 </div>
               </li>
               <li>
@@ -600,11 +594,9 @@ function TeamsOverview() {
                   <div className="app-metric-card__value">
                     {rollup.work.attention}
                   </div>
-                  <div className="app-metric-card__label">Needs attention</div>
+                  <div className="app-metric-card__label">{expansionCopy.text("Needs attention")}</div>
                   <div className="app-metric-card__meta">
-                    {rollup.work.overdue} overdue · {rollup.work.highPriority} high
-                    priority
-                  </div>
+                    {rollup.work.overdue}{expansionCopy.text(" overdue · ")}{rollup.work.highPriority}{expansionCopy.text(" high priority")}</div>
                 </div>
               </li>
               <li>
@@ -630,11 +622,7 @@ function TeamsOverview() {
               className="app-panel__hint"
               data-testid="teams-governance-notice"
               style={{ margin: "0 0 0.75rem", fontSize: "0.85rem" }}
-            >
-              Showing every Collaboration Team in this workspace. You can see them because you
-              administer this workspace; you are not a member of the ones
-              without a role below, and opening one does not join it.
-            </p>
+            >{expansionCopy.text("Showing every Collaboration Team in this workspace. You can see them because you administer this workspace; you are not a member of the ones without a role below, and opening one does not join it.")}</p>
           ) : null}
           <TeamsToolbar
             search={search}
@@ -672,9 +660,7 @@ function TeamsOverview() {
           ) : (
             <>
               {loading ? (
-                <p className="app-table__muted" role="status" data-testid="teams-updating" style={{ margin: "0 0 8px" }}>
-                  Updating…
-                </p>
+                <p className="app-table__muted" role="status" data-testid="teams-updating" style={{ margin: "0 0 8px" }}>{expansionCopy.text("Updating…")}</p>
               ) : null}
               <TeamsTable teams={visibleTeams} />
               {nextCursor ? (
@@ -693,7 +679,7 @@ function TeamsOverview() {
                     }}
                     data-testid="teams-load-more"
                   >
-                    {loading ? "Loading…" : "Load more"}
+                    {loading ? expansionCopy.text("Loading…") : expansionCopy.text("Load more")}
                   </button>
                 </div>
               ) : null}
@@ -749,6 +735,7 @@ function TeamsToolbar({
   filtersActive: boolean;
   onClear: () => void;
 }) {
+  const expansionCopy = useExpansionCopy();
   const statusOptions = [
     { value: "ALL", label: "All statuses" },
     { value: "ACTIVE", label: "Active", markerColor: "#45B27D" },
@@ -787,7 +774,7 @@ function TeamsToolbar({
       className="app-list-toolbar app-list-toolbar--many"
       data-testid="teams-toolbar"
       role="search"
-      aria-label="Filter Collaboration Teams"
+      aria-label={expansionCopy.text("Filter Collaboration Teams")}
     >
       <div className="app-list-toolbar__row">
         <div className="app-search-field">
@@ -800,10 +787,10 @@ function TeamsToolbar({
           <input
             type="search"
             className="app-search-input"
-            placeholder="Search Collaboration Teams…"
+            placeholder={expansionCopy.text("Search Collaboration Teams…")}
             value={search}
             onChange={(e) => onSearch(e.target.value)}
-            aria-label="Search Collaboration Teams by name or description"
+            aria-label={expansionCopy.text("Search Collaboration Teams by name or description")}
             data-testid="teams-search-input"
           />
         </div>
@@ -825,7 +812,7 @@ function TeamsToolbar({
                 { value: "PARTICIPATING", label: "My Collaboration Teams" },
               ]}
               onChange={onScope}
-              ariaLabel="Which Collaboration Teams to show"
+              ariaLabel={expansionCopy.text("Which Collaboration Teams to show")}
             />
           </div>
         ) : null}
@@ -838,7 +825,7 @@ function TeamsToolbar({
             value={statusFilter}
             options={statusOptions.map((o) => ({ ...o }))}
             onChange={onStatusFilter}
-            ariaLabel="Filter by status"
+            ariaLabel={expansionCopy.text("Filter by status")}
           />
         </div>
         <div
@@ -850,7 +837,7 @@ function TeamsToolbar({
             value={typeFilter}
             options={typeOptions}
             onChange={onTypeFilter}
-            ariaLabel="Filter by Collaboration Team type"
+            ariaLabel={expansionCopy.text("Filter by Collaboration Team type")}
           />
         </div>
         <div
@@ -862,7 +849,7 @@ function TeamsToolbar({
             value={sortKey}
             options={sortOptions.map((o) => ({ ...o }))}
             onChange={onSort}
-            ariaLabel="Sort Collaboration Teams"
+            ariaLabel={expansionCopy.text("Sort Collaboration Teams")}
           />
         </div>
         {filtersActive ? (
@@ -871,9 +858,7 @@ function TeamsToolbar({
             className="app-ghost-action app-list-toolbar__reset"
             onClick={onClear}
             data-testid="teams-clear-filters"
-          >
-            Clear filters
-          </button>
+          >{expansionCopy.text("Clear filters")}</button>
         ) : null}
       </div>
     </div>
@@ -889,28 +874,29 @@ function TeamsTable({
 }: {
   teams: ReadonlyArray<CollaborationTeamSummary>;
 }) {
+  const expansionCopy = useExpansionCopy();
   return (
     <div className="app-table-surface" data-testid="teams-list">
       <table className="app-table" data-responsive>
         <thead>
           <tr>
-            <th scope="col">Collaboration Team</th>
+            <th scope="col">{expansionCopy.text("Collaboration Team")}</th>
             {/* LIFECYCLE IS A COLUMN (§9A). The filter defaults to All, so
                 active and archived teams interleave — and until now nothing in
                 a row said which was which. */}
-            <th scope="col">Status</th>
-            <th scope="col">Type</th>
-            <th scope="col">Members</th>
-            <th scope="col">Open work</th>
-            <th scope="col">Overdue</th>
+            <th scope="col">{expansionCopy.text("Status")}</th>
+            <th scope="col">{expansionCopy.text("Type")}</th>
+            <th scope="col">{expansionCopy.text("Members")}</th>
+            <th scope="col">{expansionCopy.text("Open work")}</th>
+            <th scope="col">{expansionCopy.text("Overdue")}</th>
             {/* HIGH **AND** URGENT (§17). The predicate is
                 `priority IN ('HIGH','URGENT')` — the column always counted
                 both and the header named one. The calculation is unchanged;
                 the label stopped under-reporting it. */}
-            <th scope="col">High / urgent</th>
-            <th scope="col">Your role</th>
-            <th scope="col">Last activity</th>
-            <th scope="col" style={{ textAlign: "right" }}>Actions</th>
+            <th scope="col">{expansionCopy.text("High / urgent")}</th>
+            <th scope="col">{expansionCopy.text("Your role")}</th>
+            <th scope="col">{expansionCopy.text("Last activity")}</th>
+            <th scope="col" style={{ textAlign: "right" }}>{expansionCopy.text("Actions")}</th>
           </tr>
         </thead>
         <tbody>
@@ -924,6 +910,7 @@ function TeamsTable({
 }
 
 function TeamRow({ team }: { team: CollaborationTeamSummary }) {
+  const expansionCopy = useExpansionCopy();
   const [menuOpen, setMenuOpen] = useState(false);
 
   const lastActivity = useMemo(() => {
@@ -967,7 +954,7 @@ function TeamRow({ team }: { team: CollaborationTeamSummary }) {
       </td>
       <td data-label="Status">
         <AppStatusText tone={team.status === "ACTIVE" ? "green" : "amber"}>
-          {team.status === "ACTIVE" ? "Active" : "Archived"}
+          {team.status === "ACTIVE" ? expansionCopy.text("Active") : expansionCopy.text("Archived")}
         </AppStatusText>
       </td>
       {/*
@@ -981,7 +968,7 @@ function TeamRow({ team }: { team: CollaborationTeamSummary }) {
         table is supposed to look like.
       */}
       <td data-label="Type">
-        <AppStatusText tone="slate">{TEAM_TYPE_LABELS[team.teamType]}</AppStatusText>
+        <AppStatusText tone="slate">{expansionCopy.text(TEAM_TYPE_LABELS[team.teamType])}</AppStatusText>
       </td>
       <td data-label="Members">
         <strong style={{ color: "#172033", fontWeight: 650 }}>
@@ -1001,7 +988,7 @@ function TeamRow({ team }: { team: CollaborationTeamSummary }) {
         {team.openAssignmentCount > 0 ? (
           <AppStatusText tone="indigo">{team.openAssignmentCount}</AppStatusText>
         ) : (
-          <span className="app-table__muted" aria-label="No open work">—</span>
+          <span className="app-table__muted" aria-label={expansionCopy.text("No open work")}>{expansionCopy.text("—")}</span>
         )}
       </td>
       <td data-label="Overdue">
@@ -1010,7 +997,7 @@ function TeamRow({ team }: { team: CollaborationTeamSummary }) {
             {team.overdueAssignmentCount}
           </AppStatusText>
         ) : (
-          <span className="app-table__muted" aria-label="Nothing overdue">—</span>
+          <span className="app-table__muted" aria-label={expansionCopy.text("Nothing overdue")}>{expansionCopy.text("—")}</span>
         )}
       </td>
       <td data-label="High / urgent">
@@ -1019,16 +1006,14 @@ function TeamRow({ team }: { team: CollaborationTeamSummary }) {
             {team.highPriorityAssignmentCount}
           </AppStatusText>
         ) : (
-          <span className="app-table__muted" aria-label="No high priority work">
-            —
-          </span>
+          <span className="app-table__muted" aria-label={expansionCopy.text("No high priority work")}>{expansionCopy.text("—")}</span>
         )}
       </td>
       <td data-label="Your role">
         {team.viewerRole ? (
           <AppStatusText tone="indigo">{team.viewerRole}</AppStatusText>
         ) : (
-          <span className="app-table__muted">—</span>
+          <span className="app-table__muted">{expansionCopy.text("—")}</span>
         )}
       </td>
       <td data-label="Last activity">
@@ -1041,9 +1026,7 @@ function TeamRow({ team }: { team: CollaborationTeamSummary }) {
             className="app-secondary-action"
             data-testid={`team-open-${team.id}`}
             style={{ height: 30, padding: "0 12px" }}
-          >
-            Open
-          </Link>
+          >{expansionCopy.text("Open")}</Link>
           <RowOverflowMenu
             teamId={team.id}
             teamName={team.name}
@@ -1067,6 +1050,7 @@ function RowOverflowMenu({
   open: boolean;
   onOpenChange: (v: boolean) => void;
 }) {
+  const expansionCopy = useExpansionCopy();
   // Enterprise context-menu behaviour: the popup renders through a portal
   // into <body> with `position: fixed` (reusing the shared
   // `.app-listbox__popup` surface) so it escapes the table's
@@ -1134,7 +1118,7 @@ function RowOverflowMenu({
         className="app-ghost-action"
         aria-haspopup="menu"
         aria-expanded={open}
-        aria-label={`More actions for ${teamName}`}
+        aria-label={expansionCopy.text(`More actions for ${teamName}`)}
         data-testid={`team-actions-${teamId}`}
         onClick={() => onOpenChange(!open)}
         style={{ padding: "6px 8px" }}
@@ -1150,7 +1134,7 @@ function RowOverflowMenu({
             <div
               ref={menuRef}
               role="menu"
-              aria-label={`Actions for ${teamName}`}
+              aria-label={expansionCopy.text(`Actions for ${teamName}`)}
               data-testid={`team-actions-menu-${teamId}`}
               className="app-listbox__popup"
               style={{
@@ -1171,9 +1155,7 @@ function RowOverflowMenu({
                 role="menuitem"
                 className="app-ghost-action"
                 style={{ justifyContent: "flex-start", width: "100%" }}
-              >
-                Open Collaboration Team
-              </Link>
+              >{expansionCopy.text("Open Collaboration Team")}</Link>
               {/*
                 "Invite member" → "Add people", `?tab=invites` → `?tab=members`.
 
@@ -1195,17 +1177,13 @@ function RowOverflowMenu({
                 role="menuitem"
                 className="app-ghost-action"
                 style={{ justifyContent: "flex-start", width: "100%" }}
-              >
-                Add people
-              </Link>
+              >{expansionCopy.text("Add people")}</Link>
               <Link
                 href={`/collaboration-teams/${teamId}?tab=settings`}
                 role="menuitem"
                 className="app-ghost-action"
                 style={{ justifyContent: "flex-start", width: "100%" }}
-              >
-                Settings
-              </Link>
+              >{expansionCopy.text("Settings")}</Link>
             </div>,
             document.body,
           )
@@ -1241,14 +1219,13 @@ function UpgradeCTA({
   maxTeams: number;
   plan: WorkspacePlan;
 }) {
+  const expansionCopy = useExpansionCopy();
   return (
     <WorkspaceUpgradeLink
       className="app-secondary-action"
       testId="collaboration-teams-upgrade-cta"
-      ariaLabel={`Upgrade — this workspace's ${plan} plan allows up to ${maxTeams} Collaboration Teams (currently using ${ownedTeamCount})`}
-    >
-      Upgrade plan
-    </WorkspaceUpgradeLink>
+      ariaLabel={expansionCopy.text(`Upgrade — this workspace's ${plan} plan allows up to ${maxTeams} Collaboration Teams (currently using ${ownedTeamCount})`)}
+    >{expansionCopy.text("Upgrade plan")}</WorkspaceUpgradeLink>
   );
 }
 
@@ -1262,6 +1239,7 @@ function UpgradeCTA({
  * Existing Teams remain readable; all membership growth is locked.
  */
 function PlanRestrictedNotice() {
+  const expansionCopy = useExpansionCopy();
   return (
     <div
       data-testid="teams-plan-restricted-notice"
@@ -1275,16 +1253,11 @@ function PlanRestrictedNotice() {
       }}
     >
       <AppStatusBadge tone="amber" dot>
-        <span data-testid="teams-plan-restricted-chip">
-          Plan-restricted — read-only membership
-        </span>
+        <span data-testid="teams-plan-restricted-chip">{expansionCopy.text("Plan-restricted — read-only membership")}</span>
       </AppStatusBadge>
       <span style={{ color: "#667085", fontSize: 13 }}>
-        {PLAN_LOCKED_COPY} Existing Collaboration Teams and their data remain accessible.
-      </span>
-      <WorkspaceUpgradeLink className="app-secondary-action" testId="teams-plan-restricted-upgrade-cta">
-        Upgrade plan
-      </WorkspaceUpgradeLink>
+        {PLAN_LOCKED_COPY}{expansionCopy.text(" Existing Collaboration Teams and their data remain accessible.")}</span>
+      <WorkspaceUpgradeLink className="app-secondary-action" testId="teams-plan-restricted-upgrade-cta">{expansionCopy.text("Upgrade plan")}</WorkspaceUpgradeLink>
     </div>
   );
 }
@@ -1304,6 +1277,7 @@ function TeamsEmptyState({
   requiresUpgrade?: boolean;
   plan?: WorkspacePlan | null;
 }) {
+  const expansionCopy = useExpansionCopy();
   if (requiresUpgrade) {
     return (
       <div
@@ -1316,14 +1290,9 @@ function TeamsEmptyState({
         </span>
         <strong>{PLAN_LOCKED_COPY}</strong>
         <p>
-          {plan ? `This workspace's ${plan} plan doesn't include Collaboration Teams. ` : ""}
+          {plan ? expansionCopy.text(`This workspace's ${plan} plan doesn't include Collaboration Teams. `) : ""}
           {/* PRO-K2-10 (WS-ENT) — Team tasks (shared assignments) are the Team
-              plan and above, not every plan that includes Teams. */}
-          Collaboration Teams group the people in this workspace for
-          discussion and member access. Shared assignments need a plan that
-          includes them; not every plan with Collaboration Teams does. Upgrade
-          to create one.
-        </p>
+              plan and above, not every plan that includes Teams. */}{expansionCopy.text("Collaboration Teams group the people in this workspace for discussion and member access. Shared assignments need a plan that includes them; not every plan with Collaboration Teams does. Upgrade to create one.")}</p>
         <div
           style={{
             display: "inline-flex",
@@ -1336,10 +1305,8 @@ function TeamsEmptyState({
           <WorkspaceUpgradeLink
             className="app-primary-action"
             testId="teams-empty-upgrade-cta"
-            ariaLabel={`Upgrade plan — ${PLAN_LOCKED_COPY}`}
-          >
-            Upgrade plan
-          </WorkspaceUpgradeLink>
+            ariaLabel={expansionCopy.text(`Upgrade plan — ${PLAN_LOCKED_COPY}`)}
+          >{expansionCopy.text("Upgrade plan")}</WorkspaceUpgradeLink>
         </div>
       </div>
     );
@@ -1350,11 +1317,8 @@ function TeamsEmptyState({
       <span className="app-empty__icon" aria-hidden="true">
         <TeamsGlyph />
       </span>
-      <strong>No Collaboration Teams yet</strong>
-      <p>
-        A Collaboration Team is worth creating once more than one person is
-        working the same cases: it gives that work one place to be assigned and discussed.
-      </p>
+      <strong>{expansionCopy.text("No Collaboration Teams yet")}</strong>
+      <p>{expansionCopy.text("A Collaboration Team is worth creating once more than one person is working the same cases: it gives that work one place to be assigned and discussed.")}</p>
       <button
         type="button"
         className="app-primary-action"
@@ -1364,7 +1328,7 @@ function TeamsEmptyState({
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
           <path d="M12 5v14M5 12h14" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
         </svg>
-        <span>Create Collaboration Team</span>
+        <span>{expansionCopy.text("Create Collaboration Team")}</span>
       </button>
     </div>
   );
@@ -1390,25 +1354,21 @@ function NoMatchesState({
   controlsActive: boolean;
   onCreate: () => void;
 }) {
+  const expansionCopy = useExpansionCopy();
   if (!controlsActive) {
     return (
       <div className="app-empty" data-testid="teams-empty-state">
         <span className="app-empty__icon" aria-hidden="true">
           <TeamsGlyph />
         </span>
-        <strong>No Collaboration Teams yet</strong>
-        <p>
-          A Collaboration Team is worth creating once more than one person is
-          working the same cases: it gives that work one place to be assigned and discussed.
-        </p>
+        <strong>{expansionCopy.text("No Collaboration Teams yet")}</strong>
+        <p>{expansionCopy.text("A Collaboration Team is worth creating once more than one person is working the same cases: it gives that work one place to be assigned and discussed.")}</p>
         <button
           type="button"
           className="app-primary-action"
           onClick={onCreate}
           style={{ marginTop: 4 }}
-        >
-          Create Collaboration Team
-        </button>
+        >{expansionCopy.text("Create Collaboration Team")}</button>
       </div>
     );
   }
@@ -1417,19 +1377,14 @@ function NoMatchesState({
       <span className="app-empty__icon" aria-hidden="true">
         <TeamsGlyph />
       </span>
-      <strong>No Collaboration Teams match the current filters</strong>
-      <p>
-        Archived Collaboration Teams are excluded unless the status filter
-        includes them — an archived one still exists, and still holds its history.
-      </p>
+      <strong>{expansionCopy.text("No Collaboration Teams match the current filters")}</strong>
+      <p>{expansionCopy.text("Archived Collaboration Teams are excluded unless the status filter includes them — an archived one still exists, and still holds its history.")}</p>
       <button
         type="button"
         className="app-secondary-action"
         onClick={onReset}
         style={{ marginTop: 4 }}
-      >
-        Show all Collaboration Teams
-      </button>
+      >{expansionCopy.text("Show all Collaboration Teams")}</button>
     </div>
   );
 }
@@ -1484,17 +1439,16 @@ function ErrorState({
   requestId?: string;
   onRetry: () => void;
 }) {
+  const expansionCopy = useExpansionCopy();
   return (
     <div className="app-panel" data-testid="teams-error">
       <div className="app-panel__head">
-        <h2 className="app-panel__title">Couldn&apos;t load Collaboration Teams</h2>
-        <AppStatusBadge tone="red" dot>
-          Error
-        </AppStatusBadge>
+        <h2 className="app-panel__title">{expansionCopy.text("Couldn't load Collaboration Teams")}</h2>
+        <AppStatusBadge tone="red" dot>{expansionCopy.text("Error")}</AppStatusBadge>
       </div>
       <div className="app-panel__body">
         <p style={{ color: "#475569", margin: "0 0 8px", fontSize: 13.5 }}>
-          {message}
+          {expansionCopy.text(message)}
         </p>
         {requestId ? (
           <p
@@ -1505,13 +1459,10 @@ function ErrorState({
               margin: "0 0 12px",
             }}
             data-testid="error-request-id"
-          >
-            Request id: {requestId}
+          >{expansionCopy.text("Request id: ")}{requestId}
           </p>
         ) : null}
-        <button type="button" className="app-secondary-action" onClick={onRetry}>
-          Try again
-        </button>
+        <button type="button" className="app-secondary-action" onClick={onRetry}>{expansionCopy.text("Try again")}</button>
       </div>
     </div>
   );
@@ -1528,6 +1479,7 @@ function CreateTeamModal({
   onClose: () => void;
   onCreated: (teamId: string) => void;
 }) {
+  const expansionCopy = useExpansionCopy();
   const { addToast } = useToast();
   // PRO-K2-10 — Team tasks (assigning work to a team) are TEAM-plan.
   const teamTasksIncluded = usePlanFeature("reviewQueuesIncluded");
@@ -1600,19 +1552,17 @@ function CreateTeamModal({
     >
       <form onSubmit={onSubmit} className="app-dialog">
         <header className="app-dialog__head">
-          <h2 id="create-team-title" className="app-dialog__title">
-            Create a Collaboration Team
-          </h2>
+          <h2 id="create-team-title" className="app-dialog__title">{expansionCopy.text("Create a Collaboration Team")}</h2>
           <p className="app-dialog__subtitle">
             {teamTasksIncluded === true
-              ? "A team groups people who already have access to this workspace, so you can assign work to them and keep the discussion together."
-              : "A team groups people who already have access to this workspace and keeps the discussion together. Assigning work to a group is not part of this workspace's current plan."}
+              ? expansionCopy.text("A team groups people who already have access to this workspace, so you can assign work to them and keep the discussion together.")
+              : expansionCopy.text("A team groups people who already have access to this workspace and keeps the discussion together. Assigning work to a group is not part of this workspace's current plan.")}
           </p>
         </header>
 
         <div className="app-dialog__body">
           <label style={{ display: "block" }}>
-            <span className="app-field-label">Name</span>
+            <span className="app-field-label">{expansionCopy.text("Name")}</span>
             <input
               type="text"
               autoFocus
@@ -1622,12 +1572,12 @@ function CreateTeamModal({
               required
               data-testid="create-team-name-input"
               className="app-form-input"
-              placeholder="e.g. Claim Investigations"
+              placeholder={expansionCopy.text("e.g. Claim Investigations")}
             />
           </label>
 
           <label style={{ display: "block" }}>
-            <span className="app-field-label">Description (optional)</span>
+            <span className="app-field-label">{expansionCopy.text("Description (optional)")}</span>
             <textarea
               value={description}
               onChange={(e) => setDescription(e.target.value)}
@@ -1635,12 +1585,12 @@ function CreateTeamModal({
               rows={3}
               data-testid="create-team-description-input"
               className="app-form-input"
-              placeholder="What does this team work on?"
+              placeholder={expansionCopy.text("What does this team work on?")}
             />
           </label>
 
           <label style={{ display: "block" }}>
-            <span className="app-field-label">Template</span>
+            <span className="app-field-label">{expansionCopy.text("Template")}</span>
             <input
               type="hidden"
               value={teamType}
@@ -1655,12 +1605,9 @@ function CreateTeamModal({
                 description: teamTypeHint(t),
               }))}
               onChange={setTeamType}
-              ariaLabel="Collaboration Team template"
+              ariaLabel={expansionCopy.text("Collaboration Team template")}
             />
-            <span className="app-field-help">
-              A label for what this team works on. It changes nothing about
-              permissions or behaviour — it helps you find the team later.
-            </span>
+            <span className="app-field-help">{expansionCopy.text("A label for what this team works on. It changes nothing about permissions or behaviour — it helps you find the team later.")}</span>
           </label>
 
           {error ? (
@@ -1684,8 +1631,7 @@ function CreateTeamModal({
                     fontSize: "0.75rem",
                     fontFamily: "monospace",
                   }}
-                >
-                  Request id: {error.requestId}
+                >{expansionCopy.text("Request id: ")}{error.requestId}
                 </div>
               ) : null}
             </div>
@@ -1693,9 +1639,7 @@ function CreateTeamModal({
         </div>
 
         <footer className="app-dialog__footer">
-          <Button variant="secondary" onClick={onClose} disabled={submitting}>
-            Cancel
-          </Button>
+          <Button variant="secondary" onClick={onClose} disabled={submitting}>{expansionCopy.text("Cancel")}</Button>
           <button
             type="submit"
             className="app-primary-action"
@@ -1705,7 +1649,7 @@ function CreateTeamModal({
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
               <path d="M12 5v14M5 12h14" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
             </svg>
-            <span>{submitting ? "Creating…" : "Create Collaboration Team"}</span>
+            <span>{submitting ? expansionCopy.text("Creating…") : expansionCopy.text("Create Collaboration Team")}</span>
           </button>
         </footer>
       </form>

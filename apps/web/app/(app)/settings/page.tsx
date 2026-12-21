@@ -1,4 +1,6 @@
 "use client";
+import {useClosureCopy} from "../../../lib/closure-copy/use-closure-copy";
+import { useBusinessCopy as useExpansionCopy } from "../../../lib/business-copy/use-business-copy";
 
 /**
  * Settings — a shell with a map, not a scroll.
@@ -139,6 +141,8 @@ const PANE_COPY: Record<
 };
 
 function SettingsWorkspace() {
+  const closureCopy = useClosureCopy();
+  const expansionCopy = useExpansionCopy();
   const { user } = useAuth();
   const { envelope, activeWorkspaceId } = usePlatformContext();
   const canSeeWorkspaceSecurity = useEnterpriseSurfaceAccess();
@@ -245,8 +249,8 @@ function SettingsWorkspace() {
       className="settings-page-shell"
       header={
         <PageHeader
-          title="Settings"
-          subtitle="Manage your personal preferences, workspace settings, security, and integrations."
+          title={expansionCopy.text("Settings")}
+          subtitle={closureCopy.text("Manage your personal preferences, workspace settings, security, and integrations.")}
         />
       }
     >
@@ -270,39 +274,30 @@ function SettingsWorkspace() {
           ) : (
             <>
               <header className="set-pane-head">
-                <h2>{copy.title}</h2>
-                <p>{copy.description}</p>
+                <h2 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text(copy.title)}</h2>
+                <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text(copy.description)}</p>
               </header>
 
-              {pane === "security" ? (
+              {expansionCopy.text(pane === "security" ? (
                 <div className="set-stack">
-                  {returnTo ? (
-                    <p className="set-note" role="status" data-settings-return-to>
-                      Set up a second factor below, then{" "}
-                      <Link href={returnTo} data-settings-return-link>
-                        return to what you were doing
-                      </Link>{" "}
-                      and try the action again.
-                    </p>
-                  ) : null}
+                  {expansionCopy.text(returnTo ? (
+                    <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="set-note" role="status" data-settings-return-to>{expansionCopy.text("Set up a second factor below, then")}{expansionCopy.text(" ")}
+                      <Link data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} href={returnTo} data-settings-return-link>{expansionCopy.text("return to what you were doing")}</Link>{expansionCopy.text(" ")}{expansionCopy.text("and try the action again.")}</p>
+                  ) : null)}
                   <PersonalSecuritySections />
                   {/* OA-13 — support access to the account holder's own
                       workspace is approved here, by the account holder. */}
                   <SupportAccessRequestsPanel />
-                  {canSeeWorkspaceSecurity ? (
-                    <p className="set-note" data-cc-security-link-card>
-                      Workspace identity operations — MFA policy, trusted
-                      devices, session revocations and recovery approvals — are
-                      managed in{" "}
-                      <Link href="/security-center">Identity &amp; Security</Link>.
-                    </p>
-                  ) : null}
+                  {expansionCopy.text(canSeeWorkspaceSecurity ? (
+                    <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="set-note" data-cc-security-link-card>{expansionCopy.text("Workspace identity operations — MFA policy, trusted devices, session revocations and recovery approvals — are managed in")}{expansionCopy.text(" ")}
+                      <Link data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} href="/security-center">{expansionCopy.text("Identity & Security")}</Link>{expansionCopy.text(".")}</p>
+                  ) : null)}
                 </div>
-              ) : null}
+              ) : null)}
 
-              {pane === "notifications" ? <NotificationsSection /> : null}
+              {expansionCopy.text(pane === "notifications" ? <NotificationsSection /> : null)}
 
-              {pane === "privacy" ? <PrivacySection /> : null}
+              {expansionCopy.text(pane === "privacy" ? <PrivacySection /> : null)}
               {pane === "lifecycle" ? (
                 <WorkspaceLifecycleSection
                   workspaceId={activeWorkspaceId}
@@ -311,37 +306,37 @@ function SettingsWorkspace() {
                 />
               ) : null}
 
-              {pane === "workspace" ? (
+              {expansionCopy.text(pane === "workspace" ? (
                 <div className="set-stack">
                   <AiSection />
                 </div>
-              ) : null}
+              ) : null)}
 
-              {pane === "roles" ? <RolesSection /> : null}
+              {expansionCopy.text(pane === "roles" ? <RolesSection /> : null)}
 
-              {pane === "billing" ? <BillingSection ui={ui} /> : null}
+              {expansionCopy.text(pane === "billing" ? <BillingSection ui={ui} /> : null)}
 
               {/* Panes whose whole job is to hand off to the surface that owns
                   the domain. Settings states what it knows and links; it does
                   not re-implement Members, Retention, Integrations, SSO or the
                   Audit log. */}
-              {paneHref &&
+              {expansionCopy.text(paneHref &&
               (pane === "members" ||
                 pane === "retention" ||
                 pane === "integrations" ||
                 pane === "sso" ||
                 pane === "audit") ? (
                 <section className="set-card" data-settings-handoff={pane}>
-                  <p className="set-card__headline">
-                    {HANDOFF_COPY[pane]}
+                  <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="set-card__headline">
+                    {expansionCopy.text(HANDOFF_COPY[pane])}
                   </p>
                   <div className="set-card__action">
-                    <Link className="set-action set-action--primary" href={paneHref}>
-                      {HANDOFF_ACTION[pane]}
+                    <Link data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="set-action set-action--primary" href={paneHref}>
+                      {expansionCopy.text(HANDOFF_ACTION[pane])}
                     </Link>
                   </div>
                 </section>
-              ) : null}
+              ) : null)}
             </>
           )}
         </div>

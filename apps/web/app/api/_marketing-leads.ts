@@ -363,6 +363,7 @@ export async function handleLeadSubmission<TInput extends Record<string, unknown
   const outboundHeaders: Record<string, string> = {
     "content-type": "application/json",
     accept: "application/json",
+    "accept-language": req.headers.get("accept-language") === "de" ? "de" : "en",
     "user-agent": userAgent || "proovra-web-proxy",
     "x-forwarded-for": ip,
     "x-forwarded-host": "www.proovra.com",

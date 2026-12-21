@@ -4832,6 +4832,7 @@ async function runReportGeneration(
         // rendered into the published bytes, and the signing outcome persisted
         // below (Report row, custody event, package) is these bytes' own.
         const finalizedPdfSigningOutcome: PdfSigningOutcome = await buildReportPdfV2WithSignatureOutcome({
+          reportLocale: command.reportLocale ?? "en",
           ...prepared.issuanceRenderFacts,
           publicVerificationPublished: renderedPublicVerificationPublished,
           supersession,
@@ -4857,6 +4858,7 @@ async function runReportGeneration(
         // gate); an updated report carries its supersession notice. A
         // contradiction or a defective page is not published.
         await assertRenderedReport(finalizedReportPdf, reportCanonicalFacts, prepared.version, {
+          reportLocale: command.reportLocale ?? "en",
           supersedesVersion: supersession?.previousVersion ?? null,
         });
 
@@ -5170,6 +5172,7 @@ async function runReportGeneration(
               (await tx.custodyEvent.aggregate({ where: { evidenceId: prepared.evidenceId }, _max: { sequence: true } }))._max.sequence ?? null;
             await tx.report.create({
               data: {
+                languageSnapshot: command.reportLocale ?? "en",
                 evidenceId: prepared.evidenceId,
                 version: prepared.version,
                 storageBucket: env.S3_BUCKET,

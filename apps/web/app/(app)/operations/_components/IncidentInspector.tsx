@@ -1,4 +1,5 @@
 "use client";
+import { useBusinessCopy as useExpansionCopy } from "../../../../lib/business-copy/use-business-copy";
 
 /**
  * Operations workbench — the incident inspector.
@@ -69,10 +70,11 @@ const RESOLUTION_NOTE_WARN_WITHIN = 80;
 
 /** A bounded, LTR-isolated, copyable identifier. */
 function Identifier({ label, value }: { label: string; value: string }) {
+  const expansionCopy = useExpansionCopy();
   const [copied, setCopied] = React.useState(false);
   const copy = useOpsCopy();
   return (
-    <div className="opsw-ident">
+    <div data-business-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} className="opsw-ident">
       <span className="opsw-ident__label">{label}</span>
       {/* `dir="ltr"` and the isolation class keep a hex id from being
           re-ordered inside an Arabic sentence, where a bidi-neutral run
@@ -80,10 +82,10 @@ function Identifier({ label, value }: { label: string; value: string }) {
       <code className="opsw-ident__value opsw-ltr" dir="ltr">
         {value}
       </code>
-      <button
+      <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
         type="button"
         className="app-ghost-action opsw-ident__copy"
-        aria-label={fillOperationsCopy(copy.drawer.copyIdentifier, { label })}
+        aria-label={expansionCopy.text(fillOperationsCopy(copy.drawer.copyIdentifier, { label }))}
         onClick={() => {
           try {
             void navigator.clipboard?.writeText(value);
@@ -94,7 +96,7 @@ function Identifier({ label, value }: { label: string; value: string }) {
           }
         }}
       >
-        {copied ? copy.drawer.copied : copy.drawer.copy}
+        {expansionCopy.text(copied ? copy.drawer.copied : copy.drawer.copy)}
       </button>
     </div>
   );
@@ -196,6 +198,7 @@ export function IncidentInspector({
    */
   onRetryRemediation?: (() => void) | null;
 }) {
+  const expansionCopy = useExpansionCopy();
   const { confirm: confirmAction } = useConfirmAction();
   const copy = useOpsCopy();
   const fmt = useOpsNumber();
@@ -281,7 +284,7 @@ export function IncidentInspector({
   };
 
   return (
-    <div
+    <div data-business-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       className="opsw-drawer-overlay"
       onClick={onClose}
       data-ops-inspector-overlay
@@ -336,11 +339,11 @@ export function IncidentInspector({
             <dl className="opsw-facts">
               <Fact term={copy.drawer.factSource}>{row.categoryLabel}</Fact>
               <Fact term={copy.drawer.factSeverity}>
-                {row.severityLabel} — {row.severityExplanation}
+                {row.severityLabel}{expansionCopy.text(" — ")}{row.severityExplanation}
               </Fact>
-              {row.affectedLabel ? (
+              {expansionCopy.text(row.affectedLabel ? (
                 <Fact term={copy.drawer.factAffectedRecord}>
-                  {row.affectedHref ? (
+                  {expansionCopy.text(row.affectedHref ? (
                     <Link
                       className="app-secondary-action opsw-affected-link"
                       href={row.affectedHref}
@@ -351,9 +354,9 @@ export function IncidentInspector({
                     </Link>
                   ) : (
                     row.affectedLabel
-                  )}
+                  ))}
                 </Fact>
-              ) : null}
+              ) : null)}
             </dl>
           </section>
 
@@ -373,79 +376,71 @@ export function IncidentInspector({
           {/* seen" is a different number entirely. Twenty-six affected     */}
           {/* records and four observations are both true about one row.    */}
           {/* ---------------------------------------------------------- */}
-          {row.metric ? (
+          {expansionCopy.text(row.metric ? (
             <section className="opsw-drawer__section" data-ops-metric-section>
               <h3 className="opsw-drawer__section-title">{copy.howMuch}</h3>
               <dl className="opsw-facts">
                 <Fact term={copy.drawer.factAffectedNow}>
-                  <span data-ops-metric-exact={row.metric.currentValue}>
-                    {fmt(row.metric.currentValue)}{" "}
-                    {(copy.group.unitWord as Record<string, string | undefined>)[row.metric.unit] ??
-                      row.metric.unit}
+                  <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} data-ops-metric-exact={row.metric.currentValue}>
+                    {fmt(row.metric.currentValue)}{expansionCopy.text(" ")}
+                    {expansionCopy.text((copy.group.unitWord as Record<string, string | undefined>)[row.metric.unit] ??
+                      row.metric.unit)}
                   </span>
-                  {row.metric.truncated ? (
-                    <span className="opsw-muted">
-                      {" "}
+                  {expansionCopy.text(row.metric.truncated ? (
+                    <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="opsw-muted">
+                      {expansionCopy.text(" ")}
                       {copy.drawer.atLeastBounded}
                     </span>
-                  ) : null}
+                  ) : null)}
                 </Fact>
                 <Fact term={copy.drawer.factThreshold}>
                   {fmt(row.metric.thresholdValue)}
-                  {row.metric.criticalThresholdValue != null ? (
-                    <span className="opsw-muted">
-                      {" "}
-                      {fillOperationsCopy(copy.drawer.criticalAt, {
+                  {expansionCopy.text(row.metric.criticalThresholdValue != null ? (
+                    <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="opsw-muted">
+                      {expansionCopy.text(" ")}
+                      {expansionCopy.text(fillOperationsCopy(copy.drawer.criticalAt, {
                         n: fmt(row.metric.criticalThresholdValue),
-                      })}
+                      }))}
                     </span>
-                  ) : null}
+                  ) : null)}
                 </Fact>
-                {row.metric.previousValue != null ? (
+                {expansionCopy.text(row.metric.previousValue != null ? (
                   <Fact term={copy.drawer.factPrevious}>
                     {fmt(row.metric.previousValue)}
-                    {row.metric.delta != null ? (
-                      <span className="opsw-muted">
-                        {" "}
-                        ({row.metric.delta >= 0 ? "+" : ""}
-                        {fmt(row.metric.delta)})
-                      </span>
-                    ) : null}
+                    {expansionCopy.text(row.metric.delta != null ? (
+                      <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="opsw-muted">
+                        {expansionCopy.text(" ")}{expansionCopy.text("(")}{expansionCopy.text(row.metric.delta >= 0 ? "+" : "")}
+                        {fmt(row.metric.delta)}{expansionCopy.text(")")}</span>
+                    ) : null)}
                   </Fact>
-                ) : null}
+                ) : null)}
                 <Fact term={copy.drawer.factObserved}>
-                  {formatUserDateTime(row.metric.observedAtUtc)}{" "}
-                  <span className="opsw-muted">
-                    ({time.ago(row.metric.observedAtUtc)})
-                  </span>
+                  {formatUserDateTime(row.metric.observedAtUtc)}{expansionCopy.text(" ")}
+                  <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="opsw-muted">{expansionCopy.text("(")}{expansionCopy.text(time.ago(row.metric.observedAtUtc))}{expansionCopy.text(")")}</span>
                   {/* A value whose last observation FAILED says so. Silence
                       here would present the last successful read as current,
                       which is the one thing a health surface must never do. */}
-                  {row.metric.stale ? (
-                    <span className="opsw-muted" data-ops-metric-stale="true">
-                      {" "}
+                  {expansionCopy.text(row.metric.stale ? (
+                    <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="opsw-muted" data-ops-metric-stale="true">
+                      {expansionCopy.text(" ")}
                       {copy.drawer.metricStaleNote}
                     </span>
-                  ) : null}
+                  ) : null)}
                 </Fact>
               </dl>
             </section>
-          ) : null}
+          ) : null)}
 
           <section className="opsw-drawer__section">
             <h3 className="opsw-drawer__section-title">{copy.when}</h3>
             <dl className="opsw-facts">
               <Fact term={copy.drawer.factFirstSeen}>
-                {formatUserDateTime(row.firstSeenAtUtc)}{" "}
-                <span className="opsw-muted">
-                  ({time.ago(row.firstSeenAtUtc)})
-                </span>
+                {formatUserDateTime(row.firstSeenAtUtc)}{expansionCopy.text(" ")}
+                <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="opsw-muted">{expansionCopy.text("(")}{expansionCopy.text(time.ago(row.firstSeenAtUtc))}{expansionCopy.text(")")}</span>
               </Fact>
               <Fact term={copy.drawer.factLatestOccurrence}>
-                {formatUserDateTime(row.lastSeenAtUtc)}{" "}
-                <span className="opsw-muted">
-                  ({time.ago(row.lastSeenAtUtc)})
-                </span>
+                {formatUserDateTime(row.lastSeenAtUtc)}{expansionCopy.text(" ")}
+                <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="opsw-muted">{expansionCopy.text("(")}{expansionCopy.text(time.ago(row.lastSeenAtUtc))}{expansionCopy.text(")")}</span>
               </Fact>
               {/*
                 THE SAME WORDS THE QUEUE ROW USES. "Times seen" here and
@@ -453,24 +448,24 @@ export function IncidentInspector({
                 halves of one screen.
               */}
               <Fact term={copy.drawer.factSourceObservations}>
-                {fillOperationsCopy(copy.observedInChecks, { n: fmt(row.occurrenceCount) })}
+                {expansionCopy.text(fillOperationsCopy(copy.observedInChecks, { n: fmt(row.occurrenceCount) }))}
               </Fact>
               {/* The commitment, beside the instants it is measured from —
                   so the reader sees the promise and the verdict together
                   rather than a bare word like "Overdue". */}
-              {row.sla ? (
+              {expansionCopy.text(row.sla ? (
                 <Fact term={copy.drawer.factTimeCommitment}>
-                  <span data-ops-sla-fact={row.sla.posture}>
+                  <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} data-ops-sla-fact={row.sla.posture}>
                     {row.sla.label}
-                    {row.sla.dueAtUtc ? (
+                    {expansionCopy.text(row.sla.dueAtUtc ? (
                       <>
-                        {" — "}
-                        {fillOperationsCopy(
+                        {expansionCopy.text(" — ")}
+                        {expansionCopy.text(fillOperationsCopy(
                           row.sla.posture === "RESOLVED" ? copy.drawer.wasDue : copy.drawer.due,
                           { when: formatUserDateTime(row.sla.dueAtUtc) },
-                        )}
+                        ))}
                       </>
-                    ) : null}
+                    ) : null)}
                   </span>
                   <span className="opsw-muted opsw-sla-hint">
                     {row.sla.explanation}
@@ -479,16 +474,16 @@ export function IncidentInspector({
                       A resolved condition can still have missed its promise,
                       and a suppressed one carries a breach that nobody should
                       be able to erase by silencing it. */}
-                  {row.sla.breachRecord ? (
+                  {expansionCopy.text(row.sla.breachRecord ? (
                     <span
                       className="opsw-muted opsw-sla-hint"
                       data-ops-sla-breach-record
                     >
                       {row.sla.breachRecord}
                     </span>
-                  ) : null}
+                  ) : null)}
                 </Fact>
-              ) : null}
+              ) : null)}
             </dl>
           </section>
 
@@ -497,14 +492,14 @@ export function IncidentInspector({
           {/* source contract the server projected, stated before the     */}
           {/* action so the reader knows what the action has to achieve.  */}
           {/* ---------------------------------------------------------- */}
-          {row.resolutionNote ? (
+          {expansionCopy.text(row.resolutionNote ? (
             <section className="opsw-drawer__section" data-ops-resolution-condition>
               <h3 className="opsw-drawer__section-title">{copy.closesWhen}</h3>
               <p className="opsw-drawer__note" data-ops-resolution-note>
                 {row.resolutionNote}
               </p>
             </section>
-          ) : null}
+          ) : null)}
 
           {/* ---------------------------------------------------------- */}
           {/* 2026-12-01 — the review escalation this condition stands   */}
@@ -513,32 +508,27 @@ export function IncidentInspector({
           {/* resolved or suppressed there) and cannot be closed here     */}
           {/* while it is active. Closing either never decides a review.  */}
           {/* ---------------------------------------------------------- */}
-          {detail.kind === "ready" && (detail.data.reviewEscalations?.length ?? 0) > 0 ? (
+          {expansionCopy.text(detail.kind === "ready" && (detail.data.reviewEscalations?.length ?? 0) > 0 ? (
             <section className="opsw-drawer__section" data-ops-review-escalation>
-              <h3 className="opsw-drawer__section-title">Review escalation</h3>
+              <h3 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="opsw-drawer__section-title">{expansionCopy.text("Review escalation")}</h3>
               <ul className="opsw-drawer__note" style={{ margin: 0, paddingInlineStart: 18 }}>
-                {detail.data.reviewEscalations!.map((esc) => (
-                  <li key={esc.id} data-ops-review-escalation-status={esc.status}>
-                    Escalation {REVIEW_ESCALATION_STATUS_LABEL[esc.status] ?? "status unknown"}
-                    {" · "}
-                    <Link
+                {expansionCopy.text(detail.data.reviewEscalations!.map((esc) => (
+                  <li key={esc.id} data-ops-review-escalation-status={esc.status}>{expansionCopy.text("Escalation ")}{expansionCopy.text(REVIEW_ESCALATION_STATUS_LABEL[esc.status] ?? "status unknown")}
+                    {expansionCopy.text(" · ")}
+                    <Link data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                       href={`/reviewer-ops/sla?section=escalations&escalationId=${encodeURIComponent(esc.id)}`}
                       className="app-inline-link"
                       data-ops-review-escalation-link
-                    >
-                      Open in Monitoring
-                    </Link>
+                    >{expansionCopy.text("Open in Monitoring")}</Link>
                   </li>
-                ))}
+                )))}
               </ul>
-              <p className="opsw-muted" style={{ margin: "6px 0 0" }}>
-                {detail.data.reviewEscalations!.some((esc) => ACTIVE_REVIEW_ESCALATION.has(esc.status))
+              <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="opsw-muted" style={{ margin: "6px 0 0" }}>
+                {expansionCopy.text(detail.data.reviewEscalations!.some((esc) => ACTIVE_REVIEW_ESCALATION.has(esc.status))
                   ? "This condition follows the review escalation. While the escalation is active it cannot be resolved or suppressed here: resolve or suppress the escalation in Monitoring, and this condition closes with it."
-                  : "This condition follows the review escalation, which is closed; the condition closes with it."}{" "}
-                Neither record decides the review or approves evidence.
-              </p>
+                  : "This condition follows the review escalation, which is closed; the condition closes with it.")}{expansionCopy.text(" ")}{expansionCopy.text("Neither record decides the review or approves evidence.")}</p>
             </section>
-          ) : null}
+          ) : null)}
 
           {/* ---------------------------------------------------------- */}
           {/* What you can do                                             */}
@@ -548,7 +538,7 @@ export function IncidentInspector({
           {/* entirely when there is nothing true to say — an empty        */}
           {/* "What you can do" heading reads as a missing feature.        */}
           {/* ---------------------------------------------------------- */}
-          {remediation &&
+          {expansionCopy.text(remediation &&
           (remediation.actions.length > 0 ||
             remediation.deepLink ||
             remediation.guidance ||
@@ -559,27 +549,27 @@ export function IncidentInspector({
             >
               <h3 className="opsw-drawer__section-title">{copy.whatYouCanDo}</h3>
 
-              {remediation.guidance ? (
+              {expansionCopy.text(remediation.guidance ? (
                 <p className="opsw-summary-text">{remediation.guidance}</p>
-              ) : null}
+              ) : null)}
 
               {/* Why no action exists. Stated plainly, because "no button"
                   with no explanation reads as a product gap rather than a
                   deliberate refusal to assert something untrue. */}
-              {remediation.unsafeReason ? (
+              {expansionCopy.text(remediation.unsafeReason ? (
                 <p
                   className="opsw-muted opsw-remediation__unsafe"
                   data-ops-remediation-unsafe
                 >
                   {remediation.unsafeReason}
                 </p>
-              ) : null}
+              ) : null)}
 
-              {remediation.actions.length > 0 ? (
+              {expansionCopy.text(remediation.actions.length > 0 ? (
                 <div className="opsw-remediation__actions">
-                  {remediation.actions.map((action) => (
+                  {expansionCopy.text(remediation.actions.map((action) => (
                     <div key={action.actionId} className="opsw-remediation__action">
-                      {action.requiresReason ? (
+                      {expansionCopy.text(action.requiresReason ? (
                         <label className="opsw-remediation__reason">
                           <span className="opsw-muted">{copy.drawer.reasonLabel}</span>
                           <textarea
@@ -597,8 +587,8 @@ export function IncidentInspector({
                             data-ops-remediate-reason={action.actionId}
                           />
                         </label>
-                      ) : null}
-                      <button
+                      ) : null)}
+                      <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                         type="button"
                         className="app-primary-action"
                         // Busy is per-ACTION, so a second action stays usable
@@ -640,41 +630,41 @@ export function IncidentInspector({
                           });
                         }}
                       >
-                        {remediationBusy === action.actionId ? (
+                        {expansionCopy.text(remediationBusy === action.actionId ? (
                           <>
                             <IconSpinner size={14} /> {copy.drawer.starting}
                           </>
                         ) : (
                           action.label
-                        )}
+                        ))}
                       </button>
-                      <p className="opsw-muted opsw-remediation__hint">
+                      <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="opsw-muted opsw-remediation__hint">
                         {action.description}
-                        {action.async ? (
+                        {expansionCopy.text(action.async ? (
                           <>
-                            {" "}
+                            {expansionCopy.text(" ")}
                             {copy.drawer.runsInBackground}
                           </>
-                        ) : null}
+                        ) : null)}
                       </p>
                     </div>
-                  ))}
+                  )))}
                 </div>
-              ) : null}
+              ) : null)}
 
               {/* The answer to the REQUEST. Deliberately not phrased as a
                   completion: nothing here observed the work finish. */}
-              {remediationOutcome ? (
-                <p
+              {expansionCopy.text(remediationOutcome ? (
+                <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                   className="opsw-remediation__outcome"
                   role="status"
                   aria-live="polite"
                   data-ops-remediation-result={remediationOutcome.result}
                 >
                   {remediationOutcome.message}
-                  {onRetryRemediation ? (
+                  {expansionCopy.text(onRetryRemediation ? (
                     <>
-                      {" "}
+                      {expansionCopy.text(" ")}
                       <button
                         type="button"
                         className="app-secondary-action"
@@ -685,11 +675,11 @@ export function IncidentInspector({
                         {copy.retry}
                       </button>
                     </>
-                  ) : null}
+                  ) : null)}
                 </p>
-              ) : null}
+              ) : null)}
 
-              {remediation.deepLink ? (
+              {expansionCopy.text(remediation.deepLink ? (
                 <Link
                   className="app-secondary-action opsw-affected-link"
                   href={remediation.deepLink.href}
@@ -698,14 +688,14 @@ export function IncidentInspector({
                   <span>{remediation.deepLink.label}</span>
                   <IconExternal size={14} />
                 </Link>
-              ) : null}
+              ) : null)}
             </section>
-          ) : null}
+          ) : null)}
 
           {/* ---------------------------------------------------------- */}
           {/* Ownership                                                   */}
           {/* ---------------------------------------------------------- */}
-          {showOwnership ? (
+          {expansionCopy.text(showOwnership ? (
             <section className="opsw-drawer__section">
               <h3 className="opsw-drawer__section-title">{copy.ownership}</h3>
               <AssignmentControl
@@ -719,7 +709,7 @@ export function IncidentInspector({
                 onAssign={onAssign}
               />
             </section>
-          ) : null}
+          ) : null)}
 
           {/* ---------------------------------------------------------- */}
           {/* History                                                     */}
@@ -744,26 +734,26 @@ export function IncidentInspector({
                 <ol className="opsw-timeline" data-ops-timeline>
                   {detail.data.timeline.map((entry) => (
                     <li key={entry.id} className="opsw-timeline__item">
-                      <span className="opsw-timeline__type">
-                        {timelineEventLabel(entry.eventType, copy)}
+                      <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="opsw-timeline__type">
+                        {expansionCopy.text(timelineEventLabel(entry.eventType, copy))}
                       </span>
                       <span className="opsw-timeline__message">
                         {entry.safeMessage}
                       </span>
-                      <span
+                      <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                         className="opsw-timeline__when"
                         title={formatUserDateTime(entry.occurredAtUtc)}
                       >
-                        {time.ago(entry.occurredAtUtc)}
+                        {expansionCopy.text(time.ago(entry.occurredAtUtc))}
                       </span>
                     </li>
                   ))}
                 </ol>
-                {!detail.data.timelineComplete ? (
+                {expansionCopy.text(!detail.data.timelineComplete ? (
                   <p className="opsw-muted" data-ops-timeline-truncated="true">
                     {copy.drawer.historyTruncated}
                   </p>
-                ) : null}
+                ) : null)}
               </>
             )}
           </section>
@@ -780,21 +770,21 @@ export function IncidentInspector({
             </section>
           ) : null}
           {/* ADVANCED DIAGNOSTICS — rendered only when the server sent them. */}
-          {diagnostics.length > 0 ? (
+          {expansionCopy.text(diagnostics.length > 0 ? (
             <section className="opsw-drawer__section" data-ops-technical-references>
               <h3 className="opsw-drawer__section-title">{copy.drawer.advancedDiagnostics}</h3>
               <p className="opsw-muted">{copy.drawer.technicalHint}</p>
-              {diagnostics.map((ref) => (
+              {expansionCopy.text(diagnostics.map((ref) => (
                 <Identifier key={`${ref.key}:${ref.value}`} label={ref.label} value={ref.value} />
-              ))}
+              )))}
             </section>
-          ) : null}
+          ) : null)}
         </div>
 
         {/* OPS-029 — the note a Resolve needs, asked for before the
             control is offered rather than refused after it is pressed. */}
-        {row.canResolve && row.requiresResolutionNote ? (
-          <label className="opsw-remediation__reason opsw-drawer__form" data-ops-resolution-note-field>
+        {expansionCopy.text(row.canResolve && row.requiresResolutionNote ? (
+          <label data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="opsw-remediation__reason opsw-drawer__form" data-ops-resolution-note-field>
             <span className="opsw-muted">{copy.resolutionNoteLabel}</span>
             <textarea
               className="app-form-input"
@@ -813,34 +803,34 @@ export function IncidentInspector({
             <span id={resolveHelperId} className="opsw-muted" data-ops-resolution-note-helper>
               {copy.resolveNoteHelper}
             </span>
-            {noteNearLimit || noteTooLong ? (
-              <span
+            {expansionCopy.text(noteNearLimit || noteTooLong ? (
+              <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                 id={resolveCounterId}
                 className="opsw-muted"
                 aria-live="polite"
                 data-ops-resolution-note-counter
                 data-ops-resolution-note-too-long={noteTooLong ? "true" : undefined}
               >
-                {noteTooLong
+                {expansionCopy.text(noteTooLong
                   ? fillOperationsCopy(copy.resolveNoteTooLong, { max: fmt(RESOLUTION_NOTE_MAX) })
                   : fillOperationsCopy(copy.resolveNoteCounter, {
                       n: fmt(resolutionNote.length),
                       max: fmt(RESOLUTION_NOTE_MAX),
-                    })}
+                    }))}
               </span>
-            ) : null}
-            {noteEmpty ? (
+            ) : null)}
+            {expansionCopy.text(noteEmpty ? (
               <span id={resolveHintId} className="opsw-muted" data-ops-disabled-reason>
                 {copy.resolveNoteRequiredHint}
               </span>
-            ) : null}
+            ) : null)}
           </label>
-        ) : null}
+        ) : null)}
 
         {/* OPS-030 — "Stop notifying" silences a live condition. It asks
             why, records the answer in the history, and confirms. */}
-        {row.canSuppress && suppressOpen ? (
-          <label className="opsw-remediation__reason opsw-drawer__form" data-ops-suppress-reason-field>
+        {expansionCopy.text(row.canSuppress && suppressOpen ? (
+          <label data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="opsw-remediation__reason opsw-drawer__form" data-ops-suppress-reason-field>
             <span className="opsw-muted">{copy.suppressReasonLabel}</span>
             <textarea
               className="app-form-input"
@@ -850,20 +840,20 @@ export function IncidentInspector({
               onChange={(e) => setSuppressReason(e.target.value)}
               data-ops-suppress-reason-input
             />
-            {suppressReason.trim().length < 3 ? (
+            {expansionCopy.text(suppressReason.trim().length < 3 ? (
               <span id={suppressHintId} className="opsw-muted" data-ops-disabled-reason>
                 {copy.suppressReasonTooShort}
               </span>
-            ) : null}
+            ) : null)}
           </label>
-        ) : null}
+        ) : null)}
 
         {/* ------------------------------------------------------------ */}
         {/* Actions                                                       */}
         {/* ------------------------------------------------------------ */}
-        {row.canAcknowledge || row.canResolve || row.canSuppress || row.canUnsuppress ? (
+        {expansionCopy.text(row.canAcknowledge || row.canResolve || row.canSuppress || row.canUnsuppress ? (
           <footer className="opsw-drawer__foot" data-ops-inspector-actions>
-            {row.canUnsuppress && onUnsuppress ? (
+            {expansionCopy.text(row.canUnsuppress && onUnsuppress ? (
               <button
                 type="button"
                 className="app-secondary-action"
@@ -873,8 +863,8 @@ export function IncidentInspector({
               >
                 {copy.resumeNotifications}
               </button>
-            ) : null}
-            {row.canAcknowledge ? (
+            ) : null)}
+            {expansionCopy.text(row.canAcknowledge ? (
               <button
                 type="button"
                 className="app-secondary-action"
@@ -884,8 +874,8 @@ export function IncidentInspector({
               >
                 {copy.acknowledge}
               </button>
-            ) : null}
-            {row.canResolve ? (
+            ) : null)}
+            {expansionCopy.text(row.canResolve ? (
               <button
                 type="button"
                 className="app-primary-action"
@@ -905,17 +895,17 @@ export function IncidentInspector({
                       : undefined
                 }
                 title={
-                  row.requiresResolutionNote && noteEmpty
+                  expansionCopy.text(row.requiresResolutionNote && noteEmpty
                     ? copy.resolveNoteRequiredHint
-                    : undefined
+                    : undefined)
                 }
                 onClick={submitResolve}
                 data-ops-action="resolve"
               >
                 {copy.resolve}
               </button>
-            ) : null}
-            {row.canSuppress ? (
+            ) : null)}
+            {expansionCopy.text(row.canSuppress ? (
               suppressOpen ? (
                 <>
                   <button
@@ -923,7 +913,7 @@ export function IncidentInspector({
                     className="app-secondary-action app-secondary-action--danger"
                     disabled={pending || suppressReason.trim().length < 3}
                     aria-describedby={suppressReason.trim().length < 3 ? suppressHintId : undefined}
-                    title={suppressReason.trim().length < 3 ? copy.suppressReasonTooShort : undefined}
+                    title={expansionCopy.text(suppressReason.trim().length < 3 ? copy.suppressReasonTooShort : undefined)}
                     onClick={() => {
                       const reason = suppressReason.trim();
                       void confirmAction({
@@ -965,9 +955,9 @@ export function IncidentInspector({
                   {copy.stopNotifying}
                 </button>
               )
-            ) : null}
+            ) : null)}
           </footer>
-        ) : null}
+        ) : null)}
       </aside>
     </div>
   );

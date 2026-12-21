@@ -1,4 +1,5 @@
 "use client";
+import { useBusinessCopy as useExpansionCopy } from "../../lib/business-copy/use-business-copy";
 
 import { useState } from "react";
 import Link from "next/link";
@@ -181,6 +182,7 @@ const BADGE_PALETTE: Record<
 };
 
 function BadgeView({ badge }: { badge: SidebarBadge }) {
+  const expansionCopy = useExpansionCopy();
   const palette = BADGE_PALETTE[badge.tone];
   if (badge.kind === "dot") {
     return (
@@ -201,7 +203,7 @@ function BadgeView({ badge }: { badge: SidebarBadge }) {
     );
   }
   return (
-    <span
+    <span data-business-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       data-sidebar-badge={badge.kind}
       data-tone={badge.tone}
       style={{
@@ -304,6 +306,7 @@ function SidebarLink({
   /** R5 — disclosure-tier hint (beginner / advanced / contextual / all-tools-only). */
   disclosureTier?: string;
 }) {
+  const expansionCopy = useExpansionCopy();
   const t = useT();
   const route = item.route;
   const access = item.access;
@@ -317,13 +320,13 @@ function SidebarLink({
   const degradationLabel = degraded ? degradationChip(access, t) : null;
 
   return (
-    <Link
+    <Link data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
       href={route.href}
       className={`app-sidebar-v2-link ${active ? "is-active" : ""}`}
       // `title` is the collapsed-rail tooltip: when the icon rail is
       // collapsed the label span is hidden, so the native tooltip keeps
       // every destination identifiable on hover.
-      title={label}
+      title={expansionCopy.text(label)}
       // aria-current pins the active route for assistive tech + is the
       // canonical hook tests assert on.
       aria-current={active ? "page" : undefined}
@@ -341,9 +344,9 @@ function SidebarLink({
       <span className="app-sidebar-v2-link-icon" aria-hidden="true">
         <Icon size={20} strokeWidth={1.75} />
       </span>
-      <span style={{ flex: 1 }}>{label}</span>
-      {badge ? <BadgeView badge={badge} /> : null}
-      {degradationLabel ? (
+      <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ flex: 1 }}>{expansionCopy.text(label)}</span>
+      {expansionCopy.text(badge ? <BadgeView badge={badge} /> : null)}
+      {expansionCopy.text(degradationLabel ? (
         <span
           data-sidebar-degradation-chip
           data-tone="neutral"
@@ -369,7 +372,7 @@ function SidebarLink({
         >
           {degradationLabel}
         </span>
-      ) : null}
+      ) : null)}
     </Link>
   );
 }
@@ -412,19 +415,20 @@ function SidebarGroupView({
   /** R5 — tooling tier for the entire group (CSS / R10 hook). */
   toolingTier: string;
 }) {
+  const expansionCopy = useExpansionCopy();
   const t = useT();
   const title = translatedGroupTitle(t, group);
   return (
-    <div
+    <div data-business-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       className="app-sidebar-v2-group"
       data-sidebar-group={group.title}
       data-sidebar-group-id={group.id}
       data-sidebar-group-domain={group.domain}
       data-tooling-tier={toolingTier}
     >
-      <div className="app-sidebar-v2-group-title">{title}</div>
-      <nav className="app-sidebar-v2-nav" aria-label={title}>
-        {group.items.map((item) => (
+      <div className="app-sidebar-v2-group-title">{expansionCopy.text(title)}</div>
+      <nav className="app-sidebar-v2-nav" aria-label={expansionCopy.text(title)}>
+        {expansionCopy.text(group.items.map((item) => (
           <SidebarLink
             key={item.route.id}
             item={item}
@@ -432,7 +436,7 @@ function SidebarGroupView({
             active={isActiveRoute(pathname, item.route.href)}
             disclosureTier={disclosureTierByRouteId.get(item.route.id)}
           />
-        ))}
+        )))}
       </nav>
     </div>
   );
@@ -449,11 +453,12 @@ function SidebarMoreView({
   hydratedBadges: Map<string, SidebarBadge>;
   disclosureTierByRouteId: Map<string, string>;
 }) {
+  const expansionCopy = useExpansionCopy();
   const t = useT();
   const [open, setOpen] = useState(false);
   if (items.length === 0) return null;
   return (
-    <div
+    <div data-business-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       className="app-sidebar-v2-group"
       data-sidebar-group="More / Advanced"
       data-sidebar-group-id="sidebar.more-advanced"
@@ -465,13 +470,13 @@ function SidebarMoreView({
         data-sidebar-more-open={open ? "true" : "false"}
         data-sidebar-more-count={items.length}
       >
-        <button
+        <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
           type="button"
           className="app-sidebar-v2-link"
           data-sidebar-more-toggle
           aria-expanded={open}
           onClick={() => setOpen((prev) => !prev)}
-          title={open ? t("shellHideAdvanced") : t("shellMoreAdvanced")}
+          title={expansionCopy.text(open ? t("shellHideAdvanced") : t("shellMoreAdvanced"))}
           style={{
             width: "100%",
             background: "transparent",
@@ -492,11 +497,11 @@ function SidebarMoreView({
             padding: "8px 18px",
           }}
         >
-          {open
+          {expansionCopy.text(open
             ? t("shellHideAdvancedToggle")
-            : fillCopy(t("shellMoreAdvancedToggle"), { count: items.length })}
+            : fillCopy(t("shellMoreAdvancedToggle"), { count: items.length }))}
         </button>
-        {open
+        {expansionCopy.text(open
           ? items.map((item) => (
               <SidebarLink
                 key={item.route.id}
@@ -509,7 +514,7 @@ function SidebarMoreView({
                 inMore
               />
             ))
-          : null}
+          : null)}
       </div>
     </div>
   );
@@ -520,6 +525,7 @@ function SidebarMoreView({
 // =============================================================================
 
 export function AppSidebarV2() {
+  const expansionCopy = useExpansionCopy();
   const { envelope, state } = usePlatformContext();
   const pathname = usePathname();
   const t = useT();
@@ -722,7 +728,7 @@ export function AppSidebarV2() {
   }
 
   return (
-<aside
+<aside data-business-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
   className="app-sidebar-v2"
   data-workspace-experience-mode={experience.mode}
 >
@@ -732,18 +738,18 @@ export function AppSidebarV2() {
     <div className="app-sidebar-v2-brand">
       <img
         src="/assets/branding/proovra-mark.png"
-        alt="PROOVRA"
+        alt={expansionCopy.text("PROOVRA")}
         className="app-sidebar-v2-brand-mark"
       />
       <img
         src="/assets/branding/logo-dark.png"
-        alt=""
+        alt={expansionCopy.text("")}
         aria-hidden="true"
         className="app-sidebar-v2-brand-logo"
       />
     </div>
             <div className="app-sidebar-v2-scroll">
-          {groups.map((group) => (
+          {expansionCopy.text(groups.map((group) => (
             <SidebarGroupView
               key={group.id}
               group={group}
@@ -752,7 +758,7 @@ export function AppSidebarV2() {
               disclosureTierByRouteId={disclosureTierByRouteId}
               toolingTier={toolingTierFor(group.id)}
             />
-          ))}
+          )))}
 
           <SidebarMoreView
             items={disclosure.moreAdvancedItems}
@@ -770,18 +776,18 @@ export function AppSidebarV2() {
               The platform-admin signal is taken from the canonical
               envelope (`envelope.platform.isPlatformAdmin`) — never
               re-derived. */}
-          {isPlatformAdmin ? (
+          {expansionCopy.text(isPlatformAdmin ? (
             <div
               className="app-sidebar-v2-group"
               data-sidebar-group="All Tools"
               data-sidebar-group-id="sidebar.all-tools"
               data-sidebar-group-domain="ALL_TOOLS"
             >
-              <nav className="app-sidebar-v2-nav" aria-label={t("shellAllTools")}>
+              <nav className="app-sidebar-v2-nav" aria-label={expansionCopy.text(t("shellAllTools"))}>
                 <Link
                   href="/tools"
                   className={`app-sidebar-v2-link ${isActiveRoute(pathname, "/tools") ? "is-active" : ""}`}
-                  title={t("shellAllTools")}
+                  title={expansionCopy.text(t("shellAllTools"))}
                   aria-current={
                     isActiveRoute(pathname, "/tools") ? "page" : undefined
                   }
@@ -791,11 +797,11 @@ export function AppSidebarV2() {
                   <span className="app-sidebar-v2-link-icon" aria-hidden="true">
                     <LayoutGrid size={20} strokeWidth={1.75} />
                   </span>
-                  <span style={{ flex: 1 }}>{t("shellAllTools")}</span>
+                  <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ flex: 1 }}>{expansionCopy.text(t("shellAllTools"))}</span>
                 </Link>
               </nav>
             </div>
-          ) : null}
+          ) : null)}
         </div>
 
         <SidebarStorageWidget />
@@ -810,13 +816,13 @@ export function AppSidebarV2() {
           target="_blank"
           rel="noopener noreferrer"
           className="app-sidebar-v2-help"
-          aria-label={t("shellContactSupportAria")}
+          aria-label={expansionCopy.text(t("shellContactSupportAria"))}
         >
           <CircleHelp size={20} strokeWidth={1.75} />
           <span>
-            <strong>{t("shellNeedHelp")}</strong>
-            <small>
-              {t("shellContactSupport")}
+            <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text(t("shellNeedHelp"))}</strong>
+            <small data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>
+              {expansionCopy.text(t("shellContactSupport"))}
               <ArrowUpRight
                 aria-hidden="true"
                 strokeWidth={2}

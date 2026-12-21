@@ -1,4 +1,5 @@
 "use client";
+import {useCollaborationCopy as useExpansionCopy} from "../../../../../../lib/collaboration-copy/use-collaboration-copy";
 
 /**
  * Phase 4 (Enterprise Administration) — Org admin / Roles & Permissions tab.
@@ -78,6 +79,7 @@ export default function OrganizationAdminRolesPage() {
 type CapabilityRow = (typeof CAPABILITY_DEFS)[number];
 
 function RolesTab() {
+  const expansionCopy = useExpansionCopy();
   const params = useParams<{ id: string }>();
   const orgId = params?.id ?? "";
   const [caller, setCaller] = useState<CallerState>({ kind: "loading" });
@@ -118,7 +120,7 @@ function RolesTab() {
   const matrixColumns: DataTableColumn<CapabilityRow>[] = [
     {
       key: "capability",
-      header: "Capability",
+      header: expansionCopy.text("Capability"),
       render: (cap) => (
         <div data-capability={cap.key}>
           <div style={{ fontWeight: 600 }}>{cap.label}</div>
@@ -133,7 +135,7 @@ function RolesTab() {
     ...ALL_ORG_ROLES.map<DataTableColumn<CapabilityRow>>((role) => ({
       key: role,
       header: (
-        <span data-role-col={role}>{ORG_ROLE_LABEL[role]}</span>
+        <span data-role-col={role}>{expansionCopy.text(ORG_ROLE_LABEL[role])}</span>
       ),
       align: "center",
       nowrap: true,
@@ -162,7 +164,7 @@ function RolesTab() {
       <Card
         variant="admin"
         data-section="roles-intro"
-        title="Roles & permissions"
+        title={expansionCopy.text("Roles & permissions")}
       >
         <p
           style={{
@@ -171,35 +173,25 @@ function RolesTab() {
             lineHeight: 1.6,
             color: "var(--ink-secondary, #475569)",
           }}
-        >
-          Organizations have six built-in roles. Roles are fixed — there are no
-          custom roles. Each role grants a set of org-scope capabilities;
-          evidence and reports stay workspace-scoped and are never granted by an
-          org role.
-        </p>
+        >{expansionCopy.text("Organizations have six built-in roles. Roles are fixed — there are no custom roles. Each role grants a set of org-scope capabilities; evidence and reports stay workspace-scoped and are never granted by an org role.")}</p>
         {caller.kind === "ready" ? (
           <p
             data-testid="roles-caller-role"
             data-caller-role={caller.callerRole}
             style={{ fontSize: 13.5, marginTop: 10, color: "var(--ink-primary, #0f172a)" }}
-          >
-            Your role:{" "}
-            <strong>{ORG_ROLE_LABEL[caller.callerRole]}</strong>
+          >{expansionCopy.text("Your role:")}{" "}
+            <strong>{expansionCopy.text(ORG_ROLE_LABEL[caller.callerRole])}</strong>
             {callerCanAssign ? (
               <>
                 {" · "}
                 <Link
                   href={`/organizations/${orgId}/admin/members`}
                   data-testid="roles-assign-link"
-                >
-                  Assign roles on the Members tab →
-                </Link>
+                >{expansionCopy.text("Assign roles on the Members tab →")}</Link>
               </>
             ) : (
               <span style={{ color: "var(--ink-muted, #94a3b8)" }}>
-                {" "}
-                · Role assignment requires an organization admin.
-              </span>
+                {" "}{expansionCopy.text("· Role assignment requires an organization admin.")}</span>
             )}
           </p>
         ) : caller.kind === "error" ? (
@@ -209,7 +201,7 @@ function RolesTab() {
             style={{ fontSize: 13.5, marginTop: 10, color: "var(--status-risk-fg, #991b1b)" }}
           >
             {caller.status === 403
-              ? "You don't have access to this organization."
+              ? expansionCopy.text("You don't have access to this organization.")
               : caller.message}
           </p>
         ) : null}
@@ -218,7 +210,7 @@ function RolesTab() {
       {/* ------------------- ROLE SUMMARIES ------------------- */}
       <PageSection
         data-section="role-summaries"
-        title="What each role is for"
+        title={expansionCopy.text("What each role is for")}
       >
         <Card variant="summary" padding="none">
           <ul
@@ -245,7 +237,7 @@ function RolesTab() {
                     color: "var(--ink-primary, #0f172a)",
                   }}
                 >
-                  {ORG_ROLE_LABEL[role]}
+                  {expansionCopy.text(ORG_ROLE_LABEL[role])}
                 </span>
                 <span
                   style={{
@@ -265,16 +257,16 @@ function RolesTab() {
       {/* ------------------- CAPABILITY MATRIX ------------------- */}
       <PageSection
         data-section="role-capability-matrix"
-        title="Capability matrix"
-        description="Manage = can change it · Read = can view only · — = no org-scope access. This is what the server enforces."
+        title={expansionCopy.text("Capability matrix")}
+        description={expansionCopy.text("Manage = can change it · Read = can view only · — = no org-scope access. This is what the server enforces.")}
       >
         <div data-testid="role-capability-matrix">
           <DataTable<CapabilityRow>
-            columns={matrixColumns}
+            columns={expansionCopy.columns(matrixColumns)}
             rows={CAPABILITY_DEFS as unknown as CapabilityRow[]}
             getRowId={(cap) => cap.key}
             density="compact"
-            ariaLabel="Role capability matrix"
+            ariaLabel={expansionCopy.text("Role capability matrix")}
           />
         </div>
       </PageSection>
@@ -283,17 +275,16 @@ function RolesTab() {
 }
 
 function AccessBadge({ level }: { level: AccessLevel }) {
+  const expansionCopy = useExpansionCopy();
   if (level === "NONE") {
     return (
-      <span aria-label="No access" style={{ color: "var(--ink-muted, #94a3b8)" }}>
-        —
-      </span>
+      <span aria-label={expansionCopy.text("No access")} style={{ color: "var(--ink-muted, #94a3b8)" }}>{expansionCopy.text("—")}</span>
     );
   }
   const isManage = level === "MANAGE";
   return (
     <Badge tone={isManage ? "governance" : "neutral"} subtle>
-      {isManage ? "Manage" : "Read"}
+      {isManage ? expansionCopy.text("Manage") : expansionCopy.text("Read")}
     </Badge>
   );
 }

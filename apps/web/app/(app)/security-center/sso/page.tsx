@@ -1,4 +1,6 @@
 "use client";
+import {useClosureCopy} from "../../../../lib/closure-copy/use-closure-copy";
+import { useAssuranceCopy as useExpansionCopy } from "../../../../lib/assurance-copy/use-assurance-copy";
 
 /**
  * Phase R8.2 / R8.2.1 / R8.2.2 — SAML SSO Connection Management.
@@ -128,6 +130,8 @@ export default function SsoAdminPage() {
 }
 
 function SsoAdminContent() {
+  const closureCopy = useClosureCopy();
+  const expansionCopy = useExpansionCopy();
   const teamId = useTeamId();
   // P1.4 — step-up control wraps SAML certificate rotation. A 401
   // STEP_UP_REQUIRED surfaces the modal + retries with the
@@ -283,10 +287,10 @@ function SsoAdminContent() {
   // R8.2.1 — Promote next cert to primary (rotation phase 3)
   async function handlePromoteNextCert(connectionId: string) {
     const ok = await confirm({
-      title: "Promote the rotation certificate to primary?",
+      title: expansionCopy.text("Promote the rotation certificate to primary?"),
       description:
-        "The current primary cert will be replaced. Only do this after confirming the IdP has switched to the new certificate. Mistakes lock users out of SSO.",
-      confirmLabel: "Promote certificate",
+        expansionCopy.text("The current primary cert will be replaced. Only do this after confirming the IdP has switched to the new certificate. Mistakes lock users out of SSO."),
+      confirmLabel: expansionCopy.text("Promote certificate"),
       tone: "danger",
       requireConfirmText: "PROMOTE",
       testId: "sso-cert-promote",
@@ -381,68 +385,64 @@ function SsoAdminContent() {
   return (
     <PageShell
       header={
-        <PageHeader
-          eyebrow="Security Center · SSO"
-          title="Single sign-on"
-          subtitle="Identity providers of your organization, shared by every one of its workspaces: create and manage connections, then configure SAML — register the SP metadata URL with your IdP, ingest its metadata, test the connection and rotate certificates."
+        expansionCopy.text(<PageHeader
+          eyebrow={expansionCopy.text("Security Center · SSO")}
+          title={expansionCopy.text("Single sign-on")}
+          subtitle={closureCopy.text("Identity providers of your organization, shared by every one of its workspaces: create and manage connections, then configure SAML — register the SP metadata URL with your IdP, ingest its metadata, test the connection and rotate certificates.")}
           contextStrip={
             /* Phase P1.1 — links to the new SSO Health + Visual Mapping pages.
                These are sibling routes; this main page stays the canonical
                place to ingest metadata / rotate certs. */
             <nav
-              aria-label="SSO operations"
+              aria-label={expansionCopy.text("SSO operations")}
               style={{ display: "flex", gap: 12, fontSize: 13 }}
             >
               <a
                 href="/security-center/sso/health"
                 style={{ color: "#1e40af", textDecoration: "underline" }}
-              >
-                SSO Health dashboard →
-              </a>
+              >{expansionCopy.text("SSO Health dashboard →")}</a>
               <a
                 href="/security-center/sso/mapping"
                 style={{ color: "#1e40af", textDecoration: "underline" }}
-              >
-                Visual attribute mapping →
-              </a>
+              >{expansionCopy.text("Visual attribute mapping →")}</a>
             </nav>
           }
-        />
+        />)
       }
     >
-      {loadError ? (
+      {expansionCopy.text(loadError ? (
         <Card variant="status" tone="risk">
           {loadError}
         </Card>
-      ) : null}
+      ) : null)}
 
-      {!teamId ? (
+      {expansionCopy.text(!teamId ? (
         <AccessGate
           kind="WORKSPACE_REQUIRED"
           surface="SSO"
           headline="Switch to a workspace to manage SSO"
           reason="SSO connections belong to your organization. Open any workspace of the organization to configure or test them."
           actions={[
-            { label: "Open workspaces", href: "/workspaces", variant: "primary" },
-            { label: "Review plans", href: "/billing", variant: "secondary" },
+            { label: closureCopy.text("Open workspaces"), href: "/workspaces", variant: "primary" },
+            { label: closureCopy.text("Review plans"), href: "/billing", variant: "secondary" },
           ]}
           testid="sso-access-gate-no-workspace"
         />
       ) : (
         <IdentityProvidersSection refreshKey={version} onChanged={bump} />
-      )}
+      ))}
 
       {!teamId ? null : (
       <PageSection
-        title="SAML configuration"
-        description="For each SAML connection: the SP metadata and ACS URLs to register with your IdP, the IdP metadata to ingest, a health check, and zero-downtime certificate rotation."
+        title={expansionCopy.text("SAML configuration")}
+        description={expansionCopy.text("For each SAML connection: the SP metadata and ACS URLs to register with your IdP, the IdP metadata to ingest, a health check, and zero-downtime certificate rotation.")}
       >
       {providers === null && !loadError ? (
-        <p style={mutedStyle}>Loading SSO providers…</p>
+        <p style={mutedStyle}>{expansionCopy.text("Loading SSO providers…")}</p>
       ) : providers && providers.length === 0 ? (
         <EmptyState
           framed
-          title="No connection yet"
+          title={expansionCopy.text("No connection yet")}
           purpose="Create a connection under Connections above. A SAML connection then appears here for metadata ingest, testing and certificate rotation."
         />
       ) : (
@@ -451,52 +451,42 @@ function SsoAdminContent() {
             <div style={providerHeaderStyle}>
               <div>
                 <h2 style={sectionTitleStyle}>
-                  {p.provider.replace("_", " ")}
-                  <span style={chipStyle}>{p.id.slice(0, 8)}…</span>
+                  {expansionCopy.text(p.provider.replace("_", " "))}
+                  <span style={chipStyle}>{expansionCopy.text(p.id.slice(0, 8))}{expansionCopy.text("…")}</span>
                 </h2>
                 <div style={{ display: "flex", gap: 8, marginTop: 4 }}>
                   <span data-connection-status={p.status}>
                     <Badge tone={p.status === "SUSPENDED" ? "pending" : statusTone(p.status)}>
-                      {ssoConnectionStatusLabel(p.status)}
+                      {expansionCopy.text(ssoConnectionStatusLabel(p.status))}
                     </Badge>
                   </span>
-                  {isSaml(p) ? (
+                  {expansionCopy.text(isSaml(p) ? (
                     <Badge tone={isConfigured(p) ? "verified" : "pending"}>
-                      {isConfigured(p) ? "SAML configured" : "SAML not configured"}
+                      {expansionCopy.text(isConfigured(p) ? "SAML configured" : "SAML not configured")}
                     </Badge>
-                  ) : null}
+                  ) : null)}
                 </div>
               </div>
-              {p.lastUsedAtUtc ? (
-                <div style={mutedStyle}>
-                  Last used: {formatUtcAuditDateTime(p.lastUsedAtUtc)}
+              {expansionCopy.text(p.lastUsedAtUtc ? (
+                <div style={mutedStyle}>{expansionCopy.text("Last used: ")}{expansionCopy.text(formatUtcAuditDateTime(p.lastUsedAtUtc))}
                 </div>
-              ) : null}
+              ) : null)}
             </div>
 
             {/* Health warning */}
-            {p.outageDetectedAtUtc ? (
+            {expansionCopy.text(p.outageDetectedAtUtc ? (
               <div style={warnBoxStyle}>
-                <strong>Auth outage detected</strong> — consecutive failures
-                recorded since {formatUtcAuditDateTime(p.outageDetectedAtUtc)}.
-                {p.consecutiveFailureCount
+                <strong>{expansionCopy.text("Auth outage detected")}</strong>{expansionCopy.text(" — consecutive failures recorded since ")}{expansionCopy.text(formatUtcAuditDateTime(p.outageDetectedAtUtc))}{expansionCopy.text(".")}{expansionCopy.text(p.consecutiveFailureCount
                   ? ` ${p.consecutiveFailureCount} consecutive failure(s).`
-                  : null}{" "}
-                Re-ingest IdP metadata or verify IdP availability.
-              </div>
-            ) : null}
+                  : null)}{expansionCopy.text(" ")}{expansionCopy.text("Re-ingest IdP metadata or verify IdP availability.")}</div>
+            ) : null)}
 
             {isSaml(p) ? (
               <>
                 {/* SP Metadata URL + ACS URL */}
                 <div style={fieldGroupStyle}>
-                  <label style={labelStyle} htmlFor={`sso-sp-metadata-${p.id}`}>
-                    SP Metadata URL
-                  </label>
-                  <p style={{ ...mutedStyle, marginBottom: 6 }}>
-                    Register this URL with your Identity Provider to configure the
-                    SAML trust. The endpoint serves the SP EntityDescriptor XML.
-                  </p>
+                  <label style={labelStyle} htmlFor={`sso-sp-metadata-${p.id}`}>{expansionCopy.text("SP Metadata URL")}</label>
+                  <p style={{ ...mutedStyle, marginBottom: 6 }}>{expansionCopy.text("Register this URL with your Identity Provider to configure the SAML trust. The endpoint serves the SP EntityDescriptor XML.")}</p>
                   <div style={copyRowStyle}>
                     <input
                       id={`sso-sp-metadata-${p.id}`}
@@ -510,20 +500,15 @@ function SsoAdminContent() {
                       size="sm"
                       onClick={() => void handleCopy(p.id, spMetadataUrl(p.id))}
                     >
-                      {copied[p.id] ? "Copied" : "Copy"}
+                      {expansionCopy.text(copied[p.id] ? "Copied" : "Copy")}
                     </Button>
                   </div>
 
                   {/* R8.2.2 — ACS URL shown explicitly so operators can configure it in IdP
                       without relying solely on metadata upload */}
                   <div style={{ marginTop: 10 }}>
-                    <label style={labelStyle} htmlFor={`sso-acs-${p.id}`}>
-                      ACS URL (HTTP-POST Binding)
-                    </label>
-                    <p style={{ ...mutedStyle, marginBottom: 4 }}>
-                      The endpoint your IdP will POST SAML assertions to. Use this if
-                      your IdP requires the ACS URL entered manually.
-                    </p>
+                    <label style={labelStyle} htmlFor={`sso-acs-${p.id}`}>{expansionCopy.text("ACS URL (HTTP-POST Binding)")}</label>
+                    <p style={{ ...mutedStyle, marginBottom: 4 }}>{expansionCopy.text("The endpoint your IdP will POST SAML assertions to. Use this if your IdP requires the ACS URL entered manually.")}</p>
                     <div style={copyRowStyle}>
                       <input
                         id={`sso-acs-${p.id}`}
@@ -537,7 +522,7 @@ function SsoAdminContent() {
                         size="sm"
                         onClick={() => void handleCopy(`${p.id}_acs`, acsUrl())}
                       >
-                        {copied[`${p.id}_acs`] ? "Copied" : "Copy"}
+                        {expansionCopy.text(copied[`${p.id}_acs`] ? "Copied" : "Copy")}
                       </Button>
                     </div>
                   </div>
@@ -546,80 +531,71 @@ function SsoAdminContent() {
                       signing is on AND a key resolves (stored or environment), as the
                       SAML login path signs. Never claim signed if it is not. */}
                   <p style={{ ...mutedStyle, marginTop: 8 }} data-request-signing>
-                    {p.samlSignRequests === true &&
+                    {expansionCopy.text(p.samlSignRequests === true &&
                     (p.samlSpSigningKeySource === "stored" || p.samlSpSigningKeySource === "env")
                       ? "Request signing: AuthnRequests are signed with the connection's signing key."
                       : p.samlSignRequests === true
                         ? "Request signing is on, but no signing key is installed: AuthnRequests go out unsigned until one is."
-                        : "Request signing: off — AuthnRequests are sent unsigned."}{" "}
-                    Assertions must be signed by the IdP.
-                  </p>
+                        : "Request signing: off — AuthnRequests are sent unsigned.")}{expansionCopy.text(" ")}{expansionCopy.text("Assertions must be signed by the IdP.")}</p>
                 </div>
 
                 {/* R8.2.2 — SCIM-managed warning */}
                 {p.samlScimManaged ? (
                   <div style={{ ...warnBoxStyle, marginTop: 12 }}>
-                    <strong>SCIM-managed org:</strong> Just-In-Time (JIT) user provisioning
-                    is suppressed for this connection because the organisation is managed by
-                    SCIM. Users must be provisioned by the SCIM directory sync, not by SAML
-                    login. Logins from unknown users will be rejected.
-                  </div>
+                    <strong>{expansionCopy.text("SCIM-managed org:")}</strong>{expansionCopy.text(" Just-In-Time (JIT) user provisioning is suppressed for this connection because the organisation is managed by SCIM. Users must be provisioned by the SCIM directory sync, not by SAML login. Logins from unknown users will be rejected.")}</div>
                 ) : null}
 
                 {/* Existing SAML config summary — R8.2.2 extended */}
-                {isConfigured(p) ? (
+                {expansionCopy.text(isConfigured(p) ? (
                   <div style={fieldGroupStyle}>
-                    <label style={labelStyle}>Current SAML Configuration</label>
+                    <label style={labelStyle}>{expansionCopy.text("Current SAML Configuration")}</label>
 
                     {/* R8.2.2 — cert expiry warning banner */}
-                    {(() => {
+                    {expansionCopy.text((() => {
                       const expiry = certExpiryLabel(p.samlCertNotAfter);
                       if (expiry.style !== "ok") {
                         return (
-                          <div style={expiry.style === "error" ? { ...warnBoxStyle, borderColor: "#fecaca", background: "#fef2f2", color: "#7f1d1d" } : warnBoxStyle}>
-                            <strong>Certificate expiry warning:</strong> {expiry.label}.
-                            {" "}Use the certificate rotation panel below to add and promote a
-                            new IdP signing certificate before expiry.
-                          </div>
+                          <div data-closure-ui={closureCopy.locale} style={expiry.style === "error" ? { ...warnBoxStyle, borderColor: "#fecaca", background: "#fef2f2", color: "#7f1d1d" } : warnBoxStyle}>
+                            <strong>{expansionCopy.text("Certificate expiry warning:")}</strong> {expiry.label}{expansionCopy.text(".")}{expansionCopy.text(" ")}{expansionCopy.text("Use the certificate rotation panel below to add and promote a new IdP signing certificate before expiry.")}</div>
                         );
                       }
                       return null;
-                    })()}
+                    })())}
 
                     <div style={configSummaryStyle}>
                       <div>
-                        <span style={mutedStyle}>SSO URL: </span>
+                        <span style={mutedStyle}>{expansionCopy.text("SSO URL: ")}</span>
                         <code style={codeStyle}>{p.samlSsoUrl}</code>
                       </div>
                       {/* R8.2.2 — SP Entity ID (what the SP sends in AuthnRequests) */}
-                      {p.samlEntityId ? (
+                      {expansionCopy.text(p.samlEntityId ? (
                         <div>
-                          <span style={mutedStyle}>SP Entity ID: </span>
+                          <span style={mutedStyle}>{expansionCopy.text("SP Entity ID: ")}</span>
                           <code style={codeStyle}>{p.samlEntityId}</code>
                         </div>
-                      ) : null}
+                      ) : null)}
                       {/* R8.2.2 — IdP Entity ID (from the IdP's metadata EntityDescriptor) */}
-                      {p.samlIdpEntityId ? (
+                      {expansionCopy.text(p.samlIdpEntityId ? (
                         <div>
-                          <span style={mutedStyle}>IdP Entity ID: </span>
+                          <span style={mutedStyle}>{expansionCopy.text("IdP Entity ID: ")}</span>
                           <code style={codeStyle}>{p.samlIdpEntityId}</code>
                         </div>
-                      ) : null}
+                      ) : null)}
                       {/* R8.2.2 — NameID format */}
-                      {p.samlNameIdFormat ? (
+                      {expansionCopy.text(p.samlNameIdFormat ? (
                         <div>
-                          <span style={mutedStyle}>NameID format: </span>
+                          <span style={mutedStyle}>{expansionCopy.text("NameID format: ")}</span>
                           <code style={codeStyle}>{p.samlNameIdFormat}</code>
                         </div>
-                      ) : null}
+                      ) : null)}
                       <div>
-                        <span style={mutedStyle}>Cert fingerprint (SHA-256): </span>
+                        <span style={mutedStyle}>{expansionCopy.text("Cert fingerprint (SHA-256): ")}</span>
                         <code style={codeStyle}>{p.samlCertFingerprint}</code>
                       </div>
                       {/* R8.2.2 — Cert expiry date */}
-                      {p.samlCertNotAfter ? (
+                      {expansionCopy.text(p.samlCertNotAfter ? (
                         <div>
-                          <span style={mutedStyle}>Cert expiry: </span>
+                          <span style={mutedStyle}>{expansionCopy.text("Cert expiry: ")}</span>
                           <code style={{
                             ...codeStyle,
                             color: certExpiryLabel(p.samlCertNotAfter).style === "error"
@@ -633,50 +609,41 @@ function SsoAdminContent() {
                         </div>
                       ) : (
                         <div>
-                          <span style={mutedStyle}>Cert expiry: </span>
-                          <code style={{ ...codeStyle, color: "#92400e" }}>
-                            Unknown — re-ingest metadata to populate
-                          </code>
+                          <span style={mutedStyle}>{expansionCopy.text("Cert expiry: ")}</span>
+                          <code style={{ ...codeStyle, color: "#92400e" }}>{expansionCopy.text("Unknown — re-ingest metadata to populate")}</code>
                         </div>
-                      )}
+                      ))}
                       {/* R8.2.2 — JIT provisioning status */}
                       <div>
-                        <span style={mutedStyle}>JIT provisioning: </span>
+                        <span style={mutedStyle}>{expansionCopy.text("JIT provisioning: ")}</span>
                         <code style={codeStyle}>
-                          {p.samlScimManaged
+                          {expansionCopy.text(p.samlScimManaged
                             ? "disabled (SCIM-managed)"
                             : p.jitDefaultRole
                               ? `enabled (role: ${p.jitDefaultRole})`
-                              : "disabled"}
+                              : "disabled")}
                         </code>
                       </div>
                     </div>
                   </div>
-                ) : null}
+                ) : null)}
 
                 {/* R8.2.1 — Test-connection preflight */}
-                {isConfigured(p) ? (
+                {expansionCopy.text(isConfigured(p) ? (
                   <div style={fieldGroupStyle}>
-                    <label style={labelStyle}>Connection Health Check</label>
-                    <p style={{ ...mutedStyle, marginBottom: 8 }}>
-                      Verify that your SAML configuration is complete and internally
-                      consistent. This check is performed locally — no browser redirect
-                      to your IdP occurs and no session is created.
-                    </p>
+                    <label style={labelStyle}>{expansionCopy.text("Connection Health Check")}</label>
+                    <p style={{ ...mutedStyle, marginBottom: 8 }}>{expansionCopy.text("Verify that your SAML configuration is complete and internally consistent. This check is performed locally — no browser redirect to your IdP occurs and no session is created.")}</p>
 
                     {/* Last test status from DB */}
-                    {p.samlLastTestedAt ? (
-                      <div style={lastTestBannerStyle(p.samlLastTestStatus ?? null)}>
-                        Last tested: {formatUtcAuditDateTime(p.samlLastTestedAt)}
-                        {" — "}
-                        <strong>{p.samlLastTestStatus ?? "unknown"}</strong>
-                        {p.samlLastTestError ? (
-                          <span style={{ marginLeft: 8, fontFamily: "monospace", fontSize: 11 }}>
-                            ({p.samlLastTestError})
-                          </span>
-                        ) : null}
+                    {expansionCopy.text(p.samlLastTestedAt ? (
+                      <div style={lastTestBannerStyle(p.samlLastTestStatus ?? null)}>{expansionCopy.text("Last tested: ")}{expansionCopy.text(formatUtcAuditDateTime(p.samlLastTestedAt))}
+                        {expansionCopy.text(" — ")}
+                        <strong>{expansionCopy.text(p.samlLastTestStatus ?? "unknown")}</strong>
+                        {expansionCopy.text(p.samlLastTestError ? (
+                          <span style={{ marginLeft: 8, fontFamily: "monospace", fontSize: 11 }}>{expansionCopy.text("(")}{p.samlLastTestError}{expansionCopy.text(")")}</span>
+                        ) : null)}
                       </div>
-                    ) : null}
+                    ) : null)}
 
                     <Button
                       variant="primary"
@@ -686,65 +653,59 @@ function SsoAdminContent() {
                       disabled={testBusy[p.id]}
                       onClick={() => void handleTestConnection(p.id)}
                     >
-                      {testBusy[p.id] ? "Running check…" : "Run health check"}
+                      {expansionCopy.text(testBusy[p.id] ? "Running check…" : "Run health check")}
                     </Button>
 
-                    {testError[p.id] ? (
-                      <div style={{ ...errorBoxStyle, marginTop: 10 }}>{testError[p.id]}</div>
-                    ) : null}
+                    {expansionCopy.text(testError[p.id] ? (
+                      <div style={{ ...errorBoxStyle, marginTop: 10 }}>{expansionCopy.text(testError[p.id])}</div>
+                    ) : null)}
 
-                    {testResult[p.id] ? (
+                    {expansionCopy.text(testResult[p.id] ? (
                       <div style={{
                         ...(testResult[p.id]!.ok ? successBoxStyle : errorBoxStyle),
                         marginTop: 10,
                       }}>
                         <strong>
-                          {testResult[p.id]!.ok ? "✓ All checks passed" : "✗ Some checks failed"}
+                          {expansionCopy.text(testResult[p.id]!.ok ? "✓ All checks passed" : "✗ Some checks failed")}
                         </strong>
                         <ul style={{ margin: "8px 0 0 0", paddingLeft: 20, fontSize: 12 }}>
-                          {testResult[p.id]!.checks.map((c) => (
+                          {expansionCopy.text(testResult[p.id]!.checks.map((c) => (
                             <li key={c.name}>
-                              {c.ok ? "✓" : "✗"} {c.name.replace(/_/g, " ")}
-                              {c.detail ? <span style={{ color: "#92400e" }}> — {c.detail}</span> : null}
+                              {expansionCopy.text(c.ok ? "✓" : "✗")} {expansionCopy.text(c.name.replace(/_/g, " "))}
+                              {expansionCopy.text(c.detail ? <span style={{ color: "#92400e" }}>{expansionCopy.text(" — ")}{c.detail}</span> : null)}
                             </li>
-                          ))}
+                          )))}
                         </ul>
-                        {testResult[p.id]!.certNextFingerprint ? (
+                        {expansionCopy.text(testResult[p.id]!.certNextFingerprint ? (
                           <div style={{ marginTop: 6, fontSize: 11 }}>
-                            <span style={mutedStyle}>Rotation cert fingerprint: </span>
+                            <span style={mutedStyle}>{expansionCopy.text("Rotation cert fingerprint: ")}</span>
                             <code style={codeStyle}>{testResult[p.id]!.certNextFingerprint}</code>
                           </div>
-                        ) : null}
+                        ) : null)}
                       </div>
-                    ) : null}
+                    ) : null)}
                   </div>
-                ) : null}
+                ) : null)}
 
                 {/* R8.2.1 — Certificate rotation */}
-                {isConfigured(p) ? (
+                {expansionCopy.text(isConfigured(p) ? (
                   <div style={fieldGroupStyle}>
-                    <label style={labelStyle}>Certificate Rotation (Zero-Downtime)</label>
-                    <p style={{ ...mutedStyle, marginBottom: 8 }}>
-                      Add a secondary certificate before your IdP rotates its signing cert.
-                      Both certs will be accepted during the transition window.
-                      Once confirmed, promote the new cert to primary.
-                    </p>
+                    <label style={labelStyle}>{expansionCopy.text("Certificate Rotation (Zero-Downtime)")}</label>
+                    <p style={{ ...mutedStyle, marginBottom: 8 }}>{expansionCopy.text("Add a secondary certificate before your IdP rotates its signing cert. Both certs will be accepted during the transition window. Once confirmed, promote the new cert to primary.")}</p>
 
                     {/* Show current cert fingerprints */}
                     <div style={configSummaryStyle}>
                       <div>
-                        <span style={mutedStyle}>Primary cert fingerprint: </span>
-                        <code style={codeStyle}>{p.samlCertFingerprint ?? "(not set)"}</code>
+                        <span style={mutedStyle}>{expansionCopy.text("Primary cert fingerprint: ")}</span>
+                        <code style={codeStyle}>{expansionCopy.text(p.samlCertFingerprint ?? "(not set)")}</code>
                       </div>
-                      {p.samlCertNextFingerprint ? (
+                      {expansionCopy.text(p.samlCertNextFingerprint ? (
                         <div style={{ marginTop: 4 }}>
-                          <span style={{ ...mutedStyle, color: "#166534" }}>Rotation cert fingerprint: </span>
+                          <span style={{ ...mutedStyle, color: "#166534" }}>{expansionCopy.text("Rotation cert fingerprint: ")}</span>
                           <code style={{ ...codeStyle, color: "#166534" }}>{p.samlCertNextFingerprint}</code>
-                          <span style={{ marginLeft: 8, fontSize: 11, color: "#166534" }}>
-                            (both certs accepted)
-                          </span>
+                          <span style={{ marginLeft: 8, fontSize: 11, color: "#166534" }}>{expansionCopy.text("(both certs accepted)")}</span>
                         </div>
-                      ) : null}
+                      ) : null)}
                     </div>
 
                     {/* Add next cert */}
@@ -752,13 +713,11 @@ function SsoAdminContent() {
                       <label
                         style={{ ...labelStyle, fontWeight: 500 }}
                         htmlFor={`sso-next-cert-${p.id}`}
-                      >
-                        Add rotation certificate
-                      </label>
+                      >{expansionCopy.text("Add rotation certificate")}</label>
                       <textarea
                         id={`sso-next-cert-${p.id}`}
                         rows={4}
-                        placeholder="-----BEGIN CERTIFICATE-----&#10;MIICxD...&#10;-----END CERTIFICATE-----&#10;(PEM or base64-only both accepted)"
+                        placeholder={expansionCopy.text("-----BEGIN CERTIFICATE-----\nMIICxD...\n-----END CERTIFICATE-----\n(PEM or base64-only both accepted)")}
                         value={nextCertPem[p.id] ?? ""}
                         onChange={(e) =>
                           setNextCertPem((prev) => ({ ...prev, [p.id]: e.target.value }))
@@ -776,50 +735,42 @@ function SsoAdminContent() {
                           }
                           onClick={() => void handleAddNextCert(p.id)}
                         >
-                          {certBusy[p.id] ? "Saving…" : "Add rotation cert"}
+                          {expansionCopy.text(certBusy[p.id] ? "Saving…" : "Add rotation cert")}
                         </Button>
-                        {!(nextCertPem[p.id] ?? "").trim() ? (
-                          <span id={`sso-next-cert-reason-${p.id}`} style={mutedStyle}>
-                            Paste the IdP&apos;s new certificate above to add it.
-                          </span>
-                        ) : null}
-                        {p.samlCertNextFingerprint ? (
+                        {expansionCopy.text(!(nextCertPem[p.id] ?? "").trim() ? (
+                          <span id={`sso-next-cert-reason-${p.id}`} style={mutedStyle}>{expansionCopy.text("Paste the IdP's new certificate above to add it.")}</span>
+                        ) : null)}
+                        {expansionCopy.text(p.samlCertNextFingerprint ? (
                           <Button
                             variant="secondary"
                             size="sm"
                             style={{ color: "#166534", borderColor: "#86efac" }}
                             disabled={certBusy[p.id]}
                             onClick={() => void handlePromoteNextCert(p.id)}
-                          >
-                            Promote to primary →
-                          </Button>
-                        ) : null}
+                          >{expansionCopy.text("Promote to primary →")}</Button>
+                        ) : null)}
                       </div>
                     </div>
 
-                    {certError[p.id] ? (
-                      <div style={{ ...errorBoxStyle, marginTop: 10 }}>{certError[p.id]}</div>
-                    ) : null}
-                    {certResult[p.id] ? (
-                      <div style={{ ...successBoxStyle, marginTop: 10 }}>{certResult[p.id]}</div>
-                    ) : null}
+                    {expansionCopy.text(certError[p.id] ? (
+                      <div style={{ ...errorBoxStyle, marginTop: 10 }}>{expansionCopy.text(certError[p.id])}</div>
+                    ) : null)}
+                    {expansionCopy.text(certResult[p.id] ? (
+                      <div style={{ ...successBoxStyle, marginTop: 10 }}>{expansionCopy.text(certResult[p.id])}</div>
+                    ) : null)}
                   </div>
-                ) : null}
+                ) : null)}
 
                 {/* Ingest IdP metadata */}
                 <div style={fieldGroupStyle}>
                   <label style={labelStyle} htmlFor={`sso-metadata-${p.id}`}>
-                    {isConfigured(p) ? "Re-ingest IdP Metadata" : "Ingest IdP Metadata"}
+                    {expansionCopy.text(isConfigured(p) ? "Re-ingest IdP Metadata" : "Ingest IdP Metadata")}
                   </label>
-                  <p style={{ ...mutedStyle, marginBottom: 6 }}>
-                    Paste the XML metadata document from your Identity Provider.
-                    The SSO URL, certificate, NameID format, and EntityID will be
-                    extracted automatically.
-                  </p>
+                  <p style={{ ...mutedStyle, marginBottom: 6 }}>{expansionCopy.text("Paste the XML metadata document from your Identity Provider. The SSO URL, certificate, NameID format, and EntityID will be extracted automatically.")}</p>
                   <textarea
                     id={`sso-metadata-${p.id}`}
                     rows={6}
-                    placeholder="<?xml version=&quot;1.0&quot;?><EntityDescriptor ...>...</EntityDescriptor>"
+                    placeholder={expansionCopy.text("<?xml version=\"1.0\"?><EntityDescriptor ...>...</EntityDescriptor>")}
                     value={metadataXml[p.id] ?? ""}
                     onChange={(e) =>
                       setMetadataXml((prev) => ({ ...prev, [p.id]: e.target.value }))
@@ -837,54 +788,50 @@ function SsoAdminContent() {
                       }
                       onClick={() => void handleIngest(p.id)}
                     >
-                      {busy[p.id] ? "Ingesting…" : "Ingest metadata"}
+                      {expansionCopy.text(busy[p.id] ? "Ingesting…" : "Ingest metadata")}
                     </Button>
                     {/* PV-DIS-003 — the button waits for input; it says so
                         rather than looking broken. */}
-                    {!(metadataXml[p.id] ?? "").trim() ? (
-                      <span id={`sso-metadata-reason-${p.id}`} style={mutedStyle}>
-                        Paste the IdP metadata XML above to ingest it.
-                      </span>
-                    ) : null}
+                    {expansionCopy.text(!(metadataXml[p.id] ?? "").trim() ? (
+                      <span id={`sso-metadata-reason-${p.id}`} style={mutedStyle}>{expansionCopy.text("Paste the IdP metadata XML above to ingest it.")}</span>
+                    ) : null)}
                     <a
                       href={loginTestUrl(p.id)}
                       target="_blank"
                       rel="noopener noreferrer"
                       style={testLinkStyle}
-                    >
-                      Test SP-initiated login →
-                    </a>
+                    >{expansionCopy.text("Test SP-initiated login →")}</a>
                   </div>
 
-                  {ingestError[p.id] ? (
-                    <div style={{ ...errorBoxStyle, marginTop: 10 }}>{ingestError[p.id]}</div>
-                  ) : null}
+                  {expansionCopy.text(ingestError[p.id] ? (
+                    <div style={{ ...errorBoxStyle, marginTop: 10 }}>{expansionCopy.text(ingestError[p.id])}</div>
+                  ) : null)}
 
-                  {ingestResult[p.id] ? (
+                  {expansionCopy.text(ingestResult[p.id] ? (
                     <div style={{ ...successBoxStyle, marginTop: 10 }}>
-                      <strong>Metadata ingested successfully.</strong>
+                      <strong>{expansionCopy.text("Metadata ingested successfully.")}</strong>
                       <div style={{ marginTop: 8, display: "flex", flexDirection: "column", gap: 4 }}>
                         <div>
-                          <span style={mutedStyle}>SSO URL: </span>
+                          <span style={mutedStyle}>{expansionCopy.text("SSO URL: ")}</span>
                           <code style={codeStyle}>{ingestResult[p.id]!.extracted.ssoUrl}</code>
                         </div>
                         <div>
-                          <span style={mutedStyle}>IdP Entity ID: </span>
+                          <span style={mutedStyle}>{expansionCopy.text("IdP Entity ID: ")}</span>
                           <code style={codeStyle}>{ingestResult[p.id]!.extracted.entityId}</code>
                         </div>
                         <div>
-                          <span style={mutedStyle}>Cert fingerprint: </span>
+                          <span style={mutedStyle}>{expansionCopy.text("Cert fingerprint: ")}</span>
                           <code style={codeStyle}>{ingestResult[p.id]!.extracted.certFingerprint}</code>
                         </div>
-                        {ingestResult[p.id]!.extracted.nameIdFormat ? (
+                        {expansionCopy.text(ingestResult[p.id]!.extracted.nameIdFormat ? (
                           <div>
-                            <span style={mutedStyle}>NameID format: </span>
+                            <span style={mutedStyle}>{expansionCopy.text("NameID format: ")}</span>
                             <code style={codeStyle}>{ingestResult[p.id]!.extracted.nameIdFormat}</code>
                           </div>
-                        ) : null}
+                        ) : null)}
                         {/* R8.2.2 — show cert expiry immediately after ingest */}
                         <div>
-                          <span style={mutedStyle}>Cert expiry: </span>
+                          <span style={mutedStyle}>{expansionCopy.text("Cert expiry: ")}</span>
                           <code style={{
                             ...codeStyle,
                             color: ingestResult[p.id]!.extracted.certNotAfter
@@ -900,7 +847,7 @@ function SsoAdminContent() {
                         </div>
                       </div>
                     </div>
-                  ) : null}
+                  ) : null)}
                 </div>
               </>
             ) : null}

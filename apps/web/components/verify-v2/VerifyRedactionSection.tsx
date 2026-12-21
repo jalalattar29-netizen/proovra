@@ -1,3 +1,5 @@
+"use client";
+import { useIntakeVerifyCopy as useExpansionCopy } from "../../lib/intake-verify-copy/use-intake-verify-copy";
 /**
  * PHASE 12B (Evidence Operations) — Verify page redaction section.
  *
@@ -50,6 +52,7 @@ export function VerifyRedactionSection({
   typo: Record<string, CSSProperties>;
   brand: Record<string, string>;
 }) {
+  const expansionCopy = useExpansionCopy();
   if (!redaction) return null;
 
   const rows: Array<{ label: string; value: string }> = [];
@@ -89,7 +92,7 @@ export function VerifyRedactionSection({
   }
 
   return (
-    <section
+    <section data-intake-verify-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       data-testid="verify-redaction"
       data-verify-redaction-published={
         redaction.hasPublishedDerivative ? "true" : "false"
@@ -100,13 +103,8 @@ export function VerifyRedactionSection({
         padding: "14px 16px",
       }}
     >
-      <h3 style={{ ...typo.small, color: brand.ink, margin: 0, fontWeight: 700 }}>
-        Redaction
-      </h3>
-      <p style={{ ...typo.small, fontSize: 12.5, marginTop: 6, lineHeight: 1.5 }}>
-        Whether a redacted copy of this record has been published, and what
-        was reviewed before it was.
-      </p>
+      <h3 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ ...typo.small, color: brand.ink, margin: 0, fontWeight: 700 }}>{expansionCopy.text("Redaction")}</h3>
+      <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ ...typo.small, fontSize: 12.5, marginTop: 6, lineHeight: 1.5 }}>{expansionCopy.text("Whether a redacted copy of this record has been published, and what was reviewed before it was.")}</p>
 
       <dl
         data-testid="verify-redaction-rows"
@@ -119,8 +117,8 @@ export function VerifyRedactionSection({
       >
         {rows.map((r) => (
           <div key={r.label}>
-            <dt style={{ ...typo.small, fontSize: 11.5, opacity: 0.75 }}>
-              {r.label}
+            <dt data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ ...typo.small, fontSize: 11.5, opacity: 0.75 }}>
+              {expansionCopy.text(r.label)}
             </dt>
             <dd style={{ ...typo.small, fontSize: 13, margin: "2px 0 0", fontWeight: 600 }}>
               {r.value}
@@ -129,7 +127,7 @@ export function VerifyRedactionSection({
         ))}
       </dl>
 
-      {redaction.limitations.length > 0 ? (
+      {expansionCopy.text(redaction.limitations.length > 0 ? (
         <ul
           data-testid="verify-redaction-limitations"
           style={{
@@ -142,11 +140,11 @@ export function VerifyRedactionSection({
             gap: 4,
           }}
         >
-          {redaction.limitations.map((code) => (
-            <li key={code}>{LIMITATION_COPY[code] ?? humanise(code)}</li>
-          ))}
+          {expansionCopy.text(redaction.limitations.map((code) => (
+            <li key={code}>{expansionCopy.text(LIMITATION_COPY[code] ?? humanise(code))}</li>
+          )))}
         </ul>
-      ) : null}
+      ) : null)}
     </section>
   );
 }

@@ -1,4 +1,5 @@
 "use client";
+import { useBusinessCopy as useExpansionCopy } from "../../../../lib/business-copy/use-business-copy";
 import { identifierLabel } from "@proovra/shared";
 import { toSafeUserError } from "../../../../lib/feedback/toSafeUserError";
 
@@ -53,6 +54,7 @@ export default function BatchAnalysisPage() {
 const BATCH_POLL_INTERVAL_MS = 4_000;
 
 function BatchAnalysisPageInner() {
+  const expansionCopy = useExpansionCopy();
   const { user } = useAuth();
   const { addToast } = useToast();
   const { confirm } = useConfirmAction();
@@ -284,23 +286,18 @@ function BatchAnalysisPageInner() {
 
   return (
     <DashboardShell
-      eyebrow="Batch Analysis"
-      title="Analyze multiple evidence items"
-      highlight="at once."
+      eyebrow={expansionCopy.text("Batch Analysis")}
+      title={expansionCopy.text("Analyze multiple evidence items")}
+      highlight={expansionCopy.text("at once.")}
       description={
-        <>
-          Create batch jobs, monitor progress, review outcomes, and export result
-          sets for larger evidence workloads.
-        </>
+        expansionCopy.text(<>{expansionCopy.text("Create batch jobs, monitor progress, review outcomes, and export result sets for larger evidence workloads.")}</>)
       }
       action={
-        <Button
+        <Button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
           variant="primary"
           onClick={() => setShowNewJobForm((prev) => !prev)}
           className="dashboard-batch-responsive-btn"
-        >
-          + New Batch Job
-        </Button>
+        >{expansionCopy.text("+ New Batch Job")}</Button>
       }
     >
       <style jsx global>{`
@@ -484,83 +481,73 @@ function BatchAnalysisPageInner() {
             <div className="p-6 md:p-7">
               <form onSubmit={handleCreateJob} className="dashboard-batch-form-grid">
                 <div>
-                  <label
+                  <label data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                     style={{
                       display: "block",
                       fontSize: 13,
                       marginBottom: 6,
                       color: "var(--app-ink-secondary)",
                     }}
-                  >
-                    Batch Name
-                  </label>
+                  >{expansionCopy.text("Batch Name")}</label>
                   <input
                     type="text"
                     value={jobName}
                     onChange={(e) => setJobName(e.target.value)}
-                    placeholder="e.g., Q1 2026 Review"
+                    placeholder={expansionCopy.text("e.g., Q1 2026 Review")}
                     className="app-form-input"
                   />
                 </div>
 
                 <div>
-                  <label
+                  <label data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                     style={{
                       display: "block",
                       fontSize: 13,
                       marginBottom: 6,
                       color: "var(--app-ink-secondary)",
                     }}
-                  >
-                    Description (optional)
-                  </label>
+                  >{expansionCopy.text("Description (optional)")}</label>
                   <textarea
                     value={jobDescription}
                     onChange={(e) => setJobDescription(e.target.value)}
-                    placeholder="Add notes about this batch"
+                    placeholder={expansionCopy.text("Add notes about this batch")}
                     rows={2}
                     className="app-form-input"
                   />
                 </div>
 
                 <div>
-                  <label
+                  <label data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                     style={{
                       display: "block",
                       fontSize: 13,
                       marginBottom: 6,
                       color: "var(--app-ink-secondary)",
                     }}
-                  >
-                    Evidence IDs (one per line)
-                  </label>
+                  >{expansionCopy.text("Evidence IDs (one per line)")}</label>
                   <textarea
                     value={evidenceIds}
                     onChange={(e) => setEvidenceIds(e.target.value)}
-                    placeholder={"e.g.\nabc-123\ndef-456\nghi-789"}
+                    placeholder={expansionCopy.text("e.g.\nabc-123\ndef-456\nghi-789")}
                     rows={6}
                     className="app-form-input dashboard-batch-mono"
                   />
                 </div>
 
                 <div className="dashboard-batch-form-actions">
-                  <Button
+                  <Button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                     type="submit"
                     variant="primary"
                     disabled={submitting}
                     loading={submitting}
                     data-batch-create-submit
-                  >
-                    Create & Start Batch
-                  </Button>
+                  >{expansionCopy.text("Create & Start Batch")}</Button>
 
-                  <Button
+                  <Button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                     type="button"
                     onClick={() => setShowNewJobForm(false)}
                     variant="secondary"
-                  >
-                    Cancel
-                  </Button>
+                  >{expansionCopy.text("Cancel")}</Button>
                 </div>
               </form>
             </div>
@@ -588,7 +575,7 @@ function BatchAnalysisPageInner() {
             >
               <div className="p-6">
                 <div style={{ fontSize: 13, color: "var(--app-ink-secondary)" }}>
-                  {item.label}
+                  {expansionCopy.text(item.label)}
                 </div>
                 <div
                   className="dashboard-batch-card-metric-value"
@@ -605,22 +592,20 @@ function BatchAnalysisPageInner() {
         {listState !== "ok" && jobs.length === 0 && !loading ? (
           <Card padding="none">
             <div className="p-6" data-batch-list-state={listState}>
-              {listState === "not_included" ? (
+              {expansionCopy.text(listState === "not_included" ? (
                 <EmptyState
-                  title="Batch analysis is not included"
+                  title={expansionCopy.text("Batch analysis is not included")}
                   purpose="Batch analysis is not part of this workspace's plan."
                 />
               ) : (
                 <EmptyState
-                  title="Batch jobs could not be loaded"
+                  title={expansionCopy.text("Batch jobs could not be loaded")}
                   purpose="This is not an empty list — the jobs could not be read just now."
                   action={
-                    <Button variant="secondary" onClick={() => void loadJobs()}>
-                      Try again
-                    </Button>
+                    <Button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} variant="secondary" onClick={() => void loadJobs()}>{expansionCopy.text("Try again")}</Button>
                   }
                 />
-              )}
+              ))}
             </div>
           </Card>
         ) : loading && jobs.length === 0 ? (
@@ -639,23 +624,19 @@ function BatchAnalysisPageInner() {
           >
             <div className="p-6">
               <EmptyState
-                title="No Batch Jobs"
+                title={expansionCopy.text("No Batch Jobs")}
                 purpose="Create your first batch job to analyze multiple evidence items."
                 action={
-                  <Button variant="primary" onClick={() => setShowNewJobForm(true)}>
-                    Create Batch Job
-                  </Button>
+                  <Button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} variant="primary" onClick={() => setShowNewJobForm(true)}>{expansionCopy.text("Create Batch Job")}</Button>
                 }
               />
             </div>
           </Card>
         ) : (
           <div className="dashboard-batch-job-list">
-            {truncated ? (
-              <p className="text-sm" data-batch-list-truncated>
-                Showing your {jobs.length} most recent jobs.
-              </p>
-            ) : null}
+            {expansionCopy.text(truncated ? (
+              <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="text-sm" data-batch-list-truncated>{expansionCopy.text("Showing your ")}{jobs.length}{expansionCopy.text(" most recent jobs.")}</p>
+            ) : null)}
             {jobs.map((job) => (
               <Card
                 key={job.id}
@@ -671,7 +652,7 @@ function BatchAnalysisPageInner() {
                         </p>
                       </div>
 
-                      <span
+                      <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                         className="dashboard-batch-job-status"
                         style={{
                           ...getStatusPillStyle(job.status),
@@ -682,15 +663,15 @@ function BatchAnalysisPageInner() {
                           textTransform: "capitalize",
                         }}
                       >
-                        {identifierLabel(job.status)}
+                        {expansionCopy.text(identifierLabel(job.status))}
                       </span>
                     </div>
 
                     <div>
                       <div className="dashboard-batch-progress-row">
-                        <span style={{ color: "var(--app-ink-secondary)" }}>Progress</span>
-                        <span style={{ color: "var(--app-ink-heading)", fontWeight: 600 }}>
-                          {job.processedItems + job.failedItems} / {job.totalItems}
+                        <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ color: "var(--app-ink-secondary)" }}>{expansionCopy.text("Progress")}</span>
+                        <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ color: "var(--app-ink-heading)", fontWeight: 600 }}>
+                          {expansionCopy.text(job.processedItems + job.failedItems)}{expansionCopy.text(" / ")}{job.totalItems}
                         </span>
                       </div>
 
@@ -714,9 +695,7 @@ function BatchAnalysisPageInner() {
                           borderRadius: 16,
                         }}
                       >
-                        <div style={{ fontSize: 12, color: "var(--app-ink-secondary)" }}>
-                          Processed
-                        </div>
+                        <div style={{ fontSize: 12, color: "var(--app-ink-secondary)" }}>{expansionCopy.text("Processed")}</div>
                         <div
                           style={{
                             fontSize: 24,
@@ -736,9 +715,7 @@ function BatchAnalysisPageInner() {
                           borderRadius: 16,
                         }}
                       >
-                        <div style={{ fontSize: 12, color: "var(--app-ink-secondary)" }}>
-                          Failed
-                        </div>
+                        <div style={{ fontSize: 12, color: "var(--app-ink-secondary)" }}>{expansionCopy.text("Failed")}</div>
                         <div
                           style={{
                             fontSize: 24,
@@ -758,9 +735,7 @@ function BatchAnalysisPageInner() {
                           borderRadius: 16,
                         }}
                       >
-                        <div style={{ fontSize: 12, color: "var(--app-ink-secondary)" }}>
-                          Pending
-                        </div>
+                        <div style={{ fontSize: 12, color: "var(--app-ink-secondary)" }}>{expansionCopy.text("Pending")}</div>
                         <div
                           style={{
                             fontSize: 24,
@@ -769,10 +744,10 @@ function BatchAnalysisPageInner() {
                             marginTop: 4,
                           }}
                         >
-                          {Math.max(
+                          {expansionCopy.text(Math.max(
                             0,
                             job.totalItems - job.processedItems - job.failedItems
-                          )}
+                          ))}
                         </div>
                       </div>
                     </div>
@@ -781,13 +756,11 @@ function BatchAnalysisPageInner() {
                       const summary = summaries[job.id];
                       if (!summary) return null;
                       if (summary === "loading") {
-                        return <p style={{ margin: 0, fontSize: 13 }}>Loading summary…</p>;
+                        return <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ margin: 0, fontSize: 13 }}>{expansionCopy.text("Loading summary…")}</p>;
                       }
                       if (summary === "failed") {
                         return (
-                          <p data-batch-summary-state="failed" style={{ margin: 0, fontSize: 13 }}>
-                            The summary could not be loaded. Try again.
-                          </p>
+                          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} data-batch-summary-state="failed" style={{ margin: 0, fontSize: 13 }}>{expansionCopy.text("The summary could not be loaded. Try again.")}</p>
                         );
                       }
                       const empty =
@@ -796,7 +769,7 @@ function BatchAnalysisPageInner() {
                       return (
                         <div data-batch-summary={job.id} style={{ display: "grid", gap: 8, fontSize: 13 }}>
                           {empty ? (
-                            <p style={{ margin: 0 }}>This run recorded no metadata breakdown.</p>
+                            <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ margin: 0 }}>{expansionCopy.text("This run recorded no metadata breakdown.")}</p>
                           ) : (
                             <>
                               {[
@@ -805,11 +778,11 @@ function BatchAnalysisPageInner() {
                               ].map((group) =>
                                 group.rows.length > 0 ? (
                                   <div key={group.key} data-batch-breakdown={group.key}>
-                                    <strong>{group.title}</strong>
+                                    <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text(group.title)}</strong>
                                     <ul style={{ margin: "4px 0 0", paddingLeft: 18 }}>
                                       {group.rows.map((row) => (
                                         <li key={row.label}>
-                                          {identifierLabel(row.label)}: {row.count}
+                                          {identifierLabel(row.label)}{expansionCopy.text(": ")}{row.count}
                                         </li>
                                       ))}
                                     </ul>
@@ -823,32 +796,26 @@ function BatchAnalysisPageInner() {
                     })()}
 
                     <div className="dashboard-batch-actions-row">
-                      {(job.status === "completed" || job.status === "cancelled") && (
-                        <Button
+                      {expansionCopy.text((job.status === "completed" || job.status === "cancelled") && (
+                        <Button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                           onClick={() => void handleViewSummary(job.id)}
                           variant="secondary"
                           data-batch-view-summary={job.id}
-                        >
-                          View summary
-                        </Button>
-                      )}
-                      {job.status === "completed" && (
-                        <Button
+                        >{expansionCopy.text("View summary")}</Button>
+                      ))}
+                      {expansionCopy.text(job.status === "completed" && (
+                        <Button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                           onClick={() => handleExportResults(job.id)}
                           variant="secondary"
-                        >
-                          Export CSV
-                        </Button>
-                      )}
+                        >{expansionCopy.text("Export CSV")}</Button>
+                      ))}
 
-                      {["pending", "processing"].includes(job.status) && (
-                        <Button
+                      {expansionCopy.text(["pending", "processing"].includes(job.status) && (
+                        <Button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                           onClick={() => handleCancelJob(job.id)}
                           variant="destructive"
-                        >
-                          Cancel
-                        </Button>
-                      )}
+                        >{expansionCopy.text("Cancel")}</Button>
+                      ))}
                     </div>
                   </div>
                 </div>

@@ -1,4 +1,6 @@
 "use client";
+import {useClosureCopy} from "../../../../../lib/closure-copy/use-closure-copy";
+import { useAssuranceCopy as useExpansionCopy } from "../../../../../lib/assurance-copy/use-assurance-copy";
 
 /**
  * Phase P1.1 — SSO Health Dashboard.
@@ -122,6 +124,8 @@ export default function SsoHealthPage() {
 }
 
 function SsoHealthContent() {
+  const closureCopy = useClosureCopy();
+  const expansionCopy = useExpansionCopy();
   const teamId = useTeamId();
   const [snapshot, setSnapshot] = useState<SsoHealthSnapshot | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -149,11 +153,11 @@ function SsoHealthContent() {
     return (
       <PageShell
         header={
-          <PageHeader
-            eyebrow="Security Center · SSO"
-            title="SSO Health"
-            subtitle="Diagnostic snapshot of each SSO connection of your organization, shared by all of its workspaces."
-          />
+          expansionCopy.text(<PageHeader
+            eyebrow={expansionCopy.text("Security Center · SSO")}
+            title={expansionCopy.text("SSO Health")}
+            subtitle={closureCopy.text("Diagnostic snapshot of each SSO connection of your organization, shared by all of its workspaces.")}
+          />)
         }
       >
         <AccessGate
@@ -162,7 +166,7 @@ function SsoHealthContent() {
           headline="Switch to a workspace to view SSO health"
           reason="SSO connections belong to your organization. Open any workspace of the organization to diagnose their health."
           actions={[
-            { label: "Open workspaces", href: "/workspaces", variant: "primary" },
+            { label: closureCopy.text("Open workspaces"), href: "/workspaces", variant: "primary" },
           ]}
           testid="sso-health-access-gate-no-workspace"
         />
@@ -176,10 +180,10 @@ function SsoHealthContent() {
     failed: number;
     replayed: number;
   }>[] = [
-    { key: "window", header: "Window" },
-    { key: "total", header: "Total", align: "right" },
-    { key: "failed", header: "Failed", align: "right" },
-    { key: "replayed", header: "Replayed", align: "right" },
+    { key: "window", header: expansionCopy.text("Window") },
+    { key: "total", header: expansionCopy.text("Total"), align: "right" },
+    { key: "failed", header: expansionCopy.text("Failed"), align: "right" },
+    { key: "replayed", header: expansionCopy.text("Replayed"), align: "right" },
   ];
 
   const failureColumns: DataTableColumn<{
@@ -189,10 +193,10 @@ function SsoHealthContent() {
   }>[] = [
     {
       key: "reason",
-      header: "Reason",
+      header: expansionCopy.text("Reason"),
       render: (b) => (
         <span style={{ display: "grid", gap: 1 }}>
-          <span style={{ fontSize: 12.5 }}>{ssoFailureReasonLabel(b.reason)}</span>
+          <span style={{ fontSize: 12.5 }}>{expansionCopy.text(ssoFailureReasonLabel(b.reason))}</span>
           <code
             data-identifier
             style={{ fontFamily: "monospace", fontSize: 11 }}
@@ -202,17 +206,17 @@ function SsoHealthContent() {
         </span>
       ),
     },
-    { key: "count24h", header: "24h", align: "right" },
-    { key: "count7d", header: "7d", align: "right" },
+    { key: "count24h", header: expansionCopy.text("24h"), align: "right" },
+    { key: "count7d", header: expansionCopy.text("7d"), align: "right" },
   ];
 
   return (
     <PageShell
       header={
-        <PageHeader
-          eyebrow="Security Center · SSO"
-          title="SSO Health"
-          subtitle="Diagnostic snapshot of each SSO connection of your organization, shared by all of its workspaces. Bounded failure-reason taxonomy + cert expiry projections + recommended remediation action per connection. Aggregates from the last 24h and 7d of callback attempts."
+        expansionCopy.text(<PageHeader
+          eyebrow={expansionCopy.text("Security Center · SSO")}
+          title={expansionCopy.text("SSO Health")}
+          subtitle={closureCopy.text("Diagnostic snapshot of each SSO connection of your organization, shared by all of its workspaces. Bounded failure-reason taxonomy + cert expiry projections + recommended remediation action per connection. Aggregates from the last 24h and 7d of callback attempts.")}
           secondaryActions={
             <Button
               variant="secondary"
@@ -221,19 +225,19 @@ function SsoHealthContent() {
               loading={loading}
               disabled={loading}
             >
-              {loading ? "Refreshing…" : "Refresh"}
+              {expansionCopy.text(loading ? "Refreshing…" : "Refresh")}
             </Button>
           }
-        />
+        />)
       }
     >
-      {error ? (
+      {expansionCopy.text(error ? (
         <Card variant="status" tone="risk">
-          {error}
+          {expansionCopy.text(error)}
         </Card>
-      ) : null}
+      ) : null)}
 
-      {snapshot ? (
+      {expansionCopy.text(snapshot ? (
         <>
           <Card variant="summary">
             <div
@@ -245,7 +249,7 @@ function SsoHealthContent() {
               }}
             >
               <div>
-                <div className="app-field-help">Overall status</div>
+                <div className="app-field-help">{expansionCopy.text("Overall status")}</div>
                 <div style={{ marginTop: 4 }}>
                   <Badge tone={healthTone(snapshot.overallStatus)}>
                     {snapshot.overallStatus}
@@ -253,33 +257,31 @@ function SsoHealthContent() {
                 </div>
               </div>
               <div>
-                <div className="app-field-help">Connections</div>
+                <div className="app-field-help">{expansionCopy.text("Connections")}</div>
                 <div style={{ fontSize: 20, fontWeight: 700 }}>
                   {snapshot.connections.length}
                 </div>
               </div>
               <div>
-                <div className="app-field-help">Generated</div>
+                <div className="app-field-help">{expansionCopy.text("Generated")}</div>
                 <div style={{ fontSize: 13, fontWeight: 500 }}>
-                  {formatCellDateTime(snapshot.generatedAtUtc)}
+                  {expansionCopy.text(formatCellDateTime(snapshot.generatedAtUtc))}
                 </div>
               </div>
             </div>
           </Card>
 
-          {snapshot.connections.length === 0 ? (
+          {expansionCopy.text(snapshot.connections.length === 0 ? (
             <EmptyState
               framed
-              title="No SSO connection configured"
+              title={expansionCopy.text("No SSO connection configured")}
               purpose="Configure a SAML or OIDC connection to start collecting health telemetry for your organization."
               action={
                 <a
                   href="/security-center/sso"
                   style={{ color: "var(--accent-600)", textDecoration: "none" }}
                 >
-                  <Button variant="secondary" size="sm">
-                    Configure SSO →
-                  </Button>
+                  <Button variant="secondary" size="sm">{expansionCopy.text("Configure SSO →")}</Button>
                 </a>
               }
             />
@@ -297,38 +299,31 @@ function SsoHealthContent() {
                 >
                   <div>
                     <h3 style={{ margin: 0, fontSize: 15 }}>
-                      {identityProviderLabel(c.provider)}{" "}
-                      <span className="app-field-help" style={{ fontWeight: 400 }}>
-                        ({c.connectionId.slice(0, 8)}…)
-                      </span>
+                      {expansionCopy.text(identityProviderLabel(c.provider))}{expansionCopy.text(" ")}
+                      <span className="app-field-help" style={{ fontWeight: 400 }}>{expansionCopy.text("(")}{expansionCopy.text(c.connectionId.slice(0, 8))}{expansionCopy.text("…)")}</span>
                     </h3>
                     <div style={{ marginTop: 6, display: "flex", gap: 6 }}>
                       <Badge tone={healthTone(c.health)}>{c.health}</Badge>
-                      <Badge tone={certTone(c.cert.expiryBand)}>
-                        cert: {c.cert.expiryBand}
-                        {c.cert.daysUntilExpiry !== null
+                      <Badge tone={certTone(c.cert.expiryBand)}>{expansionCopy.text("cert: ")}{c.cert.expiryBand}
+                        {expansionCopy.text(c.cert.daysUntilExpiry !== null
                           ? ` · ${c.cert.daysUntilExpiry}d`
-                          : ""}
+                          : "")}
                       </Badge>
                     </div>
                   </div>
                   <div style={{ textAlign: "right" }}>
-                    <div className="app-field-help" style={{ fontSize: 11 }}>
-                      Last success
-                    </div>
+                    <div className="app-field-help" style={{ fontSize: 11 }}>{expansionCopy.text("Last success")}</div>
                     <div style={{ fontSize: 12 }}>
-                      {formatCellDateTime(c.lastSuccessAtUtc)}
+                      {expansionCopy.text(formatCellDateTime(c.lastSuccessAtUtc))}
                     </div>
-                    <div className="app-field-help" style={{ fontSize: 11, marginTop: 4 }}>
-                      Last failure
-                    </div>
+                    <div className="app-field-help" style={{ fontSize: 11, marginTop: 4 }}>{expansionCopy.text("Last failure")}</div>
                     <div style={{ fontSize: 12 }}>
-                      {formatCellDateTime(c.lastFailureAtUtc)}
+                      {expansionCopy.text(formatCellDateTime(c.lastFailureAtUtc))}
                     </div>
                   </div>
                 </div>
 
-                {c.recommendedAction ? (
+                {expansionCopy.text(c.recommendedAction ? (
                   <div
                     style={{
                       marginTop: 10,
@@ -340,15 +335,15 @@ function SsoHealthContent() {
                       color: "#78350f",
                     }}
                   >
-                    <strong>Recommended action:</strong> {c.recommendedAction}
+                    <strong>{expansionCopy.text("Recommended action:")}</strong> {c.recommendedAction}
                   </div>
-                ) : null}
+                ) : null)}
 
                 <div style={{ marginTop: 12 }}>
-                  <h4 className="app-subhead">Attempt counts</h4>
+                  <h4 className="app-subhead">{expansionCopy.text("Attempt counts")}</h4>
                   <DataTable
-                    ariaLabel="Attempt counts"
-                    columns={attemptColumns}
+                    ariaLabel={expansionCopy.text("Attempt counts")}
+                    columns={closureCopy.columns(attemptColumns)}
                     rows={[
                       {
                         window: "Last 24h",
@@ -367,26 +362,26 @@ function SsoHealthContent() {
                   />
                 </div>
 
-                {c.failureBreakdown.length > 0 ? (
+                {expansionCopy.text(c.failureBreakdown.length > 0 ? (
                   <div style={{ marginTop: 12 }}>
-                    <h4 className="app-subhead">Failure breakdown</h4>
+                    <h4 className="app-subhead">{expansionCopy.text("Failure breakdown")}</h4>
                     <DataTable
-                      ariaLabel="Failure breakdown"
-                      columns={failureColumns}
+                      ariaLabel={expansionCopy.text("Failure breakdown")}
+                      columns={closureCopy.columns(failureColumns)}
                       rows={[...c.failureBreakdown]}
                       getRowId={(b) => b.reason}
                     />
                   </div>
-                ) : null}
+                ) : null)}
               </Card>
             ))
-          )}
+          ))}
         </>
       ) : loading ? (
         <PageSection>
-          <p className="app-field-help" style={{ marginTop: 16 }}>Loading SSO health…</p>
+          <p className="app-field-help" style={{ marginTop: 16 }}>{expansionCopy.text("Loading SSO health…")}</p>
         </PageSection>
-      ) : null}
+      ) : null)}
     </PageShell>
   );
 }

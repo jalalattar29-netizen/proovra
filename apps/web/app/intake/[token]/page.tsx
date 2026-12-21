@@ -1,4 +1,5 @@
-"use client";
+"use client"; import { ownedPresentationText } from "../../../lib/owned-presentation-copy";
+import { useIntakeVerifyCopy as useExpansionCopy } from "../../../lib/intake-verify-copy/use-intake-verify-copy";
 
 /**
  * Phase 5 — External contributor intake page.
@@ -119,12 +120,11 @@ function describeQueueError(err: unknown): string {
  * the flow reads as one place rather than four.
  */
 function IntakeBrand() {
+  const expansionCopy = useExpansionCopy();
   return (
-    <div className="ipk-brand">
-      <span className="ipk-brand__mark" aria-hidden="true">
-        P
-      </span>
-      <span>PROOVRA · Secure intake</span>
+    <div data-intake-verify-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} className="ipk-brand">
+      <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="ipk-brand__mark" aria-hidden="true">{expansionCopy.text("P")}</span>
+      <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("PROOVRA · Secure intake")}</span>
     </div>
   );
 }
@@ -139,12 +139,13 @@ function IntakeBrand() {
  * transient failure into something that looks like it needs escalating.
  */
 function SupportReference({ id }: { id: string }) {
+  const expansionCopy = useExpansionCopy();
   const [copied, setCopied] = useState(false);
   return (
-    <p className="ipk-support" data-intake-support-id={id}>
-      <span>Support ID</span>
+    <p data-intake-verify-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} className="ipk-support" data-intake-support-id={id}>
+      <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Support ID")}</span>
       <code>{id}</code>
-      <button
+      <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
         type="button"
         onClick={() => {
           void navigator.clipboard
@@ -153,7 +154,7 @@ function SupportReference({ id }: { id: string }) {
             .catch(() => setCopied(false));
         }}
       >
-        {copied ? "Copied" : "Copy"}
+        {expansionCopy.text(copied ? "Copied" : "Copy")}
       </button>
     </p>
   );
@@ -512,6 +513,7 @@ export default function ExternalIntakePage({
   // unchanged.
   params: Promise<{ token: string }>;
 }) {
+  const expansionCopy = useExpansionCopy();
   const { token } = use(params);
 
   /*
@@ -1229,7 +1231,7 @@ export default function ExternalIntakePage({
           <div className="ipk-skeleton__bar ipk-skeleton__bar--half" />
           <div className="ipk-skeleton__block" />
         </div>
-        <span className="app-visually-hidden">Opening the secure intake link…</span>
+        <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-visually-hidden">{expansionCopy.text("Opening the secure intake link…")}</span>
       </main>
     );
   }
@@ -1255,15 +1257,9 @@ export default function ExternalIntakePage({
               <path d="M20 6 9 17l-5-5" />
             </svg>
           </div>
-          <h1 className="ipk-outcome__title">Already submitted</h1>
-          <p className="ipk-outcome__body">
-            This link has already been used. Your earlier submission was
-            received and the workspace can review it.
-          </p>
-          <p className="ipk-outcome__note">
-            If you need to send more files, contact the sender for a new upload
-            link.
-          </p>
+          <h1 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="ipk-outcome__title">{expansionCopy.text("Already submitted")}</h1>
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="ipk-outcome__body">{expansionCopy.text("This link has already been used. Your earlier submission was received and the workspace can review it.")}</p>
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="ipk-outcome__note">{expansionCopy.text("If you need to send more files, contact the sender for a new upload link.")}</p>
         </div>
       </main>
     );
@@ -1292,29 +1288,19 @@ export default function ExternalIntakePage({
               <path d="M12 8v5M12 16.5v.01" />
             </svg>
           </div>
-          <h1 className="ipk-outcome__title">This link can&apos;t be opened</h1>
-          <p className="ipk-outcome__body">
-            {errorMessage ?? "This link cannot be opened."}
+          <h1 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="ipk-outcome__title">{expansionCopy.text("This link can't be opened")}</h1>
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="ipk-outcome__body">
+            {expansionCopy.text(errorMessage ?? "This link cannot be opened.")}
           </p>
-          {errorClass === "expired-or-revoked" ? (
-            <p className="ipk-outcome__note">
-              If you still need to submit evidence, contact the workspace that
-              sent you this link — they can issue a new one.
-            </p>
+          {expansionCopy.text(errorClass === "expired-or-revoked" ? (
+            <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="ipk-outcome__note">{expansionCopy.text("If you still need to submit evidence, contact the workspace that sent you this link — they can issue a new one.")}</p>
           ) : errorClass === "invalid" ? (
-            <p className="ipk-outcome__note">
-              Check the link you were sent for typos or expired characters. If
-              the problem persists, the workspace that sent the link can issue a
-              new one.
-            </p>
+            <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="ipk-outcome__note">{expansionCopy.text("Check the link you were sent for typos or expired characters. If the problem persists, the workspace that sent the link can issue a new one.")}</p>
           ) : errorClass === "rate-limited" ? (
-            <p className="ipk-outcome__note">
-              For security, this link briefly limits repeated requests. Wait a
-              minute, then try again.
-            </p>
-          ) : null}
-          {retryable ? (
-            <button
+            <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="ipk-outcome__note">{expansionCopy.text("For security, this link briefly limits repeated requests. Wait a minute, then try again.")}</p>
+          ) : null)}
+          {expansionCopy.text(retryable ? (
+            <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
               type="button"
               className="app-primary-action"
               data-intake-load-retry="true"
@@ -1324,10 +1310,8 @@ export default function ExternalIntakePage({
                 setPhase("loading");
                 setLoadAttempt((n) => n + 1);
               }}
-            >
-              Try again
-            </button>
-          ) : null}
+            >{expansionCopy.text("Try again")}</button>
+          ) : null)}
         </div>
       </main>
     );
@@ -1350,14 +1334,9 @@ export default function ExternalIntakePage({
               <path d="M20 6 9 17l-5-5" />
             </svg>
           </div>
-          <h1 className="ipk-outcome__title">Submission completed</h1>
-          <p className="ipk-outcome__body">
-            Your files have been sent securely and recorded against this
-            request. The workspace that issued the link will review them.
-          </p>
-          <p className="ipk-outcome__note">
-            Nothing further is needed from you. You can close this window.
-          </p>
+          <h1 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="ipk-outcome__title">{expansionCopy.text("Submission completed")}</h1>
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="ipk-outcome__body">{expansionCopy.text("Your files have been sent securely and recorded against this request. The workspace that issued the link will review them.")}</p>
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="ipk-outcome__note">{expansionCopy.text("Nothing further is needed from you. You can close this window.")}</p>
         </div>
       </main>
     );
@@ -1365,7 +1344,7 @@ export default function ExternalIntakePage({
 
 
   return (
-    <main className="ipk" data-intake-phase={phase}>
+    <main data-intake-verify-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} className="ipk" data-intake-phase={phase}>
       <IntakeBrand />
       {/*
         THE HEADER ANSWERS "WHO WANTS WHAT" BEFORE ANYTHING ELSE.
@@ -1378,15 +1357,13 @@ export default function ExternalIntakePage({
       */}
       <header className="ipk-head">
         <p className="ipk-eyebrow">{link.workflowTemplateName}</p>
-        <h1 className="ipk-title">
-          {phase === "consent" ? "Before you upload" : "Upload evidence"}
+        <h1 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="ipk-title">
+          {expansionCopy.text(phase === "consent" ? "Before you upload" : "Upload evidence")}
         </h1>
-        {link.workflowTemplateDescription ? (
+        {expansionCopy.text(link.workflowTemplateDescription ? (
           <p className="ipk-lede">{link.workflowTemplateDescription}</p>
-        ) : null}
-        <p className="ipk-meta">
-          This link expires {formatUserDateTime(link.expiresAtUtc)}.
-          {link.isAnonymous ? " Your identity will not be recorded." : null}
+        ) : null)}
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="ipk-meta">{expansionCopy.text("This link expires ")}{formatUserDateTime(link.expiresAtUtc)}{expansionCopy.text(".")}{expansionCopy.text(link.isAnonymous ? " Your identity will not be recorded." : null)}
         </p>
       </header>
 
@@ -1400,7 +1377,7 @@ export default function ExternalIntakePage({
         support id, because it is the only thing that makes it traceable, and
         keeps it SECONDARY so it does not read as the headline.
       */}
-      {errorMessage ? (
+      {expansionCopy.text(errorMessage ? (
         <div
           className={`ipk-notice ${
             errorIsDenial ? "ipk-notice--denial" : "ipk-notice--fault"
@@ -1408,15 +1385,15 @@ export default function ExternalIntakePage({
           role="alert"
           data-intake-error-kind={errorIsDenial ? "denial" : "fault"}
         >
-          <p className="ipk-notice__title">
-            {errorIsDenial ? "This can't be accepted right now" : "Something went wrong"}
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="ipk-notice__title">
+            {expansionCopy.text(errorIsDenial ? "This can't be accepted right now" : "Something went wrong")}
           </p>
-          <p className="ipk-notice__body">{errorMessage}</p>
-          {!errorIsDenial && errorSupportId ? (
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="ipk-notice__body">{expansionCopy.text(errorMessage)}</p>
+          {expansionCopy.text(!errorIsDenial && errorSupportId ? (
             <SupportReference id={errorSupportId} />
-          ) : null}
+          ) : null)}
         </div>
-      ) : null}
+      ) : null)}
 
       {phase === "consent" ? (
         <section data-intake-consent>
@@ -1434,33 +1411,27 @@ export default function ExternalIntakePage({
             and paraphrasing it would break that record.
           */}
           <div className="ipk-panel ipk-panel--quiet">
-            <h2 className="ipk-panel__title">What happens with your files</h2>
-            <p className="ipk-panel__body">
-              Files you upload are sent directly to the workspace that issued
-              this link and recorded against this request. PROOVRA stores a
-              fingerprint of each file so it can later be shown that nothing
-              changed after you sent it.
-            </p>
+            <h2 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="ipk-panel__title">{expansionCopy.text("What happens with your files")}</h2>
+            <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="ipk-panel__body">{expansionCopy.text("Files you upload are sent directly to the workspace that issued this link and recorded against this request. PROOVRA stores a fingerprint of each file so it can later be shown that nothing changed after you sent it.")}</p>
             <p className="ipk-panel__body ipk-muted">
               {link.isAnonymous
-                ? "This link is anonymous: your identity is not recorded with the submission."
+                ? ownedPresentationText("This link is anonymous: your identity is not recorded with the submission.", expansionCopy.locale)
                 : offersContributorIdentity
-                  ? "Your name or email is recorded with the submission only if you enter it below, so the sender knows who responded."
-                  : "The name you choose below is recorded with the submission."}
+                  ? ownedPresentationText("Your name or email is recorded with the submission only if you enter it below, so the sender knows who responded.", expansionCopy.locale)
+                  : ownedPresentationText("The name you choose below is recorded with the submission.", expansionCopy.locale)}
             </p>
           </div>
 
-          <h2 className="ipk-section-title">The terms you are accepting</h2>
+          <h2 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="ipk-section-title">{expansionCopy.text("The terms you are accepting")}</h2>
           <div className="ipk-panel">
+            <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="ipk-muted">{expansionCopy.text("The following is the original consent text for this request. Your acceptance is recorded against this unchanged text.")}</p>
             <p className="ipk-panel__body">
               {intakeConsentDisclosureText(link.consentDisclosureText)}
             </p>
           </div>
-          {requiresPseudonym ? (
+          {expansionCopy.text(requiresPseudonym ? (
             <div className="ipk-field" data-intake-pseudonym-field>
-              <label className="app-field-label" htmlFor="ipk-pseudonym">
-                Display name
-              </label>
+              <label data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-field-label" htmlFor="ipk-pseudonym">{expansionCopy.text("Display name")}</label>
               <input
                 id="ipk-pseudonym"
                 className="app-form-input"
@@ -1469,7 +1440,7 @@ export default function ExternalIntakePage({
                 maxLength={80}
                 autoComplete="off"
                 value={pseudonym}
-                placeholder="The name shown with your submission"
+                placeholder={expansionCopy.text("The name shown with your submission")}
                 onChange={(e) => {
                   setPseudonym(e.target.value);
                   if (pseudonymError) setPseudonymError(null);
@@ -1477,17 +1448,17 @@ export default function ExternalIntakePage({
                 aria-invalid={pseudonymError ? true : undefined}
                 aria-describedby="ipk-pseudonym-help"
               />
-              <p
+              <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                 className={pseudonymError ? "app-field-error" : "app-field-help"}
                 id="ipk-pseudonym-help"
               >
-                {pseudonymError ??
-                  "This is the only identity recorded with your submission. Choose any name you like — your real name is not requested."}
+                {expansionCopy.text(pseudonymError ??
+                  "This is the only identity recorded with your submission. Choose any name you like — your real name is not requested.")}
               </p>
             </div>
-          ) : null}
+          ) : null)}
 
-          <h2 className="ipk-section-title">Your acknowledgement</h2>
+          <h2 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="ipk-section-title">{expansionCopy.text("Your acknowledgement")}</h2>
           <div className="ipk-panel">
             {/*
               THE CANONICAL CONTROL, not the browser's.
@@ -1507,9 +1478,7 @@ export default function ExternalIntakePage({
                 onChange={(e) => setTermsAcknowledged(e.target.checked)}
                 data-intake-ack="terms"
               />
-              <span className="ipk-ack__label">
-                I have read and accept the terms above.
-              </span>
+              <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="ipk-ack__label">{expansionCopy.text("I have read and accept the terms above.")}</span>
             </label>
             {offersContributorIdentity ? (
               <>
@@ -1521,18 +1490,12 @@ export default function ExternalIntakePage({
                     onChange={(e) => setIdentityDisclosed(e.target.checked)}
                     data-intake-ack="identity"
                   />
-                  <span className="ipk-ack__label">
-                    Associate my submission with the name or email I enter below.
-                    <span className="ipk-ack__note">
-                      Optional. The sender uses it to know who responded.
-                    </span>
+                  <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="ipk-ack__label">{expansionCopy.text("Associate my submission with the name or email I enter below.")}<span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="ipk-ack__note">{expansionCopy.text("Optional. The sender uses it to know who responded.")}</span>
                   </span>
                 </label>
                 {identityDisclosed ? (
                   <div className="ipk-field" data-intake-contributor-identity>
-                    <label className="app-field-label" htmlFor="ipk-contributor-name">
-                      Your name (optional)
-                    </label>
+                    <label data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-field-label" htmlFor="ipk-contributor-name">{expansionCopy.text("Your name (optional)")}</label>
                     <input
                       id="ipk-contributor-name"
                       className="app-form-input"
@@ -1542,9 +1505,7 @@ export default function ExternalIntakePage({
                       value={contributorName}
                       onChange={(e) => setContributorName(e.target.value)}
                     />
-                    <label className="app-field-label" htmlFor="ipk-contributor-email">
-                      Your email (optional)
-                    </label>
+                    <label data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-field-label" htmlFor="ipk-contributor-email">{expansionCopy.text("Your email (optional)")}</label>
                     <input
                       id="ipk-contributor-email"
                       className="app-form-input"
@@ -1559,12 +1520,12 @@ export default function ExternalIntakePage({
                       aria-invalid={contributorIdentityError ? true : undefined}
                       aria-describedby="ipk-contributor-identity-help"
                     />
-                    <p
+                    <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                       className={contributorIdentityError ? "app-field-error" : "app-field-help"}
                       id="ipk-contributor-identity-help"
                     >
-                      {contributorIdentityError ??
-                        "Leave both empty to submit without your name or email."}
+                      {expansionCopy.text(contributorIdentityError ??
+                        "Leave both empty to submit without your name or email.")}
                     </p>
                   </div>
                 ) : null}
@@ -1572,7 +1533,7 @@ export default function ExternalIntakePage({
             ) : null}
           </div>
 
-          <button
+          <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
             type="button"
             className="app-primary-action app-primary-action--lg ipk-submit"
             disabled={
@@ -1583,68 +1544,62 @@ export default function ExternalIntakePage({
             onClick={acceptConsent}
             data-intake-consent-continue
           >
-            {identityBusy ? "Continuing…" : "Accept and continue"}
+            {expansionCopy.text(identityBusy ? "Continuing…" : "Accept and continue")}
           </button>
-          {!termsAcknowledged ? (
-            <p className="ipk-submit-hint" data-intake-consent-hint>
-              Accept the terms above to continue.
-            </p>
-          ) : null}
+          {expansionCopy.text(!termsAcknowledged ? (
+            <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="ipk-submit-hint" data-intake-consent-hint>{expansionCopy.text("Accept the terms above to continue.")}</p>
+          ) : null)}
         </section>
       ) : null}
 
       {phase === "upload" || phase === "submitting" ? (
         <section>
-          {request ? (
+          {expansionCopy.text(request ? (
             <>
               <div className="ipk-panel ipk-panel--quiet">
-                <p className="ipk-eyebrow">You were asked to provide</p>
+                <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="ipk-eyebrow">{expansionCopy.text("You were asked to provide")}</p>
                 <h3 className="ipk-panel__title">{request.title}</h3>
-                {request.instructions ? (
+                {expansionCopy.text(request.instructions ? (
                   <p className="ipk-panel__body">{request.instructions}</p>
-                ) : null}
-                {request.dueAtUtc ? (
-                  <p className="ipk-panel__body ipk-muted">
-                    Please respond by {formatUserDateTime(request.dueAtUtc)}.
-                  </p>
-                ) : null}
+                ) : null)}
+                {expansionCopy.text(request.dueAtUtc ? (
+                  <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="ipk-panel__body ipk-muted">{expansionCopy.text("Please respond by ")}{formatUserDateTime(request.dueAtUtc)}{expansionCopy.text(".")}</p>
+                ) : null)}
               </div>
 
               {/* Phase C3 — operational re-request banner. Surfaces when
                   the workspace has marked the request NEEDS_MORE_INFO. */}
-              {request.completion.needsMoreInfo ? (
+              {expansionCopy.text(request.completion.needsMoreInfo ? (
                 <IntakeReReviewBanner deliverables={request.deliverables} />
-              ) : null}
+              ) : null)}
 
               {/* Phase C3 — deterministic completion bar driven by the
                   backend `completion` summary. Never fakes percentages. */}
               <IntakeCompletionProgress completion={request.completion} />
 
               {/* Phase C3 — operational checklist (primary intake driver). */}
-              <h2 className="ipk-section-title">What this request needs</h2>
+              <h2 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="ipk-section-title">{expansionCopy.text("What this request needs")}</h2>
               <IntakeChecklist deliverables={request.deliverables} />
             </>
-          ) : null}
-          <h2 className="ipk-section-title">Files</h2>
-          <p className="ipk-muted">
-            Accepted file types:{" "}
-            {link.allowedAcceptedKinds.length > 0
+          ) : null)}
+          <h2 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="ipk-section-title">{expansionCopy.text("Files")}</h2>
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="ipk-muted">{expansionCopy.text("Accepted file types:")}{expansionCopy.text(" ")}
+            {expansionCopy.text(link.allowedAcceptedKinds.length > 0
               ? link.allowedAcceptedKinds.join(", ")
-              : "Photo, Video, Audio, Document"}
-            .{" "}
+              : "Photo, Video, Audio, Document")}{expansionCopy.text(".")}{expansionCopy.text(" ")}
             {/* The submission's real limits, said before anything is sent —
                 a count, each file, and the whole submission. Never "unlimited". */}
-            <span data-intake-limits data-intake-file-limit={fileLimit}>
-              {`Up to ${fileLimit} file${fileLimit === 1 ? "" : "s"} per submission, each up to ${formatBinaryBytes(perFileBytes)}, ${formatBinaryBytes(submissionBytes)} in total.`}
+            <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} data-intake-limits data-intake-file-limit={fileLimit}>
+              {expansionCopy.text(`Up to ${fileLimit} file${fileLimit === 1 ? "" : "s"} per submission, each up to ${formatBinaryBytes(perFileBytes)}, ${formatBinaryBytes(submissionBytes)} in total.`)}
             </span>
-            {parts.length > 0 ? (
+            {expansionCopy.text(parts.length > 0 ? (
               <>
-                {" "}
-                <span data-intake-remaining-bytes={remainingBytes}>
-                  {`${Math.max(0, fileLimit - parts.length)} more file${fileLimit - parts.length === 1 ? "" : "s"} and ${formatBinaryBytes(remainingBytes)} left.`}
+                {expansionCopy.text(" ")}
+                <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} data-intake-remaining-bytes={remainingBytes}>
+                  {expansionCopy.text(`${Math.max(0, fileLimit - parts.length)} more file${fileLimit - parts.length === 1 ? "" : "s"} and ${formatBinaryBytes(remainingBytes)} left.`)}
                 </span>
               </>
-            ) : null}
+            ) : null)}
           </p>
           <input
             ref={fileInputRef}
@@ -1706,18 +1661,16 @@ export default function ExternalIntakePage({
               <path d="M12 16V4M7 9l5-5 5 5" />
               <path d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" />
             </svg>
-            <span className="ipk-drop__title">Add files</span>
-            <span className="ipk-drop__hint">
-              Tap to choose, or drop files here — you can add more than one
-            </span>
+            <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="ipk-drop__title">{expansionCopy.text("Add files")}</span>
+            <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="ipk-drop__hint">{expansionCopy.text("Tap to choose, or drop files here — you can add more than one")}</span>
           </button>
-          {fileError ? (
+          {expansionCopy.text(fileError ? (
             <div className="app-field-error" id="ipk-file-error" role="alert" data-intake-not-added>
-              {fileError.split("\n").map((line) => (
+              {expansionCopy.text(fileError.split("\n").map((line) => (
                 <p key={line}>{line}</p>
-              ))}
+              )))}
             </div>
-          ) : null}
+          ) : null)}
 
           {/*
             WHAT THIS NEEDS — a checklist, read at a glance.
@@ -1730,7 +1683,7 @@ export default function ExternalIntakePage({
           */}
           {expectedSteps.length > 0 ? (
             <div className="ipk-reqs">
-              <p className="ipk-eyebrow">What this request needs</p>
+              <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="ipk-eyebrow">{expansionCopy.text("What this request needs")}</p>
               <ul className="ipk-reqs__list">
                 {expectedSteps.map((step) => {
                   const mapped = parts.some(
@@ -1743,20 +1696,20 @@ export default function ExternalIntakePage({
                       data-intake-requirement={step.required ? "required" : "optional"}
                       data-intake-requirement-met={mapped ? "true" : "false"}
                     >
-                      <span
+                      <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                         aria-hidden="true"
                         className="ipk-req__mark"
                       >
-                        {mapped ? "✓" : ""}
+                        {expansionCopy.text(mapped ? "✓" : "")}
                       </span>
                       <span className="ipk-req__text">
-                        <span className="ipk-req__head">
+                        <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="ipk-req__head">
                           <strong className="ipk-req__title">{step.title}</strong>
-                          {step.required ? (
-                            <span className="ipk-badge ipk-badge--required">Required</span>
+                          {expansionCopy.text(step.required ? (
+                            <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="ipk-badge ipk-badge--required">{expansionCopy.text("Required")}</span>
                           ) : (
-                            <span className="ipk-badge ipk-badge--optional">Optional</span>
-                          )}
+                            <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="ipk-badge ipk-badge--optional">{expansionCopy.text("Optional")}</span>
+                          ))}
                         </span>
                         {step.description ? (
                           <span
@@ -1773,15 +1726,15 @@ export default function ExternalIntakePage({
             </div>
           ) : null}
 
-          {parts.length > 0 ? (
-            <p className="ipk-muted ipk-counts" role="status" data-intake-counts
+          {expansionCopy.text(parts.length > 0 ? (
+            <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="ipk-muted ipk-counts" role="status" data-intake-counts
               data-selected={queueCounts.selected}
               data-ready={queueCounts.ready}
               data-in-progress={queueCounts.inProgress}
               data-waiting={queueCounts.waiting}
               data-failed={queueCounts.failed}
             >
-              {[
+              {expansionCopy.text([
                 `${queueCounts.selected} selected`,
                 `${queueCounts.ready} ready`,
                 queueCounts.inProgress > 0 ? `${queueCounts.inProgress} uploading` : null,
@@ -1789,9 +1742,9 @@ export default function ExternalIntakePage({
                 queueCounts.failed > 0 ? `${queueCounts.failed} failed` : null,
               ]
                 .filter(Boolean)
-                .join(" · ")}
+                .join(" · "))}
             </p>
-          ) : null}
+          ) : null)}
           {parts.length > 0 ? (
             <ul className="ipk-files">
               {parts.map((p) => (
@@ -1806,7 +1759,7 @@ export default function ExternalIntakePage({
                         a primary "Photo · 3.4 MiB" line for recognition,
                         then the exact name, clamped, with a title tooltip. */}
                     <div className="ipk-file__kind">
-                      {humanFileKindLabel(p.mimeType)} · {formatBinaryBytes(p.sizeBytes)}
+                      {expansionCopy.text(humanFileKindLabel(p.mimeType))}{expansionCopy.text(" · ")}{expansionCopy.text(formatBinaryBytes(p.sizeBytes))}
                     </div>
                     <div
                       className="ipk-file__name"
@@ -1816,40 +1769,38 @@ export default function ExternalIntakePage({
                       {p.name}
                     </div>
                     <div className={p.state === "failed" ? "ipk-file__state ipk-file__state--failed" : "ipk-muted ipk-file__state"}>
-                      {entryStatusText(p, nowTick)}
+                      {expansionCopy.text(entryStatusText(p, nowTick))}
                     </div>
                     {/* A file that is uploaded but could not be removed says why. */}
-                    {p.error && p.state !== "failed" ? (
+                    {expansionCopy.text(p.error && p.state !== "failed" ? (
                       <div className="ipk-file__state ipk-file__state--failed" role="status">
-                        {p.error}
+                        {expansionCopy.text(p.error)}
                       </div>
-                    ) : null}
-                    {p.state === "failed" && p.retryable ? (
-                      <button
+                    ) : null)}
+                    {expansionCopy.text(p.state === "failed" && p.retryable ? (
+                      <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                         type="button"
                         className="app-secondary-action"
                         data-intake-part-retry={p.partId ?? p.localId}
                         onClick={() => retryPart(p.localId)}
-                      >
-                        Retry
-                      </button>
-                    ) : null}
-                    {removeUnavailable ? null : (
-                      <button
+                      >{expansionCopy.text("Retry")}</button>
+                    ) : null)}
+                    {expansionCopy.text(removeUnavailable ? null : (
+                      <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                         type="button"
                         className="app-secondary-action"
                         data-intake-part-remove={p.partId ?? p.localId}
-                        aria-label={`Remove ${p.name}`}
+                        aria-label={expansionCopy.text(`Remove ${p.name}`)}
                         disabled={phase === "submitting" || p.removing}
                         onClick={() => removePart(p.localId)}
                       >
-                        {p.removing ? "Removing…" : p.state === "uploaded" || p.state === "failed" ? "Remove" : "Cancel"}
+                        {expansionCopy.text(p.removing ? "Removing…" : p.state === "uploaded" || p.state === "failed" ? "Remove" : "Cancel")}
                       </button>
-                    )}
+                    ))}
                   </div>
-                  {expectedSteps.length > 0 ? (
+                  {expansionCopy.text(expectedSteps.length > 0 ? (
                     <AppListbox
-                      ariaLabel={`Checklist step for ${p.name}`}
+                      ariaLabel={expansionCopy.text(`Checklist step for ${p.name}`)}
                       value={p.checklistStepId ?? ""}
                       options={[
                         { value: "", label: "Map to step…" },
@@ -1857,39 +1808,34 @@ export default function ExternalIntakePage({
                       ]}
                       onChange={(next) => void setPartStep(p.localId, next)}
                     />
-                  ) : null}
+                  ) : null)}
                 </li>
               ))}
             </ul>
           ) : null}
-          {removeUnavailable && parts.length > 0 ? (
-            <p role="status" className="ipk-muted ipk-consent-note" data-intake-remove-unavailable>
-              Removing a file is not available on this link yet. Every file listed above is still
-              included and will be sent if you submit. If you do not want to send one of them, do not
-              submit; contact the sender instead.
-            </p>
-          ) : null}
+          {expansionCopy.text(removeUnavailable && parts.length > 0 ? (
+            <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} role="status" className="ipk-muted ipk-consent-note" data-intake-remove-unavailable>{expansionCopy.text("Removing a file is not available on this link yet. Every file listed above is still included and will be sent if you submit. If you do not want to send one of them, do not submit; contact the sender instead.")}</p>
+          ) : null)}
 
-          {requiredStepsMissing.length > 0 ? (
-            <div className="ipk-muted ipk-consent-note">
-              Still needed:{" "}
-              {requiredStepsMissing.map((s) => s.purposeLabel).join(", ")}
+          {expansionCopy.text(requiredStepsMissing.length > 0 ? (
+            <div className="ipk-muted ipk-consent-note">{expansionCopy.text("Still needed:")}{expansionCopy.text(" ")}
+              {expansionCopy.text(requiredStepsMissing.map((s) => s.purposeLabel).join(", "))}
             </div>
-          ) : null}
+          ) : null)}
 
           {/* Location card — rendered only when the operator selected
               OPTIONAL or REQUIRED for this link. NONE skips the card
               entirely and never touches navigator.geolocation. */}
-          {locationPolicy !== "NONE" ? (
+          {expansionCopy.text(locationPolicy !== "NONE" ? (
             <LocationCard
               policy={locationPolicy}
               state={locationState}
               onShare={shareLocation}
               onSkip={skipLocation}
             />
-          ) : null}
+          ) : null)}
 
-          <button
+          <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
             type="button"
             className="app-primary-action app-primary-action--lg ipk-submit"
             disabled={!canSubmit}
@@ -1898,17 +1844,17 @@ export default function ExternalIntakePage({
               locationBlocksSubmit ? "true" : "false"
             }
           >
-            {phase === "submitting" ? "Submitting…" : "Submit evidence"}
+            {expansionCopy.text(phase === "submitting" ? "Submitting…" : "Submit evidence")}
           </button>
-          {submitBlockedReason ? (
-            <p
+          {expansionCopy.text(submitBlockedReason ? (
+            <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
               className="ipk-submit-hint"
               data-intake-submit-blocked-reason
               role="status"
             >
-              {submitBlockedReason}
+              {expansionCopy.text(submitBlockedReason)}
             </p>
-          ) : null}
+          ) : null)}
         </section>
       ) : null}
     </main>
@@ -1937,13 +1883,14 @@ function LocationCard({
   onShare: () => void;
   onSkip: () => void;
 }) {
+  const expansionCopy = useExpansionCopy();
   const required = policy === "REQUIRED";
   const title = required ? "Location required" : "Add location context";
   const body = required
     ? "This request requires location before submission."
     : "Sharing your location is optional and can help the requester understand where the files were submitted from.";
   return (
-    <div
+    <div data-intake-verify-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       className="ipk-panel"
       data-intake-location-card="true"
       data-intake-location-policy={policy}
@@ -1958,85 +1905,73 @@ function LocationCard({
         do. It is a secondary action, and "Skip" is a quiet one beside it,
         because skipping is a normal answer and not a failure.
       */}
-      <div className="ipk-aside__title">{title}</div>
-      <div className="ipk-muted ipk-aside__body">{body}</div>
-      {state.phase === "idle" ? (
+      <div className="ipk-aside__title">{expansionCopy.text(title)}</div>
+      <div className="ipk-muted ipk-aside__body">{expansionCopy.text(body)}</div>
+      {expansionCopy.text(state.phase === "idle" ? (
         <div className="ipk-aside__actions">
-          <button
+          <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
             type="button"
             className="app-secondary-action"
             onClick={onShare}
             data-intake-location-share="true"
-          >
-            Share location
-          </button>
-          {!required ? (
-            <button
+          >{expansionCopy.text("Share location")}</button>
+          {expansionCopy.text(!required ? (
+            <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
               type="button"
               className="ipk-quiet"
               onClick={onSkip}
               data-intake-location-skip="true"
-            >
-              Not now
-            </button>
-          ) : null}
+            >{expansionCopy.text("Not now")}</button>
+          ) : null)}
         </div>
-      ) : null}
-      {state.phase === "requesting" ? (
-        <div className="ipk-muted">Waiting for your browser&hellip;</div>
-      ) : null}
-      {state.phase === "granted" ? (
-        <div className="ipk-muted ipk-aside__ok">
-          Location captured
-          {typeof state.accuracyMeters === "number"
+      ) : null)}
+      {expansionCopy.text(state.phase === "requesting" ? (
+        <div className="ipk-muted">{expansionCopy.text("Waiting for your browser&hellip;")}</div>
+      ) : null)}
+      {expansionCopy.text(state.phase === "granted" ? (
+        <div className="ipk-muted ipk-aside__ok">{expansionCopy.text("Location captured")}{expansionCopy.text(typeof state.accuracyMeters === "number"
             ? ` (accuracy ${Math.round(state.accuracyMeters)} m).`
-            : "."}
+            : ".")}
         </div>
-      ) : null}
+      ) : null)}
       {/* F-36 — a failed request is stated AT ONCE, with Try again, and on
           an OPTIONAL link Continue without location (the outcome is kept). */}
-      {state.phase === "denied" || state.phase === "timeout" || state.phase === "unavailable" ? (
+      {expansionCopy.text(state.phase === "denied" || state.phase === "timeout" || state.phase === "unavailable" ? (
         <>
           <div className="ipk-muted" role="status" data-intake-location-outcome={state.phase}>
-            {locationFailureMessage(policy, state)}
+            {expansionCopy.text(locationFailureMessage(policy, state))}
           </div>
           <div className="ipk-aside__actions">
-            <button
+            <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
               type="button"
               className="app-secondary-action"
               onClick={onShare}
               data-intake-location-retry="true"
-            >
-              Try again
-            </button>
-            {!required ? (
-              <button
+            >{expansionCopy.text("Try again")}</button>
+            {expansionCopy.text(!required ? (
+              <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                 type="button"
                 className="ipk-quiet"
                 onClick={onSkip}
                 data-intake-location-continue-without="true"
-              >
-                Continue without location
-              </button>
-            ) : null}
+              >{expansionCopy.text("Continue without location")}</button>
+            ) : null)}
           </div>
         </>
-      ) : null}
-      {state.phase === "skipped" ? (
+      ) : null)}
+      {expansionCopy.text(state.phase === "skipped" ? (
         <div className="ipk-aside__actions">
           <div className="ipk-muted" data-intake-location-outcome="skipped">
-            {locationFailureMessage(policy, state)}
+            {expansionCopy.text(locationFailureMessage(policy, state))}
           </div>
-          <button
+          <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
             type="button"
             className="ipk-quiet"
             onClick={onShare}
             data-intake-location-share="true"
-          >
-            Share location
-          </button>
+          >{expansionCopy.text("Share location")}</button>
         </div>
-      ) : null}
+      ) : null)}
     </div>
   );
 }

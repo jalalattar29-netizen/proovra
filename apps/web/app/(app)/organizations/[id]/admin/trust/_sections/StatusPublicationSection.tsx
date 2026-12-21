@@ -1,4 +1,5 @@
 "use client";
+import {useCollaborationCopy as useExpansionCopy} from "../../../../../../../lib/collaboration-copy/use-collaboration-copy";
 
 /**
  * PHASE 12 VERTICAL C — Status publication.
@@ -70,6 +71,7 @@ const NEXT_STATES = ["INVESTIGATING", "IDENTIFIED", "MONITORING", "RESOLVED"] as
 const statusFieldStackStyle = { display: "grid", gap: 10 } as const;
 
 export function StatusPublicationSection({ teamId }: { teamId: string | null }) {
+  const expansionCopy = useExpansionCopy();
   const { stamp, isStale } = useTenantGuard();
   const { confirm } = useConfirmAction();
   const stepUp = useStepUpAction({ teamId });
@@ -144,10 +146,10 @@ export function StatusPublicationSection({ teamId }: { teamId: string | null }) 
       return;
     }
     const ok = await confirm({
-      title: "Publish this incident?",
+      title: expansionCopy.text("Publish this incident?"),
       description:
-        "Anyone who can see your status page will see this incident immediately. You will be asked to re-verify before it publishes.",
-      confirmLabel: "Publish incident",
+        expansionCopy.text("Anyone who can see your status page will see this incident immediately. You will be asked to re-verify before it publishes."),
+      confirmLabel: expansionCopy.text("Publish incident"),
       tone: "warning",
       testId: "status-incident-declare",
     });
@@ -195,7 +197,7 @@ export function StatusPublicationSection({ teamId }: { teamId: string | null }) 
     } finally {
       setBusy(null);
     }
-  }, [title, severity, selectedComponents, summary, confirm, stamp, isStale, stepUp, load]);
+  }, [title, severity, selectedComponents, summary, confirm, stamp, isStale, stepUp, load, expansionCopy]);
 
   const postUpdate = useCallback(
     async (incidentId: string, expectedState: string, nextState: string, body: string) => {
@@ -205,10 +207,10 @@ export function StatusPublicationSection({ teamId }: { teamId: string | null }) 
       }
       const ok = await confirm({
         title:
-          nextState === "RESOLVED" ? "Mark this incident resolved?" : "Post this update?",
+          nextState === "RESOLVED" ? expansionCopy.text("Mark this incident resolved?") : expansionCopy.text("Post this update?"),
         description:
-          "This update appears on the status page immediately. You will be asked to re-verify before it publishes.",
-        confirmLabel: nextState === "RESOLVED" ? "Resolve incident" : "Post update",
+          expansionCopy.text("This update appears on the status page immediately. You will be asked to re-verify before it publishes."),
+        confirmLabel: nextState === "RESOLVED" ? expansionCopy.text("Resolve incident") : expansionCopy.text("Post update"),
         tone: "warning",
         testId: "status-incident-update",
       });
@@ -259,7 +261,7 @@ export function StatusPublicationSection({ teamId }: { teamId: string | null }) 
         setBusy(null);
       }
     },
-    [confirm, stamp, isStale, stepUp, load],
+    [confirm, stamp, isStale, stepUp, load, expansionCopy],
   );
 
   const scheduleMaintenance = useCallback(async () => {
@@ -277,10 +279,10 @@ export function StatusPublicationSection({ teamId }: { teamId: string | null }) 
       return;
     }
     const ok = await confirm({
-      title: "Publish this maintenance window?",
+      title: expansionCopy.text("Publish this maintenance window?"),
       description:
-        "The window appears on your status page immediately. You will be asked to re-verify before it publishes.",
-      confirmLabel: "Publish window",
+        expansionCopy.text("The window appears on your status page immediately. You will be asked to re-verify before it publishes."),
+      confirmLabel: expansionCopy.text("Publish window"),
       tone: "warning",
       testId: "status-maintenance-schedule",
     });
@@ -334,32 +336,17 @@ export function StatusPublicationSection({ teamId }: { teamId: string | null }) 
     } finally {
       setBusy(null);
     }
-  }, [
-    maintTitle,
-    maintDescription,
-    maintStart,
-    maintEnd,
-    selectedComponents,
-    confirm,
-    stamp,
-    isStale,
-    stepUp,
-    load,
-  ]);
+  }, [maintTitle, maintDescription, maintStart, maintEnd, selectedComponents, confirm, stamp, isStale, stepUp, load, expansionCopy]);
 
   return (
     <>
       <Card
         variant="admin"
         padding="comfortable"
-        title="Status publication"
+        title={expansionCopy.text("Status publication")}
         data-testid="trust-status-publication"
       >
-        <p style={{ ...mutedStyle, marginTop: 0, maxWidth: 720 }}>
-          Tell customers what is happening before they have to ask. Anything
-          published here is visible on your status page straight away, so every
-          write asks you to re-verify first.
-        </p>
+        <p style={{ ...mutedStyle, marginTop: 0, maxWidth: 720 }}>{expansionCopy.text("Tell customers what is happening before they have to ask. Anything published here is visible on your status page straight away, so every write asks you to re-verify first.")}</p>
 
         {note ? (
           <p
@@ -376,9 +363,7 @@ export function StatusPublicationSection({ teamId }: { teamId: string | null }) 
         ) : null}
 
         {phase.kind === "loading" ? (
-          <p style={mutedStyle} data-testid="trust-status-loading">
-            Reading the status page…
-          </p>
+          <p style={mutedStyle} data-testid="trust-status-loading">{expansionCopy.text("Reading the status page…")}</p>
         ) : null}
 
         {phase.kind === "denied" ? (
@@ -402,11 +387,9 @@ export function StatusPublicationSection({ teamId }: { teamId: string | null }) 
             padding="comfortable"
             data-testid="trust-status-error"
           >
-            <strong style={{ fontSize: 14 }}>That didn&apos;t load</strong>
+            <strong style={{ fontSize: 14 }}>{expansionCopy.text("That didn't load")}</strong>
             <p style={{ ...mutedStyle, marginTop: 6, marginBottom: 10 }}>{phase.detail}</p>
-            <Button variant="secondary" size="sm" onClick={() => void load()}>
-              Try again
-            </Button>
+            <Button variant="secondary" size="sm" onClick={() => void load()}>{expansionCopy.text("Try again")}</Button>
           </Card>
         ) : null}
 
@@ -417,15 +400,9 @@ export function StatusPublicationSection({ teamId }: { teamId: string | null }) 
             padding="comfortable"
             data-testid="trust-status-degraded"
           >
-            <strong style={{ fontSize: 14 }}>
-              The status page isn&apos;t reporting right now
-            </strong>
-            <p style={{ ...mutedStyle, marginTop: 6, marginBottom: 10 }}>
-              Publishing is unavailable until it recovers. Nothing was changed.
-            </p>
-            <Button variant="secondary" size="sm" onClick={() => void load()}>
-              Try again
-            </Button>
+            <strong style={{ fontSize: 14 }}>{expansionCopy.text("The status page isn't reporting right now")}</strong>
+            <p style={{ ...mutedStyle, marginTop: 6, marginBottom: 10 }}>{expansionCopy.text("Publishing is unavailable until it recovers. Nothing was changed.")}</p>
+            <Button variant="secondary" size="sm" onClick={() => void load()}>{expansionCopy.text("Try again")}</Button>
           </Card>
         ) : null}
 
@@ -440,9 +417,7 @@ export function StatusPublicationSection({ teamId }: { teamId: string | null }) 
               }}
               data-testid="trust-status-components"
             >
-              <legend style={{ ...mutedStyle, padding: "0 6px" }}>
-                Affected components
-              </legend>
+              <legend style={{ ...mutedStyle, padding: "0 6px" }}>{expansionCopy.text("Affected components")}</legend>
               <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
                 {components.map((c) => {
                   const on = selectedComponents.includes(c.key);
@@ -481,7 +456,7 @@ export function StatusPublicationSection({ teamId }: { teamId: string | null }) 
                 gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))",
               }}
             >
-              <Card variant="summary" padding="comfortable" title="Declare an incident">
+              <Card variant="summary" padding="comfortable" title={expansionCopy.text("Declare an incident")}>
                 {/* AUD-0061 — every field is a real <label htmlFor> bound to its
                     control through the governance field primitive. These were
                     sibling <label>s with no `for`, so the inputs had no
@@ -489,7 +464,7 @@ export function StatusPublicationSection({ teamId }: { teamId: string | null }) 
                 <div style={statusFieldStackStyle}>
                   <GovernanceTextField
                     id="status-incident-title"
-                    label="What is happening"
+                    label={expansionCopy.text("What is happening")}
                     value={title}
                     maxLength={200}
                     onChange={setTitle}
@@ -497,7 +472,7 @@ export function StatusPublicationSection({ teamId }: { teamId: string | null }) 
                   />
                   <GovernanceSelectField
                     id="status-incident-severity"
-                    label="How bad is it"
+                    label={expansionCopy.text("How bad is it")}
                     value={severity}
                     onChange={(next) => setSeverity(next as (typeof SEVERITIES)[number])}
                     options={SEVERITIES.map((s) => ({
@@ -508,7 +483,7 @@ export function StatusPublicationSection({ teamId }: { teamId: string | null }) 
                   />
                   <GovernanceTextArea
                     id="status-incident-body"
-                    label="First update (optional)"
+                    label={expansionCopy.text("First update (optional)")}
                     value={summary}
                     maxLength={2000}
                     onChange={setSummary}
@@ -523,17 +498,15 @@ export function StatusPublicationSection({ teamId }: { teamId: string | null }) 
                     disabled={busy !== null}
                     onClick={() => void declareIncident()}
                     data-testid="status-incident-submit"
-                  >
-                    Publish incident
-                  </Button>
+                  >{expansionCopy.text("Publish incident")}</Button>
                 </div>
               </Card>
 
-              <Card variant="summary" padding="comfortable" title="Schedule maintenance">
+              <Card variant="summary" padding="comfortable" title={expansionCopy.text("Schedule maintenance")}>
                 <div style={statusFieldStackStyle}>
                   <GovernanceTextField
                     id="status-maintenance-title"
-                    label="Title"
+                    label={expansionCopy.text("Title")}
                     value={maintTitle}
                     maxLength={200}
                     onChange={setMaintTitle}
@@ -541,7 +514,7 @@ export function StatusPublicationSection({ teamId }: { teamId: string | null }) 
                   />
                   <GovernanceTextArea
                     id="status-maintenance-description"
-                    label="What customers should expect"
+                    label={expansionCopy.text("What customers should expect")}
                     value={maintDescription}
                     maxLength={2000}
                     onChange={setMaintDescription}
@@ -550,7 +523,7 @@ export function StatusPublicationSection({ teamId }: { teamId: string | null }) 
                   <div style={{ ...governanceFieldGridStyle, gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))", gap: 8 }}>
                     <GovernanceTextField
                       id="status-maintenance-start"
-                      label="Starts"
+                      label={expansionCopy.text("Starts")}
                       type="datetime-local"
                       value={maintStart}
                       onChange={setMaintStart}
@@ -558,7 +531,7 @@ export function StatusPublicationSection({ teamId }: { teamId: string | null }) 
                     />
                     <GovernanceTextField
                       id="status-maintenance-end"
-                      label="Ends"
+                      label={expansionCopy.text("Ends")}
                       type="datetime-local"
                       value={maintEnd}
                       onChange={setMaintEnd}
@@ -574,19 +547,17 @@ export function StatusPublicationSection({ teamId }: { teamId: string | null }) 
                     disabled={busy !== null}
                     onClick={() => void scheduleMaintenance()}
                     data-testid="status-maintenance-submit"
-                  >
-                    Publish window
-                  </Button>
+                  >{expansionCopy.text("Publish window")}</Button>
                 </div>
               </Card>
             </div>
 
-            <h3 style={{ fontSize: 13.5, margin: "16px 0 8px" }}>Open incidents</h3>
+            <h3 style={{ fontSize: 13.5, margin: "16px 0 8px" }}>{expansionCopy.text("Open incidents")}</h3>
             {phase.status.activeIncidents.length === 0 ? (
               <EmptyState
                 compact
                 framed
-                title="Nothing is broken right now"
+                title={expansionCopy.text("Nothing is broken right now")}
                 purpose="When something goes wrong, declare it here so customers hear it from you first."
               />
             ) : (
@@ -610,9 +581,7 @@ export function StatusPublicationSection({ teamId }: { teamId: string | null }) 
             )}
 
             <div style={{ marginTop: 12 }}>
-              <Button variant="secondary" size="sm" onClick={() => void load()}>
-                Refresh
-              </Button>
+              <Button variant="secondary" size="sm" onClick={() => void load()}>{expansionCopy.text("Refresh")}</Button>
             </div>
           </>
         ) : null}
@@ -641,6 +610,7 @@ function IncidentUpdateRow({
   disabled: boolean;
   onSubmit: (nextState: string, body: string) => void;
 }) {
+  const expansionCopy = useExpansionCopy();
   const [nextState, setNextState] = useState<string>(state);
   const [body, setBody] = useState("");
 
@@ -662,7 +632,7 @@ function IncidentUpdateRow({
         <Badge tone="neutral" subtle>
           {state.toLowerCase()}
         </Badge>
-        <span style={mutedStyle}>started {formatUserDateTime(startedAtUtc)}</span>
+        <span style={mutedStyle}>{expansionCopy.text("started ")}{formatUserDateTime(startedAtUtc)}</span>
       </div>
       <div
         style={{ display: "flex", gap: 8, marginTop: 8, flexWrap: "wrap", alignItems: "flex-end" }}
@@ -670,7 +640,7 @@ function IncidentUpdateRow({
         <div style={{ width: 180, maxWidth: "100%" }}>
           <GovernanceSelectField
             id={`status-incident-next-state-${incidentId}`}
-            label="Next state"
+            label={expansionCopy.text("Next state")}
             value={nextState}
             onChange={setNextState}
             options={NEXT_STATES.map((s) => ({
@@ -683,7 +653,7 @@ function IncidentUpdateRow({
         <div style={{ flex: 1, minWidth: 200 }}>
           <GovernanceTextField
             id={`status-incident-update-body-${incidentId}`}
-            label="What changed?"
+            label={expansionCopy.text("What changed?")}
             value={body}
             maxLength={2000}
             onChange={setBody}
@@ -697,9 +667,7 @@ function IncidentUpdateRow({
           disabled={disabled}
           onClick={() => onSubmit(nextState, body)}
           data-testid={`status-incident-update-submit-${incidentId}`}
-        >
-          Post update
-        </Button>
+        >{expansionCopy.text("Post update")}</Button>
       </div>
     </li>
   );

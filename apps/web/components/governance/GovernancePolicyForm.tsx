@@ -1,4 +1,5 @@
 "use client";
+import {useAdvancedCopy as useExpansionCopy} from "../../lib/advanced-copy/use-advanced-copy";
 
 /**
  * PHASE 13 — POST /v1/governance/policies.
@@ -75,6 +76,7 @@ export function GovernancePolicyForm({
 }: {
   onCreated: () => Promise<void> | void;
 }) {
+  const expansionCopy = useExpansionCopy();
   const uid = useId();
   const { busy, outcome, reset, run } = useGovernanceAction();
   const access = useWorkspacePermissionAccess();
@@ -168,15 +170,15 @@ export function GovernancePolicyForm({
   return (
     <Card
       variant="admin"
-      title="Author a policy version"
-      subtitle="Creates a DRAFT policy in this organization's registry. Nothing is enforced until it is activated and assigned."
+      title={expansionCopy.text("Author a policy version")}
+      subtitle={expansionCopy.text("Creates a DRAFT policy in this organization's registry. Nothing is enforced until it is activated and assigned.")}
       data-governance-policy-form
     >
       <form onSubmit={submit} noValidate>
         <div style={governanceFieldGridStyle}>
           <GovernanceTextField
             id={`${uid}-name`}
-            label="Policy name"
+            label={expansionCopy.text("Policy name")}
             value={name}
             onChange={(v) => {
               setName(v);
@@ -189,7 +191,7 @@ export function GovernancePolicyForm({
           />
           <GovernanceTextField
             id={`${uid}-slug`}
-            label="Slug"
+            label={expansionCopy.text("Slug")}
             value={slug}
             onChange={(v) => {
               setSlug(v);
@@ -197,14 +199,14 @@ export function GovernancePolicyForm({
             }}
             error={errors[`${uid}-slug`]}
             hint="Stable identifier used by the enforcement engine. Lower-case, digits and hyphens."
-            placeholder="reviewer-two-person-rule"
+            placeholder={expansionCopy.text("reviewer-two-person-rule")}
             maxLength={64}
             disabled={!permitted || busy}
             testAttr="data-governance-policy-slug"
           />
           <GovernanceSelectField
             id={`${uid}-kind`}
-            label="Kind"
+            label={expansionCopy.text("Kind")}
             value={kind}
             onChange={(v) => {
               setKind(v as GovernancePolicyKind);
@@ -217,7 +219,7 @@ export function GovernancePolicyForm({
           />
           <GovernanceSelectField
             id={`${uid}-mode`}
-            label="Enforcement mode"
+            label={expansionCopy.text("Enforcement mode")}
             value={enforcementMode}
             onChange={(v) => {
               setEnforcementMode(v as GovernancePolicyEnforcementMode);
@@ -234,7 +236,7 @@ export function GovernancePolicyForm({
           />
           <GovernanceTextArea
             id={`${uid}-summary`}
-            label="Summary"
+            label={expansionCopy.text("Summary")}
             value={summary}
             onChange={(v) => {
               setSummary(v);
@@ -248,7 +250,7 @@ export function GovernancePolicyForm({
           />
           <GovernanceTextArea
             id={`${uid}-rule`}
-            label="Rule (JSON object)"
+            label={expansionCopy.text("Rule (JSON object)")}
             value={rule}
             onChange={(v) => {
               setRule(v);
@@ -270,10 +272,10 @@ export function GovernancePolicyForm({
             disabled={!canSubmit}
             data-governance-policy-submit
           >
-            {busy ? "Creating…" : "Create policy version"}
+            {busy ? expansionCopy.text("Creating…") : expansionCopy.text("Create policy version")}
           </Button>
           {!access.ready ? (
-            <span style={noteStyle}>Checking your permissions…</span>
+            <span style={noteStyle}>{expansionCopy.text("Checking your permissions…")}</span>
           ) : !permitted ? (
             <span style={noteStyle} data-governance-policy-blocked="permission">
               {permissionRequiredDetail(POLICY_PERMISSION)}

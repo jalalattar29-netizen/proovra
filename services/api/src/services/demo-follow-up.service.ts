@@ -1,3 +1,4 @@
+import { emailLocaleFields } from "./customer-email-locale.js";
 import * as prismaPkg from "@prisma/client";
 import {
   AMBIGUOUS_ERROR_CODE,
@@ -158,6 +159,7 @@ export async function sendDemoFollowUpById(params: {
       id: true,
       fullName: true,
       workEmail: true,
+      emailLocale: true,
       status: true,
       isSpam: true,
       followUpStatus: true,
@@ -236,6 +238,7 @@ export async function sendDemoFollowUpById(params: {
   const outcome = await emailService.sendDemoRequestFollowUp({
     to: item.workEmail,
     demoRequestId: item.id,
+    ...emailLocaleFields(item.emailLocale),
     fullName: firstNameFromFullName(item.fullName),
     step: nextStep,
     sampleReportUrl: quickLinks.sampleReportUrl,

@@ -1,4 +1,5 @@
 "use client";
+import { useIntakeVerifyCopy as useExpansionCopy } from "../../../../../lib/intake-verify-copy/use-intake-verify-copy";
 
 /**
  * Intake links — the creation wizard.
@@ -81,6 +82,7 @@ export function CreateLinkWizard({
   onClose: () => void;
   onCreated: (created: CreatedIntakeLink) => void;
 }) {
+  const expansionCopy = useExpansionCopy();
   const { confirm } = useConfirmAction();
   const dialogRef = React.useRef<HTMLDivElement | null>(null);
   const restoreRef = React.useRef<HTMLElement | null>(null);
@@ -342,7 +344,7 @@ export function CreateLinkWizard({
   const channelWarning = channelUnavailableReason(state.channel, transport);
 
   return (
-    <div
+    <div data-intake-verify-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       className="app-dialog-overlay ilk-wizard-overlay"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) void requestClose();
@@ -361,11 +363,9 @@ export function CreateLinkWizard({
       >
         <header className="app-dialog__head">
           <div>
-            <h2 className="app-dialog__title" id={titleId}>
-              New intake link
-            </h2>
-            <p className="app-dialog__subtitle">
-              {purposeLabel} · step {stepIndex + 1} of {WIZARD_STEPS.length}
+            <h2 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-dialog__title" id={titleId}>{expansionCopy.text("New intake link")}</h2>
+            <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-dialog__subtitle">
+              {findRequestPurpose(state.purposeSlug) ? expansionCopy.text(purposeLabel) : purposeLabel}{expansionCopy.text(" · step ")}{expansionCopy.text(stepIndex + 1)}{expansionCopy.text(" of ")}{WIZARD_STEPS.length}
             </p>
           </div>
           <button
@@ -373,77 +373,77 @@ export function CreateLinkWizard({
             className="app-ghost-action"
             onClick={() => void requestClose()}
             disabled={busy}
-            aria-label="Close new intake link"
+            aria-label={expansionCopy.text("Close new intake link")}
           >
             <IconClose size={16} />
           </button>
         </header>
 
         <ol className="ilk-stepper" data-intake-link-stepper>
-          {WIZARD_STEPS.map((s, i) => {
+          {expansionCopy.text(WIZARD_STEPS.map((s, i) => {
             const status =
               s === step ? "current" : i < stepIndex ? "done" : "todo";
             return (
               <React.Fragment key={s}>
-                {i > 0 ? <li className="ilk-stepper__rule" aria-hidden /> : null}
+                {expansionCopy.text(i > 0 ? <li className="ilk-stepper__rule" aria-hidden /> : null)}
                 <li
                   className="ilk-stepper__item"
                   data-state={status}
                   data-intake-link-step={s}
                   aria-current={s === step ? "step" : undefined}
                 >
-                  <span className="ilk-stepper__dot" aria-hidden>
-                    {i + 1}
+                  <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="ilk-stepper__dot" aria-hidden>
+                    {expansionCopy.text(i + 1)}
                   </span>
-                  <span className="ilk-stepper__label">
-                    {WIZARD_STEP_LABEL[s]}
+                  <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="ilk-stepper__label">
+                    {expansionCopy.text(WIZARD_STEP_LABEL[s])}
                   </span>
-                  <span className="app-visually-hidden">
-                    {`Step ${i + 1}: ${WIZARD_STEP_LABEL[s]}${
+                  <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-visually-hidden">
+                    {expansionCopy.text(`Step ${i + 1}: ${WIZARD_STEP_LABEL[s]}${
                       status === "current" ? " (current)" : ""
-                    }`}
+                    }`)}
                   </span>
                 </li>
               </React.Fragment>
             );
-          })}
+          }))}
         </ol>
 
         <div className="app-dialog__body" data-intake-link-wizard-body>
-          {submitError ? (
-            <p
+          {expansionCopy.text(submitError ? (
+            <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
               className="app-alert app-alert--danger"
               role="alert"
               data-intake-link-create-error
             >
-              {submitError}
+              {expansionCopy.text(submitError)}
             </p>
-          ) : null}
+          ) : null)}
 
-          {channelWarning && step !== "request" ? (
-            <p className="app-alert app-alert--warn" role="status">
-              {channelWarning}
+          {expansionCopy.text(channelWarning && step !== "request" ? (
+            <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-alert app-alert--warn" role="status">
+              {expansionCopy.text(channelWarning)}
             </p>
-          ) : null}
+          ) : null)}
 
-          {step === "request" ? <StepRequest {...stepProps} /> : null}
-          {step === "delivery" ? <StepDelivery {...stepProps} /> : null}
-          {step === "rules" ? <StepRules {...stepProps} /> : null}
-          {step === "review" ? <StepReview {...stepProps} /> : null}
+          {expansionCopy.text(step === "request" ? <StepRequest {...stepProps} /> : null)}
+          {expansionCopy.text(step === "delivery" ? <StepDelivery {...stepProps} /> : null)}
+          {expansionCopy.text(step === "rules" ? <StepRules {...stepProps} /> : null)}
+          {expansionCopy.text(step === "review" ? <StepReview {...stepProps} /> : null)}
         </div>
 
         <footer className="app-dialog__footer">
-          <button
+          <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
             type="button"
             className="app-secondary-action"
             onClick={stepIndex === 0 ? () => void requestClose() : goBack}
             disabled={busy}
             data-intake-link-wizard-back
           >
-            {stepIndex === 0 ? "Cancel" : "Back"}
+            {expansionCopy.text(stepIndex === 0 ? "Cancel" : "Back")}
           </button>
-          {isLast ? (
-            <button
+          {expansionCopy.text(isLast ? (
+            <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
               type="button"
               className="app-primary-action"
               onClick={() => void submit()}
@@ -451,25 +451,23 @@ export function CreateLinkWizard({
               aria-busy={busy || undefined}
               data-intake-link-submit
             >
-              {busy ? <IconSpinner size={14} /> : null}
-              <span>
-                {busy
+              {expansionCopy.text(busy ? <IconSpinner size={14} /> : null)}
+              <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>
+                {expansionCopy.text(busy
                   ? "Creating…"
                   : requiredRecipientField(state.channel) === "none"
                     ? "Create secure link"
-                    : "Create and send"}
+                    : "Create and send")}
               </span>
             </button>
           ) : (
-            <button
+            <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
               type="button"
               className="app-primary-action"
               onClick={goNext}
               data-intake-link-wizard-next
-            >
-              Continue
-            </button>
-          )}
+            >{expansionCopy.text("Continue")}</button>
+          ))}
         </footer>
       </div>
     </div>

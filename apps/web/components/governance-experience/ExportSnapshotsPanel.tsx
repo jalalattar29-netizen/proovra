@@ -1,4 +1,5 @@
 "use client";
+import {useAdvancedCopy as useExpansionCopy} from "../../lib/advanced-copy/use-advanced-copy";
 
 import { AppListbox } from "../app-primitives/AppListbox";
 import { useEffect, useRef, useState, type FormEvent } from "react";
@@ -32,6 +33,7 @@ export function ExportSnapshotsPanel({ teamId }: { teamId: string }) {
 }
 
 function SnapshotWorkspace({ teamId }: { teamId: string }) {
+  const expansionCopy = useExpansionCopy();
   const { confirm: confirmAction } = useConfirmAction();
   const [kind, setKind] = useState("");
   const [evidenceFilter, setEvidenceFilter] = useState("");
@@ -78,9 +80,9 @@ function SnapshotWorkspace({ teamId }: { teamId: string }) {
     setMutationError("");
     setNotice("");
     const confirmed = await confirmAction({
-      title: "Record export snapshot?",
-      description: "This records the current governance state permanently. It does not generate an export file or grant export permission.",
-      confirmLabel: "Record snapshot",
+      title: expansionCopy.text("Record export snapshot?"),
+      description: expansionCopy.text("This records the current governance state permanently. It does not generate an export file or grant export permission."),
+      confirmLabel: expansionCopy.text("Record snapshot"),
     });
     if (!alive.current) return;
     if (!confirmed) { setBusy(false); return; }
@@ -108,23 +110,23 @@ function SnapshotWorkspace({ teamId }: { teamId: string }) {
     } finally { if (alive.current) setBusy(false); }
   }
 
-  return <section aria-label="Export snapshots" style={{ display: "grid", gap: 16, minWidth: 0 }}>
+  return <section aria-label={expansionCopy.text("Export snapshots")} style={{ display: "grid", gap: 16, minWidth: 0 }}>
     <Card>
-      <h2>Export snapshots</h2>
-      <p>Review the governance state recorded for an export. A snapshot is an immutable record; it does not generate an export file or establish legal admissibility.</p>
+      <h2>{expansionCopy.text("Export snapshots")}</h2>
+      <p>{expansionCopy.text("Review the governance state recorded for an export. A snapshot is an immutable record; it does not generate an export file or establish legal admissibility.")}</p>
       <form onSubmit={create} style={{ display: "grid", gap: 12 }}>
         <div style={rowStyle}>
-          <label style={fieldStyle}>Snapshot purpose<AppListbox
+          <label style={fieldStyle}>{expansionCopy.text("Snapshot purpose")}<AppListbox
             value={createKind}
             options={[
               ...GOVERNANCE_EXPORT_SNAPSHOT_KINDS.map((value) => ({ value: value, label: identifierLabel(value) })),
             ]}
             onChange={(next) => setCreateKind(next as GovernanceExportSnapshotKind)}
           /></label>
-          <label style={fieldStyle}>Evidence ID (optional)<input value={evidenceId} onChange={event => setEvidenceId(event.target.value)} aria-describedby="snapshot-evidence-help" /></label>
-          <Button type="submit" variant="primary" loading={busy} disabled={Boolean(disabledReason)} disabledReason={disabledReason}>Record snapshot</Button>
+          <label style={fieldStyle}>{expansionCopy.text("Evidence ID (optional)")}<input value={evidenceId} onChange={event => setEvidenceId(event.target.value)} aria-describedby="snapshot-evidence-help" /></label>
+          <Button type="submit" variant="primary" loading={busy} disabled={Boolean(disabledReason)} disabledReason={disabledReason}>{expansionCopy.text("Record snapshot")}</Button>
         </div>
-        <p id="snapshot-evidence-help">Leave the evidence ID blank to record workspace governance. A purpose label does not select a case or its records.</p>
+        <p id="snapshot-evidence-help">{expansionCopy.text("Leave the evidence ID blank to record workspace governance. A purpose label does not select a case or its records.")}</p>
         {disabledReason && <p>{disabledReason}</p>}
       </form>
       {notice && <p role="status">{notice}</p>}
@@ -132,7 +134,7 @@ function SnapshotWorkspace({ teamId }: { teamId: string }) {
     </Card>
     <Card>
       <form style={rowStyle} onSubmit={event => { event.preventDefault(); setAppliedEvidence(evidenceFilter.trim()); }}>
-        <label style={fieldStyle}>Filter by purpose<AppListbox
+        <label style={fieldStyle}>{expansionCopy.text("Filter by purpose")}<AppListbox
           value={kind}
           options={[
             { value: "", label: "All purposes" },
@@ -140,21 +142,21 @@ function SnapshotWorkspace({ teamId }: { teamId: string }) {
           ]}
           onChange={(next) => setKind(next)}
         /></label>
-        <label style={fieldStyle}>Filter by evidence ID<input value={evidenceFilter} onChange={event => setEvidenceFilter(event.target.value)} /></label>
-        <Button type="submit" disabled={Boolean(evidenceFilter.trim()) && !uuid.test(evidenceFilter.trim())} disabledReason="Enter a valid evidence ID, or clear the field to show all evidence.">Apply filter</Button>
-        <Button onClick={() => { setRevision(value => value + 1); }}>Refresh list</Button>
+        <label style={fieldStyle}>{expansionCopy.text("Filter by evidence ID")}<input value={evidenceFilter} onChange={event => setEvidenceFilter(event.target.value)} /></label>
+        <Button type="submit" disabled={Boolean(evidenceFilter.trim()) && !uuid.test(evidenceFilter.trim())} disabledReason={expansionCopy.text("Enter a valid evidence ID, or clear the field to show all evidence.")}>{expansionCopy.text("Apply filter")}</Button>
+        <Button onClick={() => { setRevision(value => value + 1); }}>{expansionCopy.text("Refresh list")}</Button>
       </form>
-      {list.status === "loading" && <p role="status">Loading snapshots…</p>}
+      {list.status === "loading" && <p role="status">{expansionCopy.text("Loading snapshots…")}</p>}
       {list.status === "failed" && <p role="alert">{list.message}</p>}
       {list.status === "ready" && <>
-        {list.value.snapshots.length === 0 ? <p>No snapshots match these filters.</p> : <>
-          <p>{list.value.snapshots.length} snapshots on this page{list.value.nextCursor ? " — more available" : ""}.</p>
+        {list.value.snapshots.length === 0 ? <p>{expansionCopy.text("No snapshots match these filters.")}</p> : <>
+          <p>{list.value.snapshots.length}{expansionCopy.text(" snapshots on this page")}{list.value.nextCursor ? expansionCopy.text(" — more available") : ""}{expansionCopy.text(".")}</p>
           <ul style={{ display: "grid", gap: 12, paddingInlineStart: 20 }}>
             {list.value.snapshots.map(snapshot => <li key={snapshot.id} style={{ overflowWrap: "anywhere" }}>
-              <Button onClick={() => setSelected(snapshot.id)} aria-pressed={selected === snapshot.id} aria-label={"View snapshot " + snapshot.id}>View snapshot</Button>
-              <p>{identifierLabel(snapshot.snapshotKind)} · {formatUserDateTime(snapshot.createdAt)}</p>
-              <p>{snapshot.evidenceId ? "Evidence snapshot" : "Workspace snapshot"} · Export eligibility: {identifierLabel(snapshot.exportEligibilityOutcome)}</p>
-              <small>Snapshot ID: <code data-identifier>{snapshot.id}</code></small>
+              <Button onClick={() => setSelected(snapshot.id)} aria-pressed={selected === snapshot.id} aria-label={expansionCopy.text("View snapshot ") + snapshot.id}>{expansionCopy.text("View snapshot")}</Button>
+              <p>{expansionCopy.text(identifierLabel(snapshot.snapshotKind))}{expansionCopy.text(" · ")}{formatUserDateTime(snapshot.createdAt)}</p>
+              <p>{snapshot.evidenceId ? expansionCopy.text("Evidence snapshot") : expansionCopy.text("Workspace snapshot")}{expansionCopy.text(" · Export eligibility: ")}{expansionCopy.text(identifierLabel(snapshot.exportEligibilityOutcome))}</p>
+              <small>{expansionCopy.text("Snapshot ID: ")}<code data-identifier>{snapshot.id}</code></small>
             </li>)}
           </ul>
         </>}
@@ -166,6 +168,7 @@ function SnapshotWorkspace({ teamId }: { teamId: string }) {
 }
 
 function SnapshotDetails({ teamId, id, onReread }: { teamId: string; id: string; onReread: () => void }) {
+  const expansionCopy = useExpansionCopy();
   const [state, setState] = useState<Load<Snapshot>>({ status: "loading" });
   const [revision, setRevision] = useState(0);
   const [verification, setVerification] = useState("");
@@ -197,26 +200,26 @@ function SnapshotDetails({ teamId, id, onReread }: { teamId: string; id: string;
     } catch (error) { if (alive.current) setVerifyError(errorMessage(error, "Integrity verification is unavailable. Try again.")); }
     finally { if (alive.current) setVerifying(false); }
   }
-  return <Card><section aria-label="Snapshot details" style={{ overflowWrap: "anywhere" }}>
-    <h3>Snapshot details</h3>
-    <Button onClick={() => setRevision(value => value + 1)}>Refresh snapshot</Button>
-    {state.status === "loading" && <p role="status">Loading snapshot details…</p>}
+  return <Card><section aria-label={expansionCopy.text("Snapshot details")} style={{ overflowWrap: "anywhere" }}>
+    <h3>{expansionCopy.text("Snapshot details")}</h3>
+    <Button onClick={() => setRevision(value => value + 1)}>{expansionCopy.text("Refresh snapshot")}</Button>
+    {state.status === "loading" && <p role="status">{expansionCopy.text("Loading snapshot details…")}</p>}
     {state.status === "failed" && <p role="alert">{state.message}</p>}
     {state.status === "ready" && <>
       <dl>
-        <dt>Snapshot ID</dt><dd><code data-identifier>{state.value.id}</code></dd>
-        <dt>Purpose</dt><dd>{identifierLabel(state.value.snapshotKind)}</dd>
-        <dt>Recorded</dt><dd>{formatUserDateTime(state.value.createdAt)}</dd>
-        <dt>Scope</dt><dd>{state.value.evidenceId ? <>Evidence ID: <code data-identifier>{state.value.evidenceId}</code></> : "Workspace governance"}</dd>
-        <dt>Recorded by</dt><dd>{state.value.createdByUserId ? <>User ID: <code data-identifier>{state.value.createdByUserId}</code></> : "Actor not recorded"}</dd>
-        <dt>Lifecycle at recording</dt><dd>{identifierLabel(state.value.lifecycleState)}</dd>
-        <dt>Export eligibility at recording</dt><dd>{identifierLabel(state.value.exportEligibilityOutcome)} — {identifierLabel(state.value.exportEligibilityReason)}</dd>
-        <dt>Active preservation holds</dt><dd>{state.value.activeHoldIds.length}</dd>
-        <dt>Governance incidents</dt><dd>{state.value.governanceIncidentIds.length}</dd>
-        <dt>Retention policy version</dt><dd>{state.value.retentionPolicyVersionId ? <code data-identifier>{state.value.retentionPolicyVersionId}</code> : "No policy version recorded"}</dd>
-        <dt>Snapshot hash</dt><dd><code data-identifier>{state.value.snapshotHash}</code></dd>
+        <dt>{expansionCopy.text("Snapshot ID")}</dt><dd><code data-identifier>{state.value.id}</code></dd>
+        <dt>{expansionCopy.text("Purpose")}</dt><dd>{expansionCopy.text(identifierLabel(state.value.snapshotKind))}</dd>
+        <dt>{expansionCopy.text("Recorded")}</dt><dd>{formatUserDateTime(state.value.createdAt)}</dd>
+        <dt>{expansionCopy.text("Scope")}</dt><dd>{state.value.evidenceId ? <>{expansionCopy.text("Evidence ID: ")}<code data-identifier>{state.value.evidenceId}</code></> : expansionCopy.text("Workspace governance")}</dd>
+        <dt>{expansionCopy.text("Recorded by")}</dt><dd>{state.value.createdByUserId ? <>{expansionCopy.text("User ID: ")}<code data-identifier>{state.value.createdByUserId}</code></> : expansionCopy.text("Actor not recorded")}</dd>
+        <dt>{expansionCopy.text("Lifecycle at recording")}</dt><dd>{expansionCopy.text(identifierLabel(state.value.lifecycleState))}</dd>
+        <dt>{expansionCopy.text("Export eligibility at recording")}</dt><dd>{expansionCopy.text(identifierLabel(state.value.exportEligibilityOutcome))}{expansionCopy.text(" — ")}{expansionCopy.text(identifierLabel(state.value.exportEligibilityReason))}</dd>
+        <dt>{expansionCopy.text("Active preservation holds")}</dt><dd>{state.value.activeHoldIds.length}</dd>
+        <dt>{expansionCopy.text("Governance incidents")}</dt><dd>{state.value.governanceIncidentIds.length}</dd>
+        <dt>{expansionCopy.text("Retention policy version")}</dt><dd>{state.value.retentionPolicyVersionId ? <code data-identifier>{state.value.retentionPolicyVersionId}</code> : expansionCopy.text("No policy version recorded")}</dd>
+        <dt>{expansionCopy.text("Snapshot hash")}</dt><dd><code data-identifier>{state.value.snapshotHash}</code></dd>
       </dl>
-      <Button loading={verifying} onClick={() => { void verify(); }}>Verify integrity</Button>
+      <Button loading={verifying} onClick={() => { void verify(); }}>{expansionCopy.text("Verify integrity")}</Button>
     </>}
     {verification && <p role="status">{verification}</p>}
     {verifyError && <p role="alert">{verifyError}</p>}

@@ -1,4 +1,5 @@
 "use client";
+import {useClosureCopy} from "../../lib/closure-copy/use-closure-copy";
 
 /**
  * PHASE 13 (NEW-058) — CONTACT FACTOR ENROLMENT: the product surface.
@@ -244,6 +245,7 @@ export function ContactFactorEnrollmentPanel({
    */
   teamId: string | null;
 }) {
+  const closureCopy = useClosureCopy();
   const fieldPrefix = useId();
   const destinationFieldId = `${fieldPrefix}-destination`;
   const channelFieldId = `${fieldPrefix}-channel`;
@@ -684,42 +686,26 @@ export function ContactFactorEnrollmentPanel({
                   : notice.message;
 
   return (
-    <section
+    <section data-closure-ui={closureCopy.locale}
       data-contact-factor-panel
       data-contact-factor-state={surfaceState}
       data-contact-factor-active={activeFactor ? "true" : "false"}
       aria-labelledby={`${fieldPrefix}-heading`}
       style={wrapStyle}
     >
-      <h3 id={`${fieldPrefix}-heading`} style={headingStyle}>
-        Verified contact device
-      </h3>
-      <p style={mutedStyle}>
-        Sensitive operations — publishing or withdrawing evidence, approving a
-        review or a destruction, changing a governance policy, granting
-        department membership — ask you to confirm a one-time code first. The
-        code is always sent to the device you enrol here, never to a number
-        entered at the time of the action.
-      </p>
+      <h3 id={`${fieldPrefix}-heading`} style={headingStyle}>{closureCopy.text("Verified contact device")}</h3>
+      <p style={mutedStyle}>{closureCopy.text("Sensitive operations — publishing or withdrawing evidence, approving a review or a destruction, changing a governance policy, granting department membership — ask you to confirm a one-time code first. The code is always sent to the device you enrol here, never to a number entered at the time of the action.")}</p>
 
       {/* --------------------------------------------------------------- */}
       {/* Roster                                                           */}
       {/* --------------------------------------------------------------- */}
 
       {loadFailed ? (
-        <p data-contact-factor-load-failed style={errorTextStyle}>
-          Your enrolled devices could not be loaded, so this section cannot be
-          changed right now. Reload the page to try again.
-        </p>
+        <p data-contact-factor-load-failed style={errorTextStyle}>{closureCopy.text("Your enrolled devices could not be loaded, so this section cannot be changed right now. Reload the page to try again.")}</p>
       ) : factors === null ? (
-        <p data-contact-factor-loading style={hintStyle}>
-          Loading your enrolled devices…
-        </p>
+        <p data-contact-factor-loading style={hintStyle}>{closureCopy.text("Loading your enrolled devices…")}</p>
       ) : factors.length === 0 ? (
-        <p data-contact-factor-empty style={hintStyle}>
-          You have no verified device yet. Enrol one below to unlock the
-          operations listed above.
-        </p>
+        <p data-contact-factor-empty style={hintStyle}>{closureCopy.text("You have no verified device yet. Enrol one below to unlock the operations listed above.")}</p>
       ) : (
         <ul data-contact-factor-list style={listStyle}>
           {factors.map((f) => (
@@ -733,13 +719,12 @@ export function ContactFactorEnrollmentPanel({
                 <p style={rowTitleStyle}>
                   {/* The mask, and only ever the mask. */}
                   <span data-contact-factor-mask>{f.destinationMask}</span>{" "}
-                  <span style={mutedInlineStyle}>
-                    · {f.kind === "WHATSAPP" ? "WhatsApp" : "SMS"}
+                  <span style={mutedInlineStyle}>{closureCopy.text("· ")}{f.kind === "WHATSAPP" ? closureCopy.text("WhatsApp") : closureCopy.text("SMS")}
                   </span>
                 </p>
                 <p style={hintStyle}>
                   <span data-contact-factor-status-label>
-                    {statusLabel(f.status)}
+                    {closureCopy.text(statusLabel(f.status))}
                   </span>
                   {f.label ? ` · ${f.label}` : null}
                 </p>
@@ -756,7 +741,7 @@ export function ContactFactorEnrollmentPanel({
                     cursor: busy || !eligible ? "not-allowed" : "pointer",
                   }}
                 >
-                  {revokingId === f.factorId ? "Revoking…" : "Revoke"}
+                  {revokingId === f.factorId ? closureCopy.text("Revoking…") : closureCopy.text("Revoke")}
                 </button>
               )}
             </li>
@@ -779,9 +764,7 @@ export function ContactFactorEnrollmentPanel({
             opacity: busy || !eligible ? 0.55 : 1,
             cursor: busy || !eligible ? "not-allowed" : "pointer",
           }}
-        >
-          Replace this device
-        </button>
+        >{closureCopy.text("Replace this device")}</button>
       ) : null}
 
       {/* --------------------------------------------------------------- */}
@@ -796,19 +779,12 @@ export function ContactFactorEnrollmentPanel({
           noValidate
         >
           {activeFactor ? (
-            <p data-contact-factor-replace-notice style={hintStyle}>
-              Enrolling a new device replaces{" "}
-              <strong>{activeFactor.destinationMask}</strong>. The current
-              device keeps working until the new one is verified, and any
-              approval already granted against the old device stops working the
-              moment it is replaced.
-            </p>
+            <p data-contact-factor-replace-notice style={hintStyle}>{closureCopy.text("Enrolling a new device replaces")}{" "}
+              <strong>{activeFactor.destinationMask}</strong>{closureCopy.text(". The current device keeps working until the new one is verified, and any approval already granted against the old device stops working the moment it is replaced.")}</p>
           ) : null}
 
           <div style={fieldStyle}>
-            <label htmlFor={channelFieldId} style={labelStyle}>
-              How should the code be sent?
-            </label>
+            <label htmlFor={channelFieldId} style={labelStyle}>{closureCopy.text("How should the code be sent?")}</label>
             <AppListbox
               value={channel}
               options={[
@@ -822,9 +798,7 @@ export function ContactFactorEnrollmentPanel({
           </div>
 
           <div style={fieldStyle}>
-            <label htmlFor={destinationFieldId} style={labelStyle}>
-              Phone number
-            </label>
+            <label htmlFor={destinationFieldId} style={labelStyle}>{closureCopy.text("Phone number")}</label>
             <input
               id={destinationFieldId}
               name="destination"
@@ -839,7 +813,7 @@ export function ContactFactorEnrollmentPanel({
                 if (notice?.kind === "validating") setNotice(null);
               }}
               disabled={busy || !eligible}
-              placeholder="+44 7700 900123"
+              placeholder={closureCopy.text("+44 7700 900123")}
               data-contact-factor-destination
               aria-invalid={destinationError ? true : undefined}
               aria-describedby={`${destinationFieldId}-hint${
@@ -847,11 +821,7 @@ export function ContactFactorEnrollmentPanel({
               }`}
               style={inputStyle}
             />
-            <p id={`${destinationFieldId}-hint`} style={hintStyle}>
-              Include the country code. This is the only place the full number
-              is entered — after verification the product shows a masked form of
-              it and never displays it again.
-            </p>
+            <p id={`${destinationFieldId}-hint`} style={hintStyle}>{closureCopy.text("Include the country code. This is the only place the full number is entered — after verification the product shows a masked form of it and never displays it again.")}</p>
             {destinationError ? (
               <p
                 id={`${destinationFieldId}-error`}
@@ -865,8 +835,7 @@ export function ContactFactorEnrollmentPanel({
           </div>
 
           <div style={fieldStyle}>
-            <label htmlFor={labelFieldId} style={labelStyle}>
-              Name this device <span style={mutedInlineStyle}>(optional)</span>
+            <label htmlFor={labelFieldId} style={labelStyle}>{closureCopy.text("Name this device ")}<span style={mutedInlineStyle}>{closureCopy.text("(optional)")}</span>
             </label>
             <input
               id={labelFieldId}
@@ -875,7 +844,7 @@ export function ContactFactorEnrollmentPanel({
               value={label}
               onChange={(e) => setLabel(e.target.value)}
               disabled={busy || !eligible}
-              placeholder="Work handset"
+              placeholder={closureCopy.text("Work handset")}
               data-contact-factor-label
               style={inputStyle}
             />
@@ -891,7 +860,7 @@ export function ContactFactorEnrollmentPanel({
               cursor: busy || !eligible ? "not-allowed" : "pointer",
             }}
           >
-            {phase.kind === "sending" ? "Sending code…" : "Send verification code"}
+            {phase.kind === "sending" ? closureCopy.text("Sending code…") : closureCopy.text("Send verification code")}
           </button>
           {replaceIntent ? (
             <button
@@ -905,15 +874,10 @@ export function ContactFactorEnrollmentPanel({
               }}
               disabled={busy}
               style={{ ...secondaryButtonStyle, marginLeft: 8 }}
-            >
-              Cancel
-            </button>
+            >{closureCopy.text("Cancel")}</button>
           ) : null}
           {!eligible ? (
-            <p data-contact-factor-blocked style={hintStyle}>
-              Open a workspace before enrolling a device — the verification is
-              recorded against the workspace you are working in.
-            </p>
+            <p data-contact-factor-blocked style={hintStyle}>{closureCopy.text("Open a workspace before enrolling a device — the verification is recorded against the workspace you are working in.")}</p>
           ) : null}
         </form>
       ) : null}
@@ -929,18 +893,13 @@ export function ContactFactorEnrollmentPanel({
           aria-busy={phase.kind === "verifying"}
           noValidate
         >
-          <p style={mutedStyle}>
-            A code was sent to{" "}
+          <p style={mutedStyle}>{closureCopy.text("A code was sent to")}{" "}
             <strong data-contact-factor-pending-mask>
               {otpCtx.destinationMask}
-            </strong>
-            . Enter it below to finish enrolling this device.
-          </p>
+            </strong>{closureCopy.text(". Enter it below to finish enrolling this device.")}</p>
 
           <div style={fieldStyle}>
-            <label htmlFor={codeFieldId} style={labelStyle}>
-              Verification code
-            </label>
+            <label htmlFor={codeFieldId} style={labelStyle}>{closureCopy.text("Verification code")}</label>
             <input
               id={codeFieldId}
               ref={codeInputRef}
@@ -971,8 +930,8 @@ export function ContactFactorEnrollmentPanel({
             />
             <p id={`${codeFieldId}-hint`} style={hintStyle}>
               {codeHasExpired
-                ? "This code has expired. Request a new one below."
-                : "The code is valid for a short time. Request a new one if it does not arrive."}
+                ? closureCopy.text("This code has expired. Request a new one below.")
+                : closureCopy.text("The code is valid for a short time. Request a new one if it does not arrive.")}
             </p>
             {codeError ? (
               <p
@@ -996,7 +955,7 @@ export function ContactFactorEnrollmentPanel({
               cursor: phase.kind === "verifying" ? "not-allowed" : "pointer",
             }}
           >
-            {phase.kind === "verifying" ? "Checking code…" : "Verify and enrol"}
+            {phase.kind === "verifying" ? closureCopy.text("Checking code…") : closureCopy.text("Verify and enrol")}
           </button>
 
           {/* Resend is offered only when it would actually be honoured. A
@@ -1019,8 +978,8 @@ export function ContactFactorEnrollmentPanel({
             }}
           >
             {cooldownRemainingMs > 0
-              ? `Resend in ${Math.ceil(cooldownRemainingMs / 1000)}s`
-              : "Resend code"}
+              ? closureCopy.text(`Resend in ${Math.ceil(cooldownRemainingMs / 1000)}s`)
+              : closureCopy.text("Resend code")}
           </button>
 
           <button
@@ -1033,9 +992,7 @@ export function ContactFactorEnrollmentPanel({
             }}
             disabled={phase.kind === "verifying"}
             style={{ ...secondaryButtonStyle, marginLeft: 8 }}
-          >
-            Start over
-          </button>
+          >{closureCopy.text("Start over")}</button>
         </form>
       ) : null}
 
@@ -1048,34 +1005,24 @@ export function ContactFactorEnrollmentPanel({
           <p style={{ margin: 0 }}>
             <strong>
               {phase.kind === "replacement_complete"
-                ? "Device replaced."
-                : "Device enrolled."}
-            </strong>{" "}
-            Codes for sensitive operations will be sent to{" "}
+                ? closureCopy.text("Device replaced.")
+                : closureCopy.text("Device enrolled.")}
+            </strong>{" "}{closureCopy.text("Codes for sensitive operations will be sent to")}{" "}
             <span data-contact-factor-enrolled-mask>
               {phase.destinationMask}
-            </span>
-            .
-            {phase.kind === "replacement_complete"
-              ? " Any approval granted against the previous device no longer works."
+            </span>{closureCopy.text(".")}{phase.kind === "replacement_complete"
+              ? closureCopy.text(" Any approval granted against the previous device no longer works.")
               : null}
           </p>
           {/* B1-F-002 — a phone enrolled here gets no recovery codes. */}
-          <p data-contact-factor-recovery-hint style={{ margin: "6px 0 0" }}>
-            If you lose this phone, you can still sign in with recovery codes or
-            another second factor — but only if you set them up first. Generate
-            recovery codes under Two-factor authentication and keep them safe.
-          </p>
+          <p data-contact-factor-recovery-hint style={{ margin: "6px 0 0" }}>{closureCopy.text("If you lose this phone, you can still sign in with recovery codes or another second factor — but only if you set them up first. Generate recovery codes under Two-factor authentication and keep them safe.")}</p>
         </div>
       ) : null}
 
       {phase.kind === "revoked" ? (
         <div data-contact-factor-revoked style={statusStyle}>
           <p style={{ margin: 0 }}>
-            <strong>Device revoked.</strong> Any approval granted against it has
-            stopped working, and sensitive operations stay blocked until you
-            enrol another device.
-          </p>
+            <strong>{closureCopy.text("Device revoked.")}</strong>{closureCopy.text(" Any approval granted against it has stopped working, and sensitive operations stay blocked until you enrol another device.")}</p>
         </div>
       ) : null}
 
@@ -1083,8 +1030,8 @@ export function ContactFactorEnrollmentPanel({
         <StepUpPrompt
           title={
             stepUpFor.kind === "enroll"
-              ? "Confirm adding a verified device to your account."
-              : "Confirm removing this verified device from your account."
+              ? closureCopy.text("Confirm adding a verified device to your account.")
+              : closureCopy.text("Confirm removing this verified device from your account.")
           }
           methods={stepUpMethods}
           initialError={stepUpMsg}
@@ -1116,28 +1063,25 @@ export function ContactFactorEnrollmentPanel({
         data-contact-factor-status
         style={srOnlyStyle}
       >
-        {phase.kind === "sending" ? "Sending a verification code…" : null}
+        {phase.kind === "sending" ? closureCopy.text("Sending a verification code…") : null}
         {phase.kind === "otp_sent" && !notice
-          ? `A verification code was sent to ${phase.ctx.destinationMask}.`
+          ? closureCopy.text(`A verification code was sent to ${phase.ctx.destinationMask}.`)
           : null}
-        {phase.kind === "verifying" ? "Checking your verification code…" : null}
+        {phase.kind === "verifying" ? closureCopy.text("Checking your verification code…") : null}
         {phase.kind === "enrolled"
-          ? `Device enrolled. Codes will be sent to ${phase.destinationMask}.`
+          ? closureCopy.text(`Device enrolled. Codes will be sent to ${phase.destinationMask}.`)
           : null}
         {phase.kind === "replacement_complete"
-          ? `Device replaced. Codes will now be sent to ${phase.destinationMask}.`
+          ? closureCopy.text(`Device replaced. Codes will now be sent to ${phase.destinationMask}.`)
           : null}
         {phase.kind === "revoked"
-          ? "Device revoked. Sensitive operations are blocked until another device is enrolled."
+          ? closureCopy.text("Device revoked. Sensitive operations are blocked until another device is enrolled.")
           : null}
         {noticeText}
       </div>
 
       {enrollingFactor && !awaitingCode ? (
-        <p data-contact-factor-stale-enrolment style={hintStyle}>
-          An enrolment for {enrollingFactor.destinationMask} was started but
-          never verified. Start again to send a fresh code, or revoke it above.
-        </p>
+        <p data-contact-factor-stale-enrolment style={hintStyle}>{closureCopy.text("An enrolment for ")}{enrollingFactor.destinationMask}{closureCopy.text(" was started but never verified. Start again to send a fresh code, or revoke it above.")}</p>
       ) : null}
     </section>
   );

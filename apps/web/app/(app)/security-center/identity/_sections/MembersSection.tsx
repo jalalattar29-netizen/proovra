@@ -1,4 +1,5 @@
 "use client";
+import { useAssuranceCopy as useExpansionCopy } from "../../../../../lib/assurance-copy/use-assurance-copy";
 
 /**
  * PHASE 12B — Members, roles, capabilities and delegated administration.
@@ -216,6 +217,7 @@ export function MembersSection({
    */
   onMembersLoaded?: (members: ReadonlyArray<MemberProjection>) => void;
 }) {
+  const expansionCopy = useExpansionCopy();
   const { stamp, isStale } = useTenantGuard();
   const { confirm } = useConfirmAction();
 
@@ -328,10 +330,10 @@ export function MembersSection({
       const nextRole = roleDraft[member.teamMemberId];
       if (!nextRole || nextRole === member.role) return;
       const ok = await confirm({
-        title: `Change role to ${nextRole}?`,
+        title: expansionCopy.text(`Change role to ${nextRole}?`),
         description:
-          "The member's effective permissions change immediately. Step-up confirmation is required, and the change is recorded against your identity in the audit trail.",
-        confirmLabel: "Change role",
+          expansionCopy.text("The member's effective permissions change immediately. Step-up confirmation is required, and the change is recorded against your identity in the audit trail."),
+        confirmLabel: expansionCopy.text("Change role"),
         tone: "warning",
         testId: "identity-member-role-change",
       });
@@ -351,7 +353,7 @@ export function MembersSection({
           }),
       );
     },
-    [roleDraft, confirm, run, reason],
+    [roleDraft, confirm, run, reason, expansionCopy],
   );
 
   const lifecycle = useCallback(
@@ -362,7 +364,7 @@ export function MembersSection({
           description:
             // A2-10 — what the server ends with a suspension (creator-share-grants.ts, CREATOR_SUSPENDED).
             "Access stops immediately and every active session is revoked. Share links, external-review invitations, secure intake links and integration API keys this member created are revoked too. The held role is preserved so the member can be restored.",
-          confirmLabel: "Suspend member",
+          confirmLabel: expansionCopy.text("Suspend member"),
           tone: "danger" as const,
           success: "Member suspended.",
         },
@@ -370,7 +372,7 @@ export function MembersSection({
           title: "Restore this member?",
           description:
             "The member regains the role they held before suspension. Links and integration API keys revoked at suspension stay revoked; create new ones if they are still needed. Step-up confirmation is required.",
-          confirmLabel: "Restore member",
+          confirmLabel: expansionCopy.text("Restore member"),
           tone: "warning" as const,
           success: "Member restored.",
         },
@@ -378,14 +380,14 @@ export function MembersSection({
           title: "Revoke this member?",
           description:
             "Access is removed for good and every grant source (invite, SSO, SCIM) is closed. Share links, external-review invitations, secure intake links and integration API keys this member created are revoked. Re-admitting them needs a new invitation.",
-          confirmLabel: "Revoke member",
+          confirmLabel: expansionCopy.text("Revoke member"),
           tone: "danger" as const,
           success: "Member revoked.",
         },
       }[action];
       const ok = await confirm({
-        title: copy.title,
-        description: copy.description,
+        title: expansionCopy.text(copy.title),
+        description: expansionCopy.text(copy.description),
         confirmLabel: copy.confirmLabel,
         tone: copy.tone,
         testId: `identity-member-${action}`,
@@ -405,7 +407,7 @@ export function MembersSection({
           }),
       );
     },
-    [confirm, run, reason],
+    [confirm, run, reason, expansionCopy],
   );
 
   const grantCapability = useCallback(async () => {
@@ -430,10 +432,10 @@ export function MembersSection({
     async (grant: CapabilityGrant) => {
       if (!selected) return;
       const ok = await confirm({
-        title: "Revoke this capability?",
+        title: expansionCopy.text("Revoke this capability?"),
         description:
-          "The member loses this permission immediately unless their role already grants it.",
-        confirmLabel: "Revoke capability",
+          expansionCopy.text("The member loses this permission immediately unless their role already grants it."),
+        confirmLabel: expansionCopy.text("Revoke capability"),
         tone: "danger",
         testId: "identity-capability-revoke",
       });
@@ -452,7 +454,7 @@ export function MembersSection({
           }),
       );
     },
-    [selected, confirm, run, reason],
+    [selected, confirm, run, reason, expansionCopy],
   );
 
   const capReason = useCallback(
@@ -589,10 +591,10 @@ export function MembersSection({
     async (scope: DelegatedScope) => {
       if (!selected) return;
       const ok = await confirm({
-        title: "Revoke this delegated-admin scope?",
+        title: expansionCopy.text("Revoke this delegated-admin scope?"),
         description:
-          "The member loses the administrative surface this scope opened, immediately.",
-        confirmLabel: "Revoke scope",
+          expansionCopy.text("The member loses the administrative surface this scope opened, immediately."),
+        confirmLabel: expansionCopy.text("Revoke scope"),
         tone: "danger",
         testId: "identity-delegated-admin-revoke",
       });
@@ -611,7 +613,7 @@ export function MembersSection({
           }),
       );
     },
-    [selected, confirm, run, reason],
+    [selected, confirm, run, reason, expansionCopy],
   );
 
   // ---------------------------------------------------------------------------
@@ -621,11 +623,11 @@ export function MembersSection({
   const columns: DataTableColumn<MemberProjection>[] = [
     {
       key: "member",
-      header: "Member",
+      header: expansionCopy.text("Member"),
       render: (m) => (
         <div data-identity-member-row={m.teamMemberId}>
-          <code style={{ fontSize: 12 }}>{shortId(m.userId)}</code>
-          {rowResult && rowResult.rowId === m.teamMemberId ? (
+          <code style={{ fontSize: 12 }}>{expansionCopy.text(shortId(m.userId))}</code>
+          {expansionCopy.text(rowResult && rowResult.rowId === m.teamMemberId ? (
             <div
               data-identity-member-result={rowResult.ok ? "ok" : "failed"}
               className="adm-help"
@@ -636,65 +638,61 @@ export function MembersSection({
             >
               {rowResult.message}
             </div>
-          ) : null}
+          ) : null)}
         </div>
       ),
     },
     {
       key: "role",
-      header: "Role",
+      header: expansionCopy.text("Role"),
       render: (m) => (
-        <Badge tone="governance">{workspaceRoleLabel(m.role)}</Badge>
+        <Badge tone="governance">{expansionCopy.text(workspaceRoleLabel(m.role))}</Badge>
       ),
     },
     {
       key: "status",
-      header: "Status",
+      header: expansionCopy.text("Status"),
       render: (m) => <StatusBadge status={m.status} />,
     },
     {
       key: "grants",
-      header: "Extra access",
+      header: expansionCopy.text("Extra access"),
       render: (m) => (
         <span className="adm-help">
-          {activeOnly(m.capabilityGrants).length} capabilit
-          {activeOnly(m.capabilityGrants).length === 1 ? "y" : "ies"},{" "}
-          {activeOnly(m.delegatedAdminScopes).length} scope
-          {activeOnly(m.delegatedAdminScopes).length === 1 ? "" : "s"}
+          {activeOnly(m.capabilityGrants).length}{expansionCopy.text(" capabilit")}{expansionCopy.text(activeOnly(m.capabilityGrants).length === 1 ? "y" : "ies")}{expansionCopy.text(",")}{expansionCopy.text(" ")}
+          {activeOnly(m.delegatedAdminScopes).length}{expansionCopy.text(" scope")}{expansionCopy.text(activeOnly(m.delegatedAdminScopes).length === 1 ? "" : "s")}
         </span>
       ),
     },
     {
       key: "expires",
-      header: "Access expires",
+      header: expansionCopy.text("Access expires"),
       nowrap: true,
-      render: (m) => <span className="adm-help">{fmt(m.accessExpiresAtUtc)}</span>,
+      render: (m) => <span className="adm-help">{expansionCopy.text(fmt(m.accessExpiresAtUtc))}</span>,
     },
     {
       key: "lastseen",
-      header: "Last seen",
+      header: expansionCopy.text("Last seen"),
       nowrap: true,
-      render: (m) => <span className="adm-help">{fmt(m.lastSeenAtUtc)}</span>,
+      render: (m) => <span className="adm-help">{expansionCopy.text(fmt(m.lastSeenAtUtc))}</span>,
     },
   ];
 
   return (
     <>
       <PageSection
-        title="Members"
-        description="Everyone with an operational membership in the workspace you are administering. Role, status and extra access come from the server's access projection — this console never computes them."
+        title={expansionCopy.text("Members")}
+        description={expansionCopy.text("Everyone with an operational membership in the workspace you are administering. Role, status and extra access come from the server's access projection — this console never computes them.")}
         action={
           <Button
             variant="secondary"
             size="sm"
             data-identity-members-refresh
             onClick={() => void load()}
-          >
-            Refresh
-          </Button>
+          >{expansionCopy.text("Refresh")}</Button>
         }
         >
-        {failure ? (
+        {expansionCopy.text(failure ? (
           <Card
             variant="status"
             tone="risk"
@@ -702,15 +700,15 @@ export function MembersSection({
             data-identity-members-failure={failure.kind}
           >
             <strong>
-              {failure.kind === "denied"
+              {expansionCopy.text(failure.kind === "denied"
                 ? "Not available to you"
                 : failure.kind === "blocked"
                   ? "Refused"
-                  : "Could not load"}
+                  : "Could not load")}
             </strong>
             <div style={{ marginTop: 4 }}>{failure.message}</div>
           </Card>
-        ) : null}
+        ) : null)}
 
         <FilterBar
           filtered={search !== "" || statusFilter !== "ALL"}
@@ -722,11 +720,11 @@ export function MembersSection({
           <FilterBar.Search
             value={search}
             onChange={setSearch}
-            label="Filter by member id"
-            placeholder="Filter by member id…"
+            label={expansionCopy.text("Filter by member id")}
+            placeholder={expansionCopy.text("Filter by member id…")}
           />
           <FilterBar.Select
-            label="Status"
+            label={expansionCopy.text("Status")}
             showLabel
             value={statusFilter}
             onChange={setStatusFilter}
@@ -739,7 +737,7 @@ export function MembersSection({
 
         <div style={{ marginTop: 12 }} data-identity-members-table>
           <DataTable<MemberProjection>
-            ariaLabel="Workspace members"
+            ariaLabel={expansionCopy.text("Workspace members")}
             columns={columns}
             rows={visible as MemberProjection[]}
             getRowId={(m) => m.teamMemberId}
@@ -747,12 +745,12 @@ export function MembersSection({
             emptyState={
               failure ? (
                 <EmptyState variant="inline"
-                  title="Member list unavailable"
+                  title={expansionCopy.text("Member list unavailable")}
                   purpose={failure.message}
                 />
               ) : (
                 <EmptyState variant="inline"
-                  title="No members match"
+                  title={expansionCopy.text("No members match")}
                   purpose="Adjust the status filter or the member-id filter. Newly invited people appear once they accept."
                 />
               )
@@ -777,11 +775,11 @@ export function MembersSection({
                                         [m.teamMemberId]: next,
                                       }))}
                   disabled={busyRow === m.teamMemberId}
-                  ariaLabel={"Role"}
+                  ariaLabel={expansionCopy.text("Role")}
                   triggerProps={{ "data-identity-member-role-select": m.teamMemberId }}
                 />
                 <Button
-                  title="Choose a different role for this member first — the current role is already applied."
+                  title={expansionCopy.text("Choose a different role for this member first — the current role is already applied.")}
                   variant="secondary"
                   size="sm"
                   data-identity-member-role-apply={m.teamMemberId}
@@ -790,42 +788,34 @@ export function MembersSection({
                     (roleDraft[m.teamMemberId] ?? m.role) === m.role
                   }
                   onClick={() => void changeRole(m)}
-                >
-                  Apply role
-                </Button>
-                {m.status === "ACTIVE" ? (
+                >{expansionCopy.text("Apply role")}</Button>
+                {expansionCopy.text(m.status === "ACTIVE" ? (
                   <Button
                     variant="secondary"
                     size="sm"
                     data-identity-member-suspend={m.teamMemberId}
                     disabled={busyRow === m.teamMemberId}
                     onClick={() => void lifecycle(m, "suspend")}
-                  >
-                    Suspend
-                  </Button>
-                ) : null}
-                {m.status === "SUSPENDED" ? (
+                  >{expansionCopy.text("Suspend")}</Button>
+                ) : null)}
+                {expansionCopy.text(m.status === "SUSPENDED" ? (
                   <Button
                     variant="secondary"
                     size="sm"
                     data-identity-member-restore={m.teamMemberId}
                     disabled={busyRow === m.teamMemberId}
                     onClick={() => void lifecycle(m, "restore")}
-                  >
-                    Restore
-                  </Button>
-                ) : null}
-                {m.status !== "REVOKED" ? (
+                  >{expansionCopy.text("Restore")}</Button>
+                ) : null)}
+                {expansionCopy.text(m.status !== "REVOKED" ? (
                   <Button
                     variant="destructive"
                     size="sm"
                     data-identity-member-revoke={m.teamMemberId}
                     disabled={busyRow === m.teamMemberId}
                     onClick={() => void lifecycle(m, "revoke")}
-                  >
-                    Revoke
-                  </Button>
-                ) : null}
+                  >{expansionCopy.text("Revoke")}</Button>
+                ) : null)}
                 <Button
                   variant={selectedId === m.teamMemberId ? "enterprise" : "ghost"}
                   size="sm"
@@ -836,7 +826,7 @@ export function MembersSection({
                     )
                   }
                 >
-                  {selectedId === m.teamMemberId ? "Managing" : "Access"}
+                  {expansionCopy.text(selectedId === m.teamMemberId ? "Managing" : "Access")}
                 </Button>
               </div>
             )}
@@ -860,17 +850,14 @@ export function MembersSection({
           <label
             htmlFor="identity-admin-reason"
             className="adm-help" style={{ display: "block", marginBottom: 4 }}
-          >
-            Reason (optional) — recorded on the audit entry for the next action
-            you take on this surface.
-          </label>
+          >{expansionCopy.text("Reason (optional) — recorded on the audit entry for the next action you take on this surface.")}</label>
           <input
             id="identity-admin-reason"
             data-identity-admin-reason
             className="adm-input" style={{ maxWidth: 520 }}
             value={reason}
             maxLength={400}
-            placeholder="e.g. offboarding ticket OPS-1421"
+            placeholder={expansionCopy.text("e.g. offboarding ticket OPS-1421")}
             onChange={(e) => setReason(e.target.value)}
           />
         </Card>
@@ -881,16 +868,16 @@ export function MembersSection({
       {/* ------------------------------------------------------------------ */}
       <PageSection
         title={
-          selected
+          expansionCopy.text(selected
             ? `Extra access — ${shortId(selected.userId)}`
-            : "Extra access"
+            : "Extra access")
         }
-        description="Capabilities and delegated-admin scopes stack on top of the member's role. Both are time-bounded when the grant carries an expiry, and both are revocable here."
+        description={expansionCopy.text("Capabilities and delegated-admin scopes stack on top of the member's role. Both are time-bounded when the grant carries an expiry, and both are revocable here.")}
       >
-        {!selected ? (
+        {expansionCopy.text(!selected ? (
           <EmptyState variant="inline"
             framed
-            title="No member selected"
+            title={expansionCopy.text("No member selected")}
             purpose="Choose Access on a member above to review and change the capabilities and delegated-admin scopes they hold."
           />
         ) : (
@@ -904,7 +891,7 @@ export function MembersSection({
             <Card
               variant="admin"
               padding="comfortable"
-              title="Capability grants"
+              title={expansionCopy.text("Capability grants")}
               data-identity-capabilities-panel
             >
               <div
@@ -920,7 +907,7 @@ export function MembersSection({
                   value={permissionDraft}
                   options={[...PERMISSIONS.map((p) => ({ value: p, label: identifierLabel(p) }))]}
                   onChange={(next) => setPermissionDraft(next as Permission)}
-                  ariaLabel={"Capability"}
+                  ariaLabel={expansionCopy.text("Capability")}
                   style={{ maxWidth: 260 }}
                   triggerProps={{ "data-identity-capability-select": "" }}
                 />
@@ -930,18 +917,13 @@ export function MembersSection({
                   data-identity-capability-grant
                   disabled={busyRow === selected.teamMemberId}
                   onClick={() => void grantCapability()}
-                >
-                  Grant
-                </Button>
+                >{expansionCopy.text("Grant")}</Button>
               </div>
-              {activeOnly(selected.capabilityGrants).length === 0 ? (
-                <p className="adm-help">
-                  No capability grants. This member has exactly what their role
-                  gives them.
-                </p>
+              {expansionCopy.text(activeOnly(selected.capabilityGrants).length === 0 ? (
+                <p className="adm-help">{expansionCopy.text("No capability grants. This member has exactly what their role gives them.")}</p>
               ) : (
                 <ul style={{ margin: 0, padding: 0, listStyle: "none" }}>
-                  {activeOnly(selected.capabilityGrants).map((g) => (
+                  {expansionCopy.text(activeOnly(selected.capabilityGrants).map((g) => (
                     <li
                       key={g.id}
                       data-identity-capability-row={g.id}
@@ -956,14 +938,13 @@ export function MembersSection({
                     >
                       <span>
                         <span style={{ fontWeight: 600 }}>
-                          {permissionLabel(g.permission)}
-                        </span>{" "}
+                          {expansionCopy.text(permissionLabel(g.permission))}
+                        </span>{expansionCopy.text(" ")}
                         <code data-identifier style={{ fontSize: 12 }}>
                           {g.permission}
                         </code>
-                        <span className="adm-help" style={{ display: "block" }}>
-                          granted {fmt(g.grantedAtUtc)}
-                          {g.expiresAtUtc ? ` · expires ${fmt(g.expiresAtUtc)}` : ""}
+                        <span className="adm-help" style={{ display: "block" }}>{expansionCopy.text("granted ")}{expansionCopy.text(fmt(g.grantedAtUtc))}
+                          {expansionCopy.text(g.expiresAtUtc ? ` · expires ${fmt(g.expiresAtUtc)}` : "")}
                         </span>
                       </span>
                       <span style={{ display: "flex", gap: 4 }}>
@@ -986,7 +967,7 @@ export function MembersSection({
                             );
                           }}
                         >
-                          {capEdit?.scopeId === g.id ? "Close" : "Edit"}
+                          {expansionCopy.text(capEdit?.scopeId === g.id ? "Close" : "Edit")}
                         </Button>
                         <Button
                           variant="destructive"
@@ -994,11 +975,9 @@ export function MembersSection({
                           data-identity-capability-revoke={g.id}
                           disabled={busyRow === selected.teamMemberId}
                           onClick={() => void revokeCapability(g)}
-                        >
-                          Revoke
-                        </Button>
+                        >{expansionCopy.text("Revoke")}</Button>
                       </span>
-                      {capEdit?.scopeId === g.id ? (
+                      {expansionCopy.text(capEdit?.scopeId === g.id ? (
                         <form
                           data-identity-capability-edit-form={g.id}
                           style={{ display: "grid", gap: 6, marginTop: 8, padding: 8, border: "1px solid var(--border-subtle, #e5e7eb)", borderRadius: 8, flexBasis: "100%" }}
@@ -1007,9 +986,7 @@ export function MembersSection({
                             void updateCapability(g);
                           }}
                         >
-                          <label className="adm-help" htmlFor={`cap-expiry-${g.id}`}>
-                            Expires
-                          </label>
+                          <label className="adm-help" htmlFor={`cap-expiry-${g.id}`}>{expansionCopy.text("Expires")}</label>
                           <input
                             id={`cap-expiry-${g.id}`}
                             type="datetime-local"
@@ -1025,12 +1002,8 @@ export function MembersSection({
                               data-identity-capability-edit-no-expiry={g.id}
                               checked={capEdit.noExpiry}
                               onChange={(e) => setCapEdit({ ...capEdit, noExpiry: e.target.checked })}
-                            />
-                            No expiry
-                          </label>
-                          <label className="adm-help" htmlFor={`cap-reason-${g.id}`}>
-                            Reason (recorded on the grant and its audit entry)
-                          </label>
+                            />{expansionCopy.text("No expiry")}</label>
+                          <label className="adm-help" htmlFor={`cap-reason-${g.id}`}>{expansionCopy.text("Reason (recorded on the grant and its audit entry)")}</label>
                           <input
                             id={`cap-reason-${g.id}`}
                             className="adm-input"
@@ -1039,11 +1012,11 @@ export function MembersSection({
                             maxLength={400}
                             onChange={(e) => setCapEdit({ ...capEdit, reason: e.target.value })}
                           />
-                          {capEditError ? (
+                          {expansionCopy.text(capEditError ? (
                             <div role="alert" className="adm-help" data-identity-capability-edit-error={g.id} style={{ color: "var(--danger-strong)" }}>
                               {capEditError}
                             </div>
-                          ) : null}
+                          ) : null)}
                           <div style={{ display: "flex", gap: 6 }}>
                             <Button
                               type="submit"
@@ -1052,22 +1025,20 @@ export function MembersSection({
                               data-identity-capability-edit-save={g.id}
                               loading={busyRow === selected.teamMemberId}
                               disabled={busyRow === selected.teamMemberId}
-                            >
-                              Save changes
-                            </Button>
+                            >{expansionCopy.text("Save changes")}</Button>
                           </div>
                         </form>
-                      ) : null}
+                      ) : null)}
                     </li>
-                  ))}
+                  )))}
                 </ul>
-              )}
+              ))}
             </Card>
 
             <Card
               variant="admin"
               padding="comfortable"
-              title="Delegated administration"
+              title={expansionCopy.text("Delegated administration")}
               data-identity-delegated-panel
             >
               <div
@@ -1085,7 +1056,7 @@ export function MembersSection({
                     ...DELEGATED_ADMIN_SCOPE_KINDS.map((s) => ({ value: s, label: identifierLabel(s) })),
                   ]}
                   onChange={(next) => setScopeDraft(next as DelegatedAdminScopeKind)}
-                  ariaLabel={"Delegated-admin scope"}
+                  ariaLabel={expansionCopy.text("Delegated-admin scope")}
                   style={{ maxWidth: 260 }}
                   triggerProps={{ "data-identity-delegated-select": "" }}
                 />
@@ -1095,18 +1066,13 @@ export function MembersSection({
                   data-identity-delegated-grant
                   disabled={busyRow === selected.teamMemberId}
                   onClick={() => void grantDelegated()}
-                >
-                  Grant
-                </Button>
+                >{expansionCopy.text("Grant")}</Button>
               </div>
-              {activeOnly(selected.delegatedAdminScopes).length === 0 ? (
-                <p className="adm-help">
-                  No delegated-admin scopes. Administrative surfaces stay with
-                  the owner and administrators.
-                </p>
+              {expansionCopy.text(activeOnly(selected.delegatedAdminScopes).length === 0 ? (
+                <p className="adm-help">{expansionCopy.text("No delegated-admin scopes. Administrative surfaces stay with the owner and administrators.")}</p>
               ) : (
                 <ul style={{ margin: 0, padding: 0, listStyle: "none" }}>
-                  {activeOnly(selected.delegatedAdminScopes).map((s) => {
+                  {expansionCopy.text(activeOnly(selected.delegatedAdminScopes).map((s) => {
                     const shownReason = scopeReason(s);
                     const editing = scopeEdit?.scopeId === s.id ? scopeEdit : null;
                     return (
@@ -1125,8 +1091,8 @@ export function MembersSection({
                         >
                           <span>
                             <span style={{ fontWeight: 600 }}>
-                              {identifierLabel(s.scopeKind)}
-                            </span>{" "}
+                              {expansionCopy.text(identifierLabel(s.scopeKind))}
+                            </span>{expansionCopy.text(" ")}
                             <code data-identifier style={{ fontSize: 12 }}>
                               {s.scopeKind}
                             </code>
@@ -1134,27 +1100,25 @@ export function MembersSection({
                               className="adm-help"
                               style={{ display: "block" }}
                               data-identity-delegated-granted={s.id}
-                            >
-                              granted {fmt(s.grantedAtUtc)}
+                            >{expansionCopy.text("granted ")}{expansionCopy.text(fmt(s.grantedAtUtc))}
                             </span>
                             <span
                               className="adm-help"
                               style={{ display: "block" }}
                               data-identity-delegated-expiry={s.id}
                             >
-                              {s.expiresAtUtc ? `expires ${fmt(s.expiresAtUtc)}` : "no expiry"}
+                              {expansionCopy.text(s.expiresAtUtc ? `expires ${fmt(s.expiresAtUtc)}` : "no expiry")}
                             </span>
                             <span
                               className="adm-help"
                               style={{ display: "block" }}
                               data-identity-delegated-reason={s.id}
-                            >
-                              reason:{" "}
-                              {shownReason === undefined
+                            >{expansionCopy.text("reason:")}{expansionCopy.text(" ")}
+                              {expansionCopy.text(shownReason === undefined
                                 ? "—"
                                 : shownReason === null || shownReason === ""
                                   ? "none recorded"
-                                  : shownReason}
+                                  : shownReason)}
                             </span>
                           </span>
                           <span style={{ display: "flex", gap: 4 }}>
@@ -1167,7 +1131,7 @@ export function MembersSection({
                                 editing ? setScopeEdit(null) : startScopeEdit(s)
                               }
                             >
-                              {editing ? "Close" : "Edit"}
+                              {expansionCopy.text(editing ? "Close" : "Edit")}
                             </Button>
                             <Button
                               variant="destructive"
@@ -1175,12 +1139,10 @@ export function MembersSection({
                               data-identity-delegated-revoke={s.id}
                               disabled={busyRow === selected.teamMemberId}
                               onClick={() => void revokeDelegated(s)}
-                            >
-                              Revoke
-                            </Button>
+                            >{expansionCopy.text("Revoke")}</Button>
                           </span>
                         </div>
-                        {editing ? (
+                        {expansionCopy.text(editing ? (
                           <form
                             data-identity-delegated-edit-form={s.id}
                             style={{
@@ -1196,9 +1158,7 @@ export function MembersSection({
                               void updateDelegated(s);
                             }}
                           >
-                            <label className="adm-help" htmlFor={`scope-expiry-${s.id}`}>
-                              Expires
-                            </label>
+                            <label className="adm-help" htmlFor={`scope-expiry-${s.id}`}>{expansionCopy.text("Expires")}</label>
                             <input
                               id={`scope-expiry-${s.id}`}
                               type="datetime-local"
@@ -1207,9 +1167,9 @@ export function MembersSection({
                               value={editing.expiresAt}
                               disabled={editing.noExpiry}
                               title={
-                                editing.noExpiry
+                                expansionCopy.text(editing.noExpiry
                                   ? "Clear “No expiry” to set a date."
-                                  : undefined
+                                  : undefined)
                               }
                               onChange={(e) =>
                                 setScopeEdit({ ...editing, expiresAt: e.target.value })
@@ -1223,12 +1183,8 @@ export function MembersSection({
                                 onChange={(e) =>
                                   setScopeEdit({ ...editing, noExpiry: e.target.checked })
                                 }
-                              />
-                              No expiry
-                            </label>
-                            <label className="adm-help" htmlFor={`scope-reason-${s.id}`}>
-                              Reason (recorded on the scope and its audit entry)
-                            </label>
+                              />{expansionCopy.text("No expiry")}</label>
+                            <label className="adm-help" htmlFor={`scope-reason-${s.id}`}>{expansionCopy.text("Reason (recorded on the scope and its audit entry)")}</label>
                             <input
                               id={`scope-reason-${s.id}`}
                               className="adm-input"
@@ -1239,7 +1195,7 @@ export function MembersSection({
                                 setScopeEdit({ ...editing, reason: e.target.value })
                               }
                             />
-                            {scopeEditError ? (
+                            {expansionCopy.text(scopeEditError ? (
                               <div
                                 role="alert"
                                 className="adm-help"
@@ -1248,7 +1204,7 @@ export function MembersSection({
                               >
                                 {scopeEditError}
                               </div>
-                            ) : null}
+                            ) : null)}
                             <div style={{ display: "flex", gap: 6 }}>
                               <Button
                                 type="submit"
@@ -1257,20 +1213,18 @@ export function MembersSection({
                                 data-identity-delegated-edit-save={s.id}
                                 loading={busyRow === selected.teamMemberId}
                                 disabled={busyRow === selected.teamMemberId}
-                              >
-                                Save changes
-                              </Button>
+                              >{expansionCopy.text("Save changes")}</Button>
                             </div>
                           </form>
-                        ) : null}
+                        ) : null)}
                       </li>
                     );
-                  })}
+                  }))}
                 </ul>
-              )}
+              ))}
             </Card>
           </div>
-        )}
+        ))}
       </PageSection>
     </>
   );

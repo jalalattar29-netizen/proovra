@@ -344,7 +344,9 @@
       "path": "apps/web/__tests__/evidence-action-authority.test.ts",
       "role": "PRODUCT_BEHAVIOR_TEST",
       "reason": "Asserts product behaviour or a product security posture; not audit infrastructure.",
-      "imports": [],
+      "imports": [
+        "apps/web/__tests__/case-display-source.ts"
+      ],
       "importedBy": [],
       "spawns": [],
       "readsArtifacts": [],
@@ -387,7 +389,8 @@
         "apps/web/lib/navigation/routeRegistry.ts",
         "apps/web/lib/surface/access.ts",
         "apps/web/lib/a11y/tablist-keyboard.ts",
-        "apps/web/app/api/_marketing-leads.ts"
+        "apps/web/app/api/_marketing-leads.ts",
+        "apps/web/__tests__/case-display-source.ts"
       ],
       "importedBy": [],
       "spawns": [],
@@ -571,7 +574,9 @@
       "path": "apps/web/__tests__/phase-2-closure-verify-output-context.test.ts",
       "role": "PRODUCT_BEHAVIOR_TEST",
       "reason": "Asserts product behaviour or a product security posture; not audit infrastructure.",
-      "imports": [],
+      "imports": [
+        "apps/web/__tests__/case-display-source.ts"
+      ],
       "importedBy": [],
       "spawns": [],
       "readsArtifacts": [],
@@ -1503,7 +1508,9 @@
       "path": "apps/web/__tests__/verify-package-sealed-badge.test.ts",
       "role": "PRODUCT_BEHAVIOR_TEST",
       "reason": "Asserts product behaviour or a product security posture; not audit infrastructure.",
-      "imports": [],
+      "imports": [
+        "apps/web/__tests__/case-display-source.ts"
+      ],
       "importedBy": [],
       "spawns": [],
       "readsArtifacts": [],

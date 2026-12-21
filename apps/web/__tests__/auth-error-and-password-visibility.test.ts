@@ -210,7 +210,7 @@ test("the toggle is a real button that cannot submit the form", () => {
 test("the toggle announces its state and its action", () => {
   // The label is the ACTION and it changes with the state.
   assert.match(TOGGLE, /const label = visible \? "Hide password" : "Show password"/);
-  assert.match(TOGGLE, /aria-label=\{label\}/);
+  assert.match(TOGGLE, /aria-label=\{accountCopy\.text\(label\)\}/);
   // aria-pressed carries the toggle state — this is what makes it a toggle
   // button rather than a button that happens to change something.
   assert.match(TOGGLE, /aria-pressed=\{visible\}/);

@@ -579,7 +579,8 @@ function temporaryAuditStashes() {
 function derivePhase0ChangeSet() {
   let porcelain;
   try {
-    porcelain = execFileSync("git", ["status", "--porcelain"], {
+    // Expand untracked directories to files so each file is classified and inspected.
+    porcelain = execFileSync("git", ["status", "--porcelain", "--untracked-files=all"], {
       cwd: REPO,
       encoding: "utf8",
       maxBuffer: 64 * 1024 * 1024,

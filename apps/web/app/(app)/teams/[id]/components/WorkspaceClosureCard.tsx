@@ -1,4 +1,5 @@
 "use client";
+import { useBusinessCopy as useExpansionCopy } from "../../../../../lib/business-copy/use-business-copy";
 
 /**
  * Workspace closure card (lifecycle Phase 7, 2026-07-17).
@@ -77,6 +78,7 @@ const STATUS_LABEL: Record<string, string> = {
 };
 
 export function WorkspaceClosureCard({ teamId }: { teamId: string }) {
+  const expansionCopy = useExpansionCopy();
   const [state, setState] = useState<ClosureState | null>(null);
   const [phrase, setPhrase] = useState("");
   const [showForm, setShowForm] = useState(false);
@@ -285,25 +287,20 @@ export function WorkspaceClosureCard({ teamId }: { teamId: string }) {
    * every branch below is unchanged.
    */
   return (
-    <div
+    <div data-business-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       className="app-panel app-panel--actions-bottom"
       data-workspace-closure-card
     >
       <div className="app-panel__head">
-        <h3 className="app-panel__title">{closedNow ? "Closed workspace" : "Close workspace"}</h3>
+        <h3 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-panel__title">{expansionCopy.text(closedNow ? "Closed workspace" : "Close workspace")}</h3>
       </div>
       <div className="app-panel__body">
-        <p className="app-table__muted" style={{ margin: "0 0 4px" }}>
-          Archives access to this workspace after a {state.coolingOffDays}-day
-          cancellation window.{" "}
-          {state.membersLosingAccess > 0
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-table__muted" style={{ margin: "0 0 4px" }}>{expansionCopy.text("Archives access to this workspace after a ")}{state.coolingOffDays}{expansionCopy.text("-day cancellation window.")}{expansionCopy.text(" ")}
+          {expansionCopy.text(state.membersLosingAccess > 0
             ? `${state.membersLosingAccess} other member${
                 state.membersLosingAccess === 1 ? "" : "s"
               } will lose access. `
-            : ""}
-          Evidence is never deleted by workspace closure — it stays governed
-          by retention and legal-hold rules.
-        </p>
+            : "")}{expansionCopy.text("Evidence is never deleted by workspace closure — it stays governed by retention and legal-hold rules.")}</p>
 
       {/*
         PHASE 13 (NEW-048) — the outcome region, rendered OUTSIDE the
@@ -314,7 +311,7 @@ export function WorkspaceClosureCard({ teamId }: { teamId: string }) {
         survives the transition, which is why a cancellation can be announced
         at all.
       */}
-      {closureNotice ? (
+      {expansionCopy.text(closureNotice ? (
         <div
           role="status"
           aria-live="polite"
@@ -323,51 +320,49 @@ export function WorkspaceClosureCard({ teamId }: { teamId: string }) {
         >
           {closureNotice}
         </div>
-      ) : null}
+      ) : null)}
 
-      {closedNow || reopenNotice ? null : open && req ? (
+      {expansionCopy.text(closedNow || reopenNotice ? null : open && req ? (
         <div data-workspace-closure-status={req.status} style={{ marginTop: 10 }}>
-          <p style={{ ...muted, color: "#21353a", margin: 0 }}>
-            {STATUS_LABEL[req.status] ?? identifierLabel(req.status)}
-            {req.status === "COOLING_OFF" && req.coolingOffEndsAtUtc
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ ...muted, color: "#21353a", margin: 0 }}>
+            {expansionCopy.text(STATUS_LABEL[req.status] ?? identifierLabel(req.status))}
+            {expansionCopy.text(req.status === "COOLING_OFF" && req.coolingOffEndsAtUtc
               ? ` — closes after ${formatUserDate(req.coolingOffEndsAtUtc)} unless cancelled.`
-              : ""}
+              : "")}
           </p>
-          {req.status === "BLOCKED" && req.blockersJson ? (
+          {expansionCopy.text(req.status === "BLOCKED" && req.blockersJson ? (
             <ul style={{ ...muted, margin: "6px 0 0", paddingLeft: 18 }}>
-              {(JSON.parse(req.blockersJson) as ClosureBlocker[]).map((b) => (
-                <li key={b.code}>{b.message}</li>
-              ))}
+              {expansionCopy.text((JSON.parse(req.blockersJson) as ClosureBlocker[]).map((b) => (
+                <li key={b.code}>{expansionCopy.text(b.message)}</li>
+              )))}
             </ul>
-          ) : null}
-          {["REQUESTED", "BLOCKED", "COOLING_OFF", "SCHEDULED"].includes(req.status) ? (
+          ) : null)}
+          {expansionCopy.text(["REQUESTED", "BLOCKED", "COOLING_OFF", "SCHEDULED"].includes(req.status) ? (
             <div style={{ marginTop: 10 }}>
-              <Button
+              <Button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                 variant="secondary"
                 size="sm"
                 onClick={() => void cancelClosure(req.id)}
                 loading={busy}
                 disabled={busy}
                 data-action="cancel-workspace-closure"
-              >
-                Cancel closure request
-              </Button>
+              >{expansionCopy.text("Cancel closure request")}</Button>
             </div>
-          ) : null}
+          ) : null)}
         </div>
       ) : (
         <>
-          {state.blockers.length > 0 ? (
+          {expansionCopy.text(state.blockers.length > 0 ? (
             <ul
               data-workspace-closure-blockers
               style={{ ...muted, margin: "10px 0 0", paddingLeft: 18 }}
             >
-              {state.blockers.map((b) => (
-                <li key={b.code}>{b.message}</li>
-              ))}
+              {expansionCopy.text(state.blockers.map((b) => (
+                <li key={b.code}>{expansionCopy.text(b.message)}</li>
+              )))}
             </ul>
-          ) : null}
-          {!showForm ? (
+          ) : null)}
+          {expansionCopy.text(!showForm ? (
             <div style={{ marginTop: 10 }}>
               {/*
                 WHITE SURFACE, RED TEXT (§B3) — the canonical destructive
@@ -377,24 +372,20 @@ export function WorkspaceClosureCard({ teamId }: { teamId: string }) {
                 carries the weight, and a page full of solid red teaches an
                 operator to stop reading it.
               */}
-              <button
+              <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                 type="button"
                 className="app-secondary-action app-secondary-action--danger"
                 onClick={() => setShowForm(true)}
                 disabled={busy}
                 data-action="open-workspace-closure"
-              >
-                Close this workspace…
-              </button>
+              >{expansionCopy.text("Close this workspace…")}</button>
             </div>
           ) : (
             <div style={{ marginTop: 10 }} data-workspace-closure-form>
-              <label
+              <label data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                 htmlFor="workspace-closure-confirm"
                 style={{ ...muted, display: "block", marginBottom: 6 }}
-              >
-                Type <strong>{phraseExpected}</strong> to confirm.
-              </label>
+              >{expansionCopy.text("Type ")}<strong>{phraseExpected}</strong>{expansionCopy.text(" to confirm.")}</label>
               <input
                 id="workspace-closure-confirm"
                 type="text"
@@ -411,17 +402,15 @@ export function WorkspaceClosureCard({ teamId }: { teamId: string }) {
                 }}
               />
               <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
-                <Button
+                <Button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                   variant="destructive"
                   size="sm"
                   onClick={() => void requestClosure()}
                   loading={busy}
                   disabled={busy || phrase.trim().toLowerCase() !== phraseExpected}
                   data-action="request-workspace-closure"
-                >
-                  Request closure
-                </Button>
-                <Button
+                >{expansionCopy.text("Request closure")}</Button>
+                <Button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                   variant="ghost"
                   size="sm"
                   onClick={() => {
@@ -430,42 +419,32 @@ export function WorkspaceClosureCard({ teamId }: { teamId: string }) {
                     setError(null);
                   }}
                   disabled={busy}
-                >
-                  Keep this workspace
-                </Button>
+                >{expansionCopy.text("Keep this workspace")}</Button>
               </div>
             </div>
-          )}
+          ))}
         </>
-      )}
+      ))}
 
       {/* PHASE 13 — reopen. Rendered only when this card's own read says the
           workspace is actually closed, so the control can always work. */}
-      {closedNow || reopenNotice ? (
+      {expansionCopy.text(closedNow || reopenNotice ? (
         <div
           data-workspace-reopen
           aria-busy={reopenBusy}
           style={{ marginTop: 12, borderTop: "1px solid rgba(15,23,42,0.08)", paddingTop: 12 }}
         >
-          <div style={{ ...muted, color: "#21353a", fontWeight: 600 }}>
-            Reopen this workspace
-          </div>
-          <p style={{ ...muted, margin: "4px 0 0" }}>
-            Restores your owner access so you can work in it again. Other
-            members, API credentials and webhooks are NOT restored — re-invite
-            people and re-issue credentials deliberately.
-          </p>
+          <div style={{ ...muted, color: "#21353a", fontWeight: 600 }}>{expansionCopy.text("Reopen this workspace")}</div>
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ ...muted, margin: "4px 0 0" }}>{expansionCopy.text("Restores your owner access so you can work in it again. Other members, API credentials and webhooks are NOT restored — re-invite people and re-issue credentials deliberately.")}</p>
           <div style={{ marginTop: 10 }} hidden={!closedNow}>
-            <Button
+            <Button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
               variant="secondary"
               size="sm"
               onClick={() => void reopenWorkspace()}
               loading={reopenBusy}
               disabled={reopenBusy}
               data-action="reopen-workspace"
-            >
-              Reopen workspace
-            </Button>
+            >{expansionCopy.text("Reopen workspace")}</Button>
           </div>
           <div
             role="status"
@@ -473,31 +452,31 @@ export function WorkspaceClosureCard({ teamId }: { teamId: string }) {
             data-workspace-reopen-status
             style={{ ...muted, marginTop: 8, color: reopenError ? "#8f1d16" : "#6a777b" }}
           >
-            {reopenBusy
+            {expansionCopy.text(reopenBusy
               ? "Reopening…"
               : reopenError
                 ? reopenError
                 : reopenNotice
                   ? reopenNotice
-                  : ""}
+                  : "")}
           </div>
         </div>
-      ) : null}
+      ) : null)}
 
-      {reopenStepUp ? (
+      {expansionCopy.text(reopenStepUp ? (
         <StepUpVerify
-          title="Confirm reopening this workspace."
+          title={expansionCopy.text("Confirm reopening this workspace.")}
           methods={reopenStepUp.methods}
           initialError={reopenStepUp.message}
           busy={reopenBusy}
           onSubmit={(proof) => void reopenWorkspace(proof)}
           onCancel={() => setReopenStepUp(null)}
         />
-      ) : null}
+      ) : null)}
 
-      {stepUpOpen ? (
+      {expansionCopy.text(stepUpOpen ? (
         <StepUpVerify
-          title="Confirm closing this workspace."
+          title={expansionCopy.text("Confirm closing this workspace.")}
           methods={stepUpMethods}
           initialError={stepUpMsg}
           busy={busy}
@@ -507,9 +486,9 @@ export function WorkspaceClosureCard({ teamId }: { teamId: string }) {
             setStepUpMsg("");
           }}
         />
-      ) : null}
+      ) : null)}
 
-      {error ? (
+      {expansionCopy.text(error ? (
         <div
           role="alert"
           // PHASE 13 (NEW-048): `role="alert"` carries an implicit assertive
@@ -528,9 +507,9 @@ export function WorkspaceClosureCard({ teamId }: { teamId: string }) {
             fontSize: 12,
           }}
         >
-          {error}
+          {expansionCopy.text(error)}
         </div>
-      ) : null}
+      ) : null)}
       </div>
     </div>
   );

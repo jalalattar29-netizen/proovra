@@ -1,4 +1,5 @@
 "use client";
+import { useBusinessCopy as useExpansionCopy } from "../../../../lib/business-copy/use-business-copy";
 
 /**
  * The guidance column: what you searched before, what you saved, and what this
@@ -48,36 +49,33 @@ export function SearchGuidancePanel({
   onApplySaved: (id: string) => void;
   supportHref: string;
 }) {
+  const expansionCopy = useExpansionCopy();
   return (
-    <div className="app-panel search-guidance" data-search-guidance>
+    <div data-business-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} className="app-panel search-guidance" data-search-guidance>
       <section
         className="search-guidance__section"
         aria-labelledby="search-recent-label"
         data-search-guidance-recent
       >
-        <h2 className="search-guidance__label" id="search-recent-label">
-          <span>Recent searches</span>
+        <h2 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="search-guidance__label" id="search-recent-label">
+          <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Recent searches")}</span>
           {/* Recents are this device's own history, so the operator can drop
               them here — the control only exists when there is something to
               drop. */}
-          {recent.length > 0 ? (
-            <button
+          {expansionCopy.text(recent.length > 0 ? (
+            <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
               type="button"
               className="search-guidance__clear"
               onClick={onClearRecent}
               data-search-guidance-clear-recent
-            >
-              Clear
-            </button>
-          ) : null}
+            >{expansionCopy.text("Clear")}</button>
+          ) : null)}
         </h2>
-        {recent.length === 0 ? (
-          <p className="search-guidance__empty" data-search-guidance-recent-empty>
-            Your recent searches will appear here.
-          </p>
+        {expansionCopy.text(recent.length === 0 ? (
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="search-guidance__empty" data-search-guidance-recent-empty>{expansionCopy.text("Your recent searches will appear here.")}</p>
         ) : (
           <ul className="search-guidance__list">
-            {recent.map((query) => (
+            {expansionCopy.text(recent.map((query) => (
               <li key={query}>
                 <button
                   type="button"
@@ -88,9 +86,9 @@ export function SearchGuidancePanel({
                   {query}
                 </button>
               </li>
-            ))}
+            )))}
           </ul>
-        )}
+        ))}
       </section>
 
       <section
@@ -98,38 +96,32 @@ export function SearchGuidancePanel({
         aria-labelledby="search-saved-label"
         data-search-guidance-saved
       >
-        <h2 className="search-guidance__label" id="search-saved-label">
-          Saved searches
-        </h2>
-        {savedFailed ? (
-          <p className="search-guidance__empty" role="alert" data-search-guidance-saved-error>
-            Saved searches could not be loaded. Reload the page to try again.
-          </p>
+        <h2 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="search-guidance__label" id="search-saved-label">{expansionCopy.text("Saved searches")}</h2>
+        {expansionCopy.text(savedFailed ? (
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="search-guidance__empty" role="alert" data-search-guidance-saved-error>{expansionCopy.text("Saved searches could not be loaded. Reload the page to try again.")}</p>
         ) : saved === null || saved.length === 0 ? (
-          <p className="search-guidance__empty" data-search-guidance-saved-empty>
-            No saved searches yet.
-          </p>
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="search-guidance__empty" data-search-guidance-saved-empty>{expansionCopy.text("No saved searches yet.")}</p>
         ) : (
           <ul className="search-guidance__list">
-            {saved.map((view) => (
+            {expansionCopy.text(saved.map((view) => (
               <li key={view.id}>
-                <button
+                <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                   type="button"
                   className="search-guidance__item"
                   onClick={() => onApplySaved(view.id)}
                   data-search-saved-item={view.id}
                 >
                   <span>{view.name}</span>
-                  {view.visibilityLabel ? (
+                  {expansionCopy.text(view.visibilityLabel ? (
                     <span className="search-guidance__visibility">
                       {view.visibilityLabel}
                     </span>
-                  ) : null}
+                  ) : null)}
                 </button>
               </li>
-            ))}
+            )))}
           </ul>
-        )}
+        ))}
       </section>
 
       <section
@@ -137,9 +129,7 @@ export function SearchGuidancePanel({
         aria-labelledby="search-tips-label"
         data-search-guidance-tips
       >
-        <h2 className="search-guidance__label" id="search-tips-label">
-          Search tips
-        </h2>
+        <h2 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="search-guidance__label" id="search-tips-label">{expansionCopy.text("Search tips")}</h2>
         {/* Each tip describes something this console really does. OCR and
             transcript text is qualified with "when available" because it
             depends on what a record carries. */}
@@ -147,21 +137,19 @@ export function SearchGuidancePanel({
           <span className="search-tip__icon" aria-hidden="true">
             <Lightbulb size={15} strokeWidth={2} />
           </span>
-          <span>
-            Search by filename, case name, report title, package, note, or record ID.
-          </span>
+          <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Search by filename, case name, report title, package, note, or record ID.")}</span>
         </p>
         <p className="search-tip">
           <span className="search-tip__icon" aria-hidden="true">
             <Type size={15} strokeWidth={2} />
           </span>
-          <span>OCR and transcript text appear in results when available.</span>
+          <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("OCR and transcript text appear in results when available.")}</span>
         </p>
         <p className="search-tip">
           <span className="search-tip__icon" aria-hidden="true">
             <Filter size={15} strokeWidth={2} />
           </span>
-          <span>Use the filters on the left to narrow by type, status, case, or date.</span>
+          <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Use the filters on the left to narrow by type, status, case, or date.")}</span>
         </p>
       </section>
 
@@ -170,10 +158,8 @@ export function SearchGuidancePanel({
           <MessageSquare size={18} strokeWidth={2} />
         </span>
         <span>
-          <span className="search-support__title">Need help?</span>
-          <a className="search-support__action" href={supportHref}>
-            Contact system admin
-          </a>
+          <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="search-support__title">{expansionCopy.text("Need help?")}</span>
+          <a data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="search-support__action" href={supportHref}>{expansionCopy.text("Contact system admin")}</a>
         </span>
       </div>
     </div>

@@ -1,0 +1,11 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync,mkdtempSync,mkdirSync,cpSync,writeFileSync,rmSync} from 'node:fs';
+import {createHash} from 'node:crypto';
+import {spawnSync} from 'node:child_process';
+import path from 'node:path';
+import os from 'node:os';
+import {fileURLToPath} from 'node:url';
+const web=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..'),script=path.join(web,'scripts/generate-german-legal-presentation.mjs');
+test('all twenty-six complete German documents are fresh and explicitly bound to their English source',()=>{const r=spawnSync(process.execPath,[script,'--check'],{encoding:'utf8'});assert.equal(r.status,0,r.stdout+r.stderr);const meta=JSON.parse(readFileSync(path.join(web,'content/legal/de-current/presentation.json')));assert.equal(Object.keys(meta).length,26);for(const [slug,m]of Object.entries(meta)){const source=readFileSync(path.join(web,'content/legal/en',slug+'.md'),'utf8').replace(/\r\n/g,'\n');assert.equal(createHash('sha256').update(source).digest('hex'),m.sourceSha256);}});
+test('even write mode refuses rebinding an old translation to changed English text',()=>{const dir=mkdtempSync(path.join(os.tmpdir(),'proovra-legal-binding-'));try{mkdirSync(path.join(dir,'scripts'));cpSync(script,path.join(dir,'scripts/generate-german-legal-presentation.mjs'));mkdirSync(path.join(dir,'content/legal'),{recursive:true});cpSync(path.join(web,'content/legal/de-current'),path.join(dir,'content/legal/de-current'),{recursive:true});cpSync(path.join(web,'content/legal/en'),path.join(dir,'content/legal/en'),{recursive:true});const file=path.join(dir,'content/legal/en/security.md');writeFileSync(file,readFileSync(file,'utf8').replace('PROOVRA is designed','PROOVRA is newly designed'));const r=spawnSync(process.execPath,[path.join(dir,'scripts/generate-german-legal-presentation.mjs')],{encoding:'utf8'});assert.notEqual(r.status,0);assert.match(r.stderr,/English source changed/);}finally{rmSync(dir,{recursive:true,force:true});}});

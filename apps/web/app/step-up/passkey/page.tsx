@@ -1,3 +1,4 @@
+import { accountMetadata } from "../../../lib/account-copy/server-metadata";
 /**
  * /step-up/passkey — the SYSTEM-BROWSER half of a passkey step-up the mobile
  * app started (2026-10-28).
@@ -16,11 +17,13 @@ import type { Metadata } from "next";
 
 import { PasskeyHandoff } from "./PasskeyHandoff";
 
-export const metadata: Metadata = {
+const originalMetadata: Metadata = {
   title: "Confirm with your passkey · PROOVRA",
   robots: { index: false, follow: false, nocache: true },
   referrer: "no-referrer",
 };
+export async function generateMetadata():Promise<Metadata>{return accountMetadata(originalMetadata);}
+
 
 export default function StepUpPasskeyPage() {
   return <PasskeyHandoff />;

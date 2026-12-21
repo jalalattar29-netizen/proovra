@@ -1,4 +1,6 @@
 "use client";
+import {useClosureCopy} from "../../../../lib/closure-copy/use-closure-copy";
+import { useEvidenceCopy as useExpansionCopy } from "../../../../lib/evidence-copy/use-evidence-copy";
 
 import { useCallback, useEffect, useState } from "react";
 
@@ -62,9 +64,10 @@ function applyDenial(err: unknown, setDenial: (v: PermissionDenialState) => void
 }
 
 export default function ChainTransfersPage() {
+  const expansionCopy = useExpansionCopy();
   return (
     <PageRouteGate routeId="workspace.evidence_lifecycle">
-      <LifecycleSectionBoundary label="Chain of Custody Transfers">
+      <LifecycleSectionBoundary label={expansionCopy.text("Chain of Custody Transfers")}>
         <Shell />
       </LifecycleSectionBoundary>
     </PageRouteGate>
@@ -78,6 +81,8 @@ function safeDate(input: string | null | undefined): string {
 }
 
 function Shell() {
+  const closureCopy = useClosureCopy();
+  const expansionCopy = useExpansionCopy();
   const [transfers, setTransfers] = useState<ChainTransfer[]>([]);
   const [busy, setBusy] = useState(false);
   const [denial, setDenial] = useState<PermissionDenialState>(null);
@@ -149,17 +154,17 @@ function Shell() {
   const columns: DataTableColumn<ChainTransfer>[] = [
     {
       key: "toOrganization",
-      header: "To Organization",
+      header: closureCopy.text("To Organization"),
       render: (t) => <code>{t.toOrganizationSlug}</code>,
     },
-    { key: "evidenceCount", header: "Evidence Count", render: (t) => t.evidenceIds.length },
-    { key: "reason", header: "Reason", render: (t) => t.reasonNote ?? "—" },
+    { key: "evidenceCount", header: closureCopy.text("Evidence Count"), render: (t) => t.evidenceIds.length },
+    { key: "reason", header: closureCopy.text("Reason"), render: (t) => t.reasonNote ?? "—" },
     {
       key: "state",
-      header: "State",
-      render: (t) => <span style={statusBadgeStyle(t.state)}>{identifierLabel(t.state)}</span>,
+      header: closureCopy.text("State"),
+      render: (t) => <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={statusBadgeStyle(t.state)}>{expansionCopy.text(identifierLabel(t.state))}</span>,
     },
-    { key: "created", header: "Created", render: (t) => safeDate(t.createdAtUtc) },
+    { key: "created", header: closureCopy.text("Created"), render: (t) => safeDate(t.createdAtUtc) },
   ];
 
   return (
@@ -167,29 +172,27 @@ function Shell() {
       data-chain-transfers-page
       header={
         <PageHeader
-          eyebrow="Evidence Lifecycle"
-          title="Chain of Custody Transfers"
-          subtitle="Transfer custody of evidence to another organization with a full, tamper-evident chain-of-custody record."
+          eyebrow={expansionCopy.text("Evidence Lifecycle")}
+          title={expansionCopy.text("Chain of Custody Transfers")}
+          subtitle={closureCopy.text("Transfer custody of evidence to another organization with a full, tamper-evident chain-of-custody record.")}
           primaryAction={
-            <Button
+            <Button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
               type="button"
               variant="primary"
               loading={busy}
               disabled={busy}
               onClick={() => void refresh()}
             >
-              {busy ? "Loading…" : "Refresh"}
+              {expansionCopy.text(busy ? "Loading…" : "Refresh")}
             </Button>
           }
           contextStrip={
-            <a href="/evidence-lifecycle" style={{ fontSize: 12 }}>
-              ← Back to Evidence Lifecycle
-            </a>
+            <a data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} href="/evidence-lifecycle" style={{ fontSize: 12 }}>{expansionCopy.text("← Back to Evidence Lifecycle")}</a>
           }
         />
       }
     >
-      {denial ? (
+      {expansionCopy.text(denial ? (
         <div
           data-permission-denied={denial.denial}
           style={{
@@ -202,118 +205,103 @@ function Shell() {
             marginBottom: 10,
           }}
         >
-          <strong>{permissionDenialCopy(denial.denial, denial.permission).title}</strong>{" "}
-          {permissionDenialCopy(denial.denial, denial.permission).detail}
+          <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text(permissionDenialCopy(denial.denial, denial.permission).title)}</strong>{expansionCopy.text(" ")}
+          {expansionCopy.text(permissionDenialCopy(denial.denial, denial.permission).detail)}
         </div>
-      ) : null}
+      ) : null)}
 
       {/* Create form */}
-      <Card variant="admin" title="Create Transfer">
+      <Card variant="admin" title={expansionCopy.text("Create Transfer")}>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "flex-end" }}>
-          <label style={labelStyle}>
-            Receiving organization ID
-            <input
+          <label data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={labelStyle}>{expansionCopy.text("Receiving organization ID")}<input
               style={inputStyle}
               value={toOrganizationId}
               onChange={(e) => setToOrganizationId(e.target.value)}
-              placeholder="Ask the receiving organization for its ID"
+              placeholder={expansionCopy.text("Ask the receiving organization for its ID")}
             />
           </label>
-          <label style={labelStyle}>
-            Evidence IDs, separated by commas
-            <input
+          <label data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={labelStyle}>{expansionCopy.text("Evidence IDs, separated by commas")}<input
               style={{ ...inputStyle, minWidth: 240 }}
               value={evidenceIds}
               onChange={(e) => setEvidenceIds(e.target.value)}
-              placeholder="Paste evidence IDs"
+              placeholder={expansionCopy.text("Paste evidence IDs")}
             />
           </label>
-          <label style={labelStyle}>
-            Reason Note
-            <input
+          <label data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={labelStyle}>{expansionCopy.text("Reason Note")}<input
               style={inputStyle}
               value={reasonNote}
               onChange={(e) => setReasonNote(e.target.value)}
-              placeholder="optional"
+              placeholder={expansionCopy.text("optional")}
             />
           </label>
-          <Button
+          <Button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
             type="button"
             variant="primary"
             loading={creating}
             disabled={creating || !toOrganizationId || !evidenceIds}
             disabledReason={
               !toOrganizationId
-                ? "Enter the organization to transfer the evidence to."
+                ? closureCopy.text("Enter the organization to transfer the evidence to.")
                 : !evidenceIds
-                  ? "Enter at least one evidence ID."
+                  ? closureCopy.text("Enter at least one evidence ID.")
                   : undefined
             }
             onClick={() => void create()}
           >
-            {creating ? "Creating…" : "Create Transfer"}
+            {expansionCopy.text(creating ? "Creating…" : "Create Transfer")}
           </Button>
         </div>
-        {ownOrganizationId ? (
-          <p style={{ fontSize: 12, marginTop: 8 }}>
-            To receive a transfer, give the sender your organization ID: <code>{ownOrganizationId}</code>
+        {expansionCopy.text(ownOrganizationId ? (
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ fontSize: 12, marginTop: 8 }}>{expansionCopy.text("To receive a transfer, give the sender your organization ID: ")}<code>{ownOrganizationId}</code>
           </p>
-        ) : null}
+        ) : null)}
       </Card>
 
-      <PageSection title="Chain-of-custody transfers">
+      <PageSection title={expansionCopy.text("Chain-of-custody transfers")}>
         <DataTable<ChainTransfer>
-          ariaLabel="Chain of custody transfers"
-          columns={columns}
+          ariaLabel={expansionCopy.text("Chain of custody transfers")}
+          columns={closureCopy.columns(columns)}
           rows={transfers}
           getRowId={(t) => t.id}
           rowActions={(t) => (
-            <span style={{ display: "flex", gap: 4, flexWrap: "wrap", justifyContent: "flex-end" }}>
-              {t.state === "INITIATED" && t.direction === "INCOMING" && (
+            <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ display: "flex", gap: 4, flexWrap: "wrap", justifyContent: "flex-end" }}>
+              {expansionCopy.text(t.state === "INITIATED" && t.direction === "INCOMING" && (
                 <>
-                  <Button
+                  <Button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                     type="button"
                     variant="secondary"
                     size="sm"
                     onClick={() => void doAction(t.id, "accept")}
-                  >
-                    Accept
-                  </Button>
-                  <Button
+                  >{expansionCopy.text("Accept")}</Button>
+                  <Button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                     type="button"
                     variant="destructive"
                     size="sm"
                     onClick={() => void doAction(t.id, "reject")}
-                  >
-                    Reject
-                  </Button>
+                  >{expansionCopy.text("Reject")}</Button>
                 </>
-              )}
-              {t.state === "INITIATED" && t.direction !== "INCOMING" && (
-                <Button
+              ))}
+              {expansionCopy.text(t.state === "INITIATED" && t.direction !== "INCOMING" && (
+                <Button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                   type="button"
                   variant="secondary"
                   size="sm"
                   onClick={() => void doAction(t.id, "revoke")}
-                >
-                  Revoke
-                </Button>
-              )}
-              {t.state === "ACCEPTED" && t.direction !== "INCOMING" && (
-                <Button
+                >{expansionCopy.text("Revoke")}</Button>
+              ))}
+              {expansionCopy.text(t.state === "ACCEPTED" && t.direction !== "INCOMING" && (
+                <Button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                   type="button"
                   variant="primary"
                   size="sm"
                   onClick={() => void doAction(t.id, "complete")}
-                >
-                  Complete
-                </Button>
-              )}
+                >{expansionCopy.text("Complete")}</Button>
+              ))}
             </span>
           )}
           emptyState={
             <EmptyState
-              title="No chain-of-custody transfers"
+              title={expansionCopy.text("No chain-of-custody transfers")}
               purpose="Create a transfer above to hand custody of evidence to another organization with a tamper-evident chain-of-custody record."
             />
           }

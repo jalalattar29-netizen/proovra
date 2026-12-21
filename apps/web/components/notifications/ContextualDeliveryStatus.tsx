@@ -1,4 +1,5 @@
 "use client";
+import { useBusinessCopy as useExpansionCopy } from "../../lib/business-copy/use-business-copy";
 
 /**
  * Contextual delivery status — the ONLY delivery surface for Personal
@@ -56,6 +57,7 @@ function retryRefusalMessage(code: string | null): string {
 }
 
 export function ContextualDeliveryStatus({ requestId }: { requestId: string }) {
+  const expansionCopy = useExpansionCopy();
   const [rows, setRows] = useState<ContextualDelivery[] | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -103,46 +105,44 @@ export function ContextualDeliveryStatus({ requestId }: { requestId: string }) {
   if (!rows || rows.length === 0) return null;
 
   return (
-    <section data-contextual-delivery-status className="ops-delivery-card">
-      <strong className="ops-delivery-card__title">
-        Email delivery for this request
-      </strong>
-      {error ? (
-        <p role="alert" className="ops-delivery-card__error">
-          {error}
+    <section data-business-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} data-contextual-delivery-status className="ops-delivery-card">
+      <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="ops-delivery-card__title">{expansionCopy.text("Email delivery for this request")}</strong>
+      {expansionCopy.text(error ? (
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} role="alert" className="ops-delivery-card__error">
+          {expansionCopy.text(error)}
         </p>
-      ) : null}
+      ) : null)}
       <ul className="ops-delivery-card__list">
-        {rows.map((d) => (
+        {expansionCopy.text(rows.map((d) => (
           <li
             key={d.id}
             data-contextual-delivery-row={d.status}
             className="ops-delivery-row"
           >
-            <span className="ops-delivery-row__status">
-              {STATUS_LABEL[d.status] ?? identifierLabel(d.status)}
+            <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="ops-delivery-row__status">
+              {expansionCopy.text(STATUS_LABEL[d.status] ?? identifierLabel(d.status))}
             </span>
-            <span>
-              {d.eventType.toLowerCase().replace(/_/g, " ")} · last attempt{" "}
+            <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>
+              {expansionCopy.text(d.eventType.toLowerCase().replace(/_/g, " "))}{expansionCopy.text(" · last attempt")}{expansionCopy.text(" ")}
               {formatUserDateTime(d.lastAttemptAtUtc)}
-              {d.retryCount > 0 ? ` · ${d.retryCount} retr${d.retryCount === 1 ? "y" : "ies"}` : ""}
+              {expansionCopy.text(d.retryCount > 0 ? ` · ${d.retryCount} retr${d.retryCount === 1 ? "y" : "ies"}` : "")}
             </span>
-            {d.errorCode ? (
-              <span className="ops-delivery-row__error">({d.errorCode})</span>
-            ) : null}
-            {d.retryable ? (
-              <button
+            {expansionCopy.text(d.errorCode ? (
+              <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="ops-delivery-row__error">{expansionCopy.text("(")}{d.errorCode}{expansionCopy.text(")")}</span>
+            ) : null)}
+            {expansionCopy.text(d.retryable ? (
+              <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                 type="button"
                 onClick={() => void retry(d.id)}
                 disabled={busyId === d.id}
                 aria-busy={busyId === d.id}
                 className="ops-retry-btn"
               >
-                {busyId === d.id ? "Retrying…" : "Retry"}
+                {expansionCopy.text(busyId === d.id ? "Retrying…" : "Retry")}
               </button>
-            ) : null}
+            ) : null)}
           </li>
-        ))}
+        )))}
       </ul>
     </section>
   );

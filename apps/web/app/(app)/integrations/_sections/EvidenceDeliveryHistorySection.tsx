@@ -1,4 +1,5 @@
 "use client";
+import { useBusinessCopy as useExpansionCopy } from "../../../../lib/business-copy/use-business-copy";
 
 /**
  * PHASE 12 VERTICAL C — Evidence delivery history.
@@ -78,6 +79,7 @@ const mutedStyle = {
 } as const;
 
 export function EvidenceDeliveryHistorySection() {
+  const expansionCopy = useExpansionCopy();
   const { stamp, isStale } = useTenantGuard();
   const [phase, setPhase] = useState<Phase>({ kind: "loading" });
   const [loadingMore, setLoadingMore] = useState(false);
@@ -153,10 +155,10 @@ export function EvidenceDeliveryHistorySection() {
       render: (d) => (
         <div style={{ fontSize: 12.5 }}>
           <div style={{ fontWeight: 600 }}>
-            {d.recipientEmail ?? d.recipientOrgSlug ?? "Unnamed recipient"}
+            {expansionCopy.text(d.recipientEmail ?? d.recipientOrgSlug ?? "Unnamed recipient")}
           </div>
           <div style={mutedStyle}>
-            {d.channel ? d.channel.toLowerCase().replace(/_/g, " ") : "signed link"}
+            {expansionCopy.text(d.channel ? d.channel.toLowerCase().replace(/_/g, " ") : "signed link")}
           </div>
         </div>
       ),
@@ -169,7 +171,7 @@ export function EvidenceDeliveryHistorySection() {
         return (
           <span data-delivery-state={d.state}>
             <Badge tone={copy.tone} subtle>
-              {copy.label}
+              {expansionCopy.text(copy.label)}
             </Badge>
           </span>
         );
@@ -186,8 +188,8 @@ export function EvidenceDeliveryHistorySection() {
       key: "opened",
       header: "Opened",
       render: (d) => (
-        <span style={mutedStyle}>
-          {d.downloadedAtUtc ? formatUserDateTime(d.downloadedAtUtc) : "Not yet"}
+        <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={mutedStyle}>
+          {expansionCopy.text(d.downloadedAtUtc ? formatUserDateTime(d.downloadedAtUtc) : "Not yet")}
         </span>
       ),
     },
@@ -195,8 +197,8 @@ export function EvidenceDeliveryHistorySection() {
       key: "verified",
       header: "Verified",
       render: (d) => (
-        <span style={mutedStyle}>
-          {d.verifiedAtUtc ? formatUserDateTime(d.verifiedAtUtc) : "Not yet"}
+        <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={mutedStyle}>
+          {expansionCopy.text(d.verifiedAtUtc ? formatUserDateTime(d.verifiedAtUtc) : "Not yet")}
         </span>
       ),
     },
@@ -206,90 +208,77 @@ export function EvidenceDeliveryHistorySection() {
     <Card
       variant="admin"
       padding="comfortable"
-      title="Evidence delivery history"
+      title={expansionCopy.text("Evidence delivery history")}
       data-testid="integrations-delivery-history"
     >
-      <p style={{ ...mutedStyle, marginTop: 0, maxWidth: 720 }}>
-        Every evidence package this workspace handed to an outside recipient,
-        and whether they actually opened and verified it. Sending is recorded
-        separately from opening — a package that was sent but never opened
-        never reads as delivered.
-      </p>
+      <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ ...mutedStyle, marginTop: 0, maxWidth: 720 }}>{expansionCopy.text("Every evidence package this workspace handed to an outside recipient, and whether they actually opened and verified it. Sending is recorded separately from opening — a package that was sent but never opened never reads as delivered.")}</p>
 
-      {phase.kind === "loading" ? (
-        <p style={mutedStyle} data-testid="integrations-delivery-history-loading">
-          Reading delivery history…
-        </p>
-      ) : null}
+      {expansionCopy.text(phase.kind === "loading" ? (
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={mutedStyle} data-testid="integrations-delivery-history-loading">{expansionCopy.text("Reading delivery history…")}</p>
+      ) : null)}
 
-      {phase.kind === "denied" ? (
+      {expansionCopy.text(phase.kind === "denied" ? (
         <Card
           variant="status"
           tone="risk"
           padding="comfortable"
           data-testid="integrations-delivery-history-denied"
         >
-          <strong style={{ fontSize: 14 }}>{phase.title}</strong>
-          <p style={{ ...mutedStyle, marginTop: 6, marginBottom: 0, maxWidth: 620 }}>
-            {phase.detail}
+          <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ fontSize: 14 }}>{expansionCopy.text(phase.title)}</strong>
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ ...mutedStyle, marginTop: 6, marginBottom: 0, maxWidth: 620 }}>
+            {expansionCopy.text(phase.detail)}
           </p>
         </Card>
-      ) : null}
+      ) : null)}
 
-      {phase.kind === "error" ? (
+      {expansionCopy.text(phase.kind === "error" ? (
         <Card
           variant="status"
           tone="risk"
           padding="comfortable"
           data-testid="integrations-delivery-history-error"
         >
-          <strong style={{ fontSize: 14 }}>That didn&apos;t load</strong>
-          <p style={{ ...mutedStyle, marginTop: 6, marginBottom: 10 }}>{phase.detail}</p>
-          <Button variant="secondary" size="sm" onClick={() => void load(null, false)}>
-            Try again
-          </Button>
+          <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ fontSize: 14 }}>{expansionCopy.text("That didn't load")}</strong>
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ ...mutedStyle, marginTop: 6, marginBottom: 10 }}>{expansionCopy.text(phase.detail)}</p>
+          <Button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} variant="secondary" size="sm" onClick={() => void load(null, false)}>{expansionCopy.text("Try again")}</Button>
         </Card>
-      ) : null}
+      ) : null)}
 
-      {phase.kind === "ready" ? (
+      {expansionCopy.text(phase.kind === "ready" ? (
         <>
           <DataTable
             columns={columns}
             rows={phase.rows}
             getRowId={(d) => d.id}
             density="compact"
-            ariaLabel="Evidence delivery history"
+            ariaLabel={expansionCopy.text("Evidence delivery history")}
             emptyState={
               <EmptyState
                 compact
-                title="No packages have been delivered yet"
+                title={expansionCopy.text("No packages have been delivered yet")}
                 purpose="When you share an evidence package with someone outside the workspace, the delivery and what the recipient did with it appear here."
               />
             }
           />
           <div style={{ display: "flex", gap: 8, marginTop: 10, flexWrap: "wrap" }}>
-            <Button
+            <Button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
               variant="secondary"
               size="sm"
               onClick={() => void load(null, false)}
-            >
-              Refresh
-            </Button>
-            {phase.nextCursor ? (
-              <Button
+            >{expansionCopy.text("Refresh")}</Button>
+            {expansionCopy.text(phase.nextCursor ? (
+              <Button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                 variant="secondary"
                 size="sm"
                 loading={loadingMore}
                 disabled={loadingMore}
                 onClick={() => void load(phase.nextCursor, true)}
                 data-testid="integrations-delivery-history-more"
-              >
-                Show older
-              </Button>
-            ) : null}
+              >{expansionCopy.text("Show older")}</Button>
+            ) : null)}
           </div>
         </>
-      ) : null}
+      ) : null)}
     </Card>
   );
 }

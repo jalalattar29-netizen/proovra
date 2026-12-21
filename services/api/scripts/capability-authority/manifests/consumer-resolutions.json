@@ -123,11 +123,11 @@
       "reviewedAtUtc": "2026-08-15"
     },
     {
-      "site": "apps/web/app/api/_marketing-leads.ts:381",
+      "site": "apps/web/app/api/_marketing-leads.ts:382",
       "helper": "handleLeadSubmission -> fetch(`${apiBase}${config.upstreamPath}`)",
       "callSitesRead": [
         "apps/web/app/api/_marketing-leads.ts:25-28",
-        "apps/web/app/api/_marketing-leads.ts:381",
+        "apps/web/app/api/_marketing-leads.ts:382",
         "apps/web/app/api/contact-sales/route.ts:12",
         "apps/web/app/api/request-demo/route.ts:12"
       ],
@@ -135,7 +135,7 @@
         "POST /v1/contact-sales",
         "POST /v1/demo-requests"
       ],
-      "evidence": "The LeadConfig table in the same file pins upstreamPath to exactly these two API routes, one per sourcePage (\"contact-sales\" and \"request-demo\"). This is the SERVER half of the two public marketing forms: the browser posts to the Next.js route handler, which forwards to the API, so the API routes are product-reachable even though no browser code names their paths. | Re-anchored :326 -> :343 on 2026-11-16 (Free-user audit 0ea0 remediation batch, integration fix-up): seventeen lines, from the field-error helper added at :61 above it. Verified BY READING: :343 is `const upstream = await fetch(`${apiBase}${config.upstreamPath}`, {`; upstreamPath is still set only by the two route handlers, \"/v1/contact-sales\" (contact-sales/route.ts:12) and \"/v1/demo-requests\" (request-demo/route.ts:12). | Re-anchored :343 -> :381 on 2026-11-19 (remediation integration: the merged tree of all workstreams moved the line). Verified BY READING: the same call.",
+      "evidence": "The LeadConfig table in the same file pins upstreamPath to exactly these two API routes, one per sourcePage (\"contact-sales\" and \"request-demo\"). This is the SERVER half of the two public marketing forms: the browser posts to the Next.js route handler, which forwards to the API, so the API routes are product-reachable even though no browser code names their paths. | Re-anchored :326 -> :343 on 2026-11-16 (Free-user audit 0ea0 remediation batch, integration fix-up): seventeen lines, from the field-error helper added at :61 above it. Verified BY READING: :343 is `const upstream = await fetch(`${apiBase}${config.upstreamPath}`, {`; upstreamPath is still set only by the two route handlers, \"/v1/contact-sales\" (contact-sales/route.ts:12) and \"/v1/demo-requests\" (request-demo/route.ts:12). | Re-anchored :343 -> :381 on 2026-11-19 (remediation integration: the merged tree of all workstreams moved the line). Verified BY READING: the same call. | Re-anchored :381 -> :382 on 2026-12-16: the closed en/de Accept-Language forwarding header adds one line above the same fetch. The existing POST request, JSON body, internal key, canonical API origin and the two reviewed upstream routes are unchanged. No new resolution or exemption is added.",
       "reviewedAtUtc": "2026-08-16"
     },
     {

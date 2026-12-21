@@ -1,4 +1,5 @@
 "use client";
+import {useAdvancedCopy as useExpansionCopy} from "../../lib/advanced-copy/use-advanced-copy";
 
 /**
  * Phase 32.8E — Governance Control Plane.
@@ -59,6 +60,7 @@ type TabKey =
   | "incidents";
 
 export function GovernanceControlPlane() {
+  const expansionCopy = useExpansionCopy();
   const ctx = usePlatformContext();
   // Phase 38.15 — migrated off the legacy workspace-gate hook. The
   // /governance page is already wrapped in <PageRouteGate
@@ -150,24 +152,19 @@ export function GovernanceControlPlane() {
     <div className="cc-page" data-governance-control-plane>
       <header className="cc-page-header">
         <div>
-          <div className="cc-kicker">Compliance · Preservation · Retention</div>
-          <h1 className="cc-title">Governance Control Plane</h1>
-          <p className="cc-subtitle">
-            Operational governance for evidence preservation, retention, and
-            export. Preservation controls are workspace policy — they do not
-            assert legal admissibility or authenticity of any record.
-          </p>
+          <div className="cc-kicker">{expansionCopy.text("Compliance · Preservation · Retention")}</div>
+          <h1 className="cc-title">{expansionCopy.text("Governance Control Plane")}</h1>
+          <p className="cc-subtitle">{expansionCopy.text("Operational governance for evidence preservation, retention, and export. Preservation controls are workspace policy — they do not assert legal admissibility or authenticity of any record.")}</p>
         </div>
         <div className="cc-meta">
           <span data-governance-scope={env.workspace.scope}>
             {env.workspace.scope === "PERSONAL"
-              ? "Personal workspace"
-              : "Workspace"}
+              ? expansionCopy.text("Personal workspace")
+              : expansionCopy.text("Workspace")}
           </span>
-          <span data-governance-role={env.workspace.role}>
-            Role: {humaniseCode(env.workspace.role)}
+          <span data-governance-role={env.workspace.role}>{expansionCopy.text("Role: ")}{humaniseCode(env.workspace.role)}
           </span>
-          <span title={env.generatedAt}>Refreshed {relTime(env.generatedAt)}</span>
+          <span title={env.generatedAt}>{expansionCopy.text("Refreshed ")}{relTime(env.generatedAt)}</span>
         </div>
       </header>
 
@@ -187,13 +184,7 @@ export function GovernanceControlPlane() {
           data-governance-personal-banner
           data-cc-section-status="not_applicable"
           role="status"
-        >
-          Personal workspace — governance surfaces render in read-only
-          enterprise-lite mode. Team-only mutating actions (policy editing,
-          hold approval, retention decisions, export governance) are
-          disabled with clear labels. Switch to a workspace to enable
-          the full governance control plane.
-        </div>
+        >{expansionCopy.text("Personal workspace — governance surfaces render in read-only enterprise-lite mode. Team-only mutating actions (policy editing, hold approval, retention decisions, export governance) are disabled with clear labels. Switch to a workspace to enable the full governance control plane.")}</div>
       ) : null}
       {(
         <>
@@ -201,7 +192,7 @@ export function GovernanceControlPlane() {
               Subsections handle their own status (ok / not_applicable) via
               the standard SectionStatus contract; team-only mutating
               actions are gated at the route level. */}
-          <nav className="app-tabs" role="tablist" aria-label="Governance tabs" onKeyDown={event => {
+          <nav className="app-tabs" role="tablist" aria-label={expansionCopy.text("Governance tabs")} onKeyDown={event => {
             const direction = getComputedStyle(event.currentTarget).direction === "rtl" ? -1 : 1;
             const at = tabKeys.indexOf(tab);
             const next = event.key === "Home" ? 0 : event.key === "End" ? tabKeys.length - 1
@@ -268,12 +259,13 @@ export function GovernanceControlPlane() {
 // ---------------------------------------------------------------------------
 
 function PostureTab({ env }: { env: GovernanceControlPlaneEnvelope }) {
+  const expansionCopy = useExpansionCopy();
   const p = env.sections.posture;
   if (p.status !== "ok" || !p.data) {
     return (
       <section className="cc-section" data-tab-body="posture">
         <header className="cc-section-header">
-          <h2 className="cc-section-title">Posture</h2>
+          <h2 className="cc-section-title">{expansionCopy.text("Posture")}</h2>
         </header>
         <SectionNote status={p.status} kind="posture" />
       </section>
@@ -316,7 +308,7 @@ function PostureTab({ env }: { env: GovernanceControlPlaneEnvelope }) {
   return (
     <section className="cc-section" data-tab-body="posture">
       <header className="cc-section-header">
-        <h2 className="cc-section-title">Posture</h2>
+        <h2 className="cc-section-title">{expansionCopy.text("Posture")}</h2>
       </header>
       <div
         data-governance-posture-tiles
@@ -361,12 +353,11 @@ function PostureTab({ env }: { env: GovernanceControlPlaneEnvelope }) {
           </Card>
         ))}
       </div>
-      <div className="cc-section-foot">
-        Policy source:{" "}
+      <div className="cc-section-foot">{expansionCopy.text("Policy source:")}{" "}
         <span data-governance-policy-source={d.policySource}>
           {d.policySource === "workspace_row"
-            ? "workspace policy row"
-            : "platform default"}
+            ? expansionCopy.text("workspace policy row")
+            : expansionCopy.text("platform default")}
         </span>
         {!d.caseLegalHoldsEnabled ? (
           <>
@@ -374,9 +365,7 @@ function PostureTab({ env }: { env: GovernanceControlPlaneEnvelope }) {
             <span
               data-governance-case-holds-status="disabled"
               data-cc-section-status="degraded"
-            >
-              Case-level holds subsystem unavailable for this workspace.
-            </span>
+            >{expansionCopy.text("Case-level holds subsystem unavailable for this workspace.")}</span>
           </>
         ) : null}
       </div>
@@ -389,12 +378,13 @@ function PostureTab({ env }: { env: GovernanceControlPlaneEnvelope }) {
 // ---------------------------------------------------------------------------
 
 function PreservationTab({ env }: { env: GovernanceControlPlaneEnvelope }) {
+  const expansionCopy = useExpansionCopy();
   const p = env.sections.preservation;
   if (p.status === "unavailable" || !p.data) {
     return (
       <section className="cc-section" data-tab-body="preservation">
         <header className="cc-section-header">
-          <h2 className="cc-section-title">Preservation</h2>
+          <h2 className="cc-section-title">{expansionCopy.text("Preservation")}</h2>
         </header>
         <SectionNote status={p.status} kind="preservation" />
       </section>
@@ -404,15 +394,14 @@ function PreservationTab({ env }: { env: GovernanceControlPlaneEnvelope }) {
   return (
     <section className="cc-section" data-tab-body="preservation">
       <header className="cc-section-header">
-        <h2 className="cc-section-title">Preservation</h2>
+        <h2 className="cc-section-title">{expansionCopy.text("Preservation")}</h2>
       </header>
       <div className="cases-preservation-grid">
         <div data-governance-preservation="evidence-holds">
-          <h3 className="cases-preservation-heading">
-            Evidence-level legal holds · {evidenceHolds.length}
+          <h3 className="cases-preservation-heading">{expansionCopy.text("Evidence-level legal holds · ")}{evidenceHolds.length}
           </h3>
           {evidenceHolds.length === 0 ? (
-            <div className="cc-section-note">No evidence-level holds placed.</div>
+            <div className="cc-section-note">{expansionCopy.text("No evidence-level holds placed.")}</div>
           ) : (
             <ul className="cases-list">
               {evidenceHolds.map((h) => (
@@ -427,19 +416,16 @@ function PreservationTab({ env }: { env: GovernanceControlPlaneEnvelope }) {
                     className="cases-row-link"
                   >
                     <div className="cases-row-main">
-                      <span className="cases-row-title">
-                        Evidence {h.evidenceId.slice(0, 8)}
+                      <span className="cases-row-title">{expansionCopy.text("Evidence ")}{h.evidenceId.slice(0, 8)}
                       </span>
-                      <span className="cases-row-scope">{identifierLabel(h.status)}</span>
+                      <span className="cases-row-scope">{expansionCopy.text(identifierLabel(h.status))}</span>
                     </div>
                     <div className="cases-row-meta">
                       {h.reason ? <span>{h.reason}</span> : null}
-                      <time dateTime={h.placedAtUtc}>
-                        Placed {relTime(h.placedAtUtc)}
+                      <time dateTime={h.placedAtUtc}>{expansionCopy.text("Placed ")}{relTime(h.placedAtUtc)}
                       </time>
                       {h.releasedAtUtc ? (
-                        <time dateTime={h.releasedAtUtc}>
-                          Released {relTime(h.releasedAtUtc)}
+                        <time dateTime={h.releasedAtUtc}>{expansionCopy.text("Released ")}{relTime(h.releasedAtUtc)}
                         </time>
                       ) : null}
                     </div>
@@ -450,13 +436,10 @@ function PreservationTab({ env }: { env: GovernanceControlPlaneEnvelope }) {
           )}
         </div>
         <div data-governance-preservation="case-holds">
-          <h3 className="cases-preservation-heading">
-            Case-level holds · {caseHolds.length}
+          <h3 className="cases-preservation-heading">{expansionCopy.text("Case-level holds · ")}{caseHolds.length}
           </h3>
           {caseHolds.length === 0 ? (
-            <div className="cc-section-note">
-              No case-level legal holds placed.
-            </div>
+            <div className="cc-section-note">{expansionCopy.text("No case-level legal holds placed.")}</div>
           ) : (
             <ul className="cases-list">
               {caseHolds.map((h) => (
@@ -472,15 +455,13 @@ function PreservationTab({ env }: { env: GovernanceControlPlaneEnvelope }) {
                   >
                     <div className="cases-row-main">
                       <span className="cases-row-title">{h.title}</span>
-                      <span className="cases-row-scope">{identifierLabel(h.status)}</span>
+                      <span className="cases-row-scope">{expansionCopy.text(identifierLabel(h.status))}</span>
                     </div>
                     <div className="cases-row-meta">
-                      <time dateTime={h.placedAtUtc}>
-                        Placed {relTime(h.placedAtUtc)}
+                      <time dateTime={h.placedAtUtc}>{expansionCopy.text("Placed ")}{relTime(h.placedAtUtc)}
                       </time>
                       {h.releasedAtUtc ? (
-                        <time dateTime={h.releasedAtUtc}>
-                          Released {relTime(h.releasedAtUtc)}
+                        <time dateTime={h.releasedAtUtc}>{expansionCopy.text("Released ")}{relTime(h.releasedAtUtc)}
                         </time>
                       ) : null}
                     </div>
@@ -491,10 +472,7 @@ function PreservationTab({ env }: { env: GovernanceControlPlaneEnvelope }) {
           )}
         </div>
       </div>
-      <div className="cc-section-foot">
-        Legal preservation is a workspace operational control. It does not
-        assert legal admissibility or authenticity of any record.
-      </div>
+      <div className="cc-section-foot">{expansionCopy.text("Legal preservation is a workspace operational control. It does not assert legal admissibility or authenticity of any record.")}</div>
       {p.status === "degraded" ? (
         <SectionNote status="degraded" kind="preservation" />
       ) : null}
@@ -507,12 +485,13 @@ function PreservationTab({ env }: { env: GovernanceControlPlaneEnvelope }) {
 // ---------------------------------------------------------------------------
 
 function RetentionTab({ env }: { env: GovernanceControlPlaneEnvelope }) {
+  const expansionCopy = useExpansionCopy();
   const r = env.sections.retention;
   if (r.status === "unavailable" || !r.data) {
     return (
       <section className="cc-section" data-tab-body="retention">
         <header className="cc-section-header">
-          <h2 className="cc-section-title">Retention & Destruction</h2>
+          <h2 className="cc-section-title">{expansionCopy.text("Retention & Destruction")}</h2>
         </header>
         <SectionNote status={r.status} kind="retention" />
       </section>
@@ -522,17 +501,14 @@ function RetentionTab({ env }: { env: GovernanceControlPlaneEnvelope }) {
   return (
     <section className="cc-section" data-tab-body="retention">
       <header className="cc-section-header">
-        <h2 className="cc-section-title">Retention & Destruction</h2>
+        <h2 className="cc-section-title">{expansionCopy.text("Retention & Destruction")}</h2>
       </header>
       <div className="cases-preservation-grid">
         <div data-governance-retention="candidates">
-          <h3 className="cases-preservation-heading">
-            Retention candidates · {candidates.length}
+          <h3 className="cases-preservation-heading">{expansionCopy.text("Retention candidates · ")}{candidates.length}
           </h3>
           {candidates.length === 0 ? (
-            <div className="cc-section-note">
-              No retention candidates awaiting review.
-            </div>
+            <div className="cc-section-note">{expansionCopy.text("No retention candidates awaiting review.")}</div>
           ) : (
             <ul className="cases-list">
               {candidates.map((c) => (
@@ -546,14 +522,12 @@ function RetentionTab({ env }: { env: GovernanceControlPlaneEnvelope }) {
                     className="cases-row-link"
                   >
                     <div className="cases-row-main">
-                      <span className="cases-row-title">
-                        Evidence {c.evidenceId.slice(0, 8)}
+                      <span className="cases-row-title">{expansionCopy.text("Evidence ")}{c.evidenceId.slice(0, 8)}
                       </span>
-                      <span className="cases-row-scope">{identifierLabel(c.status)}</span>
+                      <span className="cases-row-scope">{expansionCopy.text(identifierLabel(c.status))}</span>
                     </div>
                     <div className="cases-row-meta">
-                      <time dateTime={c.createdAt}>
-                        Proposed {relTime(c.createdAt)}
+                      <time dateTime={c.createdAt}>{expansionCopy.text("Proposed ")}{relTime(c.createdAt)}
                       </time>
                     </div>
                   </Link>
@@ -563,13 +537,10 @@ function RetentionTab({ env }: { env: GovernanceControlPlaneEnvelope }) {
           )}
         </div>
         <div data-governance-retention="destruction-reviews">
-          <h3 className="cases-preservation-heading">
-            Pending destruction reviews · {pendingDestructionReviews.length}
+          <h3 className="cases-preservation-heading">{expansionCopy.text("Pending destruction reviews · ")}{pendingDestructionReviews.length}
           </h3>
           {pendingDestructionReviews.length === 0 ? (
-            <div className="cc-section-note">
-              No destruction reviews pending.
-            </div>
+            <div className="cc-section-note">{expansionCopy.text("No destruction reviews pending.")}</div>
           ) : (
             <ul className="cases-list">
               {pendingDestructionReviews.map((d) => (
@@ -584,15 +555,13 @@ function RetentionTab({ env }: { env: GovernanceControlPlaneEnvelope }) {
                     className="cases-row-link"
                   >
                     <div className="cases-row-main">
-                      <span className="cases-row-title">
-                        Destruction {d.id.slice(0, 8)}
+                      <span className="cases-row-title">{expansionCopy.text("Destruction ")}{d.id.slice(0, 8)}
                       </span>
-                      <span className="cases-row-scope">{identifierLabel(d.status)}</span>
+                      <span className="cases-row-scope">{expansionCopy.text(identifierLabel(d.status))}</span>
                     </div>
                     <div className="cases-row-meta">
-                      <span>Evidence {d.evidenceId.slice(0, 8)}</span>
-                      <time dateTime={d.createdAt}>
-                        Created {relTime(d.createdAt)}
+                      <span>{expansionCopy.text("Evidence ")}{d.evidenceId.slice(0, 8)}</span>
+                      <time dateTime={d.createdAt}>{expansionCopy.text("Created ")}{relTime(d.createdAt)}
                       </time>
                     </div>
                   </Link>
@@ -602,11 +571,7 @@ function RetentionTab({ env }: { env: GovernanceControlPlaneEnvelope }) {
           )}
         </div>
       </div>
-      <div className="cc-section-foot">
-        Destruction execution requires admin role + step-up authentication
-        and continues through the existing audited destruction-review
-        endpoints. This page does not execute destructions.
-      </div>
+      <div className="cc-section-foot">{expansionCopy.text("Destruction execution requires admin role + step-up authentication and continues through the existing audited destruction-review endpoints. This page does not execute destructions.")}</div>
       {r.status === "degraded" ? (
         <SectionNote status="degraded" kind="retention" />
       ) : null}
@@ -619,12 +584,13 @@ function RetentionTab({ env }: { env: GovernanceControlPlaneEnvelope }) {
 // ---------------------------------------------------------------------------
 
 function ExportTab({ env }: { env: GovernanceControlPlaneEnvelope }) {
+  const expansionCopy = useExpansionCopy();
   const x = env.sections.exportGovernance;
   if (x.status !== "ok" || !x.data) {
     return (
       <section className="cc-section" data-tab-body="exports">
         <header className="cc-section-header">
-          <h2 className="cc-section-title">Export Governance</h2>
+          <h2 className="cc-section-title">{expansionCopy.text("Export Governance")}</h2>
         </header>
         <SectionNote status={x.status} kind="exports" />
       </section>
@@ -634,7 +600,7 @@ function ExportTab({ env }: { env: GovernanceControlPlaneEnvelope }) {
   return (
     <section className="cc-section" data-tab-body="exports">
       <header className="cc-section-header">
-        <h2 className="cc-section-title">Export Governance</h2>
+        <h2 className="cc-section-title">{expansionCopy.text("Export Governance")}</h2>
       </header>
       <div
         data-governance-export-tiles
@@ -646,34 +612,31 @@ function ExportTab({ env }: { env: GovernanceControlPlaneEnvelope }) {
       >
         <GateTile
           data-governance-gate-tile="report"
-          label="Report downloads"
+          label={expansionCopy.text("Report downloads")}
           allowed={d.gateFlags.allowReportDownload}
         />
         <GateTile
           data-governance-gate-tile="package"
-          label="Package downloads"
+          label={expansionCopy.text("Package downloads")}
           allowed={d.gateFlags.allowPackageDownload}
         />
         <GateTile
           data-governance-gate-tile="public_verify"
-          label="Public verify"
+          label={expansionCopy.text("Public verify")}
           allowed={d.gateFlags.allowPublicVerify}
         />
         <GateTile
           data-governance-gate-tile="original"
-          label="Original file download"
+          label={expansionCopy.text("Original file download")}
           allowed={d.gateFlags.allowOriginalDownload}
         />
       </div>
       <header className="cc-section-header" style={{ marginTop: 12 }}>
-        <h3 className="cc-section-title">
-          Recent export blocks · {d.recentBlocks.length}
+        <h3 className="cc-section-title">{expansionCopy.text("Recent export blocks · ")}{d.recentBlocks.length}
         </h3>
       </header>
       {d.recentBlocks.length === 0 ? (
-        <div className="cc-section-note">
-          No evidence currently shows a package gate-block.
-        </div>
+        <div className="cc-section-note">{expansionCopy.text("No evidence currently shows a package gate-block.")}</div>
       ) : (
         <ul className="cases-list" data-governance-export-blocks>
           {d.recentBlocks.map((b) => (
@@ -687,18 +650,16 @@ function ExportTab({ env }: { env: GovernanceControlPlaneEnvelope }) {
                 className="cases-row-link"
               >
                 <div className="cases-row-main">
-                  <span className="cases-row-title">
-                    Evidence {b.evidenceId.slice(0, 8)}
+                  <span className="cases-row-title">{expansionCopy.text("Evidence ")}{b.evidenceId.slice(0, 8)}
                   </span>
                   <span className="cases-row-scope" data-governance-export-outcome={b.outcome}>
-                    {identifierLabel(b.outcome ?? "blocked")}
+                    {expansionCopy.text(identifierLabel(b.outcome ?? "blocked"))}
                   </span>
                 </div>
                 <div className="cases-row-meta">
                   <span>{b.reason}</span>
                   {b.blockedAtUtc ? (
-                    <time dateTime={b.blockedAtUtc}>
-                      Blocked {relTime(b.blockedAtUtc)}
+                    <time dateTime={b.blockedAtUtc}>{expansionCopy.text("Blocked ")}{relTime(b.blockedAtUtc)}
                     </time>
                   ) : null}
                 </div>
@@ -725,10 +686,11 @@ function GateTile({
   label: string;
   allowed: boolean;
 } & Record<`data-${string}`, string>) {
+  const expansionCopy = useExpansionCopy();
   return (
     <Card variant="admin" padding="compact" {...rest}>
       <Badge tone={allowed ? "verified" : "risk"} dot>
-        {allowed ? "Allowed" : "Blocked"}
+        {allowed ? expansionCopy.text("Allowed") : expansionCopy.text("Blocked")}
       </Badge>
       <span
         style={{
@@ -755,12 +717,13 @@ function PolicyTab({
   env: GovernanceControlPlaneEnvelope;
   isAdmin: boolean;
 }) {
+  const expansionCopy = useExpansionCopy();
   const p = env.sections.policy;
   if (p.status !== "ok" || !p.data) {
     return (
       <section className="cc-section" data-tab-body="policy">
         <header className="cc-section-header">
-          <h2 className="cc-section-title">Policy</h2>
+          <h2 className="cc-section-title">{expansionCopy.text("Policy")}</h2>
         </header>
         <SectionNote status={p.status} kind="policy" />
       </section>
@@ -804,7 +767,7 @@ function PolicyTab({
   return (
     <section className="cc-section" data-tab-body="policy">
       <header className="cc-section-header">
-        <h2 className="cc-section-title">Policy</h2>
+        <h2 className="cc-section-title">{expansionCopy.text("Policy")}</h2>
       </header>
       <Card variant="admin" padding="compact">
         <ul
@@ -845,17 +808,16 @@ function PolicyTab({
           ))}
         </ul>
       </Card>
-      <div className="cc-section-foot">
-        Source:{" "}
+      <div className="cc-section-foot">{expansionCopy.text("Source:")}{" "}
         <span data-governance-policy-source={d.source}>
           {d.source === "workspace_row"
-            ? "workspace policy row"
-            : "platform default"}
+            ? expansionCopy.text("workspace policy row")
+            : expansionCopy.text("platform default")}
         </span>
         {isAdmin ? (
           <>
             {" · "}
-            <Link href="/governance/policy">Edit policy</Link>
+            <Link href="/governance/policy">{expansionCopy.text("Edit policy")}</Link>
           </>
         ) : null}
       </div>
@@ -868,6 +830,7 @@ function PolicyTab({
 // ---------------------------------------------------------------------------
 
 function IncidentsTab({ env }: { env: GovernanceControlPlaneEnvelope }) {
+  const expansionCopy = useExpansionCopy();
   const i = env.sections.incidents;
   // STAGE 2 — gate ops/observability/runbooks deep-links on the canonical
   // capabilities required to USE those routes. Users without the
@@ -884,7 +847,7 @@ function IncidentsTab({ env }: { env: GovernanceControlPlaneEnvelope }) {
     return (
       <section className="cc-section" data-tab-body="incidents">
         <header className="cc-section-header">
-          <h2 className="cc-section-title">Governance Incidents</h2>
+          <h2 className="cc-section-title">{expansionCopy.text("Governance Incidents")}</h2>
         </header>
         <SectionNote status="unavailable" kind="incidents" />
       </section>
@@ -894,17 +857,16 @@ function IncidentsTab({ env }: { env: GovernanceControlPlaneEnvelope }) {
     return (
       <section className="cc-section" data-tab-body="incidents">
         <header className="cc-section-header">
-          <h2 className="cc-section-title">Governance Incidents</h2>
+          <h2 className="cc-section-title">{expansionCopy.text("Governance Incidents")}</h2>
         </header>
-        <div className="cc-section-note">No open governance-tagged incidents.</div>
+        <div className="cc-section-note">{expansionCopy.text("No open governance-tagged incidents.")}</div>
       </section>
     );
   }
   return (
     <section className="cc-section" data-tab-body="incidents">
       <header className="cc-section-header">
-        <h2 className="cc-section-title">
-          Governance Incidents · {i.items.length}
+        <h2 className="cc-section-title">{expansionCopy.text("Governance Incidents · ")}{i.items.length}
         </h2>
       </header>
       <ul className="cc-incident-list" data-governance-incidents-list>
@@ -927,18 +889,17 @@ function IncidentsTab({ env }: { env: GovernanceControlPlaneEnvelope }) {
                 }}
               >
                 <Badge tone={incidentSeverityTone(row.severity)} subtle dot>
-                  {identifierLabel(row.severity)}
+                  {expansionCopy.text(identifierLabel(row.severity))}
                 </Badge>
                 <span>
-                  {identifierLabel(row.category)} · {identifierLabel(row.status)}
+                  {expansionCopy.text(identifierLabel(row.category))}{expansionCopy.text(" · ")}{expansionCopy.text(identifierLabel(row.status))}
                 </span>
               </span>
             </div>
             <div className="cc-incident-summary">{row.safeSummary}</div>
             <div className="cc-incident-row-foot">
               {row.runbookSlug && canRunbooks && hasRunbook(row.runbookSlug) ? (
-                <Link href={`/admin/platform/runbooks/${resolveRunbookSlug(row.runbookSlug)}`}>
-                  Runbook → {row.runbookSlug}
+                <Link href={`/admin/platform/runbooks/${resolveRunbookSlug(row.runbookSlug)}`}>{expansionCopy.text("Runbook → ")}{row.runbookSlug}
                 </Link>
               ) : row.runbookSlug && canRunbooks ? (
                 // The slug names a condition with no runbook written for it.
@@ -951,26 +912,21 @@ function IncidentsTab({ env }: { env: GovernanceControlPlaneEnvelope }) {
                     color: "var(--ink-muted, #94a3b8)",
                   }}
                   data-runbook-missing={row.runbookSlug}
-                >
-                  Condition: {row.runbookSlug} (no runbook)
-                </span>
+                >{expansionCopy.text("Condition: ")}{row.runbookSlug}{expansionCopy.text(" (no runbook)")}</span>
               ) : !row.runbookSlug && healthDestination ? (
                 <Link href={healthDestination.href}>
                   {healthDestination.label}
                 </Link>
               ) : null}
-              <time dateTime={row.lastSeenAtUtc}>
-                Seen {relTime(row.lastSeenAtUtc)}
+              <time dateTime={row.lastSeenAtUtc}>{expansionCopy.text("Seen ")}{relTime(row.lastSeenAtUtc)}
               </time>
             </div>
           </li>
         ))}
       </ul>
       {canOpsCenter ? (
-        <div className="cc-section-foot">
-          Detailed platform health lives under{" "}
-          <Link href="/operations">Operations Center</Link>.
-        </div>
+        <div className="cc-section-foot">{expansionCopy.text("Detailed platform health lives under")}{" "}
+          <Link href="/operations">{expansionCopy.text("Operations Center")}</Link>{expansionCopy.text(".")}</div>
       ) : null}
     </section>
   );
@@ -1006,12 +962,13 @@ function SectionNote({
 }
 
 function ShellLoading() {
+  const expansionCopy = useExpansionCopy();
   return (
     <div className="cc-page" data-governance-loading>
       <header className="cc-page-header">
         <div>
-          <div className="cc-kicker">Compliance · Preservation · Retention</div>
-          <h1 className="cc-title">Loading governance…</h1>
+          <div className="cc-kicker">{expansionCopy.text("Compliance · Preservation · Retention")}</div>
+          <h1 className="cc-title">{expansionCopy.text("Loading governance…")}</h1>
         </div>
       </header>
       <section className="cc-section">
@@ -1031,13 +988,14 @@ function ShellAuthError({
 }: {
   code: "auth_required" | "permission_denied";
 }) {
+  const expansionCopy = useExpansionCopy();
   return (
     <div className="cc-page" data-governance-auth-error={code}>
       <header className="cc-page-header">
         <div>
-          <div className="cc-kicker">Compliance · Preservation · Retention</div>
+          <div className="cc-kicker">{expansionCopy.text("Compliance · Preservation · Retention")}</div>
           <h1 className="cc-title">
-            {code === "auth_required" ? "Sign in required" : "Permission required"}
+            {code === "auth_required" ? expansionCopy.text("Sign in required") : expansionCopy.text("Permission required")}
           </h1>
         </div>
       </header>
@@ -1046,13 +1004,14 @@ function ShellAuthError({
 }
 
 function ShellUnavailable({ message }: { message: string }) {
+  const expansionCopy = useExpansionCopy();
   return (
     <div className="cc-page" data-governance-unavailable>
       <header className="cc-page-header">
         <div>
-          <div className="cc-kicker">Compliance · Preservation · Retention</div>
-          <h1 className="cc-title">Temporarily unavailable</h1>
-          <p className="cc-subtitle">{message}</p>
+          <div className="cc-kicker">{expansionCopy.text("Compliance · Preservation · Retention")}</div>
+          <h1 className="cc-title">{expansionCopy.text("Temporarily unavailable")}</h1>
+          <p className="cc-subtitle">{expansionCopy.text(message)}</p>
         </div>
       </header>
     </div>

@@ -1,4 +1,5 @@
 "use client";
+import { useAssuranceCopy as useExpansionCopy } from "../../../lib/assurance-copy/use-assurance-copy";
 
 /**
  * Read-only version history for Trust Center records.
@@ -76,18 +77,19 @@ function StateView<T>({
   retryLabel: string;
   children: (rows: T[]) => ReactNode;
 }) {
-  if (state.status === "loading") return <p role="status">Loading version history…</p>;
+  const expansionCopy = useExpansionCopy();
+  if (state.status === "loading") return <p role="status">{expansionCopy.text("Loading version history…")}</p>;
   if (state.status === "failed") {
     return (
       <div role="alert" style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
-        <span>{state.message}</span>
+        <span>{expansionCopy.text(state.message)}</span>
         <Button size="sm" variant="secondary" onClick={retry}>
-          {retryLabel}
+          {expansionCopy.text(retryLabel)}
         </Button>
       </div>
     );
   }
-  return <>{children(state.value)}</>;
+  return <>{expansionCopy.text(children(state.value))}</>;
 }
 
 // ---------------------------------------------------------------------------
@@ -95,6 +97,7 @@ function StateView<T>({
 // ---------------------------------------------------------------------------
 
 export function ArticleVersionHistory({ articleId, title }: { articleId: string; title: string }) {
+  const expansionCopy = useExpansionCopy();
   const [open, setOpen] = useState(false);
   const [revision, setRevision] = useState(0);
   const [reading, setReading] = useState<string | null>(null);
@@ -108,34 +111,34 @@ export function ArticleVersionHistory({ articleId, title }: { articleId: string;
   );
 
   return (
-    <div data-trust-article-history={articleId}>
+    <div data-assurance-ui={expansionCopy.locale === "de" ? "de" : undefined} data-trust-article-history={articleId}>
       <Button
         size="sm"
         variant="secondary"
         aria-expanded={open}
         aria-controls={panelId}
-        aria-label={`Version history for ${title}`}
+        aria-label={expansionCopy.text(`Version history for ${title}`)}
         onClick={() => setOpen((v) => !v)}
       >
-        {open ? "Hide version history" : "Version history"}
+        {expansionCopy.text(open ? "Hide version history" : "Version history")}
       </Button>
       <div id={panelId} hidden={!open} style={{ marginTop: 8, overflowWrap: "anywhere" }}>
-        {open ? (
+        {expansionCopy.text(open ? (
           <StateView state={state} retry={() => setRevision((v) => v + 1)} retryLabel="Retry version history">
             {(rows) =>
               rows.length === 0 ? (
-                <p>No earlier versions are recorded for this section.</p>
+                <p>{expansionCopy.text("No earlier versions are recorded for this section.")}</p>
               ) : (
                 <>
-                  {rows.length === 1 ? <p>Only one version is recorded — this is the original text.</p> : null}
-                  <ol aria-label={`Versions of ${title}`} style={{ display: "grid", gap: 10, paddingInlineStart: 20 }}>
-                    {newestFirst(rows).map((v) => (
+                  {expansionCopy.text(rows.length === 1 ? <p>{expansionCopy.text("Only one version is recorded — this is the original text.")}</p> : null)}
+                  <ol aria-label={expansionCopy.text(`Versions of ${title}`)} style={{ display: "grid", gap: 10, paddingInlineStart: 20 }}>
+                    {expansionCopy.text(newestFirst(rows).map((v) => (
                       <li key={v.id} data-trust-article-version-row={v.version}>
-                        <strong>Version {v.version}</strong> · {identifierLabel(v.state)} ·{" "}
-                        {v.publishedAtUtc
+                        <strong>{expansionCopy.text("Version ")}{v.version}</strong>{expansionCopy.text(" · ")}{expansionCopy.text(identifierLabel(v.state))}{expansionCopy.text(" ·")}{expansionCopy.text(" ")}
+                        {expansionCopy.text(v.publishedAtUtc
                           ? `Published ${formatUserDate(v.publishedAtUtc)}`
-                          : `Saved ${formatUserDate(v.createdAtUtc)}`}
-                        {v.summary ? <div>{v.summary}</div> : null}
+                          : `Saved ${formatUserDate(v.createdAtUtc)}`)}
+                        {expansionCopy.text(v.summary ? <div>{v.summary}</div> : null)}
                         <Button
                           size="sm"
                           variant="ghost"
@@ -143,24 +146,24 @@ export function ArticleVersionHistory({ articleId, title }: { articleId: string;
                           aria-controls={`${panelId}-${v.version}`}
                           onClick={() => setReading(reading === v.id ? null : v.id)}
                         >
-                          {reading === v.id ? `Hide version ${v.version}` : `Read version ${v.version}`}
+                          {expansionCopy.text(reading === v.id ? `Hide version ${v.version}` : `Read version ${v.version}`)}
                         </Button>
                         <div id={`${panelId}-${v.version}`} hidden={reading !== v.id}>
-                          {reading === v.id ? (
-                            <blockquote aria-label={`Text of version ${v.version}`} style={{ whiteSpace: "pre-line", margin: "8px 0" }}>
-                              {v.title ? <strong>{v.title}</strong> : null}
+                          {expansionCopy.text(reading === v.id ? (
+                            <blockquote lang="en" dir="ltr" aria-label={expansionCopy.text(`Text of version ${v.version}`)} style={{ whiteSpace: "pre-line", margin: "8px 0" }}>
+                              {expansionCopy.text(v.title ? <strong>{v.title}</strong> : null)}
                               <div>{v.body}</div>
                             </blockquote>
-                          ) : null}
+                          ) : null)}
                         </div>
                       </li>
-                    ))}
+                    )))}
                   </ol>
                 </>
               )
             }
           </StateView>
-        ) : null}
+        ) : null)}
       </div>
     </div>
   );
@@ -198,6 +201,7 @@ export function SubprocessorVersionHistory({
   panelId: string;
   open: boolean;
 }) {
+  const expansionCopy = useExpansionCopy();
   const [revision, setRevision] = useState(0);
   const state = useVersions<SubprocessorVersionRow>(
     `/v1/trust/subprocessors/${encodeURIComponent(subprocessorId)}/versions`,
@@ -208,30 +212,30 @@ export function SubprocessorVersionHistory({
   );
   if (!open) return null;
   return (
-    <div id={panelId} data-subprocessor-history={subprocessorId} style={{ overflowWrap: "anywhere" }}>
+    <div data-assurance-ui={expansionCopy.locale === "de" ? "de" : undefined} id={panelId} data-subprocessor-history={subprocessorId} style={{ overflowWrap: "anywhere" }}>
       <StateView state={state} retry={() => setRevision((v) => v + 1)} retryLabel="Retry change history">
         {(rows) =>
           rows.length === 0 ? (
-            <p>No change history is recorded for {name}.</p>
+            <p>{expansionCopy.text("No change history is recorded for ")}{name}{expansionCopy.text(".")}</p>
           ) : (
-            <ol aria-label={`Change history for ${name}`} style={{ display: "grid", gap: 10, paddingInlineStart: 20 }}>
-              {newestFirst(rows).map((v) => {
+            <ol aria-label={expansionCopy.text(`Change history for ${name}`)} style={{ display: "grid", gap: 10, paddingInlineStart: 20 }}>
+              {expansionCopy.text(newestFirst(rows).map((v) => {
                 const effective = v.snapshot?.effectiveAtUtc ?? v.effectiveAtUtc ?? v.effectiveAt ?? null;
                 const categories = v.snapshot?.dataCategories ?? [];
                 return (
                   <li key={v.id} data-subprocessor-version-row={v.version}>
-                    <strong>Version {v.version}</strong>
-                    {v.snapshot?.state ? ` · ${identifierLabel(v.snapshot.state)}` : ""}
-                    {effective ? ` · Effective ${formatUserDate(effective)}` : ""}
-                    <div>{v.changeSummary || v.changeNote || "No change summary was recorded."}</div>
+                    <strong>{expansionCopy.text("Version ")}{v.version}</strong>
+                    {expansionCopy.text(v.snapshot?.state ? ` · ${identifierLabel(v.snapshot.state)}` : "")}
+                    {expansionCopy.text(effective ? ` · Effective ${formatUserDate(effective)}` : "")}
+                    <div>{v.changeSummary || v.changeNote || expansionCopy.text("No change summary was recorded.")}</div>
                     <small>
-                      {v.snapshot?.region ? `Region: ${v.snapshot.region}` : "Region not recorded"}
-                      {" · Data categories: "}
-                      {categories.length > 0 ? categories.map((c) => identifierLabel(c)).join(", ") : "not recorded"}
+                      {expansionCopy.text(v.snapshot?.region ? `Region: ${v.snapshot.region}` : "Region not recorded")}
+                      {expansionCopy.text(" · Data categories: ")}
+                      {expansionCopy.text(categories.length > 0 ? categories.map((c) => identifierLabel(c)).join(", ") : "not recorded")}
                     </small>
                   </li>
                 );
-              })}
+              }))}
             </ol>
           )
         }

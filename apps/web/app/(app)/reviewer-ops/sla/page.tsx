@@ -1,4 +1,5 @@
 "use client";
+import {usePublicCompletionCopy as useExpansionCopy} from "../../../../lib/public-completion-copy/use-public-completion-copy";
 
 /**
  * MONITORING — the one Monitoring area of the Review hub (stage D, T-078).
@@ -61,6 +62,7 @@ function useOfferedSections(): ReadonlyArray<MonitoringSection> {
 }
 
 function MonitoringShell() {
+  const expansionCopy = useExpansionCopy();
   const teamId = useActiveSpaceId();
   const searchParams = useSearchParams();
   const offered = useOfferedSections();
@@ -82,8 +84,8 @@ function MonitoringShell() {
       data-monitoring-section={section}
       header={
         <ReviewPageHeader
-          title="Monitoring"
-          subtitle="Deadlines, escalations, workload, quality and metrics for reviews in this workspace."
+          title={expansionCopy.text("Monitoring")}
+          subtitle={expansionCopy.text("Deadlines, escalations, workload, quality and metrics for reviews in this workspace.")}
           secondaryActions={healthLink}
         />
       }
@@ -93,7 +95,7 @@ function MonitoringShell() {
           depend on it (Deadlines, Escalations, Workload), never twice. */}
 
       {offered.length > 1 ? (
-        <div className="review-segmented" role="group" aria-label="Monitoring sections" data-monitoring-sections>
+        <div className="review-segmented" role="group" aria-label={expansionCopy.text("Monitoring sections")} data-monitoring-sections>
           {offered.map((s) => {
             const active = s === section;
             return (
@@ -105,7 +107,7 @@ function MonitoringShell() {
                 data-monitoring-section-link={s}
                 scroll={false}
               >
-                {MONITORING_SECTION_LABELS[s]}
+                {expansionCopy.text(MONITORING_SECTION_LABELS[s])}
               </Link>
             );
           })}
@@ -113,9 +115,7 @@ function MonitoringShell() {
       ) : null}
 
       {!teamId ? (
-        <p className="app-field-help" data-sla-loading>
-          Loading workspace…
-        </p>
+        <p className="app-field-help" data-sla-loading>{expansionCopy.text("Loading workspace…")}</p>
       ) : section === "deadlines" ? (
         <DeadlinesSection teamId={teamId} />
       ) : section === "escalations" ? (
@@ -140,31 +140,23 @@ function MonitoringShell() {
  * separate block below, never mixed into the reviewer's Inbox.
  */
 function QualitySection() {
+  const expansionCopy = useExpansionCopy();
   const challenged = useReviewDestination("workspace.review_disagreements", { label: "Challenged decisions" });
   return (
     <div className="review-monitoring-section" data-monitoring-quality>
       <QcSection />
       <section className="app-panel" aria-labelledby="copilot-output-checks-title" data-copilot-output-checks>
         <div className="app-panel__head">
-          <h2 id="copilot-output-checks-title" className="app-panel__title">
-            Copilot output checks
-          </h2>
+          <h2 id="copilot-output-checks-title" className="app-panel__title">{expansionCopy.text("Copilot output checks")}</h2>
         </div>
         <div className="app-panel__body">
-          <p className="app-field-help" style={{ marginTop: 0 }}>
-            A human check of sampled Copilot runs that produced output. Separate from the QC samples of reviews above.
-          </p>
+          <p className="app-field-help" style={{ marginTop: 0 }}>{expansionCopy.text("A human check of sampled Copilot runs that produced output. Separate from the QC samples of reviews above.")}</p>
           <QcSamplingPanel />
         </div>
       </section>
       {challenged?.kind === "link" ? (
-        <p className="app-field-help" data-monitoring-challenged-link>
-          Decisions a reviewer formally challenged are listed under{" "}
-          <Link href={challenged.href} className="app-ghost-action">
-            Challenged decisions
-          </Link>
-          .
-        </p>
+        <p className="app-field-help" data-monitoring-challenged-link>{expansionCopy.text("Decisions a reviewer formally challenged are listed under")}{" "}
+          <Link href={challenged.href} className="app-ghost-action">{expansionCopy.text("Challenged decisions")}</Link>{expansionCopy.text(".")}</p>
       ) : null}
     </div>
   );

@@ -1,4 +1,5 @@
 "use client";
+import { useAssuranceCopy as useExpansionCopy } from "../../../../../lib/assurance-copy/use-assurance-copy";
 
 /**
  * PHASE 12B — Organization MFA policy editor. Product surface for
@@ -129,6 +130,7 @@ type Draft = {
 };
 
 export function MfaPolicySection() {
+  const expansionCopy = useExpansionCopy();
   const teamId = useTeamId();
   const { stamp, isStale } = useTenantGuard();
   const { addToast } = useToast();
@@ -276,26 +278,26 @@ export function MfaPolicySection() {
   ]);
 
   const description = (
-    <SectionDescription text="The enforced multi-factor posture for this organization. Every value here is evaluated on the server for each sign-in and each sensitive action — this panel reads and writes those values, it never decides them." />
+    <SectionDescription text={expansionCopy.text("The enforced multi-factor posture for this organization. Every value here is evaluated on the server for each sign-in and each sensitive action — this panel reads and writes those values, it never decides them.")} />
   );
 
   if (!teamId) {
     return (
-      <PageSection title="MFA policy" description={description}>
+      <PageSection title={expansionCopy.text("MFA policy")} description={description}>
         <NoWorkspaceSelected purpose="Switch to a workspace to read or change its MFA policy." />
       </PageSection>
     );
   }
   if (state.kind === "loading") {
     return (
-      <PageSection title="MFA policy" description={description}>
-        <SectionLoading label="Reading the organization MFA policy…" />
+      <PageSection title={expansionCopy.text("MFA policy")} description={description}>
+        <SectionLoading label={expansionCopy.text("Reading the organization MFA policy…")} />
       </PageSection>
     );
   }
   if (state.kind === "denied") {
     return (
-      <PageSection title="MFA policy" description={description}>
+      <PageSection title={expansionCopy.text("MFA policy")} description={description}>
         <SectionDenied
           message={state.message}
           hint="MFA policy administration requires owner or admin access on an Enterprise organization. This is a refusal, not an unset policy."
@@ -305,7 +307,7 @@ export function MfaPolicySection() {
   }
   if (state.kind === "plan_gated") {
     return (
-      <PageSection title="MFA policy" description={description}>
+      <PageSection title={expansionCopy.text("MFA policy")} description={description}>
         <SectionPlanGated
             message={state.message}
             feature={state.feature}
@@ -316,7 +318,7 @@ export function MfaPolicySection() {
   }
   if (state.kind === "error") {
     return (
-      <PageSection title="MFA policy" description={description}>
+      <PageSection title={expansionCopy.text("MFA policy")} description={description}>
         <SectionError message={state.message} onRetry={() => void load("reload")} />
       </PageSection>
     );
@@ -326,34 +328,32 @@ export function MfaPolicySection() {
 
   return (
     <PageSection
-      title="MFA policy"
+      title={expansionCopy.text("MFA policy")}
       description={description}
       data-mfa-policy-section
       action={
         <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-          <Badge tone="neutral">version {saved.policyVersion}</Badge>
+          <Badge tone="neutral">{expansionCopy.text("version ")}{saved.policyVersion}</Badge>
           <Button
-            title="Nothing has been changed on this policy yet."
+            title={expansionCopy.text("Nothing has been changed on this policy yet.")}
             variant="secondary"
             onClick={() => setDraft({})}
             disabled={busy || !dirty}
-          >
-            Discard changes
-          </Button>
+          >{expansionCopy.text("Discard changes")}</Button>
           <Button
-            title="Nothing has been changed on this policy yet."
+            title={expansionCopy.text("Nothing has been changed on this policy yet.")}
             variant="primary"
             onClick={() => void save()}
             loading={busy}
             disabled={busy || !dirty}
             data-mfa-policy-save
           >
-            {busy ? "Saving…" : "Save MFA policy"}
+            {expansionCopy.text(busy ? "Saving…" : "Save MFA policy")}
           </Button>
         </div>
       }
       >
-      {conflict ? (
+      {expansionCopy.text(conflict ? (
         <Card
           variant="status"
           tone="pending"
@@ -361,23 +361,17 @@ export function MfaPolicySection() {
           style={{ marginBottom: 12 }}
           data-mfa-policy-conflict
         >
-          <p style={{ margin: 0, fontSize: 13, fontWeight: 600 }}>
-            Reloaded — review and retry
-          </p>
-          <p style={{ margin: "4px 0 0", fontSize: 12.5 }}>
-            Someone else changed this policy while you were editing it. Nothing
-            you submitted was written. The values below are the current saved
-            policy; re-apply your change and save again.
-          </p>
+          <p style={{ margin: 0, fontSize: 13, fontWeight: 600 }}>{expansionCopy.text("Reloaded — review and retry")}</p>
+          <p style={{ margin: "4px 0 0", fontSize: 12.5 }}>{expansionCopy.text("Someone else changed this policy while you were editing it. Nothing you submitted was written. The values below are the current saved policy; re-apply your change and save again.")}</p>
         </Card>
-      ) : null}
+      ) : null)}
 
       <Card padding="comfortable">
         <div style={{ display: "grid", gap: 16 }}>
           <div>
-            <span style={sectionLabelStyle}>Who must hold a second factor</span>
+            <span style={sectionLabelStyle}>{expansionCopy.text("Who must hold a second factor")}</span>
             <div style={{ display: "grid", gap: 6 }}>
-              {LEVELS.map((l) => (
+              {expansionCopy.text(LEVELS.map((l) => (
                 <label
                   key={l.value}
                   className="adm-choice"
@@ -393,7 +387,7 @@ export function MfaPolicySection() {
                     <span style={{ ...sectionMuted, display: "block" }}>{l.hint}</span>
                   </span>
                 </label>
-              ))}
+              )))}
             </div>
           </div>
 
@@ -405,9 +399,7 @@ export function MfaPolicySection() {
             }}
           >
             <label>
-              <span style={sectionLabelStyle}>
-                Step-up validity (seconds, 60–3600)
-              </span>
+              <span style={sectionLabelStyle}>{expansionCopy.text("Step-up validity (seconds, 60–3600)")}</span>
               <input
                 type="number"
                 min={60}
@@ -421,12 +413,10 @@ export function MfaPolicySection() {
                 }
                 style={sectionInputStyle}
               />
-              <span style={{ ...sectionMuted, display: "block", marginTop: 4 }}>
-                How long one verified step-up remains usable.
-              </span>
+              <span style={{ ...sectionMuted, display: "block", marginTop: 4 }}>{expansionCopy.text("How long one verified step-up remains usable.")}</span>
             </label>
             <label>
-              <span style={sectionLabelStyle}>Trusted device lifetime (days, 1–180)</span>
+              <span style={sectionLabelStyle}>{expansionCopy.text("Trusted device lifetime (days, 1–180)")}</span>
               <input
                 type="number"
                 min={1}
@@ -440,18 +430,14 @@ export function MfaPolicySection() {
                 }
                 style={sectionInputStyle}
               />
-              <span style={{ ...sectionMuted, display: "block", marginTop: 4 }}>
-                After this, a device must be trusted again.
-              </span>
+              <span style={{ ...sectionMuted, display: "block", marginTop: 4 }}>{expansionCopy.text("After this, a device must be trusted again.")}</span>
             </label>
           </div>
 
           <div>
-            <span style={sectionLabelStyle}>
-              If the enforcement evaluator is unavailable
-            </span>
+            <span style={sectionLabelStyle}>{expansionCopy.text("If the enforcement evaluator is unavailable")}</span>
             <div style={{ display: "grid", gap: 6 }}>
-              {FAIL_MODES.map((m) => (
+              {expansionCopy.text(FAIL_MODES.map((m) => (
                 <label
                   key={m.value}
                   className="adm-choice"
@@ -467,19 +453,16 @@ export function MfaPolicySection() {
                     <span style={{ ...sectionMuted, display: "block" }}>{m.hint}</span>
                   </span>
                 </label>
-              ))}
+              )))}
             </div>
           </div>
 
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-            <Badge tone={saved.mfaRequiredFlag ? "verified" : "neutral"}>
-              MFA declared: {saved.mfaRequiredFlag ? "yes" : "no"}
+            <Badge tone={saved.mfaRequiredFlag ? "verified" : "neutral"}>{expansionCopy.text("MFA declared: ")}{expansionCopy.text(saved.mfaRequiredFlag ? "yes" : "no")}
             </Badge>
-            <Badge tone={saved.ssoReadyFlag ? "verified" : "neutral"}>
-              SSO ready: {saved.ssoReadyFlag ? "yes" : "no"}
+            <Badge tone={saved.ssoReadyFlag ? "verified" : "neutral"}>{expansionCopy.text("SSO ready: ")}{expansionCopy.text(saved.ssoReadyFlag ? "yes" : "no")}
             </Badge>
-            <Badge tone={saved.scimReadyFlag ? "verified" : "neutral"}>
-              SCIM ready: {saved.scimReadyFlag ? "yes" : "no"}
+            <Badge tone={saved.scimReadyFlag ? "verified" : "neutral"}>{expansionCopy.text("SCIM ready: ")}{expansionCopy.text(saved.scimReadyFlag ? "yes" : "no")}
             </Badge>
           </div>
         </div>

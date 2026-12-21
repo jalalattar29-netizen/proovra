@@ -1,3 +1,7 @@
+"use client";
+
+import { useHomeMarketingCopy } from "../../lib/marketing/use-home-marketing-copy";
+
 import Link from "next/link";
 import {
   Fingerprint,
@@ -54,8 +58,9 @@ const ICON_BG = "rgba(168, 85, 247, 0.075)";
 const ICON_BORDER = "rgba(236, 72, 153, 0.22)";
 
 export function SecurityMethodology() {
+  const marketingCopy = useHomeMarketingCopy();
   return (
-    <section
+    <section lang={marketingCopy.locale} data-home-marketing={marketingCopy.locale}
       id="security-methodology"
       className="relative overflow-hidden text-white"
       style={{
@@ -80,18 +85,14 @@ export function SecurityMethodology() {
 
       <div className="relative mx-auto grid max-w-[1480px] grid-cols-1 gap-12 px-5 md:px-7 py-20 lg:grid-cols-[1fr_2.2fr] lg:gap-16 lg:px-10 2xl:px-12 lg:py-30">
         <div className="flex flex-col gap-5">
-          <SectionBadge>Built on trust. Backed by technology.</SectionBadge>
-          <h2 className="text-[30px] font-extrabold leading-[1.1] tracking-[-0.02em] text-white md:text-[36px] lg:text-[42px]">
-            Layered security. <br />
-            <span className="text-[#C4B5FD]">Verifiable integrity.</span>
+          <SectionBadge>{marketingCopy.text("Built on trust. Backed by technology.")}</SectionBadge>
+          <h2 className="text-[30px] font-extrabold leading-[1.1] tracking-[-0.02em] text-white md:text-[36px] lg:text-[42px]">{marketingCopy.text("Layered security. ")}<br />
+            <span className="text-[#C4B5FD]">{marketingCopy.text("Verifiable integrity.")}</span>
           </h2>
           <p
             className="max-w-md text-[15.5px] leading-[1.7]"
             style={{ color: "rgba(255, 255, 255, 0.72)" }}
-          >
-            PROOVRA&apos;s infrastructure keeps your evidence integrity-verified
-            and tamper-evident at every layer of the lifecycle.
-          </p>
+          >{marketingCopy.text("PROOVRA's infrastructure keeps your evidence integrity-verified and tamper-evident at every layer of the lifecycle.")}</p>
           <Link
             href={MARKETING_LINKS.trustCenter}
 className="inline-flex w-fit items-center gap-2 rounded-[14px] px-5 py-3 text-[14.5px] font-semibold text-white transition-transform hover:-translate-y-0.5"
@@ -100,9 +101,7 @@ style={{
     "linear-gradient(135deg, #4C1D95 0%, #5B21B6 45%, #6D28D9 100%)",
   boxShadow: "0 14px 28px rgba(76, 29, 149, 0.28)",
 }}
-          >
-            Explore our security
-            <ArrowRight size={16} />
+          >{marketingCopy.text("Explore our security")}<ArrowRight size={16} />
           </Link>
         </div>
 
@@ -142,13 +141,13 @@ style={{
   />
 </span>
               <h3 className="mt-4 text-[16px] font-bold tracking-tight text-white">
-                {title}
+                {marketingCopy.text(title)}
               </h3>
               <p
                 className="mt-1.5 text-[13px] leading-[1.6]"
                 style={{ color: "rgba(255, 255, 255, 0.68)" }}
               >
-                {body}
+                {marketingCopy.text(body)}
               </p>
             </div>
           ))}

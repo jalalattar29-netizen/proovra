@@ -1,4 +1,6 @@
 "use client";
+import {useClosureCopy} from "../../../../lib/closure-copy/use-closure-copy";
+import { useEvidenceCopy as useExpansionCopy } from "../../../../lib/evidence-copy/use-evidence-copy";
 
 /**
  * PROOVRA Phase 2A — Disagreements surface.
@@ -168,6 +170,8 @@ export default function DisagreementsPage() {
 }
 
 function DisagreementsShell() {
+  const closureCopy = useClosureCopy();
+  const expansionCopy = useExpansionCopy();
   const teamId = useActiveSpaceId();
   const [rows, setRows] = useState<DisagreementRow[] | null>(null);
   const [banner, setBanner] = useState<{ text: string; staffing?: boolean } | null>(null);
@@ -283,7 +287,7 @@ function DisagreementsShell() {
   if (!teamId) {
     return (
       <PageShell data-disagreements-page>
-        <p role="status" className="app-field-help" data-workspace-loading>Loading workspace…</p>
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} role="status" className="app-field-help" data-workspace-loading>{expansionCopy.text("Loading workspace…")}</p>
       </PageShell>
     );
   }
@@ -295,8 +299,8 @@ function DisagreementsShell() {
       header={
         <ReviewPageHeader
           back={REVIEW_HUB_BACK}
-          title="Challenged decisions"
-          subtitle="Decisions a reviewer formally challenged. A challenge moves through second review and supervisor adjudication. Reviews whose first and second reviews differ are a different thing: they wait in the Inbox under Conflicts."
+          title={expansionCopy.text("Challenged decisions")}
+          subtitle={closureCopy.text("Decisions a reviewer formally challenged. A challenge moves through second review and supervisor adjudication. Reviews whose first and second reviews differ are a different thing: they wait in the Inbox under Conflicts.")}
         />
       }
     >
@@ -308,54 +312,50 @@ function DisagreementsShell() {
           gap: 10,
         }}
       >
-        <LifecycleTile label="Filed" value={counts.filed} />
-        <LifecycleTile label="Second review" value={counts.secondReview} />
-        <LifecycleTile label="Supervisor review" value={counts.supervisor} />
-        <LifecycleTile label="Resolved" value={counts.resolved} />
-        <LifecycleTile label="Withdrawn" value={counts.withdrawn} />
+        <LifecycleTile label={expansionCopy.text("Filed")} value={counts.filed} />
+        <LifecycleTile label={expansionCopy.text("Second review")} value={counts.secondReview} />
+        <LifecycleTile label={expansionCopy.text("Supervisor review")} value={counts.supervisor} />
+        <LifecycleTile label={expansionCopy.text("Resolved")} value={counts.resolved} />
+        <LifecycleTile label={expansionCopy.text("Withdrawn")} value={counts.withdrawn} />
       </div>
-      {banner ? (
+      {expansionCopy.text(banner ? (
         <div data-disagreement-banner role="status" className="app-panel">
           <div className="app-panel__body">
             {banner.text}
-            {banner.staffing ? (
+            {expansionCopy.text(banner.staffing ? (
               <>
-                {" "}
-                <a href="/people" data-disagreement-staffing-link>
-                  Open Members & access
-                </a>
+                {expansionCopy.text(" ")}
+                <a data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} href="/people" data-disagreement-staffing-link>{expansionCopy.text("Open Members & access")}</a>
               </>
-            ) : null}
+            ) : null)}
           </div>
         </div>
-      ) : null}
-      {loadFailure ? (
+      ) : null)}
+      {expansionCopy.text(loadFailure ? (
         <div role="alert" data-disagreements-failure={loadFailure} className="app-panel">
           <div className="app-panel__body" style={{ display: "flex", flexWrap: "wrap", gap: 10, alignItems: "center" }}>
-          <p className="app-field-error" style={{ margin: 0, flex: "1 1 220px", minWidth: 0 }}>
-            {loadFailure === "plan"
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-field-error" style={{ margin: 0, flex: "1 1 220px", minWidth: 0 }}>
+            {expansionCopy.text(loadFailure === "plan"
               ? PLAN_REFUSAL_COPY
               : loadFailure === "denied"
                 ? "You do not have access to this workspace's challenged decisions."
-                : "Challenged decisions could not be loaded. This is not the same as having none."}
+                : "Challenged decisions could not be loaded. This is not the same as having none.")}
           </p>
-          {loadFailure === "failed" ? (
-            <CanonicalActionButton variant="secondary" onClick={() => void refresh()}>
-              Retry
-            </CanonicalActionButton>
-          ) : null}
+          {expansionCopy.text(loadFailure === "failed" ? (
+            <CanonicalActionButton variant="secondary" onClick={() => void refresh()}>{expansionCopy.text("Retry")}</CanonicalActionButton>
+          ) : null)}
           </div>
         </div>
       ) : rows === null ? (
-        <p role="status" className="app-field-help">Loading…</p>
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} role="status" className="app-field-help">{expansionCopy.text("Loading…")}</p>
       ) : rows.length === 0 ? (
         <OperationalEmptyState
           kicker="Disagreement lifecycle"
-          title="No decision has been challenged in this workspace."
+          title={expansionCopy.text("No decision has been challenged in this workspace.")}
           reason="A challenge appears here when a reviewer formally challenges a recorded decision from the review page. It moves into second review, then supervisor adjudication, before it is resolved or withdrawn."
           actions={[
-            { label: "Open reviewer queues", href: "/review/queues?queue=MY_REVIEWS" },
-            { label: "Open escalation operations", href: "/reviewer-ops/escalations" },
+            { label: closureCopy.text("Open reviewer queues"), href: "/review/queues?queue=MY_REVIEWS" },
+            { label: closureCopy.text("Open escalation operations"), href: "/reviewer-ops/escalations" },
           ]}
           emptyStateCode="review_disagreements_empty"
         />
@@ -367,7 +367,7 @@ function DisagreementsShell() {
           onArmPicker={setPickerArmed}
           busyDisagreementId={busyDisagreementId}
         />
-      )}
+      ))}
     </PageShell>
   );
 }
@@ -392,26 +392,27 @@ function DisagreementsTable({
   ) => void;
   busyDisagreementId: string | null;
 }) {
+  const expansionCopy = useExpansionCopy();
   return (
     // TEAM-UI-SPEC §4 — eight columns: the shared responsive cutover
     // (`.app-table[data-responsive]`) collapses each row to a labelled card at
     // ≤ 720 px so nothing clips at 320/390 px.
-    <div className="app-table-surface app-table-surface--scroll">
+    <div data-evidence-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} className="app-table-surface app-table-surface--scroll">
     <table data-disagreements-table className="app-table" data-responsive="">
       <thead>
         <tr>
-          <th scope="col">State</th>
-          <th scope="col">Review</th>
-          <th scope="col">Owner</th>
-          <th scope="col">Challenger</th>
-          <th scope="col">Age</th>
-          <th scope="col">Resolution</th>
-          <th scope="col">Challenger rationale</th>
-          <th scope="col">Actions</th>
+          <th scope="col">{expansionCopy.text("State")}</th>
+          <th scope="col">{expansionCopy.text("Review")}</th>
+          <th scope="col">{expansionCopy.text("Owner")}</th>
+          <th scope="col">{expansionCopy.text("Challenger")}</th>
+          <th scope="col">{expansionCopy.text("Age")}</th>
+          <th scope="col">{expansionCopy.text("Resolution")}</th>
+          <th scope="col">{expansionCopy.text("Challenger rationale")}</th>
+          <th scope="col">{expansionCopy.text("Actions")}</th>
         </tr>
       </thead>
       <tbody>
-        {rows.map((r) => {
+        {expansionCopy.text(rows.map((r) => {
           const isBusy = busyDisagreementId === r.id;
           const isPickerOpen = pickerArmed?.disagreementId === r.id;
           return (
@@ -425,7 +426,7 @@ function DisagreementsTable({
               onTransition={onTransition}
             />
           );
-        })}
+        }))}
       </tbody>
     </table>
     </div>
@@ -454,26 +455,27 @@ function DisagreementRowGroup({
     rationale?: string,
   ) => Promise<void>;
 }) {
+  const expansionCopy = useExpansionCopy();
   return (
     <>
       <tr data-disagreement-row={row.id}>
         <td data-label="State">
-          <AppStatusText tone="slate">{STATE_LABELS[row.state] ?? "Unknown state"}</AppStatusText>
+          <AppStatusText tone="slate">{expansionCopy.text(STATE_LABELS[row.state] ?? "Unknown state")}</AppStatusText>
         </td>
         <td data-label="Review">
-          <a href={`/reviewer-ops/${encodeURIComponent(row.workflowId)}`} className="review-rows__ref">
-            {recordReference("Review", row.workflowId)}
+          <a data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} href={`/reviewer-ops/${encodeURIComponent(row.workflowId)}`} className="review-rows__ref">
+            {expansionCopy.text(recordReference("Review", row.workflowId))}
           </a>
         </td>
         <td data-label="Owner">
           <OwnerCell row={row} />
         </td>
         <td data-label="Challenger">
-          {row.challengerUserId ? (
-            <span>{personLabel(row, row.challengerUserId)}</span>
+          {expansionCopy.text(row.challengerUserId ? (
+            <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text(personLabel(row, row.challengerUserId))}</span>
           ) : (
-            <span className="app-table__muted">not recorded</span>
-          )}
+            <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-table__muted">{expansionCopy.text("not recorded")}</span>
+          ))}
         </td>
         <td data-label="Age">
           {formatAge(row.filedAtUtc, row.resolvedAtUtc)}
@@ -495,7 +497,7 @@ function DisagreementRowGroup({
           />
         </td>
       </tr>
-      {isPickerOpen && pickerTo && pickerTo.startsWith("RESOLVED_") ? (
+      {expansionCopy.text(isPickerOpen && pickerTo && pickerTo.startsWith("RESOLVED_") ? (
         <tr data-disagreement-resolve-picker-row={row.id}>
           <td colSpan={8} data-label="" style={{ padding: 0 }}>
             <ResolveVerdictPicker
@@ -509,7 +511,7 @@ function DisagreementRowGroup({
             />
           </td>
         </tr>
-      ) : null}
+      ) : null)}
     </>
   );
 }
@@ -536,6 +538,8 @@ function TransitionButtons({
     rationale?: string,
   ) => Promise<void>;
 }) {
+  const closureCopy = useClosureCopy();
+  const expansionCopy = useExpansionCopy();
   // PRO-R2Z-08 — Withdraw is the challenger's own act (the API keeps it to
   // them); it is offered to nobody else.
   const viewerUserId = useOptionalPlatformContext()?.envelope?.user?.id ?? null;
@@ -559,8 +563,8 @@ function TransitionButtons({
   const notIndependent = row.viewerIndependent === false || isChallenger;
   const open = !row.state.startsWith("RESOLVED_") && row.state !== "WITHDRAWN";
   return (
-    <div className="app-table__actions" style={{ flexWrap: "wrap", justifyContent: "flex-start" }}>
-      {targets.map((to) => {
+    <div data-closure-ui={closureCopy.locale} data-evidence-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} className="app-table__actions" style={{ flexWrap: "wrap", justifyContent: "flex-start" }}>
+      {expansionCopy.text(targets.map((to) => {
         const isResolveTarget = to.startsWith("RESOLVED_");
         const thisPickerOpen = isPickerOpen && pickerTo === to;
         // Disable other buttons in the row while the picker is open
@@ -578,7 +582,7 @@ function TransitionButtons({
             data-disagreement-transition-btn={to}
             disabled={disabled}
             disabledReason={
-              disabledByOpenPicker ? "Finish or cancel the open resolution first." : null
+              disabledByOpenPicker ? closureCopy.text("Finish or cancel the open resolution first.") : null
             }
             onClick={() => {
               if (isResolveTarget) {
@@ -593,25 +597,21 @@ function TransitionButtons({
               void onTransition(row.id, to);
             }}
           >
-            {STATE_LABELS[to] ?? to}
+            {expansionCopy.text(STATE_LABELS[to] ?? to)}
           </CanonicalActionButton>
         );
-      })}
-      {notIndependent && open ? (
-        <span className="app-field-help" data-disagreement-not-independent style={{ margin: 0 }}>
-          {row.viewerNotIndependentReason === "made_challenged_decision"
+      }))}
+      {expansionCopy.text(notIndependent && open ? (
+        <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-field-help" data-disagreement-not-independent style={{ margin: 0 }}>
+          {expansionCopy.text(row.viewerNotIndependentReason === "made_challenged_decision"
             ? "You made the challenged decision, so another owner or admin reviews and resolves it."
-            : "You filed this challenge, so another owner or admin reviews and resolves it."}
+            : "You filed this challenge, so another owner or admin reviews and resolves it.")}
         </span>
       ) : row.viewerMayAdjudicate === false && open ? (
-        <span className="app-field-help" data-disagreement-not-adjudicator style={{ margin: 0 }}>
-          A workspace owner or admin reviews and resolves challenges. Your role can see them.
-        </span>
+        <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-field-help" data-disagreement-not-adjudicator style={{ margin: 0 }}>{expansionCopy.text("A workspace owner or admin reviews and resolves challenges. Your role can see them.")}</span>
       ) : targets.length === 0 ? (
-        <span className="app-table__muted">
-          No further transitions.
-        </span>
-      ) : null}
+        <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-table__muted">{expansionCopy.text("No further transitions.")}</span>
+      ) : null)}
     </div>
   );
 }
@@ -637,6 +637,8 @@ function ResolveVerdictPicker({
   onSubmit: (verdict: ReviewerVerdict, rationale: string) => void;
   onCancel: () => void;
 }) {
+  const closureCopy = useClosureCopy();
+  const expansionCopy = useExpansionCopy();
   const [verdict, setVerdict] = useState<ReviewerVerdict | "">("");
   const [rationale, setRationale] = useState("");
 
@@ -649,10 +651,10 @@ function ResolveVerdictPicker({
     trimmed.length <= RATIONALE_MAX;
 
   return (
-    <div
+    <div data-closure-ui={closureCopy.locale} data-evidence-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       data-disagreement-resolve-picker={disagreementId}
       role="group"
-      aria-label="Resolve disagreement"
+      aria-label={expansionCopy.text("Resolve disagreement")}
       style={{
         padding: 12,
         width: "100%",
@@ -662,20 +664,17 @@ function ResolveVerdictPicker({
         gap: 8,
       }}
     >
-      <div className="app-panel__title">
-        Resolve disagreement → {STATE_LABELS[to] ?? to}. Choose a
-        verdict and explain.
-      </div>
-      <p className="app-field-help" data-disagreement-resolve-effect style={{ margin: 0 }}>
-        {to === "RESOLVED_UPHELD"
+      <div className="app-panel__title">{expansionCopy.text("Resolve disagreement → ")}{expansionCopy.text(STATE_LABELS[to] ?? to)}{expansionCopy.text(". Choose a verdict and explain.")}</div>
+      <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-field-help" data-disagreement-resolve-effect style={{ margin: 0 }}>
+        {expansionCopy.text(to === "RESOLVED_UPHELD"
           ? "Upholding keeps the challenged outcome as it is."
-          : "Overturning supersedes the challenged outcome: a finished review is reopened for a new round, an open one restarts its round. The earlier decisions and this challenge stay on the record."}
+          : "Overturning supersedes the challenged outcome: a finished review is reopened for a new round, an open one restarts its round. The earlier decisions and this challenge stay on the record.")}
       </p>
       <label
         className="app-field-label"
         style={{ display: "flex", flexDirection: "column", gap: 4 }}
       >
-        <span>Verdict</span>
+        <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Verdict")}</span>
         <AppListbox
           value={verdict}
           options={[
@@ -691,9 +690,7 @@ function ResolveVerdictPicker({
         className="app-field-label"
         style={{ display: "flex", flexDirection: "column", gap: 4 }}
       >
-        <span>
-          Rationale ({trimmed.length}/{RATIONALE_MAX})
-        </span>
+        <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Rationale (")}{trimmed.length}{expansionCopy.text("/")}{RATIONALE_MAX}{expansionCopy.text(")")}</span>
         <textarea
           data-disagreement-resolve-rationale
           value={rationale}
@@ -701,7 +698,7 @@ function ResolveVerdictPicker({
           onChange={(e) => setRationale(e.target.value)}
           disabled={busy}
           rows={3}
-          placeholder="Why is this disagreement being resolved this way?"
+          placeholder={expansionCopy.text("Why is this disagreement being resolved this way?")}
           className="app-input"
           style={{ resize: "vertical" }}
         />
@@ -713,9 +710,7 @@ function ResolveVerdictPicker({
           data-disagreement-resolve-cancel
           onClick={onCancel}
           disabled={busy}
-        >
-          Cancel
-        </CanonicalActionButton>
+        >{expansionCopy.text("Cancel")}</CanonicalActionButton>
         <CanonicalActionButton
           variant="primary"
           data-disagreement-resolve-submit
@@ -724,15 +719,15 @@ function ResolveVerdictPicker({
             busy
               ? null
               : verdict.length === 0
-                ? "Choose a verdict."
+                ? closureCopy.text("Choose a verdict.")
                 : trimmed.length === 0
-                  ? "Explain the resolution."
+                  ? closureCopy.text("Explain the resolution.")
                   : null
           }
           aria-busy={busy || undefined}
           onClick={() => onSubmit(verdict as ReviewerVerdict, trimmed)}
         >
-          {busy ? "Submitting…" : "Record resolution"}
+          {expansionCopy.text(busy ? "Submitting…" : "Record resolution")}
         </CanonicalActionButton>
       </div>
     </div>
@@ -745,8 +740,9 @@ function ResolveVerdictPicker({
  * audit metadata downstream, and never embed it raw in banner copy.
  */
 function ChallengerRationalePreview({ value }: { value: string | null }) {
+  const expansionCopy = useExpansionCopy();
   if (!value || value.trim().length === 0) {
-    return <span className="app-table__muted">—</span>;
+    return <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-table__muted">{expansionCopy.text("—")}</span>;
   }
   const trimmed = value.trim();
   const truncated =
@@ -754,7 +750,7 @@ function ChallengerRationalePreview({ value }: { value: string | null }) {
       ? `${trimmed.slice(0, CHALLENGER_RATIONALE_PREVIEW_MAX)}…`
       : trimmed;
   return (
-    <span
+    <span data-evidence-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       data-disagreement-challenger-rationale
       className="app-table__muted"
       style={{
@@ -769,8 +765,9 @@ function ChallengerRationalePreview({ value }: { value: string | null }) {
 }
 
 function LifecycleTile({ label, value }: { label: string; value: number }) {
+  const expansionCopy = useExpansionCopy();
   return (
-    <div className="app-panel" data-disagreement-lifecycle-tile={label}>
+    <div data-evidence-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} className="app-panel" data-disagreement-lifecycle-tile={label}>
       <div className="app-panel__body">
         <div className="app-field-help" style={{ margin: 0 }}>{label}</div>
         <div className="app-table__primary" style={{ fontSize: 18 }}>{value}</div>
@@ -780,6 +777,7 @@ function LifecycleTile({ label, value }: { label: string; value: number }) {
 }
 
 function OwnerCell({ row }: { row: DisagreementRow }) {
+  const expansionCopy = useExpansionCopy();
   const owner =
     row.state === "UNDER_SECOND_REVIEW"
       ? row.secondReviewerUserId
@@ -789,28 +787,28 @@ function OwnerCell({ row }: { row: DisagreementRow }) {
           ? row.resolvedByUserId ?? row.supervisorUserId ?? row.secondReviewerUserId
           : null;
   if (!owner) {
-    return <span className="app-table__muted">awaiting assignment</span>;
+    return <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-table__muted">{expansionCopy.text("awaiting assignment")}</span>;
   }
-  return <span>{personLabel(row, owner)}</span>;
+  return <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} data-evidence-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}>{expansionCopy.text(personLabel(row, owner))}</span>;
 }
 
 function ResolutionCell({ row }: { row: DisagreementRow }) {
+  const expansionCopy = useExpansionCopy();
   if (!row.state.startsWith("RESOLVED_")) {
     return (
-      <span className="app-table__muted">
-        Filed {formatUserDateTime(row.filedAtUtc)}
+      <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-table__muted">{expansionCopy.text("Filed ")}{formatUserDateTime(row.filedAtUtc)}
       </span>
     );
   }
   return (
-    <div className="app-table__identity">
-      <span className="app-table__primary">
-        {row.resolution ? VERDICT_LABELS[row.resolution] : "Resolved"}
+    <div data-evidence-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} className="app-table__identity">
+      <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-table__primary">
+        {expansionCopy.text(row.resolution ? VERDICT_LABELS[row.resolution] : "Resolved")}
       </span>
-      <span className="app-table__muted">
-        {row.resolvedAtUtc
+      <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-table__muted">
+        {expansionCopy.text(row.resolvedAtUtc
           ? formatUserDateTime(row.resolvedAtUtc)
-          : "Resolution time not recorded"}
+          : "Resolution time not recorded")}
       </span>
     </div>
   );

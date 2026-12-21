@@ -1,8 +1,13 @@
+"use client";
+
+import { useHomeMarketingCopy } from "../../lib/marketing/use-home-marketing-copy";
+
 import { Info } from "lucide-react";
 
 export function ImportantClarification() {
+  const marketingCopy = useHomeMarketingCopy();
   return (
-    <section
+    <section lang={marketingCopy.locale} data-home-marketing={marketingCopy.locale}
       className="relative bg-[var(--proovra-page-bg)]"
       style={{ fontFamily: "var(--font-jakarta), Inter, system-ui, sans-serif" }}
     >
@@ -17,17 +22,8 @@ export function ImportantClarification() {
               <Info size={18} className="text-[#2563EB]" />
             </span>
             <div className="flex flex-col gap-2">
-              <h3 className="text-[15px] font-bold tracking-tight text-[#0F172A]">
-                Important clarification
-              </h3>
-              <p className="max-w-3xl text-[13.5px] leading-[1.7] text-[#475569]">
-                PROOVRA is not a court, law-enforcement authority, or legal
-                service provider. Verification confirms the recorded integrity
-                state, timing context, custody metadata, and preservation-related
-                details for an evidence record. It does not by itself establish
-                factual truth, authorship, identity, or legal admissibility in a
-                specific jurisdiction.
-              </p>
+              <h3 className="text-[15px] font-bold tracking-tight text-[#0F172A]">{marketingCopy.text("Important clarification")}</h3>
+              <p className="max-w-3xl text-[13.5px] leading-[1.7] text-[#475569]">{marketingCopy.text("PROOVRA is not a court, law-enforcement authority, or legal service provider. Verification confirms the recorded integrity state, timing context, custody metadata, and preservation-related details for an evidence record. It does not by itself establish factual truth, authorship, identity, or legal admissibility in a specific jurisdiction.")}</p>
             </div>
           </div>
         </div>

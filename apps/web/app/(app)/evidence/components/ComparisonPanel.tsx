@@ -1,4 +1,5 @@
-"use client";
+"use client"; import { ownedPresentationText, useOwnedPresentationCopy } from "../../../../lib/owned-presentation-copy";
+import { useEvidenceCopy as useExpansionCopy } from "../../../../lib/evidence-copy/use-evidence-copy";
 import { toSafeUserError } from "../../../../lib/feedback/toSafeUserError";
 
 import { ChevronDown, Columns2 } from "lucide-react";
@@ -18,8 +19,8 @@ import { StructuredSnapshot } from "./StructuredSnapshot";
  * access to the raw structure while normal reviewers see only the
  * one-line summary by default.
  */
-function summariseGroup(group: Record<string, unknown> | null | undefined): string {
-  if (!group) return "Comparison not available";
+function summariseGroup(copy: ReturnType<typeof useOwnedPresentationCopy>, group: Record<string, unknown> | null | undefined): string {
+  if (!group) return copy.text("Comparison not available");
   const sha256 =
     typeof group.sha256 === "string"
       ? group.sha256
@@ -44,13 +45,13 @@ function summariseGroup(group: Record<string, unknown> | null | undefined): stri
   if (sha256) fragments.push(`SHA-256 ${String(sha256).slice(0, 8)}…`);
   if (fragments.length === 0) {
     const keyCount = Object.keys(group).length;
-    return keyCount > 0 ? `${keyCount} recorded field${keyCount === 1 ? "" : "s"}` : "Recorded";
+    return keyCount > 0 ? copy.locale === "de" ? `${keyCount} erfasste${keyCount === 1 ? "s Feld" : " Felder"}` : `${keyCount} recorded field${keyCount === 1 ? "" : "s"}` : copy.text("Recorded");
   }
   return fragments.join(" · ");
 }
 
 function renderGroup(
-  title: string,
+  copy: ReturnType<typeof useOwnedPresentationCopy>, title: Parameters<typeof ownedPresentationText>[0],
   group: Record<string, unknown> | null | undefined,
   /**
    * The equivalent fields the other artifact recorded, when one exists. Only
@@ -62,17 +63,17 @@ function renderGroup(
   if (!group) {
     return (
       <div className="evidence-library-note-card is-disabled">
-        <strong>{title}</strong>
-        <p>Comparison not available.</p>
+        <strong>{copy.text(title)}</strong>
+        <p>{copy.text("Comparison not available.")}</p>
       </div>
     );
   }
 
   return (
     <div className="evidence-library-note-card" data-comparison-card={title}>
-      <strong>{title}</strong>
+      <strong>{copy.text(title)}</strong>
       <p className="evd-muted evd-block--tight">
-        {summariseGroup(group)}
+        {summariseGroup(copy, group)}
       </p>
       {/* FIX 4 — the full payload sits behind a collapsed `<details>` so the
           comparison card does not dump it into the default view. The data is
@@ -85,14 +86,14 @@ function renderGroup(
           nested inside it into `[object Object]`. */}
       <details data-comparison-technical-details>
         <summary className="evd-disclosure-summary">
-          Technical details
+          {copy.text("Technical details")}
         </summary>
         <div className="evd-block--tight">
           <StructuredSnapshot
             name={title}
             data={group}
             compareWith={compare?.fields}
-            compareLabel={compare?.label}
+            compareLabel={compare?.label === "the report artifact" ? copy.text("the report artifact") : compare?.label}
           />
         </div>
       </details>
@@ -141,7 +142,8 @@ function hasAnyMismatchFlag(group: Record<string, unknown> | null | undefined): 
   return false;
 }
 
-export function ComparisonPanel({ evidenceId }: { evidenceId: string }) {
+export function ComparisonPanel({ evidenceId }: { evidenceId: string }) { const ownedCopy = useOwnedPresentationCopy();
+  const expansionCopy = useExpansionCopy();
   const [open, setOpen] = useState(false);
   const panelId = useId();
   const [loading, setLoading] = useState(false);
@@ -181,7 +183,7 @@ export function ComparisonPanel({ evidenceId }: { evidenceId: string }) {
   }, [evidenceId, open]);
 
   return (
-    <section className="evidence-detail-tool" data-evidence-tool="comparison">
+    <section data-evidence-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} className="evidence-detail-tool" data-evidence-tool="comparison">
       <details open={open} onToggle={(event) => setOpen((event.target as HTMLDetailsElement).open)}>
         <summary
           className="evidence-detail-tool__summary"
@@ -194,7 +196,7 @@ export function ComparisonPanel({ evidenceId }: { evidenceId: string }) {
             aria-hidden="true"
             className="evidence-detail-tool__icon"
           />
-          <span className="evidence-detail-tool__title">Comparison mode</span>
+          <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-detail-tool__title">{expansionCopy.text("Comparison mode")}</span>
           <ChevronDown
             size={18}
             strokeWidth={2}
@@ -205,26 +207,23 @@ export function ComparisonPanel({ evidenceId }: { evidenceId: string }) {
         <div
           id={panelId}
           role="region"
-          aria-label="Comparison mode"
+          aria-label={expansionCopy.text("Comparison mode")}
           className="evidence-detail-tool__panel"
         >
-        <p className="evidence-library-muted">
-          Comparison uses recorded metadata and export references only. It does not establish factual truth,
-          authorship, or legal outcome.
-        </p>
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-library-muted">{expansionCopy.text("Comparison uses recorded metadata and export references only. It does not establish factual truth, authorship, or legal outcome.")}</p>
 
-        {loading ? <p className="evidence-library-muted">Loading comparison data...</p> : null}
-        {error ? <p className="evidence-library-muted">{error}</p> : null}
+        {expansionCopy.text(loading ? <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-library-muted">{expansionCopy.text("Loading comparison data...")}</p> : null)}
+        {expansionCopy.text(error ? <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-library-muted">{expansionCopy.text(error)}</p> : null)}
 
-        {!loading && !error && data ? (
+        {expansionCopy.text(!loading && !error && data ? (
           <div className="evidence-library-note-grid">
-            {renderGroup("Original record", data.original as Record<string, unknown> | null)}
-            {renderGroup(
+            {expansionCopy.text(renderGroup(ownedCopy, "Original record", data.original as Record<string, unknown> | null))}
+            {expansionCopy.text(renderGroup(ownedCopy,
               "Reviewer preview",
               data.previewRepresentation as Record<string, unknown> | null
-            )}
-            {renderGroup("Report artifact", data.reportArtifact as Record<string, unknown> | null)}
-            {renderGroup(
+            ))}
+            {expansionCopy.text(renderGroup(ownedCopy, "Report artifact", data.reportArtifact as Record<string, unknown> | null))}
+            {expansionCopy.text(renderGroup(ownedCopy,
               "Verification package",
               data.verificationPackage as Record<string, unknown> | null,
               // The report and the package each record the trust decision as
@@ -233,15 +232,15 @@ export function ComparisonPanel({ evidenceId }: { evidenceId: string }) {
               // field, structurally, so a snapshot re-serialised with its keys
               // in a different order does not read as a difference.
               trustDecisionCounterpart(data)
-            )}
-            {hasAnyMismatchFlag(data.mismatchFlags as Record<string, unknown> | null)
-              ? renderGroup(
+            ))}
+            {expansionCopy.text(hasAnyMismatchFlag(data.mismatchFlags as Record<string, unknown> | null)
+              ? renderGroup(ownedCopy,
                   "Mismatch flags",
                   data.mismatchFlags as Record<string, unknown> | null,
                 )
-              : null}
+              : null)}
           </div>
-        ) : null}
+        ) : null)}
         </div>
       </details>
     </section>

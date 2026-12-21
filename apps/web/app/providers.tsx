@@ -1,10 +1,15 @@
 "use client";
 
+import ConsentLocaleBridge from "../components/privacy/ConsentLocaleBridge";
+import PrivacyPreferencesLauncher from "../components/privacy/PrivacyPreferencesLauncher";
 import ContractSkewNotice from "../components/ContractSkewNotice";
 
 import React, { createContext, useContext, useEffect, useMemo, useState } from "react";
 import { usePathname } from "next/navigation";
 import { documentLanguage } from "../lib/i18n-english-only";
+import { LocaleContext, type LocaleContextValue } from "../lib/locale-context";
+export { useLocale, useOptionalLocale, useT } from "../lib/locale-context";
+export type { TranslationKey } from "../lib/locale-context";
 import {
   clearLocaleCookies,
   resolveInitialLocale,
@@ -53,46 +58,7 @@ type AuthContextValue = {
   hasSession: boolean;
 };
 
-type LocaleContextValue = {
-  locale: Locale;
-  mode: LocaleMode;
-  setLocale: (locale: Locale) => void;
-  setLocaleMode: (mode: LocaleMode) => void;
-  t: (key: keyof (typeof translations)["en"]) => string;
-  isRTL: boolean;
-};
-
-const LocaleContext = createContext<LocaleContextValue | null>(null);
 const AuthContext = createContext<AuthContextValue | null>(null);
-
-export function useLocale() {
-  const ctx = useContext(LocaleContext);
-  if (!ctx) throw new Error("LocaleContext missing");
-  return ctx;
-}
-
-/**
- * The active locale, or English where no provider is mounted (an isolated
- * render, a test). For surfaces that only need to READ the locale; the
- * settings surface that changes it keeps using `useLocale`.
- */
-export function useOptionalLocale(): Locale {
-  return useContext(LocaleContext)?.locale ?? "en";
-}
-
-/** A key of the web dictionary (`@proovra/shared/i18n` `dict`). */
-export type TranslationKey = keyof (typeof translations)["en"];
-
-const englishT = (key: TranslationKey): string => translations.en[key];
-
-/**
- * B2A-F-12 — `t()` for surfaces that may render without the provider (an
- * isolated render, a test): English there, the active locale everywhere else.
- * A key missing from a locale falls back to English, as `useLocale().t` does.
- */
-export function useT(): (key: TranslationKey) => string {
-  return useContext(LocaleContext)?.t ?? englishT;
-}
 
 export function useAuth() {
   const ctx = useContext(AuthContext);
@@ -128,9 +94,20 @@ async function fetchMe(): Promise<AuthUser | null> {
   }
 }
 
-export function Providers({ children }: { children: React.ReactNode }) {
-  const [locale, setLocaleState] = useState<Locale>("en");
-  const [mode, setModeState] = useState<LocaleMode>("auto");
+export function Providers({
+  children,
+  initialLocale = "en",
+  initialLocaleMode = "manual",
+}: {
+  children: React.ReactNode;
+  initialLocale?: Locale;
+  initialLocaleMode?: LocaleMode;
+}) {
+  // Match the request's locale before hydration; browser storage is reconciled
+  // after mount. Do not persist the server fallback before that read finishes.
+  const [locale, setLocaleState] = useState<Locale>(initialLocale);
+  const [mode, setModeState] = useState<LocaleMode>(initialLocaleMode);
+  const [localeReady, setLocaleReady] = useState(false);
   const pathname = usePathname();
 
   const [token, setTokenState] = useState<string | null>(null);
@@ -142,6 +119,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
       const { locale: resolvedLocale, mode: resolvedMode } = resolveInitialLocale();
       setLocaleState(resolvedLocale);
       setModeState(resolvedMode);
+      setLocaleReady(true);
     }
 
     const maybeInitSentry = () => {
@@ -167,7 +145,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
   }, []);
 
   useEffect(() => {
-    if (typeof document === "undefined") return;
+    if (typeof document === "undefined" || !localeReady) return;
 
     // PRO-PW-10 (DEC-31) — an English-only public page stays English and
     // left-to-right whatever the chosen locale; elsewhere the locale decides.
@@ -175,6 +153,12 @@ export function Providers({ children }: { children: React.ReactNode }) {
     const doc = documentLanguage(locale, pathname);
     document.documentElement.lang = doc.lang;
     document.documentElement.dir = doc.dir;
+    // Keep installation metadata aligned when language changes without a reload.
+    const manifest = document.querySelector<HTMLLinkElement>('link[rel="manifest"]');
+    if (manifest) {
+      const target = doc.lang === "de" ? "/manifest-de.webmanifest" : "/manifest.webmanifest";
+      if (manifest.getAttribute("href") !== target) manifest.setAttribute("href", target);
+    }
 
     // Locale + locale-mode are functional preferences. Only persist when
     // the user has granted preferences consent; otherwise behaviour stays
@@ -196,7 +180,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
     // HTML it sends. Without it the server can only guess LTR and the first
     // frame of every page is the console laid out the wrong way round.
     writeLocaleCookies(locale, mode);
-  }, [locale, mode, pathname]);
+  }, [locale, mode, pathname, localeReady]);
 
   const localeValue = useMemo<LocaleContextValue>(() => {
     const isRTL = locale === "ar";
@@ -301,6 +285,8 @@ export function Providers({ children }: { children: React.ReactNode }) {
   return (
     <AuthContext.Provider value={authValue}>
       <LocaleContext.Provider value={localeValue}>
+        <ConsentLocaleBridge />
+        <PrivacyPreferencesLauncher />
         <ToastProvider>
           <ConfirmActionProvider>{children}</ConfirmActionProvider>
           {/* AUD-32 — tells an open tab its build is older than the API contract. */}

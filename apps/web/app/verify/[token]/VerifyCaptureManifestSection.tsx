@@ -1,3 +1,5 @@
+"use client";
+import { useIntakeVerifyCopy as useExpansionCopy } from "../../../lib/intake-verify-copy/use-intake-verify-copy";
 /**
  * UC-PROV-003 — what the capture client REPORTED about a direct capture, as
  * validated at seal: the page's domain (never its private URL or title on this
@@ -25,6 +27,7 @@ export function readPublicCaptureManifest(data: unknown): PublicCaptureManifestF
 }
 
 export function VerifyCaptureManifestSection({ facts }: { facts: PublicCaptureManifestFacts | null }) {
+  const expansionCopy = useExpansionCopy();
   if (!facts) return null;
   const rows: Array<[string, string]> = [];
   if (facts.web?.domain) rows.push(["Captured site (domain)", facts.web.domain]);
@@ -43,29 +46,24 @@ export function VerifyCaptureManifestSection({ facts }: { facts: PublicCaptureMa
   if (facts.web?.pageMutatedDuringCapture) rows.push(["Page changed during capture", "Yes"]);
   if (facts.limitations.length > 0) rows.push(["Limitations detected", facts.limitations.map(humanise).join(", ")]);
   return (
-    <section data-verify-capture-manifest={facts.reportedComplete ? "complete" : "partial"} style={{ margin: "16px 0" }}>
-      <h2 style={{ fontSize: 17, margin: "0 0 4px" }}>Capture details reported by the capture client</h2>
-      <p style={{ color: "#475569", margin: "0 0 8px", fontSize: 14 }}>
-        These details were reported by the capture client and checked for shape when the record was sealed. PROOVRA
-        does not independently prove them.
-      </p>
-      {!facts.reportedComplete ? (
-        <p data-verify-capture-partial style={{ color: "#b45309", margin: "0 0 8px", fontSize: 14 }}>
-          The capture client reported this capture as not complete.
+    <section data-intake-verify-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} data-verify-capture-manifest={facts.reportedComplete ? "complete" : "partial"} style={{ margin: "16px 0" }}>
+      <h2 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ fontSize: 17, margin: "0 0 4px" }}>{expansionCopy.text("Capture details reported by the capture client")}</h2>
+      <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ color: "#475569", margin: "0 0 8px", fontSize: 14 }}>{expansionCopy.text("These details were reported by the capture client and checked for shape when the record was sealed. PROOVRA does not independently prove them.")}</p>
+      {expansionCopy.text(!facts.reportedComplete ? (
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} data-verify-capture-partial style={{ color: "#b45309", margin: "0 0 8px", fontSize: 14 }}>{expansionCopy.text("The capture client reported this capture as not complete.")}</p>
+      ) : null)}
+      {expansionCopy.text(completenessNote ? (
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} data-verify-capture-completeness-note style={{ color: "#475569", margin: "0 0 8px", fontSize: 14 }}>
+          {expansionCopy.text(completenessNote)}
         </p>
-      ) : null}
-      {completenessNote ? (
-        <p data-verify-capture-completeness-note style={{ color: "#475569", margin: "0 0 8px", fontSize: 14 }}>
-          {completenessNote}
-        </p>
-      ) : null}
+      ) : null)}
       <dl style={{ margin: 0 }}>
-        {rows.map(([k, v]) => (
+        {expansionCopy.text(rows.map(([k, v]) => (
           <div key={k} style={{ display: "flex", gap: 8, fontSize: 14 }}>
-            <dt style={{ fontWeight: 600 }}>{k}:</dt>
+            <dt data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ fontWeight: 600 }}>{expansionCopy.text(k)}{expansionCopy.text(":")}</dt>
             <dd style={{ margin: 0, overflowWrap: "anywhere" }}>{v}</dd>
           </div>
-        ))}
+        )))}
       </dl>
     </section>
   );

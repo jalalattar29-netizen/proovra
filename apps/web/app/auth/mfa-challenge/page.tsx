@@ -1,4 +1,6 @@
 "use client";
+import {useClosureCopy} from "../../../lib/closure-copy/use-closure-copy";
+import { useAccountCopy } from "../../../lib/account-copy/use-account-copy";
 
 /**
  * PHASE R8.1.2 — Login-time MFA challenge page.
@@ -68,6 +70,7 @@ function isSafeNext(value: string | null): value is string {
 }
 
 function MfaChallengeBody() {
+  const accountCopy = useAccountCopy();
   const router = useRouter();
   const search = useSearchParams();
   const rawNext = search.get("next");
@@ -323,7 +326,7 @@ function MfaChallengeBody() {
   // routes, and the session is issued when a factor has been verified.
   if (enrollmentRequired) {
     return (
-      <main
+      <main data-german-flow={accountCopy.locale === "de" ? "de" : undefined}
         data-page="auth-mfa-challenge"
         data-cc-mfa-state="enrollment-required"
         style={{
@@ -333,21 +336,11 @@ function MfaChallengeBody() {
           fontFamily: "system-ui, -apple-system, sans-serif",
         }}
       >
-        <h1 style={{ fontSize: 24, marginBottom: 8 }}>
-          Set up two-factor authentication
-        </h1>
-        <p style={{ color: "#475569", marginBottom: 16 }}>
-          Your organization requires two-factor authentication. Add an
-          authenticator to finish signing in.
-        </p>
+        <h1 style={{ fontSize: 24, marginBottom: 8 }}>{accountCopy.text("Set up two-factor authentication")}</h1>
+        <p style={{ color: "#475569", marginBottom: 16 }}>{accountCopy.text("Your organization requires two-factor authentication. Add an authenticator to finish signing in.")}</p>
         <MfaEnrollmentAtSignIn onSignedIn={() => router.replace(next)} />
-        <p style={{ marginTop: 24, fontSize: 14, color: "#64748b" }}>
-          Need help?{" "}
-          <Link href="/support" style={{ color: "#1d4ed8" }}>
-            Contact support
-          </Link>
-          .
-        </p>
+        <p style={{ marginTop: 24, fontSize: 14, color: "#64748b" }}>{accountCopy.text("Need help?")}{accountCopy.text(" ")}
+          <Link href="/support" style={{ color: "#1d4ed8" }}>{accountCopy.text("Contact support")}</Link>{accountCopy.text(".")}</p>
       </main>
     );
   }
@@ -358,7 +351,7 @@ function MfaChallengeBody() {
   // only path forward is restarting primary login.
   if (challengeExpired) {
     return (
-      <main
+      <main data-german-flow={accountCopy.locale === "de" ? "de" : undefined}
         data-page="auth-mfa-challenge"
         data-cc-mfa-state="challenge-expired"
         style={{
@@ -368,11 +361,9 @@ function MfaChallengeBody() {
           fontFamily: "system-ui, -apple-system, sans-serif",
         }}
       >
-        <h1 style={{ fontSize: 24, marginBottom: 8 }}>
-          Sign-in session expired
-        </h1>
+        <h1 style={{ fontSize: 24, marginBottom: 8 }}>{accountCopy.text("Sign-in session expired")}</h1>
         <p role="alert" style={{ color: "#b91c1c", marginBottom: 24 }}>
-          {error}
+          {accountCopy.text(error)}
         </p>
         <Link
           // PRO-A1-12 — an expired challenge keeps the intended destination.
@@ -386,15 +377,13 @@ function MfaChallengeBody() {
             textDecoration: "none",
           }}
           data-cc-mfa-restart-login
-        >
-          Return to sign in
-        </Link>
+        >{accountCopy.text("Return to sign in")}</Link>
       </main>
     );
   }
 
   return (
-    <main
+    <main data-german-flow={accountCopy.locale === "de" ? "de" : undefined}
       data-page="auth-mfa-challenge"
       data-cc-mfa-state="verify"
       style={{
@@ -404,23 +393,21 @@ function MfaChallengeBody() {
         fontFamily: "system-ui, -apple-system, sans-serif",
       }}
     >
-      <h1 style={{ fontSize: 24, marginBottom: 8 }}>
-        Two-factor verification
-      </h1>
+      <h1 style={{ fontSize: 24, marginBottom: 8 }}>{accountCopy.text("Two-factor verification")}</h1>
       <p style={{ color: "#475569", marginBottom: 24 }}>
-        {mode === "totp"
+        {accountCopy.text(mode === "totp"
           ? "Enter the 6-digit code from your authenticator app to finish signing in."
           : mode === "passkey"
             ? "Use your passkey or security key to finish signing in."
             : mode === "contact"
               ? `We'll send a one-time code to your verified phone${destinationMask ? ` (${destinationMask})` : ""}.`
-              : "Enter one of your single-use recovery codes. Each code works exactly once."}
+              : "Enter one of your single-use recovery codes. Each code works exactly once.")}
       </p>
       <form onSubmit={handleSubmit} aria-busy={busy}>
-        {mode === "passkey" ? null : mode === "contact" ? (
+        {accountCopy.text(mode === "passkey" ? null : mode === "contact" ? (
           codeSent ? (
             <label style={{ display: "block", marginBottom: 16 }}>
-              <span style={{ display: "block", fontSize: 14, marginBottom: 6 }}>Code from your phone</span>
+              <span style={{ display: "block", fontSize: 14, marginBottom: 6 }}>{accountCopy.text("Code from your phone")}</span>
               <input
                 name="contactCode"
                 type="text"
@@ -430,7 +417,7 @@ function MfaChallengeBody() {
                 maxLength={12}
                 value={contactCode}
                 onChange={(e) => setContactCode(e.target.value)}
-                aria-label="Code sent to your phone"
+                aria-label={accountCopy.text("Code sent to your phone")}
                 data-cc-mfa-input="contact"
                 style={{
                   width: "100%",
@@ -447,9 +434,7 @@ function MfaChallengeBody() {
           ) : null
         ) : mode === "totp" ? (
           <label style={{ display: "block", marginBottom: 16 }}>
-            <span style={{ display: "block", fontSize: 14, marginBottom: 6 }}>
-              Authenticator code
-            </span>
+            <span style={{ display: "block", fontSize: 14, marginBottom: 6 }}>{accountCopy.text("Authenticator code")}</span>
             <input
               name="code"
               type="text"
@@ -459,8 +444,8 @@ function MfaChallengeBody() {
               maxLength={7}
               value={code}
               onChange={(e) => setCode(e.target.value)}
-              placeholder="123 456"
-              aria-label="Six-digit authenticator code"
+              placeholder={accountCopy.text("123 456")}
+              aria-label={accountCopy.text("Six-digit authenticator code")}
               data-cc-mfa-input="totp"
               style={{
                 width: "100%",
@@ -476,9 +461,7 @@ function MfaChallengeBody() {
           </label>
         ) : (
           <label style={{ display: "block", marginBottom: 16 }}>
-            <span style={{ display: "block", fontSize: 14, marginBottom: 6 }}>
-              Recovery code
-            </span>
+            <span style={{ display: "block", fontSize: 14, marginBottom: 6 }}>{accountCopy.text("Recovery code")}</span>
             <input
               name="recoveryCode"
               type="text"
@@ -487,8 +470,8 @@ function MfaChallengeBody() {
               maxLength={20}
               value={recoveryCode}
               onChange={(e) => setRecoveryCode(e.target.value)}
-              placeholder="ABCDE-FGHJK"
-              aria-label="Single-use recovery code"
+              placeholder={accountCopy.text("ABCDE-FGHJK")}
+              aria-label={accountCopy.text("Single-use recovery code")}
               data-cc-mfa-input="recovery"
               style={{
                 width: "100%",
@@ -501,46 +484,44 @@ function MfaChallengeBody() {
               disabled={busy}
             />
           </label>
-        )}
-        {error ? (
+        ))}
+        {accountCopy.text(error ? (
           <p
             role="alert"
             data-cc-mfa-error
             style={{ color: "#b91c1c", marginBottom: 12 }}
           >
-            {error}
+            {accountCopy.text(error)}
           </p>
-        ) : null}
-        {status ? (
-          <p style={{ color: "#475569", marginBottom: 12 }}>{status}</p>
-        ) : null}
+        ) : null)}
+        {accountCopy.text(status ? (
+          <p style={{ color: "#475569", marginBottom: 12 }}>{accountCopy.text(status)}</p>
+        ) : null)}
         <Button type="submit" disabled={busy}>
-          {busy
+          {accountCopy.text(busy
             ? "Verifying..."
             : mode === "passkey"
               ? "Continue with passkey"
               : mode === "contact" && !codeSent
                 ? "Send code"
-                : "Verify and continue"}
+                : "Verify and continue")}
         </Button>
-        {mode === "contact" && codeSent ? (
+        {accountCopy.text(mode === "contact" && codeSent ? (
           <button
             type="button"
             onClick={() => void sendCode()}
             disabled={busy}
             data-cc-mfa-resend
             style={{ marginLeft: 12, background: "none", border: "none", color: "#1d4ed8", cursor: "pointer", textDecoration: "underline" }}
-          >
-            Send a new code
-          </button>
-        ) : null}
+          >{accountCopy.text("Send a new code")}</button>
+        ) : null)}
       </form>
       {/* Authenticator-only accounts (authenticator + recovery codes) keep the
           one toggle they always had: swapping it for a list once the methods
           answer would move the control under a click already on its way. */}
-      {available && available.some((m) => m !== "totp" && m !== "recovery_code") ? (
+      {accountCopy.text(available && available.some((m) => m !== "totp" && m !== "recovery_code") ? (
         <ul style={{ marginTop: 24, fontSize: 14, color: "#475569", listStyle: "none", padding: 0 }} data-cc-mfa-methods>
-          {available
+          {accountCopy.text(available
             .filter((m) => m !== mode)
             .map((m) => (
               <li key={m} style={{ marginTop: 8 }}>
@@ -550,10 +531,10 @@ function MfaChallengeBody() {
                   style={{ background: "none", border: "none", color: "#1d4ed8", cursor: "pointer", padding: 0, textDecoration: "underline" }}
                   data-cc-mfa-switch={m}
                 >
-                  {SWITCH_LABEL[m]}
+                  {accountCopy.text(SWITCH_LABEL[m])}
                 </button>
               </li>
-            ))}
+            )))}
         </ul>
       ) : (
       <p style={{ marginTop: 24, fontSize: 14, color: "#475569" }}>
@@ -570,12 +551,12 @@ function MfaChallengeBody() {
           }}
           data-cc-mfa-toggle={mode === "totp" ? "use-recovery" : "use-totp"}
         >
-          {mode === "totp"
+          {accountCopy.text(mode === "totp"
             ? "Use a recovery code instead"
-            : "Use the authenticator code instead"}
+            : "Use the authenticator code instead")}
         </button>
       </p>
-      )}
+      ))}
       {/* PHASE 13 — lost-factor recovery, the CREATE leg.
           This used to be a bare "Contact support" link: the verify and
           admin-approve legs were wired, but nothing in the product could
@@ -584,22 +565,18 @@ function MfaChallengeBody() {
           refuses MFA-pending tokens, renders its submit control disabled
           with the reason spelled out when this browser has no session. */}
       <MfaRecoveryRequestPanel compact />
-      <p style={{ marginTop: 16, fontSize: 14, color: "#64748b" }}>
-        Still stuck?{" "}
-        <Link href="/support" style={{ color: "#1d4ed8" }}>
-          Contact support
-        </Link>
-        .
-      </p>
+      <p style={{ marginTop: 16, fontSize: 14, color: "#64748b" }}>{accountCopy.text("Still stuck?")}{accountCopy.text(" ")}
+        <Link href="/support" style={{ color: "#1d4ed8" }}>{accountCopy.text("Contact support")}</Link>{accountCopy.text(".")}</p>
     </main>
   );
 }
 
 export default function MfaChallengePage() {
+  const closureCopy = useClosureCopy();
   return (
     <Suspense
       fallback={
-        <main style={{ padding: 48, textAlign: "center" }}>Loading...</main>
+        <main style={{ padding: 48, textAlign: "center" }}>{closureCopy.text("Loading...")}</main>
       }
     >
       <MfaChallengeBody />

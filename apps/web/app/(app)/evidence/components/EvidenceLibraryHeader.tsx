@@ -1,3 +1,5 @@
+"use client";
+import { useEvidenceCopy as useExpansionCopy } from "../../../../lib/evidence-copy/use-evidence-copy";
 import Link from "next/link";
 import { Archive, FolderPlus, RefreshCw, Upload } from "lucide-react";
 import { PageHeader } from "../../../../components/ui";
@@ -30,6 +32,7 @@ export function EvidenceLibraryHeader({
   /** Free audit F-10 — false when the active workspace's plan excludes cases. */
   canCreateCase?: boolean;
 }) {
+  const expansionCopy = useExpansionCopy();
   return (
     <>
       <PageHeader
@@ -44,32 +47,30 @@ export function EvidenceLibraryHeader({
              record store, and the icon library is the one the app already
              uses. Decorative — the heading beside it names the page, so a
              second announcement is noise in a screen reader. */
-          <span className="app-title-row">
+          expansionCopy.text(<span className="app-title-row">
             <span aria-hidden="true" className="app-title-icon">
               <Archive strokeWidth={1.75} data-evidence-title-icon />
             </span>
-            <span data-evidence-title>{EVIDENCE_LIBRARY_TITLE}</span>
-          </span>
+            <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} data-evidence-title>{expansionCopy.text(EVIDENCE_LIBRARY_TITLE)}</span>
+          </span>)
         }
         subtitle={
           /* INLINE element — PageHeader wraps `subtitle` in its own <p>. */
-          <span className="evidence-library-subtitle" data-evidence-subtitle>
-            {EVIDENCE_LIBRARY_DESCRIPTION}
+          <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-library-subtitle" data-evidence-subtitle>
+            {expansionCopy.text(EVIDENCE_LIBRARY_DESCRIPTION)}
           </span>
         }
         secondaryActions={
           <>
-            {canCreateCase ? (
-              <Link
+            {expansionCopy.text(canCreateCase ? (
+              <Link data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                 href="/cases"
                 className="app-secondary-action app-secondary-action--lg"
                 data-evidence-new-case
               >
-                <FolderPlus size={16} strokeWidth={1.9} aria-hidden="true" />
-                New Case
-              </Link>
-            ) : null}
-            <button
+                <FolderPlus size={16} strokeWidth={1.9} aria-hidden="true" />{expansionCopy.text("New Case")}</Link>
+            ) : null)}
+            <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
               type="button"
               className="app-secondary-action app-secondary-action--lg"
               onClick={onRefresh}
@@ -78,19 +79,17 @@ export function EvidenceLibraryHeader({
               data-evidence-refresh
             >
               <RefreshCw size={16} strokeWidth={1.9} aria-hidden="true" />
-              {refreshing ? "Refreshing…" : "Refresh"}
+              {expansionCopy.text(refreshing ? "Refreshing…" : "Refresh")}
             </button>
           </>
         }
         primaryAction={
-          <Link
+          <Link data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
             href="/capture"
             className="app-header-primary-action app-primary-action--lg"
             data-evidence-upload
           >
-            <Upload size={16} strokeWidth={2} aria-hidden="true" />
-            Upload / Capture Evidence
-          </Link>
+            <Upload size={16} strokeWidth={2} aria-hidden="true" />{expansionCopy.text("Upload / Capture Evidence")}</Link>
         }
       />
 
@@ -103,14 +102,14 @@ export function EvidenceLibraryHeader({
         data-evidence-legal-boundary
         aria-labelledby="evidence-legal-boundary-title"
       >
-        <h2
+        <h2 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
           id="evidence-legal-boundary-title"
           className="evidence-library-boundary-title"
         >
-          {EVIDENCE_LIBRARY_LEGAL_BOUNDARY_TITLE}
+          {expansionCopy.text(EVIDENCE_LIBRARY_LEGAL_BOUNDARY_TITLE)}
         </h2>
-        <p className="evidence-library-boundary-text">
-          {EVIDENCE_LIBRARY_LEGAL_BOUNDARY}
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-library-boundary-text">
+          {expansionCopy.text(EVIDENCE_LIBRARY_LEGAL_BOUNDARY)}
         </p>
       </section>
     </>

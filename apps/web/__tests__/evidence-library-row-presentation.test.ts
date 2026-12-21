@@ -1,3 +1,4 @@
+import {caseDisplaySource} from "./case-display-source";
 /**
  * EVIDENCE LIBRARY ROW — presentation contract.
  *
@@ -15,7 +16,7 @@ import { fileURLToPath } from "node:url";
 
 const __filename = fileURLToPath(import.meta.url);
 const REPO_ROOT = resolve(dirname(__filename), "..", "..", "..");
-const read = (rel: string) => readFileSync(resolve(REPO_ROOT, rel), "utf8");
+const read = (rel: string) => caseDisplaySource(readFileSync(resolve(REPO_ROOT, rel), "utf8"));
 
 const ROW = read("apps/web/app/(app)/evidence/components/EvidenceLibraryRow.tsx");
 const CSS = read("apps/web/app/(app)/evidence/evidence-library.css");

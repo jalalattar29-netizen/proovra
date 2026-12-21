@@ -1,4 +1,5 @@
 "use client";
+import { useEvidenceCopy as useExpansionCopy } from "../../lib/evidence-copy/use-evidence-copy";
 
 /**
  * SECURE REVIEWER SHARES — the owner's controls for `pvs_` OWNER_SHARE links
@@ -142,6 +143,7 @@ export function ReviewerSharesPanel({
   /** Called after a change the record page summarises (the legacy link). */
   onChanged?: () => void;
 }) {
+  const expansionCopy = useExpansionCopy();
   const { addToast } = useToast();
   const { confirm } = useConfirmAction();
   const stepUp = useStepUpAction({ teamId });
@@ -345,218 +347,182 @@ export function ReviewerSharesPanel({
       data-verification-link-usable={link.usable ? "true" : "false"}
     >
       <div className="evidence-detail-link-row__main">
-        <strong>{purposeLabel(link)}</strong>
-        {link.state === "ACTIVE" && !link.usable ? (
+        <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text(purposeLabel(link))}</strong>
+        {expansionCopy.text(link.state === "ACTIVE" && !link.usable ? (
           <AppStatusBadge tone="amber" data-verification-link-inactive={link.inactiveReason ?? "UNKNOWN"}>
-            <PauseCircle size={12} aria-hidden="true" /> Inactive — verification page not available
-          </AppStatusBadge>
+            <PauseCircle size={12} aria-hidden="true" />{expansionCopy.text(" Inactive — verification page not available")}</AppStatusBadge>
         ) : (
           <AppStatusBadge tone={STATE_TONE[link.state]}>
-            {STATE_ICON[link.state]} {STATE_LABEL[link.state]}
+            {expansionCopy.text(STATE_ICON[link.state])} {expansionCopy.text(STATE_LABEL[link.state])}
           </AppStatusBadge>
-        )}
-        {link.purpose === "OWNER_SHARE" ? (
+        ))}
+        {expansionCopy.text(link.purpose === "OWNER_SHARE" ? (
           <AppStatusBadge tone="slate" data-verification-link-profile={link.projection}>
-            {profileLabel(link.projection)}
+            {expansionCopy.text(profileLabel(link.projection))}
           </AppStatusBadge>
-        ) : null}
-        {link.allowOriginalDownload ? (
+        ) : null)}
+        {expansionCopy.text(link.allowOriginalDownload ? (
           <AppStatusBadge tone="amber" data-verification-link-original-download>
-            <Download size={12} aria-hidden="true" /> Original download allowed
-          </AppStatusBadge>
-        ) : null}
+            <Download size={12} aria-hidden="true" />{expansionCopy.text(" Original download allowed")}</AppStatusBadge>
+        ) : null)}
       </div>
-      <p className="app-field__help">
-        Created {formatUserDate(link.createdAtUtc)}
-        {link.expiresAtUtc
+      <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-field__help">{expansionCopy.text("Created ")}{formatUserDate(link.createdAtUtc)}
+        {expansionCopy.text(link.expiresAtUtc
           ? ` · ${link.state === "EXPIRED" ? "expired" : "expires"} ${formatUserDate(link.expiresAtUtc)}`
-          : ""}
-        {link.maxUses != null ? ` · ${link.useCount} of ${link.maxUses} uses` : ` · opened ${link.useCount} time${link.useCount === 1 ? "" : "s"}`}
-        {link.lastUsedAtUtc ? ` · last opened ${formatUserDateTime(link.lastUsedAtUtc)}` : ""}
+          : "")}
+        {expansionCopy.text(link.maxUses != null ? ` · ${link.useCount} of ${link.maxUses} uses` : ` · opened ${link.useCount} time${link.useCount === 1 ? "" : "s"}`)}
+        {expansionCopy.text(link.lastUsedAtUtc ? ` · last opened ${formatUserDateTime(link.lastUsedAtUtc)}` : "")}
       </p>
-      {revokedNote(link) ? <p className="app-field__help">{revokedNote(link)}</p> : null}
+      {expansionCopy.text(revokedNote(link) ? <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-field__help">{expansionCopy.text(revokedNote(link))}</p> : null)}
       {/* PRO-O1-04 — a link printed in an issued report/package is read-only here:
           it belongs to the artifact; taking verification down is Withdraw. */}
-      {link.purpose === "OWNER_SHARE" && (link.state === "ACTIVE" || link.state === "EXPIRED") ? (
+      {expansionCopy.text(link.purpose === "OWNER_SHARE" && (link.state === "ACTIVE" || link.state === "EXPIRED") ? (
         <div className="evidence-detail-link-row__actions">
-          {link.purpose === "OWNER_SHARE" ? (
-            <button
+          {expansionCopy.text(link.purpose === "OWNER_SHARE" ? (
+            <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
               type="button"
               className="app-secondary-action"
               disabled={busy !== null}
               onClick={() => void renew(link)}
               data-verification-link-action="renew"
-            >
-              Renew
-            </button>
-          ) : null}
-          {link.state === "ACTIVE" ? (
-          <button
+            >{expansionCopy.text("Renew")}</button>
+          ) : null)}
+          {expansionCopy.text(link.state === "ACTIVE" ? (
+          <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
             type="button"
             className="app-secondary-action"
             disabled={busy !== null}
             onClick={() => void rotate(link)}
             data-verification-link-action="rotate"
-          >
-            Replace share
-          </button>
-          ) : null}
-          {link.state === "ACTIVE" ? (
-          <button
+          >{expansionCopy.text("Replace share")}</button>
+          ) : null)}
+          {expansionCopy.text(link.state === "ACTIVE" ? (
+          <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
             type="button"
             className="app-secondary-action evidence-detail-destructive-action"
             disabled={busy !== null}
             onClick={() => void revoke(link)}
             data-verification-link-action="revoke"
-          >
-            Revoke
-          </button>
-          ) : null}
+          >{expansionCopy.text("Revoke")}</button>
+          ) : null)}
         </div>
-      ) : null}
+      ) : null)}
     </li>
   );
 
   return (
-    <section
+    <section data-evidence-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       id="reviewer-shares"
       className="evidence-detail-links-panel"
       data-evidence-section="reviewer-shares"
       aria-labelledby="reviewer-shares-title"
     >
-      <h2 id="reviewer-shares-title" className="evidence-detail-verify-card__title">
-        Secure reviewer shares
-      </h2>
+      <h2 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} id="reviewer-shares-title" className="evidence-detail-verify-card__title">{expansionCopy.text("Secure reviewer shares")}</h2>
 
-      {loadState === "loading" ? <p className="app-field__help">Loading reviewer shares…</p> : null}
-      {loadState === "forbidden" ? (
-        <p className="app-field__help" data-verification-links-forbidden>
-          Managing reviewer shares needs a role with the publish permission in this workspace.
+      {expansionCopy.text(loadState === "loading" ? <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-field__help">{expansionCopy.text("Loading reviewer shares…")}</p> : null)}
+      {expansionCopy.text(loadState === "forbidden" ? (
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-field__help" data-verification-links-forbidden>{expansionCopy.text("Managing reviewer shares needs a role with the publish permission in this workspace.")}</p>
+      ) : null)}
+      {expansionCopy.text(loadState === "unavailable" ? (
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-field__help" data-verification-links-unavailable>{expansionCopy.text("Reviewer shares are not available for this record yet.")}</p>
+      ) : null)}
+      {expansionCopy.text(loadState === "error" ? (
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-field__help" role="alert">{expansionCopy.text("The reviewer shares could not be loaded.")}{expansionCopy.text(" ")}
+          <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} type="button" className="evidence-detail-inline-link" onClick={() => void load()}>{expansionCopy.text("Try again")}</button>
         </p>
-      ) : null}
-      {loadState === "unavailable" ? (
-        <p className="app-field__help" data-verification-links-unavailable>
-          Reviewer shares are not available for this record yet.
-        </p>
-      ) : null}
-      {loadState === "error" ? (
-        <p className="app-field__help" role="alert">
-          The reviewer shares could not be loaded.{" "}
-          <button type="button" className="evidence-detail-inline-link" onClick={() => void load()}>
-            Try again
-          </button>
-        </p>
-      ) : null}
+      ) : null)}
 
       {loadState === "ready" && listing ? (
         <>
-          <p className="app-field__help" data-verification-links-state={pageAvailable ? "available" : "page-unavailable"}>
-            {pageAvailable
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-field__help" data-verification-links-state={pageAvailable ? "available" : "page-unavailable"}>
+            {expansionCopy.text(pageAvailable
               ? "A reviewer share is for one named reviewer. It shows what its own profile allows, until it expires, reaches its use limit or you revoke it. Creating one never changes what the verification page discloses."
-              : "The verification page is withdrawn or suspended, so every share answers that it is not available until the page is reinstated."}
+              : "The verification page is withdrawn or suspended, so every share answers that it is not available until the page is reinstated.")}
           </p>
 
-          {created ? (
+          {expansionCopy.text(created ? (
             <div className="app-alert" role="status" data-verification-link-created>
-              <strong>Copy this link now.</strong>
-              <p>
-                It is shown once. PROOVRA keeps only a fingerprint of it, so it cannot be displayed again — if it is
-                lost, replace the link.
-              </p>
+              <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Copy this link now.")}</strong>
+              <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("It is shown once. PROOVRA keeps only a fingerprint of it, so it cannot be displayed again — if it is lost, replace the link.")}</p>
               <input
                 className="app-input"
                 readOnly
                 value={absoluteVerifyUrl(created.verifyPath)}
                 onFocus={(e) => e.currentTarget.select()}
-                aria-label="New reviewer share link"
+                aria-label={expansionCopy.text("New reviewer share link")}
                 data-verification-link-url
               />
               <div className="evidence-detail-link-row__actions">
-                <button
+                <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                   type="button"
                   className="app-secondary-action"
                   onClick={() => void copy(absoluteVerifyUrl(created.verifyPath))}
                   data-verification-link-action="copy"
-                >
-                  Copy link
-                </button>
-                <button type="button" className="app-secondary-action" onClick={() => setCreated(null)}>
-                  I have copied it
-                </button>
+                >{expansionCopy.text("Copy link")}</button>
+                <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} type="button" className="app-secondary-action" onClick={() => setCreated(null)}>{expansionCopy.text("I have copied it")}</button>
               </div>
             </div>
-          ) : null}
+          ) : null)}
 
-          {listing.legacy ? (
+          {expansionCopy.text(listing.legacy ? (
             <div className="evidence-detail-link-row" data-verification-link="legacy" data-verification-link-state={listing.legacy.active ? "ACTIVE" : "EXPIRED"}>
               <div className="evidence-detail-link-row__main">
-                <strong>Legacy link (record ID)</strong>
+                <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Legacy link (record ID)")}</strong>
                 <AppStatusBadge tone={listing.legacy.active ? "amber" : "slate"}>
-                  {listing.legacy.active ? "Active until it ends" : "Ended"}
+                  {expansionCopy.text(listing.legacy.active ? "Active until it ends" : "Ended")}
                 </AppStatusBadge>
               </div>
-              <p className="app-field__help">
-                {listing.legacy.active
+              <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-field__help">
+                {expansionCopy.text(listing.legacy.active
                   ? `This record was shared by its record ID before share links existed, so links and QR codes that use its id — including those printed in earlier reports — still work until ${formatUserDate(listing.legacy.expiresAtUtc)}. After that only share links work. It cannot be extended.`
-                  : `Links that use this record's id stopped working on ${formatUserDate(listing.legacy.expiresAtUtc)}.`}
+                  : `Links that use this record's id stopped working on ${formatUserDate(listing.legacy.expiresAtUtc)}.`)}
               </p>
-              {listing.legacy.active ? (
+              {expansionCopy.text(listing.legacy.active ? (
                 <div className="evidence-detail-link-row__actions">
-                  <button
+                  <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                     type="button"
                     className="app-secondary-action evidence-detail-destructive-action"
                     disabled={busy !== null}
                     onClick={() => void revokeLegacy()}
                     data-verification-link-action="revoke-legacy"
-                  >
-                    End legacy link now
-                  </button>
+                  >{expansionCopy.text("End legacy link now")}</button>
                 </div>
-              ) : null}
+              ) : null)}
             </div>
-          ) : null}
+          ) : null)}
 
-          <button
+          <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
             type="button"
             className="evidence-detail-inline-link"
             aria-expanded={inventoryState !== "closed"}
             onClick={() => void toggleInventory()}
             data-verification-links-toggle="legacy-inventory"
           >
-            {inventoryState === "closed" ? "Show" : "Hide"} records in this workspace still reachable by record ID
-          </button>
-          {inventoryState === "loading" ? <p className="app-field__help">Loading…</p> : null}
-          {inventoryState === "error" ? (
-            <p className="app-field__help" role="alert" data-verification-legacy-inventory="error">
-              The list could not be loaded.
-            </p>
-          ) : null}
+            {expansionCopy.text(inventoryState === "closed" ? "Show" : "Hide")}{expansionCopy.text(" records in this workspace still reachable by record ID")}</button>
+          {expansionCopy.text(inventoryState === "loading" ? <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-field__help">{expansionCopy.text("Loading…")}</p> : null)}
+          {expansionCopy.text(inventoryState === "error" ? (
+            <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-field__help" role="alert" data-verification-legacy-inventory="error">{expansionCopy.text("The list could not be loaded.")}</p>
+          ) : null)}
           {inventoryState === "ready" && inventory ? (
             <div data-verification-legacy-inventory={inventory.activeCount > 0 ? "some" : "none"}>
               {inventory.activeCount === 0 ? (
-                <p className="app-field__help">
-                  No record in this workspace can be opened by its record ID. Only share links work.
-                </p>
+                <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-field__help">{expansionCopy.text("No record in this workspace can be opened by its record ID. Only share links work.")}</p>
               ) : (
                 <>
-                  <p className="app-field__help">
-                    {inventory.activeCount} record{inventory.activeCount === 1 ? "" : "s"} can still be opened by
-                    record ID
-                    {inventory.latestExpiryUtc ? `, the last until ${formatUserDate(inventory.latestExpiryUtc)}` : ""}.
-                    Open a record to end its legacy link early.
-                    {inventory.records.length < inventory.activeCount
+                  <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-field__help">
+                    {inventory.activeCount}{expansionCopy.text(" ")}{expansionCopy.plural("record", inventory.activeCount === 1)}{expansionCopy.text(" can still be opened by record ID")}{expansionCopy.text(inventory.latestExpiryUtc ? `, the last until ${formatUserDate(inventory.latestExpiryUtc)}` : "")}{expansionCopy.text(". Open a record to end its legacy link early.")}{expansionCopy.text(inventory.records.length < inventory.activeCount
                       ? ` Showing the ${inventory.records.length} that end soonest.`
-                      : ""}
+                      : "")}
                   </p>
                   <ul className="evidence-detail-link-list">
                     {inventory.records.map((r) => (
                       <li key={r.evidenceId} className="evidence-detail-link-row" data-verification-legacy-record={r.evidenceId}>
                         <div className="evidence-detail-link-row__main">
                           <Link className="evidence-detail-inline-link" href={evidenceVerificationPageHref(r.evidenceId)}>
-                            {r.title?.trim() || "Untitled record"}
+                            {r.title?.trim() || expansionCopy.text("Untitled record")}
                           </Link>
                         </div>
-                        <p className="app-field__help">Reachable by record ID until {formatUserDate(r.expiresAtUtc)}</p>
+                        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-field__help">{expansionCopy.text("Reachable by record ID until ")}{formatUserDate(r.expiresAtUtc)}</p>
                       </li>
                     ))}
                   </ul>
@@ -565,34 +531,34 @@ export function ReviewerSharesPanel({
             </div>
           ) : null}
 
-          {active.length > 0 ? (
+          {expansionCopy.text(active.length > 0 ? (
             <ul className="evidence-detail-link-list" data-verification-links="active">
-              {active.map(row)}
+              {expansionCopy.text(active.map(row))}
             </ul>
           ) : (
-            <p className="app-field__help">No active reviewer shares.</p>
-          )}
+            <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-field__help">{expansionCopy.text("No active reviewer shares.")}</p>
+          ))}
 
-          {inactive.length > 0 ? (
+          {expansionCopy.text(inactive.length > 0 ? (
             <>
-              <button
+              <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                 type="button"
                 className="evidence-detail-inline-link"
                 aria-expanded={showInactive}
                 onClick={() => setShowInactive((v) => !v)}
                 data-verification-links-toggle="inactive"
               >
-                {showInactive ? "Hide" : "Show"} {inactive.length} expired or revoked share{inactive.length === 1 ? "" : "s"}
+                {expansionCopy.text(showInactive ? "Hide" : "Show")} {inactive.length}{expansionCopy.text(" expired or revoked share")}{expansionCopy.text(inactive.length === 1 ? "" : "s")}
               </button>
-              {showInactive ? (
+              {expansionCopy.text(showInactive ? (
                 <ul className="evidence-detail-link-list" data-verification-links="inactive">
-                  {inactive.map(row)}
+                  {expansionCopy.text(inactive.map(row))}
                 </ul>
-              ) : null}
+              ) : null)}
             </>
-          ) : null}
+          ) : null)}
 
-          {listing.shareable ? (
+          {expansionCopy.text(listing.shareable ? (
             <form
               className="evidence-detail-link-form"
               onSubmit={(e) => {
@@ -602,38 +568,32 @@ export function ReviewerSharesPanel({
               data-verification-link-form
             >
               <div>
-                <label className="app-field-label" htmlFor="verification-link-audience">
-                  Recipient
-                </label>
+                <label data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-field-label" htmlFor="verification-link-audience">{expansionCopy.text("Recipient")}</label>
                 <input
                   id="verification-link-audience"
                   className="app-input"
                   value={audience}
                   maxLength={120}
                   onChange={(e) => setAudience(e.target.value)}
-                  placeholder="For example: opposing counsel, the insurer, the court clerk"
+                  placeholder={expansionCopy.text("For example: opposing counsel, the insurer, the court clerk")}
                 />
-                <p className="app-field__help">Only your workspace sees this label. It lets you revoke one reviewer later.</p>
+                <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-field__help">{expansionCopy.text("Only your workspace sees this label. It lets you revoke one reviewer later.")}</p>
               </div>
               <div>
-                <label className="app-field-label" htmlFor="verification-link-expiry">
-                  Expires
-                </label>
+                <label data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-field-label" htmlFor="verification-link-expiry">{expansionCopy.text("Expires")}</label>
                 <AppListbox
                   id="verification-link-expiry"
-                  ariaLabel="Expires"
+                  ariaLabel={expansionCopy.text("Expires")}
                   value={expiry}
                   options={EXPIRY_OPTIONS}
                   onChange={setExpiry}
                 />
               </div>
               <div>
-                <label className="app-field-label" htmlFor="verification-link-projection">
-                  Profile
-                </label>
+                <label data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-field-label" htmlFor="verification-link-projection">{expansionCopy.text("Profile")}</label>
                 <AppListbox
                   id="verification-link-projection"
-                  ariaLabel="Profile"
+                  ariaLabel={expansionCopy.text("Profile")}
                   value={projection}
                   options={PROJECTION_OPTIONS}
                   onChange={(next) => {
@@ -653,42 +613,36 @@ export function ReviewerSharesPanel({
                     onChange={(e) => setAllowOriginalDownload(e.target.checked)}
                     data-verification-link-original-download-toggle
                   />
-                  <span>Allow original file download</span>
+                  <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Allow original file download")}</span>
                 </label>
-                <p className="app-field__help" id="verification-link-original-download-help">
-                  {projection === "STANDARD"
+                <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-field__help" id="verification-link-original-download-help">
+                  {expansionCopy.text(projection === "STANDARD"
                     ? "The reviewer can download the original files while your workspace's policy allows it. If that policy changes, this share stops offering them. Granting it asks you to confirm your identity."
-                    : "Available only with the Content preview profile."}
+                    : "Available only with the Content preview profile.")}
                 </p>
               </div>
               <div>
-                <label className="app-field-label" htmlFor="verification-link-max-uses">
-                  Use limit (optional)
-                </label>
+                <label data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-field-label" htmlFor="verification-link-max-uses">{expansionCopy.text("Use limit (optional)")}</label>
                 <input
                   id="verification-link-max-uses"
                   className="app-input"
                   inputMode="numeric"
                   value={maxUses}
                   onChange={(e) => setMaxUses(e.target.value)}
-                  placeholder="No limit"
+                  placeholder={expansionCopy.text("No limit")}
                   aria-invalid={maxUsesInvalid}
                 />
-                {maxUsesInvalid ? (
-                  <p className="app-field-error" role="alert">
-                    Enter a whole number of at least 1, or leave it empty.
-                  </p>
-                ) : null}
+                {expansionCopy.text(maxUsesInvalid ? (
+                  <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-field-error" role="alert">{expansionCopy.text("Enter a whole number of at least 1, or leave it empty.")}</p>
+                ) : null)}
               </div>
-              <button type="submit" className="app-secondary-action" disabled={!canCreate} data-verification-link-action="create">
-                {busy === "create" ? "Creating…" : "Create reviewer share"}
+              <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} type="submit" className="app-secondary-action" disabled={!canCreate} data-verification-link-action="create">
+                {expansionCopy.text(busy === "create" ? "Creating…" : "Create reviewer share")}
               </button>
             </form>
           ) : (
-            <p className="app-field__help" data-verification-links-unshareable>
-              A reviewer share can be created once the record is finalized, and not while it is in Trash.
-            </p>
-          )}
+            <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-field__help" data-verification-links-unshareable>{expansionCopy.text("A reviewer share can be created once the record is finalized, and not while it is in Trash.")}</p>
+          ))}
         </>
       ) : null}
       <StepUpModal control={stepUp} />

@@ -1,4 +1,5 @@
 "use client";
+import {useAdvancedCopy as useExpansionCopy} from "../../lib/advanced-copy/use-advanced-copy";
 
 /**
  * Phase F — Destruction Impact Preview.
@@ -107,6 +108,7 @@ export function DestructionImpactPreview({
   reviewId: string;
   teamId: string | null;
 }) {
+  const expansionCopy = useExpansionCopy();
   const [data, setData] = useState<DestructionImpactResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -145,25 +147,21 @@ export function DestructionImpactPreview({
         style={panelStyle}
         role="status"
       >
-        <strong>Destruction impact preview</strong>
-        <p style={mutedStyle}>
-          A workspace context is required to compute the impact preview.
-        </p>
+        <strong>{expansionCopy.text("Destruction impact preview")}</strong>
+        <p style={mutedStyle}>{expansionCopy.text("A workspace context is required to compute the impact preview.")}</p>
       </div>
     );
   }
   if (loading) {
     return (
-      <div data-destruction-preview-loading style={panelStyle}>
-        Loading destruction impact preview…
-      </div>
+      <div data-destruction-preview-loading style={panelStyle}>{expansionCopy.text("Loading destruction impact preview…")}</div>
     );
   }
   if (error || !data) {
     return (
       <div data-destruction-preview-error style={panelStyle} role="alert">
-        <strong>Destruction impact preview unavailable</strong>
-        <p style={mutedStyle}>{error ?? "Not available."}</p>
+        <strong>{expansionCopy.text("Destruction impact preview unavailable")}</strong>
+        <p style={mutedStyle}>{error ?? expansionCopy.text("Not available.")}</p>
       </div>
     );
   }
@@ -177,58 +175,48 @@ export function DestructionImpactPreview({
       style={{ ...panelStyle, padding: "0.85rem 1rem" }}
     >
       <header style={{ marginBottom: 10 }}>
-        <strong style={{ fontSize: 14 }}>Destruction impact preview</strong>
-        <p style={{ ...mutedStyle, margin: "4px 0 0" }}>
-          This is an operational consequence summary. It is not a legal
-          admissibility statement.
-        </p>
+        <strong style={{ fontSize: 14 }}>{expansionCopy.text("Destruction impact preview")}</strong>
+        <p style={{ ...mutedStyle, margin: "4px 0 0" }}>{expansionCopy.text("This is an operational consequence summary. It is not a legal admissibility statement.")}</p>
       </header>
 
       {/* === Evidence in scope === */}
       <div data-destruction-preview-evidence style={blockStyle}>
-        <h4 style={headingStyle}>Evidence in scope</h4>
+        <h4 style={headingStyle}>{expansionCopy.text("Evidence in scope")}</h4>
         {data.evidence ? (
           <ul style={listStyle}>
             <li>
               <strong>{data.evidence.title || data.evidence.id}</strong>
               <span style={mutedStyle}>
-                {" "}
-                · lifecycle state: {identifierLabel(data.evidence.lifecycleState)}
+                {" "}{expansionCopy.text("· lifecycle state: ")}{expansionCopy.text(identifierLabel(data.evidence.lifecycleState))}
               </span>
             </li>
           </ul>
         ) : (
-          <p style={mutedStyle}>Evidence record not found in this workspace.</p>
+          <p style={mutedStyle}>{expansionCopy.text("Evidence record not found in this workspace.")}</p>
         )}
       </div>
 
       {/* === Governing policy === */}
       <div data-destruction-preview-policy style={blockStyle}>
-        <h4 style={headingStyle}>Governing retention policy</h4>
+        <h4 style={headingStyle}>{expansionCopy.text("Governing retention policy")}</h4>
         {data.policy ? (
           <p>
-            <strong>{data.policy.displayName}</strong> · {identifierLabel(data.policy.status)}
+            <strong>{data.policy.displayName}</strong>{expansionCopy.text(" · ")}{expansionCopy.text(identifierLabel(data.policy.status))}
             {data.policy.retentionDays != null
-              ? ` · retention ${data.policy.retentionDays} days`
-              : " · indefinite retention"}
-            {data.policy.immutable ? " · immutable" : ""}
+              ? expansionCopy.text(` · retention ${data.policy.retentionDays} days`)
+              : expansionCopy.text(" · indefinite retention")}
+            {data.policy.immutable ? expansionCopy.text(" · immutable") : ""}
           </p>
         ) : (
-          <p style={mutedStyle}>
-            No retention policy attached to this review. Destruction was
-            initiated outside of a policy expiry path.
-          </p>
+          <p style={mutedStyle}>{expansionCopy.text("No retention policy attached to this review. Destruction was initiated outside of a policy expiry path.")}</p>
         )}
       </div>
 
       {/* === Active holds === */}
       <div data-destruction-preview-holds style={blockStyle}>
-        <h4 style={headingStyle}>
-          Active legal holds (
-          {data.holds.evidence.length + data.holds.case.length})
-        </h4>
+        <h4 style={headingStyle}>{expansionCopy.text("Active legal holds (")}{data.holds.evidence.length + data.holds.case.length}{expansionCopy.text(")")}</h4>
         {data.holds.evidence.length + data.holds.case.length === 0 ? (
-          <p style={mutedStyle}>No active legal holds.</p>
+          <p style={mutedStyle}>{expansionCopy.text("No active legal holds.")}</p>
         ) : (
           <ul style={listStyle}>
             {data.holds.evidence.map((h) => (
@@ -237,7 +225,7 @@ export function DestructionImpactPreview({
                 data-hold-source="evidence"
               >
                 <strong>{h.title}</strong>{" "}
-                <span style={mutedStyle}>· evidence-level · placed {formatDate(h.placedAtUtc)}</span>
+                <span style={mutedStyle}>{expansionCopy.text("· evidence-level · placed ")}{formatDate(h.placedAtUtc)}</span>
               </li>
             ))}
             {data.holds.case.map((h) => (
@@ -246,7 +234,7 @@ export function DestructionImpactPreview({
                 data-hold-source="case"
               >
                 <strong>{h.title}</strong>{" "}
-                <span style={mutedStyle}>· inherited from matter · placed {formatDate(h.placedAtUtc)}</span>
+                <span style={mutedStyle}>{expansionCopy.text("· inherited from matter · placed ")}{formatDate(h.placedAtUtc)}</span>
               </li>
             ))}
           </ul>
@@ -255,14 +243,11 @@ export function DestructionImpactPreview({
 
       {/* === Impact === */}
       <div data-destruction-preview-impact style={blockStyle}>
-        <h4 style={headingStyle}>What destruction will change</h4>
-        <p style={mutedStyle}>
-          When this review is transitioned to EXECUTED with a step-up
-          token, the workspace will:
-        </p>
+        <h4 style={headingStyle}>{expansionCopy.text("What destruction will change")}</h4>
+        <p style={mutedStyle}>{expansionCopy.text("When this review is transitioned to EXECUTED with a step-up token, the workspace will:")}</p>
         <div style={{ display: "grid", gap: 8, gridTemplateColumns: "1fr 1fr" }}>
           <div data-destruction-preview-will-delete>
-            <strong style={{ fontSize: 13 }}>Removed</strong>
+            <strong style={{ fontSize: 13 }}>{expansionCopy.text("Removed")}</strong>
             <ul style={listStyle}>
               {data.impact.willDelete.map((k) => (
                 <li key={k}>{FIELD_LABELS[k] ?? k}</li>
@@ -270,7 +255,7 @@ export function DestructionImpactPreview({
             </ul>
           </div>
           <div data-destruction-preview-will-persist>
-            <strong style={{ fontSize: 13 }}>Persists (audit trail)</strong>
+            <strong style={{ fontSize: 13 }}>{expansionCopy.text("Persists (audit trail)")}</strong>
             <ul style={listStyle}>
               {data.impact.willPersist.map((k) => (
                 <li key={k}>{FIELD_LABELS[k] ?? k}</li>
@@ -279,19 +264,14 @@ export function DestructionImpactPreview({
           </div>
         </div>
         <p style={{ ...mutedStyle, marginTop: 8 }}>
-          {data.impact.lifecycleEventCount} lifecycle event
-          {data.impact.lifecycleEventCount === 1 ? "" : "s"} are already
-          recorded for this evidence and will be preserved.
-        </p>
+          {data.impact.lifecycleEventCount}{expansionCopy.text(" lifecycle ")}{expansionCopy.text("event" + (data.impact.lifecycleEventCount === 1 ? "" : "s"))}{expansionCopy.text(" are already recorded for this evidence and will be preserved.")}</p>
       </div>
 
       {/* === Blockers === */}
       <div data-destruction-preview-blockers style={blockStyle}>
-        <h4 style={headingStyle}>
-          Blockers ({blockerCount})
-        </h4>
+        <h4 style={headingStyle}>{expansionCopy.text("Blockers (")}{blockerCount}{expansionCopy.text(")")}</h4>
         {blockerCount === 0 ? (
-          <p style={mutedStyle}>No blockers detected.</p>
+          <p style={mutedStyle}>{expansionCopy.text("No blockers detected.")}</p>
         ) : (
           <ul style={listStyle}>
             {data.blockedBy.map((b) => (

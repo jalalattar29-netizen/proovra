@@ -1,4 +1,5 @@
 "use client";
+import {useCollaborationCopy as useExpansionCopy} from "../../../../../../lib/collaboration-copy/use-collaboration-copy";
 
 /**
  * Reusable enterprise setup checklist.
@@ -38,6 +39,7 @@ export function SetupChecklist({
    */
   onGoToStep?: (stepId: string) => void;
 }) {
+  const expansionCopy = useExpansionCopy();
   const { done, total } = checklistProgress(criteria);
 
   return (
@@ -58,12 +60,9 @@ export function SetupChecklist({
           }}
         >
           <div style={{ minWidth: 0 }}>
-            <h2 style={{ margin: 0, fontSize: 15, fontWeight: 650, color: "var(--ink-primary, #0f172a)" }}>
-              Setup checklist
-            </h2>
+            <h2 style={{ margin: 0, fontSize: 15, fontWeight: 650, color: "var(--ink-primary, #0f172a)" }}>{expansionCopy.text("Setup checklist")}</h2>
             <div style={{ fontSize: 12, color: "var(--ink-muted, #94a3b8)", marginTop: 2 }}>
-              {done} of {total} complete
-            </div>
+              {done}{expansionCopy.text(" of ")}{total}{expansionCopy.text(" complete")}</div>
           </div>
           {setupHref ? (
             <Link
@@ -72,7 +71,7 @@ export function SetupChecklist({
               style={{ textDecoration: "none", flexShrink: 0 }}
             >
               <Button variant="primary" size="sm">
-                {done === total ? "Review setup →" : "Continue setup →"}
+                {done === total ? expansionCopy.text("Review setup →") : expansionCopy.text("Continue setup →")}
               </Button>
             </Link>
           ) : null}
@@ -101,7 +100,7 @@ export function SetupChecklist({
                 color: c.done === false ? "var(--ink-primary, #0f172a)" : "var(--ink-secondary, #475569)",
               }}
             >
-              {c.label}
+              {expansionCopy.text(c.label)}
             </span>
             {setupHref && c.done !== true ? (
               <Link
@@ -123,7 +122,7 @@ export function SetupChecklist({
                   textDecoration: "none",
                 }}
               >
-                {c.done === null ? "" : "Do this →"}
+                {c.done === null ? "" : expansionCopy.text("Do this →")}
               </Link>
             ) : null}
           </li>

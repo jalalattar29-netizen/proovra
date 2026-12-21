@@ -1,4 +1,5 @@
 "use client";
+import { useBusinessCopy as useExpansionCopy } from "../../../../lib/business-copy/use-business-copy";
 
 /**
  * Operations workbench — the boundary states.
@@ -139,6 +140,7 @@ export function UnconfirmedEmptyState({
    */
   reason?: "summary" | "check";
 }) {
+  const expansionCopy = useExpansionCopy();
   const copy = useOpsCopy();
   // A CHECK that did not license "clear" (partial, stale, a check that failed)
   // is ONE compact line, never a panel: the state itself is stated by the
@@ -147,16 +149,16 @@ export function UnconfirmedEmptyState({
   // keeps the panel.
   if (reason === "check") {
     return (
-      <p
+      <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
         className="opsw-muted opsw-not-confirmed"
         data-ops-empty="unconfirmed"
         data-ops-unconfirmed-reason="check"
         role="status"
       >
         <span>{copy.notConfirmedLine}</span>
-        {showAction ? " " : null}
-        {showAction ? (
-        <button
+        {expansionCopy.text(showAction ? " " : null)}
+        {expansionCopy.text(showAction ? (
+        <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
           type="button"
           className="app-ghost-action"
           onClick={onRetry}
@@ -164,14 +166,14 @@ export function UnconfirmedEmptyState({
           aria-busy={busy}
           data-ops-check-now
         >
-          {busy ? copy.refreshing : copy.checkAgain}
+          {expansionCopy.text(busy ? copy.refreshing : copy.checkAgain)}
         </button>
-        ) : null}
+        ) : null)}
       </p>
     );
   }
   return (
-    <div
+    <div data-business-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       className="app-empty"
       data-ops-empty="unconfirmed"
       data-ops-unconfirmed-reason={reason}
@@ -180,14 +182,14 @@ export function UnconfirmedEmptyState({
       <strong>{copy.unconfirmedTitle}</strong>
       <p>{copy.unconfirmedBody}</p>
       <div className="app-empty__actions">
-        <button
+        <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
           type="button"
           className="app-primary-action"
           onClick={onRetry}
           disabled={busy}
           aria-busy={busy}
         >
-          {busy ? copy.refreshing : copy.refresh}
+          {expansionCopy.text(busy ? copy.refreshing : copy.refresh)}
         </button>
       </div>
     </div>
@@ -247,21 +249,22 @@ export function DegradedNotice({
   requestId?: string;
   onRetry?: () => void;
 }) {
+  const expansionCopy = useExpansionCopy();
   const copy = useOpsCopy();
   return (
-    <div className="app-alert app-alert--warn" data-ops-degraded={what} role="alert">
+    <div data-business-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} className="app-alert app-alert--warn" data-ops-degraded={what} role="alert">
       <div>
-        <strong>{what}</strong>{" "}
-        <span>
-          {message} {copy.degradedBody}
+        <strong>{what}</strong>{expansionCopy.text(" ")}
+        <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>
+          {expansionCopy.text(message)} {copy.degradedBody}
         </span>
         <ProovraSupportReference reference={requestId} compact />
       </div>
-      {onRetry ? (
+      {expansionCopy.text(onRetry ? (
         <button type="button" className="app-secondary-action" onClick={onRetry}>
           {copy.retry}
         </button>
-      ) : null}
+      ) : null)}
     </div>
   );
 }
@@ -276,11 +279,12 @@ export function UnavailableState({
   requestId?: string;
   onRetry: () => void;
 }) {
+  const expansionCopy = useExpansionCopy();
   const copy = useOpsCopy();
   return (
-    <div className="app-empty" data-tone="error" data-ops-unavailable="true" role="alert">
+    <div data-business-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} className="app-empty" data-tone="error" data-ops-unavailable="true" role="alert">
       <strong>{copy.unavailableTitle}</strong>
-      <p>{message}</p>
+      <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text(message)}</p>
       <ProovraSupportReference reference={requestId} />
       <div className="app-empty__actions">
         <button type="button" className="app-primary-action" onClick={onRetry}>
@@ -312,9 +316,10 @@ export function InlineMutationError({
    */
   onRetry?: () => void;
 }) {
+  const expansionCopy = useExpansionCopy();
   const copy = useOpsCopy();
   return (
-    <div
+    <div data-business-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       className={
         error.severity === "warning"
           ? "app-alert app-alert--warn"
@@ -329,7 +334,7 @@ export function InlineMutationError({
         <ProovraSupportReference reference={error.supportReference} compact />
       </div>
       <div className="opsw-alert-actions">
-        {onRetry ? (
+        {expansionCopy.text(onRetry ? (
           <button
             type="button"
             className="app-secondary-action"
@@ -338,7 +343,7 @@ export function InlineMutationError({
           >
             {copy.retry}
           </button>
-        ) : null}
+        ) : null)}
         <button type="button" className="app-ghost-action" onClick={onDismiss}>
           {copy.dismiss}
         </button>
@@ -437,6 +442,7 @@ export function PartialCoverageNotice({
    */
   retryable?: boolean;
 }) {
+  const expansionCopy = useExpansionCopy();
   const copy = useOpsCopy();
   const what =
     truncatedCount > 0 && failedCount > 0
@@ -445,37 +451,37 @@ export function PartialCoverageNotice({
         ? copy.reconcile.partialTruncated
         : copy.reconcile.partialFailed;
   return (
-    <div
+    <div data-business-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       className="app-alert app-alert--warn"
       data-ops-partial="true"
       role="alert"
     >
       <div>
-        <strong>{what}.</strong> <span>{copy.reconcile.partialBody}</span>
-        {sourceNames.length > 0 ? (
-          <span data-ops-partial-sources>
-            {" "}
-            {copy.partialSourcesList.replace("{sources}", sourceNames.join(", "))}
+        <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{what}{expansionCopy.text(".")}</strong> <span>{copy.reconcile.partialBody}</span>
+        {expansionCopy.text(sourceNames.length > 0 ? (
+          <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} data-ops-partial-sources>
+            {expansionCopy.text(" ")}
+            {expansionCopy.text(copy.partialSourcesList.replace("{sources}", sourceNames.join(", ")))}
           </span>
-        ) : null}
-        {!retryable ? (
-          <span data-ops-partial-nonretryable="true">
-            {" "}
+        ) : null)}
+        {expansionCopy.text(!retryable ? (
+          <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} data-ops-partial-nonretryable="true">
+            {expansionCopy.text(" ")}
             {copy.reconcile.partialNonRetryable}
           </span>
-        ) : null}
+        ) : null)}
       </div>
-      {onRetry && retryable ? (
-        <button
+      {expansionCopy.text(onRetry && retryable ? (
+        <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
           type="button"
           className="app-secondary-action"
           onClick={onRetry}
           disabled={busy}
           aria-busy={busy}
         >
-          {busy ? copy.refreshing : copy.checkAgain}
+          {expansionCopy.text(busy ? copy.refreshing : copy.checkAgain)}
         </button>
-      ) : null}
+      ) : null)}
     </div>
   );
 }
@@ -501,6 +507,7 @@ export function StaleStatusNotice({
   onCheck: () => void;
   busy?: boolean;
 }) {
+  const expansionCopy = useExpansionCopy();
   const copy = useOpsCopy();
   const detail = lastCompleteCheckLabel
     ? copy.statusStaleBody.replace("{time}", lastCompleteCheckLabel)
@@ -508,12 +515,12 @@ export function StaleStatusNotice({
       ? copy.statusStaleIncompleteBody.replace("{time}", lastCheckLabel)
       : null;
   return (
-    <div className="app-alert app-alert--warn" data-ops-stale="true" role="status">
+    <div data-business-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} className="app-alert app-alert--warn" data-ops-stale="true" role="status">
       <div>
         <strong>{copy.statusStaleTitle}</strong>
-        {detail ? <span data-ops-stale-detail> {detail}</span> : null}
+        {expansionCopy.text(detail ? <span data-ops-stale-detail> {detail}</span> : null)}
       </div>
-      <button
+      <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
         type="button"
         className="app-secondary-action"
         onClick={onCheck}
@@ -521,7 +528,7 @@ export function StaleStatusNotice({
         aria-busy={busy}
         data-ops-check-now
       >
-        {busy ? copy.refreshing : copy.checkAgain}
+        {expansionCopy.text(busy ? copy.refreshing : copy.checkAgain)}
       </button>
     </div>
   );
@@ -534,22 +541,23 @@ export function StaleStatusNotice({
  * exactly like a busy one, and nobody investigates busy.
  */
 export function ReconciliationStalledNotice({ onRetry, busy = false }: { onRetry?: () => void; busy?: boolean }) {
+  const expansionCopy = useExpansionCopy();
   const copy = useOpsCopy();
   return (
-    <div
+    <div data-business-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       className="app-alert app-alert--warn"
       data-ops-stalled="true"
       role="alert"
     >
       <div>
-        <strong>{copy.reconcile.stalledTitle}</strong>{" "}
+        <strong>{copy.reconcile.stalledTitle}</strong>{expansionCopy.text(" ")}
         <span>{copy.reconcile.stalledBody}</span>
       </div>
-      {onRetry ? (
-        <button type="button" className="app-secondary-action" onClick={onRetry} disabled={busy} aria-busy={busy}>
-          {busy ? copy.refreshing : copy.checkAgain}
+      {expansionCopy.text(onRetry ? (
+        <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} type="button" className="app-secondary-action" onClick={onRetry} disabled={busy} aria-busy={busy}>
+          {expansionCopy.text(busy ? copy.refreshing : copy.checkAgain)}
         </button>
-      ) : null}
+      ) : null)}
     </div>
   );
 }
@@ -571,6 +579,7 @@ export function ReconciliationFailedNotice({
   onRetry?: () => void;
   busy?: boolean;
 }) {
+  const expansionCopy = useExpansionCopy();
   const copy = useOpsCopy();
   // `schema_mismatch` and `permission_denied` describe a deployment, not a
   // transient. Retrying cannot change either, and the copy has to say so
@@ -588,23 +597,23 @@ export function ReconciliationFailedNotice({
             ? copy.reconcile.failedPermission
             : copy.reconcile.failedGeneric;
   return (
-    <div
+    <div data-business-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       className="app-alert app-alert--danger"
       data-ops-reconcile-failed={category ?? "unexpected_error"}
       data-ops-reconcile-retryable={retryable ? "true" : "false"}
       role="alert"
     >
       <div>
-        <strong>{copy.reconcile.failedTitle}</strong>{" "}
+        <strong>{copy.reconcile.failedTitle}</strong>{expansionCopy.text(" ")}
         <span>
           {explanation} {copy.reconcile.failedEarlier}
         </span>
       </div>
-      {onRetry && retryable ? (
-        <button type="button" className="app-secondary-action" onClick={onRetry} disabled={busy} aria-busy={busy}>
-          {busy ? copy.refreshing : copy.retry}
+      {expansionCopy.text(onRetry && retryable ? (
+        <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} type="button" className="app-secondary-action" onClick={onRetry} disabled={busy} aria-busy={busy}>
+          {expansionCopy.text(busy ? copy.refreshing : copy.retry)}
         </button>
-      ) : null}
+      ) : null)}
     </div>
   );
 }

@@ -1,4 +1,5 @@
 "use client";
+import { useCasesCopy as useExpansionCopy } from "../../../lib/cases-copy/use-cases-copy";
 
 /**
  * Phase 32.8D-frontend-closure — Evidence search/link modal.
@@ -111,6 +112,7 @@ export function EvidenceLinkModal({
     reason: string | null;
   }) => Promise<{ ok: boolean }>;
 }) {
+  const expansionCopy = useExpansionCopy();
   const [search, setSearch] = useState("");
   const [state, setState] = useState<LoadState>({ status: "loading" });
   const [selectedEvidenceId, setSelectedEvidenceId] = useState<string | null>(
@@ -230,7 +232,7 @@ export function EvidenceLinkModal({
   return (
     <Modal
       open={open}
-      title="Link evidence to this matter"
+      title={expansionCopy.text("Link evidence to this matter")}
       onClose={onClose}
       testid="evidence-link-modal"
       dismissDisabled={submitting}
@@ -242,9 +244,7 @@ export function EvidenceLinkModal({
             data-matter-evidence-link-cancel
             onClick={onClose}
             disabled={submitting}
-          >
-            Cancel
-          </button>
+          >{expansionCopy.text("Cancel")}</button>
           <Button
             variant="primary"
             size="sm"
@@ -254,14 +254,14 @@ export function EvidenceLinkModal({
             disabled={Boolean(submitDisabledReason)}
             disabledReason={submitDisabledReason}
           >
-            {submitting ? "Linking…" : "Link evidence"}
+            {expansionCopy.text(submitting ? "Linking…" : "Link evidence")}
           </Button>
         </>
       }
     >
       <input
         type="search"
-        placeholder="Search evidence by title"
+        placeholder={expansionCopy.text("Search evidence by title")}
         value={search}
         onChange={(e) => setSearch(e.target.value)}
         data-matter-evidence-link-search-input
@@ -278,8 +278,8 @@ export function EvidenceLinkModal({
           marginBottom: 12,
         }}
       >
-        {state.status === "loading" ? (
-          <div className="cc-section-note">Loading evidence…</div>
+        {expansionCopy.text(state.status === "loading" ? (
+          <div className="cc-section-note">{expansionCopy.text("Loading evidence…")}</div>
         ) : state.status === "error" ? (
           <div
             className="cc-section-note"
@@ -288,16 +288,14 @@ export function EvidenceLinkModal({
             {state.message}
           </div>
         ) : items.length === 0 ? (
-          <div className="cc-section-note">
-            No evidence matches the search.
-          </div>
+          <div className="cc-section-note">{expansionCopy.text("No evidence matches the search.")}</div>
         ) : (
           <ul
             role="listbox"
-            aria-label="Workspace evidence"
+            aria-label={expansionCopy.text("Workspace evidence")}
             style={{ listStyle: "none", padding: 0, margin: 0 }}
           >
-            {items.map((ev) => {
+            {expansionCopy.text(items.map((ev) => {
               const isSelected = ev.id === selectedEvidenceId;
               return (
                 <li
@@ -341,18 +339,16 @@ export function EvidenceLinkModal({
                       >
                         {ev.title}
                       </span>
-                      {ev.alreadyLinked ? (
+                      {expansionCopy.text(ev.alreadyLinked ? (
                         <span
                           className="app-status-badge" data-tone="slate"
                           data-matter-evidence-link-row-already-linked
                           data-existing-role={ev.existingLinkRole ?? ""}
-                        >
-                          Already linked
-                          {ev.existingLinkRole
+                        >{expansionCopy.text("Already linked")}{expansionCopy.text(ev.existingLinkRole
                             ? ` (${roleLabel(ev.existingLinkRole).toLowerCase()})`
-                            : ""}
+                            : "")}
                         </span>
-                      ) : null}
+                      ) : null)}
                     </div>
                     <div
                       style={{
@@ -367,53 +363,53 @@ export function EvidenceLinkModal({
                         className="app-status-badge" data-tone="slate"
                         data-matter-evidence-link-row-type={ev.type}
                       >
-                        {identifierLabel(ev.type)}
+                        {expansionCopy.text(identifierLabel(ev.type))}
                       </span>
                       <span data-matter-evidence-link-row-status={ev.status}>
-                        {identifierLabel(ev.status)}
+                        {expansionCopy.text(identifierLabel(ev.status))}
                       </span>
-                      {ev.lifecycleState ? (
+                      {expansionCopy.text(ev.lifecycleState ? (
                         <span
                           data-matter-evidence-link-row-lifecycle={
                             ev.lifecycleState
                           }
                         >
-                          {identifierLabel(ev.lifecycleState)}
+                          {expansionCopy.text(identifierLabel(ev.lifecycleState))}
                         </span>
-                      ) : null}
-                      {ev.verificationStatus ? (
+                      ) : null)}
+                      {expansionCopy.text(ev.verificationStatus ? (
                         <span
                           data-matter-evidence-link-row-verification={
                             ev.verificationStatus
                           }
                         >
-                          {identifierLabel(ev.verificationStatus)}
+                          {expansionCopy.text(identifierLabel(ev.verificationStatus))}
                         </span>
-                      ) : null}
+                      ) : null)}
                       <span
                         data-matter-evidence-link-row-report-ready={
                           ev.reportReady ? "true" : "false"
                         }
                       >
-                        {ev.reportReady ? "Report ready" : "No report"}
+                        {expansionCopy.text(ev.reportReady ? "Report ready" : "No report")}
                       </span>
                       <span
                         data-matter-evidence-link-row-package-ready={
                           ev.packageReady ? "true" : "false"
                         }
                       >
-                        {ev.packageReady ? "Package ready" : "No package"}
+                        {expansionCopy.text(ev.packageReady ? "Package ready" : "No package")}
                       </span>
                     </div>
                   </button>
                 </li>
               );
-            })}
+            }))}
           </ul>
-        )}
+        ))}
       </div>
 
-      {state.status === "ready" && state.nextCursor ? (
+      {expansionCopy.text(state.status === "ready" && state.nextCursor ? (
         <div
           data-matter-evidence-link-load-more-row
           style={{ display: "flex", justifyContent: "center", marginBottom: 12 }}
@@ -425,17 +421,17 @@ export function EvidenceLinkModal({
             disabled={state.loadingMore}
             onClick={() => void loadMore()}
           >
-            {state.loadingMore ? "Loading…" : "Load more evidence"}
+            {expansionCopy.text(state.loadingMore ? "Loading…" : "Load more evidence")}
           </button>
         </div>
-      ) : null}
+      ) : null)}
 
       <div
         style={{ display: "grid", gap: 10 }}
         data-matter-evidence-link-form
       >
         <label style={{ display: "grid", gap: 4 }}>
-          <span style={{ fontSize: 12, opacity: 0.85 }}>Link role</span>
+          <span style={{ fontSize: 12, opacity: 0.85 }}>{expansionCopy.text("Link role")}</span>
           <AppListbox
             value={role}
             options={[
@@ -447,9 +443,7 @@ export function EvidenceLinkModal({
           />
         </label>
         <label style={{ display: "grid", gap: 4 }}>
-          <span style={{ fontSize: 12, opacity: 0.85 }}>
-            Reason / note (optional, ≤ 400 characters)
-          </span>
+          <span style={{ fontSize: 12, opacity: 0.85 }}>{expansionCopy.text("Reason / note (optional, ≤ 400 characters)")}</span>
           <textarea
             value={reason}
             onChange={(e) => setReason(e.target.value)}
@@ -457,7 +451,7 @@ export function EvidenceLinkModal({
             rows={3}
             disabled={submitting}
             data-matter-evidence-link-reason
-            placeholder="Why is this evidence linked to the matter?"
+            placeholder={expansionCopy.text("Why is this evidence linked to the matter?")}
             style={{
               background: "rgba(255,255,255,0.03)",
               border: "1px solid rgba(255,255,255,0.08)",

@@ -1,4 +1,6 @@
 "use client";
+import {useClosureCopy} from "../../../lib/closure-copy/use-closure-copy";
+import { useEvidenceCopy as useExpansionCopy } from "../../../lib/evidence-copy/use-evidence-copy";
 
 /**
  * Section-scoped error boundary for /evidence-lifecycle/*.
@@ -24,6 +26,8 @@ export default function EvidenceLifecycleSegmentError({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  const closureCopy = useClosureCopy();
+  const expansionCopy = useExpansionCopy();
   useEffect(() => {
     captureException(error, {
       feature: "web_evidence_lifecycle",
@@ -38,14 +42,14 @@ export default function EvidenceLifecycleSegmentError({
       context="authenticated"
       presentation="contained"
       testId="evidence-lifecycle-error"
-      title="Lifecycle Operations couldn't load this section"
-      message="The page hit an unexpected client-side error. Your data is safe — nothing in this console performs automatic mutations on load. Retry this section, or return to the lifecycle home."
+      title={expansionCopy.text("Lifecycle Operations couldn't load this section")}
+      message={closureCopy.text("The page hit an unexpected client-side error. Your data is safe — nothing in this console performs automatic mutations on load. Retry this section, or return to the lifecycle home.")}
       supportReference={error.digest}
       actions={[
-        { label: "Retry this section", onClick: () => reset(), variant: "primary" },
-        { label: "Back to Lifecycle home", href: "/evidence-lifecycle", variant: "secondary" },
+        { label: closureCopy.text("Retry this section"), onClick: () => reset(), variant: "primary" },
+        { label: closureCopy.text("Back to Lifecycle home"), href: "/evidence-lifecycle", variant: "secondary" },
         {
-          label: "Open Governance Posture",
+          label: closureCopy.text("Open Governance Posture"),
           href: "/governance/lifecycle",
           variant: "text",
         },

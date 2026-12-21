@@ -1,4 +1,5 @@
 "use client";
+import {useClosureCopy} from "../../../../lib/closure-copy/use-closure-copy";
 
 /**
  * PHASE 12 — VERTICAL B (OPERATIONS_INTELLIGENCE).
@@ -175,6 +176,7 @@ function isDenial(err: unknown): string | null {
 // ---------------------------------------------------------------------------
 
 export function SiuWorklistPanel({ teamId }: { teamId: string | null }) {
+  const closureCopy = useClosureCopy();
   const guard = useTenantGuard();
   // B5B-F-303 (A2-14) — a Viewer may not publish a team view (403
   // shared_view_requires_write_role); their "Save view" makes a private one.
@@ -438,10 +440,10 @@ export function SiuWorklistPanel({ teamId }: { teamId: string | null }) {
     async (view: ResolvedView) => {
       if (!teamId) return;
       const ok = await confirm({
-        title: `Delete "${view.name}"?`,
+        title: closureCopy.text(`Delete "${view.name}"?`),
         description:
-          "The saved view is removed for everyone it was shared with. Claim profiles and evidence are not affected.",
-        confirmLabel: "Delete view",
+          closureCopy.text("The saved view is removed for everyone it was shared with. Claim profiles and evidence are not affected."),
+        confirmLabel: closureCopy.text("Delete view"),
         tone: "danger",
       });
       if (!ok) return;
@@ -472,7 +474,7 @@ export function SiuWorklistPanel({ teamId }: { teamId: string | null }) {
         setBusy(null);
       }
     },
-    [activeViewId, confirm, guard, loadCatalog, teamId],
+    [activeViewId, confirm, guard, loadCatalog, teamId, closureCopy],
   );
 
   const activeView = useMemo(
@@ -486,26 +488,19 @@ export function SiuWorklistPanel({ teamId }: { teamId: string | null }) {
   if (!teamId) return null;
 
   return (
-    <section data-testid="siu-worklist-panel" style={panelStyle}>
+    <section data-closure-ui={closureCopy.locale} data-testid="siu-worklist-panel" style={panelStyle}>
       <header style={{ marginBottom: 12 }}>
-        <h2 style={{ margin: 0, fontSize: 18 }}>SIU worklist</h2>
-        <p style={{ margin: "4px 0 0", color: "#475569", fontSize: 13 }}>
-          Saved views run a bounded query over this workspace&apos;s claim
-          profiles. Counts below are real database results — they are
-          operational signals only and do not determine fraud, authorship, or
-          legal admissibility.
-        </p>
+        <h2 style={{ margin: 0, fontSize: 18 }}>{closureCopy.text("SIU worklist")}</h2>
+        <p style={{ margin: "4px 0 0", color: "#475569", fontSize: 13 }}>{closureCopy.text("Saved views run a bounded query over this workspace's claim profiles. Counts below are real database results — they are operational signals only and do not determine fraud, authorship, or legal admissibility.")}</p>
       </header>
 
       {state.kind === "loading" ? (
-        <p style={mutedText} data-testid="siu-worklist-loading">
-          Loading saved views…
-        </p>
+        <p style={mutedText} data-testid="siu-worklist-loading">{closureCopy.text("Loading saved views…")}</p>
       ) : null}
 
       {state.kind === "denied" ? (
         <div style={denialBox} data-testid="siu-worklist-denied">
-          <strong>Access restricted</strong>
+          <strong>{closureCopy.text("Access restricted")}</strong>
           <p style={{ margin: "4px 0 0" }}>{state.reason}</p>
         </div>
       ) : null}
@@ -513,9 +508,7 @@ export function SiuWorklistPanel({ teamId }: { teamId: string | null }) {
       {state.kind === "error" ? (
         <div style={errBox} data-testid="siu-worklist-error">
           <p style={{ margin: 0 }}>{state.message}</p>
-          <button type="button" onClick={() => void loadCatalog()} style={ghostBtn}>
-            Try again
-          </button>
+          <button type="button" onClick={() => void loadCatalog()} style={ghostBtn}>{closureCopy.text("Try again")}</button>
         </div>
       ) : null}
 
@@ -525,14 +518,14 @@ export function SiuWorklistPanel({ teamId }: { teamId: string | null }) {
           data-testid="siu-worklist-notice"
           data-tone={notice.tone}
         >
-          {notice.message}
+          {closureCopy.text(notice.message)}
         </p>
       ) : null}
 
       {state.kind === "ready" ? (
         <>
           {/* Saved views */}
-          <h3 style={h3}>Saved views</h3>
+          <h3 style={h3}>{closureCopy.text("Saved views")}</h3>
           {/* Changing or clearing the applied view is part of the workflow,
               not an afterthought: without it an operator who runs a narrow
               view has no way back to the honest full worklist. Clearing runs
@@ -541,8 +534,8 @@ export function SiuWorklistPanel({ teamId }: { teamId: string | null }) {
           <div style={{ display: "flex", gap: 8, alignItems: "center", marginBottom: 8 }}>
             <span style={mutedText} data-testid="siu-active-view-label">
               {activeView
-                ? `Applied view: ${activeView.name}`
-                : "No view applied — showing every claim profile"}
+                ? closureCopy.text(`Applied view: ${activeView.name}`)
+                : closureCopy.text("No view applied — showing every claim profile")}
             </span>
             <button
               type="button"
@@ -550,18 +543,14 @@ export function SiuWorklistPanel({ teamId }: { teamId: string | null }) {
               disabled={!activeViewId || worklist.kind === "loading"}
               onClick={() => void runView("")}
               data-testid="siu-clear-view"
-            >
-              Clear applied view
-            </button>
+            >{closureCopy.text("Clear applied view")}</button>
             <button
               type="button"
               style={ghostBtn}
               disabled={worklist.kind === "loading"}
               onClick={() => void runView(activeViewId)}
               data-testid="siu-refresh-worklist"
-            >
-              Refresh results
-            </button>
+            >{closureCopy.text("Refresh results")}</button>
           </div>
           <ul style={listReset} data-testid="siu-saved-views">
             {state.views.map((view) => (
@@ -593,7 +582,7 @@ export function SiuWorklistPanel({ teamId }: { teamId: string | null }) {
                     onClick={() => void markUsedAndRun(view)}
                     data-testid="siu-saved-view-run"
                   >
-                    {busy === `use:${view.id}` ? "Running…" : "Run view"}
+                    {busy === `use:${view.id}` ? closureCopy.text("Running…") : closureCopy.text("Run view")}
                   </button>
                   {/* Manage controls appear only for a durable row the SERVER
                       returned as this operator's to manage. Inferring it from
@@ -608,28 +597,24 @@ export function SiuWorklistPanel({ teamId }: { teamId: string | null }) {
                         disabled={busy === `rename:${view.id}`}
                         onClick={async () => {
                           const next = await askReason({
-                            title: "Rename this view",
+                            title: closureCopy.text("Rename this view"),
                             reasonLabel: "New name",
                             reasonInitial: view.name,
                             reasonMaxLength: 120,
-                            confirmLabel: "Rename",
+                            confirmLabel: closureCopy.text("Rename"),
                             testId: "siu-saved-view-rename-dialog",
                           });
                           if (next) void renameView(view, next);
                         }}
                         data-testid="siu-saved-view-rename"
-                      >
-                        Rename
-                      </button>
+                      >{closureCopy.text("Rename")}</button>
                       <button
                         type="button"
                         style={ghostBtn}
                         disabled={busy === `delete:${view.id}`}
                         onClick={() => void deleteView(view)}
                         data-testid="siu-saved-view-delete"
-                      >
-                        Delete
-                      </button>
+                      >{closureCopy.text("Delete")}</button>
                     </>
                   ) : null}
                 </div>
@@ -638,18 +623,18 @@ export function SiuWorklistPanel({ teamId }: { teamId: string | null }) {
           </ul>
 
           {/* Create */}
-          <h3 style={h3}>Create a view</h3>
+          <h3 style={h3}>{closureCopy.text("Create a view")}</h3>
           <div
             style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}
             data-testid="siu-saved-view-create"
           >
             <input
               style={inputStyle}
-              placeholder="View name"
+              placeholder={closureCopy.text("View name")}
               data-testid="siu-draft-name"
               value={draftName}
               onChange={(e) => setDraftName(e.target.value)}
-              aria-label="Saved view name"
+              aria-label={closureCopy.text("Saved view name")}
             />
             <AppListbox
               value={draftStatus}
@@ -663,7 +648,7 @@ export function SiuWorklistPanel({ teamId }: { teamId: string | null }) {
                               "closed",
                             ].map((s) => ({ value: s, label: identifierLabel(s) }))]}
               onChange={(next) => setDraftStatus(next)}
-              ariaLabel={"Investigation status filter"}
+              ariaLabel={closureCopy.text("Investigation status filter")}
             />
             <label style={mutedText}>
               <input
@@ -671,18 +656,14 @@ export function SiuWorklistPanel({ teamId }: { teamId: string | null }) {
                 data-testid="siu-draft-missing"
                 checked={draftMissing}
                 onChange={(e) => setDraftMissing(e.target.checked)}
-              />{" "}
-              Missing required evidence
-            </label>
+              />{" "}{closureCopy.text("Missing required evidence")}</label>
             <label style={mutedText}>
               <input
                 type="checkbox"
                 data-testid="siu-draft-warnings"
                 checked={draftWarnings}
                 onChange={(e) => setDraftWarnings(e.target.checked)}
-              />{" "}
-              Open warning indicator
-            </label>
+              />{" "}{closureCopy.text("Open warning indicator")}</label>
             <button
               type="button"
               style={primaryBtn}
@@ -690,25 +671,23 @@ export function SiuWorklistPanel({ teamId }: { teamId: string | null }) {
               data-testid="siu-create-view"
               onClick={() => void createView()}
             >
-              {busy === "create" ? "Saving…" : "Save view"}
+              {busy === "create" ? closureCopy.text("Saving…") : closureCopy.text("Save view")}
             </button>
           </div>
 
           {/* Worklist */}
           <h3 style={h3}>
-            {activeView ? `Results · ${activeView.name}` : "Results"}
+            {activeView ? closureCopy.text(`Results · ${activeView.name}`) : closureCopy.text("Results")}
           </h3>
           {worklist.kind === "idle" ? (
-            <p style={mutedText} data-testid="siu-worklist-idle">
-              Run a saved view to see the claim profiles it matches.
-            </p>
+            <p style={mutedText} data-testid="siu-worklist-idle">{closureCopy.text("Run a saved view to see the claim profiles it matches.")}</p>
           ) : null}
           {worklist.kind === "loading" ? (
-            <p style={mutedText}>Running the view…</p>
+            <p style={mutedText}>{closureCopy.text("Running the view…")}</p>
           ) : null}
           {worklist.kind === "denied" ? (
             <div style={denialBox} data-testid="siu-worklist-results-denied">
-              <strong>Access restricted</strong>
+              <strong>{closureCopy.text("Access restricted")}</strong>
               <p style={{ margin: "4px 0 0" }}>{worklist.reason}</p>
             </div>
           ) : null}
@@ -716,29 +695,25 @@ export function SiuWorklistPanel({ teamId }: { teamId: string | null }) {
             <div style={errBox}>{worklist.message}</div>
           ) : null}
           {worklist.kind === "ready" && worklist.rows.length === 0 ? (
-            <p style={mutedText} data-testid="siu-worklist-empty">
-              No claim profile in this workspace matches this view. That is a
-              real zero result, not a failed or blocked read.
-            </p>
+            <p style={mutedText} data-testid="siu-worklist-empty">{closureCopy.text("No claim profile in this workspace matches this view. That is a real zero result, not a failed or blocked read.")}</p>
           ) : null}
           {worklist.kind === "ready" && worklist.rows.length > 0 ? (
             <>
               <p style={mutedText} data-testid="siu-worklist-total">
-                {worklist.total} matching claim profile
-                {worklist.total === 1 ? "" : "s"}
+                {worklist.total}{closureCopy.text(" matching claim profile" + (worklist.total === 1 ? "" : "s"))}
                 {worklist.truncated
-                  ? ` · showing the first ${worklist.rows.length}`
+                  ? closureCopy.text(` · showing the first ${worklist.rows.length}`)
                   : ""}
               </p>
               <table style={tableStyle} data-testid="siu-worklist-table">
                 <thead>
                   <tr>
-                    <th style={th}>Claim</th>
-                    <th style={th}>Status</th>
-                    <th style={th}>Missing required</th>
-                    <th style={th}>Warnings</th>
-                    <th style={th}>Open follow-ups</th>
-                    <th style={th}>Exports</th>
+                    <th style={th}>{closureCopy.text("Claim")}</th>
+                    <th style={th}>{closureCopy.text("Status")}</th>
+                    <th style={th}>{closureCopy.text("Missing required")}</th>
+                    <th style={th}>{closureCopy.text("Warnings")}</th>
+                    <th style={th}>{closureCopy.text("Open follow-ups")}</th>
+                    <th style={th}>{closureCopy.text("Exports")}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -746,7 +721,7 @@ export function SiuWorklistPanel({ teamId }: { teamId: string | null }) {
                     <tr key={row.profileId} data-case-id={row.caseId}>
                       <td style={td}>
                         <Link href={`/cases/${row.caseId}`}>
-                          {row.claimNumber ?? `Case ${row.caseId.slice(0, 8)}…`}
+                          {row.claimNumber ?? closureCopy.text(`Case ${row.caseId.slice(0, 8)}…`)}
                         </Link>
                         <div style={mutedText}>{row.claimType}</div>
                       </td>
@@ -765,17 +740,17 @@ export function SiuWorklistPanel({ teamId }: { teamId: string | null }) {
           ) : null}
 
           {/* Intake templates */}
-          <h3 style={h3}>Intake templates</h3>
+          <h3 style={h3}>{closureCopy.text("Intake templates")}</h3>
           {state.templates.length === 0 ? (
-            <p style={mutedText}>No intake templates are published.</p>
+            <p style={mutedText}>{closureCopy.text("No intake templates are published.")}</p>
           ) : (
             <table style={tableStyle} data-testid="siu-intake-templates">
               <thead>
                 <tr>
-                  <th style={th}>Template</th>
-                  <th style={th}>Claim type</th>
-                  <th style={th}>Items</th>
-                  <th style={th}>Required</th>
+                  <th style={th}>{closureCopy.text("Template")}</th>
+                  <th style={th}>{closureCopy.text("Claim type")}</th>
+                  <th style={th}>{closureCopy.text("Items")}</th>
+                  <th style={th}>{closureCopy.text("Required")}</th>
                 </tr>
               </thead>
               <tbody>

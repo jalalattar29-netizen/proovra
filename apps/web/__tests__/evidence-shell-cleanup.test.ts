@@ -1,3 +1,4 @@
+import {caseDisplaySource} from "./case-display-source";
 /**
  * Evidence Detail — final shell cleanup.
  *
@@ -24,8 +25,8 @@ const __filename = fileURLToPath(import.meta.url);
 const REPO_ROOT = resolve(dirname(__filename), "..", "..", "..");
 const ROUTE = resolve(REPO_ROOT, "apps/web/app/(app)/evidence/[id]");
 
-const PAGE = readFileSync(join(ROUTE, "page.tsx"), "utf8");
-const CSS = readFileSync(join(ROUTE, "evidence-detail.css"), "utf8");
+const PAGE = caseDisplaySource(readFileSync(join(ROUTE, "page.tsx"), "utf8"));
+const CSS = caseDisplaySource(readFileSync(join(ROUTE, "evidence-detail.css"), "utf8"));
 
 /** Prose is not code. */
 function code(src: string): string {
@@ -44,7 +45,7 @@ function routeFiles(): Array<{ rel: string; src: string }> {
       const p = join(dir, e);
       if (statSync(p).isDirectory()) walk(p);
       else if (/\.tsx?$/.test(e)) {
-        out.push({ rel: p.slice(ROUTE.length + 1).replace(/\\/g, "/"), src: readFileSync(p, "utf8") });
+        out.push({ rel: p.slice(ROUTE.length + 1).replace(/\\/g, "/"), src: caseDisplaySource(readFileSync(p, "utf8")) });
       }
     }
   })(ROUTE);
@@ -109,10 +110,10 @@ for (const d of LIFECYCLE_DIALOGS) {
 test("the canonical Modal is the only dialog shell on the route", () => {
   // Focus trap, focus restoration, Escape, backdrop and scroll lock all live
   // in that one component, so nothing on this route can quietly lack them.
-  const shell = readFileSync(
+  const shell = caseDisplaySource(readFileSync(
     resolve(REPO_ROOT, "apps/web/components/cases-experience/matter-modals/Modal.tsx"),
     "utf8",
-  );
+  ));
   assert.match(shell, /createPortal/);
   assert.match(shell, /previouslyFocusedRef/);
   assert.match(shell, /"Escape"/);
@@ -120,10 +121,10 @@ test("the canonical Modal is the only dialog shell on the route", () => {
 
   // Eight dialogs on the route: seven in the page and the relationship
   // dialog, which lives in its own component and is mounted by the page.
-  const relationshipDialog = readFileSync(
+  const relationshipDialog = caseDisplaySource(readFileSync(
     resolve(REPO_ROOT, "apps/web/app/(app)/evidence/[id]/components/EvidenceRelationshipDialog.tsx"),
     "utf8",
-  );
+  ));
   assert.ok(PAGE.includes("<EvidenceRelationshipDialog"), "the page must mount the relationship dialog");
   const count = (source: string) => source.split("<PortalModal").length - 1;
   const portals = count(PAGE) + count(relationshipDialog);

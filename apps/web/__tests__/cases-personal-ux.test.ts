@@ -1,3 +1,4 @@
+import { caseDisplaySource } from "./case-display-source";
 /**
  * Phase CASES-PERSONAL-UX — source-pinned contract for the Cases page.
  *
@@ -42,7 +43,7 @@ const __dirname = dirname(__filename);
 const REPO_ROOT = resolve(__dirname, "../../..");
 
 function src(rel: string): string {
-  return readFileSync(resolve(REPO_ROOT, rel), "utf8");
+  return caseDisplaySource(readFileSync(resolve(REPO_ROOT, rel), "utf8"));
 }
 
 const CASES_PAGE = src("apps/web/components/cases-experience/CasesIndex.tsx");
@@ -197,7 +198,7 @@ test("Risk select is gated on canSeeAdvancedCaseOps (hidden on personal workspac
   // `{canSeeAdvancedCaseOps ? (...) : null}` conditional.
   assert.match(
     CASES_PAGE,
-    /\{canSeeAdvancedCaseOps \? \(\s*\n?\s*<AppListbox[\s\S]{0,700}?ariaLabel=\{"Risk level"\}/,
+    /\{canSeeAdvancedCaseOps \? \(\s*\n?\s*<AppListbox[\s\S]{0,700}?ariaLabel=(?:"Risk level"|\{"Risk level"\})/,
   );
 });
 

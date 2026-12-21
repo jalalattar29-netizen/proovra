@@ -1,4 +1,5 @@
 "use client";
+import { useEvidenceCopy as useExpansionCopy } from "../../lib/evidence-copy/use-evidence-copy";
 
 /**
  * PHASE 12B (Evidence Operations) — Policy scope panel.
@@ -79,6 +80,7 @@ export function PolicyScopePanel({
 }: {
   onAssignmentsChanged?: () => void;
 }) {
+  const expansionCopy = useExpansionCopy();
   const workspaceId = useActiveWorkspaceId();
   const { stamp, isStale } = useTenantGuard();
   const stepUp = useStepUpAction({ teamId: workspaceId });
@@ -209,25 +211,18 @@ export function PolicyScopePanel({
   );
 
   return (
-    <section data-redaction-policy-scope style={sectionStyle}>
+    <section data-evidence-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} data-redaction-policy-scope style={sectionStyle}>
       <StepUpModal control={stepUp} />
 
       <header style={headerStyle}>
         <div>
-          <strong style={{ fontSize: 13 }}>Where policies apply</strong>
-          <p style={mutedStyle}>
-            Which policy version is assigned at a scope, and which one
-            actually applies once the workspace, case and project levels
-            are combined. The platform resolves this — nothing here is
-            decided in your browser.
-          </p>
+          <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ fontSize: 13 }}>{expansionCopy.text("Where policies apply")}</strong>
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={mutedStyle}>{expansionCopy.text("Which policy version is assigned at a scope, and which one actually applies once the workspace, case and project levels are combined. The platform resolves this — nothing here is decided in your browser.")}</p>
         </div>
       </header>
 
       <div style={controlsStyle}>
-        <label style={labelStyle}>
-          Scope&nbsp;
-          <AppListbox
+        <label data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={labelStyle}>{expansionCopy.text("Scope ")}<AppListbox
             value={scope}
             options={[
               ...POLICY_ASSIGNMENT_SCOPES.map((s) => ({ value: s, label: identifierLabel(s) })),
@@ -239,164 +234,143 @@ export function PolicyScopePanel({
             triggerProps={{ "data-redaction-policy-scope-select": "" }}
           />
         </label>
-        {scope === "CASE" ? (
+        {expansionCopy.text(scope === "CASE" ? (
           // PRO-R3-08 — said plainly: a record can belong to several cases, so
           // a detection run does not pick one; only GLOBAL, WORKSPACE and
           // PROJECT assignments are applied to detection today.
-          <small data-redaction-policy-scope-case-note style={{ color: "#475569", flexBasis: "100%" }}>
-            A case assignment is recorded and shown here, but detection runs apply only the
-            workspace and project assignments (a record can belong to several cases).
-          </small>
-        ) : null}
-        {needsTarget ? (
-          <label style={labelStyle}>
-            {scope === "CASE" ? "Case id" : "Project id"}&nbsp;
+          <small data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} data-redaction-policy-scope-case-note style={{ color: "#475569", flexBasis: "100%" }}>{expansionCopy.text("A case assignment is recorded and shown here, but detection runs apply only the workspace and project assignments (a record can belong to several cases).")}</small>
+        ) : null)}
+        {expansionCopy.text(needsTarget ? (
+          <label data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={labelStyle}>
+            {expansionCopy.text(scope === "CASE" ? "Case id" : "Project id")}&nbsp;
             <input
               data-redaction-policy-scope-target
               value={scopeTargetId}
               onChange={(e) => setScopeTargetId(e.target.value)}
-              placeholder="Paste the ID"
+              placeholder={expansionCopy.text("Paste the ID")}
               style={{ ...inputStyle, minWidth: 260 }}
             />
           </label>
-        ) : null}
-        <button
+        ) : null)}
+        <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
           type="button"
           data-redaction-policy-scope-refresh
           onClick={() => void load()}
           disabled={phase === "loading"}
           style={subtleButtonStyle}
         >
-          {phase === "loading" ? "Loading…" : "Refresh"}
+          {expansionCopy.text(phase === "loading" ? "Loading…" : "Refresh")}
         </button>
       </div>
 
-      {message ? (
-        <p data-redaction-policy-scope-message style={noticeStyle}>
-          {message}
+      {expansionCopy.text(message ? (
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} data-redaction-policy-scope-message style={noticeStyle}>
+          {expansionCopy.text(message)}
         </p>
-      ) : null}
+      ) : null)}
 
-      {phase === "denied" ? (
-        <p data-redaction-policy-scope-denied style={mutedStyle}>
-          You don&apos;t have permission to view policy assignments for this
-          workspace.
+      {expansionCopy.text(phase === "denied" ? (
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} data-redaction-policy-scope-denied style={mutedStyle}>{expansionCopy.text("You don't have permission to view policy assignments for this workspace.")}</p>
+      ) : null)}
+
+      {expansionCopy.text(phase === "error" ? (
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} data-redaction-policy-scope-error style={errorStyle}>
+          {expansionCopy.text(message ?? "We couldn't load the policy scope.")}
         </p>
-      ) : null}
+      ) : null)}
 
-      {phase === "error" ? (
-        <p data-redaction-policy-scope-error style={errorStyle}>
-          {message ?? "We couldn't load the policy scope."}
-        </p>
-      ) : null}
-
-      {phase === "ready" ? (
+      {expansionCopy.text(phase === "ready" ? (
         <>
           <div style={{ marginTop: 10 }}>
-            <strong style={{ fontSize: 12 }}>Assignments at this scope</strong>
-            {assignments.length === 0 ? (
-              <p data-redaction-policy-assignments-empty style={mutedStyle}>
-                No policy is assigned at this scope. The next level up
-                applies.
-              </p>
+            <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ fontSize: 12 }}>{expansionCopy.text("Assignments at this scope")}</strong>
+            {expansionCopy.text(assignments.length === 0 ? (
+              <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} data-redaction-policy-assignments-empty style={mutedStyle}>{expansionCopy.text("No policy is assigned at this scope. The next level up applies.")}</p>
             ) : (
               <table data-redaction-policy-assignments-table style={tableStyle}>
                 <thead>
                   <tr style={{ textAlign: "left", color: "#475569" }}>
-                    <th style={thStyle}>Policy</th>
-                    <th style={thStyle}>Version</th>
-                    <th style={thStyle}>Target</th>
-                    <th style={thStyle}>Assigned</th>
+                    <th style={thStyle}>{expansionCopy.text("Policy")}</th>
+                    <th style={thStyle}>{expansionCopy.text("Version")}</th>
+                    <th style={thStyle}>{expansionCopy.text("Target")}</th>
+                    <th style={thStyle}>{expansionCopy.text("Assigned")}</th>
                     <th style={thStyle} />
                   </tr>
                 </thead>
                 <tbody>
-                  {assignments.map((a) => (
+                  {expansionCopy.text(assignments.map((a) => (
                     <tr
                       key={a.id}
                       data-redaction-policy-assignment-row={a.id}
                       data-redaction-policy-assignment-version={a.policyVersionId}
                     >
                       <td style={tdStyle}>
-                        <code>{a.policyId.slice(0, 8)}…</code>
+                        <code>{expansionCopy.text(a.policyId.slice(0, 8))}{expansionCopy.text("…")}</code>
                       </td>
                       <td style={tdStyle}>
-                        <code>{a.policyVersionId.slice(0, 8)}…</code>
+                        <code>{expansionCopy.text(a.policyVersionId.slice(0, 8))}{expansionCopy.text("…")}</code>
                       </td>
                       <td style={tdStyle}>
-                        {a.scopeTargetId ? (
-                          <code>{a.scopeTargetId.slice(0, 8)}…</code>
+                        {expansionCopy.text(a.scopeTargetId ? (
+                          <code>{expansionCopy.text(a.scopeTargetId.slice(0, 8))}{expansionCopy.text("…")}</code>
                         ) : (
                           "—"
-                        )}
+                        ))}
                       </td>
-                      <td style={tdStyle}>{safeDate(a.assignedAtUtc)}</td>
+                      <td style={tdStyle}>{expansionCopy.text(safeDate(a.assignedAtUtc))}</td>
                       <td style={tdStyle}>
-                        <button
+                        <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                           type="button"
                           data-redaction-policy-assignment-revoke={a.id}
                           disabled={pendingId === a.id}
                           onClick={() => void revoke(a)}
                           style={dangerButtonStyle}
                         >
-                          {pendingId === a.id ? "Withdrawing…" : "Withdraw"}
+                          {expansionCopy.text(pendingId === a.id ? "Withdrawing…" : "Withdraw")}
                         </button>
                       </td>
                     </tr>
-                  ))}
+                  )))}
                 </tbody>
               </table>
-            )}
+            ))}
           </div>
 
           <div style={{ marginTop: 12 }}>
-            <strong style={{ fontSize: 12 }}>What actually applies here</strong>
-            {!effective ? (
-              <p data-redaction-policy-effective-empty style={mutedStyle}>
-                No effective policy could be resolved for this scope.
-              </p>
+            <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ fontSize: 12 }}>{expansionCopy.text("What actually applies here")}</strong>
+            {expansionCopy.text(!effective ? (
+              <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} data-redaction-policy-effective-empty style={mutedStyle}>{expansionCopy.text("No effective policy could be resolved for this scope.")}</p>
             ) : (
               <div data-redaction-policy-effective>
-                <p style={mutedStyle}>
-                  Resolved {safeDate(effective.effectiveAtUtc)}.
-                </p>
-                {effective.resolution.length === 0 ? (
-                  <p style={mutedStyle}>
-                    No policy is assigned anywhere above this scope, so every
-                    detector and kind is enabled by default.
-                  </p>
+                <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={mutedStyle}>{expansionCopy.text("Resolved ")}{expansionCopy.text(safeDate(effective.effectiveAtUtc))}{expansionCopy.text(".")}</p>
+                {expansionCopy.text(effective.resolution.length === 0 ? (
+                  <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={mutedStyle}>{expansionCopy.text("No policy is assigned anywhere above this scope, so every detector and kind is enabled by default.")}</p>
                 ) : (
                   <ul
                     data-redaction-policy-effective-resolution
                     style={listStyle}
                   >
-                    {effective.resolution.map((r) => (
+                    {expansionCopy.text(effective.resolution.map((r) => (
                       <li key={`${r.scope}:${r.policyVersionId}`}>
-                        {identifierLabel(r.scope)}
-                        {r.scopeTargetId
+                        {expansionCopy.text(identifierLabel(r.scope))}
+                        {expansionCopy.text(r.scopeTargetId
                           ? ` (${r.scopeTargetId.slice(0, 8)}…)`
-                          : ""}{" "}
-                        → policy <code>{r.policyId.slice(0, 8)}…</code> v
-                        {r.versionOrdinal}
+                          : "")}{expansionCopy.text(" ")}{expansionCopy.text("→ policy ")}<code>{expansionCopy.text(r.policyId.slice(0, 8))}{expansionCopy.text("…")}</code>{expansionCopy.text(" v")}{r.versionOrdinal}
                       </li>
-                    ))}
+                    )))}
                   </ul>
-                )}
-                <p style={mutedStyle}>
-                  Detectors turned off:{" "}
-                  {disabledKeys(effective.providers) || "none"}
+                ))}
+                <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={mutedStyle}>{expansionCopy.text("Detectors turned off:")}{expansionCopy.text(" ")}
+                  {expansionCopy.text(disabledKeys(effective.providers) || "none")}
                 </p>
-                <p style={mutedStyle}>
-                  Kinds turned off: {disabledKeys(effective.kinds) || "none"}
+                <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={mutedStyle}>{expansionCopy.text("Kinds turned off: ")}{expansionCopy.text(disabledKeys(effective.kinds) || "none")}
                 </p>
-                <p style={mutedStyle}>
-                  Custom rules in force: {effective.customRules.length}
+                <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={mutedStyle}>{expansionCopy.text("Custom rules in force: ")}{effective.customRules.length}
                 </p>
               </div>
-            )}
+            ))}
           </div>
         </>
-      ) : null}
+      ) : null)}
     </section>
   );
 }

@@ -1,3 +1,4 @@
+import {caseDisplaySource} from "./case-display-source";
 /**
  * OA-13 — SUPPORT ACCESS: what the product says a grant does is what it does.
  *
@@ -38,7 +39,7 @@ function sources(root: string, skip: (rel: string) => boolean = () => false): Ar
       if (!/\.(ts|tsx|js|jsx|mjs)$/.test(name)) continue;
       const rel = relative(REPO, full).split(sep).join("/");
       if (skip(rel)) continue;
-      out.push({ rel, text: readFileSync(full, "utf8") });
+      out.push({ rel, text: caseDisplaySource(readFileSync(full, "utf8")) });
     }
   };
   walk(root);
@@ -64,7 +65,7 @@ test("OA-13 — no client sends the support-context header or enters a support c
 });
 
 test("OA-13 — the staff console has no Enter control and no context to be in", () => {
-  const page = code(readFileSync(join(WEB, "app/(app)/admin/support-access/page.tsx"), "utf8"));
+  const page = code(caseDisplaySource(readFileSync(join(WEB, "app/(app)/admin/support-access/page.tsx"), "utf8")));
   assert.doesNotMatch(page, /data-support-access-enter/);
   assert.doesNotMatch(page, /supportContextToken/);
   assert.doesNotMatch(page, /Enter support context/);
@@ -74,7 +75,7 @@ test("OA-13 — the staff console has no Enter control and no context to be in",
 });
 
 test("OA-13 — the staff console asks the customer and never names their approver", () => {
-  const page = code(readFileSync(join(WEB, "app/(app)/admin/support-access/page.tsx"), "utf8"));
+  const page = code(caseDisplaySource(readFileSync(join(WEB, "app/(app)/admin/support-access/page.tsx"), "utf8")));
   assert.ok(page.includes('"/v1/support-access/requests"'), "the console cannot send a request to the customer");
   // The projection type still carries the stored column; no request body may.
   assert.doesNotMatch(page, /approvedByUserId: (?!string)/, "the console sends an approver the operator typed");
@@ -85,11 +86,11 @@ test("OA-13 — the staff console asks the customer and never names their approv
 });
 
 test("OA-13 — the customer answers in the customer's own pages", () => {
-  const org = readFileSync(join(WEB, "app/(app)/organizations/[id]/admin/security/page.tsx"), "utf8");
+  const org = caseDisplaySource(readFileSync(join(WEB, "app/(app)/organizations/[id]/admin/security/page.tsx"), "utf8"));
   assert.match(org, /<SupportAccessRequestsPanel organizationId=\{orgId\} \/>/);
-  const settings = readFileSync(join(WEB, "app/(app)/settings/page.tsx"), "utf8");
+  const settings = caseDisplaySource(readFileSync(join(WEB, "app/(app)/settings/page.tsx"), "utf8"));
   assert.match(settings, /<SupportAccessRequestsPanel \/>/);
-  const panel = code(readFileSync(join(WEB, "components/identity-security/SupportAccessRequestsPanel.tsx"), "utf8"));
+  const panel = code(caseDisplaySource(readFileSync(join(WEB, "components/identity-security/SupportAccessRequestsPanel.tsx"), "utf8")));
   assert.ok(panel.includes("/v1/support-access/customer/requests"));
   // The approval states the terms on screen: organization, workspace, level, duration.
   for (const term of ["organizationId: item.organizationId", "teamId: item.workspace?.id ?? null", "accessLevel: item.accessLevel", "durationSeconds: item.requestedDurationSeconds"]) {
@@ -115,26 +116,26 @@ test("OA-13 — the shared copy describes exactly the endpoints that honour a gr
     ["services/api/src/routes/admin-evidence-ops.routes.ts", "services/api/src/routes/admin-search.routes.ts"],
     "another endpoint honours a support grant: update SUPPORT_GRANT_PERMITS to say what it discloses",
   );
-  const copy = readFileSync(join(WEB, "lib/support-access/supportAccessCopy.ts"), "utf8");
+  const copy = caseDisplaySource(readFileSync(join(WEB, "lib/support-access/supportAccessCopy.ts"), "utf8"));
   assert.match(copy, /internal search/);
   assert.match(copy, /evidence operations roster/);
   assert.match(copy, /email address of a record's owner/);
 });
 
 test("OA-13 — the banner no longer says the operator is acting inside the customer", () => {
-  const banner = code(readFileSync(join(WEB, "components/app-shell-v2/SupportAccessBanner.tsx"), "utf8"));
+  const banner = code(caseDisplaySource(readFileSync(join(WEB, "components/app-shell-v2/SupportAccessBanner.tsx"), "utf8")));
   assert.doesNotMatch(banner, /You are acting as/);
   assert.match(banner, /gives no access to the customer&apos;s workspace/);
 });
 
 test("OA-13 — approval is confirmed by a step-up whose dialog is inside no form; deny and revoke are not gated", () => {
-  const panel = code(readFileSync(join(WEB, "components/identity-security/SupportAccessRequestsPanel.tsx"), "utf8"));
+  const panel = code(caseDisplaySource(readFileSync(join(WEB, "components/identity-security/SupportAccessRequestsPanel.tsx"), "utf8")));
   assert.doesNotMatch(panel, /<form\b/, "the panel must not wrap its controls or the step-up dialog in a form (OA-01)");
   assert.equal(panel.split("<StepUpModal ").length - 1, 1, "exactly one step-up dialog");
   assert.match(panel, /if \(action === "approve"\) \{[\s\S]{0,400}stepUp\.runStepUpAction\(send, \{\s*teamId: item\.stepUpTeamId \?\? null,\s*title: "Approve PROOVRA support access",\s*\}\)/);
   assert.match(panel, /\} else \{\s*await send\(\);/, "deny and revoke are sent directly");
 
-  const routes = code(readFileSync(join(REPO, "services/api/src/routes/enterprise-security.routes.ts"), "utf8"));
+  const routes = code(caseDisplaySource(readFileSync(join(REPO, "services/api/src/routes/enterprise-security.routes.ts"), "utf8")));
   const handler = (name: string) => {
     const start = routes.indexOf(`"/v1/support-access/customer/requests/:grantId/${name}"`);
     assert.ok(start > 0, `no ${name} route`);

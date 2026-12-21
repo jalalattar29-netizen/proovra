@@ -1,4 +1,5 @@
 "use client";
+import {useClosureCopy} from "../../../lib/closure-copy/use-closure-copy";
 
 /**
  * PROOVRA Phase 2A Closure — PDF viewer.
@@ -19,12 +20,13 @@ export type PdfViewerProps = {
 };
 
 export function PdfViewer({ src, evidenceId, annotations }: PdfViewerProps) {
+  const closureCopy = useClosureCopy();
   const [page, setPage] = useState(1);
   const pageAnnotations = annotations.filter(
     (a) => a.pageNumber !== null && a.parentAnnotationId === null,
   );
   return (
-    <div
+    <div data-closure-ui={closureCopy.locale}
       data-pdf-viewer
       data-evidence-id={evidenceId}
       style={{
@@ -63,11 +65,8 @@ export function PdfViewer({ src, evidenceId, annotations }: PdfViewerProps) {
             data-pdf-prev
             onClick={() => setPage((p) => Math.max(1, p - 1))}
             style={pdfBtn}
-          >
-            ← Prev
-          </button>
-          <span style={{ minWidth: 90 }}>
-            Page <input
+          >{closureCopy.text("← Prev")}</button>
+          <span style={{ minWidth: 90 }}>{closureCopy.text("Page ")}<input
               data-pdf-page-input
               type="number"
               min={1}
@@ -88,9 +87,7 @@ export function PdfViewer({ src, evidenceId, annotations }: PdfViewerProps) {
             data-pdf-next
             onClick={() => setPage((p) => p + 1)}
             style={pdfBtn}
-          >
-            Next →
-          </button>
+          >{closureCopy.text("Next →")}</button>
           <span style={{ flex: 1 }} />
           <a
             href={src}
@@ -98,13 +95,11 @@ export function PdfViewer({ src, evidenceId, annotations }: PdfViewerProps) {
             rel="noreferrer"
             data-pdf-open-external
             style={{ fontSize: 11, color: "#0f172a" }}
-          >
-            Open in new tab ↗
-          </a>
+          >{closureCopy.text("Open in new tab ↗")}</a>
         </div>
         <iframe
           data-pdf-iframe
-          title="Evidence PDF"
+          title={closureCopy.text("Evidence PDF")}
           src={`${src}#page=${page}`}
           style={{
             flex: 1,
@@ -124,11 +119,9 @@ export function PdfViewer({ src, evidenceId, annotations }: PdfViewerProps) {
           overflowY: "auto",
         }}
       >
-        <strong style={{ display: "block", marginBottom: 6 }}>
-          Annotations
-        </strong>
+        <strong style={{ display: "block", marginBottom: 6 }}>{closureCopy.text("Annotations")}</strong>
         {pageAnnotations.length === 0 ? (
-          <small style={{ color: "#94a3b8" }}>No page-bound annotations.</small>
+          <small style={{ color: "#94a3b8" }}>{closureCopy.text("No page-bound annotations.")}</small>
         ) : (
           pageAnnotations.map((a) => (
             <button
@@ -153,7 +146,7 @@ export function PdfViewer({ src, evidenceId, annotations }: PdfViewerProps) {
                 cursor: "pointer",
               }}
             >
-              <strong>p.{a.pageNumber}</strong> {a.annotationType}
+              <strong>{closureCopy.text("p.")}{a.pageNumber}</strong> {a.annotationType}
               {a.body ? <div style={{ color: "#cbd5e1" }}>{a.body.slice(0, 60)}</div> : null}
             </button>
           ))

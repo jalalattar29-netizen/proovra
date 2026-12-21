@@ -1,4 +1,5 @@
 "use client";
+import {useAdvancedCopy as useExpansionCopy} from "../../../lib/advanced-copy/use-advanced-copy";
 
 /**
  * Phase 4A — Governance Platform Dashboard.
@@ -29,6 +30,7 @@ export default function GovernancePlatformPage() {
 }
 
 function Shell() {
+  const expansionCopy = useExpansionCopy();
   const [dashboard, setDashboard] = useState<GovernanceDashboardProjection | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -53,9 +55,9 @@ function Shell() {
       data-governance-platform
       header={
         <PageHeader
-          eyebrow="Governance"
-          title="Governance Platform"
-          subtitle="Compliance · access reviews · delegated administration · cross-org · policy violations · audit health · security health · trust health."
+          eyebrow={expansionCopy.text("Governance")}
+          title={expansionCopy.text("Governance Platform")}
+          subtitle={expansionCopy.text("Compliance · access reviews · delegated administration · cross-org · policy violations · audit health · security health · trust health.")}
           primaryAction={
             <Button
               variant="enterprise"
@@ -64,7 +66,7 @@ function Shell() {
               loading={busy}
               onClick={() => void refresh()}
             >
-              {busy ? "Loading…" : "Refresh"}
+              {busy ? expansionCopy.text("Loading…") : expansionCopy.text("Refresh")}
             </Button>
           }
         />
@@ -74,75 +76,75 @@ function Shell() {
         data-governance-platform-nav
         style={{ display: "flex", gap: 10, flexWrap: "wrap" }}
       >
-        <a data-governance-platform-link="departments" href="/governance-platform/departments" style={navLink}>Departments</a>
-        <a data-governance-platform-link="delegated-admin" href="/security-center/identity" style={navLink} title="Delegated administration is managed per member in Security Center">Delegated administration</a>
-        <a data-governance-platform-link="policies" href="/governance-platform/policies" style={navLink}>Policies</a>
-        <a data-governance-platform-link="access-reviews" href="/governance-platform/access-reviews" style={navLink}>Access Reviews</a>
-        <a data-governance-platform-link="cross-org" href="/governance-platform/cross-org" style={navLink}>Cross-Org</a>
+        <a data-governance-platform-link="departments" href="/governance-platform/departments" style={navLink}>{expansionCopy.text("Departments")}</a>
+        <a data-governance-platform-link="delegated-admin" href="/security-center/identity" style={navLink} title={expansionCopy.text("Delegated administration is managed per member in Security Center")}>{expansionCopy.text("Delegated administration")}</a>
+        <a data-governance-platform-link="policies" href="/governance-platform/policies" style={navLink}>{expansionCopy.text("Policies")}</a>
+        <a data-governance-platform-link="access-reviews" href="/governance-platform/access-reviews" style={navLink}>{expansionCopy.text("Access Reviews")}</a>
+        <a data-governance-platform-link="cross-org" href="/governance-platform/cross-org" style={navLink}>{expansionCopy.text("Cross-Org")}</a>
       </nav>
 
       {!dashboard ? (
         <EmptyState
           framed
-          title="Loading governance metrics…"
+          title={expansionCopy.text("Loading governance metrics…")}
           purpose="Compliance, access-review, delegated-admin and cross-org posture appears here once the governance dashboard loads."
         />
       ) : (
         <>
-          <Family title="Policy compliance" anchor="data-governance-compliance">
-            <Tile label="Policies" value={dashboard.compliance.policyCount} />
-            <Tile label="Active" value={dashboard.compliance.policiesActive} />
-            <Tile label="Draft" value={dashboard.compliance.policiesDraft} />
-            <Tile label="Deprecated" value={dashboard.compliance.policiesDeprecated} />
+          <Family title={expansionCopy.text("Policy compliance")} anchor="data-governance-compliance">
+            <Tile label={expansionCopy.text("Policies")} value={dashboard.compliance.policyCount} />
+            <Tile label={expansionCopy.text("Active")} value={dashboard.compliance.policiesActive} />
+            <Tile label={expansionCopy.text("Draft")} value={dashboard.compliance.policiesDraft} />
+            <Tile label={expansionCopy.text("Deprecated")} value={dashboard.compliance.policiesDeprecated} />
           </Family>
-          <Family title="Access reviews" anchor="data-governance-access-reviews">
-            <Tile label="Total campaigns" value={dashboard.accessReviews.totalCampaigns} />
-            <Tile label="Open" value={dashboard.accessReviews.openCampaigns} />
-            <Tile label="Pending items" value={dashboard.accessReviews.pendingItems} />
-            <Tile label="Approved" value={dashboard.accessReviews.approvedItems} />
-            <Tile label="Revoked" value={dashboard.accessReviews.revokedItems} />
-            <Tile label="Escalated" value={dashboard.accessReviews.escalatedItems} />
+          <Family title={expansionCopy.text("Access reviews")} anchor="data-governance-access-reviews">
+            <Tile label={expansionCopy.text("Total campaigns")} value={dashboard.accessReviews.totalCampaigns} />
+            <Tile label={expansionCopy.text("Open")} value={dashboard.accessReviews.openCampaigns} />
+            <Tile label={expansionCopy.text("Pending items")} value={dashboard.accessReviews.pendingItems} />
+            <Tile label={expansionCopy.text("Approved")} value={dashboard.accessReviews.approvedItems} />
+            <Tile label={expansionCopy.text("Revoked")} value={dashboard.accessReviews.revokedItems} />
+            <Tile label={expansionCopy.text("Escalated")} value={dashboard.accessReviews.escalatedItems} />
           </Family>
-          <Family title="Delegated admin" anchor="data-governance-delegated">
-            <Tile label="Active scopes" value={dashboard.delegatedAdminActivity.activeGrants} />
-            <Tile label="Revoked · 30d" value={dashboard.delegatedAdminActivity.revokedLast30d} />
+          <Family title={expansionCopy.text("Delegated admin")} anchor="data-governance-delegated">
+            <Tile label={expansionCopy.text("Active scopes")} value={dashboard.delegatedAdminActivity.activeGrants} />
+            <Tile label={expansionCopy.text("Revoked · 30d")} value={dashboard.delegatedAdminActivity.revokedLast30d} />
           </Family>
-          <Family title="Departments" anchor="data-governance-departments-tiles">
-            <Tile label="Total" value={dashboard.departments.total} />
+          <Family title={expansionCopy.text("Departments")} anchor="data-governance-departments-tiles">
+            <Tile label={expansionCopy.text("Total")} value={dashboard.departments.total} />
           </Family>
-          <Family title="Cross-org" anchor="data-governance-cross-org">
-            <Tile label="Active" value={dashboard.crossOrg.activeGrants} />
-            <Tile label="Pending invitations" value={dashboard.crossOrg.pendingInvitations} />
+          <Family title={expansionCopy.text("Cross-org")} anchor="data-governance-cross-org">
+            <Tile label={expansionCopy.text("Active")} value={dashboard.crossOrg.activeGrants} />
+            <Tile label={expansionCopy.text("Pending invitations")} value={dashboard.crossOrg.pendingInvitations} />
           </Family>
-          <Family title="Policy violations" anchor="data-governance-violations">
-            <Tile label="Total · 30d" value={dashboard.policyViolations.totalLast30d} />
-            <Tile label="Blocking · 30d" value={dashboard.policyViolations.blockingLast30d} />
+          <Family title={expansionCopy.text("Policy violations")} anchor="data-governance-violations">
+            <Tile label={expansionCopy.text("Total · 30d")} value={dashboard.policyViolations.totalLast30d} />
+            <Tile label={expansionCopy.text("Blocking · 30d")} value={dashboard.policyViolations.blockingLast30d} />
           </Family>
-          <Family title="Audit health" anchor="data-governance-audit-health">
-            <Tile label="Events · 24h" value={dashboard.auditHealth.activityEventsLast24h} />
-            <Tile label="Events · 30d" value={dashboard.auditHealth.activityEventsLast30d} />
+          <Family title={expansionCopy.text("Audit health")} anchor="data-governance-audit-health">
+            <Tile label={expansionCopy.text("Events · 24h")} value={dashboard.auditHealth.activityEventsLast24h} />
+            <Tile label={expansionCopy.text("Events · 30d")} value={dashboard.auditHealth.activityEventsLast30d} />
           </Family>
-          <Family title="Security health" anchor="data-governance-security-health">
-            <Tile label="MFA coverage %" value={`${dashboard.securityHealth.mfaCoveragePct}%`} />
-            <Tile label="SAML" value={String(dashboard.securityHealth.samlEnabled)} />
-            <Tile label="SCIM" value={String(dashboard.securityHealth.scimEnabled)} />
+          <Family title={expansionCopy.text("Security health")} anchor="data-governance-security-health">
+            <Tile label={expansionCopy.text("MFA coverage %")} value={`${dashboard.securityHealth.mfaCoveragePct}%`} />
+            <Tile label={expansionCopy.text("SAML")} value={String(dashboard.securityHealth.samlEnabled)} />
+            <Tile label={expansionCopy.text("SCIM")} value={String(dashboard.securityHealth.scimEnabled)} />
           </Family>
-          <Family title="Trust health" anchor="data-governance-trust-health">
-            <Tile label="Trust articles" value={dashboard.trustHealth.publishedTrustArticles} />
-            <Tile label="Methodology" value={dashboard.trustHealth.publishedMethodologyArticles} />
-            <Tile label="AI Disclosure" value={dashboard.trustHealth.publishedAiDisclosureArticles} />
-            <Tile label="Security" value={dashboard.trustHealth.publishedSecurityArticles} />
-            <Tile label="Subprocessors" value={dashboard.trustHealth.activeSubprocessors} />
+          <Family title={expansionCopy.text("Trust health")} anchor="data-governance-trust-health">
+            <Tile label={expansionCopy.text("Trust articles")} value={dashboard.trustHealth.publishedTrustArticles} />
+            <Tile label={expansionCopy.text("Methodology")} value={dashboard.trustHealth.publishedMethodologyArticles} />
+            <Tile label={expansionCopy.text("AI Disclosure")} value={dashboard.trustHealth.publishedAiDisclosureArticles} />
+            <Tile label={expansionCopy.text("Security")} value={dashboard.trustHealth.publishedSecurityArticles} />
+            <Tile label={expansionCopy.text("Subprocessors")} value={dashboard.trustHealth.activeSubprocessors} />
           </Family>
           <Card
             variant="admin"
             padding="compact"
             data-governance-platform-limitations
           >
-            <strong style={{ color: "var(--ink-primary, #0f172a)", fontSize: 12 }}>Standing limitations</strong>
+            <strong style={{ color: "var(--ink-primary, #0f172a)", fontSize: 12 }}>{expansionCopy.text("Standing limitations")}</strong>
             <ul style={{ margin: "4px 0 0", paddingLeft: 18, fontSize: 11, color: "var(--ink-secondary, #475569)" }}>
               {dashboard.limitations.map((l) => (
-                <li key={l}>{identifierLabel(l)}</li>
+                <li key={l}>{expansionCopy.text(identifierLabel(l))}</li>
               ))}
             </ul>
           </Card>

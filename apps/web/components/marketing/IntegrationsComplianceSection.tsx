@@ -1,3 +1,7 @@
+"use client";
+
+import { useHomeMarketingCopy } from "../../lib/marketing/use-home-marketing-copy";
+
 import Image from "next/image";
 import {
   CalendarClock,
@@ -82,6 +86,7 @@ const trustBar: { name: string; desc: string; Icon: LucideIcon; color: string }[
 /* ─── Tile ────────────────────────────────────────────────────────────── */
 
 function Tile({ item }: { item: TileItem }) {
+  const marketingCopy = useHomeMarketingCopy();
   const accent = item.kind === "icon" && item.tint ? item.tint : "#0F172A";
 
   return (
@@ -96,7 +101,7 @@ function Tile({ item }: { item: TileItem }) {
         {item.kind === "logo" ? (
           <Image
             src={item.logo}
-            alt={`${item.name} logo`}
+            alt={marketingCopy.text(`${item.name} logo`)}
             width={28}
             height={28}
             className="h-7 w-7 object-contain"
@@ -113,13 +118,13 @@ function Tile({ item }: { item: TileItem }) {
           className="text-[13px] font-bold leading-tight text-[#0F172A]"
           style={{ overflowWrap: "normal", wordBreak: "normal" }}
         >
-          {item.name}
+          {marketingCopy.text(item.name)}
         </div>
         <div
           className="mt-0.5 text-[11px] font-medium leading-tight text-[#64748B]"
           style={{ overflowWrap: "normal", wordBreak: "normal" }}
         >
-          {item.desc}
+          {marketingCopy.text(item.desc)}
         </div>
       </div>
     </div>
@@ -129,8 +134,9 @@ function Tile({ item }: { item: TileItem }) {
 /* ─── Section ─────────────────────────────────────────────────────────── */
 
 export function IntegrationsComplianceSection() {
+  const marketingCopy = useHomeMarketingCopy();
   return (
-    <section
+    <section lang={marketingCopy.locale} data-home-marketing={marketingCopy.locale}
       id="integrations"
       className="bg-white"
       style={{ paddingTop: 96, paddingBottom: 96 }}
@@ -140,16 +146,9 @@ export function IntegrationsComplianceSection() {
           {/* LEFT — Integrations */}
           <div className="relative overflow-hidden rounded-[28px] border border-cyan-100 bg-white p-6 shadow-[0_24px_70px_rgba(15,23,42,0.06)] md:p-8">
             <span className="inline-flex items-center gap-2 rounded-full bg-cyan-50 px-3 py-1.5 text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#0F766E]">
-              <ShieldCheck size={12} strokeWidth={2.2} />
-              Integrations
-            </span>
-            <h2 className="mt-5 max-w-[460px] text-[32px] font-extrabold leading-[1.05] tracking-[-0.025em] text-[#0F172A] md:text-[38px]">
-              Connect with every layer.
-            </h2>
-            <p className="mt-3 max-w-[520px] text-[14.5px] leading-[1.6] text-[#475569]">
-              PROOVRA integrates with the tools and systems you already rely on
-              — securely and seamlessly.
-            </p>
+              <ShieldCheck size={12} strokeWidth={2.2} />{marketingCopy.text("Integrations")}</span>
+            <h2 className="mt-5 max-w-[460px] text-[32px] font-extrabold leading-[1.05] tracking-[-0.025em] text-[#0F172A] md:text-[38px]">{marketingCopy.text("Connect with every layer.")}</h2>
+            <p className="mt-3 max-w-[520px] text-[14.5px] leading-[1.6] text-[#475569]">{marketingCopy.text("PROOVRA integrates with the tools and systems you already rely on — securely and seamlessly.")}</p>
 
             <div className="mt-8 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
               {integrations.map((item) => (
@@ -164,16 +163,9 @@ export function IntegrationsComplianceSection() {
             className="relative overflow-hidden rounded-[28px] border border-rose-100 bg-white p-6 shadow-[0_24px_70px_rgba(15,23,42,0.06)] md:p-8"
           >
             <span className="inline-flex items-center gap-2 rounded-full bg-rose-50 px-3 py-1.5 text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#BE123C]">
-              <ShieldCheck size={12} strokeWidth={2.2} />
-              Compliance support
-            </span>
-            <h2 className="mt-5 max-w-[460px] text-[32px] font-extrabold leading-[1.05] tracking-[-0.025em] text-[#0F172A] md:text-[38px]">
-              Built for regulated industries.
-            </h2>
-            <p className="mt-3 max-w-[560px] text-[14.5px] leading-[1.6] text-[#475569]">
-              Enterprise-grade security, governance, and compliance controls
-              built into every layer of PROOVRA.
-            </p>
+              <ShieldCheck size={12} strokeWidth={2.2} />{marketingCopy.text("Compliance support")}</span>
+            <h2 className="mt-5 max-w-[460px] text-[32px] font-extrabold leading-[1.05] tracking-[-0.025em] text-[#0F172A] md:text-[38px]">{marketingCopy.text("Built for regulated industries.")}</h2>
+            <p className="mt-3 max-w-[560px] text-[14.5px] leading-[1.6] text-[#475569]">{marketingCopy.text("Enterprise-grade security, governance, and compliance controls built into every layer of PROOVRA.")}</p>
 
             <div className="mt-8 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
               {compliance.map((item) => (
@@ -196,10 +188,10 @@ export function IntegrationsComplianceSection() {
                 </span>
                 <div className="min-w-0">
                   <div className="text-[13px] font-extrabold leading-[1.25] text-[#0F172A]">
-                    {name}
+                    {marketingCopy.text(name)}
                   </div>
                   <div className="mt-1 text-[11.5px] leading-[1.45] text-[#64748B]">
-                    {desc}
+                    {marketingCopy.text(desc)}
                   </div>
                 </div>
               </div>

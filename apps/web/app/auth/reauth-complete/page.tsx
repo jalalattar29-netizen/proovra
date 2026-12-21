@@ -1,4 +1,5 @@
 "use client";
+import { useAccountCopy } from "../../../lib/account-copy/use-account-copy";
 
 /**
  * /auth/reauth-complete — the end of the separate sign-in window a privileged
@@ -12,6 +13,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 
 export default function ReauthCompletePage() {
+  const accountCopy = useAccountCopy();
   const [tried, setTried] = useState(false);
   useEffect(() => {
     if (typeof window !== "undefined" && window.opener) {
@@ -24,20 +26,15 @@ export default function ReauthCompletePage() {
     setTried(true);
   }, []);
   return (
-    <main
+    <main data-german-flow={accountCopy.locale === "de" ? "de" : undefined}
       data-reauth-complete
       style={{ maxWidth: 480, margin: "64px auto", padding: "0 16px", fontSize: 15, lineHeight: 1.6 }}
     >
-      <h1 style={{ fontSize: 20, margin: "0 0 12px" }}>You&apos;re signed in again</h1>
-      <p style={{ margin: 0 }}>
-        Go back to the page you were working on and choose <strong>Continue</strong>. What you
-        typed there is still there, and nothing ran while you were signing in.
-      </p>
-      {tried ? (
-        <p style={{ margin: "12px 0 0", color: "#475569" }}>
-          You can close this window. Opened it by itself? <Link href="/home">Go to Home</Link>.
-        </p>
-      ) : null}
+      <h1 style={{ fontSize: 20, margin: "0 0 12px" }}>{accountCopy.text("You're signed in again")}</h1>
+      <p style={{ margin: 0 }}>{accountCopy.text("Go back to the page you were working on and choose ")}<strong>{accountCopy.text("Continue")}</strong>{accountCopy.text(". What you typed there is still there, and nothing ran while you were signing in.")}</p>
+      {accountCopy.text(tried ? (
+        <p style={{ margin: "12px 0 0", color: "#475569" }}>{accountCopy.text("You can close this window. Opened it by itself? ")}<Link href="/home">{accountCopy.text("Go to Home")}</Link>{accountCopy.text(".")}</p>
+      ) : null)}
     </main>
   );
 }

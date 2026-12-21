@@ -1,4 +1,5 @@
 "use client";
+import { useEvidenceCopy as useExpansionCopy } from "../../../../../lib/evidence-copy/use-evidence-copy";
 
 /**
  * Phase C2 — Evidence Discussion Panel.
@@ -198,6 +199,7 @@ export default function EvidenceDiscussionPanel({
   initialThreadId?: string | null;
   readOnly?: boolean;
 }) {
+  const expansionCopy = useExpansionCopy();
   const [threads, setThreads] = useState<Thread[] | null>(null);
   const [loadingThreads, setLoadingThreads] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -443,11 +445,7 @@ export default function EvidenceDiscussionPanel({
         className="evidence-discussion"
         data-evidence-discussion-empty="no-workspace"
       >
-        <p className="evidence-discussion__notice">
-          Discussion threads are workspace-scoped. This evidence does not have
-          an active workspace context. Switch to a workspace this evidence
-          belongs to in order to coordinate with reviewers.
-        </p>
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-discussion__notice">{expansionCopy.text("Discussion threads are workspace-scoped. This evidence does not have an active workspace context. Switch to a workspace this evidence belongs to in order to coordinate with reviewers.")}</p>
       </div>
     );
   }
@@ -490,7 +488,7 @@ export default function EvidenceDiscussionPanel({
   };
 
   return (
-    <div
+    <div data-evidence-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       className="evidence-discussion"
       data-evidence-discussion-panel
       data-evidence-discussion-mode={readOnly ? "read-only" : "writable"}
@@ -498,50 +496,47 @@ export default function EvidenceDiscussionPanel({
       {/* Read-only is stated once, at the top, in the canonical warning
           treatment — the composer below is REPLACED rather than disabled, so
           the mode is unmistakable instead of merely inert. */}
-      {readOnly ? (
+      {expansionCopy.text(readOnly ? (
         <div
           className="app-alert app-alert--warn"
           data-evidence-discussion-readonly-banner
           role="note"
         >
-          <strong>Read-only discussion</strong>
-          <p>
-            Existing discussion history is preserved, but new messages cannot
-            be posted in the current workspace context.
-          </p>
+          <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Read-only discussion")}</strong>
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Existing discussion history is preserved, but new messages cannot be posted in the current workspace context.")}</p>
         </div>
-      ) : null}
+      ) : null)}
 
-      {error ? (
+      {expansionCopy.text(error ? (
         <div
           className="app-alert app-alert--danger"
           role="alert"
           data-evidence-discussion-error
         >
-          <strong>Discussion could not be loaded</strong>
-          <p>{error}</p>
+          <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Discussion could not be loaded")}</strong>
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text(error)}</p>
         </div>
-      ) : null}
+      ) : null)}
 
-      {postError ? (
+      {expansionCopy.text(postError ? (
         <div className="app-alert app-alert--danger" role="alert" data-evidence-discussion-post-error>
-          <strong>Message not posted</strong>
-          <p>{postError}</p>
+          <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Message not posted")}</strong>
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text(postError)}</p>
         </div>
-      ) : null}
+      ) : null)}
 
-      {postNotice ? (
+      {expansionCopy.text(postNotice ? (
         <div className="app-alert app-alert--warn" role="status" data-evidence-discussion-post-notice>
-          <strong>Message posted</strong>
-          <p>{postNotice}</p>
+          <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Message posted")}</strong>
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text(postNotice)}</p>
         </div>
-      ) : null}
+      ) : null)}
 
       <div className="evidence-discussion__layout">
         {/* ---------- Thread list ---------- */}
         <div className="evidence-discussion__threads" data-evidence-discussion-list>
           <div className="evidence-discussion__threads-head">
-            <h3 className="evidence-discussion__threads-title">Threads</h3>
+            <h3 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-discussion__threads-title">{expansionCopy.text("Threads")}</h3>
             <PresenceIndicator
               teamId={teamId}
               resourceKind="discussion_thread"
@@ -549,7 +544,7 @@ export default function EvidenceDiscussionPanel({
             />
           </div>
 
-          {!readOnly && teamId ? (
+          {expansionCopy.text(!readOnly && teamId ? (
             <form
               className="evidence-discussion__start"
               data-evidence-discussion-start
@@ -563,25 +558,25 @@ export default function EvidenceDiscussionPanel({
                 value={newThreadTitle}
                 onChange={(e) => setNewThreadTitle(e.target.value)}
                 maxLength={180}
-                placeholder="New thread title"
-                aria-label="New thread title"
+                placeholder={expansionCopy.text("New thread title")}
+                aria-label={expansionCopy.text("New thread title")}
                 data-evidence-discussion-start-title
               />
-              <button
+              <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                 type="submit"
                 className="app-secondary-action"
                 disabled={startingThread || !newThreadTitle.trim()}
                 data-evidence-discussion-start-submit
               >
-                {startingThread ? "Starting…" : "Start thread"}
+                {expansionCopy.text(startingThread ? "Starting…" : "Start thread")}
               </button>
-              {startThreadError ? (
-                <p role="alert" className="evidence-discussion__muted" data-evidence-discussion-start-error>
-                  {startThreadError}
+              {expansionCopy.text(startThreadError ? (
+                <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} role="alert" className="evidence-discussion__muted" data-evidence-discussion-start-error>
+                  {expansionCopy.text(startThreadError)}
                 </p>
-              ) : null}
+              ) : null)}
             </form>
-          ) : null}
+          ) : null)}
 
           {/* Phase G2 (C2.5) — discussion advanced filters/search.
               Client-side, bounded, operational. No realtime, no social,
@@ -595,14 +590,14 @@ export default function EvidenceDiscussionPanel({
               className="app-form-input evidence-discussion__search"
               value={filterText}
               onChange={(e) => setFilterText(e.target.value)}
-              placeholder="Filter threads by title…"
-              aria-label="Filter threads by title"
+              placeholder={expansionCopy.text("Filter threads by title…")}
+              aria-label={expansionCopy.text("Filter threads by title")}
               data-discussion-filter-text
             />
-            <div className="evidence-discussion__presets" role="group" aria-label="Thread filter">
-              {(["all", "unresolved", "escalated", "resolved"] as const).map(
+            <div className="evidence-discussion__presets" role="group" aria-label={expansionCopy.text("Thread filter")}>
+              {expansionCopy.text((["all", "unresolved", "escalated", "resolved"] as const).map(
                 (preset) => (
-                  <button
+                  <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                     key={preset}
                     type="button"
                     className="evidence-discussion__preset"
@@ -613,24 +608,24 @@ export default function EvidenceDiscussionPanel({
                       filterPreset === preset ? "true" : "false"
                     }
                   >
-                    {preset === "all"
+                    {expansionCopy.text(preset === "all"
                       ? "All"
                       : preset === "unresolved"
                         ? "Unresolved"
                         : preset === "escalated"
                           ? "Escalated"
-                          : "Resolved"}
+                          : "Resolved")}
                   </button>
                 ),
-              )}
+              ))}
             </div>
           </div>
 
-          {loadingThreads ? (
-            <p className="evidence-discussion__muted">Loading threads…</p>
+          {expansionCopy.text(loadingThreads ? (
+            <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-discussion__muted">{expansionCopy.text("Loading threads…")}</p>
           ) : visibleThreads.length > 0 ? (
             <ul className="evidence-discussion__thread-list">
-              {visibleThreads.map((t) => {
+              {expansionCopy.text(visibleThreads.map((t) => {
                 const active = t.id === selectedThreadId;
                 return (
                   <li key={t.id}>
@@ -650,76 +645,62 @@ export default function EvidenceDiscussionPanel({
                       <span className="evidence-discussion__thread-title">
                         {t.title}
                       </span>
-                      <span className="evidence-discussion__thread-meta">
-                        <span>{labelForKind(t.kind)}</span>
-                        <span
+                      <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-discussion__thread-meta">
+                        <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text(labelForKind(t.kind))}</span>
+                        <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                           className="app-status-badge"
                           data-tone={statusTone(t.status)}
                         >
-                          {STATUS_LABELS[t.status] ?? humaniseToken(t.status)}
+                          {expansionCopy.text(STATUS_LABELS[t.status] ?? humaniseToken(t.status))}
                         </span>
-                        {t.escalatedAtUtc ? (
-                          <span className="app-status-badge" data-tone="red">
-                            Escalated
-                          </span>
-                        ) : null}
+                        {expansionCopy.text(t.escalatedAtUtc ? (
+                          <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-status-badge" data-tone="red">{expansionCopy.text("Escalated")}</span>
+                        ) : null)}
                       </span>
                     </button>
                   </li>
                 );
-              })}
+              }))}
             </ul>
           ) : threads === null ? (
-            <p
+            <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
               className="evidence-discussion__muted"
               data-evidence-discussion-list-unavailable
-            >
-              Threads could not be loaded, so none are listed. Reload the tab
-              to try again.
-            </p>
+            >{expansionCopy.text("Threads could not be loaded, so none are listed. Reload the tab to try again.")}</p>
           ) : threads.length > 0 ? (
-            <p
+            <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
               className="evidence-discussion__muted"
               data-evidence-discussion-empty="no-matches"
-            >
-              No threads match the current filter.
-            </p>
+            >{expansionCopy.text("No threads match the current filter.")}</p>
           ) : (
-            <p
+            <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
               className="evidence-discussion__muted"
               data-evidence-discussion-empty="no-threads"
-            >
-              No discussion threads yet. Operational coordination on this
-              evidence should be recorded as a thread so the audit trail
-              remains complete.
-            </p>
-          )}
+            >{expansionCopy.text("No discussion threads yet. Operational coordination on this evidence should be recorded as a thread so the audit trail remains complete.")}</p>
+          ))}
         </div>
 
         {/* ---------- Selected thread ---------- */}
         <div className="evidence-discussion__detail" data-evidence-discussion-detail>
-          {selectedThread ? (
+          {expansionCopy.text(selectedThread ? (
             <>
               <div className="evidence-discussion__thread-header">
                 <h3 className="evidence-discussion__thread-header-title">
                   {selectedThread.title}
                 </h3>
                 <div className="evidence-discussion__thread-meta">
-                  <span>{labelForKind(selectedThread.kind)}</span>
-                  <span
+                  <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text(labelForKind(selectedThread.kind))}</span>
+                  <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                     className="app-status-badge"
                     data-tone={statusTone(selectedThread.status)}
                   >
-                    {STATUS_LABELS[selectedThread.status] ??
-                      humaniseToken(selectedThread.status)}
+                    {expansionCopy.text(STATUS_LABELS[selectedThread.status] ??
+                      humaniseToken(selectedThread.status))}
                   </span>
-                  {selectedThread.escalatedAtUtc ? (
-                    <span className="app-status-badge" data-tone="red">
-                      Escalated
-                    </span>
-                  ) : null}
-                  <span className="evidence-discussion__stamp">
-                    Updated {formatDateTime(selectedThread.updatedAt)}
+                  {expansionCopy.text(selectedThread.escalatedAtUtc ? (
+                    <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-status-badge" data-tone="red">{expansionCopy.text("Escalated")}</span>
+                  ) : null)}
+                  <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-discussion__stamp">{expansionCopy.text("Updated ")}{formatDateTime(selectedThread.updatedAt)}
                   </span>
                 </div>
                 <DiscussionThreadLifecycle
@@ -733,61 +714,53 @@ export default function EvidenceDiscussionPanel({
                 />
               </div>
 
-              {loadingMessages ? (
-                <p className="evidence-discussion__muted">Loading messages…</p>
+              {expansionCopy.text(loadingMessages ? (
+                <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-discussion__muted">{expansionCopy.text("Loading messages…")}</p>
               ) : messagesFailed ? (
                 <div
                   className="app-alert app-alert--danger"
                   role="alert"
                   data-evidence-discussion-messages-unavailable
                 >
-                  <p>
-                    Messages could not be loaded.{messagesError ? ` ${messagesError}` : ""}
+                  <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Messages could not be loaded.")}{expansionCopy.text(messagesError ? ` ${messagesError}` : "")}
                   </p>
-                  {selectedThreadId ? (
-                    <button
+                  {expansionCopy.text(selectedThreadId ? (
+                    <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                       type="button"
                       className="app-secondary-action"
                       data-evidence-discussion-messages-retry
                       onClick={() => void loadMessages(selectedThreadId)}
-                    >
-                      Retry
-                    </button>
-                  ) : null}
+                    >{expansionCopy.text("Retry")}</button>
+                  ) : null)}
                 </div>
               ) : messages.length === 0 ? (
-                <p
+                <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                   className="evidence-discussion__muted"
                   data-evidence-discussion-empty="no-messages"
-                >
-                  No messages in this thread yet. Post one below — it will be
-                  attributed to your account in the workspace audit trail.
-                </p>
+                >{expansionCopy.text("No messages in this thread yet. Post one below — it will be attributed to your account in the workspace audit trail.")}</p>
               ) : (
                 <>
-                {olderCursor ? (
+                {expansionCopy.text(olderCursor ? (
                   <div>
-                    <button
+                    <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                       type="button"
                       className="app-secondary-action"
                       data-evidence-discussion-load-earlier
                       disabled={loadingOlder}
                       onClick={() => void loadEarlier()}
                     >
-                      {loadingOlder ? "Loading earlier messages…" : "Load earlier messages"}
+                      {expansionCopy.text(loadingOlder ? "Loading earlier messages…" : "Load earlier messages")}
                     </button>
-                    {olderFailed ? (
-                      <p className="evidence-discussion__muted" role="status">
-                        Earlier messages could not be loaded. Try again.
-                      </p>
-                    ) : null}
+                    {expansionCopy.text(olderFailed ? (
+                      <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-discussion__muted" role="status">{expansionCopy.text("Earlier messages could not be loaded. Try again.")}</p>
+                    ) : null)}
                   </div>
-                ) : null}
+                ) : null)}
                 <ol
                   className="evidence-discussion__messages"
                   data-evidence-discussion-messages
                 >
-                  {messages.map((m) => (
+                  {expansionCopy.text(messages.map((m) => (
                     <li
                       key={m.id}
                       className="evidence-discussion__message"
@@ -795,56 +768,52 @@ export default function EvidenceDiscussionPanel({
                       data-author-kind={m.authorKind}
                     >
                       <div className="evidence-discussion__message-head">
-                        <span className="evidence-discussion__author">
-                          {m.authorKind === "CONTRIBUTOR"
+                        <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-discussion__author">
+                          {expansionCopy.text(m.authorKind === "CONTRIBUTOR"
                             ? (m.contributorLabel ?? "Contributor")
                             : m.authorKind === "SYSTEM"
                               ? "System"
-                              : (memberLabel(members.state, m.authorUserId ?? null) ?? "A workspace member")}
+                              : (memberLabel(members.state, m.authorUserId ?? null) ?? "A workspace member"))}
                         </span>
-                        {m.authorKind !== "USER" ? (
-                          <span className="app-chip">
-                            {m.authorKind === "SYSTEM" ? "System" : "Contributor"}
+                        {expansionCopy.text(m.authorKind !== "USER" ? (
+                          <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-chip">
+                            {expansionCopy.text(m.authorKind === "SYSTEM" ? "System" : "Contributor")}
                           </span>
-                        ) : null}
+                        ) : null)}
                         <span className="evidence-discussion__stamp">
                           {formatDateTime(m.createdAt)}
                         </span>
-                        {m.editedAtUtc ? (
-                          <span className="evidence-discussion__stamp">
-                            Edited {formatDateTime(m.editedAtUtc)}
+                        {expansionCopy.text(m.editedAtUtc ? (
+                          <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-discussion__stamp">{expansionCopy.text("Edited ")}{formatDateTime(m.editedAtUtc)}
                           </span>
-                        ) : null}
+                        ) : null)}
                       </div>
                       {/* `white-space: pre-wrap` preserves the line breaks the
                           author typed. The body is rendered as TEXT nodes —
                           never as markup — so a message cannot inject HTML. */}
-                      <p className="evidence-discussion__body">
-                        {renderMessageBody(m.body)}
+                      <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-discussion__body">
+                        {expansionCopy.text(renderMessageBody(m.body))}
                       </p>
                     </li>
-                  ))}
+                  )))}
                 </ol>
                 </>
-              )}
+              ))}
 
-              {readOnly ? (
-                <p
+              {expansionCopy.text(readOnly ? (
+                <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                   className="evidence-discussion__muted"
                   data-evidence-discussion-readonly-message-form-hidden
-                >
-                  This workspace is in read-only mode for discussion. History
-                  above is preserved; new messages cannot be posted.
-                </p>
+                >{expansionCopy.text("This workspace is in read-only mode for discussion. History above is preserved; new messages cannot be posted.")}</p>
               ) : selectedThread.status === "RESOLVED" ||
                 selectedThread.status === "CLOSED" ? (
-                <p
+                <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                   className="evidence-discussion__muted"
                   data-evidence-discussion-locked
                 >
-                  {selectedThread.status === "RESOLVED"
+                  {expansionCopy.text(selectedThread.status === "RESOLVED"
                     ? "This thread is resolved. Use Reopen above, with a reason, to continue the discussion."
-                    : "This thread is closed and is kept as a record. It cannot be continued here."}
+                    : "This thread is closed and is kept as a record. It cannot be continued here.")}
                 </p>
               ) : (
                 <form
@@ -852,50 +821,43 @@ export default function EvidenceDiscussionPanel({
                   onSubmit={handlePost}
                   data-evidence-discussion-form
                 >
-                  <label
+                  <label data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                     className="evidence-discussion__composer-label"
                     htmlFor="evidence-discussion-message"
-                  >
-                    Post a message
-                  </label>
+                  >{expansionCopy.text("Post a message")}</label>
                   <textarea
                     id="evidence-discussion-message"
                     className="app-form-input evidence-discussion__textarea"
                     value={draft}
                     onChange={(e) => setDraft(e.target.value)}
-                    placeholder="Write an operational message. Use @username to mention a workspace member."
+                    placeholder={expansionCopy.text("Write an operational message. Use @username to mention a workspace member.")}
                     rows={3}
                     maxLength={8192}
                     aria-describedby="evidence-discussion-composer-note"
                   />
                   <div className="evidence-discussion__composer-foot">
-                    <span
+                    <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                       className="evidence-discussion__muted"
                       id="evidence-discussion-composer-note"
-                    >
-                      Audit-attributed. Workspace-scoped.
-                    </span>
-                    <button
+                    >{expansionCopy.text("Audit-attributed. Workspace-scoped.")}</span>
+                    <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                       type="submit"
                       className="app-primary-action"
                       disabled={composerDisabled}
                       aria-disabled={composerDisabled}
                     >
-                      {posting ? "Posting…" : "Post message"}
+                      {expansionCopy.text(posting ? "Posting…" : "Post message")}
                     </button>
                   </div>
                 </form>
-              )}
+              ))}
             </>
           ) : threads && threads.length > 0 ? (
-            <p
+            <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
               className="evidence-discussion__muted"
               data-evidence-discussion-empty="no-selection"
-            >
-              Select a thread to read its operational history and post a
-              coordinating message.
-            </p>
-          ) : null}
+            >{expansionCopy.text("Select a thread to read its operational history and post a coordinating message.")}</p>
+          ) : null)}
         </div>
       </div>
     </div>

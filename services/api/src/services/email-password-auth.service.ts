@@ -1,3 +1,4 @@
+import { emailLocaleFields } from "./customer-email-locale.js";
 import { evaluateExistingAccountLink } from "./security/enterprise-account-linking.service.js";
 import { randomBytes, scrypt, timingSafeEqual, createHash, type ScryptOptions } from "node:crypto";
 import { prisma } from "../db.js";
@@ -252,6 +253,7 @@ export async function registerWithEmailPassword(params: {
   displayName?: string | null;
   /** OA-02 — client-reported attribution; written only when the row is created. */
   registrationChannel?: RegistrationChannel;
+  locale?: "en" | "de";
 }): Promise<RegisterWithEmailPasswordResult> {
   const email = normalizeEmail(params.email);
 
@@ -311,6 +313,7 @@ export async function registerWithEmailPassword(params: {
           providerUserId,
           email,
           displayName: params.displayName ?? null,
+          ...emailLocaleFields(params.locale),
           passwordHash,
           // OA-02 — a resumed (repeated) registration never reaches this create.
           registrationChannel: parseRegistrationChannel(params.registrationChannel),
@@ -961,12 +964,12 @@ export async function findUnverifiedEmailUserByEmail(emailRaw: string) {
       emailVerifiedAt: null,
     },
     orderBy: { createdAt: "asc" },
-    select: { id: true, email: true, emailVerifiedAt: true, passwordHash: true, providerUserId: true },
+    select: { id: true, email: true, emailVerifiedAt: true, passwordHash: true, providerUserId: true, locale: true },
   });
   if (!user) return null;
   // PRO-A1-10 — IDENT-013 on the verification path: a row an Organization's
   // IdP/directory created is not handed to whoever holds the mailbox until
   // that Organization has proved the domain (the reset path's rule).
   if (await isUnprovenDirectoryAccount(user)) return null;
-  return { id: user.id, email: user.email, emailVerifiedAt: user.emailVerifiedAt };
+  return { id: user.id, email: user.email, emailVerifiedAt: user.emailVerifiedAt, ...emailLocaleFields(user.locale) };
 }

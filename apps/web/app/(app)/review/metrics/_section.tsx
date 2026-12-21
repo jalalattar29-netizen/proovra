@@ -1,4 +1,5 @@
 "use client";
+import { useEvidenceCopy as useExpansionCopy } from "../../../../lib/evidence-copy/use-evidence-copy";
 
 /**
  * PROOVRA Phase 2A — Reviewer metrics, now Monitoring → Metrics (stage D,
@@ -77,6 +78,7 @@ function isMetricsEmpty(m: Metrics): boolean {
 
 /** Monitoring → Metrics (gated by the Monitoring page on `workspace.review_metrics`). */
 export function MetricsSection() {
+  const expansionCopy = useExpansionCopy();
   const teamId = useActiveSpaceId();
   const [state, setState] = useState<FetchState>({ kind: "LOADING" });
   const [loadedAt, setLoadedAt] = useState<string | null>(null);
@@ -123,77 +125,57 @@ export function MetricsSection() {
 
   if (!teamId) {
     return (
-      <p role="status" className="app-field-help" data-workspace-loading>Loading workspace…</p>
+      <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} role="status" className="app-field-help" data-workspace-loading>{expansionCopy.text("Loading workspace…")}</p>
     );
   }
 
   return (
-    <div
+    <div data-evidence-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       className="review-monitoring-section"
       data-reviewer-metrics-page
       data-reviewer-metrics-state={state.kind}
       data-monitoring-section-body="metrics"
     >
-      <p className="app-field-help" data-reviewer-metrics-scope>
-        Workspace-wide reviewer activity over the last 7 days · updated{" "}
-        {loadedAt ? formatUserDateTime(loadedAt) : "when loaded"}. Operational figures, not statements about the
-        evidence.
-      </p>
-      {state.kind === "LOADING" ? (
-        <p role="status" className="app-field-help" data-reviewer-metrics-loading>
-          Loading reviewer metrics…
-        </p>
-      ) : null}
+      <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-field-help" data-reviewer-metrics-scope>{expansionCopy.text("Workspace-wide reviewer activity over the last 7 days · updated")}{expansionCopy.text(" ")}
+        {expansionCopy.text(loadedAt ? formatUserDateTime(loadedAt) : "when loaded")}{expansionCopy.text(". Operational figures, not statements about the evidence.")}</p>
+      {expansionCopy.text(state.kind === "LOADING" ? (
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} role="status" className="app-field-help" data-reviewer-metrics-loading>{expansionCopy.text("Loading reviewer metrics…")}</p>
+      ) : null)}
 
-      {state.kind === "FORBIDDEN" ? (
+      {expansionCopy.text(state.kind === "FORBIDDEN" ? (
         <section className="app-panel" data-reviewer-metrics-forbidden>
-          <div className="app-panel__body">
-          You do not have permission to view team-wide reviewer
-          metrics. Ask a workspace administrator or supervisor.
-          </div>
+          <div className="app-panel__body">{expansionCopy.text("You do not have permission to view team-wide reviewer metrics. Ask a workspace administrator or supervisor.")}</div>
         </section>
-      ) : null}
+      ) : null)}
 
-      {state.kind === "ERROR" ? (
+      {expansionCopy.text(state.kind === "ERROR" ? (
         <section className="app-panel" data-reviewer-metrics-error>
           <div
             className="app-panel__body"
             style={{ display: "flex", flexWrap: "wrap", gap: 10, alignItems: "center" }}
           >
-            <p role="alert" className="app-field-error" style={{ margin: 0, flex: "1 1 220px", minWidth: 0 }}>
-              Could not load reviewer metrics — please retry.
-            </p>
+            <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} role="alert" className="app-field-error" style={{ margin: 0, flex: "1 1 220px", minWidth: 0 }}>{expansionCopy.text("Could not load reviewer metrics — please retry.")}</p>
             <CanonicalActionButton
               variant="secondary"
               data-reviewer-metrics-retry
               onClick={() => void load()}
-            >
-              Retry
-            </CanonicalActionButton>
+            >{expansionCopy.text("Retry")}</CanonicalActionButton>
           </div>
         </section>
-      ) : null}
+      ) : null)}
 
-      {state.kind === "READY" ? (
+      {expansionCopy.text(state.kind === "READY" ? (
         <>
-          {isMetricsEmpty(state.metrics) ? (
+          {expansionCopy.text(isMetricsEmpty(state.metrics) ? (
             <section className="app-panel" data-reviewer-metrics-empty>
-              <p className="app-panel__body app-field-help" style={{ margin: 0 }}>
-              No reviewer activity in the last 7 days. Rates appear once reviews are decided.{" "}
-              <Link href={inboxHref("UNASSIGNED")}>
-                Open the Inbox
-              </Link>{" "}
-              or{" "}
-              <Link href={monitoringHref("deadlines")}>
-                see deadline pressure
-              </Link>
-              .
-              </p>
+              <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-panel__body app-field-help" style={{ margin: 0 }}>{expansionCopy.text("No reviewer activity in the last 7 days. Rates appear once reviews are decided.")}{expansionCopy.text(" ")}
+              <Link data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} href={inboxHref("UNASSIGNED")}>{expansionCopy.text("Open the Inbox")}</Link>{expansionCopy.text(" ")}{expansionCopy.text("or")}{expansionCopy.text(" ")}
+              <Link data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} href={monitoringHref("deadlines")}>{expansionCopy.text("see deadline pressure")}</Link>{expansionCopy.text(".")}</p>
             </section>
-          ) : null}
+          ) : null)}
           <MetricsGrid metrics={state.metrics} />
         </>
-      ) : null}
+      ) : null)}
     </div>
   );
 }
@@ -209,15 +191,16 @@ export function MetricsSection() {
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
 function MetricsGrid({ metrics }: { metrics: Metrics }) {
+  const expansionCopy = useExpansionCopy();
   const s = metrics.samples;
   const ofReviews = (n: number | undefined) => (typeof n === "number" ? `Of ${plural(n, "review", "reviews")} · 7 days` : "Last 7 days");
   return (
-    <div className="review-metric-grid" data-reviewer-metrics-grid>
+    <div data-evidence-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} className="review-metric-grid" data-reviewer-metrics-grid>
       <MonitoringCard
         identity={ID.reviewsDecided}
         dataKey="Reviews decided"
         metricKey="Reviews decided"
-        label="Reviews decided"
+        label={expansionCopy.text("Reviews decided")}
         value={metrics.throughput7d}
         meta="Reviews with a decision · 7 days"
       />
@@ -225,7 +208,7 @@ function MetricsGrid({ metrics }: { metrics: Metrics }) {
         identity={ID.approvalRate}
         dataKey="Approval rate (of reviews)"
         metricKey="Approval rate (of reviews)"
-        label="Approval rate (of reviews)"
+        label={expansionCopy.text("Approval rate (of reviews)")}
         value={metrics.approvalRate7dPct === null ? null : formatMetricPct(metrics.approvalRate7dPct)}
         meta={ofReviews(s?.reviewsDecided)}
         emptyText="No review was decided in the last 7 days."
@@ -234,7 +217,7 @@ function MetricsGrid({ metrics }: { metrics: Metrics }) {
         identity={ID.escalationRate}
         dataKey="Escalation rate (of reviews)"
         metricKey="Escalation rate (of reviews)"
-        label="Escalation rate (of reviews)"
+        label={expansionCopy.text("Escalation rate (of reviews)")}
         value={metrics.escalationRate7dPct === null ? null : formatMetricPct(metrics.escalationRate7dPct)}
         meta={
           s
@@ -247,7 +230,7 @@ function MetricsGrid({ metrics }: { metrics: Metrics }) {
         identity={ID.disagreementRate}
         dataKey="Disagreement rate (of reviews)"
         metricKey="Disagreement rate (of reviews)"
-        label="Disagreement rate (of reviews)"
+        label={expansionCopy.text("Disagreement rate (of reviews)")}
         value={metrics.disagreementRate7dPct === null ? null : formatMetricPct(metrics.disagreementRate7dPct)}
         meta={ofReviews(s?.reviewsDecided)}
         emptyText="No review was decided in the last 7 days."
@@ -256,7 +239,7 @@ function MetricsGrid({ metrics }: { metrics: Metrics }) {
         identity={ID.qcFailureRate}
         dataKey="QC failure rate (of QC samples)"
         metricKey="QC failure rate (of QC samples)"
-        label="QC failure rate (of QC samples)"
+        label={expansionCopy.text("QC failure rate (of QC samples)")}
         value={metrics.qcFailureRate7dPct === null ? null : formatMetricPct(metrics.qcFailureRate7dPct)}
         meta={typeof s?.qcSamples === "number" ? `Of ${plural(s.qcSamples, "QC sample", "QC samples")} · 7 days` : "Last 7 days"}
         emptyText="No QC samples yet in the last 7 days."
@@ -265,7 +248,7 @@ function MetricsGrid({ metrics }: { metrics: Metrics }) {
         identity={ID.avgDuration}
         dataKey="Avg review duration"
         metricKey="Avg review duration"
-        label="Average review duration"
+        label={expansionCopy.text("Average review duration")}
         value={metrics.avgReviewDurationMs7d === null || metrics.avgReviewDurationMs7d <= 0 ? null : formatMetricDuration(metrics.avgReviewDurationMs7d)}
         meta={typeof s?.completedWithDuration === "number" ? `Over ${plural(s.completedWithDuration, "completed review", "completed reviews")} · 7 days` : "Last 7 days"}
         emptyText="No review was completed in the last 7 days."

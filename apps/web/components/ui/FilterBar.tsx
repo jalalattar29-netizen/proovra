@@ -1,4 +1,5 @@
 "use client";
+import {useClosureCopy} from "../../lib/closure-copy/use-closure-copy";
 
 /**
  * FilterBar — consistent filter / search row (Phase 7 foundation).
@@ -173,9 +174,10 @@ function FilterSearch({
   style,
   ...rest
 }: FilterSearchProps) {
+  const closureCopy = useClosureCopy();
   const inputId = React.useId();
   return (
-    <div
+    <div data-closure-ui={closureCopy.locale}
       style={{
         position: "relative",
         display: "inline-flex",
@@ -256,7 +258,7 @@ function FilterSearch({
       {clearable && value ? (
         <button
           type="button"
-          aria-label="Clear search"
+          aria-label={closureCopy.text("Clear search")}
           onClick={() => onChange("")}
           style={{
             position: "absolute",
@@ -281,9 +283,7 @@ function FilterSearch({
             fontSize: 14,
             lineHeight: 1,
           }}
-        >
-          ✕
-        </button>
+        >{closureCopy.text("✕")}</button>
       ) : null}
     </div>
   );

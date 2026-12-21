@@ -1,4 +1,5 @@
 "use client";
+import { useEvidenceCopy as useExpansionCopy } from "../../../../../lib/evidence-copy/use-evidence-copy";
 
 /**
  * Review actions — the internal review decisions for one record.
@@ -196,6 +197,7 @@ export function EvidenceReviewActionsPanel({
    */
   reviewPageHref?: string | null;
 }) {
+  const expansionCopy = useExpansionCopy();
   const { confirm } = useConfirmAction();
   // A decision takes a fresh step-up. Without the shared modal the panel could
   // only say so, and no reviewer could record a verdict in the browser.
@@ -326,65 +328,54 @@ export function EvidenceReviewActionsPanel({
       );
 
   return (
-    <section className="evd-panel" data-evidence-review-decisions>
+    <section data-evidence-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} className="evd-panel" data-evidence-review-decisions>
       <header className="evd-header">
         <div>
-          <div className="evd-kicker">Review actions</div>
-          <h3 className="evd-title">Internal review decisions</h3>
-          <p className="evd-muted">
-            Internal only. Decisions and notes stay in this workspace. They do not change the
-            evidence, its integrity, its public verification or its report.
-          </p>
+          <div className="evd-kicker">{expansionCopy.text("Review actions")}</div>
+          <h3 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evd-title">{expansionCopy.text("Internal review decisions")}</h3>
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evd-muted">{expansionCopy.text("Internal only. Decisions and notes stay in this workspace. They do not change the evidence, its integrity, its public verification or its report.")}</p>
         </div>
       </header>
 
       <div className="evd-actions" data-evidence-review-state>
-        <span
+        <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
           className="app-status-badge"
           data-tone="slate"
           data-evidence-review-stage={currentStatus ?? "NOT_STARTED"}
         >
-          {reviewWorkflowStateLabel(currentStatus)}
+          {expansionCopy.text(reviewWorkflowStateLabel(currentStatus))}
         </span>
-        <span className="evd-muted" data-evidence-review-decision>
-          Decision: {decisionLabel ?? "No decision"}
+        <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evd-muted" data-evidence-review-decision>{expansionCopy.text("Decision: ")}{expansionCopy.text(decisionLabel ?? "No decision")}
         </span>
-        <span className="evd-muted" data-evidence-review-assignee>
-          Reviewer: {reviewAssigneeLabel(assignedTo, viewerUserId)}
+        <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evd-muted" data-evidence-review-assignee>{expansionCopy.text("Reviewer: ")}{expansionCopy.text(reviewAssigneeLabel(assignedTo, viewerUserId))}
         </span>
-        {reviewPageHref ? (
-          <Link href={reviewPageHref} className="app-secondary-action" data-evidence-review-open-review>
-            Open review
-          </Link>
-        ) : null}
+        {expansionCopy.text(reviewPageHref ? (
+          <Link data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} href={reviewPageHref} className="app-secondary-action" data-evidence-review-open-review>{expansionCopy.text("Open review")}</Link>
+        ) : null)}
       </div>
-      {reviewPageHref ? (
-        <p className="evd-muted" data-evidence-review-decide-on-review-page>
-          Decisions, archive and reopen are recorded on the review page.
-        </p>
-      ) : null}
+      {expansionCopy.text(reviewPageHref ? (
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evd-muted" data-evidence-review-decide-on-review-page>{expansionCopy.text("Decisions, archive and reopen are recorded on the review page.")}</p>
+      ) : null)}
 
-      {outcome ? (
-        <p
+      {expansionCopy.text(outcome ? (
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
           className={outcome.tone === "error" ? "evd-error" : "evd-muted"}
           role={outcome.tone === "error" ? "alert" : "status"}
           data-evidence-review-outcome={outcome.tone}
           data-evidence-review-placement={outcome.placement ? "" : undefined}
         >
-          {outcome.placement ? (
+          {expansionCopy.text(outcome.placement ? (
             <>
-              <strong>{PLACEMENT_REFUSAL_TITLE}.</strong> {outcome.text}{" "}
-              <a href={COLLABORATION_TEAMS_HREF} data-evidence-review-place-action>
-                Open Collaboration Teams
-              </a>
+              <strong data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text(PLACEMENT_REFUSAL_TITLE)}{expansionCopy.text(".")}</strong> {expansionCopy.text(outcome.text)}{expansionCopy.text(" ")}
+              <a data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} href={COLLABORATION_TEAMS_HREF} data-evidence-review-place-action>{expansionCopy.text("Open Collaboration Teams")}</a>
             </>
           ) : (
             outcome.text
-          )}
+          ))}
         </p>
-      ) : null}
+      ) : null)}
 
-      {reasonFor ? (
+      {expansionCopy.text(reasonFor ? (
         <form
           className="evd-reason"
           data-evidence-review-reason={reasonFor}
@@ -393,10 +384,9 @@ export function EvidenceReviewActionsPanel({
             if (reasonValid) void run(reasonFor, reason.trim());
           }}
         >
-          <label htmlFor={reasonId} className="evd-title">
-            {REVIEW_WORKFLOW_ACTION_LABELS[reasonFor]}: reason (required, internal only)
-          </label>
-          <p className="evd-muted">{REVIEW_WORKFLOW_ACTION_OUTCOMES[reasonFor]}</p>
+          <label data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} htmlFor={reasonId} className="evd-title">
+            {expansionCopy.text(REVIEW_WORKFLOW_ACTION_LABELS[reasonFor])}{expansionCopy.text(": reason (required, internal only)")}</label>
+          <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evd-muted">{expansionCopy.text(REVIEW_WORKFLOW_ACTION_OUTCOMES[reasonFor])}</p>
           <textarea
             id={reasonId}
             className="app-form-input"
@@ -406,20 +396,20 @@ export function EvidenceReviewActionsPanel({
             onChange={(e) => setReason(e.target.value)}
             aria-describedby={`${reasonId}-count`}
           />
-          <span id={`${reasonId}-count`} className="app-hint">
-            {reason.trim().length}/{NOTE_MAX}
+          <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} id={`${reasonId}-count`} className="app-hint">
+            {reason.trim().length}{expansionCopy.text("/")}{NOTE_MAX}
           </span>
           <div className="evd-actions">
-            <button
+            <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
               type="submit"
               className="app-primary-action"
               disabled={!reasonValid || pending !== null}
               aria-busy={pending === reasonFor || undefined}
               data-evidence-review-reason-submit
             >
-              {pending === reasonFor ? "Saving…" : REVIEW_WORKFLOW_ACTION_LABELS[reasonFor]}
+              {expansionCopy.text(pending === reasonFor ? "Saving…" : REVIEW_WORKFLOW_ACTION_LABELS[reasonFor])}
             </button>
-            <button
+            <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
               type="button"
               className="app-secondary-action"
               disabled={pending !== null}
@@ -427,21 +417,19 @@ export function EvidenceReviewActionsPanel({
                 setReasonFor(null);
                 setReason("");
               }}
-            >
-              Cancel
-            </button>
+            >{expansionCopy.text("Cancel")}</button>
           </div>
         </form>
-      ) : null}
+      ) : null)}
 
-      {globalBlock ? (
-        <p className="evd-muted" data-evidence-review-blocked={globalBlock}>
-          {REVIEW_WORKFLOW_BLOCK_COPY[globalBlock]}
+      {expansionCopy.text(globalBlock ? (
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evd-muted" data-evidence-review-blocked={globalBlock}>
+          {expansionCopy.text(REVIEW_WORKFLOW_BLOCK_COPY[globalBlock])}
         </p>
-      ) : null}
+      ) : null)}
 
       <div className="evd-actions evd-actions--top">
-        {offered.map((a) => (
+        {expansionCopy.text(offered.map((a) => (
             <ReasonedActionButton
               key={a.action}
               className={a.action === "CLAIM" || a.action === "BEGIN_REVIEW" ? "app-primary-action" : "app-secondary-action"}
@@ -452,9 +440,9 @@ export function EvidenceReviewActionsPanel({
               data-enabled={a.enabled ? "true" : "false"}
               onClick={() => void start(a.action)}
             >
-              {pending === a.action ? "Saving…" : REVIEW_WORKFLOW_ACTION_LABELS[a.action]}
+              {expansionCopy.text(pending === a.action ? "Saving…" : REVIEW_WORKFLOW_ACTION_LABELS[a.action])}
             </ReasonedActionButton>
-          ))}
+          )))}
       </div>
       <StepUpModal control={stepUp} />
     </section>

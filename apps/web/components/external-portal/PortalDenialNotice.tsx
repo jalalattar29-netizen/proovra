@@ -1,4 +1,5 @@
 "use client";
+import {useCollaborationCopy as useExpansionCopy} from "../../lib/collaboration-copy/use-collaboration-copy";
 
 /**
  * D58 — the external reviewer portal's one denial notice.
@@ -129,6 +130,7 @@ export function PortalDenialNotice({
   busy?: boolean;
   headingLevel?: "h1" | "h2";
 }) {
+  const expansionCopy = useExpansionCopy();
   const copy = portalDenialCopy(denial);
   const Heading = headingLevel;
   return (
@@ -139,9 +141,9 @@ export function PortalDenialNotice({
       data-portal-denial-recovery={copy.recovery}
     >
       <Heading style={{ fontSize: headingLevel === "h1" ? 20 : 15, margin: 0 }}>
-        {copy.title}
+        {expansionCopy.text(copy.title)}
       </Heading>
-      <p style={{ marginTop: 8, fontSize: 13, lineHeight: 1.55 }}>{copy.body}</p>
+      <p style={{ marginTop: 8, fontSize: 13, lineHeight: 1.55 }}>{expansionCopy.text(copy.body)}</p>
       {copy.recovery === "reauthenticate" && onReauthenticate ? (
         <Button
           variant="primary"
@@ -150,7 +152,7 @@ export function PortalDenialNotice({
           disabled={busy}
           onClick={onReauthenticate}
         >
-          {busy ? "Signing in…" : "Sign in again"}
+          {busy ? expansionCopy.text("Signing in…") : expansionCopy.text("Sign in again")}
         </Button>
       ) : null}
       {copy.recovery === "retry" && onRetry ? (
@@ -161,7 +163,7 @@ export function PortalDenialNotice({
           disabled={busy}
           onClick={onRetry}
         >
-          {busy ? "Trying again…" : "Try again"}
+          {busy ? expansionCopy.text("Trying again…") : expansionCopy.text("Try again")}
         </Button>
       ) : null}
     </div>

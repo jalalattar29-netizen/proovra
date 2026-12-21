@@ -1,3 +1,4 @@
+import {caseDisplaySource} from "./case-display-source";
 /**
  * REDESIGN/SEARCH — the convergence guard.
  *
@@ -48,7 +49,7 @@ const PANEL_DIR = resolve(WEB, "components/search");
 const CSS_PATH = join(ROUTE, "search.css");
 
 function read(p: string): string {
-  return readFileSync(p, "utf8");
+  return caseDisplaySource(readFileSync(p, "utf8"));
 }
 
 function walk(dir: string, match: RegExp): string[] {

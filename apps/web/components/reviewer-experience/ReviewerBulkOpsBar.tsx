@@ -1,4 +1,5 @@
 "use client";
+import {useClosureCopy} from "../../lib/closure-copy/use-closure-copy";
 
 /**
  * Phase 12 Point 4 — reviewer bulk operations.
@@ -215,6 +216,7 @@ export function BulkResultReport({
   rowLabel?: (workflowId: string) => string;
   busy?: boolean;
 }) {
+  const closureCopy = useClosureCopy();
   const result = report?.result ?? null;
   const failures = result ? result.items.filter((i) => !i.ok) : [];
   const allFailed = result !== null && result.total > 0 && result.succeeded === 0;
@@ -226,7 +228,7 @@ export function BulkResultReport({
       ? ""
       : `${report!.label}: ${result.succeeded} updated${result.failed > 0 ? ` · ${result.failed} not changed` : ""}`;
   return (
-    <div
+    <div data-closure-ui={closureCopy.locale}
       className="review-bulk-report"
       data-reviewer-bulk-report={result ? (allFailed ? "failed" : result.failed > 0 ? "partial" : "ok") : "none"}
       // The stable marker of the last bulk result (Phase B-1 contract), with its counts.
@@ -243,9 +245,7 @@ export function BulkResultReport({
         {summary}
       </p>
       {allFailed ? (
-        <p role="alert" className="app-alert app-alert--danger" data-reviewer-bulk-all-failed>
-          Nothing was changed: {reasonSummary || "no review could be updated"}.
-        </p>
+        <p role="alert" className="app-alert app-alert--danger" data-reviewer-bulk-all-failed>{closureCopy.text("Nothing was changed: ")}{reasonSummary || closureCopy.text("no review could be updated")}{closureCopy.text(".")}</p>
       ) : null}
       {result && failures.length > 0 ? (
         <ul
@@ -261,7 +261,7 @@ export function BulkResultReport({
               data-reviewer-bulk-failed-workflow={i.workflowId}
               data-reviewer-bulk-failed-error-code={i.errorCode ?? ""}
             >
-              {rowLabel ? rowLabel(i.workflowId) : "A review"}: {i.message ?? "not changed"}
+              {rowLabel ? rowLabel(i.workflowId) : closureCopy.text("A review")}{closureCopy.text(": ")}{i.message ?? closureCopy.text("not changed")}
             </li>
           ))}
         </ul>
@@ -274,9 +274,7 @@ export function BulkResultReport({
           disabled={busy}
           aria-busy={busy || undefined}
           onClick={() => void report.retry?.()}
-        >
-          Retry failed ({result.failed})
-        </button>
+        >{closureCopy.text("Retry failed (")}{result.failed}{closureCopy.text(")")}</button>
       ) : null}
     </div>
   );
@@ -334,6 +332,7 @@ export function ReviewerBulkOpsBar({
   onMutated: () => void;
   onResult: (result: BulkResult | null) => void;
 }) {
+  const closureCopy = useClosureCopy();
   const [noteAction, setNoteAction] = useState<BulkAction | null>(null);
   const [noteText, setNoteText] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -458,14 +457,11 @@ export function ReviewerBulkOpsBar({
   // owns the one primary); the container is an inner surface, no inline palette.
   if (bulkDisabled) {
     return (
-      <p
+      <p data-closure-ui={closureCopy.locale}
         className="app-field-help"
         data-reviewer-bulk-unavailable-banner
         data-reviewer-bulk-disabled="true"
-      >
-        Bulk review actions are available to workspace owners and admins on
-        the Team plan. Open each review individually from the list below.
-      </p>
+      >{closureCopy.text("Bulk review actions are available to workspace owners and admins on the Team plan. Open each review individually from the list below.")}</p>
     );
   }
 
@@ -475,20 +471,18 @@ export function ReviewerBulkOpsBar({
     // F-30 — the hint only where there is something to select; F-34 — the
     // last outcome stays readable after every row left the selection.
     return (
-      <div className="review-bulk-idle" data-reviewer-bulk-idle>
+      <div data-closure-ui={closureCopy.locale} className="review-bulk-idle" data-reviewer-bulk-idle>
         {hasRows ? (
           <p
             className="app-field-help"
             data-reviewer-bulk-hint
             data-reviewer-bulk-disabled="false"
             data-reviewer-bulk-selection-count={0}
-          >
-            Select workflows to bulk-act.
-          </p>
+          >{closureCopy.text("Select workflows to bulk-act.")}</p>
         ) : null}
         {error ? (
           <p role="alert" className="app-field-error" data-reviewer-bulk-error>
-            {error}
+            {closureCopy.text(error)}
           </p>
         ) : null}
         {reportView}
@@ -497,7 +491,7 @@ export function ReviewerBulkOpsBar({
   }
 
   return (
-    <div
+    <div data-closure-ui={closureCopy.locale}
       className="app-inner-surface"
       data-reviewer-bulk-actions-bar
       data-reviewer-bulk-disabled="false"
@@ -506,8 +500,7 @@ export function ReviewerBulkOpsBar({
     >
       <div className="review-toolbar">
         <strong className="review-toolbar__label">
-          {selection.size} selected
-        </strong>
+          {selection.size}{closureCopy.text(" selected")}</strong>
         <button
           type="button"
           className="app-secondary-action"
@@ -516,12 +509,10 @@ export function ReviewerBulkOpsBar({
           data-reviewer-bulk-action="ASSIGN_TO_ME"
           title={
             callerUserId
-              ? "Assign every selected workflow to your account."
-              : "Caller identity not yet resolved; refresh and retry."
+              ? closureCopy.text("Assign every selected workflow to your account.")
+              : closureCopy.text("Caller identity not yet resolved; refresh and retry.")
           }
-        >
-          Assign to me
-        </button>
+        >{closureCopy.text("Assign to me")}</button>
         {extraActions}
         <button
           type="button"
@@ -529,27 +520,21 @@ export function ReviewerBulkOpsBar({
           disabled={busy || selection.size === 0}
           onClick={() => void submitBulk("PRIORITY_HIGH")}
           data-reviewer-bulk-action="PRIORITY_HIGH"
-        >
-          Mark high
-        </button>
+        >{closureCopy.text("Mark high")}</button>
         <button
           type="button"
           className="app-secondary-action"
           disabled={busy || selection.size === 0}
           onClick={() => void submitBulk("PRIORITY_NORMAL")}
           data-reviewer-bulk-action="PRIORITY_NORMAL"
-        >
-          Mark normal
-        </button>
+        >{closureCopy.text("Mark normal")}</button>
         <button
           type="button"
           className="app-secondary-action"
           disabled={busy || selection.size === 0}
           onClick={() => void submitBulk("PRIORITY_URGENT")}
           data-reviewer-bulk-action="PRIORITY_URGENT"
-        >
-          Mark urgent
-        </button>
+        >{closureCopy.text("Mark urgent")}</button>
         <AppListbox
           value={noteAction ?? ""}
           options={[
@@ -564,7 +549,7 @@ export function ReviewerBulkOpsBar({
             setNoteAction(v === "" ? null : v);
           }}
           disabled={submitting}
-          ariaLabel={"Bulk action requiring a note"}
+          ariaLabel={closureCopy.text("Bulk action requiring a note")}
           triggerProps={{ "data-reviewer-bulk-note-action": "" }}
         />
         {noteAction ? (
@@ -572,10 +557,10 @@ export function ReviewerBulkOpsBar({
             <input
               type="text"
               className="app-input"
-              aria-label="Note for the bulk action"
+              aria-label={closureCopy.text("Note for the bulk action")}
               value={noteText}
               onChange={(e) => setNoteText(e.target.value)}
-              placeholder="Short note (required for escalate, pause and request info)"
+              placeholder={closureCopy.text("Short note (required for escalate, pause and request info)")}
               data-reviewer-bulk-note-input
               disabled={submitting}
               maxLength={1000}
@@ -594,9 +579,9 @@ export function ReviewerBulkOpsBar({
               onClick={() => {
                 // PRO-R2-11 — a bulk move of every selected review asks first.
                 void confirmAction({
-                  title: `Apply ${NOTE_ACTION_LABEL[noteAction]} to ${selection.size} reviews?`,
-                  description: "The action is applied to every selected review.",
-                  confirmLabel: `Apply ${NOTE_ACTION_LABEL[noteAction]}`,
+                  title: closureCopy.text(`Apply ${NOTE_ACTION_LABEL[noteAction]} to ${selection.size} reviews?`),
+                  description: closureCopy.text("The action is applied to every selected review."),
+                  confirmLabel: closureCopy.text(`Apply ${NOTE_ACTION_LABEL[noteAction]}`),
                   tone: noteAction === "CLOSE" ? "danger" : "warning",
                 }).then((ok) => {
                   if (ok) void submitBulk(noteAction, noteText);
@@ -604,8 +589,7 @@ export function ReviewerBulkOpsBar({
               }}
               data-reviewer-bulk-action="WITH_NOTE_APPLY"
               data-reviewer-bulk-note-action-target={noteAction}
-            >
-              Apply {NOTE_ACTION_LABEL[noteAction]}
+            >{closureCopy.text("Apply ")}{closureCopy.text(NOTE_ACTION_LABEL[noteAction])}
             </button>
           </>
         ) : null}
@@ -620,13 +604,11 @@ export function ReviewerBulkOpsBar({
           }}
           disabled={busy || selection.size === 0}
           data-reviewer-bulk-action="CLEAR_SELECTION"
-        >
-          Clear
-        </button>
+        >{closureCopy.text("Clear")}</button>
       </div>
       {error ? (
         <p role="alert" className="app-field-error review-toolbar" data-reviewer-bulk-error>
-          {error}
+          {closureCopy.text(error)}
         </p>
       ) : null}
       {reportView}

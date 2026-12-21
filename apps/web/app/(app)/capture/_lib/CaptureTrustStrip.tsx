@@ -1,4 +1,5 @@
 "use client";
+import { useExpansionCopy } from "../../../../lib/expansion-copy/use-expansion-copy";
 
 /**
  * Capture — the trust/protection strip.
@@ -45,19 +46,20 @@ const TRUST_ITEMS = [
 ] as const;
 
 export function CaptureTrustStrip() {
+  const expansionCopy = useExpansionCopy();
   return (
-    <ul className="capture-trust-strip" data-capture-trust-strip>
-      {TRUST_ITEMS.map(({ id, Icon, title, detail }) => (
+    <ul data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} className="capture-trust-strip" data-capture-trust-strip>
+      {expansionCopy.text(TRUST_ITEMS.map(({ id, Icon, title, detail }) => (
         <li key={id} className="capture-trust-item" data-capture-trust-item={id}>
           <span className="capture-trust-item__icon" aria-hidden="true">
             <Icon size={16} strokeWidth={2} />
           </span>
           <span className="capture-trust-item__copy">
-            <strong>{title}</strong>
-            <small>{detail}</small>
+            <strong>{expansionCopy.text(title)}</strong>
+            <small>{expansionCopy.text(detail)}</small>
           </span>
         </li>
-      ))}
+      )))}
     </ul>
   );
 }

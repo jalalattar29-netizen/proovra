@@ -1,4 +1,5 @@
 "use client";
+import { useBusinessCopy as useExpansionCopy } from "../../lib/business-copy/use-business-copy";
 
 /**
  * PlanGateBadge — canonical feature/channel-gating badge for plan
@@ -206,6 +207,7 @@ export function PlanGateBadge({
   disabled,
   ariaLabel,
 }: PlanGateBadgeProps): JSX.Element {
+  const expansionCopy = useExpansionCopy();
   const baseState = resolveState(requiredPlan, currentPlan);
   // When `disabled` is forced and the gate would otherwise read
   // "unlocked", we still mark the badge as locked-style so the
@@ -233,7 +235,7 @@ export function PlanGateBadge({
         : `${tone.label} · ${PLAN_LABEL[requiredPlan]}`;
 
   return (
-    <span
+    <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} data-business-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       style={{ display: "inline-flex", alignItems: "center", gap: 8 }}
       aria-label={description}
       title={description}
@@ -243,26 +245,22 @@ export function PlanGateBadge({
       <span style={chipStyle(state)} aria-hidden="true">
         <span>{chipLabel}</span>
       </span>
-      {showUpgrade && upgradeCtaHref ? (
+      {expansionCopy.text(showUpgrade && upgradeCtaHref ? (
         disabled ? (
-          <span
+          <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
             style={UPGRADE_LINK_DISABLED_STYLE}
             aria-disabled="true"
             aria-label={description}
             title={description}
-          >
-            Upgrade
-          </span>
+          >{expansionCopy.text("Upgrade")}</span>
         ) : (
-          <Link
+          <Link data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
             href={upgradeCtaHref}
             style={UPGRADE_LINK_STYLE}
-            aria-label={`Upgrade plan: ${description}`}
-          >
-            Upgrade
-          </Link>
+            aria-label={expansionCopy.text(`Upgrade plan: ${description}`)}
+          >{expansionCopy.text("Upgrade")}</Link>
         )
-      ) : null}
+      ) : null)}
     </span>
   );
 }

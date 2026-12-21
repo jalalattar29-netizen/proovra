@@ -1,4 +1,5 @@
 "use client";
+import {useClosureCopy} from "../../lib/closure-copy/use-closure-copy";
 
 /**
  * B2A-F-12 — the Support page reads the reader's language (`useT()`, the
@@ -353,9 +354,10 @@ function SectionEyebrow({
 // ---------------------------------------------------------------------------
 
 export default function SupportPage() {
+  const closureCopy = useClosureCopy();
   const t = useT();
   return (
-    <div className="page support-page" style={{ background: "#F6F9FC" }}>
+    <div data-closure-ui={closureCopy.locale} className="page support-page" style={{ background: "#F6F9FC" }}>
       {/* ───────────────── Section 1 — Hero ───────────────── */}
       <section
         className="relative min-h-[720px] overflow-hidden bg-white"
@@ -459,7 +461,7 @@ export default function SupportPage() {
                 ? { href: p.href }
                 : { href: p.href };
               return (
-                <div
+                <div data-closure-ui={closureCopy.locale}
                   key={p.title}
                   className="relative flex flex-col rounded-[20px] border bg-white p-6 shadow-[0_2px_10px_rgba(8,18,22,0.03)] transition hover:-translate-y-0.5 hover:shadow-[0_12px_28px_rgba(8,18,22,0.05)]"
                   style={{ borderColor: "#DDE6F2" }}
@@ -997,9 +999,7 @@ export default function SupportPage() {
                     <Link
                       href="/contact-sales"
                       className="font-medium text-[#2563EB] underline-offset-2 hover:underline"
-                    >
-                      /contact-sales
-                    </Link>,
+                    >{closureCopy.text("/contact-sales")}</Link>,
                   )}
                 </p>
               </div>
@@ -1081,9 +1081,7 @@ export default function SupportPage() {
                 </span>
                 <span
                   className="inline-flex items-center rounded-full bg-[#EFF6FF] px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-[0.14em] text-[#2563EB]"
-                >
-                  /support
-                </span>
+                >{closureCopy.text("/support")}</span>
               </div>
               <h3 className="mt-4 text-[1.15rem] font-semibold tracking-[-0.01em] text-[#081426]">
                 {t("supportPublicTitle")}
@@ -1114,9 +1112,7 @@ export default function SupportPage() {
                 </span>
                 <span
                   className="inline-flex items-center rounded-full bg-[#F5F3FF] px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-[0.14em] text-[#7C3AED]"
-                >
-                  /legal/support
-                </span>
+                >{closureCopy.text("/legal/support")}</span>
               </div>
               <h3 className="mt-4 text-[1.15rem] font-semibold tracking-[-0.01em] text-[#081426]">
                 {t("supportDocSupportPolicy")}
@@ -1150,7 +1146,7 @@ export default function SupportPage() {
             {RESOURCE_GROUPS.map((group, idx) => {
               const accent = ["#2563EB", "#7C3AED", "#0F766E", "#B45309"][idx];
               return (
-                <div
+                <div data-closure-ui={closureCopy.locale}
                   key={group.title}
                   className="flex flex-col rounded-[20px] border bg-white p-6 shadow-[0_2px_10px_rgba(8,18,22,0.03)]"
                   style={{ borderColor: "#DDE6F2" }}

@@ -47,6 +47,7 @@
  */
 
 import { type ReactNode } from "react";
+import {PlatformAdminEnglishScope} from "../../../lib/assurance-copy/PlatformAdminEnglishScope";
 import { usePathname } from "next/navigation";
 
 import { AdminVisualSystem } from "../../../components/admin/AdminVisualSystem";
@@ -76,6 +77,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
   const platformAuditScoped = isPlatformAuditScopedAdminPath(pathname);
 
   return (
+    <PlatformAdminEnglishScope>
     <AdminVisualSystem>
     <PageRouteGate routeId="platform.admin">
       {/*
@@ -105,5 +107,6 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
       </PlatformAdminVerificationGate>
     </PageRouteGate>
     </AdminVisualSystem>
+    </PlatformAdminEnglishScope>
   );
 }

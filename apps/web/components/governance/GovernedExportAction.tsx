@@ -1,4 +1,5 @@
 "use client";
+import {useAdvancedCopy as useExpansionCopy} from "../../lib/advanced-copy/use-advanced-copy";
 
 /**
  * Phase G2 (G1.1 closure) — Governed Export Action wrapper.
@@ -179,6 +180,7 @@ function GovernedExportActionInner({
    */
   compactWhenAllowed = false,
 }: GovernedExportActionProps) {
+  const expansionCopy = useExpansionCopy();
   const [data, setData] = useState<EligibilityResult | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -245,9 +247,7 @@ function GovernedExportActionInner({
         style={panelStyle}
       >
         <strong>{actionLabel}</strong>
-        <p style={mutedStyle}>
-          A workspace context is required to check eligibility.
-        </p>
+        <p style={mutedStyle}>{expansionCopy.text("A workspace context is required to check eligibility.")}</p>
       </div>
     );
   }
@@ -297,9 +297,7 @@ function GovernedExportActionInner({
         data-governed-export-action={actionLabel}
         aria-busy="true"
         style={panelStyle}
-      >
-        Checking eligibility for {actionLabel}…
-      </div>
+      >{expansionCopy.text("Checking eligibility for ")}{actionLabel}{expansionCopy.text("…")}</div>
     );
   }
   if (!data) {
@@ -310,10 +308,10 @@ function GovernedExportActionInner({
         role="alert"
         style={panelStyle}
       >
-        <strong>{actionLabel} — eligibility unavailable</strong>
+        <strong>{actionLabel}{expansionCopy.text(" — eligibility unavailable")}</strong>
         <p style={mutedStyle}>
           {error ??
-            "The eligibility check could not run. Retry from the governance surface or contact support."}
+            expansionCopy.text("The eligibility check could not run. Retry from the governance surface or contact support.")}
         </p>
       </div>
     );
@@ -360,9 +358,9 @@ function GovernedExportActionInner({
             }}
           >
             <strong style={{ fontSize: 13 }}>
-              {actionLabel} — {selectedWorkspaceMismatch
-                ? "Unavailable in this workspace"
-                : OUTCOME_LABEL[outcome!]}
+              {actionLabel}{expansionCopy.text(" — ")}{selectedWorkspaceMismatch
+                ? expansionCopy.text("Unavailable in this workspace")
+                : expansionCopy.text(OUTCOME_LABEL[outcome!])}
             </strong>
             {/* Lifecycle state comes from the same server projection.
                 Migrated from the deleted preflight component so a
@@ -371,14 +369,13 @@ function GovernedExportActionInner({
               <span
                 data-governed-export-lifecycle={data.lifecycleState}
                 style={{ fontSize: 11, opacity: 0.8 }}
-              >
-                Lifecycle: {identifierLabel(data.lifecycleState)}
+              >{expansionCopy.text("Lifecycle: ")}{expansionCopy.text(identifierLabel(data.lifecycleState))}
               </span>
             ) : null}
           </div>
           <p style={{ margin: "2px 0 0", fontSize: 12, opacity: 0.85 }}>
             {selectedWorkspaceMismatch
-              ? "This record is not associated with the selected workspace."
+              ? expansionCopy.text("This record is not associated with the selected workspace.")
               : data.reason}
           </p>
           {!allowed && (selectedWorkspaceMismatch || NEXT_STEP[outcome!]) ? (
@@ -387,7 +384,7 @@ function GovernedExportActionInner({
               style={{ margin: "4px 0 0", fontSize: 12, opacity: 0.95 }}
             >
               {selectedWorkspaceMismatch
-                ? "Open the record from its own workspace or ask an administrator to repair its workspace association."
+                ? expansionCopy.text("Open the record from its own workspace or ask an administrator to repair its workspace association.")
                 : NEXT_STEP[outcome!]}
             </p>
           ) : null}

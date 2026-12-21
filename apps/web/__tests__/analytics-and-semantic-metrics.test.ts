@@ -1,3 +1,4 @@
+import {caseDisplaySource} from "./case-display-source";
 /**
  * THE FIVE CONTRACTS THIS PASS ADDED.
  *
@@ -19,7 +20,7 @@ import { ANALYTICS_PALETTE } from "../components/home-experience/home-theme";
 import { HOME_COPY } from "@proovra/shared/i18n";
 
 const APP = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const read = (rel: string) => readFileSync(resolve(APP, rel), "utf8");
+const read = (rel: string) => caseDisplaySource(readFileSync(resolve(APP, rel), "utf8"));
 
 /**
  * Source with its comments removed.

@@ -1,4 +1,5 @@
 "use client";
+import { useBusinessCopy as useExpansionCopy } from "../../../../lib/business-copy/use-business-copy";
 
 /**
  * The Settings shell's own navigation.
@@ -36,23 +37,22 @@ export function SettingsNav({
   active: SettingsPaneId;
   onSelect: (pane: SettingsPaneId) => void;
 }) {
+  const expansionCopy = useExpansionCopy();
   const flat: Array<{ id: SettingsPaneId; label: string; group?: string }> = [
-    { id: model.overview.id, label: model.overview.label },
+    { id: model.overview.id, label: expansionCopy.text(model.overview.label) },
     ...model.groups.flatMap((g) =>
-      g.items.map((i) => ({ id: i.id, label: i.label, group: g.label })),
+      g.items.map((i) => ({ id: i.id, label: expansionCopy.text(i.label), group: expansionCopy.text(g.label) })),
     ),
   ];
 
   return (
-    <nav className="set-nav" aria-label="Settings sections" data-settings-nav>
+    <nav data-business-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} className="set-nav" aria-label={expansionCopy.text("Settings sections")} data-settings-nav>
       {/* NARROW: one labelled control, keyboard-complete. */}
       <div className="set-nav__mobile">
-        <span
+        <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
           className="set-nav__mobile-label"
           id="settings-section-select-label"
-        >
-          Settings section
-        </span>
+        >{expansionCopy.text("Settings section")}</span>
         <div className="set-nav__select" data-settings-nav-select>
           <AppListbox
             id="settings-section-select"
@@ -62,43 +62,43 @@ export function SettingsNav({
               label: item.group ? `${item.group} — ${item.label}` : item.label,
             }))}
             onChange={(next) => onSelect(next as SettingsPaneId)}
-            ariaLabelledby="settings-section-select-label"
+            ariaLabelledby="settings-section-select-label" wrapValue={expansionCopy.locale === "de"}
           />
         </div>
       </div>
 
       {/* WIDE: the rail. */}
       <div className="set-nav__rail">
-        <p className="set-nav__title">Settings</p>
+        <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="set-nav__title">{expansionCopy.text("Settings")}</p>
 
         <ul className="set-nav__list">
           <li>
-            <button
+            <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
               type="button"
               className="set-nav__item"
               aria-current={active === "overview" ? "page" : undefined}
               onClick={() => onSelect("overview")}
               data-settings-nav-item="overview"
             >
-              {model.overview.label}
+              {expansionCopy.text(model.overview.label)}
             </button>
           </li>
         </ul>
 
         {model.groups.map((group) => (
           <div key={group.id} className="set-nav__group">
-            <p className="set-nav__group-label">{group.label}</p>
+            <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="set-nav__group-label">{expansionCopy.text(group.label)}</p>
             <ul className="set-nav__list">
               {group.items.map((item) => (
                 <li key={item.id}>
-                  <button
+                  <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                     type="button"
                     className="set-nav__item"
                     aria-current={active === item.id ? "page" : undefined}
                     onClick={() => onSelect(item.id)}
                     data-settings-nav-item={item.id}
                   >
-                    {item.label}
+                    {expansionCopy.text(item.label)}
                   </button>
                 </li>
               ))}
