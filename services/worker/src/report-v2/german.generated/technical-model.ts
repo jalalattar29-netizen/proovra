@@ -83,7 +83,7 @@ export const INTAKE_SUBMITTED_BY_ROLE_LABEL = "Externe beitragende Person \u00FC
  *  matching the Chain of Custody. (The requester's verification level is shown
  *  separately under "Requester Identity".) */
 export const INTAKE_CONTRIBUTOR_IDENTITY_LABEL = "Nicht unabh\u00E4ngig verifiziert";
-export function buildTechnicalIdentityRows(evidence: ReportEvidence, externalMode: boolean, 
+export function buildTechnicalIdentityRows(evidence: ReportEvidence, externalMode: boolean,
 // Intake-only role modeling. For remote intake the authenticated workspace
 // account is the link creator / requester — NOT the person who captured the
 // evidence. The Technical Appendix must never expose the contributor's (or
@@ -188,7 +188,7 @@ isIntake = false): KeyValueRow[] {
         ...orgRows,
     ];
 }
-export function buildTimestampRows(evidence: ReportEvidence | CanonicalTimestampStateMaterial, contentSummary: ReportEvidenceContentSummary | undefined, 
+export function buildTimestampRows(evidence: ReportEvidence | CanonicalTimestampStateMaterial, contentSummary: ReportEvidenceContentSummary | undefined,
 /** THE trust decision: the canonical trusted-timestamp signal states the status. */
 trustDecision: {
     signals: ReadonlyArray<TrustSignal>;

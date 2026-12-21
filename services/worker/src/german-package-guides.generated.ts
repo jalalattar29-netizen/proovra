@@ -1,9 +1,9 @@
 // GENERATED from reviewed English guide functions; run scripts/generate-german-package-guides.mjs --check.
 // Canonical state, identifiers, dynamic values, commands and cryptographic materials are not translated.
 import { TSA_VALIDATED_QUALIFICATION_STATEMENT, type DisclosureProfile, type PackageAcquisitionIdentity } from "@proovra/shared";
-import { type AnchorMode as SharedAnchorMode, type OtsState, type OtsVerificationKey, type TrustSignal, getReviewerEvidenceCategories, getReviewerEvidenceTypeLabel, normalizePartArtifactClass, 
+import { type AnchorMode as SharedAnchorMode, type OtsState, type OtsVerificationKey, type TrustSignal, getReviewerEvidenceCategories, getReviewerEvidenceTypeLabel, normalizePartArtifactClass,
 // Format 5 — the seal that binds every entry, including the report.
-PACKAGE_FORMAT_VERSION_SEALED, 
+PACKAGE_FORMAT_VERSION_SEALED,
 // 2026-10-29 — wire contract D: user evidence items vs technical parts.
 projectEvidenceArtifacts, SCREEN_RECORDING_COMBINED_ASSET_KIND } from "@proovra/shared";
 import { captureMethodDisplayLabel } from "@proovra/shared-runtime/technical-metadata";

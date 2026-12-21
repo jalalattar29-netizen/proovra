@@ -253,7 +253,7 @@ async function optimizeEvidencePreviews(items: ReportEvidenceAsset[], presentati
         previewDataUrl: await optimizePreviewDataUrl(item.previewDataUrl, presentationMode),
     })));
 }
-function buildVerificationSummaryRows(canonicalMaterials: CanonicalEvidenceMaterials, evidence: ReportEvidence, custody: ReturnType<typeof splitCustodyEvents>, structureLabel: string, contentSummary: ReportEvidenceContentSummary, primaryContentItem: ReportEvidenceAsset | null, externalMode: boolean, verificationReference: string, 
+function buildVerificationSummaryRows(canonicalMaterials: CanonicalEvidenceMaterials, evidence: ReportEvidence, custody: ReturnType<typeof splitCustodyEvents>, structureLabel: string, contentSummary: ReportEvidenceContentSummary, primaryContentItem: ReportEvidenceAsset | null, externalMode: boolean, verificationReference: string,
 /** Wire contract D — stored parts (digest semantics), not user items. */
 technicalPartCount: number = contentSummary.itemCount): KeyValueRow[] {
     const explicitPrimaryItems = evidence.contentItems?.filter((item) => item.artifactRole === "primary_evidence") ?? [];
@@ -303,7 +303,7 @@ technicalPartCount: number = contentSummary.itemCount): KeyValueRow[] {
 function resolveOtsPresentationEvidence(evidence: ReportEvidence): ReportEvidence {
     return evidence;
 }
-function buildReviewReadinessRows(canonicalMaterials: CanonicalEvidenceMaterials, evidence: ReportEvidence, custody: ReturnType<typeof splitCustodyEvents>, externalMode: boolean, 
+function buildReviewReadinessRows(canonicalMaterials: CanonicalEvidenceMaterials, evidence: ReportEvidence, custody: ReturnType<typeof splitCustodyEvents>, externalMode: boolean,
 // Intake role modeling (see buildTechnicalIdentityRows / executiveRows). For
 // intake evidence "Submitted By" is a role, never the contributor email.
 // Web/mobile capture is unchanged (isIntake defaults false).

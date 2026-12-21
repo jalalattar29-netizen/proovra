@@ -50,3 +50,7 @@
 *.zip binary
 *.gz binary
 *.tar binary
+
+# Reviewed German legal address uses Markdown two-space hard line breaks.
+# Preserve its content; only end-of-line blanks in this exact Markdown file are semantic.
+apps/web/content/legal/de-current/terms.md whitespace=-blank-at-eol

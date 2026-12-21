@@ -74,6 +74,6 @@ export async function verifyReportLanguageSignature(unsigned:Buffer,locale:strin
         writeFileSync(join(process.env.REPORT_SIGNATURE_PROOF_DIR, `${name}-signature.der`), cms);
         writeFileSync(join(process.env.REPORT_SIGNATURE_PROOF_DIR, `${name}-signed-bytes.bin`), content);
       }
-    
+
 const unsignedDoc=await PDFDocument.load(unsigned,{updateMetadata:false}),bdoc=await PDFDocument.load(signed,{updateMetadata:false});expect(bdoc.getPageCount()).toBe(unsignedDoc.getPageCount());expect(await extractPdfTextWithPdfjs(signed)).toBe(await extractPdfTextWithPdfjs(unsigned));if(process.env.REPORT_LANGUAGE_PROOF_DIR)writeFileSync(join(process.env.REPORT_LANGUAGE_PROOF_DIR,locale+'-signed.pdf'),signed);
 }
