@@ -19,6 +19,7 @@
  */
 
 import { readFileSync } from "node:fs";
+import { caseDisplaySource } from "../../../apps/web/__tests__/case-display-source";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -34,9 +35,10 @@ import {
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
 const read = (rel: string) => readFileSync(resolve(ROOT, rel), "utf8");
 
-const CARD = read(
+// Project display wrappers only; provenance, privacy and request assertions stay intact.
+const CARD = caseDisplaySource(read(
   "apps/web/app/(app)/evidence/[id]/components/ExternalIntakeSourceCard.tsx",
-);
+));
 const SUMMARY_SERVICE = read(
   "services/api/src/services/external-intake-source-summary.service.ts",
 );

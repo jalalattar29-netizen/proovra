@@ -744,6 +744,9 @@ jobs:
         run: pnpm --filter proovra-worker build
 
       - name: Build Web
+        env:
+          # Same bounded build-only heap as the browser and journey builds.
+          NODE_OPTIONS: --max-old-space-size=6144
         run: pnpm --filter proovra-web build
       # THE STACK'S SIGNING MATERIAL, MINTED PER RUN.
       #

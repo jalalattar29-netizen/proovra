@@ -280,6 +280,9 @@ describe("internal-grant rollout — migration state", () => {
       "20281207080430_drift_workflow_uniques",
       "20281207080500_drift_foreign_keys_not_valid",
       "20281207080510_drift_foreign_keys_validate",
+      // German customer messages and single-language reports: additive nullable locale fields.
+      "20281216000000_customer_email_presentation_locale",
+      "20281217000000_report_language_snapshot",
     ];
     expect(timestamped.slice(end + 1)).toEqual(LATER_RELEASES);
   });

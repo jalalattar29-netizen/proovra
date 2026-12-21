@@ -134,6 +134,8 @@ jobs:
       - name: Build the web (production, pinned to the stack API)
         working-directory: apps/web
         env:
+          # Bounded build-only heap; runtime servers retain their own budgets.
+          NODE_OPTIONS: --max-old-space-size=6144
           NEXT_PUBLIC_API_BASE: http://127.0.0.1:58081
           NEXT_PUBLIC_WEB_BASE: http://127.0.0.1:53000
           NEXT_PUBLIC_APP_BASE: http://127.0.0.1:53000

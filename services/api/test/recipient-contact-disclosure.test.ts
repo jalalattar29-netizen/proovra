@@ -5,6 +5,7 @@
  */
 
 import { readFileSync } from "node:fs";
+import { caseDisplaySource } from "../../../apps/web/__tests__/case-display-source";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -42,9 +43,10 @@ const SESSION_SERVICE = read(
 const POLICY = read(
   "services/api/src/services/privacy/recipient-contact-disclosure.ts",
 );
-const CARD = read(
+// Project display wrappers only; provenance, privacy and request assertions stay intact.
+const CARD = caseDisplaySource(read(
   "apps/web/app/(app)/evidence/[id]/components/ExternalIntakeSourceCard.tsx",
-);
+));
 
 /** The canaries. Distinctive enough that a substring hit is never a coincidence. */
 const CANARY_EMAIL = "recipient-privacy-canary@example.test";
