@@ -7771,7 +7771,9 @@
       "path": "services/api/test/recipient-contact-disclosure.test.ts",
       "role": "PRODUCT_BEHAVIOR_TEST",
       "reason": "Asserts product behaviour or a product security posture; not audit infrastructure.",
-      "imports": [],
+      "imports": [
+        "apps/web/__tests__/case-display-source.ts"
+      ],
       "importedBy": [],
       "spawns": [],
       "readsArtifacts": [],
