@@ -1709,7 +1709,9 @@
       "path": "e2e/phase-a0-integrity-hard-gate.spec.ts",
       "role": "PRODUCT_BEHAVIOR_TEST",
       "reason": "Asserts product behaviour or a product security posture; not audit infrastructure.",
-      "imports": [],
+      "imports": [
+        "apps/web/__tests__/case-display-source.ts"
+      ],
       "importedBy": [],
       "spawns": [],
       "readsArtifacts": [],
@@ -1981,6 +1983,7 @@
       "role": "PRODUCT_BEHAVIOR_TEST",
       "reason": "Asserts product behaviour or a product security posture; not audit infrastructure.",
       "imports": [
+        "e2e/updated-report/_privacy-assertions.ts",
         "e2e/helpers/api-client.ts",
         "e2e/updated-report/_stack.ts"
       ],
