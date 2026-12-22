@@ -1,3 +1,4 @@
+import { translatedDisplaySource } from "./_helpers/translated-display-source";
 /**
  * Phase G5.7 — E2E smoke source-contract suite.
  *
@@ -24,7 +25,7 @@ import { describe, expect, it } from "vitest";
 
 function readSource(rel: string): string {
   const url = new URL(rel, import.meta.url);
-  return readFileSync(fileURLToPath(url), "utf8");
+  return translatedDisplaySource(readFileSync(fileURLToPath(url), "utf8"));
 }
 
 const EVIDENCE_ROUTES = readSource("../src/routes/evidence.routes.ts");
@@ -125,8 +126,8 @@ describe("Phase G5.7 smoke 3 — Matter workspace → evidence → export prefli
      * `phase-g3-2-final-live-operations-closure.test.ts` pins the constants'
      * values.
      */
-    expect(REPORTS_INDEX).toContain("actionLabel={DOWNLOAD_REPORT_LABEL}");
-    expect(REPORTS_INDEX).toContain("actionLabel={DOWNLOAD_PACKAGE_LABEL}");
+    expect(REPORTS_INDEX).toContain('actionLabel={artifactDownloadLabel("report", locale)}');
+    expect(REPORTS_INDEX).toContain('actionLabel={artifactDownloadLabel("verificationPackage", locale)}');
   });
 
   it("MatterWorkspace renders evidence + opens detail on click", () => {

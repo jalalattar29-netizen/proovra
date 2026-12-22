@@ -1,3 +1,4 @@
+import { legacyDisplaySource } from "./legacy-display-source";
 /**
  * AUTH PAGES — one tree, one id, one description target.
  *
@@ -40,7 +41,7 @@ import { fileURLToPath } from "node:url";
 import { dirname, resolve } from "node:path";
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
-const read = (rel: string) => readFileSync(resolve(REPO_ROOT, rel), "utf8");
+const read = (rel: string) => legacyDisplaySource(readFileSync(resolve(REPO_ROOT, rel), "utf8"));
 
 const PAGES = [
   { name: "register", src: read("apps/web/app/register/page.tsx") },

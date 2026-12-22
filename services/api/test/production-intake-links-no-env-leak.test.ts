@@ -1,3 +1,4 @@
+import { translatedDisplaySource } from "./_helpers/translated-display-source";
 /**
  * Production /intake-links feature-disabled panel — no env-var leak.
  *
@@ -25,15 +26,15 @@ import { describe, expect, it } from "vitest";
 import { intakeLinksSurface } from "./_helpers/intake-links-surface";
 
 function readApi(rel: string): string {
-  return readFileSync(
+  return translatedDisplaySource(readFileSync(
     fileURLToPath(new URL(`../${rel}`, import.meta.url)),
     "utf8",
-  );
+  ));
 }
 
 // The invariant is about the SURFACE, not one file: read the whole route so a
 // future env name inlined into any of its modules is caught too.
-const PAGE = intakeLinksSurface();
+const PAGE = translatedDisplaySource(intakeLinksSurface());
 const ENV_EXAMPLE = readApi(".env.example");
 
 // Strip /* … */ and // line comments so the user-facing-copy
@@ -96,7 +97,7 @@ describe("Production fix — /intake-links feature-disabled panel never leaks en
     // words a lawyer or journalist can act on. We pin the canonical
     // opening phrase + the action-oriented second sentence.
     expect(PAGE).toMatch(
-      /External intake links aren't turned on for your account yet/,
+      /External intake links aren(?:'|&apos;)t turned on for your account yet/,
     );
     expect(PAGE).toMatch(/Contact your IT administrator/);
     expect(PAGE).toMatch(/PROOVRA support contact/);

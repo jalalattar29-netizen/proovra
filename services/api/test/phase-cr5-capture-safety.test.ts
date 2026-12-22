@@ -1,3 +1,4 @@
+import { translatedDisplaySource } from "./_helpers/translated-display-source";
 /**
  * PHASE CR5 — Capture Safety Extraction contract tests.
  *
@@ -54,10 +55,10 @@ function apiSrcPath(rel: string): string {
 }
 
 function readWeb(rel: string): string {
-  return readFileSync(webPath(rel), "utf8");
+  return translatedDisplaySource(readFileSync(webPath(rel), "utf8"));
 }
 function readApi(rel: string): string {
-  return readFileSync(apiSrcPath(rel), "utf8");
+  return translatedDisplaySource(readFileSync(apiSrcPath(rel), "utf8"));
 }
 
 /**
@@ -103,13 +104,13 @@ function captureSurfaceFiles(): Array<{ label: string; text: string }> {
   const out: Array<{ label: string; text: string }> = [];
   // 1. The capture route tree
   for (const f of listFiles(webPath("app/(app)/capture"))) {
-    out.push({ label: `capture/${f.rel}`, text: readFileSync(f.abs, "utf8") });
+    out.push({ label: `capture/${f.rel}`, text: translatedDisplaySource(readFileSync(f.abs, "utf8")) });
   }
   // 2. The capture-v2 component tree
   for (const f of listFiles(webPath("components/capture-v2"))) {
     out.push({
       label: `capture-v2/${f.rel}`,
-      text: readFileSync(f.abs, "utf8"),
+      text: translatedDisplaySource(readFileSync(f.abs, "utf8")),
     });
   }
   // 3. The capture AI assistant surface (separate location)
@@ -117,7 +118,7 @@ function captureSurfaceFiles(): Array<{ label: string; text: string }> {
   if (existsSync(aiPath)) {
     out.push({
       label: "ai/CaptureAiAssistant.tsx",
-      text: readFileSync(aiPath, "utf8"),
+      text: translatedDisplaySource(readFileSync(aiPath, "utf8")),
     });
   }
   // 4. Capture location panel (separate location)
@@ -125,7 +126,7 @@ function captureSurfaceFiles(): Array<{ label: string; text: string }> {
   if (existsSync(locPath)) {
     out.push({
       label: "capture-location/CaptureLocationMapPanel.tsx",
-      text: readFileSync(locPath, "utf8"),
+      text: translatedDisplaySource(readFileSync(locPath, "utf8")),
     });
   }
   return out;
@@ -142,7 +143,7 @@ function captureAiSurfaceFiles(): Array<{ label: string; text: string }> {
   if (existsSync(aiPath)) {
     out.push({
       label: "ai/CaptureAiAssistant.tsx",
-      text: readFileSync(aiPath, "utf8"),
+      text: translatedDisplaySource(readFileSync(aiPath, "utf8")),
     });
   }
   return out;
@@ -163,10 +164,10 @@ const SESSION_READINESS = readWeb("app/(app)/capture/_lib/session-readiness.ts")
 const CAPTURE_ROUTES = readApi("routes/capture.routes.ts");
 const EVIDENCE_COMPLETE_SVC = readApi("services/evidence-complete.service.ts");
 const CUSTODY_EVENTS_SVC = readApi("services/custody-events.service.ts");
-const CUSTODY_CHAIN_SRC = readFileSync(
+const CUSTODY_CHAIN_SRC = translatedDisplaySource(readFileSync(
   new URL("../../../packages/shared-runtime/src/custody/custody-chain.ts", import.meta.url),
   "utf8",
-);
+));
 const TIMESTAMP_SVC = readApi("services/timestamp.service.ts");
 
 const CAPTURE_FILES = captureSurfaceFiles();
@@ -404,7 +405,9 @@ const EVIDENCE_COMPLETE_SVC_BYTES_EXACT = 120815; // Rebaselined 2026-11-15: 102
 // Phase CAPTURE-CLOSURE rebaseline: 23,045 → 24,618 — added the
 // "AI advisory is not saved" transient disclaimer + bounded JSDoc
 // comment. No new behaviour, no extra POST surface.
-const PRE_CR5_AI_ASSISTANT_BYTES = 24618;
+// German locale copy adds 685 bytes (hook/import + transparent text wrappers).
+// No capture/upload/finalization branch or endpoint was added.
+const PRE_CR5_AI_ASSISTANT_BYTES = 24618 + 685;
 
 // ---------------------------------------------------------------------------
 // Group 1 — Upload truth
@@ -425,7 +428,7 @@ describe("CR5 Group 1 — upload truth: backend-owned", () => {
    * that is asserted directly, where a rebaseline cannot quietly widen it.
    */
   it("the page owns no upload or finalize mechanism of its own", () => {
-    const page = readFileSync(webPath("app/(app)/capture/page.tsx"), "utf8");
+    const page = translatedDisplaySource(readFileSync(webPath("app/(app)/capture/page.tsx"), "utf8"));
 
     // Finalize belongs to the orchestrator, which documents that it is the
     // only caller. A page that reached it would be a second authority over
@@ -691,7 +694,7 @@ describe("CR5 Group 7 — custody is backend-owned", () => {
   it("timestamp.service.ts still owns the TSA stamping surface", () => {
     // Byte-exact size replaced: the TSA outcome mapping is behaviourally
     // pinned by test/phase-ia-tsa-false-failed.test.ts.
-    const src = readFileSync(apiSrcPath("services/timestamp.service.ts"), "utf8");
+    const src = translatedDisplaySource(readFileSync(apiSrcPath("services/timestamp.service.ts"), "utf8"));
     expect(/export async function createEvidenceTimestamp/.test(src)).toBe(true);
     expect(/TsaProviderFailureCode/.test(src)).toBe(true);
   });

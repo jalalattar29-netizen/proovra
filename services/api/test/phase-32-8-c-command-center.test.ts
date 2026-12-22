@@ -1,3 +1,4 @@
+import { translatedDisplaySource } from "./_helpers/translated-display-source";
 /**
  * Phase 32.8C — Enterprise Evidence Operations Command Center.
  *
@@ -54,16 +55,16 @@ function readApi(rel: string): string {
   // Normalize CRLF to LF so source-text contract scans (e.g. `\n}\n`
   // boundary detection in PART 2) behave the same on Windows checkouts
   // as on POSIX CI runners.
-  return readFileSync(
+  return translatedDisplaySource(readFileSync(
     fileURLToPath(new URL(`../${rel}`, import.meta.url)),
     "utf8",
-  ).replace(/\r\n/g, "\n");
+  )).replace(/\r\n/g, "\n");
 }
 function readWeb(rel: string): string {
-  return readFileSync(
+  return translatedDisplaySource(readFileSync(
     fileURLToPath(new URL(`../../../apps/web/${rel}`, import.meta.url)),
     "utf8",
-  ).replace(/\r\n/g, "\n");
+  )).replace(/\r\n/g, "\n");
 }
 
 const ROUTE = readApi("src/routes/dashboard.routes.ts");

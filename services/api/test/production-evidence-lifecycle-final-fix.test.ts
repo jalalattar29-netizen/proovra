@@ -1,3 +1,4 @@
+import { translatedDisplaySource } from "./_helpers/translated-display-source";
 /**
  * Production regression test — Evidence Lifecycle Final Fix.
  *
@@ -79,7 +80,7 @@ const SUB_PAGES: Array<{ slug: string; label: string }> = [
 ];
 
 function readLifecycleFile(rel: string): string {
-  return readFileSync(resolve(LIFECYCLE_DIR, rel), "utf8");
+  return translatedDisplaySource(readFileSync(resolve(LIFECYCLE_DIR, rel), "utf8"));
 }
 
 describe("Evidence Lifecycle Final Fix — segment chrome", () => {
@@ -99,7 +100,7 @@ describe("Evidence Lifecycle Final Fix — segment chrome", () => {
   it("(2) section-scoped error.tsx exists for evidence-lifecycle", () => {
     const errorPath = resolve(LIFECYCLE_DIR, "error.tsx");
     expect(existsSync(errorPath), "error.tsx is required").toBe(true);
-    const src = readFileSync(errorPath, "utf8");
+    const src = translatedDisplaySource(readFileSync(errorPath, "utf8"));
     // Must be a client component + a default-exported error boundary.
     expect(src).toMatch(/"use client";/);
     expect(src).toMatch(/export\s+default\s+function/);
@@ -113,16 +114,18 @@ describe("Evidence Lifecycle Final Fix — segment chrome", () => {
   it("(3) loading.tsx skeleton exists for evidence-lifecycle", () => {
     const loadingPath = resolve(LIFECYCLE_DIR, "loading.tsx");
     expect(existsSync(loadingPath), "loading.tsx is required").toBe(true);
-    const src = readFileSync(loadingPath, "utf8");
+    const src = translatedDisplaySource(readFileSync(loadingPath, "utf8"));
     expect(src).toMatch(/export\s+default\s+function/);
-    // Skeleton — no client JS needed.
-    expect(src).not.toMatch(/"use client";/);
+    // The skeleton reads locale copy; it must not fetch or mutate evidence.
+    expect(src).toMatch(/useEvidenceCopy as useExpansionCopy/);
+    expect(src).not.toMatch(/\b(?:fetch|apiFetch|appendCustodyEvent)\s*\(/);
+    expect(src).not.toMatch(/from\s+["'][^"']*(?:prisma|db)["']/);
   });
 
   it("(4) global error.tsx still exists as last-resort boundary", () => {
     const globalErrorPath = resolve(REPO_ROOT, "apps/web/app/error.tsx");
     expect(existsSync(globalErrorPath)).toBe(true);
-    const src = readFileSync(globalErrorPath, "utf8");
+    const src = translatedDisplaySource(readFileSync(globalErrorPath, "utf8"));
     // (2026-07-21) The boundary is now the canonical `ProovraSystemState`:
     // calm reassurance + retry/escape + the trace id as a copyable support
     // reference. It must NOT regress to the old vague "Something went wrong".
@@ -136,7 +139,7 @@ describe("Evidence Lifecycle Final Fix — shared primitives", () => {
   const SHARED_PATH = resolve(LIFECYCLE_DIR, "_shared.tsx");
   const SHARED = (() => {
     expect(existsSync(SHARED_PATH), "_shared.tsx must exist").toBe(true);
-    return readFileSync(SHARED_PATH, "utf8");
+    return translatedDisplaySource(readFileSync(SHARED_PATH, "utf8"));
   })();
 
   it("(5) exports the 7 primitives needed by the pages", () => {
@@ -260,7 +263,7 @@ describe("Evidence Lifecycle Final Fix — backend hardening", () => {
     REPO_ROOT,
     "services/api/src/routes/product-and-lifecycle.routes.ts",
   );
-  const ROUTES = readFileSync(ROUTES_PATH, "utf8");
+  const ROUTES = translatedDisplaySource(readFileSync(ROUTES_PATH, "utf8"));
 
   it("(16) GET /v1/lifecycle/dashboard wraps projectLifecycleDashboard in try/catch", () => {
     // Locate the dashboard handler and verify the try/catch that

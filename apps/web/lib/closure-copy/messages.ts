@@ -4483,8 +4483,8 @@ export const CLOSURE_MESSAGES = [
     "de": "Organisation erstellen oder beitreten."
   },
   {
-    "en": "Organizations are the governance + identity tenant.",
-    "de": "Organisationen bilden den Mandanten für Governance und Identität."
+    "en": "Organizations define governance and identity boundaries.",
+    "de": "Organisationen bilden die Grenzen für Governance und Identität."
   },
   {
     "en": "Open Organizations →",

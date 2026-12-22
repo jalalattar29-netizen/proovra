@@ -1,3 +1,4 @@
+import { translatedDisplaySource } from "./_helpers/translated-display-source";
 /**
  * Phase IA-self-serve-audit-fixes — source-contract pins for the
  * 34-issue audit-implementation pass.
@@ -40,10 +41,10 @@ import {
 } from "./_helpers/intake-links-surface";
 
 function readWeb(rel: string): string {
-  return readFileSync(
+  return translatedDisplaySource(readFileSync(
     fileURLToPath(new URL(`../../../apps/web/${rel}`, import.meta.url)),
     "utf8",
-  );
+  ));
 }
 
 function webPath(rel: string): string {
@@ -117,7 +118,7 @@ describe("Phase IA-self-serve-audit-fixes — Search inspector gates", () => {
 // ============================================================================
 
 describe("Phase IA-self-serve-audit-fixes — Intake Links copy", () => {
-  const INTAKE = intakeLinksSurface();
+  const INTAKE = translatedDisplaySource(intakeLinksSurface());
   const MODES = intakeLinksModel("vocabulary.ts");
 
   it("intake-mode labels stay short and plain (no verbose option sentences)", () => {

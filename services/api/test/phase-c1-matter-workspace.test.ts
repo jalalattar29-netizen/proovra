@@ -1,3 +1,4 @@
+import { translatedDisplaySource } from "./_helpers/translated-display-source";
 /**
  * Phase C1 — Matter Workspace surfacing (source-contract suite).
  *
@@ -27,7 +28,7 @@ import { describe, expect, it } from "vitest";
 
 function readSource(rel: string): string {
   const url = new URL(rel, import.meta.url);
-  return readFileSync(fileURLToPath(url), "utf8");
+  return translatedDisplaySource(readFileSync(fileURLToPath(url), "utf8"));
 }
 
 const MATTER_UI = readSource(

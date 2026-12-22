@@ -96,7 +96,7 @@ function render(opts: { sharedEnv?: string; verifierEnv?: string | null; imageTa
   const r = spawnSync(
     "docker",
     [
-      "run", "--rm",
+      "run", "--rm", "--network=none",
       "-v", `${resolve(REPO, "infra")}:/repo/infra:ro`,
       "-v", `${app}:/opt/proovra/app:ro`,
       ...(tag === null ? [] : ["-e", `IMAGE_TAG=${tag}`]),

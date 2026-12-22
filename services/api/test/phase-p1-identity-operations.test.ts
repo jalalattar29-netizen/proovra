@@ -1,3 +1,4 @@
+import { translatedDisplaySource } from "./_helpers/translated-display-source";
 /**
  * Phase P1 — Enterprise Identity Operations contract suite.
  *
@@ -39,7 +40,7 @@ import { enclosingSource } from "../../../scripts/source-contract/index.mjs";
 
 function readSource(rel: string): string {
   const url = new URL(rel, import.meta.url);
-  return readFileSync(fileURLToPath(url), "utf8");
+  return translatedDisplaySource(readFileSync(fileURLToPath(url), "utf8"));
 }
 
 function exists(rel: string): boolean {

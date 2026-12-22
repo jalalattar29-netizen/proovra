@@ -1,3 +1,4 @@
+import { translatedDisplaySource } from "./_helpers/translated-display-source";
 /**
  * Phase 25.6 — Reviewer Ops UI maturity source-contract tests.
  *
@@ -25,7 +26,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
 function readSource(rel: string): string {
-  return readFileSync(fileURLToPath(new URL(rel, import.meta.url)), "utf8");
+  return translatedDisplaySource(readFileSync(fileURLToPath(new URL(rel, import.meta.url)), "utf8"));
 }
 
 const PRIMITIVE_FILES = [

@@ -1,3 +1,4 @@
+import { translatedDisplaySource } from "./_helpers/translated-display-source";
 /**
  * ENTERPRISE TENANT MODEL — Account / Personal Space / Organization
  * canonical product-model contract tests.
@@ -36,13 +37,13 @@ import {
 import { resolveCapabilities } from "../src/services/platform-context/capability-registry.js";
 
 function readApi(rel: string): string {
-  return readFileSync(fileURLToPath(new URL(`../${rel}`, import.meta.url)), "utf8");
+  return translatedDisplaySource(readFileSync(fileURLToPath(new URL(`../${rel}`, import.meta.url)), "utf8"));
 }
 function readWeb(rel: string): string {
-  return readFileSync(
+  return translatedDisplaySource(readFileSync(
     fileURLToPath(new URL(`../../../apps/web/${rel}`, import.meta.url)),
     "utf8",
-  );
+  ));
 }
 
 const TYPES = readApi("src/services/platform-context/types.ts");

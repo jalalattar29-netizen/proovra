@@ -1,3 +1,4 @@
+import { translatedDisplaySource } from "./_helpers/translated-display-source";
 /**
  * PHASE R8.1.5 — Verified-email recovery preflight, admin SPA,
  * per-org fail-mode & self-cancel source-contract tests.
@@ -17,32 +18,32 @@ const apiPath = (rel: string) => resolve(REPO, "services/api", rel);
 const webPath = (rel: string) => resolve(REPO, "apps/web", rel);
 const sharedPath = (rel: string) => resolve(REPO, "packages/shared", rel);
 
-const RECOVERY_SVC = readFileSync(
+const RECOVERY_SVC = translatedDisplaySource(readFileSync(
   apiPath("src/services/security/mfa-recovery-request.service.ts"),
   "utf8",
-);
-const ENFORCEMENT_SVC = readFileSync(
+));
+const ENFORCEMENT_SVC = translatedDisplaySource(readFileSync(
   apiPath("src/services/security/login-mfa-enforcement.service.ts"),
   "utf8",
-);
-const POLICY_SVC = readFileSync(
+));
+const POLICY_SVC = translatedDisplaySource(readFileSync(
   apiPath("src/services/identity-security/mfa-policy.service.ts"),
   "utf8",
-);
-const ADMIN_ROUTES = readFileSync(
+));
+const ADMIN_ROUTES = translatedDisplaySource(readFileSync(
   apiPath("src/routes/mfa-admin.routes.ts"),
   "utf8",
-);
-const SCHEMA = readFileSync(apiPath("prisma/schema.prisma"), "utf8");
-const SHARED_SEC = readFileSync(sharedPath("src/security.ts"), "utf8");
-const EMAIL_SVC = readFileSync(
+));
+const SCHEMA = translatedDisplaySource(readFileSync(apiPath("prisma/schema.prisma"), "utf8"));
+const SHARED_SEC = translatedDisplaySource(readFileSync(sharedPath("src/security.ts"), "utf8"));
+const EMAIL_SVC = translatedDisplaySource(readFileSync(
   apiPath("src/services/email.service.ts"),
   "utf8",
-);
-const ADMIN_SPA = readFileSync(
+));
+const ADMIN_SPA = translatedDisplaySource(readFileSync(
   webPath("app/(app)/security-center/mfa-recovery/page.tsx"),
   "utf8",
-);
+));
 
 // =============================================================================
 // PART 1 — Recovery starts in EMAIL_VERIFICATION_PENDING

@@ -753,3 +753,15 @@ Rollback: revert application code and leave these additive objects in place.
 - `20281207070000_evidence_released_objects_skip`: EXPAND; nullable released_objects_skipped_at_utc and released_objects_skip_reason on evidence. No backfill; records skipped cleanup without deleting legacy objects.
 
 Apply through safe-migrate from the pinned release image after a fresh verified backup, before deploying code that requires these columns. Verify the schema gate afterwards. Rollback: revert code and leave the additive columns. Production application is not asserted here.
+
+
+## German presentation locale expansion
+
+These two migrations are classified `EXPAND` / `SAFE_TO_APPLY_NOW` in the canonical inventory. This classification does not assert that they are applied in production. Confirm the production ledger and use the migration runbook before deploying readers.
+
+| Migration | Added objects | Release and rollback |
+| --- | --- | --- |
+| `20281216000000_customer_email_presentation_locale` | Nullable `VARCHAR(2)` `email_locale` on `demo_requests`, `contact_sales_requests`, and `external_review_invitation_deliveries`; no defaults or backfill | Apply before customer-email locale readers. Older code tolerates these columns; rollback code first and preserve columns. |
+| `20281217000000_report_language_snapshot` | Nullable `VARCHAR(2)` `report_generation_requests.render_locale` and `reports.language_snapshot`, each constrained to NULL/en/de; no defaults or backfill | Apply before report-language readers and worker startup. Older reports and signed artifacts stay unchanged; rollback code first and preserve stored snapshots. |
+
+THE AGENT DID NOT APPLY PRODUCTION MIGRATIONS. No evidence objects or stored reports are rewritten by either migration.

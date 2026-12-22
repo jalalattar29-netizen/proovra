@@ -1,3 +1,4 @@
+import { translatedDisplaySource } from "./_helpers/translated-display-source";
 /**
  * PROOVRA — Pricing hardening canonical-contract test.
  *
@@ -92,7 +93,7 @@ const WEB_PLATFORM_CONTEXT_TYPES = resolve(
 );
 
 function read(path: string): string {
-  return readFileSync(path, "utf8");
+  return translatedDisplaySource(readFileSync(path, "utf8"));
 }
 
 // ──────────────────────────────────────────────────────────────────────

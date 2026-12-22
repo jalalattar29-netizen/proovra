@@ -1,3 +1,4 @@
+import { translatedDisplaySource, isExactAdvisoryBoundaryLiteral, jsxDisplayLiterals } from "./_helpers/translated-display-source";
 /**
  * Phase 31.6 + 32.5 — Async orchestration + graph completion contracts.
  *
@@ -39,7 +40,7 @@ import {
 import { MEDIA_INTELLIGENCE_RUN_KINDS } from "@proovra/shared-runtime/media-intelligence";
 
 function readSource(rel: string): string {
-  return readFileSync(fileURLToPath(new URL(rel, import.meta.url)), "utf8");
+  return translatedDisplaySource(readFileSync(fileURLToPath(new URL(rel, import.meta.url)), "utf8"));
 }
 
 // =============================================================================
@@ -619,10 +620,11 @@ describe("Phase 31.6 — MediaIntelligencePanel source contract", () => {
     const noComments = panelSrc
       .replace(/\/\*[\s\S]*?\*\//g, "")
       .replace(/\/\/[^\n]*/g, "");
-    const literals = noComments.match(/"[^"\n]+"/g) ?? [];
+    const literals = [...(noComments.match(/"[^"\n]+"/g) ?? []), ...jsxDisplayLiterals(noComments)];
     const forbidden =
       /\b(tamper(ed|ing)?|forged|fake|authentic(ity)?|admissible|proves?|confirms?|verified as real|manipulated|doctored)\b/i;
     for (const lit of literals) {
+      if (isExactAdvisoryBoundaryLiteral(lit)) continue;
       expect(
         lit,
         `MediaIntelligencePanel uses forbidden truth-claim wording: ${lit}`,

@@ -1,3 +1,4 @@
+import { translatedDisplaySource } from "./_helpers/translated-display-source";
 /**
  * PHASE 4 — Dual-signing webhook rotation.
  *
@@ -564,7 +565,7 @@ const PAGE_SRC_PATH = resolve(
 const DOCS_SRC_PATH = PAGE_SRC_PATH;
 
 describe("PHASE 4 — rotation route source invariants", () => {
-  const routeSrc = readFileSync(ROUTE_SRC_PATH, "utf8");
+  const routeSrc = translatedDisplaySource(readFileSync(ROUTE_SRC_PATH, "utf8"));
 
   it("rotate-secret route accepts graceMinutes via zod and clamps to MAX_WEBHOOK_ROTATION_GRACE_MINUTES", () => {
     expect(routeSrc).toMatch(
@@ -638,7 +639,7 @@ describe("PHASE 4 — rotation route source invariants", () => {
 });
 
 describe("PHASE 4 — service source invariants", () => {
-  const svcSrc = readFileSync(SERVICE_SRC_PATH, "utf8");
+  const svcSrc = translatedDisplaySource(readFileSync(SERVICE_SRC_PATH, "utf8"));
 
   it("service exports MAX_WEBHOOK_ROTATION_GRACE_MINUTES === 1440 and DEFAULT === 60", () => {
     expect(svcSrc).toMatch(
@@ -669,13 +670,13 @@ describe("PHASE 4 — service source invariants", () => {
 });
 
 describe("PHASE 4 — dispatcher source invariant", () => {
-  const dispSrc = readFileSync(
+  const dispSrc = translatedDisplaySource(readFileSync(
     resolve(
       process.cwd(),
       "src/services/integrations/webhook-dispatcher.ts",
     ),
     "utf8",
-  );
+  ));
 
   it("dispatcher computes both signatures inside the grace window and joins them with a comma", () => {
     expect(dispSrc).toMatch(
@@ -689,7 +690,7 @@ describe("PHASE 4 — dispatcher source invariant", () => {
 });
 
 describe("PHASE 4 — SignatureDocsPanel documents the comma-separated multi-sig format", () => {
-  const pageSrc = readFileSync(DOCS_SRC_PATH, "utf8");
+  const pageSrc = translatedDisplaySource(readFileSync(DOCS_SRC_PATH, "utf8"));
 
   it("documents the v1=<new>,v1=<old> header form during rotation grace", () => {
     expect(pageSrc).toMatch(/v1=&lt;new&gt;,v1=&lt;old&gt;/);

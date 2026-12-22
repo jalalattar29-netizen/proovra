@@ -1,3 +1,4 @@
+import { translatedDisplaySource } from "./_helpers/translated-display-source";
 /**
  * Phase IA-self-serve-regression-fix — pin the three concrete UI
  * regressions the operator brief called out.
@@ -31,16 +32,16 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
 function readWeb(rel: string): string {
-  return readFileSync(
+  return translatedDisplaySource(readFileSync(
     fileURLToPath(new URL(`../../../apps/web/${rel}`, import.meta.url)),
     "utf8",
-  );
+  ));
 }
 function readApi(rel: string): string {
-  return readFileSync(
+  return translatedDisplaySource(readFileSync(
     fileURLToPath(new URL(`../${rel}`, import.meta.url)),
     "utf8",
-  );
+  ));
 }
 
 // ============================================================================
@@ -136,7 +137,7 @@ describe("Phase IA-self-serve-regression-fix — BUG 2: Invite teammate + /teams
     // TEAM-SPEC (2026-11-23) — the copy now explains that Team members are
     // invited into the owner's Personal Workspace (no "yet": organizations
     // come only with an Enterprise agreement).
-    expect(TEAMS).toMatch(/You're not in any organizations\./);
+    expect(TEAMS).toMatch(/You(?:'|&apos;)re not in any organizations\./);
     expect(TEAMS).toMatch(/href="\/billing"/);
   });
 

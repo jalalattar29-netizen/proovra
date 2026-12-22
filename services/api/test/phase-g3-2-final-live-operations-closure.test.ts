@@ -1,3 +1,4 @@
+import { translatedDisplaySource } from "./_helpers/translated-display-source";
 /**
  * Phase G3.2 — Final Live Operations Closure (source-contract suite).
  *
@@ -40,7 +41,7 @@ import { describe, expect, it } from "vitest";
 
 function readSource(rel: string): string {
   const url = new URL(rel, import.meta.url);
-  return readFileSync(fileURLToPath(url), "utf8");
+  return translatedDisplaySource(readFileSync(fileURLToPath(url), "utf8"));
 }
 
 // Strip line + block comments so docstrings that legitimately
@@ -241,10 +242,10 @@ describe("Phase G3.2 — Reports export wrapping", () => {
      * them — which is the failure this discipline exists to prevent, and the
      * one a per-file literal could never see.
      */
-    expect(REPORTS_INDEX).toContain("actionLabel={DOWNLOAD_REPORT_LABEL}");
-    expect(REPORTS_INDEX).toContain("actionLabel={DOWNLOAD_PACKAGE_LABEL}");
+    expect(REPORTS_INDEX).toContain('actionLabel={artifactDownloadLabel("report", locale)}');
+    expect(REPORTS_INDEX).toContain('actionLabel={artifactDownloadLabel("verificationPackage", locale)}');
 
-    const LABELS = readFileSync(
+    const LABELS = translatedDisplaySource(readFileSync(
       fileURLToPath(
         new URL(
           "../../../apps/web/lib/evidence/generation-labels.ts",
@@ -252,7 +253,7 @@ describe("Phase G3.2 — Reports export wrapping", () => {
         ),
       ),
       "utf8",
-    );
+    ));
     expect(LABELS).toContain(
       'export const DOWNLOAD_REPORT_LABEL = "Download Report PDF";',
     );

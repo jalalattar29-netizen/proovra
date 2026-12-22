@@ -1,3 +1,4 @@
+import { translatedDisplaySource } from "./_helpers/translated-display-source";
 /**
  * Phase Final-D5-PT2 — contract test: legacy personal-security surface
  * is retired.
@@ -34,10 +35,10 @@ function apiPath(rel: string): string {
   return fileURLToPath(new URL(`../${rel}`, import.meta.url));
 }
 function readApi(rel: string): string {
-  return readFileSync(apiPath(rel), "utf8");
+  return translatedDisplaySource(readFileSync(apiPath(rel), "utf8"));
 }
 function readRepo(rel: string): string {
-  return readFileSync(repoPath(rel), "utf8");
+  return translatedDisplaySource(readFileSync(repoPath(rel), "utf8"));
 }
 
 // ============================================================================

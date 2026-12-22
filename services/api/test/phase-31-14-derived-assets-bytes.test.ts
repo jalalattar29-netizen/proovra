@@ -1,3 +1,4 @@
+import { translatedDisplaySource, isExactAdvisoryBoundaryLiteral, jsxDisplayLiterals } from "./_helpers/translated-display-source";
 /**
  * Phase 31.14 — Derived asset bytes serving + real UI rendering +
  * report/package coherence wiring.
@@ -26,7 +27,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
 function readSource(rel: string): string {
-  return readFileSync(fileURLToPath(new URL(rel, import.meta.url)), "utf8");
+  return translatedDisplaySource(readFileSync(fileURLToPath(new URL(rel, import.meta.url)), "utf8"));
 }
 
 // =============================================================================
@@ -227,10 +228,11 @@ describe("Phase 31.14 — MediaIntelligencePanel real-image rendering", () => {
     const noComments = src
       .replace(/\/\*[\s\S]*?\*\//g, "")
       .replace(/\/\/[^\n]*/g, "");
-    const literals = noComments.match(/"[^"\n]+"/g) ?? [];
+    const literals = [...(noComments.match(/"[^"\n]+"/g) ?? []), ...jsxDisplayLiterals(noComments)];
     const forbidden =
       /\b(tamper(ed|ing)?|forged|fake|authentic(ity)?|admissible|proves?|confirms?|manipulated|doctored)\b/i;
     for (const lit of literals) {
+      if (isExactAdvisoryBoundaryLiteral(lit)) continue;
       expect(lit, `panel forbidden wording: ${lit}`).not.toMatch(forbidden);
     }
   });
@@ -419,8 +421,9 @@ describe("Phase 31.14 — cross-source anti-leak", () => {
       const noComments = sources[i]!
         .replace(/\/\*[\s\S]*?\*\//g, "")
         .replace(/\/\/[^\n]*/g, "");
-      const literals = noComments.match(/"[^"\n]+"/g) ?? [];
+      const literals = [...(noComments.match(/"[^"\n]+"/g) ?? []), ...jsxDisplayLiterals(noComments)];
       for (const lit of literals) {
+      if (isExactAdvisoryBoundaryLiteral(lit)) continue;
         expect(lit, `src ${i} forbidden wording: ${lit}`).not.toMatch(
           forbidden,
         );

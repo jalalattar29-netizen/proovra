@@ -105,8 +105,12 @@ function runFfprobe(
       clearTimeout(timer);
       resolve(null);
     });
-    proc.on("close", () => {
+    proc.on("close", (code) => {
       clearTimeout(timer);
+      if (code !== 0) {
+        resolve(null);
+        return;
+      }
       try {
         resolve(JSON.parse(out) as FfprobeJson);
       } catch {

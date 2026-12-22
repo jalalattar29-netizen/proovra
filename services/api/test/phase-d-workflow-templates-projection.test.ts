@@ -1,3 +1,4 @@
+import { translatedDisplaySource } from "./_helpers/translated-display-source";
 /**
  * Phase D — Workflow Templates Center surfaces every projected field.
  *
@@ -37,7 +38,7 @@ const SERVICE_REL = "../src/services/workflow-template.service.ts";
 async function readFileRel(rel: string): Promise<string> {
   const { readFile } = await import("node:fs/promises");
   const { fileURLToPath } = await import("node:url");
-  return readFile(fileURLToPath(new URL(rel, import.meta.url)), "utf8");
+  return translatedDisplaySource(await readFile(fileURLToPath(new URL(rel, import.meta.url)), "utf8"));
 }
 
 // -----------------------------------------------------------------------------

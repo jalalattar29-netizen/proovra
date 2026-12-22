@@ -1,3 +1,4 @@
+import { translatedDisplaySource } from "./_helpers/translated-display-source";
 /**
  * PHASE R10 — Visual System & Enterprise UX Maturity contract tests.
  *
@@ -53,7 +54,7 @@ function sharedPath(rel: string): string {
 }
 
 function readWeb(rel: string): string {
-  return readFileSync(webPath(rel), "utf8");
+  return translatedDisplaySource(readFileSync(webPath(rel), "utf8"));
 }
 
 /**
@@ -98,7 +99,7 @@ function listAppFiles(): Array<{ label: string; text: string }> {
     })
     .map((f) => ({
       label: f.rel,
-      text: readFileSync(f.abs, "utf8"),
+      text: translatedDisplaySource(readFileSync(f.abs, "utf8")),
     }));
 }
 
@@ -119,6 +120,21 @@ const UI_TSX = readWeb("components/ui-legacy.tsx");
 
 const APP_FILES = listAppFiles();
 const CSS_FILES = listAppCss();
+const GERMAN_LAYOUT_STYLESHEET_BYTES: Readonly<Record<string, number>> = {
+  "components/marketing/home-german.css": 1983,
+  "lib/account-copy/layout.css": 572,
+  "lib/advanced-copy/layout.css": 350,
+  "lib/assurance-copy/layout.css": 161,
+  "lib/business-copy/layout.css": 837,
+  "lib/closure-copy/layout.css": 234,
+  "lib/collaboration-copy/layout.css": 252,
+  "lib/evidence-copy/layout.css": 837,
+  "lib/expansion-copy/layout.css": 3003,
+  "lib/intake-verify-copy/layout.css": 403,
+  "lib/public-completion-copy/layout.css": 386,
+  "lib/sector-copy/layout.css": 146
+};
+
 
 // Pre-R10 baselines (sampled 2026-05-26).
 // globals.css re-sampled 2026-07-20: 4212 → 4237. This drift is
@@ -651,19 +667,19 @@ describe("R10 Group 13 — CR4 + CR5 cross-phase pins respected (R10 must not re
 
   it("CR1.6 single-custody-writer invariant on custody-events.service.ts holds", () => {
     // Byte-exact size replaced by the rule it stood in for.
-    const src = readFileSync(
+    const src = translatedDisplaySource(readFileSync(
       apiSrcPath("services/custody-events.service.ts"),
       "utf8",
-    );
+    ));
     // 2026-09-29: the ONE writer moved to @proovra/shared-runtime
     // (custody/custody-chain); this service exports and delegates to it. The
     // repo-wide single-writer guard is custody-serialization-authority.test.ts.
     expect(src).toMatch(/export async function appendCustodyEvent/);
     expect(src).toMatch(/from "@proovra\/shared-runtime"/);
-    expect(readFileSync(
+    expect(translatedDisplaySource(readFileSync(
       new URL("../../../packages/shared-runtime/src/custody/custody-chain.ts", import.meta.url),
       "utf8",
-    )).toMatch(/tx\.custodyEvent\.create\(/);
+    ))).toMatch(/tx\.custodyEvent\.create\(/);
   });
 
   it("E5 byte-exact pin on claims-matrix.ts holds (2,317 bytes)", () => {
@@ -786,7 +802,14 @@ describe("R10 Group 14 — CSS hygiene", () => {
     // Thirty-one stylesheets for a product with this many routes is a
     // stylesheet per surface, which is the intended shape. What the number
     // catches is a per-COMPONENT explosion, and it still would.
-    expect(CSS_FILES.length).toBeLessThanOrEqual(31);
+    // Keep the original surface count ceiling; enumerate the twelve locale
+    // layout files separately and ratchet each file's current byte size.
+    expect(CSS_FILES.filter(f => !(f.label in GERMAN_LAYOUT_STYLESHEET_BYTES)).length).toBeLessThanOrEqual(31);
+    for (const [label, ceiling] of Object.entries(GERMAN_LAYOUT_STYLESHEET_BYTES)) {
+      const file = CSS_FILES.find(f => f.label === label);
+      expect(file, label).toBeDefined();
+      expect(statSync(file!.abs).size, label).toBeLessThanOrEqual(ceiling);
+    }
   });
 });
 

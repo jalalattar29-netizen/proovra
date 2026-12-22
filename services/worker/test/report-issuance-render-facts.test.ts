@@ -186,8 +186,8 @@ describe("the processor renders ONCE and persists that render's own outcome (sou
   it("exactly one PDF render call, carrying the issuance facts", () => {
     expect(src.match(/await buildReportPdfV2WithSignatureOutcome\(/g)?.length).toBe(1);
     expect(src).not.toMatch(/await buildReportPdfV2\(/);
-    // The call's first spread is the issuance facts.
-    expect(src).toMatch(/await buildReportPdfV2WithSignatureOutcome\(\{\s*\.\.\.prepared\.issuanceRenderFacts,/);
+    // The language snapshot precedes the original issuance-facts spread.
+    expect(src).toMatch(/await buildReportPdfV2WithSignatureOutcome\(\{\s*reportLocale: command\.reportLocale \?\? "en",\s*\.\.\.prepared\.issuanceRenderFacts,/);
   });
 
   it("the published bytes, the Report row, the custody event and the package name the same outcome", () => {

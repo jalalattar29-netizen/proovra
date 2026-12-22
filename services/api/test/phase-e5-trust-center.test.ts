@@ -1,3 +1,4 @@
+import { translatedDisplaySource } from "./_helpers/translated-display-source";
 /**
  * PHASE E5 — Trust Center contract tests.
  *
@@ -69,16 +70,16 @@ function workerPath(rel: string): string {
   return fileURLToPath(new URL(`../../../services/worker/${rel}`, import.meta.url));
 }
 function readWeb(rel: string): string {
-  return readFileSync(webPath(rel), "utf8");
+  return translatedDisplaySource(readFileSync(webPath(rel), "utf8"));
 }
 function readApi(rel: string): string {
-  return readFileSync(apiPath(rel), "utf8");
+  return translatedDisplaySource(readFileSync(apiPath(rel), "utf8"));
 }
 function readPackages(rel: string): string {
-  return readFileSync(packagesPath(rel), "utf8");
+  return translatedDisplaySource(readFileSync(packagesPath(rel), "utf8"));
 }
 function readWorker(rel: string): string {
-  return readFileSync(workerPath(rel), "utf8");
+  return translatedDisplaySource(readFileSync(workerPath(rel), "utf8"));
 }
 
 const TRUST_CENTER_CONTENT_SRC = readPackages(
@@ -409,10 +410,11 @@ describe("E5 Test 6 — IA preservation", () => {
 // ===========================================================================
 
 describe("E5 Test 7 — Phase E5 introduces no runtime / mutation behaviour", () => {
-  it("Trust Center page is a server component (no client interactivity beyond Link)", () => {
-    // Pure server component — does not begin with "use client".
-    expect(TRUST_CENTER_PAGE.trimStart().startsWith('"use client"')).toBe(false);
-    expect(TRUST_CENTER_PAGE.trimStart().startsWith("'use client'")).toBe(false);
+  it("Trust Center locale boundary adds presentation only", () => {
+    // Locale copy and the localized document title are client presentation.
+    // The following tests still forbid fetch, Prisma, custody writes and eval.
+    expect(TRUST_CENTER_PAGE).toMatch(/useAssuranceCopy as useExpansionCopy/);
+    expect(TRUST_CENTER_PAGE).not.toMatch(/\b(?:useState|useReducer|setInterval)\s*\(/);
   });
 
   it("Trust Center page does not import prisma, fetch, or any mutation primitive", () => {

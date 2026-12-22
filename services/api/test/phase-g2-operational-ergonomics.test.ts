@@ -1,3 +1,4 @@
+import { translatedDisplaySource } from "./_helpers/translated-display-source";
 /**
  * Phase G2 — Operational Ergonomics & Governance Surface Completion
  * (Wave 3 + G1.1 closure).
@@ -29,7 +30,7 @@ import { describe, expect, it } from "vitest";
 
 function readSource(rel: string): string {
   const url = new URL(rel, import.meta.url);
-  return readFileSync(fileURLToPath(url), "utf8");
+  return translatedDisplaySource(readFileSync(fileURLToPath(url), "utf8"));
 }
 
 function stripComments(src: string): string {

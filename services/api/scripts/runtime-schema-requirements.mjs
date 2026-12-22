@@ -1113,6 +1113,11 @@ export const RUNTIME_SCHEMA_REQUIREMENTS = Object.freeze([
       "every operational alert delivery attempt is recorded in it and the owner monitoring console reads recent outcomes from it; without it delivery history is lost again on every restart (the dispatch itself never waits on the write)",
     suppliedBy: "20281207041000_ops_alert_delivery_attempts",
   },
+  newColumn("demo_requests", "email_locale", "stored presentation locale is read by the customer mail or report issuance path", "20281216000000_customer_email_presentation_locale"),
+  newColumn("contact_sales_requests", "email_locale", "stored presentation locale is read by the customer mail or report issuance path", "20281216000000_customer_email_presentation_locale"),
+  newColumn("external_review_invitation_deliveries", "email_locale", "stored presentation locale is read by the customer mail or report issuance path", "20281216000000_customer_email_presentation_locale"),
+  newColumn("report_generation_requests", "render_locale", "stored presentation locale is read by the customer mail or report issuance path", "20281217000000_report_language_snapshot"),
+  newColumn("reports", "language_snapshot", "stored presentation locale is read by the customer mail or report issuance path", "20281217000000_report_language_snapshot"),
 ]);
 
 /**
@@ -1279,6 +1284,11 @@ const DERIVED_PROBE_SUPPLIER = /^(?:2028112[12347]|2028120[67])\d{6}_/; // + the
  * tables, and must not be able to write anything.
  */
 const PROBES = Object.freeze({
+  "demo_requests.email_locale": columnProbe("demo_requests", "email_locale"),
+  "contact_sales_requests.email_locale": columnProbe("contact_sales_requests", "email_locale"),
+  "external_review_invitation_deliveries.email_locale": columnProbe("external_review_invitation_deliveries", "email_locale"),
+  "report_generation_requests.render_locale": columnProbe("report_generation_requests", "render_locale"),
+  "reports.language_snapshot": columnProbe("reports", "language_snapshot"),
   "teams.closed_at_utc": `
     SELECT 1
       FROM information_schema.columns

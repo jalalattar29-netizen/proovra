@@ -1,3 +1,4 @@
+import { removeExactProductVocabulary } from "./_helpers/translated-display-source";
 /**
  * Phase G5.2 — Vocabulary + renaming contract suite.
  *
@@ -125,7 +126,7 @@ describe("Phase G5.2 — `tenant` is never visible to operators", () => {
     for (const f of files) {
       const rel = relative(WEB_ROOT, f).replace(/\\/g, "/");
       if (TENANT_WORDING_ALLOWLIST.has(rel)) continue;
-      const stripped = stripComments(readFileSync(f, "utf8"));
+      const stripped = stripComments(removeExactProductVocabulary(readFileSync(f, "utf8"), relative(WEB_ROOT, f).replace(/\\/g, "/")));
       const lines = stripped.split("\n");
       for (let i = 0; i < lines.length; i++) {
         // Only flag strings that look like UI copy: inside `"..."` or
@@ -174,7 +175,7 @@ describe("Phase G5.2 — Artifact vocabulary (A2 contract) preserved", () => {
       "components/workspace-admin/WorkspaceAdminPanel.tsx",
     ]);
     for (const f of files) {
-      const stripped = stripComments(readFileSync(f, "utf8"));
+      const stripped = stripComments(removeExactProductVocabulary(readFileSync(f, "utf8"), relative(WEB_ROOT, f).replace(/\\/g, "/")));
       const lines = stripped.split("\n");
       const rel = relative(WEB_ROOT, f).replace(/\\/g, "/");
       if (allow.has(rel)) continue;
@@ -218,7 +219,7 @@ describe("Phase G5.2 — Artifact vocabulary (A2 contract) preserved", () => {
       "components/reports-experience/ReportsIndex.tsx",
     ]);
     for (const f of files) {
-      const stripped = stripComments(readFileSync(f, "utf8"));
+      const stripped = stripComments(removeExactProductVocabulary(readFileSync(f, "utf8"), relative(WEB_ROOT, f).replace(/\\/g, "/")));
       const lines = stripped.split("\n");
       const rel = relative(WEB_ROOT, f).replace(/\\/g, "/");
       if (allow.has(rel)) continue;
@@ -442,7 +443,7 @@ describe("Phase G5.2 — Team → Workspace carryover", () => {
     for (const f of files) {
       const rel = relative(WEB_ROOT, f).replace(/\\/g, "/");
       if (TEAM_WORDING_ALLOWLIST.has(rel) || inAllowedTree(rel)) continue;
-      const stripped = stripComments(readFileSync(f, "utf8"));
+      const stripped = stripComments(removeExactProductVocabulary(readFileSync(f, "utf8"), relative(WEB_ROOT, f).replace(/\\/g, "/")));
       const lines = stripped.split("\n");
       for (let i = 0; i < lines.length; i++) {
         if (labelRe.test(lines[i])) {
@@ -560,7 +561,7 @@ describe("Phase G5.2 — inside the exempt tree, `Team` means the group", () => 
     for (const f of walk(WEB_ROOT)) {
       const rel = relative(WEB_ROOT, f).replace(/\\/g, "/");
       if (!inAllowedTree(rel)) continue;
-      const lines = stripComments(readFileSync(f, "utf8")).split("\n");
+      const lines = stripComments(removeExactProductVocabulary(readFileSync(f, "utf8"), relative(WEB_ROOT, f).replace(/\\/g, "/"))).split("\n");
       for (let i = 0; i < lines.length; i++) {
         const sense = legacyTeamSense(lines[i]);
         if (sense) {
@@ -623,7 +624,7 @@ describe("Phase G5.2 — Case → Matter carryover", () => {
     for (const f of files) {
       const rel = relative(WEB_ROOT, f).replace(/\\/g, "/");
       if (CASE_WORDING_ALLOWLIST.has(rel)) continue;
-      const stripped = stripComments(readFileSync(f, "utf8"));
+      const stripped = stripComments(removeExactProductVocabulary(readFileSync(f, "utf8"), relative(WEB_ROOT, f).replace(/\\/g, "/")));
       const lines = stripped.split("\n");
       for (let i = 0; i < lines.length; i++) {
         if (labelRe.test(lines[i])) {

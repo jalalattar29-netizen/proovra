@@ -1,3 +1,4 @@
+import { translatedDisplaySource } from "./_helpers/translated-display-source";
 /**
  * THE DRIFT GUARD for the effective-plan authority.
  *
@@ -29,7 +30,7 @@ const API_SRC = new URL("../src/", import.meta.url);
 const WEB_ROOT = new URL("../../../apps/web/", import.meta.url);
 
 function read(rel: string, base: URL): string {
-  return readFileSync(fileURLToPath(new URL(rel, base)), "utf8");
+  return translatedDisplaySource(readFileSync(fileURLToPath(new URL(rel, base)), "utf8"));
 }
 
 function stripComments(src: string): string {

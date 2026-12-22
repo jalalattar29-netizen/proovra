@@ -1,3 +1,4 @@
+import { translatedDisplaySource } from "./_helpers/translated-display-source";
 /**
  * Phase G0 — Operational Convergence Wave 1 (source-contract suite).
  *
@@ -19,7 +20,7 @@ import { webDictionaryEnValue } from "./_helpers/web-dictionary-copy";
 
 function readSource(rel: string): string {
   const url = new URL(rel, import.meta.url);
-  return readFileSync(fileURLToPath(url), "utf8");
+  return translatedDisplaySource(readFileSync(fileURLToPath(url), "utf8"));
 }
 
 function stripComments(src: string): string {

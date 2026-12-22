@@ -184,7 +184,7 @@ function OrganizationsListPageInner() {
         <div style={{ flex: "1 1 320px", minWidth: 0 }}>
           <div style={{ fontSize: 11, opacity: 0.7, letterSpacing: 0.5, textTransform: "uppercase" }}>{expansionCopy.text("Account · Organizations")}</div>
           <h1 style={{ margin: "0.25rem 0 0.35rem" }}>{expansionCopy.text("Organizations")}</h1>
-          <p style={{ margin: 0, opacity: 0.85, fontSize: 13.5, maxWidth: 640 }}>{expansionCopy.text("Organizations are the governance + billing tenant. Members, invites, and audit live here. Operational work — evidence, cases, reviewer queues — continues to live inside each")}{" "}
+          <p style={{ margin: 0, opacity: 0.85, fontSize: 13.5, maxWidth: 640 }}>{expansionCopy.text("Organizations define governance and billing boundaries. Members, invites, and audit live here. Operational work — evidence, cases, reviewer queues — continues to live inside each")}{" "}
             <Link href="/workspaces" data-action="cross-link-workspace-admin">{expansionCopy.text("workspace")}</Link>{expansionCopy.text(".")}</p>
         </div>
         <div

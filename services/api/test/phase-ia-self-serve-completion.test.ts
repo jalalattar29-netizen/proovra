@@ -1,3 +1,4 @@
+import { translatedDisplaySource, hasEnterpriseLayoutGate } from "./_helpers/translated-display-source";
 /**
  * Phase IA-self-serve-completion — final source-contract pins for the
  * self-serve experience completion + cross-page surface cleanup brief.
@@ -35,10 +36,10 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
 function readWeb(rel: string): string {
-  return readFileSync(
+  return translatedDisplaySource(readFileSync(
     fileURLToPath(new URL(`../../../apps/web/${rel}`, import.meta.url)),
     "utf8",
-  );
+  ));
 }
 
 function webPath(rel: string): string {
@@ -176,20 +177,18 @@ describe("Phase IA-self-serve-completion — ENTERPRISE layout.tsx files added",
   ];
 
   for (const dir of SELF_SERVE_COMPLETION_DIRS) {
-    it(`${dir}/layout.tsx exists and re-exports EnterpriseSurfaceLayout`, () => {
+    it(`${dir}/layout.tsx exists and preserves the EnterpriseSurfaceLayout gate`, () => {
       const layoutPath = webPath(`${dir}/layout.tsx`);
       expect(existsSync(layoutPath)).toBe(true);
-      const src = readFileSync(layoutPath, "utf8");
-      expect(src).toMatch(
-        /export\s*\{\s*default\s*\}\s*from\s*["']\.\.\/\.\.\/\.\.\/components\/surface\/EnterpriseSurfaceLayout["']/,
-      );
+      const src = translatedDisplaySource(readFileSync(layoutPath, "utf8"));
+      expect(hasEnterpriseLayoutGate(src)).toBe(true);
     });
   }
 
   it("app/(app)/workspaces is an account-domain page: no ENTERPRISE layout gate, the page gates itself (PRO-PW-02)", () => {
-    const layout = readFileSync(webPath("app/(app)/workspaces/layout.tsx"), "utf8");
+    const layout = translatedDisplaySource(readFileSync(webPath("app/(app)/workspaces/layout.tsx"), "utf8"));
     expect(layout).not.toMatch(/export\s*\{\s*default\s*\}\s*from\s*["'][^"']*EnterpriseSurfaceLayout["']/);
-    const page = readFileSync(webPath("app/(app)/workspaces/page.tsx"), "utf8");
+    const page = translatedDisplaySource(readFileSync(webPath("app/(app)/workspaces/page.tsx"), "utf8"));
     expect(page).toMatch(/PageRouteGate/);
     expect(page).toMatch(/admin\.teams/);
   });

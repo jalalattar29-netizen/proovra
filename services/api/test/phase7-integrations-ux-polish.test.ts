@@ -1,3 +1,5 @@
+import { businessPlural } from "../../../apps/web/lib/business-copy/text";
+import { translatedDisplaySource } from "./_helpers/translated-display-source";
 /**
  * PHASE 7 — Integrations security verification + UX polish.
  *
@@ -49,16 +51,16 @@ import { validateWebhookUrl } from "@proovra/shared";
 // ---------------------------------------------------------------------------
 
 function readApi(rel: string): string {
-  return readFileSync(
+  return translatedDisplaySource(readFileSync(
     fileURLToPath(new URL(`../${rel}`, import.meta.url)),
     "utf8",
-  );
+  ));
 }
 function readWeb(rel: string): string {
-  return readFileSync(
+  return translatedDisplaySource(readFileSync(
     fileURLToPath(new URL(`../../../apps/web/${rel}`, import.meta.url)),
     "utf8",
-  );
+  ));
 }
 
 const ROUTES = readApi("src/routes/integrations.routes.ts");
@@ -468,6 +470,8 @@ describe("PHASE 7 — page status banner", () => {
   });
 
   it("Needs-attention copy renders the failing-endpoint count and singular/plural", () => {
+    expect(businessPlural("endpoint", true, "en")).toBe("endpoint");
+    expect(businessPlural("endpoint", false, "en")).toBe("endpoints");
     const warnBranch = PAGE.match(
       /data-status="needs_attention"[\s\S]+?<\/div>/,
     );
@@ -477,7 +481,7 @@ describe("PHASE 7 — page status banner", () => {
     // The "endpoint" token + the singular/plural expression are split
     // across two JSX lines with arbitrary indentation between them.
     expect(warnBranch![0]).toMatch(
-      /endpoint[\s\S]{0,40}\{failing === 1 \? "" : "s"\} failing\./,
+      /expansionCopy\.plural\("endpoint", failing === 1\)/,
     );
   });
 

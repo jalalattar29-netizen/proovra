@@ -1,3 +1,4 @@
+import { removeExactNegativeCopy } from "./_helpers/translated-display-source";
 /**
  * Phase G5.1 — Honest-MI UI honesty contract.
  *
@@ -187,7 +188,7 @@ describe("Phase G5.1 — Honest-MI UI honesty contract", () => {
     }> = [];
     for (const f of files) {
       const raw = readFileSync(f, "utf8");
-      const stripped = stripComments(raw);
+      const stripped = stripComments(removeExactNegativeCopy(raw));
       const lines = stripped.split("\n");
       for (let i = 0; i < lines.length; i++) {
         for (const { pattern, label } of FORBIDDEN_EXTRACTION_PROMISES) {
@@ -226,7 +227,7 @@ describe("Phase G5.1 — Honest-MI UI honesty contract", () => {
       // LEGAL_DISCLAIMER_ALLOWLIST.
       if (LEGAL_DISCLAIMER_ALLOWLIST.has(rel)) continue;
       const raw = readFileSync(f, "utf8");
-      const stripped = stripComments(raw);
+      const stripped = stripComments(removeExactNegativeCopy(raw));
       const lines = stripped.split("\n");
       for (let i = 0; i < lines.length; i++) {
         for (const pattern of FORBIDDEN_LEGAL_OVERCLAIMS) {

@@ -1,3 +1,4 @@
+import { legacyDisplaySource } from "./legacy-display-source";
 /**
  * HOME — the structural contracts of the redesigned workspace views.
  *
@@ -16,7 +17,7 @@ import { fileURLToPath } from "node:url";
 import { HOME_COPY } from "@proovra/shared/i18n";
 
 const APP = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const read = (rel: string) => readFileSync(resolve(APP, rel), "utf8");
+const read = (rel: string) => legacyDisplaySource(readFileSync(resolve(APP, rel), "utf8"));
 
 const DASH = read("components/home-experience/SelfServeHomeDashboard.tsx");
 const SECTIONS = read("components/home-experience/HomeSections.tsx");

@@ -1,3 +1,4 @@
+import { translatedDisplaySource } from "./_helpers/translated-display-source";
 /**
  * Phase HOME-COPY — plain-language regression lock.
  *
@@ -31,7 +32,7 @@ const __dirname = dirname(__filename);
 const REPO_ROOT = resolve(__dirname, "..", "..", "..");
 
 function src(rel: string): string {
-  return readFileSync(resolve(REPO_ROOT, rel), "utf8");
+  return translatedDisplaySource(readFileSync(resolve(REPO_ROOT, rel), "utf8"));
 }
 
 const HOME_SECTIONS = src(

@@ -1,3 +1,4 @@
+import { legacyDisplaySource } from "./legacy-display-source";
 /**
  * AUD-0025 (b) — small text below WCAG AA 4.5:1, and AUD-0060 — action rows
  * pushed past a 375px edge under the body's overflow-x clip.
@@ -16,7 +17,7 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const APP = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const read = (rel: string) => readFileSync(resolve(APP, rel), "utf8");
+const read = (rel: string) => legacyDisplaySource(readFileSync(resolve(APP, rel), "utf8"));
 
 const TOKENS = read("lib/design-tokens/tokens.css");
 const SHELL_CSS = read("components/app-shell-v2/app-shell-v2.css");

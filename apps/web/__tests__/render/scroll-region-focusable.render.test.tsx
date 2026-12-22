@@ -1,3 +1,4 @@
+import { legacyDisplaySource } from "../legacy-display-source";
 /**
  * AUD-0061 (4) — horizontally scrolling tables and rails are reachable from
  * the keyboard.
@@ -20,7 +21,7 @@ import { renderLegalMarkdown } from "../../app/legal/legal-content";
 import { scrollRegionProps } from "../../lib/ui/scrollRegion";
 
 const WEB = path.resolve(__dirname, "../..");
-const read = (rel: string) => fs.readFileSync(path.join(WEB, rel), "utf8");
+const read = (rel: string) => legacyDisplaySource(fs.readFileSync(path.join(WEB, rel), "utf8"));
 
 const LEGAL_MD = `# Data Retention Policy
 
@@ -111,13 +112,19 @@ describe("page-local scroll wrappers use the shared helper", () => {
     ["app/platform/page.tsx", 1],
     ["app/support/page.tsx", 1],
     ["app/technology/page.tsx", 2],
-    ["app/why-proovra/page.tsx", 1],
+    ["app/why-proovra/WhyProovraContent.tsx", 1],
     ["components/marketing/EvidenceLifecycle.tsx", 1],
   ];
   it.each(MARKETING)("%s: every overflow-x-auto box is a named scroll region", (file, count) => {
     const tags = openingTagsWith(read(file), /overflow-x-auto/);
     expect(tags).toHaveLength(count);
     for (const tag of tags) expect(tag, tag).toMatch(/\{\.\.\.scrollRegionProps\(/);
+  });
+
+  it("the Why PROOVRA server wrapper renders the inspected content component", () => {
+    const src = read("app/why-proovra/page.tsx");
+    expect(src).toContain('import WhyProovraContent from "./WhyProovraContent"');
+    expect(src).toMatch(/return\s*<WhyProovraContent\s*\/>/);
   });
 
   it("pricing names both comparison tables", () => {

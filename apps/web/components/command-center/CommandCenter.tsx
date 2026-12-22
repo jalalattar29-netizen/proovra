@@ -4648,7 +4648,7 @@ function NoWorkspaceState() {
           }}
         >
           <li data-cc-empty-step="organize">
-            <strong>{closureCopy.text("Create or join an organization.")}</strong>{" "}{closureCopy.text("Organizations are the governance + identity tenant.")}{" "}
+            <strong>{closureCopy.text("Create or join an organization.")}</strong>{" "}{closureCopy.text("Organizations define governance and identity boundaries.")}{" "}
             <Link href="/organizations" data-action="empty-open-organizations">{closureCopy.text("Open Organizations →")}</Link>
           </li>
           <li data-cc-empty-step="capture">

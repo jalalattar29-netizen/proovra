@@ -1,3 +1,4 @@
+import { translatedDisplaySource } from "./_helpers/translated-display-source";
 /**
  * PHASE 12 POINT 4 — Intake pseudonym: disconnected capability WIRED.
  *
@@ -130,10 +131,10 @@ describe("Intake pseudonym §1 — the opener is not an identity writer", () => 
   });
 
   it("its input type carries no identity field — a caller cannot pass one", () => {
-    const src = readFileSync(
+    const src = translatedDisplaySource(readFileSync(
       join(API_SRC, "services", "workflow-intake-session.service.ts"),
       "utf8",
-    );
+    ));
     const typeStart = src.indexOf("export type OpenIntakeSessionInput");
     // The declaration body only — the doc comment that FOLLOWS it explains why
     // identity is not accepted here and legitimately names the columns.
@@ -144,10 +145,10 @@ describe("Intake pseudonym §1 — the opener is not an identity writer", () => 
   });
 
   it("exactly ONE module writes the identity columns", () => {
-    const src = readFileSync(
+    const src = translatedDisplaySource(readFileSync(
       join(API_SRC, "services", "workflow-intake-session.service.ts"),
       "utf8",
-    );
+    ));
     // The only place `pseudonym:` appears as a write is the opener's explicit
     // null and the recorder's `data` object.
     const writerFns = src
@@ -354,10 +355,10 @@ describe("Intake pseudonym §4 — the session must belong to THIS link", () => 
 // -----------------------------------------------------------------------------
 
 describe("Intake pseudonym §5 — the public entry point is a token-bound POST", () => {
-  const routes = readFileSync(
+  const routes = translatedDisplaySource(readFileSync(
     join(API_SRC, "routes", "external-intake.routes.ts"),
     "utf8",
-  );
+  ));
 
   it("registers POST /v1/external-intake/:token/sessions/:sid/identity", () => {
     expect(routes).toMatch(
@@ -401,10 +402,10 @@ describe("Intake pseudonym §5 — the public entry point is a token-bound POST"
   it("the response cannot echo the submitted identity", () => {
     // The public session projection has no identity field at all, so the
     // 200 body is structurally incapable of returning it.
-    const service = readFileSync(
+    const service = translatedDisplaySource(readFileSync(
       join(API_SRC, "services", "workflow-intake-session.service.ts"),
       "utf8",
-    );
+    ));
     const projection = service.slice(
       service.indexOf("export function projectIntakeSessionForExternalView"),
     );
@@ -430,10 +431,10 @@ describe("Intake pseudonym §5 — the public entry point is a token-bound POST"
 // -----------------------------------------------------------------------------
 
 describe("Intake pseudonym §6 — collected publicly, shown to the reviewer", () => {
-  const publicPage = readFileSync(
+  const publicPage = translatedDisplaySource(readFileSync(
     join(WEB_APP, "intake", "[token]", "page.tsx"),
     "utf8",
-  );
+  ));
 
   it("the public page collects a display name for EXTERNAL_PSEUDONYMOUS only", () => {
     expect(publicPage).toMatch(

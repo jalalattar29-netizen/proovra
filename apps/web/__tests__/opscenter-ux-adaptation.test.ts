@@ -1,3 +1,4 @@
+import { legacyDisplaySource } from "./legacy-display-source";
 /**
  * Operations Center / Notification Preferences — UX-adaptation
  * contracts (participation + actual-item override, 2026-07-15).
@@ -42,7 +43,7 @@ import {
 } from "../lib/notifications/operationsFilterPolicy";
 
 const APP_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const read = (rel: string): string => readFileSync(resolve(APP_ROOT, rel), "utf8");
+const read = (rel: string): string => legacyDisplaySource(readFileSync(resolve(APP_ROOT, rel), "utf8"));
 
 // ---------------------------------------------------------------------------
 // Eligibility fixture builders — mirror what the BACKEND derives so the

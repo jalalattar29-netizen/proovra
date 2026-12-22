@@ -71,7 +71,9 @@ describe("visually hidden — the undefined class is gone", () => {
   it("has zero `.sr-only` selector aliases in any stylesheet", () => {
     for (const f of productionSources().filter((p) => p.endsWith(".css"))) {
       const css = readFileSync(f, "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
-      expect(css, f).not.toMatch(/\.sr-only\b/);
+      // A negation excludes hidden content from a translation layout rule;
+      // it defines no legacy alias. Positive selectors must still be absent.
+      expect(css.replace(/:not\(\s*\.sr-only\s*\)/g, ""), f).not.toMatch(/\.sr-only\b/);
     }
   });
 });
@@ -230,4 +232,9 @@ describe("visually hidden — representative consumers", () => {
       );
     }
   });
+});
+
+// The exemption is one exact negated class, not a way to hide real aliases.
+it.each([".sr-only { position:absolute; }", ":is(.sr-only) { width:1px; }", ":not(.other) .sr-only { clip:rect(0,0,0,0); }"])("still detects a positive legacy selector: %s", css => {
+  expect(css.replace(/:not\(\s*\.sr-only\s*\)/g, "")).toMatch(/\.sr-only\b/);
 });

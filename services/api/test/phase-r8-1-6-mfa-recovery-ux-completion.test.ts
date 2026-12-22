@@ -1,3 +1,4 @@
+import { translatedDisplaySource } from "./_helpers/translated-display-source";
 /**
  * PHASE R8.1.6 — User-facing verify page, per-account throttle,
  * admin quorum SPA, pending digest source-contract tests.
@@ -31,15 +32,15 @@ const SHARED_SEC_PATH = sharedPath("src/security.ts");
 const EMAIL_SVC_PATH = apiPath("src/services/email.service.ts");
 const ADMIN_ROUTES_PATH = apiPath("src/routes/mfa-admin.routes.ts");
 
-const VERIFY_PAGE = readFileSync(VERIFY_PAGE_PATH, "utf8");
-const ADMIN_SPA = readFileSync(ADMIN_SPA_PATH, "utf8");
-const RECOVERY_SVC = readFileSync(RECOVERY_SVC_PATH, "utf8");
-const DIGEST_SRC = readFileSync(DIGEST_PATH, "utf8");
-const WORKER_INDEX = readFileSync(WORKER_INDEX_PATH, "utf8");
-const SCHEMA = readFileSync(SCHEMA_PATH, "utf8");
-const SHARED_SEC = readFileSync(SHARED_SEC_PATH, "utf8");
-const EMAIL_SVC = readFileSync(EMAIL_SVC_PATH, "utf8");
-const ADMIN_ROUTES = readFileSync(ADMIN_ROUTES_PATH, "utf8");
+const VERIFY_PAGE = translatedDisplaySource(readFileSync(VERIFY_PAGE_PATH, "utf8"));
+const ADMIN_SPA = translatedDisplaySource(readFileSync(ADMIN_SPA_PATH, "utf8"));
+const RECOVERY_SVC = translatedDisplaySource(readFileSync(RECOVERY_SVC_PATH, "utf8"));
+const DIGEST_SRC = translatedDisplaySource(readFileSync(DIGEST_PATH, "utf8"));
+const WORKER_INDEX = translatedDisplaySource(readFileSync(WORKER_INDEX_PATH, "utf8"));
+const SCHEMA = translatedDisplaySource(readFileSync(SCHEMA_PATH, "utf8"));
+const SHARED_SEC = translatedDisplaySource(readFileSync(SHARED_SEC_PATH, "utf8"));
+const EMAIL_SVC = translatedDisplaySource(readFileSync(EMAIL_SVC_PATH, "utf8"));
+const ADMIN_ROUTES = translatedDisplaySource(readFileSync(ADMIN_ROUTES_PATH, "utf8"));
 
 // =============================================================================
 // PART 1 — User-facing verify page

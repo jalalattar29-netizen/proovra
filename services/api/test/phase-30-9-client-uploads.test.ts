@@ -1,3 +1,4 @@
+import { translatedDisplaySource } from "./_helpers/translated-display-source";
 /**
  * Phase 30.9 — Client-side resumable upload orchestrator tests.
  *
@@ -58,7 +59,7 @@ import {
 import { RECOVERY_CLASSIFICATIONS } from "../../../apps/web/lib/uploads/recovery.js";
 
 function readSource(rel: string): string {
-  return readFileSync(fileURLToPath(new URL(rel, import.meta.url)), "utf8");
+  return translatedDisplaySource(readFileSync(fileURLToPath(new URL(rel, import.meta.url)), "utf8"));
 }
 
 // =============================================================================

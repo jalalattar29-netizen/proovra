@@ -1,3 +1,4 @@
+import { translatedDisplaySource } from "./_helpers/translated-display-source";
 /**
  * Phase 32.8C FINAL-3 — Enterprise Gap Closure.
  *
@@ -26,13 +27,13 @@ import { describe, expect, it } from "vitest";
 import { webDictionaryEnValue } from "./_helpers/web-dictionary-copy";
 
 function readApi(rel: string): string {
-  return readFileSync(fileURLToPath(new URL(`../${rel}`, import.meta.url)), "utf8");
+  return translatedDisplaySource(readFileSync(fileURLToPath(new URL(`../${rel}`, import.meta.url)), "utf8"));
 }
 function readWeb(rel: string): string {
-  return readFileSync(
+  return translatedDisplaySource(readFileSync(
     fileURLToPath(new URL(`../../../apps/web/${rel}`, import.meta.url)),
     "utf8",
-  );
+  ));
 }
 
 const SCHEMA = readApi("prisma/schema.prisma");

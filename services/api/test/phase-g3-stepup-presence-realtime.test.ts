@@ -1,3 +1,4 @@
+import { translatedDisplaySource } from "./_helpers/translated-display-source";
 /**
  * Phase G3 — Step-up Closure + Presence / Realtime / Collision
  * (Wave 4 + G2.x closure) — source-contract suite.
@@ -28,7 +29,7 @@ import { describe, expect, it } from "vitest";
 
 function readSource(rel: string): string {
   const url = new URL(rel, import.meta.url);
-  return readFileSync(fileURLToPath(url), "utf8");
+  return translatedDisplaySource(readFileSync(fileURLToPath(url), "utf8"));
 }
 
 function stripComments(src: string): string {
@@ -155,8 +156,8 @@ describe("Phase G3 — GovernedExportAction wired on ArtifactHistorySection", ()
     expect(ARTIFACT_HISTORY).toMatch(
       /<GovernedExportAction[\s\S]*?actionLabel=\{actionLabel\}/,
     );
-    expect(ARTIFACT_HISTORY).toMatch(/actionLabel=\{DOWNLOAD_REPORT_LABEL\}/);
-    expect(ARTIFACT_HISTORY).toMatch(/actionLabel=\{DOWNLOAD_PACKAGE_LABEL\}/);
+    expect(ARTIFACT_HISTORY).toMatch(/actionLabel=\{artifactDownloadLabel\("report", locale\)\}/);
+    expect(ARTIFACT_HISTORY).toMatch(/actionLabel=\{artifactDownloadLabel\("verificationPackage", locale\)\}/);
   });
 
   it("preserves Phase A2 vocabulary — Report PDF vs Verification Package ZIP are never collapsed", () => {
@@ -168,11 +169,11 @@ describe("Phase G3 — GovernedExportAction wired on ArtifactHistorySection", ()
        * definition in lib/evidence/generation-labels.ts. What changed is that
        * four surfaces stopped each spelling them their own way.
        */
-    expect(ARTIFACT_HISTORY).toContain("DOWNLOAD_REPORT_LABEL");
-    expect(ARTIFACT_HISTORY).toContain("DOWNLOAD_PACKAGE_LABEL");
+    expect(ARTIFACT_HISTORY).toContain('artifactDownloadLabel("report", locale)');
+    expect(ARTIFACT_HISTORY).toContain('artifactDownloadLabel("verificationPackage", locale)');
     // Both names are references now; the strings are pinned where they are
     // defined, so four surfaces cannot spell one operation four ways again.
-    expect(ARTIFACT_HISTORY).toContain("DOWNLOAD_PACKAGE_LABEL");
+    expect(ARTIFACT_HISTORY).toContain('artifactDownloadLabel("verificationPackage", locale)');
   });
 
   it("degrades to the plain disabled-when-unavailable buttons when evidenceId/teamId are absent", () => {

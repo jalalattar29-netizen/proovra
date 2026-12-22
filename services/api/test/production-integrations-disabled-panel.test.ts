@@ -1,3 +1,4 @@
+import { translatedDisplaySource } from "./_helpers/translated-display-source";
 /**
  * Production /integrations disabled-state panel — no raw JSON leak.
  *
@@ -21,16 +22,16 @@ import { describe, expect, it } from "vitest";
 import { functionSource, routeSource } from "../../../scripts/source-contract/index.mjs";
 
 function readWeb(rel: string): string {
-  return readFileSync(
+  return translatedDisplaySource(readFileSync(
     fileURLToPath(new URL(`../../../apps/web/${rel}`, import.meta.url)),
     "utf8",
-  );
+  ));
 }
 function readApi(rel: string): string {
-  return readFileSync(
+  return translatedDisplaySource(readFileSync(
     fileURLToPath(new URL(`../${rel}`, import.meta.url)),
     "utf8",
-  );
+  ));
 }
 
 const PAGE = readWeb("app/(app)/integrations/page.tsx");
@@ -126,7 +127,7 @@ describe("Production fix — /integrations renders a panel, not raw JSON, when d
       .replace(/(^|[^:])\/\/.*$/gm, "$1");
     const collapsed = functionSource(stripped, "IntegrationsDisabledPanel", "page.tsx").replace(/\s+/g, " ");
     expect(collapsed).toMatch(
-      /isAdmin && diagnostics \? \( <details data-testid="integrations-disabled-admin-detail"[\s\S]{0,120}<summary[^>]*> Technical details <\/summary>/,
+      /isAdmin && diagnostics \? \( <details data-testid="integrations-disabled-admin-detail"[\s\S]{0,120}<summary[^>]*>\s*Technical details\s*<\/summary>/,
     );
     // Every chip is inside the disclosure, and none is outside it.
     const open = collapsed.indexOf("<details");

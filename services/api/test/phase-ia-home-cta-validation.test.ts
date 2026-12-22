@@ -1,3 +1,4 @@
+import { translatedDisplaySource } from "./_helpers/translated-display-source";
 /**
  * Phase IA-home-final — Home CTA route validation.
  *
@@ -26,7 +27,7 @@ function webPath(rel: string): string {
   return fileURLToPath(new URL(`../../../apps/web/${rel}`, import.meta.url));
 }
 function readWeb(rel: string): string {
-  return readFileSync(webPath(rel), "utf8");
+  return translatedDisplaySource(readFileSync(webPath(rel), "utf8"));
 }
 function pageExists(route: string): boolean {
   // Strip query string + leading slash; map dynamic :id → [id]-style dir.
@@ -92,10 +93,10 @@ describe("Phase IA-home-final — every Home CTA resolves to a real route", () =
     it(`${cta.label} → ${cta.route}`, () => {
       if (cta.kind === "api") {
         // Backend download routes — assert the route family exists.
-        const ROUTES = readFileSync(
+        const ROUTES = translatedDisplaySource(readFileSync(
           fileURLToPath(new URL("../src/routes/evidence.routes.ts", import.meta.url)),
           "utf8",
-        );
+        ));
         if (cta.route.endsWith("/report/latest")) {
           expect(ROUTES).toMatch(/\/v1\/evidence\/:id\/report\/latest/);
         } else {

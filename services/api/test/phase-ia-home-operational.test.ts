@@ -1,3 +1,4 @@
+import { translatedDisplaySource } from "./_helpers/translated-display-source";
 /**
  * Phase IA-home-operational — the world-class operational Home contract.
  *
@@ -38,10 +39,10 @@ import {
 } from "../../../apps/web/components/home-experience/home-view-model";
 
 function readWeb(rel: string): string {
-  return readFileSync(
+  return translatedDisplaySource(readFileSync(
     fileURLToPath(new URL(`../../../apps/web/${rel}`, import.meta.url)),
     "utf8",
-  );
+  ));
 }
 
 const SECTIONS = readWeb("components/home-experience/HomeSections.tsx");

@@ -885,7 +885,7 @@ export const COLLABORATION_MESSAGES = [
     "de": "Konto · Organisationen"
   },
   {
-    "en": "Organizations are the governance + billing tenant. Members, invites, and audit live here. Operational work — evidence, cases, reviewer queues — continues to live inside each",
+    "en": "Organizations define governance and billing boundaries. Members, invites, and audit live here. Operational work — evidence, cases, reviewer queues — continues to live inside each",
     "de": "Organisationen bilden die Einheit für Governance und Abrechnung. Mitglieder, Einladungen und Auditdaten werden hier verwaltet. Die operative Arbeit mit Beweismitteln, Fällen und Prüfwarteschlangen erfolgt weiterhin im jeweiligen"
   },
   {

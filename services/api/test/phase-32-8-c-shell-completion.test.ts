@@ -1,3 +1,4 @@
+import { translatedDisplaySource } from "./_helpers/translated-display-source";
 /**
  * Phase 32.8C FINAL-4 — Header/Topbar + Dashboard Control Surface
  * Completion.
@@ -22,10 +23,10 @@ import { describe, expect, it } from "vitest";
 import { webDictionaryEnValue } from "./_helpers/web-dictionary-copy";
 
 function readWeb(rel: string): string {
-  return readFileSync(
+  return translatedDisplaySource(readFileSync(
     fileURLToPath(new URL(`../../../apps/web/${rel}`, import.meta.url)),
     "utf8",
-  );
+  ));
 }
 
 // Product-reset: AppTopbarV2 (dead duplicate topbar) deleted; contract

@@ -1,3 +1,4 @@
+import { translatedDisplaySource, isExactAdvisoryBoundaryLiteral, jsxDisplayLiterals } from "./_helpers/translated-display-source";
 /**
  * Phase 31.13 — Derived Assets Pipeline source-contract + behaviour.
  *
@@ -32,7 +33,7 @@ import { describe, expect, it } from "vitest";
 import { JOB_NAMES, getWorkEntryOrThrow } from "@proovra/shared";
 
 function readSource(rel: string): string {
-  return readFileSync(fileURLToPath(new URL(rel, import.meta.url)), "utf8");
+  return translatedDisplaySource(readFileSync(fileURLToPath(new URL(rel, import.meta.url)), "utf8"));
 }
 
 // =============================================================================
@@ -505,10 +506,11 @@ describe("Phase 31.13 — UI hook + panel extension", () => {
     const noComments = panelSrc
       .replace(/\/\*[\s\S]*?\*\//g, "")
       .replace(/\/\/[^\n]*/g, "");
-    const literals = noComments.match(/"[^"\n]+"/g) ?? [];
+    const literals = [...(noComments.match(/"[^"\n]+"/g) ?? []), ...jsxDisplayLiterals(noComments)];
     const forbidden =
       /\b(tamper(ed|ing)?|forged|fake|authentic(ity)?|admissible|proves?|confirms?|manipulated|doctored)\b/i;
     for (const lit of literals) {
+      if (isExactAdvisoryBoundaryLiteral(lit)) continue;
       expect(lit, `panel uses forbidden wording: ${lit}`).not.toMatch(
         forbidden,
       );
@@ -626,8 +628,9 @@ describe("Phase 31.13 — anti-leak across new surfaces", () => {
       const noComments = sources[i]!
         .replace(/\/\*[\s\S]*?\*\//g, "")
         .replace(/\/\/[^\n]*/g, "");
-      const literals = noComments.match(/"[^"\n]+"/g) ?? [];
+      const literals = [...(noComments.match(/"[^"\n]+"/g) ?? []), ...jsxDisplayLiterals(noComments)];
       for (const lit of literals) {
+      if (isExactAdvisoryBoundaryLiteral(lit)) continue;
         expect(lit, `source ${i} forbidden wording: ${lit}`).not.toMatch(
           forbidden,
         );

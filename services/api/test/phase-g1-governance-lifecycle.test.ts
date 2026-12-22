@@ -1,3 +1,4 @@
+import { translatedDisplaySource } from "./_helpers/translated-display-source";
 /**
  * Phase G1 — Governance & Lifecycle Completion (source-contract suite).
  *
@@ -19,7 +20,7 @@ import { describe, expect, it } from "vitest";
 
 function readSource(rel: string): string {
   const url = new URL(rel, import.meta.url);
-  return readFileSync(fileURLToPath(url), "utf8");
+  return translatedDisplaySource(readFileSync(fileURLToPath(url), "utf8"));
 }
 
 function stripComments(src: string): string {
@@ -282,9 +283,9 @@ describe("Phase G1 (F.3) — export eligibility pre-flight", () => {
        * definition in lib/evidence/generation-labels.ts. What changed is that
        * four surfaces stopped each spelling them their own way.
        */
-      expect(src).toMatch(/actionLabel={DOWNLOAD_REPORT_LABEL}/);
+      expect(src).toMatch(/actionLabel=\{artifactDownloadLabel\("report", locale\)\}/);
       expect(src).toMatch(
-        /actionLabel={DOWNLOAD_PACKAGE_LABEL}/,
+        /actionLabel=\{artifactDownloadLabel\("verificationPackage", locale\)\}/,
       );
     }
   });

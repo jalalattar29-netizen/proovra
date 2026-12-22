@@ -1,3 +1,4 @@
+import { translatedDisplaySource } from "./_helpers/translated-display-source";
 /**
  * PHASE 5 — Integration health dashboard.
  *
@@ -683,7 +684,7 @@ describe("PHASE closure — averageLatencyMsLast24h", () => {
 // Schema / source-invariant guarantees.
 // ---------------------------------------------------------------------------
 
-const HEALTH_SERVICE_TS = readFileSync(
+const HEALTH_SERVICE_TS = translatedDisplaySource(readFileSync(
   resolve(
     __dirname,
     "..",
@@ -693,14 +694,14 @@ const HEALTH_SERVICE_TS = readFileSync(
     "integration-health.service.ts",
   ),
   "utf8",
-);
+));
 
-const INTEGRATIONS_ROUTES_TS = readFileSync(
+const INTEGRATIONS_ROUTES_TS = translatedDisplaySource(readFileSync(
   resolve(__dirname, "..", "src", "routes", "integrations.routes.ts"),
   "utf8",
-);
+));
 
-const WEB_INTEGRATIONS_PAGE = readFileSync(
+const WEB_INTEGRATIONS_PAGE = translatedDisplaySource(readFileSync(
   resolve(
     __dirname,
     "..",
@@ -714,7 +715,7 @@ const WEB_INTEGRATIONS_PAGE = readFileSync(
     "page.tsx",
   ),
   "utf8",
-);
+));
 
 describe("PHASE 5 — schema / response shape invariants", () => {
   it("response type exposes averageLatencyMsLast24h sourced from the real response_duration_ms column", () => {

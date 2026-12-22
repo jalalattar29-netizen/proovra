@@ -1,3 +1,4 @@
+import { translatedDisplaySource } from "./_helpers/translated-display-source";
 /**
  * Phase 31.18 / 32.17 — Source-contract tests for the closure
  * program shipped in the prior session.
@@ -68,7 +69,7 @@ import {
 } from "../../../scripts/source-contract/index.mjs";
 
 function readSource(rel: string): string {
-  return readFileSync(fileURLToPath(new URL(rel, import.meta.url)), "utf8");
+  return translatedDisplaySource(readFileSync(fileURLToPath(new URL(rel, import.meta.url)), "utf8"));
 }
 
 // Strip /* … */ and // … comments so forbidden-wording regex doesn't
@@ -500,7 +501,7 @@ function expectNoForbiddenUserFacing(src: string): void {
 
 describe("Phase 31.18 — Duplicate Review UI source contract", () => {
   it("is a client component", () => {
-    expect(DUPLICATES_PAGE.split("\n")[0].trim()).toBe('"use client";');
+    expect(DUPLICATES_PAGE).toMatch(/^\s*["']use client["'];/);
   });
 
   it("calls only the whitelisted endpoints", () => {

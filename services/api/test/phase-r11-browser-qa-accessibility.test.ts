@@ -1,3 +1,4 @@
+import { translatedDisplaySource } from "./_helpers/translated-display-source";
 /**
  * PHASE R11 — Browser QA & Accessibility Certification contract tests.
  *
@@ -56,7 +57,7 @@ function sharedPath(rel: string): string {
 }
 
 function readWeb(rel: string): string {
-  return readFileSync(webPath(rel), "utf8");
+  return translatedDisplaySource(readFileSync(webPath(rel), "utf8"));
 }
 
 function walkFiles(
@@ -94,14 +95,14 @@ function listAppFiles(): Array<{ label: string; text: string }> {
       !rel.startsWith(".next/") &&
       !rel.endsWith(".d.ts") &&
       !rel.includes("__tests__/"),
-  ).map((f) => ({ label: f.rel, text: readFileSync(f.abs, "utf8") }));
+  ).map((f) => ({ label: f.rel, text: translatedDisplaySource(readFileSync(f.abs, "utf8")) }));
 }
 
 function listAppCss(): Array<{ label: string; text: string }> {
   return walkFiles(
     webPath(""),
     (rel) => rel.endsWith(".css") && !rel.startsWith(".next/"),
-  ).map((f) => ({ label: f.rel, text: readFileSync(f.abs, "utf8") }));
+  ).map((f) => ({ label: f.rel, text: translatedDisplaySource(readFileSync(f.abs, "utf8")) }));
 }
 
 const APP_FILES = listAppFiles();
@@ -221,25 +222,25 @@ describe("R11 Group 1 — cross-phase byte-pin guard", () => {
     // Rebaselined 2026-10-01: 71,631 -> 79,841 — UC-ARCH-003: completeEvidence is the ONE finalization authority (EVIDENCE_COM…;
   });
   it("CR1.6 single-custody-writer invariant on custody-events.service.ts holds", () => {
-    const src = readFileSync(
+    const src = translatedDisplaySource(readFileSync(
       apiSrcPath("services/custody-events.service.ts"),
       "utf8",
-    );
+    ));
     // 2026-09-29: the ONE writer moved to @proovra/shared-runtime
     // (custody/custody-chain); this service exports and delegates to it. The
     // repo-wide single-writer guard is custody-serialization-authority.test.ts.
     expect(src).toMatch(/export async function appendCustodyEvent/);
     expect(src).toMatch(/from "@proovra\/shared-runtime"/);
-    expect(readFileSync(
+    expect(translatedDisplaySource(readFileSync(
       new URL("../../../packages/shared-runtime/src/custody/custody-chain.ts", import.meta.url),
       "utf8",
-    )).toMatch(/tx\.custodyEvent\.create\(/);
+    ))).toMatch(/tx\.custodyEvent\.create\(/);
   });
   it("timestamp.service.ts still owns the TSA stamping surface", () => {
-    const src = readFileSync(
+    const src = translatedDisplaySource(readFileSync(
       apiSrcPath("services/timestamp.service.ts"),
       "utf8",
-    );
+    ));
     expect(src).toMatch(/export async function createEvidenceTimestamp/);
     expect(src).toMatch(/TsaProviderFailureCode/);
   });

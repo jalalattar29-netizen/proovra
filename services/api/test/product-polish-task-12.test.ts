@@ -1,3 +1,4 @@
+import { translatedDisplaySource } from "./_helpers/translated-display-source";
 /**
  * PRODUCT POLISH (2026-09-04) — the seven UI closures, pinned at the source.
  *
@@ -22,7 +23,7 @@ import { webDictionaryEnValue } from "./_helpers/web-dictionary-copy";
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
 const WEB = resolve(REPO_ROOT, "apps/web");
 
-const read = (rel: string) => readFileSync(resolve(WEB, rel), "utf8");
+const read = (rel: string) => translatedDisplaySource(readFileSync(resolve(WEB, rel), "utf8"));
 
 const SHELL_CSS = read("components/app-shell-v2/app-shell-v2.css");
 const SIDEBAR = read("components/app-shell-v2/AppSidebarV2.tsx");

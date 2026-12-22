@@ -1,3 +1,4 @@
+import { translatedDisplaySource } from "./_helpers/translated-display-source";
 /**
  * Phase A2 — PDF artifact signing default-on + Report vs Package
  * vocabulary, contract suite.
@@ -49,7 +50,7 @@ import { collectStartupViolations } from "../src/config/index.js";
 
 function readSource(rel: string): string {
   const url = new URL(rel, import.meta.url);
-  return readFileSync(fileURLToPath(url), "utf8");
+  return translatedDisplaySource(readFileSync(fileURLToPath(url), "utf8"));
 }
 
 const MIGRATION_SQL = readSource(
@@ -185,11 +186,11 @@ describe("Phase A2 — PDF artifact status (source contract)", () => {
        * definition in lib/evidence/generation-labels.ts. What changed is that
        * four surfaces stopped each spelling them their own way.
        */
-    expect(ARTIFACT_PANEL).toContain("DOWNLOAD_REPORT_LABEL");
+    expect(ARTIFACT_PANEL).toContain('artifactDownloadLabel("report", locale)');
     expect(LABELS).toContain('DOWNLOAD_REPORT_LABEL = "Download Report PDF"');
     // Reference, not literal — see the report-label case above. The string is
     // pinned at its definition.
-    expect(ARTIFACT_PANEL).toContain("DOWNLOAD_PACKAGE_LABEL");
+    expect(ARTIFACT_PANEL).toContain('artifactDownloadLabel("verificationPackage", locale)');
     expect(LABELS).toContain(
       'DOWNLOAD_PACKAGE_LABEL = "Download Verification Package ZIP"',
     );

@@ -1,3 +1,4 @@
+import { translatedDisplaySource } from "./_helpers/translated-display-source";
 /**
  * Phase CAPTURE-CLOSURE — contract locks for the five closure fixes.
  *
@@ -50,29 +51,29 @@ const PAGE = [
   "_tabs/technical-appendix/TechnicalDisclosure.tsx",
 ]
   .map((rel) =>
-    readFileSync(
+    translatedDisplaySource(readFileSync(
       resolve(REPO_ROOT, "apps", "web", "app", "(app)", "evidence", "[id]", rel),
       "utf8",
-    ),
+    )),
   )
   .join("\n\n");
-const HOME_DASH = readFileSync(
+const HOME_DASH = translatedDisplaySource(readFileSync(
   resolve(REPO_ROOT, "apps", "web", "components", "home-experience", "HomeDashboardSections.tsx"),
   "utf8",
-);
-const AI = readFileSync(
+));
+const AI = translatedDisplaySource(readFileSync(
   resolve(REPO_ROOT, "apps", "web", "components", "ai", "CaptureAiAssistant.tsx"),
   "utf8",
-);
+));
 // The page plus the staged-evidence list it renders: the per-item notes and
 // source field moved into _lib/CaptureMaterialsList.tsx (2026-11-13).
 const CAPTURE_PAGE =
-  readFileSync(resolve(REPO_ROOT, "apps", "web", "app", "(app)", "capture", "page.tsx"), "utf8") +
+  translatedDisplaySource(readFileSync(resolve(REPO_ROOT, "apps", "web", "app", "(app)", "capture", "page.tsx"), "utf8")) +
   "\n" +
-  readFileSync(
+  translatedDisplaySource(readFileSync(
     resolve(REPO_ROOT, "apps", "web", "app", "(app)", "capture", "_lib", "CaptureMaterialsList.tsx"),
     "utf8",
-  );
+  ));
 
 describe("Part A — Plan-gated report polling + banner", () => {
   /*
@@ -92,10 +93,10 @@ describe("Part A — Plan-gated report polling + banner", () => {
   });
 
   it("polling does not return true when plan denies reports: the server polls only live requests", () => {
-    const STATUS = readFileSync(
+    const STATUS = translatedDisplaySource(readFileSync(
       resolve(REPO_ROOT, "services", "api", "src", "services", "evidence-artifact-status.service.ts"),
       "utf8",
-    );
+    ));
     const start = STATUS.indexOf("const inFlight = (row");
     expect(start).toBeGreaterThan(0);
     const block = STATUS.slice(start, STATUS.indexOf("? 30_000", start) + 40);

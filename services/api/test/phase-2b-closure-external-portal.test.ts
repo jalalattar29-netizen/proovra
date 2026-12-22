@@ -1,3 +1,4 @@
+import { translatedDisplaySource } from "./_helpers/translated-display-source";
 /**
  * Phase 2B Closure — External Reviewer Portal Enterprise Closure
  * contract + runtime test.
@@ -48,7 +49,7 @@ import {
 } from "@proovra/shared";
 
 function readSource(rel: string): string {
-  return readFileSync(fileURLToPath(new URL(rel, import.meta.url)), "utf8");
+  return translatedDisplaySource(readFileSync(fileURLToPath(new URL(rel, import.meta.url)), "utf8"));
 }
 
 const SHARED = readSource(

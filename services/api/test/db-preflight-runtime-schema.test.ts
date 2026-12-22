@@ -63,6 +63,13 @@ const load = async (): Promise<Mod> => requirementsModule as unknown as Mod;
  * (e.g. any `report_generation_requests` probe, any `authenticated_sessions`
  * column, any `disclosure_profile` column).
  */
+const LOCALE_COLUMNS: ReadonlyArray<readonly [string, RegExp]> = [
+  ["demo_requests.email_locale", /table_name = 'demo_requests'\s+AND column_name = 'email_locale'/],
+  ["contact_sales_requests.email_locale", /table_name = 'contact_sales_requests'\s+AND column_name = 'email_locale'/],
+  ["external_review_invitation_deliveries.email_locale", /table_name = 'external_review_invitation_deliveries'\s+AND column_name = 'email_locale'/],
+  ["report_generation_requests.render_locale", /table_name = 'report_generation_requests'\s+AND column_name = 'render_locale'/],
+  ["reports.language_snapshot", /table_name = 'reports'\s+AND column_name = 'language_snapshot'/],
+];
 const RELEASE_0376721_OBJECTS: ReadonlyArray<readonly [string, RegExp]> = [
   ["external_identity_mappings.link_source", /table_name = 'external_identity_mappings'\s+AND column_name = 'link_source'/],
   ["authenticated_sessions.parent_session_id_hash", /table_name = 'authenticated_sessions'\s+AND column_name = 'parent_session_id_hash'/],
@@ -237,6 +244,7 @@ function databaseWith(present: {
   destructionTruth?: boolean;
   // 20281121* — the ids (RELEASE_0376721_OBJECTS) of the objects present.
   release0376721?: ReadonlyArray<string>;
+  localeColumns?: ReadonlyArray<string>;
   // 20281122000000 — M676, the derived-asset storage reservation columns.
   derivedStorageReservation?: boolean;
   // 20281123010000 — PRO-A2-02, the owner-consent table.
@@ -257,6 +265,8 @@ function databaseWith(present: {
     if (sql.includes("'metadata_redaction_default'")) return present.reviewInsertDriftRepair === true;
     const closure = CLOSURE_OBJECTS.find(([, , shape]) => shape.test(sql));
     if (closure) return (present.closure ?? []).includes(closure[0]);
+    const locale = LOCALE_COLUMNS.find(([, shape]) => shape.test(sql));
+    if (locale) return (present.localeColumns ?? []).includes(locale[0]);
     const release = RELEASE_0376721_OBJECTS.find(([, shape]) => shape.test(sql));
     if (release) return (present.release0376721 ?? []).includes(release[0]);
     if (DERIVED_STORAGE_RESERVATION_COLUMNS.test(sql)) return present.derivedStorageReservation === true;
@@ -485,6 +495,7 @@ const FULLY_MIGRATED = {
   disclosurePolicy: true,
   combinedRecording: { runKind: true, assetKind: true, sizeCeiling: true },
   release0376721: RELEASE_0376721_IDS,
+  localeColumns: LOCALE_COLUMNS.map(([id]) => id),
   derivedStorageReservation: true,
   identityLinkConsents: true,
   closure: CLOSURE_IDS,
@@ -1203,5 +1214,17 @@ describe("runtime schema requirements — W4 integrity monitoring (2028120704*)"
     const text = describeRuntimeSchemaFailure(result);
     expect(text).toContain("20281207040000_audit_chain_verifications");
     expect(text).toContain("20281207041000_ops_alert_delivery_attempts");
+  });
+});
+
+
+describe("runtime schema requirements — German presentation locales", () => {
+  it.each(LOCALE_COLUMNS.map(([id]) => id))("refuses missing %s and names its supplying migration", async (id) => {
+    const {checkRuntimeSchemaRequirements, describeRuntimeSchemaFailure} = await load();
+    const result = await checkRuntimeSchemaRequirements(databaseWith({...FULLY_MIGRATED, localeColumns: LOCALE_COLUMNS.map(([key]) => key).filter(key => key !== id)}));
+    expect(result.ok).toBe(false);
+    expect(result.indeterminate).toEqual([]);
+    expect(result.missing.map(row => row.id)).toEqual([id]);
+    expect(describeRuntimeSchemaFailure(result)).toContain(id.endsWith("email_locale") ? "20281216000000_customer_email_presentation_locale" : "20281217000000_report_language_snapshot");
   });
 });
