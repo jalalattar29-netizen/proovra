@@ -3586,6 +3586,7 @@
       "role": "PRODUCT_BEHAVIOR_TEST",
       "reason": "Asserts product behaviour or a product security posture; not audit infrastructure.",
       "imports": [
+        "services/api/test/_helpers/translated-display-source.ts",
         "services/api/test/_helpers/web-dictionary-copy.ts"
       ],
       "importedBy": [],
@@ -3797,7 +3798,9 @@
       "path": "services/api/test/commercial-plan-authority-drift.test.ts",
       "role": "PRODUCT_BEHAVIOR_TEST",
       "reason": "Asserts product behaviour or a product security posture; not audit infrastructure.",
-      "imports": [],
+      "imports": [
+        "services/api/test/_helpers/translated-display-source.ts"
+      ],
       "importedBy": [],
       "spawns": [],
       "readsArtifacts": [],
@@ -6298,7 +6301,9 @@
       "path": "services/api/test/phase-2b-closure-external-portal.test.ts",
       "role": "PRODUCT_BEHAVIOR_TEST",
       "reason": "Asserts product behaviour or a product security posture; not audit infrastructure.",
-      "imports": [],
+      "imports": [
+        "services/api/test/_helpers/translated-display-source.ts"
+      ],
       "importedBy": [],
       "spawns": [],
       "readsArtifacts": [],
@@ -6359,6 +6364,7 @@
       "role": "PRODUCT_BEHAVIOR_TEST",
       "reason": "Asserts product behaviour or a product security posture; not audit infrastructure.",
       "imports": [
+        "services/api/test/_helpers/translated-display-source.ts",
         "services/api/test/_helpers/web-dictionary-copy.ts"
       ],
       "importedBy": [],
@@ -6427,6 +6433,7 @@
       "role": "PRODUCT_BEHAVIOR_TEST",
       "reason": "Asserts product behaviour or a product security posture; not audit infrastructure.",
       "imports": [
+        "services/api/test/_helpers/translated-display-source.ts",
         "services/api/test/_helpers/web-dictionary-copy.ts"
       ],
       "importedBy": [],
@@ -6443,7 +6450,9 @@
       "path": "services/api/test/phase-32-8-c-operational-closure.test.ts",
       "role": "PRODUCT_BEHAVIOR_TEST",
       "reason": "Asserts product behaviour or a product security posture; not audit infrastructure.",
-      "imports": [],
+      "imports": [
+        "services/api/test/_helpers/translated-display-source.ts"
+      ],
       "importedBy": [],
       "spawns": [],
       "readsArtifacts": [],
@@ -6952,7 +6961,9 @@
       "path": "services/api/test/phase-g1-governance-lifecycle.test.ts",
       "role": "PRODUCT_BEHAVIOR_TEST",
       "reason": "Asserts product behaviour or a product security posture; not audit infrastructure.",
-      "imports": [],
+      "imports": [
+        "services/api/test/_helpers/translated-display-source.ts"
+      ],
       "importedBy": [],
       "spawns": [],
       "readsArtifacts": [],
@@ -6982,7 +6993,9 @@
       "path": "services/api/test/phase-g3-2-final-live-operations-closure.test.ts",
       "role": "PRODUCT_BEHAVIOR_TEST",
       "reason": "Asserts product behaviour or a product security posture; not audit infrastructure.",
-      "imports": [],
+      "imports": [
+        "services/api/test/_helpers/translated-display-source.ts"
+      ],
       "importedBy": [],
       "spawns": [],
       "readsArtifacts": [],
@@ -6998,6 +7011,7 @@
       "role": "PRODUCT_BEHAVIOR_TEST",
       "reason": "Asserts product behaviour or a product security posture; not audit infrastructure.",
       "imports": [
+        "services/api/test/_helpers/translated-display-source.ts",
         "services/api/test/_helpers/web-dictionary-copy.ts"
       ],
       "importedBy": [],
