@@ -29,7 +29,7 @@
  */
 import { readFileSync, existsSync, readdirSync, statSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { dirname, resolve, join, relative, sep } from "node:path";
+import { dirname, resolve, join, relative, sep, isAbsolute } from "node:path";
 import ts from "typescript";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -248,11 +248,33 @@ export function redirectTarget(absFile) {
   return m ? m[1] : "(dynamic)";
 }
 
-/** True when the page renders the public marketing site rather than the product. */
+/** True when the page renders the public marketing site rather than the product.
+ * Server metadata/locale wrappers may render a route-local client component.
+ * Follow one static, non-type import hop inside that route folder; a shared
+ * import, a comment or an unrelated route must not supply marketing evidence.
+ * Product-flow and authenticated-link evidence still takes priority in buildManifest.
+ */
 export function isMarketingPage(absFile) {
   if (!existsSync(absFile)) return false;
   const src = readFileSync(absFile, "utf8");
-  return MARKETING_MODULES.some((m) => src.includes(m));
+  if (MARKETING_MODULES.some((m) => src.includes(m))) return true;
+  const dir = dirname(absFile);
+  const parsed = ts.createSourceFile(absFile, src, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+  for (const statement of parsed.statements) {
+    if (!ts.isImportDeclaration(statement) || !ts.isStringLiteral(statement.moduleSpecifier)) continue;
+    if (!statement.importClause || statement.importClause.isTypeOnly) continue;
+    const specifier = statement.moduleSpecifier.text;
+    if (!specifier.startsWith("./")) continue;
+    for (const suffix of ["", ".tsx", ".jsx", "/index.tsx", "/index.jsx"]) {
+      const candidate = resolve(dir, specifier + suffix);
+      const inside = relative(dir, candidate);
+      if (inside === ".." || inside.startsWith(".." + sep) || isAbsolute(inside)) continue;
+      if (!/\.(tsx|jsx)$/.test(candidate) || !existsSync(candidate) || !statSync(candidate).isFile()) continue;
+      const content = readFileSync(candidate, "utf8");
+      if (MARKETING_MODULES.some((m) => content.includes(m))) return true;
+    }
+  }
+  return false;
 }
 
 /** Does any module this page imports relatively reach the product API? */
