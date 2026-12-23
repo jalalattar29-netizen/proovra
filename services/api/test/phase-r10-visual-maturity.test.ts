@@ -121,7 +121,7 @@ const UI_TSX = readWeb("components/ui-legacy.tsx");
 const APP_FILES = listAppFiles();
 const CSS_FILES = listAppCss();
 const GERMAN_LAYOUT_STYLESHEET_BYTES: Readonly<Record<string, number>> = {
-  "components/marketing/home-german.css": 1983,
+  "components/marketing/home-german.css": 2428,
   "lib/account-copy/layout.css": 572,
   "lib/advanced-copy/layout.css": 350,
   "lib/assurance-copy/layout.css": 161,

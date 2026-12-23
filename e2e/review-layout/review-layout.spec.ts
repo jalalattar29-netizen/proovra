@@ -61,6 +61,12 @@ test("Team owner (personal workspace): every review page renders without errors 
     await page.setViewportSize({ width: vp.width, height: vp.height });
     for (const p of PAGES) {
       await open(page, p.path, p.ready);
+      if (p.name === "inspector") {
+        await expect(page.locator("[data-review-evidence-preview]")).toHaveAttribute(
+          "data-review-evidence-preview-state", "policy",
+        );
+        await expect(page.locator("[data-review-preview-file]")).toHaveText("review-sample.png");
+      }
       const dx = await horizontalOverflow(page);
       if (dx > 1) overflow.push(`${p.name}@${vp.name}: +${dx}px`);
       if (vp.name === "1440" || vp.name === "390") await shot(page, `after-${p.name}-${vp.name}`);
@@ -92,10 +98,11 @@ test("one sidebar Review entry for Team; none for Pro", async ({ page }) => {
 });
 
 const HUB_EXPECTATION: Record<Exclude<ReviewContext, "pro-owner">, string[]> = {
-  "team-owner": ["my-reviews", "queues", "monitoring", "settings"],
-  "team-member": ["my-reviews", "queues", "monitoring", "settings"],
-  "team-viewer": ["my-reviews", "queues", "monitoring", "settings"],
-  "enterprise-owner": ["my-reviews", "queues", "monitoring", "settings"],
+  "team-owner": ["inbox", "monitoring", "settings"],
+  "team-solo": ["inbox", "monitoring", "settings"],
+  "team-member": ["inbox", "monitoring", "settings"],
+  "team-viewer": ["inbox", "monitoring", "settings"],
+  "enterprise-owner": ["inbox", "monitoring", "settings"],
 };
 
 for (const [ctx, expected] of Object.entries(HUB_EXPECTATION) as Array<[Exclude<ReviewContext, "pro-owner">, string[]]>) {
@@ -104,19 +111,19 @@ for (const [ctx, expected] of Object.entries(HUB_EXPECTATION) as Array<[Exclude<
     await installApi(page, ctx, errors);
     await page.setViewportSize({ width: 1440, height: 900 });
     await open(page, "/review", "[data-review-hub-nav]");
-    const tabs = await page.locator("[data-review-hub-tab]").evaluateAll((els) =>
-      els.map((e) => e.getAttribute("data-review-hub-tab") ?? ""),
-    );
-    // Each expected destination is present; ids are matched loosely so a
-    // renamed tab id still has to keep the four responsibilities.
-    for (const want of expected) {
-      expect(tabs.some((t) => t.includes(want.split("-")[0]!)), `${ctx}: missing ${want} in ${tabs}`).toBe(true);
+    const tabs = page.locator("[data-review-hub-tab]");
+    await expect.poll(() => tabs.evaluateAll((els) =>
+      els.map((el) => el.getAttribute("data-review-hub-tab")),
+    ), { message: `${ctx}: review hub destinations` }).toEqual(expected);
+    // Personal assignments are a view inside Inbox. Queue routes are exercised in PAGES.
+    if (ctx === "team-owner" || ctx === "team-solo") {
+      await expect(page.locator('[data-inbox-view-tab="MY_REVIEWS"]')).toBeVisible();
     }
     await open(page, "/review/settings", "[data-review-settings-page]");
     // Edit rights follow governance.policy.manage (OWNER/ADMIN), never the
     // workspace kind: the Team owner edits on a PERSONAL workspace.
     const mode = await page.locator("[data-review-sla-policy]").getAttribute("data-review-sla-policy-mode");
-    if (ctx === "team-owner" || ctx === "enterprise-owner") expect(mode).toBe("edit");
+    if (ctx === "team-owner" || ctx === "team-solo" || ctx === "enterprise-owner") expect(mode).toBe("edit");
     if (ctx === "team-viewer" || ctx === "team-member") expect(mode).toBe("read");
     await shot(page, `after-review-settings-${ctx}`);
     expect(errors, errors.join("\n")).toEqual([]);
@@ -169,9 +176,16 @@ for (const vp of [
     // inspector's remaining dialogs: Pause, Reassign and the Archive confirm
     // (the fixture review has an open escalation, so Escalate is not offered).
     for (const action of ["pause", "reassign", "archive"]) {
-      const btn = page.locator(`[data-reviewer-action="${action}"]`).first();
-      await btn.scrollIntoViewIfNeeded();
+      const btn = action === "archive"
+        ? page.locator("[data-reviewer-next-step-overflow]").getByRole("button", { name: /More/i })
+        : page.locator(`[data-reviewer-action="${action}"]`).first();
+      await expect(btn).toBeVisible();
       await btn.click();
+      if (action === "archive") {
+        // The menu closes on selection. Escape should return focus to its trigger.
+        await page.getByText(/^Archive review(?:…|\.\.\.)$/i).click({ timeout: 10000 });
+        await expect(page.locator("[data-reviewer-archive-form]")).toBeVisible();
+      }
       await assertCanonicalDialog(page, `${action}@${vp.name}`);
       if (vp.name === "1440" || vp.name === "320") await shot(page, `after-dialog-${action}-${vp.name}`, false);
       await page.keyboard.press("Escape");
@@ -216,8 +230,8 @@ test("Team viewer: no bulk actions and no decision controls enabled", async ({ p
   const boxes = page.locator('tbody input[type="checkbox"]:not([disabled])');
   if ((await boxes.count()) > 0) {
     await boxes.first().check();
-    await expect(page.getByRole("button", { name: /Bulk assign/ })).toHaveCount(0);
   }
+  await expect(page.locator("[data-inbox-bulk-assign]")).toHaveCount(0);
   await open(page, `/reviewer-ops/${WF}`, "[data-reviewer-actions]");
   for (const action of ["approve", "reject", "reassign"]) {
     const btn = page.locator(`[data-reviewer-action="${action}"]`);
@@ -239,7 +253,8 @@ test("Team owner queues: bulk bar offered with selection; canonical secondary co
   const boxes = page.locator('tbody input[type="checkbox"]:not([disabled])');
   await expect(boxes.first()).toBeVisible();
   await boxes.first().check();
-  const bulkAssign = page.getByRole("button", { name: /Bulk assign/ });
+  const bulkAssign = page.locator("[data-inbox-bulk-assign]");
+  await expect(bulkAssign).toHaveAccessibleName(/^Assign to(?:…|\.\.\.)$/i);
   await expect(bulkAssign).toBeVisible();
   await expect(bulkAssign).toHaveClass(/app-secondary-action/);
   await shot(page, "after-queues-bulk-bar-1440");
@@ -258,11 +273,12 @@ test("Enterprise organization (shared-component compatibility): review pages ren
     }
   }
   await open(page, "/governance/policy", "main");
+  await expect(page.locator('[data-workspace-governance-policy-state="ready"]')).toBeVisible();
   await shot(page, "after-enterprise-governance-policy-1440");
   expect(errors, errors.join("\n")).toEqual([]);
   expect(overflow, overflow.join("\n")).toEqual([]);
 });
 
 test.afterAll(() => {
-  if (unhandled.size) console.log("UNHANDLED API PATHS:", [...unhandled].join(" "));
+  expect([...unhandled].sort(), "Unhandled review fixture GET requests").toEqual([]);
 });

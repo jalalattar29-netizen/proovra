@@ -22,6 +22,7 @@
     }
   },
   "include": [
+    "../services/api/src/types/fastify.d.ts",
     "**/*.ts",
     "../apps/web/e2e/**/*.ts"
   ],

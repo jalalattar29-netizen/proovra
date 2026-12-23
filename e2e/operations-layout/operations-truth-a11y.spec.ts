@@ -7,10 +7,10 @@
  * did. Every expected string here is READ from the dictionary the page renders
  * from, so a translation change cannot make this pass or fail by accident.
  *
- * Widths 320 / 375 / 768 / 1024 / 1440, in English, German and Arabic:
+ * Widths 320 / 375 / 768 / 1024 / 1440, in English, German and saved Arabic (English fallback):
  *   * the page never scrolls horizontally;
  *   * the heading and the three section titles are in the reader's language;
- *   * Arabic is right-to-left at the document root.
+ *   * a retired preference resolves to English at the document root.
  * 200% zoom (a 1440-pixel window at 200% is a 720-pixel layout viewport):
  *   * no horizontal scroll; the drawer opens, fits, closes on Escape and
  *     returns focus to what opened it.
@@ -44,7 +44,7 @@ async function useLocale(page: Page, locale: (typeof LOCALES)[number]) {
 }
 
 for (const locale of LOCALES) {
-  const copy = operationsDict[locale];
+  const copy = operationsDict[locale === "ar" ? "en" : locale];
   for (const width of WIDTHS) {
     test(`simple page at ${width}px in ${locale}: no horizontal scroll, sections in the reader's language`, async ({ page }) => {
       await page.setViewportSize({ width, height: 900 });
@@ -61,7 +61,8 @@ for (const locale of LOCALES) {
       await expect(page.locator('[data-ops-section="monitoring"] h2')).toHaveCount(0);
       await expect(page.locator('[data-ops-section="recently-resolved"]')).toHaveText(copy.sectionEmptyResolved);
       await expect(page.locator('[data-ops-section="recently-resolved"] h2')).toHaveCount(0);
-      expect(await page.evaluate(() => document.documentElement.dir)).toBe(locale === "ar" ? "rtl" : "ltr");
+      await expect(page.locator("html")).toHaveAttribute("lang", locale === "ar" ? "en" : locale);
+      await expect(page.locator("html")).toHaveAttribute("dir", "ltr");
       expect(await hasHorizontalOverflow(page), `horizontal scroll at ${width}px in ${locale}`).toBe(false);
     });
   }
@@ -102,7 +103,7 @@ for (const locale of LOCALES) {
     const live = page.locator("[data-ops-live]");
     await expect(live).toHaveAttribute("role", "status");
     await expect(live).toHaveAttribute("aria-live", "polite");
-    await expect(live).toHaveText(operationsDict[locale].announceAcknowledged);
+    await expect(live).toHaveText(operationsDict[locale === "ar" ? "en" : locale].announceAcknowledged);
   });
 }
 

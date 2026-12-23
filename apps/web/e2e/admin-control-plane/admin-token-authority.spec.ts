@@ -441,17 +441,17 @@ test("the privacy launcher is suppressed in the console and a 44px target in pub
 
   // ---- 2. Present and correct on the public surfaces ----------------------
   const cases = [
-    { name: "public-desktop", viewport: { width: 1440, height: 900 }, rtl: false },
-    { name: "public-mobile", viewport: { width: 390, height: 844 }, rtl: false },
-    { name: "public-rtl", viewport: { width: 1440, height: 900 }, rtl: true },
+    { name: "public-desktop", viewport: { width: 1440, height: 900 }, legacyArabic: false },
+    { name: "public-mobile", viewport: { width: 390, height: 844 }, legacyArabic: false },
+    { name: "public-ar-fallback", viewport: { width: 1440, height: 900 }, legacyArabic: true },
   ];
 
   for (const c of cases) {
     const context = await browser.newContext({ viewport: c.viewport });
-    if (c.rtl) {
+    if (c.legacyArabic) {
       /* The direction is SERVER-rendered from a cookie, so it has to be set
          before the first request — a class toggled after hydration would test
-         a different thing than a cold Arabic load. */
+         a different thing than a cold load with a saved Arabic preference. */
       await context.addCookies([
         { name: "proovra-locale", value: "ar", url: WEB },
         { name: "proovra-locale-mode", value: "manual", url: WEB },
@@ -490,8 +490,9 @@ test("the privacy launcher is suppressed in the console and a 44px target in pub
     const dir = await page.evaluate(
       () => document.documentElement.getAttribute("dir") ?? "ltr",
     );
-    if (c.rtl) {
-      expect(dir, "the Arabic cookie did not produce an RTL document").toBe("rtl");
+    if (c.legacyArabic) {
+      await expect(page.locator("html")).toHaveAttribute("lang", "en");
+      await expect(page.locator("html")).toHaveAttribute("dir", "ltr");
     }
 
     /* Logical inset: the control anchors where the page BEGINS, so a
@@ -534,6 +535,19 @@ test("the privacy launcher is suppressed in the console and a 44px target in pub
       onTop.isLauncher,
       `${c.name}: something else is on top of the launcher (${onTop.tag} ${onTop.cls})`,
     ).toBe(true);
+
+    // Exercise logical positioning independently of enabled web languages.
+    if (c.legacyArabic) {
+      await page.evaluate(() => document.documentElement.dir = "rtl");
+      try {
+        await expect.poll(async () => {
+          const moved = await el.boundingBox();
+          return moved ? moved.x + moved.width / 2 : 0;
+        }).toBeGreaterThan(half);
+      } finally {
+        await page.evaluate(() => document.documentElement.dir = "ltr");
+      }
+    }
 
     // Focus is reachable and VISIBLE — the component swaps its resting shadow
     // for the focus ring, so a focused launcher must not look unfocused.

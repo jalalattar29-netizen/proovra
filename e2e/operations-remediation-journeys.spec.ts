@@ -24,7 +24,7 @@
  *   J  FREE: the Operations workbench is not offered — the page is gated and
  *      the API refuses the workbench read.
  *   K  TEAM viewer: reads the condition, and the drawer offers no action.
- *   L  German and Arabic: a coded condition renders from the shared catalogue
+ *   L  German and saved Arabic preference (English fallback): a coded condition renders from the shared catalogue
  *      in the reader's language (Arabic right-to-left); a legacy row keeps its
  *      stored English.
  */
@@ -446,13 +446,13 @@ test.describe("Operations remediation — executed browser journeys", () => {
     expect(sql("SELECT status FROM operational_incidents WHERE id = $1", [id])[0]!.status).toBe("OPEN");
   });
 
-  test("L. German and Arabic: a coded condition renders in the reader's language; a legacy row keeps its stored text", async ({ page }) => {
+  test("L. German and saved Arabic preference (English fallback): a coded condition renders in the reader's language; a legacy row keeps its stored text", async ({ page }) => {
     const s = await createGuestSession({ plan: "PRO" });
     const space = personalSpaceOf(s.userId);
     const coded = seedCondition(space, {
       sourceId: "integration.webhook_destination_disabled",
       category: "INTEGRATION",
-      title: "Webhook destination disabled after repeated failures",
+      title: "Stored webhook fallback sentinel",
     });
     sql(
       `UPDATE operational_incidents SET message_code = 'ops.integration.webhook_destination_disabled',
@@ -464,7 +464,7 @@ test.describe("Operations remediation — executed browser journeys", () => {
     await signIn(page, s.email);
     for (const [locale, title, dir] of [
       ["de", "Webhook-Ziel nach wiederholten Fehlern deaktiviert", "ltr"],
-      ["ar", "عُطّلت وجهة Webhook بعد إخفاقات متكررة", "rtl"],
+      ["ar", "Webhook destination disabled after repeated failures", "ltr"],
     ] as const) {
       await page.context().addCookies([
         { name: "proovra-locale", value: locale, url: page.url() },
@@ -477,7 +477,8 @@ test.describe("Operations remediation — executed browser journeys", () => {
       await openCondition(page, coded);
       await expect(page.locator("html")).toHaveAttribute("dir", dir);
       await expect(page.locator(`[data-ops-inspector="${coded}"]`)).toContainText(title);
-      await expect(page.locator(`[data-ops-inspector="${coded}"]`)).not.toContainText("Webhook destination disabled");
+      await expect(page.locator(`[data-ops-inspector="${coded}"]`)).not.toContainText("Stored webhook fallback sentinel");
+      await expect(page.locator("html")).toHaveAttribute("lang", locale === "ar" ? "en" : "de");
       await openCondition(page, legacy);
       await expect(page.locator(`[data-ops-inspector="${legacy}"]`)).toContainText("A legacy English title");
     }

@@ -432,7 +432,7 @@ async function exec(sql: string) {
 
 async function seedPersonas(): Promise<Record<string, unknown>> {
   // The real hasher and the real acceptance rows, as seed-admin-fixture.ts does.
-  const passwordHash = hashPassword(CAPACITY_PASSWORD);
+  const passwordHash = await hashPassword(CAPACITY_PASSWORD);
   const rows = await prisma.$queryRawUnsafe<Array<{ tier: string; ws_n: number; team_id: string; org_id: string; user_first: number; member_count: number }>>(
     `SELECT tier, ws_n, team_id::text, org_id::text, user_first, member_count FROM ${SCHEMA}.workspace ORDER BY ws_n`,
   );

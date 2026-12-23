@@ -9,7 +9,7 @@
  * were cut the same way.
  *
  * Every case selects the LONGEST option of every Reports selector through the
- * URL, at every supported width, in English, German and Arabic (RTL), and
+ * URL, at every supported width, in English, German and saved Arabic (English fallback), and
  * measures the real boxes:
  *
  *   1. no trigger value is clipped (its text box is not wider than what shows);
@@ -33,7 +33,7 @@ const LONGEST =
 const LOCALES: ReadonlyArray<{ locale: ReportsLocale; dir: "ltr" | "rtl" }> = [
   { locale: "en", dir: "ltr" },
   { locale: "de", dir: "ltr" },
-  { locale: "ar", dir: "rtl" },
+  { locale: "ar", dir: "ltr" },
 ];
 
 const TRIGGERS = "[data-reports-toolbar] .app-listbox__trigger, [data-reports-advanced-panel] .app-listbox__trigger";
@@ -90,7 +90,8 @@ for (const { locale, dir } of LOCALES) {
       await page.setViewportSize({ width: vp.width, height: vp.height });
       await openReports(page, locale, state.search);
       if (state.selectors > 1) await page.waitForSelector("[data-reports-advanced-panel]:not([hidden])");
-      expect(await page.evaluate(() => document.documentElement.getAttribute("dir"))).toBe(dir);
+      await expect(page.locator("html")).toHaveAttribute("lang", locale === "ar" ? "en" : locale);
+      await expect(page.locator("html")).toHaveAttribute("dir", dir);
 
       const boxes = await measureTriggers(page);
       // Status, report, package and entitlement in Advanced; sort in the toolbar.

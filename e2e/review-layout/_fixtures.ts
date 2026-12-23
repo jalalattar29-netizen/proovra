@@ -392,6 +392,57 @@ export async function installApi(page: Page, ctx: ReviewContext, errors?: string
       return json({ id: SHAPES[ctx].actorId, email: "reviewer@example.invalid" });
     }
     if (route.request().method() !== "GET") return json({ ok: true });
+    // Explicit GET scenarios for the review layout only. Never return a real asset URL.
+    const path = url.pathname;
+    const requested = url.searchParams.get("teamId");
+    if (path === "/v1/workspaces/ai-assistance-status" || path === "/v1/coding/schemas" ||
+        path === "/v1/governance/policy") {
+      if ((requested !== null && requested !== WORKSPACE_ID) ||
+          (path === "/v1/workspaces/ai-assistance-status" && requested === null)) {
+        unhandled.add(path + " (unexpected workspace)");
+        return json({ error: { code: "not_found" } }, 404);
+      }
+    }
+    if (path === "/v1/workspaces/ai-assistance-status") {
+      return json({
+        status: "DISABLED_FOR_WORKSPACE", enabled: false, available: false,
+        features: [
+          { id: "evidence_assistance", label: "Evidence assistance" },
+          { id: "reviewer_preparation", label: "Reviewer preparation" },
+          { id: "ai_review", label: "AI review" },
+        ].map((row) => ({ ...row, description: "Disabled in this test workspace.", state: "DISABLED" })),
+        copilots: { reviewer: false, case: false },
+        copilotStates: { reviewer: "AI_OFF", case: "AI_OFF" },
+        processing: { mode: "METADATA_FIRST", rawEvidenceSentByDefault: false, decisions: "ADVISORY_ONLY" },
+      });
+    }
+    if (path === `/v1/evidence/${EV}/parts`) {
+      return json({
+        evidenceId: EV, multipart: false, primary: { stored: true },
+        originalDownloadBlockedByPolicy: true,
+        parts: [{
+          partIndex: 0, isPrimary: true, mimeType: "image/png", displayName: "review-sample.png",
+          previewable: true, url: null, publicUrl: null, previewUrl: null,
+        }],
+      });
+    }
+    if (path === "/v1/coding/schemas") {
+      if (ctx === "team-viewer" || ctx === "pro-owner") return json({ denial: "NOT_PERMITTED" }, 403);
+      return json({ schemas: [] });
+    }
+    if (path === "/v1/governance/policy" && ctx === "enterprise-owner") {
+      return json({
+        teamId: WORKSPACE_ID, version: 1,
+        policy: {
+          source: "workspace_row", defaultRetentionDays: 365, evidenceDeletionMode: "ADMIN_ONLY",
+          requireLegalHoldApprovalForDeletion: true, requireReviewBeforeReport: false,
+          requireReviewBeforePackage: false, requireReviewBeforePublicVerify: true,
+          allowExternalIntake: false, allowAnonymousIntake: false, allowPublicVerify: false,
+          allowPackageDownload: false, allowReportDownload: true, allowOriginalDownload: false,
+          requirePublicationApproval: true, requireLegalHoldReleaseApproval: true,
+        },
+      });
+    }
     return json(respond(ctx, url));
   });
 }
