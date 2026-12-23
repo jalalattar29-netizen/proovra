@@ -5,10 +5,12 @@
 //   UnhandledSchemeError: Reading from "node:crypto" is not handled by plugins.
 // The direct subpath import keeps the client bundle to the pure-data i18n
 // module (dict + Locale + supportedLocales — zero imports).
-import { dict, defaultLocale, supportedLocales, type Locale } from "@proovra/shared/i18n";
+import { dict, defaultLocale, type Locale } from "@proovra/shared/i18n";
 
 export const translations = dict;
-export { defaultLocale, supportedLocales };
+export { defaultLocale };
+export const supportedLocales: readonly Locale[] = ["en", "de"];
+export function availableWebLocale(value: unknown): Locale { return value === "de" ? "de" : "en"; }
 export type { Locale };
 
 export type LocaleMode = "auto" | "manual";
@@ -18,15 +20,9 @@ export function getDeviceLocale(): Locale {
   
   const lang = navigator.language.toLowerCase();
   
-  // Check for exact matches first
-  if (lang === "ar" || lang.startsWith("ar-")) return "ar";
   if (lang === "de" || lang.startsWith("de-")) return "de";
-  if (lang === "fr" || lang.startsWith("fr-")) return "fr";
-  if (lang === "es" || lang.startsWith("es-")) return "es";
-  if (lang === "tr" || lang.startsWith("tr-")) return "tr";
-  if (lang === "ru" || lang.startsWith("ru-")) return "ru";
   if (lang === "en" || lang.startsWith("en-")) return "en";
-  
+
   // Fallback to default locale
   return defaultLocale;
 }

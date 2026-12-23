@@ -2026,12 +2026,12 @@ function TeamDetailPageBody() {
           <div className="app-panel__body">
             <ul className="app-table__muted" style={{ margin: 0, paddingInlineStart: 18, fontSize: 12.5, display: "grid", gap: 6 }}>
               {expansionCopy.text(placementRequiredForWork ? (
-                <li data-testid="people-disclosure-downgrade">{MEMBER_ACCESS_AFTER_DOWNGRADE_HELP}</li>
+                <li data-testid="people-disclosure-downgrade">{expansionCopy.text(MEMBER_ACCESS_AFTER_DOWNGRADE_HELP)}</li>
               ) : null)}
               {expansionCopy.text(seatLimit === null ? (
-                <li data-testid="people-disclosure-ceiling">{NO_WORKSPACE_MEMBER_CEILING}</li>
+                <li data-testid="people-disclosure-ceiling">{expansionCopy.text(NO_WORKSPACE_MEMBER_CEILING)}</li>
               ) : null)}
-              <li data-testid="people-disclosure-restricted">{RESTRICTED_CASE_OWNER_VISIBILITY}</li>
+              <li data-testid="people-disclosure-restricted">{expansionCopy.text(RESTRICTED_CASE_OWNER_VISIBILITY)}</li>
             </ul>
           </div>
         </div>

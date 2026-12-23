@@ -1011,7 +1011,7 @@ function TeamRow({ team }: { team: CollaborationTeamSummary }) {
       </td>
       <td data-label="Your role">
         {team.viewerRole ? (
-          <AppStatusText tone="indigo">{team.viewerRole}</AppStatusText>
+          <AppStatusText tone="indigo">{expansionCopy.text(team.viewerRole)}</AppStatusText>
         ) : (
           <span className="app-table__muted">{expansionCopy.text("—")}</span>
         )}

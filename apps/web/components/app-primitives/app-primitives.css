@@ -2791,3 +2791,15 @@ html:lang(de) [data-confirm-action-cancel] {
 }
 
 html:lang(de) .ui-button > :is(svg, img) { flex-shrink: 0; }
+
+/* A row action is an indivisible control. Never shrink it to one character. */
+html:lang(de) .app-row-menu-trigger,
+.app-row-menu-trigger {
+  flex: 0 0 auto;
+  min-inline-size: max-content;
+  white-space: nowrap;
+  overflow-wrap: normal;
+  word-break: normal;
+  hyphens: none;
+}
+html:lang(de) .app-row-menu-trigger > span { min-inline-size: max-content; white-space: nowrap; hyphens: none; overflow-wrap: normal; }

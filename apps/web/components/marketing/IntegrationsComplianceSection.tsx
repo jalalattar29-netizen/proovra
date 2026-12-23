@@ -91,6 +91,7 @@ function Tile({ item }: { item: TileItem }) {
 
   return (
     <div
+      data-integration-tile
       className="flex items-center gap-3 rounded-2xl border border-[#E5E7EB] bg-white p-3 shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-colors hover:border-[#CBD5E1]"
       style={{ minHeight: 72, overflowWrap: "normal", wordBreak: "normal" }}
     >
@@ -142,7 +143,7 @@ export function IntegrationsComplianceSection() {
       style={{ paddingTop: 96, paddingBottom: 96 }}
     >
       <div className="mx-auto max-w-[1480px] space-y-8 px-5 md:px-8 lg:px-10">
-        <div className="grid gap-8 lg:grid-cols-2">
+        <div className="grid gap-8 xl:grid-cols-2">
           {/* LEFT — Integrations */}
           <div className="relative overflow-hidden rounded-[28px] border border-cyan-100 bg-white p-6 shadow-[0_24px_70px_rgba(15,23,42,0.06)] md:p-8">
             <span className="inline-flex items-center gap-2 rounded-full bg-cyan-50 px-3 py-1.5 text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#0F766E]">
@@ -150,7 +151,7 @@ export function IntegrationsComplianceSection() {
             <h2 className="mt-5 max-w-[460px] text-[32px] font-extrabold leading-[1.05] tracking-[-0.025em] text-[#0F172A] md:text-[38px]">{marketingCopy.text("Connect with every layer.")}</h2>
             <p className="mt-3 max-w-[520px] text-[14.5px] leading-[1.6] text-[#475569]">{marketingCopy.text("PROOVRA integrates with the tools and systems you already rely on — securely and seamlessly.")}</p>
 
-            <div className="mt-8 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            <div className="mt-8 grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr))]">
               {integrations.map((item) => (
                 <Tile key={item.name} item={item} />
               ))}
@@ -167,7 +168,7 @@ export function IntegrationsComplianceSection() {
             <h2 className="mt-5 max-w-[460px] text-[32px] font-extrabold leading-[1.05] tracking-[-0.025em] text-[#0F172A] md:text-[38px]">{marketingCopy.text("Built for regulated industries.")}</h2>
             <p className="mt-3 max-w-[560px] text-[14.5px] leading-[1.6] text-[#475569]">{marketingCopy.text("Enterprise-grade security, governance, and compliance controls built into every layer of PROOVRA.")}</p>
 
-            <div className="mt-8 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            <div className="mt-8 grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr))]">
               {compliance.map((item) => (
                 <Tile key={item.name} item={item} />
               ))}

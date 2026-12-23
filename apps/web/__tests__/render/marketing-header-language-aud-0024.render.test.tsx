@@ -44,8 +44,11 @@ describe("AUD-0024 — the marketing header states its own language", () => {
     fireEvent.click(triggers[0]!);
     const menu = screen.getByRole("menu", { name: "Select language" });
     const arabic = Array.from(menu.querySelectorAll("span")).find((s) => s.textContent === "العربية");
-    expect(arabic?.getAttribute("lang")).toBe("ar");
-    const german = Array.from(menu.querySelectorAll("span")).find((s) => s.textContent === "Deutsch");
+    expect(arabic).toBeUndefined();
+    expect(menu.querySelectorAll('[role="menuitem"]')).toHaveLength(2);
+    const english = menu.querySelector('span[lang="en"]');
+    expect(english?.getAttribute("lang")).toBe("en");
+    const german = menu.querySelector('span[lang="de"]');
     expect(german?.getAttribute("lang")).toBe("de");
   });
 });

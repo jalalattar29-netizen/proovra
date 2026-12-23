@@ -1,4 +1,5 @@
 "use client";
+import { availableWebLocale } from "../lib/i18n";
 
 import ConsentLocaleBridge from "../components/privacy/ConsentLocaleBridge";
 import PrivacyPreferencesLauncher from "../components/privacy/PrivacyPreferencesLauncher";
@@ -105,7 +106,7 @@ export function Providers({
 }) {
   // Match the request's locale before hydration; browser storage is reconciled
   // after mount. Do not persist the server fallback before that read finishes.
-  const [locale, setLocaleState] = useState<Locale>(initialLocale);
+  const [locale, setLocaleState] = useState<Locale>(availableWebLocale(initialLocale));
   const [mode, setModeState] = useState<LocaleMode>(initialLocaleMode);
   const [localeReady, setLocaleReady] = useState(false);
   const pathname = usePathname();
@@ -189,7 +190,7 @@ export function Providers({
     const t = (key: keyof (typeof translations)["en"]) =>
       currentTranslations[key as keyof typeof currentTranslations] || translations.en[key];
 
-    const setLocale = (newLocale: Locale) => setLocaleState(newLocale);
+    const setLocale = (newLocale: Locale) => setLocaleState(availableWebLocale(newLocale));
     const setLocaleMode = (newMode: LocaleMode) => setModeState(newMode);
 
     return { locale, mode, setLocale, setLocaleMode, t, isRTL };

@@ -511,3 +511,16 @@
     justify-content: center;
   }
 }
+
+/* Keep labels readable; record identifiers may wrap, action words may not. */
+html:lang(de) .rpt-row__actions .rpt-row__action {
+  white-space: nowrap !important;
+  overflow-wrap: normal;
+  word-break: normal;
+  hyphens: none;
+  flex: 0 0 auto;
+  min-inline-size: max-content;
+}
+html:lang(de) .rpt-row__actions .rpt-row__action :is(span,svg) { flex-shrink: 0; white-space: nowrap; overflow-wrap: normal; hyphens: none; }
+html:lang(de) .rpt-status-cell, html:lang(de) .rpt-output { min-inline-size: 7ch; }
+html:lang(de) .rpt-cell--actions { width: 1%; }

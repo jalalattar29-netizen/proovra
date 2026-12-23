@@ -29,11 +29,6 @@ import type { Locale } from "@proovra/shared";
 const LANGUAGES: ReadonlyArray<{ code: Locale; name: string; display: string }> = [
   { code: "en", name: "English", display: "EN" },
   { code: "de", name: "Deutsch", display: "DE" },
-  { code: "ar", name: "العربية", display: "AR" },
-  { code: "es", name: "Español", display: "ES" },
-  { code: "fr", name: "Français", display: "FR" },
-  { code: "tr", name: "Türkçe", display: "TR" },
-  { code: "ru", name: "Русский", display: "RU" },
 ];
 
 export function MarketingLanguageSwitcher({
@@ -121,10 +116,7 @@ export function MarketingLanguageSwitcher({
                 <span className="flex flex-col items-start">
                   {/* AUD-0024 — each language's own name is in that language. */}
                   <span lang={l.code}>{l.name}</span>
-                  {/* MOBILE-009 — only English is complete; the others are said to be partial. */}
-                  {l.code !== "en" ? (
-                    <span className="text-[11px] font-normal text-[#64748B]">{sharedCopy.partialTranslation}</span>
-                  ) : null}
+
                 </span>
                 <span
                   className={`text-[12px] font-semibold ${

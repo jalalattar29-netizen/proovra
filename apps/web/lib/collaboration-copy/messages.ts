@@ -7658,5 +7658,25 @@ export const COLLABORATION_MESSAGES = [
   {
     "en": "pending invites",
     "de": "ausstehende Einladungen"
+  },
+  {
+    "en": "General",
+    "de": "Allgemein"
+  },
+  {
+    "en": "LEAD",
+    "de": "Leitung"
+  },
+  {
+    "en": "MEMBER",
+    "de": "Mitglied"
+  },
+  {
+    "en": "REVIEWER",
+    "de": "Prüfer"
+  },
+  {
+    "en": "VIEWER",
+    "de": "Leser"
   }
 ] as const;

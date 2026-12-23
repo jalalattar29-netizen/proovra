@@ -12,6 +12,7 @@
  */
 
 "use client";
+import { homeExecutiveCopy } from "../../lib/home-executive-copy";
 import { useExpansionCopy } from "../../lib/expansion-copy/use-expansion-copy";
 
 import Link from "next/link";
@@ -258,9 +259,10 @@ const headerPrimaryCtaStyle: React.CSSProperties = {
  * changed: the status, the sentence, the secondary signals and the action
  * all still come from `vm.executiveSummary`.
  */
-export function ExecutiveSummaryBand({ summary }: { summary: ExecutiveSummary }) {
+export function ExecutiveSummaryBand({ summary: originalSummary }: { summary: ExecutiveSummary }) {
   const expansionCopy = useExpansionCopy();
   const t = useT();
+  const summary = homeExecutiveCopy(originalSummary, expansionCopy.locale);
   return (
     <section data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined}
       className="home-alert"

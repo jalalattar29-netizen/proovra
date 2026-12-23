@@ -7624,5 +7624,25 @@ export const BUSINESS_MESSAGES = [
   {
     "en": "are",
     "de": "sind"
+  },
+  {
+    "en": "Organise existing workspace members into operational groups for cases, evidence and work.",
+    "de": "Organisieren Sie Mitglieder des Arbeitsbereichs in Teams für Fälle, Beweismittel und Aufgaben."
+  },
+  {
+    "en": "No external collaborators. Everyone with access to this workspace is a member of it.",
+    "de": "Keine externen Mitwirkenden. Alle Personen mit Zugriff sind Mitglieder dieses Arbeitsbereichs."
+  },
+  {
+    "en": "Members keep their access, including adding and changing records, if the owner's plan is lowered or cancelled. Remove anyone who should no longer have access.",
+    "de": "Mitglieder behalten ihren Zugriff, einschließlich des Hinzufügens und Änderns von Datensätzen, wenn der Inhaber den Tarif herabstuft oder kündigt. Entfernen Sie Personen, die keinen Zugriff mehr haben sollen."
+  },
+  {
+    "en": "There is no limit on the total number of members in this workspace. Limits apply to each Collaboration Team, not to the workspace as a whole.",
+    "de": "Die Gesamtzahl der Mitglieder dieses Arbeitsbereichs ist unbegrenzt. Grenzen gelten je Zusammenarbeitsteam, nicht für den gesamten Arbeitsbereich."
+  },
+  {
+    "en": "A case restricted to named people is hidden from everyone not on its access list, including the workspace owner and admins. They cannot see it unless they are given access.",
+    "de": "Ein auf bestimmte Personen beschränkter Fall ist für alle außerhalb seiner Zugriffsliste unsichtbar, auch für den Inhaber und Administratoren. Sie können ihn erst sehen, wenn ihnen Zugriff gewährt wird."
   }
 ] as const;

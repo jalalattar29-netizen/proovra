@@ -675,7 +675,7 @@ export const HOME_MESSAGES = [
   },
   {
     "en": "Retention Controls",
-    "de": "Aufbewahrungskontrollen"
+    "de": "Aufbewahrung"
   },
   {
     "en": "Automated policies and preservation",

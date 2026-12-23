@@ -20,3 +20,16 @@
   [data-home-marketing="de"] [data-home-dashboard-grid] .grid-cols-12 > * { grid-column: span 12 / span 12; }
   [data-home-marketing="de"] [data-home-dashboard-grid] .grid-cols-3 { grid-template-columns: minmax(0,1fr); }
 }
+
+/* Navigation labels must not inherit prose hyphenation or arbitrary breaks. */
+[data-marketing-header] :is(a,button) {
+  white-space: nowrap;
+  overflow-wrap: normal;
+  word-break: normal;
+  hyphens: none;
+  flex-shrink: 0;
+}
+[data-marketing-header] nav { flex-shrink: 0; }
+[data-marketing-header] [role="menu"] a { white-space: normal; }
+.technology-governance-controls { min-width: 0; }
+.technology-governance-controls > * { min-width: 0; }

@@ -43,14 +43,14 @@ describe("PRO-PW-10 server-rendered document direction", () => {
     }
   });
 
-  it("a translated page and the app follow the chosen locale", async () => {
+  it("removed locale preferences fall back to English on public and app routes", async () => {
     for (const path of ["/support", "/home", "/evidence/1"]) {
-      expect(await documentFor(path)).toEqual({ lang: "ar", dir: "rtl" });
+      expect(await documentFor(path)).toEqual({ lang: "en", dir: "ltr" });
     }
   });
 
-  it("without the stamped path the locale decides (as before)", async () => {
-    expect(await documentFor(null)).toEqual({ lang: "ar", dir: "rtl" });
+  it("removed locale preferences also fall back without a stamped path", async () => {
+    expect(await documentFor(null)).toEqual({ lang: "en", dir: "ltr" });
   });
 
   it("English chosen: every page is left-to-right", async () => {

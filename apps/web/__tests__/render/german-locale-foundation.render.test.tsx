@@ -73,8 +73,9 @@ describe("locale foundation: the server and the first provider render agree", ()
     const html = renderToString(<Providers initialLocale={locale} initialLocaleMode="manual"><Probe /></Providers>);
     const markup = document.createElement("div");
     markup.innerHTML = html;
-    expect(markup.querySelector("output")?.textContent).toBe(`${locale}:manual`);
-    expect(markup.textContent).toContain(dict[locale].loginShellTitle);
+    const expected = locale === "de" ? "de" : "en";
+    expect(markup.querySelector("output")?.textContent).toBe(`${expected}:manual`);
+    expect(markup.textContent).toContain(dict[expected].loginShellTitle);
   });
 
   it("passes the German cookie to the real provider from the root layout", async () => {

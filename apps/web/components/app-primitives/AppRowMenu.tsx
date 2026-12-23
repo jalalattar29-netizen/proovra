@@ -179,7 +179,7 @@ export function AppRowMenu({
       <button
         ref={triggerRef}
         type="button"
-        className="app-secondary-action"
+        className="app-secondary-action app-row-menu-trigger"
         aria-haspopup="menu"
         aria-expanded={open}
         aria-controls={open ? menuId : undefined}

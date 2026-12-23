@@ -180,14 +180,14 @@ describe("German shared controls: labels change, decisions and payloads do not",
     const menu = await screen.findByRole("menu", { name: "Menü zur Sprachauswahl" });
     expect(menu.textContent).toContain("Deutsch");
     expect(menu.textContent).toContain("English");
-    expect(menu.textContent).toContain("Automatisch");
+    expect(screen.getAllByRole("menuitem").map(item => item.textContent)).toEqual(["ENEnglish", "DEDeutsch"]);
   });
 
   it("keeps the marketing menu honest about English-only pages in German", () => {
     marketingRoute.pathname = "/legal/unavailable-current-policy";
     render(<LocaleFrame><MarketingLanguageSwitcher variant="desktop" /></LocaleFrame>);
     fireEvent.click(screen.getByRole("button", { name: "Sprache — Deutsch" }));
-    expect(screen.getAllByText("Teilweise übersetzt").length).toBe(6);
+    expect(screen.getAllByRole("menuitem")).toHaveLength(2);
     expect(screen.getByText(SHARED_UI_COPY.de.englishOnlyPage)).toBeTruthy();
   });
 
@@ -196,7 +196,7 @@ describe("German shared controls: labels change, decisions and payloads do not",
     render(<LocaleFrame><MarketingLanguageSwitcher variant="desktop" /></LocaleFrame>);
     fireEvent.click(screen.getByRole("button", { name: "Sprache — Deutsch" }));
     expect(screen.queryByText(SHARED_UI_COPY.de.englishOnlyPage)).toBeNull();
-    expect(screen.getAllByText("Teilweise übersetzt").length).toBe(6);
+    expect(screen.getAllByRole("menuitem")).toHaveLength(2);
   });
 
   it.each(Object.keys(SYSTEM_STATE_PRESETS) as Array<keyof typeof SYSTEM_STATE_PRESETS>)("renders the %s German preset without changing the state kind", (kind) => {

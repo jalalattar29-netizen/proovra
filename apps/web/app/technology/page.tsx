@@ -1749,7 +1749,7 @@ function NewGovernanceArchitecture() {
                   />
 
                   {/* Governance controls row */}
-                  <div className="mt-8 grid items-stretch gap-3 lg:grid-cols-[auto_repeat(5,1fr)]">
+                  <div className="technology-governance-controls mt-8 grid items-stretch gap-3 [grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr))]">
                     <div
                       className="flex items-center gap-3 rounded-[14px] px-4 py-3"
                       style={{

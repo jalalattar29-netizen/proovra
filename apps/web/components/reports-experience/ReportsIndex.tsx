@@ -1188,7 +1188,7 @@ function ArtifactRowView({
             {title}
           </Link>
           <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="rpt-row__meta">
-            <span className="rpt-row__type">{typeLabel}</span>
+            <span className="rpt-row__type">{expansionCopy.text(typeLabel)}</span>
             {expansionCopy.text(row.caseId ? (
               // The NAME; the short id only for a legacy case that has none.
               <Link data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} href={`/cases/${row.caseId}`} className="rpt-row__case" data-reports-case-link={row.caseId}>

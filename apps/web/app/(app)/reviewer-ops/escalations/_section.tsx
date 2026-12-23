@@ -780,17 +780,17 @@ function EscalationRow({
             {highlighted ? <span className="app-visually-hidden">{expansionCopy.text("Linked escalation: ")}</span> : null}
             {reviewHref ? (
               <Link href={reviewHref} className="review-rows__ref review-escalation-table__ref" data-escalation-open-review>
-                {ref}
+                {expansionCopy.text(ref)}
               </Link>
             ) : (
-              <span className="review-rows__ref review-escalation-table__ref">{ref}</span>
+              <span className="review-rows__ref review-escalation-table__ref">{expansionCopy.text(ref)}</span>
             )}
           </span>
         </th>
         <td data-review-cell="status" data-label="Status">
           <span className="app-status-text-row">
             <AppStatusText tone={escalationSeverityTone(e.severity)}>{expansionCopy.text(escalationSeverityLabel(e.severity))}</AppStatusText>
-            <AppStatusText tone={statusTone(e.status)}>{STATUS_LABEL[e.status] ?? expansionCopy.text("Unknown status")}</AppStatusText>
+            <AppStatusText tone={statusTone(e.status)}>{expansionCopy.text(STATUS_LABEL[e.status] ?? "Unknown status")}</AppStatusText>
             {highlighted ? <AppStatusText tone="blue">{expansionCopy.text("Linked")}</AppStatusText> : null}
           </span>
         </td>
@@ -822,10 +822,10 @@ function EscalationRow({
         </td>
         <td data-review-cell="actions" data-label="Actions">
           <AppRowMenu
-            actions={actions}
-            label={expansionCopy.text(`Actions for the escalation on ${ref}`)}
+            actions={actions.map(action => ({...action, label: expansionCopy.text(action.label), description: expansionCopy.text(action.description)}))}
+            label={expansionCopy.text(`Actions for the escalation on ${expansionCopy.text(ref)}`)}
             dataPrefix="escalation"
-            triggerLabel="Actions"
+            triggerLabel={expansionCopy.text("Actions")}
             triggerLabelClassName="review-escalation-table__menu-word"
             icon={<MoreHorizontal size={16} aria-hidden="true" />}
           />

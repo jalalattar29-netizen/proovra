@@ -12634,7 +12634,7 @@ export const EVIDENCE_MESSAGES = [
   },
   {
     "en": "Recorded integrity state verified",
-    "de": "Aufgezeichneter Integritätsstatus verifiziert"
+    "de": "Integritätsstatus bestätigt"
   },
   {
     "en": "Technical materials available",
@@ -13063,5 +13063,25 @@ export const EVIDENCE_MESSAGES = [
   {
     "en": "✓ Verified by PROOVRA against Bitcoin",
     "de": "✓ Von PROOVRA gegen Bitcoin geprüft"
+  },
+  {
+    "en": "Document Evidence",
+    "de": "Dokument"
+  },
+  {
+    "en": "Image Evidence",
+    "de": "Bild"
+  },
+  {
+    "en": "Video Evidence",
+    "de": "Video"
+  },
+  {
+    "en": "Audio Evidence",
+    "de": "Audio"
+  },
+  {
+    "en": "Recorded integrity status verified",
+    "de": "Integritätsstatus geprüft"
   }
 ] as const;

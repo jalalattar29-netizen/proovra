@@ -1,14 +1,15 @@
 "use client";
 
-import { useState, useRef, useEffect, useMemo, useId } from "react";
+import { useState, useRef, useEffect, useId } from "react";
 import { createPortal } from "react-dom";
 import { useLocale } from "../app/providers";
 import type { Locale } from "@proovra/shared";
 import { useSharedUiCopy } from "../lib/use-shared-ui-copy";
 
-type LangItem =
-  | { code: "auto"; label: string; display: string }
-  | { code: Locale; label: string; display: string };
+const LANGUAGES: ReadonlyArray<{code: Locale; label: string; display: string}> = [
+  {code: "en", label: "English", display: "EN"},
+  {code: "de", label: "Deutsch", display: "DE"},
+];
 
 function clamp(n: number, min: number, max: number) {
   return Math.max(min, Math.min(max, n));
@@ -16,7 +17,7 @@ function clamp(n: number, min: number, max: number) {
 
 export function LanguageSwitcher() {
   const sharedCopy = useSharedUiCopy();
-  const { locale, setLocale, mode, setLocaleMode } = useLocale();
+  const { locale, setLocale, setLocaleMode } = useLocale();
   const [open, setOpen] = useState(false);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const [mounted, setMounted] = useState(false);
@@ -24,21 +25,7 @@ export function LanguageSwitcher() {
 
   useEffect(() => setMounted(true), []);
 
-  const languages = useMemo<readonly LangItem[]>(
-    () => [
-      { code: "auto", label: sharedCopy.auto, display: "AUTO" },
-      { code: "en", label: "English", display: "EN" },
-      { code: "ar", label: "العربية", display: "AR" },
-      { code: "de", label: "Deutsch", display: "DE" },
-      { code: "fr", label: "Français", display: "FR" },
-      { code: "es", label: "Español", display: "ES" },
-      { code: "tr", label: "Türkçe", display: "TR" },
-      { code: "ru", label: "Русский", display: "RU" },
-    ],
-    [sharedCopy.auto]
-  );
-
-  const displayCode = mode === "auto" ? "AUTO" : locale.toUpperCase();
+  const displayCode = locale === "de" ? "DE" : "EN";
 
   const [menuPos, setMenuPos] = useState<{ top: number; left: number; width: number }>({
     top: 0,
@@ -119,11 +106,8 @@ export function LanguageSwitcher() {
         maxWidth: "calc(100vw - 16px)",
       }}
     >
-      {languages.map((lang) => {
-        const active =
-          lang.code === "auto"
-            ? mode === "auto"
-            : mode === "manual" && locale === lang.code;
+      {LANGUAGES.map((lang) => {
+        const active = locale === lang.code;
 
         return (
           <button
@@ -132,17 +116,13 @@ export function LanguageSwitcher() {
             type="button"
             className={`proovra-language-menu-item ${active ? "is-active" : ""}`}
             onClick={() => {
-              if (lang.code === "auto") {
-                setLocaleMode("auto");
-              } else {
-                setLocaleMode("manual");
-                setLocale(lang.code);
-              }
+              setLocaleMode("manual");
+              setLocale(lang.code);
               close();
             }}
           >
             <span className="proovra-language-menu-code">{lang.display}</span>
-            <span className="proovra-language-menu-label" lang={lang.code === "auto" ? (locale === "de" ? "de" : "en") : lang.code}>{lang.label}</span>
+            <span className="proovra-language-menu-label" lang={lang.code}>{lang.label}</span>
           </button>
         );
       })}

@@ -272,13 +272,13 @@ className="flex shrink-0 items-center"
 <img
   src={LOGO_SRC}
   alt={marketingCopy.text(`${MARKETING_COPY.brandName} — ${MARKETING_COPY.brandTagline}`)}
-className="h-auto w-[210px] object-contain drop-shadow-[0_2px_12px_rgba(15,23,42,0.10)] md:w-[235px] lg:w-[250px]"
+className="h-auto w-[210px] object-contain drop-shadow-[0_2px_12px_rgba(15,23,42,0.10)] md:w-[235px] lg:w-[210px]"
   style={{ objectFit: "contain" }}
 />
         </Link>
 
 <nav
-  className="hidden items-center gap-0.5 xl:flex"
+  className="hidden items-center gap-0.5 min-[1440px]:flex marketing-desktop-nav"
   aria-label={marketingCopy.text("Primary")}
 >
             {NAV.map((group) =>
@@ -369,7 +369,7 @@ className={`whitespace-nowrap rounded-full px-3.5 py-2 text-[14.5px] xl:max-2xl:
           )}
         </nav>
 
-        <div className="hidden shrink-0 items-center gap-2 xl:flex">
+        <div className="hidden shrink-0 items-center gap-2 min-[1440px]:flex">
           {/* Minimal language switcher — sits between Verify (last nav
               item) and Sign in. Default EN, code-only, no globe/flag. */}
           <MarketingLanguageSwitcher variant="desktop" />
@@ -392,7 +392,7 @@ className={`whitespace-nowrap rounded-full px-3.5 py-2 text-[14.5px] xl:max-2xl:
 
         <button
           type="button"
-          className="flex h-10 w-10 items-center justify-center rounded-full border border-black/10 bg-white/85 text-[#0F172A] xl:hidden"
+          className="flex h-10 w-10 items-center justify-center rounded-full border border-black/10 bg-white/85 text-[#0F172A] min-[1440px]:hidden"
           onClick={() => setMobileOpen(true)}
           aria-label={marketingCopy.text("Open menu")}
         >
@@ -401,7 +401,7 @@ className={`whitespace-nowrap rounded-full px-3.5 py-2 text-[14.5px] xl:max-2xl:
       </div>
 
       {mobileOpen && (
-        <div className="fixed inset-0 z-[100] flex flex-col bg-white xl:hidden">
+        <div className="fixed inset-0 z-[100] flex flex-col bg-white min-[1440px]:hidden">
           <div className="flex items-center justify-between border-b border-[#E5E7EB] px-6 py-3">
             <Link
               href="/"

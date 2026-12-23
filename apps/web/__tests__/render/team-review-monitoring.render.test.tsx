@@ -213,7 +213,8 @@ describe("Escalations page", () => {
     // 2026-12-01 — one Actions trigger per row (a secondary control), the
     // moves inside it; no row carries a primary.
     const trigger = tr.querySelector("[data-escalation-row-menu-trigger]") as HTMLElement;
-    expect(trigger.className).toBe("app-secondary-action");
+    expect(trigger.classList.contains("app-secondary-action")).toBe(true);
+    expect(trigger.classList.contains("app-row-menu-trigger")).toBe(true);
     expect(trigger.getAttribute("aria-haspopup")).toBe("menu");
     expect(tr.querySelectorAll("button").length).toBe(1);
     for (const cell of ["ref", "status", "extra", "due", "actions"]) {

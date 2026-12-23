@@ -4203,5 +4203,21 @@ export const PUBLIC_COMPLETION_MESSAGES = [
   {
     "en": "No reviewer assigned",
     "de": "Kein Prüfer zugewiesen"
+  },
+  {
+    "en": "Review overdue",
+    "de": "Prüfung überfällig"
+  },
+  {
+    "en": "Workflow stalled",
+    "de": "Prüfablauf blockiert"
+  },
+  {
+    "en": "Evidence ref {0}",
+    "de": "Beweismittel {0}"
+  },
+  {
+    "en": "Review ref {0}",
+    "de": "Prüfung {0}"
   }
 ] as const;

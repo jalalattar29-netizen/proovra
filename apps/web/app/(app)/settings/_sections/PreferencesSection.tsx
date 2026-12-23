@@ -17,7 +17,7 @@ import { useBusinessCopy as useExpansionCopy } from "../../../../lib/business-co
 
 import { useEffect, useState } from "react";
 
-import { supportedLocales, type Locale } from "@proovra/shared";
+import { supportedLocales, type Locale } from "../../../../lib/i18n";
 import { useToast } from "../../../../components/ui";
 import { AppListbox } from "../../../../components/app-primitives/AppListbox";
 import { apiFetch } from "../../../../lib/api";
@@ -33,16 +33,11 @@ import {
 // are real translations, and apps/mobile/test/locale-translation-coverage.test.mjs
 // fails if one regresses to a stub, but each holds about forty strings. Most of the
 // product stays in English, so only English is complete (MOBILE-009).
-const COMPLETE_LOCALES: ReadonlySet<string> = new Set(["en"]);
+const COMPLETE_LOCALES: ReadonlySet<string> = new Set(["en", "de"]);
 
 const LOCALE_NAMES: Record<string, string> = {
   en: "English",
-  ar: "العربية",
   de: "Deutsch",
-  fr: "Français",
-  es: "Español",
-  tr: "Türkçe",
-  ru: "Русский",
 };
 
 function localeLabel(lc: string): string {
