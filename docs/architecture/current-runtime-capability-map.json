@@ -5,7 +5,7 @@
   "note": "GENERATED. Every field below is derived from the tree at run time by the AST analyzers. Human judgement lives ONLY in scripts/capability-authority/manifests/*, each entry carrying the source evidence it was read from. Do not hand-edit this file.",
   "generatorHash": "e505c1f1736b2ac5208be3386e64e438da63200d3bdde7e12d668973a11a8c2b",
   "routeInventoryHash": "44d033184c0b8732a6ab7f6d04a9422c9918271ffa1ad07dcc1c0f5b6f9e9de6",
-  "consumerInventoryHash": "414fd66ba8ae925f80f46460bf857fee77584ce56c0c9a880f3604112c67d0fb",
+  "consumerInventoryHash": "f451d3a7dd514f318ce0ee2f949891c471118b3973b754fe6564e747ebc9c54b",
   "dispositionsHash": "32c8f57c74641ee7a843caca40a02919a91e9de3213c647d802419409ed04b19",
   "totals": {
     "RegisteredRoutes": 1292,
@@ -15388,7 +15388,7 @@
       "method": "POST",
       "route": "/v1/users/cookie-consent",
       "registeringFile": "services/api/src/routes/users.routes.ts",
-      "productConsumer": "apps/web/app/providers.tsx:267",
+      "productConsumer": "apps/web/app/providers.tsx:268",
       "machineConsumer": null,
       "authorization": "AUTHENTICATED",
       "classification": "TARGET_COMPLETE",
@@ -128420,7 +128420,7 @@
         },
         {
           "file": "apps/web/app/providers.tsx",
-          "line": 89,
+          "line": 90,
           "caller": "fetchMe",
           "class": "WEB",
           "primitive": "apiFetch",
@@ -162520,7 +162520,7 @@
         },
         {
           "file": "apps/web/app/providers.tsx",
-          "line": 85,
+          "line": 86,
           "caller": "fetchMe",
           "class": "WEB",
           "primitive": "apiFetch",
@@ -162530,7 +162530,7 @@
       "nonProductConsumers": [],
       "primaryDisposition": "PRODUCT_CONSUMED",
       "dispositionSource": "DERIVED",
-      "dispositionEvidence": "apps/mobile/app/(stack)/settings/notifications.tsx:118 (NotificationPreferencesScreen, MOBILE); apps/mobile/app/(tabs)/settings.tsx:101 (SettingsScreen, MOBILE); apps/web/app/providers.tsx:85 (fetchMe, WEB)",
+      "dispositionEvidence": "apps/mobile/app/(stack)/settings/notifications.tsx:118 (NotificationPreferencesScreen, MOBILE); apps/mobile/app/(tabs)/settings.tsx:101 (SettingsScreen, MOBILE); apps/web/app/providers.tsx:86 (fetchMe, WEB)",
       "dispositionReason": "reached from a product surface",
       "replacement": null,
       "result": "DISPOSED_PRODUCT_CONSUMED",
@@ -167020,7 +167020,7 @@
         },
         {
           "file": "apps/web/app/(app)/settings/_sections/PreferencesSection.tsx",
-          "line": 129,
+          "line": 124,
           "caller": "save",
           "class": "WEB",
           "primitive": "apiFetch",
@@ -217058,7 +217058,7 @@
       "productConsumers": [
         {
           "file": "apps/web/app/providers.tsx",
-          "line": 267,
+          "line": 268,
           "caller": "Providers",
           "class": "WEB",
           "primitive": "apiFetch",
@@ -217076,7 +217076,7 @@
       "nonProductConsumers": [],
       "primaryDisposition": "PRODUCT_CONSUMED",
       "dispositionSource": "DERIVED",
-      "dispositionEvidence": "apps/web/app/providers.tsx:267 (Providers, WEB); apps/web/lib/cookieConsent.ts:133 (persistConsent, WEB)",
+      "dispositionEvidence": "apps/web/app/providers.tsx:268 (Providers, WEB); apps/web/lib/cookieConsent.ts:133 (persistConsent, WEB)",
       "dispositionReason": "reached from a product surface",
       "replacement": null,
       "result": "DISPOSED_PRODUCT_CONSUMED",
