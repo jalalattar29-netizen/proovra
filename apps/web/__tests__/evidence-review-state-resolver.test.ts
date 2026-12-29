@@ -191,5 +191,5 @@ test("K. the Evidence Detail view exposes the driver (case assignment) in domain
   // library label is explainable from real domain state, not only from UI code.
   const detail = read("apps/web/app/(app)/evidence/[id]/page.tsx");
   assert.match(detail, /label: "Case assignment"/);
-  assert.match(detail, /workspace\.relationships\.caseName \|\| "Unassigned"/);
+  assert.match(detail, /label: "Case assignment",\s*value: workspace\.relationships\.caseName \|\| \(expansionCopy\.locale === "de" \? "Nicht zugewiesen" : "Unassigned"\)/);
 });

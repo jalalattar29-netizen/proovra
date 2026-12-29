@@ -105,7 +105,7 @@ test("the day total is summed from the real per-type counts, not hardcoded", () 
     CUSTODY,
     /total:\s*Array\.from\(byType\.values\(\)\)\.reduce\(\(sum, b\) => sum \+ b\.count, 0\)/,
   );
-  assert.match(CUSTODY, /\{group\.total\}\s*\{group\.total === 1 \? "event" : "events"\}/);
+  assert.match(CUSTODY, /\{displayStatus\(group\.total \+ \(group\.total === 1 \? " event" : " events"\), expansionCopy\.locale\)\}/);
 });
 
 test("each row shows its own type count", () => {

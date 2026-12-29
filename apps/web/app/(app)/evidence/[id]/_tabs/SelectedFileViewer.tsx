@@ -1,4 +1,5 @@
 "use client";
+import styles from "./SelectedFileViewer.module.css";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { EvidenceContentItem } from "../../lib/evidence-library-types";
 
@@ -37,7 +38,7 @@ function PlainText({ src, de }: {src:string;de:boolean}) {
     });
     return () => abort.abort();
   },[src,de]);
-  return <pre style={{whiteSpace:"pre-wrap",overflowWrap:"anywhere"}}>{text ?? (de ? "Wird geladen…" : "Loading…")}</pre>;
+  return <pre className={styles.text}>{text ?? (de ? "Wird geladen…" : "Loading…")}</pre>;
 }
 
 export function SelectedFileViewer({item, de, recording, close}:{
@@ -51,7 +52,6 @@ export function SelectedFileViewer({item, de, recording, close}:{
     return ()=>{ if(dialog?.open)dialog.close(); };
   },[]);
   const src = viewableSource(item, window.location.href);
-  const style = {width:"100%",height:"100%",objectFit:"contain" as const,border:0};
   const label = item?.originalFileName || item?.label || (de ? "Datei" : "File");
   const unavailable = <p role="status">{de ? "Diese Datei kann hier nicht angezeigt werden. Prüfen Sie Ihre Zugriffsrechte oder verwenden Sie die separate Download-Funktion, sofern verfügbar." : "This file cannot be displayed here. Check your access or use the separate download action if available."}</p>;
   let body: ReactNode = unavailable;
@@ -59,21 +59,21 @@ export function SelectedFileViewer({item, de, recording, close}:{
   else if (item && src && !failed) {
     const onError = () => setFailed(true);
     switch (item.kind) {
-      case "image": body = <img alt={label} style={style} src={src} onError={onError} referrerPolicy="no-referrer" />; break;
-      case "video": body = <video controls playsInline style={style} src={src} onError={onError} />; break;
-      case "audio": body = <audio controls style={{width:"100%"}} src={src} onError={onError} />; break;
-      case "pdf": body = <iframe title={label} referrerPolicy="no-referrer" style={style} src={src} onError={onError} />; break;
+      case "image": body = <img alt={label} className={styles.media} src={src} onError={onError} referrerPolicy="no-referrer" />; break;
+      case "video": body = <video controls playsInline className={styles.media} src={src} onError={onError} />; break;
+      case "audio": body = <audio controls className={styles.audio} src={src} onError={onError} />; break;
+      case "pdf": body = <iframe title={label} referrerPolicy="no-referrer" className={styles.media} src={src} onError={onError} />; break;
       case "text": body = <PlainText src={src} de={de}/>; break;
     }
   }
   return <dialog ref={ref} aria-label={label} onCancel={e=>{e.preventDefault();close();}} data-selected-file-viewer
-    style={{width:"100vw",maxWidth:"100vw",height:"100dvh",maxHeight:"100dvh",margin:0,padding:12,border:0,boxSizing:"border-box"}}>
-    <div style={{display:"flex",flexDirection:"column",height:"100%",gap:12}}>
-      <div style={{display:"flex",alignItems:"center",gap:12}}>
-        <strong title={label} style={{flex:1,minWidth:0,overflow:"hidden",whiteSpace:"nowrap",textOverflow:"ellipsis"}}>{label}</strong>
+    className={styles.dialog}>
+    <div className={styles.layout}>
+      <div className={styles.header}>
+        <strong title={label} className={styles.label}>{label}</strong>
         <button type="button" className="app-secondary-action" onClick={close}>{de ? "Zurück zum Beweismittel" : "Back to evidence"}</button>
       </div>
-      <div style={{flex:1,minHeight:0,overflow:"auto"}}>{body}</div>
+      <div className={styles.body}>{body}</div>
     </div>
   </dialog>;
 }

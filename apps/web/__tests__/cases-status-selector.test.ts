@@ -124,7 +124,7 @@ test("Settings tab renders the CaseStatusSelect listbox wired to the canonical o
   // The listbox is fed CASE_STATUS_OPTIONS as its option source.
   assert.match(
     SIMPLE_DETAIL,
-    /<CaseStatusSelect[\s\S]{0,300}?options=\{CASE_STATUS_OPTIONS\}/,
+    /<CaseStatusSelect[\s\S]{0,300}?options=\{CASE_STATUS_OPTIONS\.map\(option => \(\{ \.\.\.option, label: controlText\(option\.label, expansionCopy\.locale\) \}\)\)\}/,
   );
   // The label "Case status" is the visible field label.
   assert.match(SIMPLE_DETAIL, />\s*Case status\s*</);

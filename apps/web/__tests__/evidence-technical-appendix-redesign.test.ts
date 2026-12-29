@@ -176,7 +176,7 @@ test("the decision empty state is honest", () => {
 // ---------------------------------------------------------------------------
 
 test("the bounded summary is the product's copy, rendered not rewritten", () => {
-  assert.match(DECISION, /\{decision\.summary\}/);
+  assert.ok(DECISION.includes(String.raw`{expansionCopy.locale === "de" ? decision.summary.replace(/\bNot checked\b/g, "Nicht geprüft") : decision.summary}`));
   assert.match(DECISION, /data-trust-summary-bounded/);
   assert.match(DECISION, /className="ta-decision-boundary"/);
   // The component must not author a claim of its own.

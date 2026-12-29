@@ -87,7 +87,7 @@ test("severity survives as filterable METADATA", () => {
   // card replaces whatever was selected.
   // Every row still wears its severity as a labelled badge.
   assert.match(NOTIFICATIONS, /data-inbox-item-tone={item.tone}/);
-  assert.match(NOTIFICATIONS, /\{TONE_LABELS\[item\.tone\]\}/);
+  assert.match(NOTIFICATIONS, /\{uiLocale === "de" \? GERMAN_TONE_LABELS\[item\.tone\] : TONE_LABELS\[item\.tone\]\}/);
   // All / Unread / Read are the read-state alternatives; the severities sit
   // beside them in the SAME single value.
   assert.match(NOTIFICATIONS, /type PrimaryView = "all" \| "unread" \| "read" \| InboxTone/);
@@ -394,7 +394,7 @@ test("the Operations route introduces no colour literal", () => {
 test("severity is never carried by colour alone", () => {
   // Severity is metadata ON THE ROW: a text label in the badge, the colour a
   // supporting cue. (The coloured summary cards are gone — 2026-10-17.)
-  assert.match(NOTIFICATIONS, /\{TONE_LABELS\[item\.tone\]\}/);
+  assert.match(NOTIFICATIONS, /\{uiLocale === "de" \? GERMAN_TONE_LABELS\[item\.tone\] : TONE_LABELS\[item\.tone\]\}/);
   const map = NOTIFICATIONS_CSS;
   assert.ok(!/--ops-tone-[a-z]+:s*#/.test(map), "tones name canonical tokens, never hexes");
 });

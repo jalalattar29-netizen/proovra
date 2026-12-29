@@ -1128,8 +1128,8 @@ test("the advertised abandon action is executable in the case it exists for", ()
   assert.match(page, /abandonPayment\(selected, entry\.id, \{\s*\n?\s*confirmed: true,?\s*\n?\s*\}\)/);
   // The confirmation is the mandate's exact question and options.
   assert.match(page, /Abandon this payment attempt\?/);
-  assert.match(page, /confirmLabel: "Abandon local attempt"/);
-  assert.match(page, /cancelLabel: "Keep pending"/);
+  assert.match(page, /confirmLabel: confirmationText\("Abandon local attempt", expansionCopy\.locale\)/);
+  assert.match(page, /cancelLabel: confirmationText\("Keep pending", expansionCopy\.locale\)/);
   // Warning, not destruction: nothing is deleted and no money moves.
   assert.match(page, /tone: "warning"/);
 });

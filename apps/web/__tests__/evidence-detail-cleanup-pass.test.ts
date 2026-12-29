@@ -203,7 +203,7 @@ test("Fix 3 — TrustDecisionSummary renders the bounded summary + per-signal st
   assert.doesNotMatch(DECISION, /label: "Verdict"/);
   assert.doesNotMatch(DECISION, /label: "Score"/);
   assert.doesNotMatch(DECISION, /label: "Passed signals"/);
-  assert.match(DECISION, /\{decision\.summary\}/);
+  assert.ok(DECISION.includes(String.raw`{expansionCopy.locale === "de" ? decision.summary.replace(/\bNot checked\b/g, "Nicht geprüft") : decision.summary}`));
   assert.match(DECISION, /data-trust-summary-signals/);
   assert.match(DECISION, /data-trust-signal-key=\{signal\.key\}/);
   assert.match(DECISION, /data-trust-signal-status=\{described\.status\}/);
