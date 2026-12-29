@@ -743,7 +743,7 @@ describe("Phase 32.8E — /review canonical reviewer console mount", () => {
     expect(SLA_PAGE).toMatch(
       /healthDestination \?[\s\S]{0,200}healthDestination\.href/,
     );
-    expect(SLA_PAGE).toMatch(/\{healthDestination\.label\}/);
+    expect(SLA_PAGE).toContain("{monitoringLabel(healthDestination.label, expansionCopy.locale)}");
     expect(SLA_PAGE).not.toMatch(/"\/admin\/platform\/observability"/);
     // The hardcoded platform href must not come back.
     expect(REVIEWER_PANEL).not.toMatch(/"\/admin\/platform\/observability"/);

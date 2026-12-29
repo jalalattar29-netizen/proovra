@@ -1,4 +1,14 @@
 // Fixed UI vocabulary only. Never pass customer names, notes or identifiers.
+const billingDescriptions = new Map<string, string>([
+  ["Evidence credits", "Beweismittelguthaben"],
+  ["Pro — monthly", "Pro – monatlich"],
+  ["Team — monthly", "Team – monatlich"],
+]);
+
+export function billingDescriptionText(value: string, locale: string): string {
+  return locale === "de" ? billingDescriptions.get(value) ?? value : value;
+}
+
 const labels = new Map<string, string>([
   ["Active", "Aktiv"],
   ["Not configured", "Nicht eingerichtet"],
@@ -135,9 +145,7 @@ const labels = new Map<string, string>([
   ["Cancelled", "Storniert"],
   ["Canceled", "Storniert"],
   ["Unpaid", "Unbezahlt"],
-  ["Evidence credits", "Beweismittelguthaben"],
-  ["Pro — monthly", "Pro – monatlich"],
-  ["Team — monthly", "Team – monatlich"],
+  ...billingDescriptions,
   ["Review not started", "Prüfung noch nicht begonnen"],
   ["Review in progress", "Prüfung läuft"],
   ["Review completed", "Prüfung abgeschlossen"],

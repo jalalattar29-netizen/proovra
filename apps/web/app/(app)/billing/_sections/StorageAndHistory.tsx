@@ -1,5 +1,5 @@
 "use client";
-import { controlText } from "../../../../lib/customer-control-labels";
+import { billingDescriptionText, controlText } from "../../../../lib/customer-control-labels";
 import {useClosureCopy} from "../../../../lib/closure-copy/use-closure-copy";
 import { useBusinessCopy as useExpansionCopy } from "../../../../lib/business-copy/use-business-copy";
 
@@ -650,9 +650,7 @@ export function BillingHistorySection({
                     <td data-label={controlText("Payment", expansionCopy.locale)}>
                       <div className="bill-history__what">
                         <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-table__primary">
-                          {["Evidence credits", "Pro — monthly", "Team — monthly"].includes(entry.description)
-                            ? controlText(entry.description, expansionCopy.locale)
-                            : entry.description}
+                          {billingDescriptionText(entry.description, expansionCopy.locale)}
                           {expansionCopy.text(entry.legacyWorkspaceName ? (
                             <>
                               {expansionCopy.text(" · ")}

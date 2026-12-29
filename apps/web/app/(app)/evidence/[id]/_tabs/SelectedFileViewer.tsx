@@ -1,5 +1,5 @@
 "use client";
-import styles from "./SelectedFileViewer.module.css";
+// Viewer styles are scoped in evidence-detail.css.
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { EvidenceContentItem } from "../../lib/evidence-library-types";
 
@@ -38,7 +38,7 @@ function PlainText({ src, de }: {src:string;de:boolean}) {
     });
     return () => abort.abort();
   },[src,de]);
-  return <pre className={styles.text}>{text ?? (de ? "Wird geladen…" : "Loading…")}</pre>;
+  return <pre className="evidence-detail-file-viewer__text">{text ?? (de ? "Wird geladen…" : "Loading…")}</pre>;
 }
 
 export function SelectedFileViewer({item, de, recording, close}:{
@@ -59,21 +59,21 @@ export function SelectedFileViewer({item, de, recording, close}:{
   else if (item && src && !failed) {
     const onError = () => setFailed(true);
     switch (item.kind) {
-      case "image": body = <img alt={label} className={styles.media} src={src} onError={onError} referrerPolicy="no-referrer" />; break;
-      case "video": body = <video controls playsInline className={styles.media} src={src} onError={onError} />; break;
-      case "audio": body = <audio controls className={styles.audio} src={src} onError={onError} />; break;
-      case "pdf": body = <iframe title={label} referrerPolicy="no-referrer" className={styles.media} src={src} onError={onError} />; break;
+      case "image": body = <img alt={label} className="evidence-detail-file-viewer__media" src={src} onError={onError} referrerPolicy="no-referrer" />; break;
+      case "video": body = <video controls playsInline className="evidence-detail-file-viewer__media" src={src} onError={onError} />; break;
+      case "audio": body = <audio controls className="evidence-detail-file-viewer__audio" src={src} onError={onError} />; break;
+      case "pdf": body = <iframe title={label} referrerPolicy="no-referrer" className="evidence-detail-file-viewer__media" src={src} onError={onError} />; break;
       case "text": body = <PlainText src={src} de={de}/>; break;
     }
   }
   return <dialog ref={ref} aria-label={label} onCancel={e=>{e.preventDefault();close();}} data-selected-file-viewer
-    className={styles.dialog}>
-    <div className={styles.layout}>
-      <div className={styles.header}>
-        <strong title={label} className={styles.label}>{label}</strong>
+    className="evidence-detail-file-viewer__dialog">
+    <div className="evidence-detail-file-viewer__layout">
+      <div className="evidence-detail-file-viewer__header">
+        <strong title={label} className="evidence-detail-file-viewer__label">{label}</strong>
         <button type="button" className="app-secondary-action" onClick={close}>{de ? "Zurück zum Beweismittel" : "Back to evidence"}</button>
       </div>
-      <div className={styles.body}>{body}</div>
+      <div className="evidence-detail-file-viewer__body">{body}</div>
     </div>
   </dialog>;
 }

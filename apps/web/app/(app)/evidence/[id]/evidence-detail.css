@@ -6305,3 +6305,12 @@ details[open] > .evidence-detail-tool__summary .evidence-detail-tool__chevron {
     white-space: normal;
   }
 }
+
+.evidence-detail-file-viewer__media { width: 100%; height: 100%; object-fit: contain; border: 0; }
+.evidence-detail-file-viewer__text { white-space: pre-wrap; overflow-wrap: anywhere; }
+.evidence-detail-file-viewer__audio { width: 100%; }
+.evidence-detail-file-viewer__dialog { width: 100vw; max-width: 100vw; height: 100dvh; max-height: 100dvh; margin: 0; padding: 12px; border: 0; box-sizing: border-box; }
+.evidence-detail-file-viewer__layout { display: flex; flex-direction: column; height: 100%; gap: 12px; }
+.evidence-detail-file-viewer__header { display: flex; align-items: center; gap: 12px; }
+.evidence-detail-file-viewer__label { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.evidence-detail-file-viewer__body { flex: 1; min-height: 0; overflow: auto; }

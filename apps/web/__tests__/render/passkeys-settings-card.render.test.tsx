@@ -11,7 +11,7 @@
  */
 import React from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
 
 const WS = "22222222-2222-4222-8222-222222222222";
 const CHALLENGE = "33333333-3333-4333-8333-333333333333";
@@ -36,6 +36,7 @@ vi.mock("../../lib/platform-context", () => ({
   usePlatformContext: () => ({ activeWorkspaceId: WS }),
 }));
 
+import { useStepUpAction } from "../../components/identity-security/StepUpModal";
 import { PasskeysCard } from "../../components/identity-security/PasskeysCard";
 
 const KEY = {
@@ -220,6 +221,25 @@ describe("PasskeysCard", () => {
     expect(mocks.startRegistration).not.toHaveBeenCalled();
   });
 
+  it("ignores a queued start callback that runs after cancellation", async () => {
+    const { result } = renderHook(() => useStepUpAction({ teamId: WS }));
+    const action = vi.fn(async () => { throw stepUpRequired("PASSKEY_REGISTER", "user", "me"); });
+    let outcome!: Promise<unknown>;
+    await act(async () => {
+      outcome = result.current.runStepUpAction(action).catch((err: unknown) => err);
+    });
+    expect(result.current.state.kind).toBe("starting");
+    const start = result.current.startChallenge;
+    await act(async () => {
+      result.current.cancel();
+      await start();
+    });
+    await expect(outcome).resolves.toMatchObject({ code: "STEP_UP_CANCEL" });
+    expect(mocks.fetch).not.toHaveBeenCalled();
+    expect(action).toHaveBeenCalledTimes(1);
+    expect(result.current.state.kind).toBe("idle");
+  });
+
   for (const approved of [false, true]) {
     it(`cancelling while the step-up is still starting stays cancelled when the start answers late (${approved ? "pre-approved" : "challenge"})`, async () => {
       let release: () => void = () => {};
@@ -246,13 +266,17 @@ describe("PasskeysCard", () => {
       fireEvent.change(screen.getByLabelText("Name for the new passkey"), { target: { value: "Key" } });
       fireEvent.click(screen.getByRole("button", { name: "Add passkey" }));
       await screen.findByText("Preparing your verification…");
+      const starts = () => calls.filter((c) => c.path === "/v1/identity-security/step-up/start");
+      await waitFor(() => expect(starts()).toHaveLength(1));
       fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
       expect(await screen.findByText("Nothing was changed.")).toBeTruthy();
-      release();
-      // The late answer belongs to a cancelled flow: no dialog comes back,
-      // and nothing is retried.
-      await waitFor(() => expect(calls.some((c) => c.path === "/v1/identity-security/step-up/start")).toBe(true));
-      await new Promise((r) => setTimeout(r, 50));
+      expect(screen.queryByRole("dialog", { name: "Step-up confirmation" })).toBeNull();
+      // Flush the late response and React updates before asserting that nothing restarted.
+      await act(async () => {
+        release();
+        await gate;
+      });
+      expect(starts()).toHaveLength(1);
       expect(screen.queryByRole("dialog", { name: "Step-up confirmation" })).toBeNull();
       expect(optionsCalls).toBe(1);
       expect(mocks.startRegistration).not.toHaveBeenCalled();

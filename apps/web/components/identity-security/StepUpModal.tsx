@@ -643,7 +643,8 @@ export function useStepUpAction({
           : previous && preferred
             ? { details: previous.details, teamId: previous.teamId }
             : null;
-      if (!from) return;
+      // A scheduled start may run after cancel cleared the action, before the next render.
+      if (!from || !pendingActionRef.current) return;
       // PRO-A1Z-02 — the stored per-action workspace, not the hook's.
       const challengeTeamId = from.teamId ?? teamId;
       if (!challengeTeamId) {
