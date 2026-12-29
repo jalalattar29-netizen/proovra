@@ -1,4 +1,5 @@
 "use client";
+import { filterOptionLabel } from "../../../../../lib/filter-option-copy";
 import { useAssuranceCopy as useExpansionCopy } from "../../../../../lib/assurance-copy/use-assurance-copy";
 
 /**
@@ -284,7 +285,7 @@ export function ExternalMappingsSection({
           <AppListbox
             value={subjectUserId}
             options={[
-              { value: "", label: "Select a member…" },
+              { value: "", label: filterOptionLabel("Select a member…", expansionCopy.locale) },
               ...activeMembers.map((m) => ({ value: m.userId, label: `${shortId(m.userId)} · ${identifierLabel(m.role)}` })),
             ]}
             onChange={(next) => setSubjectUserId(next)}

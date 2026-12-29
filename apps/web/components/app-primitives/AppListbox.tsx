@@ -157,26 +157,6 @@ export function AppListbox<T extends string = string>({
     setActiveIndex(-1);
   }, []);
 
-  /*
-   * THE MENU FITS ITS LONGEST OPTION, INSIDE THE VIEWPORT (2026-10-23).
-   *
-   * The popup used to be exactly the trigger's width, so a long option was cut
-   * to its first words. It now sizes to its content (at least the trigger,
-   * capped by the stylesheet), which can carry it past the viewport edge when
-   * the trigger sits near one — so once it is laid out it is shifted back
-   * inside, in whichever direction it overflowed.
-   */
-  React.useLayoutEffect(() => {
-    const pop = popupRef.current;
-    if (!open || !pop || typeof window === "undefined") return;
-    pop.style.transform = "";
-    const r = pop.getBoundingClientRect();
-    const gutter = 12;
-    const vw = window.innerWidth;
-    const shift = r.right > vw - gutter ? vw - gutter - r.right : r.left < gutter ? gutter - r.left : 0;
-    if (shift !== 0) pop.style.transform = `translateX(${Math.round(shift)}px)`;
-  }, [open, options]);
-
   // Keep the active option scrolled into view.
   //
   // Guarded: `scrollIntoView` is absent in non-browser DOM implementations, and

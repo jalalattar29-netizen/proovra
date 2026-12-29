@@ -1,4 +1,8 @@
 "use client";
+import { controlText } from "../../../../lib/customer-control-labels";
+import { monitoringLabel } from "../../../../lib/monitoring-option-copy";
+import { confirmationText } from "../../../../lib/confirmation-copy";
+import { catalogOptionLabel } from "../../../../lib/catalog-option-copy";
 import {useClosureCopy} from "../../../../lib/closure-copy/use-closure-copy";
 import { useEvidenceCopy as useExpansionCopy } from "../../../../lib/evidence-copy/use-evidence-copy";
 
@@ -477,8 +481,8 @@ function ExternalReviewManagementConsole() {
     // PRO-R2Z-07 — ending outside reviewers' access asks first, with the count.
     const ok = await confirmBulk({
       title: `Revoke ${ids.length} invitation${ids.length === 1 ? "" : "s"}?`,
-      description: "Each reviewer's access ends immediately. A revoked invitation cannot be restored; you would issue a new one.",
-      confirmLabel: "Revoke access",
+      description: confirmationText("Each reviewer's access ends immediately. A revoked invitation cannot be restored; you would issue a new one.", expansionCopy.locale),
+      confirmLabel: confirmationText("Revoke access", expansionCopy.locale),
       tone: "danger",
     });
     if (!ok) return;
@@ -842,7 +846,7 @@ function InvitationsTable({
         <EmptyState
           framed
           title={expansionCopy.text("No invitations match this tab")}
-          purpose="External reviewer invitations in this lifecycle state will appear here."
+          purpose={monitoringLabel("External reviewer invitations in this lifecycle state will appear here.", expansionCopy.locale)}
         />
       </section>
     );
@@ -887,7 +891,7 @@ function InvitationsTable({
                 style={{ cursor: "pointer" }}
               >
                 {expansionCopy.text(selectable ? (
-                  <td data-label="Select" onClick={(e) => e.stopPropagation()}>
+                  <td data-label={controlText("Select", expansionCopy.locale)} onClick={(e) => e.stopPropagation()}>
                     <input
                       type="checkbox"
                       data-row-multi={r.grantId}
@@ -897,13 +901,13 @@ function InvitationsTable({
                     />
                   </td>
                 ) : null)}
-                <td data-label="Email" style={{ overflowWrap: "anywhere" }}>
+                <td data-label={controlText("Email", expansionCopy.locale)} style={{ overflowWrap: "anywhere" }}>
                   <span className="app-table__primary">{r.inviteEmail}</span>
                 </td>
-                <td data-label="Role">
+                <td data-label={controlText("Role", expansionCopy.locale)}>
                   {expansionCopy.text(identifierLabel(r.role))}
                 </td>
-                <td data-label="Auth">
+                <td data-label={controlText("Auth", expansionCopy.locale)}>
                   <Chip
                     data-auth-chip={r.authMethod}
                     tone={r.authMethod === "SSO" ? "info" : "muted"}
@@ -911,8 +915,8 @@ function InvitationsTable({
                   />
                 </td>
                 <td data-label="MFA">{expansionCopy.text(r.mfaRequired ? "Yes" : "No")}</td>
-                <td data-label="Watermark">{r.watermarkPolicy}</td>
-                <td data-label="Delivery">
+                <td data-label={controlText("Watermark", expansionCopy.locale)}>{r.watermarkPolicy}</td>
+                <td data-label={controlText("Delivery", expansionCopy.locale)}>
                   {expansionCopy.text(r.latestDelivery ? (
                     <Chip
                       data-delivery-chip={r.latestDelivery.status}
@@ -923,15 +927,15 @@ function InvitationsTable({
                     <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-table__muted">{expansionCopy.text("—")}</span>
                   ))}
                 </td>
-                <td data-label="Sent">
+                <td data-label={controlText("Sent", expansionCopy.locale)}>
                   {formatUserDate(r.inviteSentAtUtc)}
                 </td>
-                <td data-label="Expires">
+                <td data-label={controlText("Expires", expansionCopy.locale)}>
                   {expansionCopy.text(r.expiresAtUtc
                     ? formatUserDate(r.expiresAtUtc)
                     : "—")}
                 </td>
-                <td data-label="Activity">{r.activityCount}</td>
+                <td data-label={controlText("Activity", expansionCopy.locale)}>{r.activityCount}</td>
                 <td data-label="" onClick={(e) => e.stopPropagation()}>
                   {/* TEAM-UI-SPEC §4 — the row's navigation as a real,
                       keyboard-reachable ghost action (the row click stays
@@ -1427,20 +1431,20 @@ function InvitationDetailDrawer({
                       label={expansionCopy.text(identifierLabel(d.status))}
                     />
                   </td>
-                  <td data-label="Attempt">{d.attempt}</td>
-                  <td data-label="Provider">
+                  <td data-label={controlText("Attempt", expansionCopy.locale)}>{d.attempt}</td>
+                  <td data-label={controlText("Provider", expansionCopy.locale)}>
                     {expansionCopy.text(invitationDeliveryProviderLabel(d.provider))}{expansionCopy.text(" ")}
                     <code data-identifier>{d.provider}</code>
                   </td>
-                  <td data-label="Queued">
+                  <td data-label={controlText("Queued", expansionCopy.locale)}>
                     {formatUserDateTime(d.queuedAtUtc)}
                   </td>
-                  <td data-label="Sent">
+                  <td data-label={controlText("Sent", expansionCopy.locale)}>
                     {expansionCopy.text(d.sentAtUtc
                       ? formatUserDateTime(d.sentAtUtc)
                       : "—")}
                   </td>
-                  <td data-label="Failure">
+                  <td data-label={controlText("Failure", expansionCopy.locale)}>
                     {expansionCopy.text(d.failureReason ? (
                       <code className="app-field-error" style={{ margin: 0 }}>
                         {d.failureReason}
@@ -1939,10 +1943,10 @@ function BulkInvitePanel({
                     data-bulk-paste-row={idx}
                     data-bulk-paste-valid={p.valid ? "true" : "false"}
                   >
-                    <td data-label="Email" style={{ overflowWrap: "anywhere" }}>{p.email}</td>
-                    <td data-label="Display">{expansionCopy.text(p.displayName ?? "—")}</td>
-                    <td data-label="Org">{expansionCopy.text(p.organization ?? "—")}</td>
-                    <td data-label="Validity">
+                    <td data-label={controlText("Email", expansionCopy.locale)} style={{ overflowWrap: "anywhere" }}>{p.email}</td>
+                    <td data-label={controlText("Display", expansionCopy.locale)}>{expansionCopy.text(p.displayName ?? "—")}</td>
+                    <td data-label={controlText("Org", expansionCopy.locale)}>{expansionCopy.text(p.organization ?? "—")}</td>
+                    <td data-label={controlText("Validity", expansionCopy.locale)}>
                       {expansionCopy.text(p.valid ? (
                         <Chip tone="ok" label={expansionCopy.text("Valid")} />
                       ) : (
@@ -1961,7 +1965,7 @@ function BulkInvitePanel({
             <AppListbox
               value={defaultRole}
               options={[
-                ...EXTERNAL_REVIEWER_ROLES.map((r) => ({ value: r, label: identifierLabel(r) })),
+                ...EXTERNAL_REVIEWER_ROLES.map((r) => ({ value: r, label: catalogOptionLabel(r, expansionCopy.locale, identifierLabel(r)) })),
               ]}
               onChange={(next) => setDefaultRole(next as ExternalReviewerRole)}
               triggerProps={{ "data-bulk-default-role": "" }}
@@ -1971,7 +1975,7 @@ function BulkInvitePanel({
             <AppListbox
               value={defaultWatermark}
               options={[
-                ...WATERMARK_POLICIES.map((w) => ({ value: w, label: identifierLabel(w) })),
+                ...WATERMARK_POLICIES.map((w) => ({ value: w, label: catalogOptionLabel(w, expansionCopy.locale, identifierLabel(w)) })),
               ]}
               onChange={(next) => setDefaultWatermark(next as typeof defaultWatermark)}
               triggerProps={{ "data-bulk-default-watermark": "" }}
@@ -2080,8 +2084,8 @@ function BulkInvitePanel({
                   data-bulk-outcome-row={r.inviteEmail}
                   data-bulk-outcome={r.outcome}
                 >
-                  <td data-label="Email" style={{ overflowWrap: "anywhere" }}>{r.inviteEmail}</td>
-                  <td data-label="Outcome">
+                  <td data-label={controlText("Email", expansionCopy.locale)} style={{ overflowWrap: "anywhere" }}>{r.inviteEmail}</td>
+                  <td data-label={controlText("Outcome", expansionCopy.locale)}>
                     <Chip
                       tone={
                         r.outcome === "INVITED"
@@ -2093,7 +2097,7 @@ function BulkInvitePanel({
                       label={expansionCopy.text(bulkInvitationOutcomeLabel(r.outcome))}
                     />
                   </td>
-                  <td data-label="Access">
+                  <td data-label={controlText("Access", expansionCopy.locale)}>
                     {expansionCopy.text(r.grantId ? (
                       // Closure 2026-11-29 (X-2) — no id fragment on screen.
                       "Created"
@@ -2101,7 +2105,7 @@ function BulkInvitePanel({
                       "Not created"
                     ))}
                   </td>
-                  <td data-label="Reason" data-bulk-outcome-reason>
+                  <td data-label={controlText("Reason", expansionCopy.locale)} data-bulk-outcome-reason>
                     {expansionCopy.text(bulkOutcomeReason(r) ?? "—")}
                     {expansionCopy.text(r.denial ? (
                       <>

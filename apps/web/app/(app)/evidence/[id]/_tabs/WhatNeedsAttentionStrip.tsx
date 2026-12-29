@@ -1,4 +1,5 @@
 "use client";
+import { controlText } from "../../../../../lib/customer-control-labels";
 import { useEvidenceCopy as useExpansionCopy } from "../../../../../lib/evidence-copy/use-evidence-copy";
 
 import type { EvidenceAttentionItem } from "@proovra/shared";
@@ -95,7 +96,7 @@ export function WhatNeedsAttentionStrip({
                 {expansionCopy.text(item.category === "ACTION_REQUIRED" ? "Required" : "Recommended")}
               </span>
               <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-detail-attention__label" title={item.detail}>
-                {expansionCopy.text(item.label)}
+                {expansionCopy.text(controlText(item.label, expansionCopy.locale))}
               </span>
               {expansionCopy.text(action ? (
                 <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}

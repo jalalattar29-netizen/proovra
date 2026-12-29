@@ -1,4 +1,5 @@
 "use client";
+import { inspectorText } from "../../../../../lib/reviewer-workspace/inspector-copy";
 import {usePublicCompletionCopy as useExpansionCopy} from "../../../../../lib/public-completion-copy/use-public-completion-copy";
 
 /**
@@ -294,7 +295,7 @@ export function DecisionForm({
     >
       <div style={{ display: "grid", gap: 6, minWidth: 0 }}>
         <span id={`${id}-legend`} className="app-field-label">
-          {legend}
+          {inspectorText(legend, expansionCopy.locale)}
         </span>
         <div
           role="radiogroup"

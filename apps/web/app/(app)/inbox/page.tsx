@@ -1,4 +1,5 @@
 "use client";
+import { filterOptionLabel } from "../../../lib/filter-option-copy";
 import {usePublicCompletionCopy as useExpansionCopy} from "../../../lib/public-completion-copy/use-public-completion-copy";
 import { toSafeUserError } from "../../../lib/feedback/toSafeUserError";
 
@@ -286,6 +287,13 @@ const PRIMARY_VIEW_LABELS: Record<PrimaryView, string> = {
   info: "Info",
 };
 
+const GERMAN_TONE_LABELS: Record<InboxTone, string> = {
+  critical: "KRITISCH",
+  high: "HOCH",
+  warning: "WARNUNG",
+  info: "INFO",
+};
+
 const TONE_LABELS: Record<InboxTone, string> = {
   critical: "CRITICAL",
   high: "HIGH",
@@ -346,6 +354,15 @@ const EMPTY_COPY: Readonly<Record<InboxEmptyReason, { title: string; body: strin
     title: "Nothing to show from the sources that could be read",
     body: "Some sources could not be read, so this may not be everything. Try again shortly.",
   },
+};
+
+const EMPTY_COPY_DE: typeof EMPTY_COPY = {
+  all: { title: "Noch keine Benachrichtigungen", body: "Hier erscheinen Neuigkeiten zu diesem Arbeitsbereich." },
+  unread: { title: "Alles gelesen", body: "Sie haben keine ungelesenen Benachrichtigungen." },
+  read: { title: "Keine gelesenen Benachrichtigungen", body: "Hier erscheinen Benachrichtigungen, die Sie geöffnet haben." },
+  archive: { title: "Keine archivierten Benachrichtigungen", body: "Archivierte Benachrichtigungen erscheinen hier und verschwinden aus der aktiven Liste." },
+  filters: { title: "Keine passenden Benachrichtigungen", body: "Ändern Sie die Filter oder setzen Sie sie zurück." },
+  incomplete: { title: "Keine Einträge aus den verfügbaren Quellen", body: "Einige Quellen konnten nicht gelesen werden. Die Liste ist möglicherweise unvollständig. Versuchen Sie es in Kürze erneut." },
 };
 
 /* CATEGORY_LABELS USED TO LIVE HERE — one of three hand-kept copies of the
@@ -601,6 +618,7 @@ function InboxPageInner() {
   // plus grouped advanced filters behind one control. Capability-gated
   // options (admin, governance) never render for users who can never receive
   // them — the policy decides, this page only draws it.
+  const uiLocale = expansionCopy.locale;
   const advancedGroups = visibleAdvancedFilterGroups(uiCtx, itemSignal);
   const activeFilterCount = activeAdvancedFilterCount({
     category,
@@ -611,21 +629,21 @@ function InboxPageInner() {
   // a fresh array on every render would rebuild that summary on every render.
   const workspaceOptions: Array<{ value: string; label: string }> = useMemo(
     () => [
-      { value: "all", label: "All workspaces" },
+      { value: "all", label: filterOptionLabel("All workspaces", uiLocale) },
       ...(personalSpace?.id
-        ? [{ value: personalSpace.id, label: "Personal Space" }]
+        ? [{ value: personalSpace.id, label: filterOptionLabel("Personal Space", uiLocale) }]
         : []),
       ...organizations
         .filter((o) => o.membershipStatus === "ACTIVE")
         .map((o) => ({
           value: o.id,
-          label: o.displayName ?? o.name ?? "Organization",
+          label: o.displayName ?? o.name ?? filterOptionLabel("Organization", uiLocale),
         })),
       ...(sharedWorkspaces ?? [])
         .filter((w) => w.workspaceId !== personalSpace?.id && !organizations.some((o) => o.id === w.workspaceId))
         .map((w) => ({ value: w.workspaceId, label: w.name })),
     ],
-    [personalSpace?.id, organizations, sharedWorkspaces],
+    [personalSpace?.id, organizations, sharedWorkspaces, uiLocale],
   );
 
   /**
@@ -805,14 +823,14 @@ function InboxPageInner() {
     if (archived) {
       chips.push({
         id: "archived",
-        label: "Archived",
+        label: filterOptionLabel("Archived", uiLocale),
         clear: () => setArchived(false),
       });
     }
     if (category !== "all") {
       chips.push({
         id: category,
-        label: INBOX_FILTER_LABELS[category],
+        label: filterOptionLabel(INBOX_FILTER_LABELS[category], uiLocale),
         clear: () => setCategory("all"),
       });
     }
@@ -820,12 +838,12 @@ function InboxPageInner() {
       const ws = workspaceOptions.find((o) => o.value === workspaceFilter);
       chips.push({
         id: `workspace:${workspaceFilter}`,
-        label: ws?.label ?? "Workspace",
+        label: ws?.label ?? filterOptionLabel("Workspace", uiLocale),
         clear: () => setWorkspaceFilter("all"),
       });
     }
     return chips;
-  }, [archived, category, workspaceFilter, workspaceOptions]);
+  }, [archived, category, workspaceFilter, workspaceOptions, uiLocale]);
   // Accumulated items across the current filter window. Reset on
   // filter/tone change; appended on Load More.
   const [items, setItems] = useState<InboxItem[]>([]);
@@ -1493,7 +1511,7 @@ function InboxPageInner() {
                       data-inbox-filter-group={group.id}
                     >
                       <h3 className="ops-filters-group__label">
-                        {group.label}
+                        {filterOptionLabel(group.label, uiLocale)}
                       </h3>
                       <div className="ops-filters-group__items">
                         {group.keys.map((key) => {
@@ -1510,7 +1528,7 @@ function InboxPageInner() {
                               }
                               onClick={() => selectAdvancedFilter(key)}
                             >
-                              {expansionCopy.text(INBOX_FILTER_LABELS[key])}
+                              {filterOptionLabel(INBOX_FILTER_LABELS[key], uiLocale)}
                             </button>
                           );
                         })}
@@ -1568,7 +1586,7 @@ function InboxPageInner() {
                 value={sort}
                 options={SORT_OPTIONS.map((o) => ({
                   value: o.value,
-                  label: o.label,
+                  label: filterOptionLabel(o.label, uiLocale),
                 }))}
                 onChange={(v) => setSort(v as InboxSort)}
                 ariaLabelledby="inbox-sort-label"
@@ -1597,7 +1615,7 @@ function InboxPageInner() {
                   <button
                     type="button"
                     className="ops-active-chip__remove"
-                    aria-label={expansionCopy.text(`Remove ${chip.label} filter`)}
+                    aria-label={uiLocale === "de" ? `Filter „${chip.label}“ entfernen` : `Remove ${chip.label} filter`}
                     data-action="remove-filter"
                     data-inbox-remove-filter={chip.id}
                     onClick={chip.clear}
@@ -1700,8 +1718,8 @@ function InboxPageInner() {
       {state.kind === "ready" && visibleItems.length === 0 && !nextCursor && (
         <div data-state="empty" data-inbox-empty-view={emptyReason}>
           <div className="ops-empty" data-inbox-empty-reason={emptyReason}>
-            <p className="ops-empty__title">{EMPTY_COPY[emptyReason].title}</p>
-            <p className="ops-empty__body">{EMPTY_COPY[emptyReason].body}</p>
+            <p className="ops-empty__title">{(uiLocale === "de" ? EMPTY_COPY_DE : EMPTY_COPY)[emptyReason].title}</p>
+            <p className="ops-empty__body">{(uiLocale === "de" ? EMPTY_COPY_DE : EMPTY_COPY)[emptyReason].body}</p>
             {emptyReason === "filters" ? (
               <button
                 type="button"
@@ -1777,7 +1795,7 @@ function InboxPageInner() {
                               data-tone={item.tone}
                               className="ops-item__chip"
                             >
-                              {expansionCopy.text(TONE_LABELS[item.tone])}
+                              {uiLocale === "de" ? GERMAN_TONE_LABELS[item.tone] : TONE_LABELS[item.tone]}
                             </span>
                             <span
                               data-category-chip={item.category}

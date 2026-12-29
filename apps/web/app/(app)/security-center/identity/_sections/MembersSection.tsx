@@ -1,4 +1,5 @@
 "use client";
+import { confirmationText } from "../../../../../lib/confirmation-copy";
 import { useAssuranceCopy as useExpansionCopy } from "../../../../../lib/assurance-copy/use-assurance-copy";
 
 /**
@@ -371,7 +372,7 @@ export function MembersSection({
         restore: {
           title: "Restore this member?",
           description:
-            "The member regains the role they held before suspension. Links and integration API keys revoked at suspension stay revoked; create new ones if they are still needed. Step-up confirmation is required.",
+            confirmationText("The member regains the role they held before suspension. Links and integration API keys revoked at suspension stay revoked; create new ones if they are still needed. Step-up confirmation is required.", expansionCopy.locale),
           confirmLabel: expansionCopy.text("Restore member"),
           tone: "warning" as const,
           success: "Member restored.",
@@ -379,7 +380,7 @@ export function MembersSection({
         revoke: {
           title: "Revoke this member?",
           description:
-            "Access is removed for good and every grant source (invite, SSO, SCIM) is closed. Share links, external-review invitations, secure intake links and integration API keys this member created are revoked. Re-admitting them needs a new invitation.",
+            confirmationText("Access is removed for good and every grant source (invite, SSO, SCIM) is closed. Share links, external-review invitations, secure intake links and integration API keys this member created are revoked. Re-admitting them needs a new invitation.", expansionCopy.locale),
           confirmLabel: expansionCopy.text("Revoke member"),
           tone: "danger" as const,
           success: "Member revoked.",

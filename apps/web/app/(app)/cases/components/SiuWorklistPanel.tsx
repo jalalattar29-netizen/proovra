@@ -1,4 +1,5 @@
 "use client";
+import { filterOptionLabel } from "../../../../lib/filter-option-copy";
 import {useClosureCopy} from "../../../../lib/closure-copy/use-closure-copy";
 
 /**
@@ -638,7 +639,7 @@ export function SiuWorklistPanel({ teamId }: { teamId: string | null }) {
             />
             <AppListbox
               value={draftStatus}
-              options={[{ value: "", label: "Any investigation status" }, ...[
+              options={[{ value: "", label: filterOptionLabel("Any investigation status", closureCopy.locale) }, ...[
                               "intake",
                               "collecting",
                               "review",
@@ -646,7 +647,7 @@ export function SiuWorklistPanel({ teamId }: { teamId: string | null }) {
                               "export_ready",
                               "exported",
                               "closed",
-                            ].map((s) => ({ value: s, label: identifierLabel(s) }))]}
+                            ].map((s) => ({ value: s, label: filterOptionLabel(identifierLabel(s), closureCopy.locale) }))]}
               onChange={(next) => setDraftStatus(next)}
               ariaLabel={closureCopy.text("Investigation status filter")}
             />

@@ -1,4 +1,5 @@
 "use client";
+import { filterOptionLabel } from "../../../../lib/filter-option-copy";
 import {useAdvancedCopy as useExpansionCopy} from "../../../../lib/advanced-copy/use-advanced-copy";
 
 /**
@@ -382,7 +383,7 @@ export function PolicyDetailsPanel({
                 <label style={{ display: "grid", gap: 4, flex: "1 1 180px", minWidth: 0 }}>{expansionCopy.text("Target department")}<AppListbox
                     value={departmentId}
                     options={[
-                      { value: "", label: "Choose a department" },
+                      { value: "", label: filterOptionLabel("Choose a department", expansionCopy.locale) },
                       ...activeDepartments.map((d) => ({ value: d.id, label: d.name })),
                     ]}
                     onChange={(next) => setDepartmentId(next)}

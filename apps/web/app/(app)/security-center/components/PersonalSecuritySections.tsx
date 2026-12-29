@@ -1,4 +1,5 @@
 "use client";
+import { controlText } from "../../../../lib/customer-control-labels";
 import { useAssuranceCopy as useExpansionCopy } from "../../../../lib/assurance-copy/use-assurance-copy";
 
 /**
@@ -306,7 +307,7 @@ function SummaryStrip({
       >
         {expansionCopy.text(items.map((it) => (
           <div key={it.label}>
-            <div style={mutedStyle}>{it.label}</div>
+            <div style={mutedStyle}>{expansionCopy.text(it.label)}</div>
             <div
               style={{
                 fontSize: 14,
@@ -316,7 +317,7 @@ function SummaryStrip({
               }}
               data-cc-security-summary-value={it.label}
             >
-              {it.value}
+              {expansionCopy.text(it.value)}
             </div>
           </div>
         )))}
@@ -498,11 +499,11 @@ function PasswordChangeCard({
               busy
                 ? undefined
                 : currentPassword.length === 0
-                  ? "Enter your current password."
+                  ? (expansionCopy.locale === "de" ? "Geben Sie Ihr aktuelles Passwort ein." : "Enter your current password.")
                   : !meetsPolicy(newPassword)
-                    ? "Choose a new password that meets the requirements shown above."
+                    ? (expansionCopy.locale === "de" ? "Wählen Sie ein neues Passwort, das die obigen Anforderungen erfüllt." : "Choose a new password that meets the requirements shown above.")
                     : newPassword !== confirmPassword
-                      ? "The new password and its confirmation do not match."
+                      ? (expansionCopy.locale === "de" ? "Die neuen Passwörter stimmen nicht überein." : "The new password and its confirmation do not match.")
                       : undefined
             }
             loading={busy}
@@ -941,7 +942,7 @@ function LoginMethodsCard({
           {rows!.map((row) => (
             <li key={row.key} data-cc-login-method={row.key} style={rowStyle}>
               <span style={{ minWidth: 0 }}>
-                {row.label}{expansionCopy.text(" ")}
+                {controlText(row.label, expansionCopy.locale)}{expansionCopy.text(" ")}
                 {/* WORDS, NOT A CAPSULE. Three grey pills down a three-row list made
                     the status the shape rather than the word, and "Configured"
                     read the same as "Not connected" until you looked closely.
@@ -1731,7 +1732,8 @@ function ActiveSessionsCard({
     // network address is never primary content. Friendly device/browser +
     // reliable location only; the forensic detail stays available behind
     // the per-session Technical details disclosure.
-    const device = describeUserAgent(s.uaPreview);
+    const deviceName = describeUserAgent(s.uaPreview);
+    const device = expansionCopy.locale === "de" ? controlText(deviceName, "de").replace(" on ", " auf ") : deviceName;
     const location = presentLocation(s.countryCode, s.ipPreview);
     return (
       <li
@@ -2020,7 +2022,7 @@ function SecurityEventsCard() {
                 {/* Human title from the ONE canonical mapping — the raw
                     internal audit key is never the primary copy. */}
                 <strong style={{ fontWeight: 700 }}>
-                  {presentSecurityEvent(ev.action).title}
+                  {controlText(presentSecurityEvent(ev.action).title, expansionCopy.locale)}
                 </strong>
                 {/* WORDS, IN THE TONE THE OUTCOME MEANS.
                     Every outcome rendered in the same neutral capsule, so a
@@ -2035,7 +2037,7 @@ function SecurityEventsCard() {
                     data-outcome={String(ev.outcome ?? "").toUpperCase()}
                     style={{ marginLeft: 8 }}
                   >
-                    {expansionCopy.text(presentOutcome(ev.outcome))}
+                    {controlText(presentOutcome(ev.outcome) ?? "", expansionCopy.locale)}
                   </span>
                 ) : null)}
               </div>

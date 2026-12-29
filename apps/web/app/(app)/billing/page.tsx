@@ -1,4 +1,5 @@
 "use client";
+import { confirmationText } from "../../../lib/confirmation-copy";
 import { useBusinessCopy as useExpansionCopy } from "../../../lib/business-copy/use-business-copy";
 
 /**
@@ -412,12 +413,12 @@ function BillingPageInner() {
     // link never closes a checkout without this click.
     confirmAbandon: async (answer) =>
       await confirm({
-        title: "Close this Stripe checkout?",
+        title: confirmationText("Close this Stripe checkout?", expansionCopy.locale),
         description:
           answer.warning ??
           "You left Stripe checkout before paying. Closing it removes it from PROOVRA's open purchases.",
-        confirmLabel: answer.cancelsAtProvider ? "Close checkout" : "Abandon in PROOVRA",
-        cancelLabel: "Keep it",
+        confirmLabel: answer.cancelsAtProvider ? confirmationText("Close checkout", expansionCopy.locale) : confirmationText("Abandon in PROOVRA", expansionCopy.locale),
+        cancelLabel: confirmationText("Keep it", expansionCopy.locale),
         tone: "warning",
         testId: "billing-abandon-attempt",
       }),
@@ -466,9 +467,9 @@ function BillingPageInner() {
     const ok = await confirm({
       title: `Restart ${projection.plan.displayName}?`,
       description:
-        "Your subscription will renew as normal at the end of the current period, and you will be charged then. Storage add-ons already set to end are not restarted.",
-      confirmLabel: "Restart subscription",
-      cancelLabel: "Keep it cancelling",
+        confirmationText("Your subscription will renew as normal at the end of the current period, and you will be charged then. Storage add-ons already set to end are not restarted.", expansionCopy.locale),
+      confirmLabel: confirmationText("Restart subscription", expansionCopy.locale),
+      cancelLabel: confirmationText("Keep it cancelling", expansionCopy.locale),
       tone: "neutral",
       testId: "billing-resume-subscription",
     });
@@ -580,8 +581,8 @@ function BillingPageInner() {
           </ul>
         </div>
       ),
-      confirmLabel: "Cancel subscription",
-      cancelLabel: "Keep subscription",
+      confirmLabel: confirmationText("Cancel subscription", expansionCopy.locale),
+      cancelLabel: confirmationText("Keep subscription", expansionCopy.locale),
       tone: "danger",
       testId: "billing-cancel-subscription",
     });
@@ -760,15 +761,15 @@ function BillingPageInner() {
       if (!selected || paymentBusyId) return;
 
       const ok = await confirm({
-        title: "Stop this payment?",
+        title: confirmationText("Stop this payment?", expansionCopy.locale),
         description:
           // A provider CANCELLATION only reaches this dialog when the
           // provider really supports one, and it only succeeds on an
           // unsettled payment — so "nothing was taken" is a precondition the
           // server enforces, not a guess.
           "We will ask your payment provider to close it. It has not been paid, so nothing is being reversed. The record stays in your billing history.",
-        confirmLabel: "Stop payment",
-        cancelLabel: "Leave it open",
+        confirmLabel: confirmationText("Stop payment", expansionCopy.locale),
+        cancelLabel: confirmationText("Leave it open", expansionCopy.locale),
         tone: "danger",
         testId: "billing-cancel-payment",
       });
@@ -870,13 +871,13 @@ function BillingPageInner() {
           // question, with the server's own wording for what it could not
           // verify.
           const ok = await confirm({
-            title: "Abandon this payment attempt?",
+            title: confirmationText("Abandon this payment attempt?", expansionCopy.locale),
             description:
               (first.warning ??
                 "Your payment provider could not be reached. This will remove the attempt from your active Billing view only.") +
               " If your provider later confirms a completed payment, PROOVRA will record it.",
-            confirmLabel: "Abandon local attempt",
-            cancelLabel: "Keep pending",
+            confirmLabel: confirmationText("Abandon local attempt", expansionCopy.locale),
+            cancelLabel: confirmationText("Keep pending", expansionCopy.locale),
             // A warning, not a destruction: nothing is deleted and no money
             // moves. Red would be telling the customer something untrue to
             // discourage a legitimate choice.
@@ -973,7 +974,7 @@ function BillingPageInner() {
         title: offer.actionLabel + "?",
         description: offer.effectSummary + (addonNote ? ` ${addonNote}` : ""),
         confirmLabel: offer.actionLabel,
-        cancelLabel: "Keep current plan",
+        cancelLabel: confirmationText("Keep current plan", expansionCopy.locale),
         // A downgrade is a WARNING, not a danger: nothing is destroyed by it,
         // and dressing it in the same red as "cancel my subscription" would be
         // telling the customer something untrue to discourage a legitimate
@@ -1052,11 +1053,11 @@ function BillingPageInner() {
   const handleCancelAddon = useCallback(
     async (addonId: string) => {
       const ok = await confirm({
-        title: "Cancel this storage add-on?",
+        title: confirmationText("Cancel this storage add-on?", expansionCopy.locale),
         description:
-          "It stops renewing at your provider. Evidence already stored is never deleted by cancelling an add-on — but if you are over your remaining capacity you will not be able to record new evidence until you free space or add capacity back.",
-        confirmLabel: "Cancel add-on",
-        cancelLabel: "Keep add-on",
+          confirmationText("It stops renewing at your provider. Evidence already stored is never deleted by cancelling an add-on — but if you are over your remaining capacity you will not be able to record new evidence until you free space or add capacity back.", expansionCopy.locale),
+        confirmLabel: confirmationText("Cancel add-on", expansionCopy.locale),
+        cancelLabel: confirmationText("Keep add-on", expansionCopy.locale),
         tone: "danger",
         testId: "billing-cancel-addon",
       });
@@ -1133,8 +1134,8 @@ function BillingPageInner() {
             description:
               first.warning ??
               "Abandoning only removes this from PROOVRA's open purchases. It does not cancel anything at the payment provider.",
-            confirmLabel: first.cancelsAtProvider ? "Close checkout" : "Abandon in PROOVRA",
-            cancelLabel: "Keep it",
+            confirmLabel: first.cancelsAtProvider ? confirmationText("Close checkout", expansionCopy.locale) : confirmationText("Abandon in PROOVRA", expansionCopy.locale),
+            cancelLabel: confirmationText("Keep it", expansionCopy.locale),
             tone: "warning",
             testId: "billing-abandon-attempt",
           });

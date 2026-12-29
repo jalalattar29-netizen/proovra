@@ -1,4 +1,5 @@
 "use client";
+import { filterOptionLabel } from "../../lib/filter-option-copy";
 import { useEvidenceCopy as useExpansionCopy } from "../../lib/evidence-copy/use-evidence-copy";
 
 /**
@@ -202,7 +203,7 @@ export function ImageRedactionViewer({
             value={method}
             // PRO-R3-04 — the renderer paints an opaque black-out for every
             // region; methods it does not render are not offered.
-            options={[{ value: "BLACKOUT", label: "Blackout" }]}
+            options={[{ value: "BLACKOUT", label: filterOptionLabel("Blackout", expansionCopy.locale) }]}
             onChange={(next) => setMethod(
                             next as "BLUR" | "PIXELATE" | "BLACKOUT",
                           )}

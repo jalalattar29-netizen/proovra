@@ -1,4 +1,6 @@
 "use client";
+import { fixedFilterLabel } from "../../../../../lib/fixed-filter-label";
+import { controlText } from "../../../../../lib/customer-control-labels";
 import {useCollaborationCopy as useExpansionCopy} from "../../../../../lib/collaboration-copy/use-collaboration-copy";
 
 import Link from "next/link";
@@ -337,34 +339,34 @@ function AssignmentsTab({
   const visibleItems = items;
 
   const statusOptions = [
-    { value: "", label: "All statuses" },
+    { value: "", label: fixedFilterLabel("All statuses", expansionCopy.locale) },
     ...COLLABORATION_TEAM_ASSIGNMENT_STATUSES.map((s) => ({
       value: s,
-      label: statusLabel(s),
+      label: fixedFilterLabel(statusLabel(s), expansionCopy.locale),
     })),
   ];
 
   const assigneeOptions = [
-    { value: "", label: "All assignees" },
+    { value: "", label: fixedFilterLabel("All assignees", expansionCopy.locale) },
     // The sentinel the SERVER understands. It used to be a client-only
     // `__team__` that the filter translated locally; now the value travels.
-    { value: ASSIGNEE_UNASSIGNED, label: ASSIGNEE_TEAM_LEVEL_LABEL },
+    { value: ASSIGNEE_UNASSIGNED, label: fixedFilterLabel(ASSIGNEE_TEAM_LEVEL_LABEL, expansionCopy.locale) },
     ...roster.map((m) => ({ value: m.userId, label: m.label })),
   ];
 
   const targetTypeOptions = [
-    { value: "", label: "All work" },
+    { value: "", label: fixedFilterLabel("All work", expansionCopy.locale) },
     ...COLLABORATION_TEAM_ASSIGNMENT_TARGETS.map((t) => ({
       value: t,
-      label: targetLabel(t),
+      label: fixedFilterLabel(targetLabel(t), expansionCopy.locale),
     })),
   ];
 
   const priorityOptions = [
-    { value: "", label: "All priorities" },
+    { value: "", label: fixedFilterLabel("All priorities", expansionCopy.locale) },
     ...COLLABORATION_TEAM_ASSIGNMENT_PRIORITIES.map((p) => ({
       value: p,
-      label: priorityLabel(p),
+      label: fixedFilterLabel(priorityLabel(p), expansionCopy.locale),
     })),
   ];
 
@@ -680,7 +682,7 @@ function AssignmentRow({
 
   return (
     <tr data-testid={`assignment-row-${assignment.id}`}>
-      <td data-label="Work">
+      <td data-label={controlText("Work", expansionCopy.locale)}>
         {/*
           THE ROW NAMES THE RECORD.
 
@@ -719,7 +721,7 @@ function AssignmentRow({
           </div>
         ) : null}
       </td>
-      <td data-label="Review state">
+      <td data-label={controlText("Review state", expansionCopy.locale)}>
         {/*
           Projected READ-ONLY from the canonical review workflow. A group that
           is responsible for a review needs to know whether it is late and
@@ -741,7 +743,7 @@ function AssignmentRow({
           <span className="app-table__muted">{expansionCopy.text("—")}</span>
         )}
       </td>
-      <td data-label="Assignee">
+      <td data-label={controlText("Assignee", expansionCopy.locale)}>
         <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
           {isTeamLevel ? (
             <span className="app-table__muted">{ASSIGNEE_TEAM_LEVEL_SHORT}</span>
@@ -755,7 +757,7 @@ function AssignmentRow({
           )}
         </span>
       </td>
-      <td data-label="Priority">
+      <td data-label={controlText("Priority", expansionCopy.locale)}>
         <AppStatusText tone={priorityTone(assignment.priority)}>
           {expansionCopy.text(priorityLabel(assignment.priority))}
         </AppStatusText>
@@ -765,7 +767,7 @@ function AssignmentRow({
           {expansionCopy.text(statusLabel(assignment.status))}
         </AppStatusText>
       </td>
-      <td data-label="Due date">
+      <td data-label={controlText("Due date", expansionCopy.locale)}>
         {assignment.dueAtUtc ? (
           /*
             `overdue` is the SERVER's, decided against the server's clock and
@@ -789,7 +791,7 @@ function AssignmentRow({
           <span className="app-table__muted">{expansionCopy.text("—")}</span>
         )}
       </td>
-      <td data-label="Last updated" className="app-table__muted">
+      <td data-label={controlText("Last updated", expansionCopy.locale)} className="app-table__muted">
         {formatUserDateTime(assignment.updatedAt)}
       </td>
       <td data-label="" style={{ textAlign: "right" }}>
@@ -955,7 +957,7 @@ function EditAssignmentModal({
   const [busy, setBusy] = useState(false);
 
   const assigneeOptions = [
-    { value: "", label: ASSIGNEE_TEAM_LEVEL_LABEL },
+    { value: "", label: fixedFilterLabel(ASSIGNEE_TEAM_LEVEL_LABEL, expansionCopy.locale) },
     // The server refuses a VIEWER as an assignee, so it is not offered.
     ...members
       .filter((m) => TASK_ASSIGNABLE_ROLES.has(m.role))
@@ -1027,7 +1029,7 @@ function EditAssignmentModal({
             value={priority}
             options={COLLABORATION_TEAM_ASSIGNMENT_PRIORITIES.map((p) => ({
               value: p,
-              label: priorityLabel(p),
+              label: fixedFilterLabel(priorityLabel(p), expansionCopy.locale),
             }))}
             onChange={(v) =>
               setPriority(v as CollaborationTeamAssignmentPriority)

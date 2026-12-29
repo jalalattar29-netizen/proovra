@@ -1,4 +1,5 @@
 "use client";
+import {reviewText} from "../../../../lib/reviewer-workspace/review-hub-copy";
 import {useClosureCopy} from "../../../../lib/closure-copy/use-closure-copy";
 import { useEvidenceCopy as useExpansionCopy } from "../../../../lib/evidence-copy/use-evidence-copy";
 
@@ -88,8 +89,8 @@ function ReviewSettingsInner() {
       data-review-settings-section={section}
       header={
         <ReviewPageHeader
-          title={expansionCopy.text("Review settings")}
-          subtitle={closureCopy.text("The policy, reviewer criteria and review templates that govern reviews in this workspace.")}
+          title={reviewText("Review settings", expansionCopy.locale)}
+          subtitle={reviewText("The policy, reviewer criteria and review templates that govern reviews in this workspace.", closureCopy.locale)}
         />
       }
     >
@@ -105,7 +106,7 @@ function ReviewSettingsInner() {
               data-review-settings-section-link={s}
               scroll={false}
             >
-              {expansionCopy.text(SECTION_LABELS[s])}
+              {reviewText(SECTION_LABELS[s], expansionCopy.locale)}
             </Link>
           )))}
         </div>

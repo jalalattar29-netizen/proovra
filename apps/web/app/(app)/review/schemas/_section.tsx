@@ -1,4 +1,6 @@
 "use client";
+import { controlText } from "../../../../lib/customer-control-labels";
+import { confirmationText } from "../../../../lib/confirmation-copy";
 import {useClosureCopy} from "../../../../lib/closure-copy/use-closure-copy";
 import { useEvidenceCopy as useExpansionCopy } from "../../../../lib/evidence-copy/use-evidence-copy";
 
@@ -246,12 +248,12 @@ function SchemasWorkspace({ teamId }: { teamId: string }) {
           ? {
               title: `Install "${schema.label}" again?`,
               description: `This installs a new version of the default template, published and ready to choose on a review. Version ${schema.version} stays archived, and reviews already coded with it keep that version.`,
-              confirmLabel: "Install again",
+              confirmLabel: confirmationText("Install again", expansionCopy.locale),
             }
           : {
               title: `Complete the install of "${schema.label}"?`,
               description: `An earlier install stopped before publishing. This publishes draft version ${schema.version} so it can be chosen on a review. A published version cannot be changed afterwards.`,
-              confirmLabel: "Complete install",
+              confirmLabel: confirmationText("Complete install", expansionCopy.locale),
             },
       );
       if (!ok || !alive.current) return;
@@ -628,7 +630,7 @@ function SchemasWorkspace({ teamId }: { teamId: string }) {
                   (draft ? `Version ${draft.version} is already a draft. Edit that draft.` : editor ? "Close the open editor first." : undefined);
                 return (
                   <tr data-closure-ui={closureCopy.locale} key={s.id}>
-                    <td data-label="Label">
+                    <td data-label={controlText("Label", expansionCopy.locale)}>
                       <div data-coding-schema-row={s.id} className="app-table__identity">
                         <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-table__primary">{expansionCopy.text(s.label)}</span>
                         <span className="app-table__muted">
@@ -636,14 +638,14 @@ function SchemasWorkspace({ teamId }: { teamId: string }) {
                         </span>
                       </div>
                     </td>
-                    <td data-label="Category">{expansionCopy.text(identifierLabel(s.category))}</td>
+                    <td data-label={controlText("Category", expansionCopy.locale)}>{expansionCopy.text(identifierLabel(s.category))}</td>
                     <td data-label="Version" style={{ whiteSpace: "nowrap" }}>{expansionCopy.text(`v${s.version}`)}</td>
                     <td data-label="Status">
                       <AppStatusText tone={s.status === "ARCHIVED" ? "slate" : s.status === "PUBLISHED" ? "green" : "amber"}>
                         {expansionCopy.text(statusText(s.status))}
                       </AppStatusText>
                     </td>
-                    <td data-label="Fields" style={{ textAlign: "right" }}>
+                    <td data-label={controlText("Fields", expansionCopy.locale)} style={{ textAlign: "right" }}>
                       {expansionCopy.text((s as unknown as { _count?: { fields: number } })._count?.fields ?? "—")}
                     </td>
                     <td data-label="">

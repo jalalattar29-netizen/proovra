@@ -1,4 +1,5 @@
 "use client";
+import { filterOptionLabel } from "../../lib/filter-option-copy";
 import {useClosureCopy} from "../../lib/closure-copy/use-closure-copy";
 
 /**
@@ -353,7 +354,7 @@ export function ExternalReviewSubjectPanel({
           </label>
           <label className="app-field-label" style={{ display: "grid", gap: 4, minWidth: 0 }}>{closureCopy.text("Access ends after")}<AppListbox
               value={String(days)}
-              options={EXPIRY_DAYS.map((d) => ({ value: String(d), label: `${d} days` }))}
+              options={EXPIRY_DAYS.map((d) => ({ value: String(d), label: filterOptionLabel(`${d} days`, closureCopy.locale) }))}
               onChange={(next) => setDays(Number(next))}
               ariaLabel={closureCopy.text("Access ends after")}
               triggerProps={{ "data-external-review-days": "" }}

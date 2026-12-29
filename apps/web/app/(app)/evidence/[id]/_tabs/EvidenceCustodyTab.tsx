@@ -19,6 +19,7 @@
  */
 
 "use client";
+import { displayStatus } from "../../../../../lib/evidence-copy/display-status";
 import { useEvidenceCopy as useExpansionCopy } from "../../../../../lib/evidence-copy/use-evidence-copy";
 
 import { custodyEventLabel, custodyLocalDayInstant, custodyLocalDayKey } from "@proovra/shared";
@@ -147,7 +148,7 @@ function EventTimelineCard({
                   {formatDayTitle(group.day)}
                 </h3>
                 <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-detail-chrono-day__total">
-                  {group.total} {expansionCopy.text(group.total === 1 ? "event" : "events")}
+                  {displayStatus(group.total + (group.total === 1 ? " event" : " events"), expansionCopy.locale)}
                 </span>
               </div>
               <ul className="evidence-detail-chrono-rows">

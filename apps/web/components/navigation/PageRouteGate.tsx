@@ -339,6 +339,7 @@ export function PageRouteGate({
     billingElsewhere && access.primaryAction?.href === "/billing" ? null : access.primaryAction;
   const secondaryAction =
     billingElsewhere && access.secondaryAction?.href === "/billing" ? null : access.secondaryAction;
+  const denialText = (text: string) => expansionCopy.locale === "de" ? (denialLabels.get(text) ?? text) : text;
   const deniedActions: SystemStateAction[] = [
     ...(primaryAction
       ? [
@@ -387,10 +388,10 @@ export function PageRouteGate({
     >
       <ProovraDenialState
         kind="forbidden"
-        statusLabel={route.label}
-        title={headline}
-        message={subtitle}
-        actions={deniedActions}
+        statusLabel={denialText(route.label)}
+        title={denialText(headline)}
+        message={denialText(subtitle)}
+        actions={deniedActions.map((action) => ({ ...action, label: denialText(action.label) }))}
         testId={`route-gate-panel-${routeId}`}
       />
     </div>
@@ -402,3 +403,15 @@ export function PageRouteGate({
 // be a local function with one `switch` per denial state; that copy
 // was duplicated by `AccessGate.tsx` and the Tools page. The Phase 3
 // `denial-vocabulary` module is now the single source of truth.
+
+const denialLabels = new Map<string, string>([
+  ["Account settings", "Kontoeinstellungen"],
+  ["Billing & plan", "Abrechnung & Tarif"],
+  ["Search", "Suche"],
+  ["Capture", "Erfassen"],
+  ["Intake links", "Eingangslinks"],
+  ["Back to home", "Zur Startseite"],
+  ["Permission required", "Berechtigung erforderlich"],
+  ["Your role doesn't include the permissions this surface needs. Ask a workspace owner or admin to change your role.", "Ihre Rolle umfasst nicht die erforderlichen Berechtigungen. Bitten Sie einen Inhaber oder Administrator des Arbeitsbereichs, Ihre Rolle zu ändern."],
+  ["Intake links are included in paid plans and are managed by a workspace's owners, admins, and members. On a plan without intake links, open Billing to change plan; in a workspace you were invited to, ask its owner for member access.", "Eingangslinks sind in kostenpflichtigen Tarifen enthalten. Inhaber, Administratoren und Mitglieder des Arbeitsbereichs können sie verwalten. Falls Ihr Tarif keine Eingangslinks enthält, wechseln Sie unter „Abrechnung“ den Tarif. Wurden Sie in einen Arbeitsbereich eingeladen, bitten Sie den Inhaber um Zugriff als Mitglied."],
+]);

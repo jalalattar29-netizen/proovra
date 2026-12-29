@@ -1,4 +1,5 @@
 "use client";
+import { displayStatus } from "../../lib/evidence-copy/display-status";
 import { useEvidenceCopy as useExpansionCopy } from "../../lib/evidence-copy/use-evidence-copy";
 
 import { useOptionalLocale } from "../../lib/locale-context";
@@ -123,10 +124,10 @@ export function EvidenceOutputsCard({
               value={versionText(a.latestPackageVersion)}
               testId="evidence-outputs-package"
             />
-            <Fact label={expansionCopy.text("Trusted timestamp")} value={tsa.label} testId="evidence-outputs-tsa" />
+            <Fact label={expansionCopy.text("Trusted timestamp")} value={displayStatus(tsa.label, locale)} testId="evidence-outputs-tsa" />
             <Fact
               label={expansionCopy.text("Bitcoin anchoring")}
-              value={ots.secondaryStatus ? `${ots.label} · ${ots.secondaryStatus}` : ots.label}
+              value={displayStatus(ots.secondaryStatus ? `${ots.label} · ${ots.secondaryStatus}` : ots.label, locale)}
               testId="evidence-outputs-ots"
             />
             {expansionCopy.text(a.updatedAt ? <Fact label={expansionCopy.text("Last generated")} value={formatDateTime(a.updatedAt)} /> : null)}
@@ -288,7 +289,7 @@ export function EvidenceOutputsCard({
     >
       <div className="rga-attention__head">
         <h2 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} id="evidence-outputs-title" className="rga-attention__title">{expansionCopy.text("Evidence outputs")}</h2>
-        <AttentionBadge text={p.badge} tone={p.tone} />
+        <AttentionBadge text={displayStatus(p.badge, locale)} tone={p.tone} />
       </div>
       <div className="rga-attention__body">{body}</div>
       <div className="rga-attention__actions">{actions}</div>

@@ -107,7 +107,7 @@ export function EvidenceRecordRail({
           {expansionCopy.text(reviewWorkflowStateLabel(workspace.reviewWorkflow.status))}
         </AppStatusText>
         <p className="evidence-detail-rail-field__value" data-evidence-rail-review>
-          <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} data-evidence-rail-decision>{expansionCopy.text("Decision: ")}{expansionCopy.text(workspace.reviewWorkflow.decisionLabel ?? "No decision")}
+          <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} data-evidence-rail-decision>{expansionCopy.locale === "de" ? "Entscheidung: " : expansionCopy.text("Decision: ")}{expansionCopy.text(workspace.reviewWorkflow.decisionLabel ?? "No decision")}
           </span>
           <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-detail-muted" data-evidence-rail-priority>
             <span

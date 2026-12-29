@@ -41,14 +41,14 @@ function MetricCard({ label, value, detail, tone = "default" }: MetricItem) {
   const expansionCopy = useExpansionCopy();
   return (
     <div data-evidence-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} className="app-kpi-card" data-evidence-metric={label}>
-      <span className="app-kpi-card__label">{label}</span>
+      <span className="app-kpi-card__label">{expansionCopy.text(label)}</span>
       <span
         className="app-kpi-card__value"
         data-tone={TONE_TO_VALUE[tone] ?? undefined}
       >
         {value}
       </span>
-      {expansionCopy.text(detail ? <span className="app-kpi-card__meta">{detail}</span> : null)}
+      {detail ? <span className="app-kpi-card__meta">{expansionCopy.text(detail)}</span> : null}
     </div>
   );
 }

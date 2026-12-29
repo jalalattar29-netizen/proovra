@@ -1,4 +1,5 @@
 "use client";
+import { filterOptionLabel } from "../../lib/filter-option-copy";
 import { useBusinessCopy as useExpansionCopy } from "../../lib/business-copy/use-business-copy";
 
 /**
@@ -394,7 +395,7 @@ export function ContactChannelVerificationCard({
               value={channel}
               options={(Object.keys(CHANNEL_LABEL) as Channel[]).map((c) => ({
                 value: c,
-                label: CHANNEL_LABEL[c],
+                label: filterOptionLabel(CHANNEL_LABEL[c], expansionCopy.locale),
               }))}
               disabled={stage.kind !== "IDLE"}
               onChange={(next) => setChannel(next as Channel)}

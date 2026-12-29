@@ -1,4 +1,6 @@
 "use client";
+import { confirmationText } from "../../../../../lib/confirmation-copy";
+import { filterOptionLabel } from "../../../../../lib/filter-option-copy";
 import { useEvidenceCopy as useExpansionCopy } from "../../../../../lib/evidence-copy/use-evidence-copy";
 
 import { evidenceRecordStatusLabel } from "@proovra/shared";
@@ -298,7 +300,7 @@ export function EvidenceRelationshipsSection({
                         value={editing.type}
                         ariaLabel={expansionCopy.text("Relationship type")}
                         onChange={(next) => setEditing({ ...editing, type: next })}
-                        options={RELATIONSHIP_TYPES.map((value) => ({ value, label: value.replace(/_/g, " ") }))}
+                        options={RELATIONSHIP_TYPES.map((value) => ({ value, label: filterOptionLabel(value.replace(/_/g, " "), expansionCopy.locale) }))}
                       />
                     </div>
                     <label className="evidence-detail-field">
@@ -369,9 +371,9 @@ export function EvidenceRelationshipsSection({
                         // (RELATIONSHIP_DELETED reviewer-audit event).
                         void (async () => {
                           const ok = await confirm({
-                            title: "Remove this relationship?",
+                            title: confirmationText("Remove this relationship?", expansionCopy.locale),
                             description: `Remove the "${item.relationshipType.replace(/_/g, " ").toLowerCase()}" relationship with "${item.linkedEvidence.title}"? The linked evidence record itself is not affected.`,
-                            confirmLabel: "Remove relationship",
+                            confirmLabel: confirmationText("Remove relationship", expansionCopy.locale),
                             tone: "warning",
                             testId: "evidence-relationship-remove",
                           });

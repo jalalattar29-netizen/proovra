@@ -1,4 +1,5 @@
 "use client";
+import { filterOptionLabel } from "../../lib/filter-option-copy";
 import { useCasesCopy as useExpansionCopy } from "../../lib/cases-copy/use-cases-copy";
 
 /**
@@ -454,7 +455,9 @@ export function CasesIndex() {
                   {/* PRO-K1-07 — the server's count of every matching case (a
                       lower bound, marked +, when a row filter's scan was cut). */}
                   {envelope.total}
-                  {expansionCopy.text(envelope.totalIsExact === false ? "+" : "")} {expansionCopy.text(envelope.total === 1 && envelope.totalIsExact !== false ? "case" : "cases")}
+                  {expansionCopy.text(envelope.totalIsExact === false ? "+" : "")} {expansionCopy.locale === "de"
+                    ? (envelope.total === 1 && envelope.totalIsExact !== false ? "Fall" : "Fälle")
+                    : expansionCopy.text(envelope.total === 1 && envelope.totalIsExact !== false ? "case" : "cases")}
                 </Badge>
                 <span
                   title={envelope.generatedAt}
@@ -677,7 +680,7 @@ function MatterQueueFilters({
                   data-cases-status-segment={seg.value || "ALL"}
                   onClick={() => set("status", seg.value as CaseStatus | "")}
                 >
-                  {seg.label}
+                  {filterOptionLabel(seg.label, expansionCopy.locale)}
                 </button>
               );
             }))}
@@ -726,8 +729,8 @@ function MatterQueueFilters({
               <AppListbox
                 value={filters.riskLevel}
                 options={[
-                  { value: "", label: "Any risk" },
-                  ...RISK_LEVELS.map((s) => ({ value: s, label: identifierLabel(s) })),
+                  { value: "", label: filterOptionLabel("Any risk", expansionCopy.locale) },
+                  ...RISK_LEVELS.map((s) => ({ value: s, label: expansionCopy.locale === "de" ? ({ NONE: "Kein Risiko", LOW: "Niedrig", MEDIUM: "Mittel", HIGH: "Hoch", CRITICAL: "Kritisch" } as const)[s] : identifierLabel(s) })),
                 ]}
                 onChange={(next) => set("riskLevel", next as MatterRiskLevel | "")}
                 ariaLabel={expansionCopy.text("Risk level")}
@@ -1293,7 +1296,7 @@ function MatterQueueRow({
             data-matter-queue-row-chip="status"
             data-status={row.status}
           >
-            {expansionCopy.text(STATUS_LABEL[row.status as CaseStatus] ?? identifierLabel(row.status))}
+            {filterOptionLabel(STATUS_LABEL[row.status as CaseStatus] ?? identifierLabel(row.status), expansionCopy.locale)}
           </AppStatusText>
           {expansionCopy.text(canSeeAdvancedCaseOps && row.priority && row.priority !== "P2" ? (
             <Badge

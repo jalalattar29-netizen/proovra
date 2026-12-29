@@ -1,4 +1,5 @@
 "use client";
+import { filterOptionLabel } from "../../lib/filter-option-copy";
 import { useCasesCopy as useExpansionCopy } from "../../lib/cases-copy/use-cases-copy";
 
 /**
@@ -603,7 +604,7 @@ export function MatterAccessTab({
               <AppListbox
                 value={selectedTeamId}
                 options={[
-                  { value: "", label: "Choose a team" },
+                  { value: "", label: filterOptionLabel("Choose a team", expansionCopy.locale) },
                   ...teamCandidates.data.map((t) => ({ value: t.id, label: t.name })),
                 ]}
                 onChange={(next) => setSelectedTeamId(next)}

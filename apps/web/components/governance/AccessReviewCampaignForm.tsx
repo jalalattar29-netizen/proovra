@@ -1,4 +1,5 @@
 "use client";
+import { fixedFilterLabel } from "../../lib/fixed-filter-label";
 import {useAdvancedCopy as useExpansionCopy} from "../../lib/advanced-copy/use-advanced-copy";
 
 /**
@@ -81,10 +82,10 @@ export function AccessReviewCampaignForm({
 
   const memberOptions = useMemo(
     () => [
-      { value: "", label: roster.members.length ? "Select a member…" : "No members available" },
+      { value: "", label: fixedFilterLabel(roster.members.length ? "Select a member…" : "No members available", expansionCopy.locale) },
       ...roster.members.map((m) => ({ value: m.userId, label: memberLabel(m) })),
     ],
-    [roster.members],
+    [roster.members, expansionCopy.locale],
   );
 
   const addItem = useCallback(() => {
@@ -262,7 +263,7 @@ export function AccessReviewCampaignForm({
               reset();
             }}
             options={[
-              { value: "", label: "Whole organization" },
+              { value: "", label: fixedFilterLabel("Whole organization", expansionCopy.locale) },
               ...org.departments.map((d) => ({ value: d.id, label: d.name })),
             ]}
             hint="Narrows the campaign to one department. The organization itself is derived server-side."

@@ -1,4 +1,5 @@
 "use client";
+import { filterOptionLabel } from "../../lib/filter-option-copy";
 import {useAdvancedCopy as useExpansionCopy} from "../../lib/advanced-copy/use-advanced-copy";
 
 /**
@@ -652,7 +653,7 @@ function ProviderBudgetCreateForm({
           <AppListbox
             value={provider}
             options={[
-              { value: "", label: "All providers" },
+              { value: "", label: filterOptionLabel("All providers", expansionCopy.locale) },
               ...MEDIA_INTELLIGENCE_PROVIDERS.map((p) => ({ value: p, label: identifierLabel(p) })),
             ]}
             onChange={(next) => setProvider(next as MediaIntelligenceProvider | "")}

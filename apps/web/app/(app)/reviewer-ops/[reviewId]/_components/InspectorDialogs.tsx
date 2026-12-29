@@ -1,4 +1,5 @@
 "use client";
+import { filterOptionLabel } from "../../../../../lib/filter-option-copy";
 import {usePublicCompletionCopy as useExpansionCopy} from "../../../../../lib/public-completion-copy/use-public-completion-copy";
 
 /**
@@ -241,7 +242,9 @@ export function ReassignDialog({
             id={`${id}-reviewer`}
             value={choice}
             options={[
-              { value: "", label: handoff ? "Choose a second reviewer…" : "Choose a reviewer…" },
+              { value: "", label: expansionCopy.locale === "de"
+                ? (handoff ? "Zweitprüfer auswählen…" : "Prüfer auswählen…")
+                : (handoff ? "Choose a second reviewer…" : "Choose a reviewer…") },
               ...reviewers.map((r) => {
                 const name = reviewerIdentityLabel(r);
                 // 2026-12-01 — an escalation picker: the server's own reassign
@@ -456,7 +459,7 @@ export function EscalateDialog({
         <AppListbox
           id={`${id}-reason`}
           value={reason}
-          options={ESCALATE_REASONS.map((r) => ({ value: r, label: escalationReasonLabel(r) }))}
+          options={ESCALATE_REASONS.map((r) => ({ value: r, label: filterOptionLabel(escalationReasonLabel(r), expansionCopy.locale) }))}
           onChange={(next) => setReason(next)}
           disabled={busy}
           wrapValue
@@ -467,7 +470,9 @@ export function EscalateDialog({
         <AppListbox
           id={`${id}-severity`}
           value={severity}
-          options={[...ESCALATE_SEVERITIES]}
+          options={ESCALATE_SEVERITIES.map((option) => ({
+            ...option, label: filterOptionLabel(option.label, expansionCopy.locale),
+          }))}
           onChange={(next) => setSeverity(next)}
           disabled={busy}
           style={{ maxWidth: "100%" }}

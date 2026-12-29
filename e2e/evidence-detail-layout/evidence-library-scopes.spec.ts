@@ -19,6 +19,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 import { envelopeFor } from "./_fixtures";
+import {inspectLayout, layouts, prepareLayout} from "../german-layout-check";
 
 function evidenceRow(i: number) {
   return {
@@ -84,7 +85,12 @@ async function openLibrary(page: Page): Promise<void> {
       return json({ scope: scope ?? "active", items, totalCount: items.length });
     }
     if (path.endsWith("/v1/evidence/library-summary")) {
-      return json({ scope: "active", totalActive: items.length, totalTrash: 0 });
+      return json({
+        scope: url.searchParams.get("scope") ?? "active",
+        totalActiveRecords: items.length, reportsReadyCount: items.length,
+        packagesReadyCount: 0, packagesMissingCount: items.length,
+        storageProtectedCount: 0, multipartCount: 0, unassignedCount: items.length,
+      });
     }
     if (path.endsWith("/v1/evidence/saved-views")) return json({ views: [] });
     if (path.endsWith("/v1/cases")) return json({ cases: [], items: [] });
@@ -157,3 +163,32 @@ test.describe("Evidence Library — Active / Archived / Trash", () => {
     expect(body).not.toMatch(/\bDeleted\b/);
   });
 });
+
+for (const lang of ["de","en"]) for (const width of layouts) {
+  test("DE08 library " + lang + " " + width, async ({page}) => {
+    test.setTimeout(90000);
+    const name = "library-" + lang + "-" + width;
+    const de = lang === "de";
+    await prepareLayout(page,width,lang);
+    await openLibrary(page);
+    await expect(page.locator("html")).toHaveAttribute("lang",lang);
+    const scope = page.locator("#scope-filter");
+    const controls = "[data-evidence-filters] .app-listbox__value-text, .evidence-library-filter-chip__prefix";
+    await expect(scope).toContainText(de ? "Aktiv" : "Active");
+    await expect(page.locator("#sort-filter")).toContainText(de ? "Neueste zuerst" : "Newest");
+    await inspectLayout(page,name+"-initial",controls);
+    const metrics = page.locator("[data-evidence-metrics]");
+    await expect.soft(metrics).toContainText(de ? "Aktive Datensätze" : "Active records");
+    await expect.soft(metrics).not.toContainText(/undefined|NaN|null/);
+    await expect.soft(metrics.locator('[data-evidence-metric="Active records"] .app-kpi-card__value')).toHaveText("2");
+    await scope.click();
+    const trash = de ? "Papierkorb" : "Trash";
+    const choice = page.getByRole("option",{name:trash,exact:true});
+    await expect(choice).toBeVisible();
+    await inspectLayout(page,name+"-open",'[role="listbox"], .app-listbox__option-label');
+    await choice.click();
+    await expect.poll(() => requestedScopes.includes("trash")).toBe(true);
+    await expect(scope).toContainText(trash);
+    await inspectLayout(page,name+"-selected",controls);
+  });
+}

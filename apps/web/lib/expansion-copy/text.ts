@@ -5,11 +5,14 @@ type Row={id:number;en:string;de:string;deOne?:string;grammar?:Record<string,Rec
 const rows:readonly Row[]=EXPANSION_MESSAGES;
 const german=new Map(rows.map(r=>[r.en,r.de]));
 const escape=(s:string)=>s.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
-const templates=rows.filter(r=>/\{\d+\}/.test(r.en)).map(r=>({...r,pattern:new RegExp('^'+r.en.split(/\{\d+\}/).map(escape).join('([\\s\\S]*?)')+'$')}));
+// Bare connectors are not sentence templates. Match counters explicitly.
+const templates=rows.filter(r=>/\{\d+\}/.test(r.en) && r.en !== "{0} of {1}" && r.en !== "{0} for {1}").map(r=>({...r,pattern:new RegExp('^'+r.en.split(/\{\d+\}/).map(escape).join('([\\s\\S]*?)')+'$')}));
 export function expansionText<T>(value:T,locale:string):T{
  if(locale!=='de'||typeof value!=='string')return value;
  const normalized=value.replace(/\s+/g,' ').trim(),exact=german.get(normalized);
  if(exact!==undefined)return ((value.match(/^\s*/)?.[0]??'')+exact+(value.match(/\s*$/)?.[0]??'')) as T;
+ const counter=value.match(/^(\s*\d[\d.,]*\s+)of(\s+\d[\d.,]*\s*)$/);
+ if(counter)return (counter[1]+"von"+counter[2]) as T;
  for(const row of templates){const m=value.match(row.pattern);if(!m)continue;const args=m.slice(1);
   if(row.grammar&&Object.entries(row.grammar).some(([i,rule])=>!Object.prototype.hasOwnProperty.call(rule,args[Number(i)])))continue;
   const de=row.deOne&&Number(args[0])===1?row.deOne:row.de;

@@ -1,4 +1,5 @@
 "use client";
+import { filterOptionLabel } from "../../../../lib/filter-option-copy";
 import {useClosureCopy} from "../../../../lib/closure-copy/use-closure-copy";
 
 /**
@@ -510,7 +511,7 @@ export function SiuPanel({ caseId, teamId, evidenceOptions = [] }: SiuPanelProps
             <span style={mutedText}>{closureCopy.text("Claim type")}</span>{" "}
             <AppListbox
               value={newClaimType}
-              options={SIU_CLAIM_TYPES.map((t) => ({ value: t, label: t.replace(/_/g, " ") }))}
+              options={SIU_CLAIM_TYPES.map((t) => ({ value: t, label: filterOptionLabel(t.replace(/_/g, " "), closureCopy.locale) }))}
               onChange={(v) => setNewClaimType(v)}
               disabled={busy}
               ariaLabel={closureCopy.text("Claim type")}

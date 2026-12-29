@@ -1,4 +1,6 @@
 "use client";
+import { controlText } from "../../../../lib/customer-control-labels";
+import { filterOptionLabel } from "../../../../lib/filter-option-copy";
 import {useClosureCopy} from "../../../../lib/closure-copy/use-closure-copy";
 import { useEvidenceCopy as useExpansionCopy } from "../../../../lib/evidence-copy/use-evidence-copy";
 
@@ -459,31 +461,31 @@ function DisagreementRowGroup({
   return (
     <>
       <tr data-disagreement-row={row.id}>
-        <td data-label="State">
+        <td data-label={controlText("State", expansionCopy.locale)}>
           <AppStatusText tone="slate">{expansionCopy.text(STATE_LABELS[row.state] ?? "Unknown state")}</AppStatusText>
         </td>
-        <td data-label="Review">
+        <td data-label={controlText("Review", expansionCopy.locale)}>
           <a data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} href={`/reviewer-ops/${encodeURIComponent(row.workflowId)}`} className="review-rows__ref">
             {expansionCopy.text(recordReference("Review", row.workflowId))}
           </a>
         </td>
-        <td data-label="Owner">
+        <td data-label={controlText("Owner", expansionCopy.locale)}>
           <OwnerCell row={row} />
         </td>
-        <td data-label="Challenger">
+        <td data-label={controlText("Challenger", expansionCopy.locale)}>
           {expansionCopy.text(row.challengerUserId ? (
             <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text(personLabel(row, row.challengerUserId))}</span>
           ) : (
             <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-table__muted">{expansionCopy.text("not recorded")}</span>
           ))}
         </td>
-        <td data-label="Age">
+        <td data-label={controlText("Age", expansionCopy.locale)}>
           {formatAge(row.filedAtUtc, row.resolvedAtUtc)}
         </td>
-        <td data-label="Resolution">
+        <td data-label={controlText("Resolution", expansionCopy.locale)}>
           <ResolutionCell row={row} />
         </td>
-        <td data-label="Challenger rationale">
+        <td data-label={controlText("Challenger rationale", expansionCopy.locale)}>
           <ChallengerRationalePreview value={row.challengerRationale} />
         </td>
         <td data-label="">
@@ -678,8 +680,8 @@ function ResolveVerdictPicker({
         <AppListbox
           value={verdict}
           options={[
-            { value: "", label: "Choose a verdict…" },
-            ...RESOLUTION_VERDICTS.map((v) => ({ value: v, label: VERDICT_LABELS[v] ?? v })),
+            { value: "", label: filterOptionLabel("Choose a verdict…", expansionCopy.locale) },
+            ...RESOLUTION_VERDICTS.map((v) => ({ value: v, label: filterOptionLabel(VERDICT_LABELS[v] ?? v, expansionCopy.locale) })),
           ]}
           onChange={(next) => setVerdict(next as ReviewerVerdict | "")}
           disabled={busy}

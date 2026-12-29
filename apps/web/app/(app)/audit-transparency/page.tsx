@@ -1,4 +1,6 @@
 "use client";
+import { catalogOptionLabel } from "../../../lib/catalog-option-copy";
+import { filterOptionLabel } from "../../../lib/filter-option-copy";
 import {useClosureCopy} from "../../../lib/closure-copy/use-closure-copy";
 
 /**
@@ -128,10 +130,10 @@ function AuditTransparencyShell() {
                 setCategory(v as AuditTransparencyCategory | "ALL")
               }
               options={[
-                { value: "ALL", label: "All" },
+                { value: "ALL", label: filterOptionLabel("All", closureCopy.locale) },
                 ...AUDIT_TRANSPARENCY_CATEGORIES.map((c) => ({
                   value: c,
-                  label: identifierLabel(c),
+                  label: catalogOptionLabel(c, closureCopy.locale, identifierLabel(c)),
                 })),
               ]}
             />
@@ -215,7 +217,7 @@ function AuditTransparencyShell() {
                         <td style={td}>
                           {formatUtcAuditDateTime(e.occurredAtUtc)}
                         </td>
-                        <td style={td}>{closureCopy.text(identifierLabel(e.category))}</td>
+                        <td style={td}>{catalogOptionLabel(e.category, closureCopy.locale, closureCopy.text(identifierLabel(e.category)))}</td>
                         <td style={td}>
                           {closureCopy.text(identifierLabel(e.code))}
                         </td>

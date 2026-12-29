@@ -13,15 +13,17 @@
 
 "use client";
 
+import { useOptionalLocale } from "../../../lib/locale-context";
 import { PageRouteGate } from "../../../components/navigation/PageRouteGate";
 import { ReviewInbox } from "../../../components/reviewer-experience/ReviewInbox";
 // PHASE 7 §10.5 — owning-context banner.
 import { WorkspaceContextBanner } from "../../../lib/platform-context/WorkspaceContextBanner";
 
 export default function ReviewPage() {
+  const locale = useOptionalLocale();
   return (
     <PageRouteGate routeId="review.queue">
-      <WorkspaceContextBanner action="Reviewing evidence in" />
+      <WorkspaceContextBanner action={locale === "de" ? "Beweisprüfung in" : "Reviewing evidence in"} />
       <ReviewInbox />
     </PageRouteGate>
   );

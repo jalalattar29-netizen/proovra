@@ -1,4 +1,5 @@
 "use client";
+import { monitoringLabel } from "../../lib/monitoring-option-copy";
 import {usePublicCompletionCopy as useExpansionCopy} from "../../lib/public-completion-copy/use-public-completion-copy";
 import { AppListbox } from "../app-primitives/AppListbox";
 import { AppStatusText } from "../app-primitives/AppStatusText";
@@ -143,7 +144,7 @@ export function QcSamplingPanel() {
           <AppListbox
             value={strategy}
             options={[
-              ...STRATEGIES.map((s) => ({ value: s.value, label: s.label })),
+              ...STRATEGIES.map((s) => ({ value: s.value, label: monitoringLabel(s.label, expansionCopy.locale) })),
             ]}
             onChange={(next) => setStrategy(next)}
             ariaLabel={expansionCopy.text("Sampling strategy")}

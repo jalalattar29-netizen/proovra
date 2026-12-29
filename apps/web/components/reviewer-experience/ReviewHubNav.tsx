@@ -1,4 +1,5 @@
 "use client";
+import {reviewText} from "../../lib/reviewer-workspace/review-hub-copy";
 import {useClosureCopy} from "../../lib/closure-copy/use-closure-copy";
 
 /**
@@ -138,10 +139,10 @@ export function ReviewToolsPanel() {
                 <span className="app-title-icon review-tool-tile__icon" aria-hidden="true">
                   <Icon focusable="false" />
                 </span>
-                <span className="review-tool-tile__title">{t.label}</span>
-                <span className="review-tool-tile__purpose">{t.purpose}</span>
+                <span className="review-tool-tile__title">{reviewText(t.label, closureCopy.locale)}</span>
+                <span className="review-tool-tile__purpose">{reviewText(t.purpose, closureCopy.locale)}</span>
                 <span className="review-tool-tile__action">
-                  {t.action}
+                  {reviewText(t.action, closureCopy.locale)}
                   <ArrowRight className="review-tool-tile__arrow" aria-hidden="true" focusable="false" />
                 </span>
               </Link>
@@ -171,7 +172,7 @@ export function ReviewHubNav({ active }: { active: ReviewHubTabId }) {
               aria-current={isActive ? "page" : undefined}
               data-review-hub-tab={tab.id}
             >
-              {tab.label}
+              {reviewText(tab.label, closureCopy.locale)}
             </Link>
           );
         })}

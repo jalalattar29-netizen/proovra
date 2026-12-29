@@ -1,4 +1,5 @@
 "use client";
+import { filterOptionLabel } from "../../lib/filter-option-copy";
 import {useClosureCopy} from "../../lib/closure-copy/use-closure-copy";
 
 /**
@@ -538,11 +539,11 @@ export function ReviewerBulkOpsBar({
         <AppListbox
           value={noteAction ?? ""}
           options={[
-            { value: "", label: "— with note —" },
-            { value: "ESCALATE", label: "Escalate" },
-            { value: "PAUSE", label: "Pause" },
-            { value: "REQUEST_INFO", label: "Request info" },
-            { value: "CLOSE", label: "Close" },
+            { value: "", label: filterOptionLabel("— with note —", closureCopy.locale) },
+            { value: "ESCALATE", label: filterOptionLabel("Escalate", closureCopy.locale) },
+            { value: "PAUSE", label: filterOptionLabel("Pause", closureCopy.locale) },
+            { value: "REQUEST_INFO", label: filterOptionLabel("Request info", closureCopy.locale) },
+            { value: "CLOSE", label: filterOptionLabel("Close", closureCopy.locale) },
           ]}
           onChange={(next) => {
             const v = next as BulkAction | "";

@@ -1,4 +1,5 @@
 "use client";
+import { filterOptionLabel } from "../../lib/filter-option-copy";
 import {useClosureCopy} from "../../lib/closure-copy/use-closure-copy";
 
 /**
@@ -1886,6 +1887,7 @@ function ChoiceWidget({
   payloadKey: string;
   toPayload: (val: string) => unknown;
 }) {
+  const closureCopy = useClosureCopy();
   const { draft, setDraft, settle } = useDraft(serverValue, serverValue, status, sync);
   return (
     <AppListbox
@@ -1893,7 +1895,7 @@ function ChoiceWidget({
       value={draft}
       options={[
         // "Not set" clears; offered whenever clearing is possible.
-        ...(canClear || draft === "" ? [{ value: "", label: "Not set" }] : []),
+        ...(canClear || draft === "" ? [{ value: "", label: filterOptionLabel("Not set", closureCopy.locale) }] : []),
         ...options.map((o) => ({ value: o.value, label: o.label })),
       ]}
       onChange={(next) => {

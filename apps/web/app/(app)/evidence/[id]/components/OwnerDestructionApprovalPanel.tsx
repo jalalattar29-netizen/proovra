@@ -1,4 +1,5 @@
 "use client";
+import { confirmationText } from "../../../../../lib/confirmation-copy";
 import { useEvidenceCopy as useExpansionCopy } from "../../../../../lib/evidence-copy/use-evidence-copy";
 
 /**
@@ -107,10 +108,10 @@ export function OwnerDestructionApprovalPanel({
 
   const approve = async () => {
     const ok = await confirm({
-      title: "Approve permanent deletion of this record?",
+      title: confirmationText("Approve permanent deletion of this record?", expansionCopy.locale),
       description:
         "This approves deleting this record only, for the time it is in the trash now. It does not delete anything immediately: the trash grace period, the eight-year retention, Object Lock and any legal hold still apply, and the record is deleted only when all of them allow it. Restoring the record cancels the approval. You can withdraw it until deletion starts.",
-      confirmLabel: "Approve permanent deletion",
+      confirmLabel: confirmationText("Approve permanent deletion", expansionCopy.locale),
       tone: "danger",
     });
     if (!ok) return;
@@ -136,9 +137,9 @@ export function OwnerDestructionApprovalPanel({
 
   const withdraw = async () => {
     const ok = await confirm({
-      title: "Withdraw your approval?",
-      description: "The record stays in the trash and will not be permanently deleted unless you approve again.",
-      confirmLabel: "Withdraw approval",
+      title: confirmationText("Withdraw your approval?", expansionCopy.locale),
+      description: confirmationText("The record stays in the trash and will not be permanently deleted unless you approve again.", expansionCopy.locale),
+      confirmLabel: confirmationText("Withdraw approval", expansionCopy.locale),
     });
     if (!ok) return;
     setBusy(true);

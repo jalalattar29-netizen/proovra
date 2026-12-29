@@ -1,4 +1,5 @@
 "use client";
+import { inspectorText } from "../../../lib/reviewer-workspace/inspector-copy";
 import {useClosureCopy} from "../../../lib/closure-copy/use-closure-copy";
 
 /**
@@ -64,7 +65,7 @@ export function MediaViewer(props: MediaViewerProps) {
           fontSize: 13,
         }}
       >
-        {closureCopy.text(PREVIEW_UNAVAILABLE_COPY[props.unavailable ?? "loading"])}
+        {closureCopy.text(inspectorText(PREVIEW_UNAVAILABLE_COPY[props.unavailable ?? "loading"], closureCopy.locale))}
       </div>
     );
   }

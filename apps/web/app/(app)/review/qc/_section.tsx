@@ -1,4 +1,7 @@
 "use client";
+import { controlText } from "../../../../lib/customer-control-labels";
+import { monitoringLabel } from "../../../../lib/monitoring-option-copy";
+import { filterOptionLabel } from "../../../../lib/filter-option-copy";
 import {useClosureCopy} from "../../../../lib/closure-copy/use-closure-copy";
 import { useEvidenceCopy as useExpansionCopy } from "../../../../lib/evidence-copy/use-evidence-copy";
 
@@ -449,16 +452,16 @@ function QcWorkspace({ teamId }: { teamId: string }) {
         <div>
           {expansionCopy.text(mineOnly ? (
             <OperationalEmptyState
-              kicker="Quality control"
+              kicker={monitoringLabel("Quality control", expansionCopy.locale)}
               title={expansionCopy.text("No QC samples are assigned to you.")}
-              reason="Clear the filter to see every sample in this workspace."
+              reason={monitoringLabel("Clear the filter to see every sample in this workspace.", expansionCopy.locale)}
               emptyStateCode="review_qc_empty_mine"
             />
           ) : (
             <OperationalEmptyState
-              kicker="Quality control"
+              kicker={monitoringLabel("Quality control", expansionCopy.locale)}
               title={expansionCopy.text("No QC samples are available in this workspace yet.")}
-              reason="Samples are created from workflows that close through the real approve or reject paths. If the tables are empty, either no sampled closures exist yet or the sampled set has not reached this workspace scope."
+              reason={monitoringLabel("Samples are created from workflows that close through the real approve or reject paths. If the tables are empty, either no sampled closures exist yet or the sampled set has not reached this workspace scope.", expansionCopy.locale)}
               actions={[
                 { label: closureCopy.text("Open reviewer queues"), href: "/review/queues?queue=COMPLETED_RECENTLY" },
                 { label: closureCopy.text("Review SLA pressure"), href: "/reviewer-ops/sla" },
@@ -588,14 +591,14 @@ function QcTable({
             return (
               <RowFragment key={r.id} sampleId={r.id}>
                 <tr data-qc-row={r.id}>
-                  <td data-label="Review">
+                  <td data-label={controlText("Review", expansionCopy.locale)}>
                     <a data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} href={`/reviewer-ops/${encodeURIComponent(r.workflowId)}`} className="review-rows__ref">
                       {expansionCopy.text(recordReference("Review", r.workflowId))}
                     </a>
                   </td>
-                  <td data-label="State">{expansionCopy.text(identifierLabel(r.state))}</td>
-                  <td data-label="QC reviewer" data-qc-assignee={r.id}>{expansionCopy.text(reviewerName(r.qcReviewerUserId))}</td>
-                  <td data-label="Verdict">
+                  <td data-label={controlText("State", expansionCopy.locale)}>{expansionCopy.text(identifierLabel(r.state))}</td>
+                  <td data-label={controlText("QC reviewer", expansionCopy.locale)} data-qc-assignee={r.id}>{expansionCopy.text(reviewerName(r.qcReviewerUserId))}</td>
+                  <td data-label={controlText("Verdict", expansionCopy.locale)}>
                     {expansionCopy.text(r.verdict ? identifierLabel(r.verdict) : "—")}
                     {expansionCopy.text(r.failureReason ? (
                       <div className="app-table__muted">
@@ -604,7 +607,7 @@ function QcTable({
                       </div>
                     ) : null)}
                   </td>
-                  <td data-label="Sampled at">{formatUserDateTime(r.sampledAtUtc)}</td>
+                  <td data-label={controlText("Sampled at", expansionCopy.locale)}>{formatUserDateTime(r.sampledAtUtc)}</td>
                   <td data-label="" style={{ flexWrap: "wrap" }}>
                     {expansionCopy.text(readOnly ? (
                       "—"
@@ -766,7 +769,7 @@ function QcAssignForm({
         <label data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} htmlFor={fieldId} className="app-field-label" style={{ display: "grid", gap: 4, flex: "1 1 200px", minWidth: 0 }}>{expansionCopy.text("QC reviewer")}<AppListbox
             value={choice}
             options={[
-              { value: "", label: "Choose a reviewer…" },
+              { value: "", label: filterOptionLabel("Choose a reviewer…", expansionCopy.locale) },
               ...reviewers.value.map((rv) => ({ value: rv.userId, label: rv.displayName ?? UNNAMED_REVIEWER })),
             ]}
             onChange={(next) => setChoice(next)}
@@ -872,7 +875,7 @@ function QcFailPicker({
         <AppListbox
           value={failureReason}
           options={[
-            { value: "", label: "Choose a reason…" },
+            { value: "", label: filterOptionLabel("Choose a reason…", expansionCopy.locale) },
             ...QC_FAILURE_REASONS.map((r) => ({ value: r, label: QC_FAILURE_REASON_LABELS[r] ?? r })),
           ]}
           onChange={(next) => setFailureReason(next)}

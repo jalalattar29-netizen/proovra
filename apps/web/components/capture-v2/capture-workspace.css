@@ -4792,3 +4792,19 @@
     word-break: normal;
   }
 }
+
+/* Narrow capture actions */
+@media (max-width: 380px) {
+  .capture-flow .capture-finish .capture-phase5-final-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .capture-flow .capture-finish .capture-phase5-final-actions > button:is(.capture-clear-button, .capture-finish-button) {
+    flex: none !important;
+    width: 100%;
+    min-width: 0;
+    white-space: normal;
+    height: auto;
+    min-height: 44px;
+  }
+}

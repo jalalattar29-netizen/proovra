@@ -32,6 +32,7 @@
  */
 
 "use client";
+import { displayStatus } from "../../../../../lib/evidence-copy/display-status";
 import { useEvidenceCopy as useExpansionCopy } from "../../../../../lib/evidence-copy/use-evidence-copy";
 
 import type { ReactNode } from "react";
@@ -211,7 +212,7 @@ function FactsGrid({ items }: { items: Array<{ label: string; value: string }> }
       {items.map((item) => (
         <div key={item.label} className="evidence-detail-fact">
           <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-detail-fact__label">{expansionCopy.text(item.label)}</span>
-          <span className="evidence-detail-fact__value">{item.value}</span>
+          <span className="evidence-detail-fact__value">{displayStatus(item.value, expansionCopy.locale)}</span>
         </div>
       ))}
     </div>
@@ -250,7 +251,7 @@ function MatrixGrid({ items }: { items: MatrixItem[] }) {
                 </span>
               ) : null)}
             </div>
-            <span className="evidence-detail-matrix-cell__value">{item.value}</span>
+            <span className="evidence-detail-matrix-cell__value">{displayStatus(item.value, expansionCopy.locale)}</span>
           </div>
         );
       })}

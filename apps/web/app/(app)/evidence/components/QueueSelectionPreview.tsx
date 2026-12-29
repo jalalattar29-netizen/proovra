@@ -734,13 +734,13 @@ export function QueueSelectionPreview({
     return (
       <Modal
         open
-        title={INSPECTOR_TITLE}
-        description={INSPECTOR_SUPPORT}
+        title={expansionCopy.text(INSPECTOR_TITLE)}
+        description={expansionCopy.text(INSPECTOR_SUPPORT)}
         onClose={onClose}
         testid="evidence-queue-inspector"
         footer={footer}
       >
-        <p className="app-hint evidence-library-inspector__support">{INSPECTOR_SUPPORT}</p>
+        <p className="app-hint evidence-library-inspector__support">{expansionCopy.text(INSPECTOR_SUPPORT)}</p>
         {body}
       </Modal>
     );
@@ -773,9 +773,9 @@ export function QueueSelectionPreview({
           </button>
         </div>
         <h2 id="evidence-inspector-title" className="evidence-library-inspector__title">
-          {INSPECTOR_TITLE}
+          {expansionCopy.text(INSPECTOR_TITLE)}
         </h2>
-        <p className="app-hint evidence-library-inspector__support">{INSPECTOR_SUPPORT}</p>
+        <p className="app-hint evidence-library-inspector__support">{expansionCopy.text(INSPECTOR_SUPPORT)}</p>
       </header>
 
       <div className="evidence-library-inspector__body">{body}</div>

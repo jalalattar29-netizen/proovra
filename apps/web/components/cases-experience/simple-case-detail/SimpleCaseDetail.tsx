@@ -1,4 +1,5 @@
 "use client"; import { ownedPresentationText } from "../../../lib/owned-presentation-copy";
+import { controlText } from "../../../lib/customer-control-labels";
 import { useCasesCopy as useExpansionCopy } from "../../../lib/cases-copy/use-cases-copy";
 import { ExternalReviewSubjectPanel } from "../../external-review/ExternalReviewSubjectPanel";
 import { identifierLabel } from "@proovra/shared";
@@ -2602,7 +2603,7 @@ export function SettingsTab({
         >
           <CaseStatusSelect
             value={caseDetail.status}
-            options={CASE_STATUS_OPTIONS}
+            options={CASE_STATUS_OPTIONS.map(option => ({ ...option, label: controlText(option.label, expansionCopy.locale) }))}
             disabled={!canChangeStatus || busy}
             title={expansionCopy.text(viewer.disabledReasons.changeStatus ?? undefined)}
             onSelect={(next) => {

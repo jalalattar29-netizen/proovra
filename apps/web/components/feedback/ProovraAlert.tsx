@@ -1,4 +1,5 @@
 "use client";
+import { feedbackAction, germanFeedback } from "../../lib/feedback/german-feedback";
 import {useClosureCopy} from "../../lib/closure-copy/use-closure-copy";
 
 /**
@@ -43,6 +44,7 @@ export function ProovraAlert({
   variant?: "card" | "inline";
 }) {
   const closureCopy = useClosureCopy();
+  const translated = germanFeedback(closureCopy.locale, title, children);
   const tone = SEVERITY[severity];
   return (
     <div data-closure-ui={closureCopy.locale}
@@ -59,14 +61,14 @@ export function ProovraAlert({
         <FeedbackIcon severity={severity} size={15} />
       </span>
       <div style={{ flex: 1, minWidth: 0 }}>
-        {title ? <div style={titleStyle}>{title}</div> : null}
-        <div style={bodyStyle}>{children}</div>
+        {title ? <div style={titleStyle}>{translated?.title ?? title}</div> : null}
+        <div style={bodyStyle}>{translated?.message ?? children}</div>
         {actions.length > 0 ? (
           <div style={{ display: "flex", flexWrap: "wrap", gap: 14, marginTop: 8 }}>
             {actions.map((a) =>
               a.href ? (
                 <a key={a.label} href={a.href} style={{ ...linkStyle, color: tone.accent }}>
-                  {a.label}
+                  {translated ? feedbackAction(a.label) : a.label}
                 </a>
               ) : (
                 <button
@@ -75,7 +77,7 @@ export function ProovraAlert({
                   onClick={a.onClick}
                   style={{ ...linkStyle, color: tone.accent, background: "transparent", border: 0, cursor: "pointer", padding: 0 }}
                 >
-                  {a.label}
+                  {translated ? feedbackAction(a.label) : a.label}
                 </button>
               ),
             )}

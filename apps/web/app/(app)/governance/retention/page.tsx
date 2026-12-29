@@ -1,4 +1,5 @@
 "use client";
+import { filterOptionLabel } from "../../../../lib/filter-option-copy";
 import {useAdvancedCopy as useExpansionCopy} from "../../../../lib/advanced-copy/use-advanced-copy";
 
 /**
@@ -561,11 +562,11 @@ function RetentionPoliciesPageInner() {
               value={evidenceTypeFilter}
               onChange={setEvidenceTypeFilter}
               options={[
-                { value: "", label: "Any" },
-                { value: "PHOTO", label: "Photo" },
-                { value: "VIDEO", label: "Video" },
-                { value: "AUDIO", label: "Audio" },
-                { value: "DOCUMENT", label: "Document" },
+                { value: "", label: filterOptionLabel("Any", expansionCopy.locale) },
+                { value: "PHOTO", label: filterOptionLabel("Photo", expansionCopy.locale) },
+                { value: "VIDEO", label: filterOptionLabel("Video", expansionCopy.locale) },
+                { value: "AUDIO", label: filterOptionLabel("Audio", expansionCopy.locale) },
+                { value: "DOCUMENT", label: filterOptionLabel("Document", expansionCopy.locale) },
               ]}
             />
             <FilterBar.Select
@@ -574,10 +575,10 @@ function RetentionPoliciesPageInner() {
               value={jurisdictionFilter}
               onChange={setJurisdictionFilter}
               options={[
-                { value: "", label: "Any" },
-                { value: "EU", label: "Eu" },
-                { value: "UK", label: "Uk" },
-                { value: "US", label: "Us" },
+                { value: "", label: filterOptionLabel("Any", expansionCopy.locale) },
+                { value: "EU", label: filterOptionLabel("Eu", expansionCopy.locale) },
+                { value: "UK", label: filterOptionLabel("Uk", expansionCopy.locale) },
+                { value: "US", label: filterOptionLabel("Us", expansionCopy.locale) },
               ]}
             />
           </FilterBar>
@@ -747,11 +748,11 @@ function RetentionPoliciesPageInner() {
               value={statusFilter}
               onChange={(v) => setStatusFilter(v as PolicyStatus | "ALL")}
               options={[
-                { value: "ALL", label: "All" },
-                { value: "ACTIVE", label: "Active" },
-                { value: "PAUSED", label: "Paused" },
-                { value: "SUPERSEDED", label: "Superseded" },
-                { value: "ARCHIVED", label: "Archived" },
+                { value: "ALL", label: filterOptionLabel("All", expansionCopy.locale) },
+                { value: "ACTIVE", label: filterOptionLabel("Active", expansionCopy.locale) },
+                { value: "PAUSED", label: filterOptionLabel("Paused", expansionCopy.locale) },
+                { value: "SUPERSEDED", label: filterOptionLabel("Superseded", expansionCopy.locale) },
+                { value: "ARCHIVED", label: filterOptionLabel("Archived", expansionCopy.locale) },
               ]}
             />
           </FilterBar>
@@ -1069,10 +1070,10 @@ function CreatePolicyModal({
           <AppListbox
             value={scope}
             options={[
-              { value: "WORKSPACE", label: "Workspace" },
-              { value: "EVIDENCE_TYPE", label: "Evidence type" },
-              { value: "CASE", label: "Case" },
-              { value: "REGULATORY", label: "Regulatory" },
+              { value: "WORKSPACE", label: filterOptionLabel("Workspace", expansionCopy.locale) },
+              { value: "EVIDENCE_TYPE", label: filterOptionLabel("Evidence type", expansionCopy.locale) },
+              { value: "CASE", label: filterOptionLabel("Case", expansionCopy.locale) },
+              { value: "REGULATORY", label: filterOptionLabel("Regulatory", expansionCopy.locale) },
             ]}
             onChange={(next) => setScope(next as PolicyScope)}
           />

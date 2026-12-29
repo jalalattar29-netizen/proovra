@@ -1,4 +1,5 @@
 "use client";
+import { filterOptionLabel } from "../../lib/filter-option-copy";
 import { useBusinessCopy as useExpansionCopy } from "../../lib/business-copy/use-business-copy";
 
 /**
@@ -874,8 +875,8 @@ export function AutomationRuleForm({
                     <AppListbox
                       value={value}
                       options={[
-                        { value: "", label: destinationOptions.length === 0 ? "No destinations registered" : "Select a destination…" },
-                        ...(value && !destinationOptions.some((o) => o.id === value) ? [{ value: value, label: "Destination no longer registered" }] : []),
+                        { value: "", label: filterOptionLabel(destinationOptions.length === 0 ? "No destinations registered" : "Select a destination…", expansionCopy.locale) },
+                        ...(value && !destinationOptions.some((o) => o.id === value) ? [{ value: value, label: filterOptionLabel("Destination no longer registered", expansionCopy.locale) }] : []),
                         ...destinationOptions.map((o) => ({ value: o.id, label: o.label })),
                       ]}
                       onChange={(next) => setConfigValue(spec.key, next)}
@@ -886,7 +887,7 @@ export function AutomationRuleForm({
                     <AppListbox
                       value={value}
                       options={[
-                        { value: "", label: "Select…" },
+                        { value: "", label: filterOptionLabel("Select…", expansionCopy.locale) },
                         ...(spec.options ?? []).map((o) => ({ value: o, label: identifierLabel(o) })),
                       ]}
                       onChange={(next) => setConfigValue(spec.key, next)}

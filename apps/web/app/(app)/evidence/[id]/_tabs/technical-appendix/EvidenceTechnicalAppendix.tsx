@@ -20,6 +20,7 @@
 
 "use client";
 import {useClosureCopy} from "../../../../../../lib/closure-copy/use-closure-copy";
+import { displayStatus } from "../../../../../../lib/evidence-copy/display-status";
 import { useEvidenceCopy as useExpansionCopy } from "../../../../../../lib/evidence-copy/use-evidence-copy";
 
 import { useEffect, useState } from "react";
@@ -285,7 +286,7 @@ export function EvidenceTechnicalAppendix({
           badge={
             perParts && perParts.length > 0 ? (
               <AppendixBadge tone="neutral">
-                {perParts.length} {expansionCopy.text(perParts.length === 1 ? "part" : "parts")}
+                {displayStatus(perParts.length + (perParts.length === 1 ? " part" : " parts"), expansionCopy.locale)}
               </AppendixBadge>
             ) : undefined
           }

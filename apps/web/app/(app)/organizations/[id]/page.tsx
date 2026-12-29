@@ -1,4 +1,5 @@
 "use client";
+import { filterOptionLabel } from "../../../../lib/filter-option-copy";
 import {useCollaborationCopy as useExpansionCopy} from "../../../../lib/collaboration-copy/use-collaboration-copy";
 import { AppListbox } from "../../../../components/app-primitives/AppListbox";
 import { toSafeUserError } from "../../../../lib/feedback/toSafeUserError";
@@ -1518,7 +1519,7 @@ function OrgLifecycleControls({
             <AppListbox
               value={targetUserId}
               options={[
-                { value: "", label: "Select the new owner…" },
+                { value: "", label: filterOptionLabel("Select the new owner…", expansionCopy.locale) },
                 ...eligibleTargets.map((m) => ({ value: m.userId, label: m.displayName ?? m.email ?? m.userId })),
               ]}
               onChange={(next) => {

@@ -69,7 +69,7 @@ describe("German homepage and owned illustrations", () => {
     expect(screen.getAllByRole("link",{name:"Preise"})[0].getAttribute("href")).toBe("/pricing");
     fireEvent.click(screen.getAllByRole("button",{name:/Sprache —/})[0]);
     expect(screen.getByRole("menu").textContent).toContain("Deutsch");
-    expect(container.querySelector("[data-language-scope]")?.textContent).not.toContain("Diese Seite ist nur");
+    expect(container.querySelector("[data-language-scope]")).toBeNull();
     fireEvent.keyDown(document,{key:"Escape"});
     fireEvent.click(screen.getByRole("button",{name:"Menü öffnen"}));
     expect(screen.getByRole("navigation",{name:"Mobile Navigation"}).textContent).toContain("Technologie");

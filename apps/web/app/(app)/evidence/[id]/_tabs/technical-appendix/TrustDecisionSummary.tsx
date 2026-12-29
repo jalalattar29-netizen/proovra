@@ -16,6 +16,7 @@
  */
 
 "use client";
+import { displayStatus } from "../../../../../../lib/evidence-copy/display-status";
 import { useEvidenceCopy as useExpansionCopy } from "../../../../../../lib/evidence-copy/use-evidence-copy";
 
 import {
@@ -105,7 +106,7 @@ export function TrustDecisionSummary({
         {/* THE bounded summary: what passed, that NOT_CHECKED was not
             independently verified, and the fixed limitation. */}
         <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="ta-decision-boundary" data-trust-summary-bounded>
-          {expansionCopy.text(decision.summary)}
+          {expansionCopy.locale === "de" ? expansionCopy.text(decision.summary).replace(/\bNot checked\b/g, "Nicht geprüft") : decision.summary}
         </p>
 
         {expansionCopy.text(facts.length > 0 ? (
@@ -117,7 +118,7 @@ export function TrustDecisionSummary({
                   className="ta-decision-fact__value"
                   data-trust-fact={fact.label.toLowerCase().replace(/\s+/g, "-")}
                 >
-                  {fact.value}
+                  {displayStatus(fact.value, expansionCopy.locale)}
                 </span>
               </div>
             )))}

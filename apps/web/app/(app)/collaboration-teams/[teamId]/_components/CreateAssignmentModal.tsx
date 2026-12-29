@@ -1,4 +1,5 @@
 "use client";
+import { fixedFilterLabel } from "../../../../../lib/fixed-filter-label";
 import {useCollaborationCopy as useExpansionCopy} from "../../../../../lib/collaboration-copy/use-collaboration-copy";
 
 /**
@@ -178,11 +179,11 @@ export function CreateAssignmentModal({
     (t) => t !== "REVIEW" || reviewAssignmentsIncluded,
   ).map((t) => ({
     value: t,
-    label: targetLabel(t),
+    label: fixedFilterLabel(targetLabel(t), expansionCopy.locale),
   }));
 
   const assigneeOptions = [
-    { value: "", label: ASSIGNEE_TEAM_LEVEL_LABEL },
+    { value: "", label: fixedFilterLabel(ASSIGNEE_TEAM_LEVEL_LABEL, expansionCopy.locale) },
     ...(assignees ?? []).map((m) => ({
       value: m.userId,
       label: m.label,
@@ -192,7 +193,7 @@ export function CreateAssignmentModal({
 
   const priorityOptions = COLLABORATION_TEAM_ASSIGNMENT_PRIORITIES.map((p) => ({
     value: p,
-    label: priorityLabel(p),
+    label: fixedFilterLabel(priorityLabel(p), expansionCopy.locale),
   }));
 
   const kind = targetLabel(targetType);

@@ -1,4 +1,5 @@
 "use client";
+import { filterOptionLabel } from "../../../../../lib/filter-option-copy";
 import {useCollaborationCopy as useExpansionCopy} from "../../../../../lib/collaboration-copy/use-collaboration-copy";
 
 /**
@@ -94,7 +95,7 @@ export function LeadRecoveryBanner({
             <span id="lead-recovery-label" className="app-field-label" style={{ margin: 0 }}>{expansionCopy.text("New lead")}</span>
             <AppListbox
               value={target}
-              options={[{ value: "", label: "Choose a person" }, ...options]}
+              options={[{ value: "", label: filterOptionLabel("Choose a person", expansionCopy.locale) }, ...options]}
               onChange={(v) => setTarget(v)}
               ariaLabelledby="lead-recovery-label"
               id="lead-recovery-target"

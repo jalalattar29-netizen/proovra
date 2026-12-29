@@ -1,4 +1,5 @@
 "use client";
+import { controlText, settingsScopeLabel, settingsDeviceLabel } from "../../../../lib/customer-control-labels";
 import { useBusinessCopy as useExpansionCopy } from "../../../../lib/business-copy/use-business-copy";
 
 /**
@@ -114,6 +115,9 @@ export function SettingsOverview({
   workspaceStatus: string | null;
 }) {
   const expansionCopy = useExpansionCopy();
+  const workspaceTitle = ui.workspaceNameFallback
+    ? controlText(ui.activeWorkspaceName, expansionCopy.locale)
+    : ui.activeWorkspaceName;
   const can = (pane: SettingsPaneId) => model.allowed.has(pane);
   const workspaceFacts: OverviewFact[] = [];
   if (roleLabel) workspaceFacts.push({ label: "Role", value: roleLabel });
@@ -121,11 +125,11 @@ export function SettingsOverview({
     label: "Type",
     // T-116 — a Personal Workspace with members for a collaboration plan
     // (Team is a plan, not a workspace kind).
-    value: ui.workspaceTypeLabel,
+    value: controlText(ui.workspaceTypeLabel, expansionCopy.locale),
   });
 
   const planFacts: OverviewFact[] = [
-    { label: "Scope", value: ui.billing.scopeLabel },
+    { label: "Scope", value: settingsScopeLabel(ui.billing.scopeLabel, expansionCopy.locale) },
   ];
   if (ui.billing.managedByOrgName) {
     planFacts.push({ label: "Managed by", value: ui.billing.managedByOrgName });
@@ -145,7 +149,7 @@ export function SettingsOverview({
     },
   ];
   if (security.loginMethods) {
-    securityFacts.push({ label: "Sign-in", value: security.loginMethods });
+    securityFacts.push({ label: "Sign-in", value: expansionCopy.text(security.loginMethods) });
   }
   if (typeof security.activeSessions === "number") {
     securityFacts.push({
@@ -197,7 +201,7 @@ export function SettingsOverview({
                 ? "Workspace"
                 : "Organization")}
             </span>
-            <strong>{ui.activeWorkspaceName}</strong>
+            <strong>{workspaceTitle}</strong>
           </li>
           <li>
             <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text(ui.billing.scopeLabel)}</span>
@@ -216,7 +220,7 @@ export function SettingsOverview({
           title={expansionCopy.text("Workspace")}
           headline={
             <>
-              {ui.activeWorkspaceName}
+              {workspaceTitle}
               {expansionCopy.text(workspaceStatus ? (
                 <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="set-state" data-tone="ok">
                   {expansionCopy.text(workspaceStatus)}
@@ -336,7 +340,7 @@ export function SettingsOverview({
               {security.recentSignIns.map((entry) => (
                 <li key={entry.id} title={expansionCopy.text(entry.device ?? undefined)}>
                   <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="set-signins__device">
-                    {expansionCopy.text(describeUserAgent(entry.device))}
+                    {settingsDeviceLabel(describeUserAgent(entry.device), expansionCopy.locale)}
                     {expansionCopy.text(entry.isCurrent ? (
                       <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="set-state" data-tone="ok">{expansionCopy.text("This device")}</span>
                     ) : null)}

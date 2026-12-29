@@ -1,4 +1,5 @@
 "use client";
+import { filterOptionLabel } from "../../../../lib/filter-option-copy";
 import { useEvidenceCopy as useExpansionCopy } from "../../../../lib/evidence-copy/use-evidence-copy";
 
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -304,7 +305,7 @@ export function BulkActionsToolbar({
         <AppListbox<ActionValue>
           ariaLabel={expansionCopy.text("Bulk action")}
           value={action}
-          options={ACTION_OPTIONS.map((option) => ({ value: option.value, label: option.label }))}
+          options={ACTION_OPTIONS.map((option) => ({ value: option.value, label: filterOptionLabel(option.label, expansionCopy.locale) }))}
           onChange={setAction}
         />
         {expansionCopy.text(needsCase ? (

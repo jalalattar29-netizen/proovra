@@ -1,4 +1,5 @@
 "use client";
+import { confirmationText } from "../../../../../lib/confirmation-copy";
 import { useEvidenceCopy as useExpansionCopy } from "../../../../../lib/evidence-copy/use-evidence-copy";
 
 /**
@@ -209,16 +210,16 @@ export function DiscussionThreadLifecycle({
         const ok = await confirm(
           action === "resolve"
             ? {
-                title: "Resolve this thread?",
+                title: confirmationText("Resolve this thread?", expansionCopy.locale),
                 description:
-                  "The thread is marked resolved and closes for new messages until it is reopened. The resolution note stays internal to the workspace.",
-                confirmLabel: "Resolve thread",
+                  confirmationText("The thread is marked resolved and closes for new messages until it is reopened. The resolution note stays internal to the workspace.", expansionCopy.locale),
+                confirmLabel: confirmationText("Resolve thread", expansionCopy.locale),
               }
             : {
-                title: "Escalate this thread?",
+                title: confirmationText("Escalate this thread?", expansionCopy.locale),
                 description:
-                  "The thread is flagged as escalated for everyone in the workspace who can see it. The reason stays internal to the workspace.",
-                confirmLabel: "Escalate thread",
+                  confirmationText("The thread is flagged as escalated for everyone in the workspace who can see it. The reason stays internal to the workspace.", expansionCopy.locale),
+                confirmLabel: confirmationText("Escalate thread", expansionCopy.locale),
                 tone: "warning",
               },
         );

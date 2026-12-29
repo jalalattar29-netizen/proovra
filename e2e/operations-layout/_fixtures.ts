@@ -859,7 +859,7 @@ export async function installApi(
               Date.parse(r.resolvedAtUtc) >= Date.now() - windowDays * 24 * 60 * 60 * 1000,
           )
         : rows.filter((r) => matchesStatus(String(r.status)));
-      const bySource = new Map();
+      const bySource = new Map<string, { rows: Array<(typeof scoped)[number]> }>();
       for (const r of scoped) {
         // These rows all carry the same `tsa_failure:` fingerprint prefix, so
         // the CATEGORY is the dimension that actually separates them here —
@@ -874,7 +874,7 @@ export async function installApi(
           g.rows.push(r);
         }
       }
-      const RANK = { CRITICAL: 4, HIGH: 3, WARNING: 2, INFO: 1 };
+      const RANK: Readonly<Record<string, number>> = { CRITICAL: 4, HIGH: 3, WARNING: 2, INFO: 1 };
       const groups = [...bySource.entries()].map(([key, g]) => {
         const worst = g.rows.reduce(
           (a, r) => ((RANK[r.severity] ?? 0) > (RANK[a.severity] ?? 0) ? r : a),

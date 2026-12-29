@@ -1,4 +1,5 @@
 "use client";
+import { inspectorText } from "../../../../lib/reviewer-workspace/inspector-copy";
 import {usePublicCompletionCopy as useExpansionCopy} from "../../../../lib/public-completion-copy/use-public-completion-copy";
 import { PLAN_REFUSAL_COPY, isPlanRefusal } from "../../../../lib/feedback/plan-refusal";
 import { AppListbox } from "../../../../components/app-primitives/AppListbox";
@@ -285,7 +286,8 @@ function ReviewWorkspacePageInner() {
     ? inboxViewFromParams(searchParams)
     : null;
   const focusMode = searchParams?.get("mode") === "focus";
-  const back: ReviewPageHeaderBack = reviewBackTarget(searchParams);
+  const targetBack = reviewBackTarget(searchParams);
+  const back: ReviewPageHeaderBack = { ...targetBack, label: inspectorText(targetBack.label, expansionCopy.locale) };
   const viewerUserId = useOptionalPlatformContext()?.envelope?.user?.id ?? null;
   // PageRouteGate guarantees an entitled active workspace here.
   const teamId = useActiveSpaceId();
@@ -1001,7 +1003,9 @@ function ReviewWorkspacePageInner() {
   }
 
   const p = data.projection;
-  const evidenceName = p.evidenceTitle?.trim() || recordReference("Evidence", p.evidenceId);
+  const evidenceName = p.evidenceTitle?.trim() || (expansionCopy.locale === "de"
+    ? recordReference("Evidence", p.evidenceId).replace(/^Evidence ref /, "Beweismittel ")
+    : recordReference("Evidence", p.evidenceId));
   const adjudicationBlockedReason =
     data.viewer && !actions.adjudicate.allowed
       ? actions.adjudicate.reason
@@ -1013,12 +1017,12 @@ function ReviewWorkspacePageInner() {
     ? "Unknown — your access to this review has ended"
     : p.assignedToUserId
     ? effectiveViewer?.isAssignee
-      ? "You"
+      ? inspectorText("You", expansionCopy.locale)
       : reviewerIdentityLabel(
           { userId: p.assignedToUserId, displayName: p.assignedToDisplayName ?? null, maskedEmail: p.assignedToMaskedEmail ?? null },
           viewerUserId,
         )
-    : "Unassigned";
+    : inspectorText("Unassigned", expansionCopy.locale);
   const mayReassign = Boolean(data.viewer && actions.reassign.allowed);
   const handoffAssign = handoffAwaitsManager(data.handoff, mayReassign);
   // Closure 2026-11-29 (UX-06) — lifecycle, decisions and assignment are read
@@ -1171,7 +1175,7 @@ function ReviewWorkspacePageInner() {
                 {/* T-043 / T-045 (stage C) — the governing deadline, never
                     "SLA overdue" because an escalation is open. */}
                 <AppStatusText tone={deadlineKindTone(deadline.kind)} data-reviewer-sla-badge data-review-header-deadline>
-                  {deadline.text}
+                  {inspectorText(deadline.text, expansionCopy.locale)}
                 </AppStatusText>
                 {isNotablePriority(p.priority) ? (
                   <AppStatusText tone={priorityTone(p.priority)} data-review-header-priority>
@@ -1193,7 +1197,7 @@ function ReviewWorkspacePageInner() {
                     data-reviewer-escalation-summary
                     data-review-header-escalation={data.openEscalation.id}
                   >
-                    <AppStatusText tone={escalationSeverityTone(data.openEscalation.severity)}>{escalationText}</AppStatusText>
+                    <AppStatusText tone={escalationSeverityTone(data.openEscalation.severity)}>{inspectorText(escalationText, expansionCopy.locale)}</AppStatusText>
                   </Link>
                 ) : null}
                 <Link
@@ -1401,7 +1405,7 @@ function ReviewWorkspacePageInner() {
 
           {/* T-093 — the integrity limits, in the Evidence Library's words. */}
           <p className="app-field-help" data-review-integrity-limits>
-            {EVIDENCE_LIBRARY_LEGAL_BOUNDARY}
+            {inspectorText(EVIDENCE_LIBRARY_LEGAL_BOUNDARY, expansionCopy.locale)}
           </p>
         </>
       )}
@@ -1744,7 +1748,7 @@ function ReviewerNotesPanel({
           id={`${formId}-type`}
           value={composeType}
           options={[
-            ...NOTE_TYPE_OPTIONS.map((o) => ({ value: o.value, label: o.label })),
+            ...NOTE_TYPE_OPTIONS.map((o) => ({ value: o.value, label: inspectorText(o.label, expansionCopy.locale) })),
           ]}
           onChange={(next) => setComposeType(next as ReviewerNoteType)}
           disabled={submitting}
@@ -1821,7 +1825,7 @@ function ReviewerNotesPanel({
             return (
               <FilterChip
                 key={t}
-                label={expansionCopy.text(NOTE_TYPE_LABELS[t])}
+                label={expansionCopy.text(inspectorText(NOTE_TYPE_LABELS[t], expansionCopy.locale))}
                 active={filterType === t}
                 onClick={() => setFilterType(t)}
                 count={c}
@@ -1874,7 +1878,7 @@ function ReviewerNotesPanel({
       ) : null}
       {state.kind === "ready" && visibleNotes.length === 0 && state.data.summary.total > 0 ? (
         <div data-reviewer-notes-state="filter-empty" style={{ fontSize: 13 }}>{expansionCopy.text("No notes of type")}{" "}
-          <strong>{NOTE_TYPE_LABELS[filterType] ?? filterType}</strong>{expansionCopy.text(". ")}{" "}
+          <strong>{inspectorText(NOTE_TYPE_LABELS[filterType] ?? filterType, expansionCopy.locale)}</strong>{expansionCopy.text(". ")}{" "}
           <button
             type="button"
             onClick={() => setFilterType("all")}
@@ -1913,7 +1917,7 @@ function ReviewerNotesPanel({
                       data-reviewer-note-type-chip={n.type}
                       tone={n.type === "concern" || n.type === "escalation_context" || n.type === "legal_hold_context" || n.type === "redaction_context" ? "amber" : "slate"}
                     >
-                      {NOTE_TYPE_LABELS[n.type] ?? expansionCopy.text(identifierLabel(n.type))}
+                      {NOTE_TYPE_LABELS[n.type] ? inspectorText(NOTE_TYPE_LABELS[n.type], expansionCopy.locale) : expansionCopy.text(identifierLabel(n.type))}
                     </AppStatusText>
                     <span style={{ fontWeight: 600, overflowWrap: "anywhere" }}>
                       {reviewerIdentityLabel({ userId: n.author.userId, displayName: n.author.displayName, maskedEmail: n.author.email })}

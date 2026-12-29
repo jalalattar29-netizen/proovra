@@ -1,4 +1,6 @@
 "use client";
+import { confirmationText } from "../../../../../lib/confirmation-copy";
+import { filterOptionLabel } from "../../../../../lib/filter-option-copy";
 import { useAssuranceCopy as useExpansionCopy } from "../../../../../lib/assurance-copy/use-assurance-copy";
 
 /**
@@ -545,9 +547,9 @@ export function IdentityProvidersSection({
                   <AppListbox
                     value={createForm.jitDefaultRole}
                     options={[
-                      { value: "", label: "JIT disabled" },
-                      { value: "MEMBER", label: "Member" },
-                      { value: "VIEWER", label: "Viewer" },
+                      { value: "", label: filterOptionLabel("JIT disabled", expansionCopy.locale) },
+                      { value: "MEMBER", label: filterOptionLabel("Member", expansionCopy.locale) },
+                      { value: "VIEWER", label: filterOptionLabel("Viewer", expansionCopy.locale) },
                     ]}
                     onChange={(next) => setCreateForm((p) => ({
                                             ...p,
@@ -841,11 +843,11 @@ function PolicyPanel({
                 onClick={() =>
                   void (async () => {
                     const ok = await confirm({
-                      title: "Clear the stored signing key?",
+                      title: confirmationText("Clear the stored signing key?", expansionCopy.locale),
                       description: connection.samlSignRequests
                         ? "Request signing is on. Without a stored key, sign-in requests go out unsigned, and an identity provider that requires signed requests will refuse every sign-in until a key is installed again."
                         : "The per-connection request-signing key is removed. Install a key again before turning request signing on.",
-                      confirmLabel: "Clear key",
+                      confirmLabel: confirmationText("Clear key", expansionCopy.locale),
                       tone: "danger",
                       testId: `provider-clear-key-${connection.id}`,
                     });

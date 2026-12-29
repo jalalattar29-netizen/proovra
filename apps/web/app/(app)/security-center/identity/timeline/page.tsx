@@ -1,4 +1,5 @@
 "use client";
+import { filterOptionLabel } from "../../../../../lib/filter-option-copy";
 import {useClosureCopy} from "../../../../../lib/closure-copy/use-closure-copy";
 import { useAssuranceCopy as useExpansionCopy } from "../../../../../lib/assurance-copy/use-assurance-copy";
 
@@ -370,10 +371,10 @@ export default function IdentityTimelinePage() {
               setSeverityFilter(v as "" | "INFO" | "WARNING" | "HIGH")
             }
             options={[
-              { value: "", label: "All severities" },
-              { value: "INFO", label: "Info" },
-              { value: "WARNING", label: "Warning" },
-              { value: "HIGH", label: "High" },
+              { value: "", label: filterOptionLabel("All severities", expansionCopy.locale) },
+              { value: "INFO", label: filterOptionLabel("Info", expansionCopy.locale) },
+              { value: "WARNING", label: filterOptionLabel("Warning", expansionCopy.locale) },
+              { value: "HIGH", label: filterOptionLabel("High", expansionCopy.locale) },
             ]}
           />
         </FilterBar>

@@ -1,4 +1,5 @@
 "use client";
+import { filterOptionLabel } from "../../../lib/filter-option-copy";
 import {useCollaborationCopy as useExpansionCopy} from "../../../lib/collaboration-copy/use-collaboration-copy";
 
 /**
@@ -279,8 +280,8 @@ function CommunicationsPageInner() {
                   ariaLabel={expansionCopy.text("Channel")}
                   value={channel}
                   options={[
-                    { value: "", label: "All channels" },
-                    ...CHANNELS.map((c) => ({ value: c, label: c === "WHATSAPP" ? "WhatsApp" : identifierLabel(c) })),
+                    { value: "", label: filterOptionLabel("All channels", expansionCopy.locale) },
+                    ...CHANNELS.map((c) => ({ value: c, label: c === "WHATSAPP" ? "WhatsApp" : filterOptionLabel(identifierLabel(c), expansionCopy.locale) })),
                   ]}
                   onChange={(next) => setChannel(next as Channel | "")}
                 />
@@ -288,8 +289,8 @@ function CommunicationsPageInner() {
                   ariaLabel={expansionCopy.text("Purpose")}
                   value={purpose}
                   options={[
-                    { value: "", label: "All purposes" },
-                    ...PURPOSES.map((p) => ({ value: p, label: identifierLabel(p) })),
+                    { value: "", label: filterOptionLabel("All purposes", expansionCopy.locale) },
+                    ...PURPOSES.map((p) => ({ value: p, label: filterOptionLabel(identifierLabel(p), expansionCopy.locale) })),
                   ]}
                   onChange={(next) => setPurpose(next as Purpose | "")}
                 />
@@ -297,8 +298,8 @@ function CommunicationsPageInner() {
                   ariaLabel={expansionCopy.text("Status")}
                   value={status}
                   options={[
-                    { value: "", label: "All statuses" },
-                    ...STATUSES.map((s) => ({ value: s, label: identifierLabel(s) })),
+                    { value: "", label: filterOptionLabel("All statuses", expansionCopy.locale) },
+                    ...STATUSES.map((s) => ({ value: s, label: filterOptionLabel(identifierLabel(s), expansionCopy.locale) })),
                   ]}
                   onChange={(next) => setStatus(next as Status | "")}
                 />

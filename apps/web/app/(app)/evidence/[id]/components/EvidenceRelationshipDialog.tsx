@@ -1,4 +1,5 @@
 "use client";
+import { filterOptionLabel } from "../../../../../lib/filter-option-copy";
 import { useEvidenceCopy as useExpansionCopy } from "../../../../../lib/evidence-copy/use-evidence-copy";
 
 /**
@@ -143,7 +144,7 @@ export function EvidenceRelationshipDialog({
               "CONTRADICTS",
               "REPLACES",
               "REFERENCES",
-            ].map((value) => ({ value, label: value.replace(/_/g, " ") }))}
+            ].map((value) => ({ value, label: filterOptionLabel(value.replace(/_/g, " "), expansionCopy.locale) }))}
           />
         </label>
         <label className="evidence-detail-field">

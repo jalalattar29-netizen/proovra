@@ -1,4 +1,5 @@
 "use client";
+import { confirmationText } from "../../../../lib/confirmation-copy";
 import { useEvidenceCopy as useExpansionCopy } from "../../../../lib/evidence-copy/use-evidence-copy";
 
 /**
@@ -101,10 +102,10 @@ function RetentionArchivePageInner() {
 
   const restore = async (item: RetentionArchiveItem) => {
     const ok = await confirm({
-      title: "Restore this record from the retention archive?",
+      title: confirmationText("Restore this record from the retention archive?", expansionCopy.locale),
       description:
         "PROOVRA first verifies every stored version of the evidence and its reports and packages. If everything checks out, the record returns to your Evidence library with the same identity, history and verification page. If anything is missing or does not match, the record stays archived and nothing is changed. Restoring uses no evidence allowance.",
-      confirmLabel: "Request restore",
+      confirmLabel: confirmationText("Request restore", expansionCopy.locale),
       testId: "archive-restore-confirm",
     });
     if (!ok) return;

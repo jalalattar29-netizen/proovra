@@ -1,4 +1,6 @@
 "use client";
+import { monitoringLabel } from "../../../../lib/monitoring-option-copy";
+import {reviewText} from "../../../../lib/reviewer-workspace/review-hub-copy";
 import {usePublicCompletionCopy as useExpansionCopy} from "../../../../lib/public-completion-copy/use-public-completion-copy";
 
 /**
@@ -72,7 +74,7 @@ function MonitoringShell() {
   const healthDestination = useHealthDestination();
   const healthLink = healthDestination ? (
     <Link href={healthDestination.href} className="app-ghost-action" data-sla-health-link>
-      {healthDestination.label}
+      {monitoringLabel(healthDestination.label, expansionCopy.locale)}
     </Link>
   ) : undefined;
 
@@ -84,8 +86,8 @@ function MonitoringShell() {
       data-monitoring-section={section}
       header={
         <ReviewPageHeader
-          title={expansionCopy.text("Monitoring")}
-          subtitle={expansionCopy.text("Deadlines, escalations, workload, quality and metrics for reviews in this workspace.")}
+          title={reviewText("Monitoring", expansionCopy.locale)}
+          subtitle={reviewText("Deadlines, escalations, workload, quality and metrics for reviews in this workspace.", expansionCopy.locale)}
           secondaryActions={healthLink}
         />
       }
@@ -107,7 +109,7 @@ function MonitoringShell() {
                 data-monitoring-section-link={s}
                 scroll={false}
               >
-                {expansionCopy.text(MONITORING_SECTION_LABELS[s])}
+                {reviewText(MONITORING_SECTION_LABELS[s], expansionCopy.locale)}
               </Link>
             );
           })}

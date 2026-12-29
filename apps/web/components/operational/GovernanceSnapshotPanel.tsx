@@ -1,4 +1,5 @@
 "use client";
+import { displayStatus } from "../../lib/evidence-copy/display-status";
 import { useBusinessCopy as useExpansionCopy } from "../../lib/business-copy/use-business-copy";
 
 /**
@@ -284,14 +285,14 @@ export function GovernanceSnapshotPanel({
         <EligibilityCard
           kicker="Compliance export"
           eligible={snapshot.export.eligible}
-          label={snapshot.export.label}
+          label={displayStatus(snapshot.export.label, expansionCopy.locale)}
           reason={snapshot.export.eligible ? null : snapshot.export.reason}
           badge={exportBadge}
         />
         <EligibilityCard
           kicker="Verification package"
           eligible={snapshot.package.eligible}
-          label={snapshot.package.label}
+          label={displayStatus(snapshot.package.label, expansionCopy.locale)}
           reason={snapshot.package.eligible ? null : snapshot.package.reason}
           badge={packageBadge}
         />
@@ -436,7 +437,7 @@ function SnapshotField({
       >
         {expansionCopy.text(label)}
       </div>
-      <div style={{ fontSize: 14, color, fontWeight: 600 }}>{value}</div>
+      <div style={{ fontSize: 14, color, fontWeight: 600 }}>{displayStatus(value, expansionCopy.locale)}</div>
     </div>
   );
 }
@@ -474,7 +475,7 @@ function EligibilityCard({
           fontWeight: 700,
         }}
       >
-        {kicker}
+        {displayStatus(kicker, expansionCopy.locale)}
       </div>
       <div
         style={{

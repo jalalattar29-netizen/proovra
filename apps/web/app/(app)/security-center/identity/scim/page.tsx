@@ -1,4 +1,5 @@
-"use client"; import { ownedPresentationText } from "../../../../../lib/owned-presentation-copy";
+"use client";
+import { filterOptionLabel } from "../../../../../lib/filter-option-copy"; import { ownedPresentationText } from "../../../../../lib/owned-presentation-copy";
 import { useAssuranceCopy as useExpansionCopy } from "../../../../../lib/assurance-copy/use-assurance-copy";
 
 /**
@@ -1343,13 +1344,13 @@ function ReplayTab({ teamId }: { teamId: string }) {
           value={eventTypeFilter}
           onChange={setEventTypeFilter}
           options={[
-            { value: "", label: "All failure types" },
-            { value: "scim_invalid_token", label: "Invalid token" },
-            { value: "scim_user_create_failed", label: "User create failed" },
-            { value: "scim_user_deactivate_failed", label: "User deactivate failed" },
+            { value: "", label: filterOptionLabel("All failure types", expansionCopy.locale) },
+            { value: "scim_invalid_token", label: filterOptionLabel("Invalid token", expansionCopy.locale) },
+            { value: "scim_user_create_failed", label: filterOptionLabel("User create failed", expansionCopy.locale) },
+            { value: "scim_user_deactivate_failed", label: filterOptionLabel("User deactivate failed", expansionCopy.locale) },
             {
               value: "scim_group_membership_reconcile_failed",
-              label: "Group membership reconcile failed",
+              label: filterOptionLabel("Group membership reconcile failed", expansionCopy.locale),
             },
           ]}
         />
@@ -1358,10 +1359,10 @@ function ReplayTab({ teamId }: { teamId: string }) {
           value={severityFilter}
           onChange={setSeverityFilter}
           options={[
-            { value: "", label: "All severities" },
-            { value: "HIGH", label: "High" },
-            { value: "WARNING", label: "Warning" },
-            { value: "INFO", label: "Info" },
+            { value: "", label: filterOptionLabel("All severities", expansionCopy.locale) },
+            { value: "HIGH", label: filterOptionLabel("High", expansionCopy.locale) },
+            { value: "WARNING", label: filterOptionLabel("Warning", expansionCopy.locale) },
+            { value: "INFO", label: filterOptionLabel("Info", expansionCopy.locale) },
           ]}
         />
       </FilterBar>

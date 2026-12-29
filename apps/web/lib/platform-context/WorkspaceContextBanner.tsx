@@ -1,4 +1,6 @@
 "use client";
+import { controlText } from "../customer-control-labels";
+import { useOptionalLocale } from "../locale-context";
 
 /**
  * PHASE 7 §10.5 (2026-07-22) — canonical owning-context banner.
@@ -46,9 +48,11 @@ export function WorkspaceContextBanner({
   action = "This action will apply to",
   className,
 }: WorkspaceContextBannerProps) {
+  const locale = useOptionalLocale();
   const owning = useOwningContextLabel();
   const { envelope } = usePlatformContext();
   const { organizationName, kind } = owning;
+  let personalSolo = false;
   let workspaceName = owning.workspaceName;
 
   // Nothing to show before the first READY envelope.
@@ -70,6 +74,7 @@ export function WorkspaceContextBanner({
   if (kind === "PERSONAL") {
     const d = describeActiveWorkspace(envelope);
     if (d.kind !== "UNKNOWN" && d.kind !== "ORGANIZATION") {
+      personalSolo = d.kind === "PERSONAL_SOLO";
       workspaceName = d.name ?? workspaceName;
       kindLabel = d.kindLabel;
     }
@@ -95,10 +100,10 @@ export function WorkspaceContextBanner({
       }}
     >
       <span style={{ opacity: 0.75 }}>{action}</span>
-      <strong data-context-workspace>{workspaceName ?? "—"}</strong>
+      <strong data-context-workspace>{personalSolo && locale === "de" ? "Persönlicher Bereich" : workspaceName ?? "—"}</strong>
       {showKind ? (
         <span data-context-kind-label style={{ opacity: 0.55 }}>
-          · {kindLabel}
+          · {controlText(kindLabel, locale)}
         </span>
       ) : null}
       {organizationName ? (

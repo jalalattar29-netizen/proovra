@@ -1,4 +1,6 @@
 "use client";
+import { confirmationText } from "../../../../lib/confirmation-copy";
+import { filterOptionLabel } from "../../../../lib/filter-option-copy";
 import { useEvidenceCopy as useExpansionCopy } from "../../../../lib/evidence-copy/use-evidence-copy";
 
 /**
@@ -418,7 +420,7 @@ export function CodingTemplateEditor({
         version > 1
           ? `It becomes the version offered on reviews, and the template's earlier published version is archived. Reviews already using an earlier version keep it. A published version cannot be changed; to change it later, create a new version.`
           : "It becomes available to choose on reviews. A published version cannot be changed; to change it later, create a new version.",
-      confirmLabel: "Publish",
+      confirmLabel: confirmationText("Publish", expansionCopy.locale),
     });
     if (!ok || !alive.current) return;
     setBusy("publish");
@@ -588,7 +590,7 @@ export function CodingTemplateEditor({
               id={`${uid}-category`}
               value={form.category || null}
               placeholder={expansionCopy.text("Choose a category…")}
-              options={CODING_SCHEMA_CATEGORIES.map((c) => ({ value: c, label: identifierLabel(c) }))}
+              options={CODING_SCHEMA_CATEGORIES.map((c) => ({ value: c, label: filterOptionLabel(identifierLabel(c), expansionCopy.locale) }))}
               onChange={(v) => update((f) => ({ ...f, category: v }))}
               disabled={busy !== null}
               triggerProps={{
@@ -644,7 +646,7 @@ export function CodingTemplateEditor({
                     <AppListbox
                       id={`${id}-type`}
                       value={row.fieldType}
-                      options={CODING_FIELD_TYPES.map((t) => ({ value: t, label: CODING_FIELD_TYPE_LABELS[t] }))}
+                      options={CODING_FIELD_TYPES.map((t) => ({ value: t, label: filterOptionLabel(CODING_FIELD_TYPE_LABELS[t], expansionCopy.locale) }))}
                       onChange={(v) =>
                         updateField(i, {
                           fieldType: v,

@@ -37,6 +37,7 @@ export type SettingsUiContext = {
   // WORKSPACE
   showNotifications: boolean;
   activeWorkspaceName: string;
+  workspaceNameFallback?: "personal" | "shared";
   /**
    * T-116 — what sort of workspace this is, for the overview "Type" fact:
    * "Personal Workspace", "Personal Workspace with members" (a collaboration
@@ -247,6 +248,12 @@ export function deriveSettingsUiContext(
     // workspace kind; the child page itself handles workspace selection.
     showNotifications: true,
     // R2-F-001 — a joined personal workspace is named as the server names it.
+    // Mark only generated labels. Never translate a name supplied by the workspace.
+    ...(!isOrg && sharedPersonal && input.activeSpace?.displayName == null
+      ? { workspaceNameFallback: "shared" as const }
+      : !isOrg && !sharedPersonal && !(input.workspaceDescription?.kind === "TEAM_OWNER" && input.workspaceDescription.name)
+        ? { workspaceNameFallback: "personal" as const }
+        : {}),
     activeWorkspaceName: isOrg
       ? orgName
       : sharedPersonal

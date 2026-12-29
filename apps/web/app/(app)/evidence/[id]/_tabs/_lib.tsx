@@ -13,6 +13,8 @@
  */
 
 "use client";
+import { SelectedFileViewer } from "./SelectedFileViewer";
+import { displayStatus } from "../../../../../lib/evidence-copy/display-status";
 import { useEvidenceCopy as useExpansionCopy } from "../../../../../lib/evidence-copy/use-evidence-copy";
 
 import { useEffect, useMemo, useState } from "react";
@@ -150,7 +152,7 @@ export type EvidenceDetailCtx = {
   // Callbacks
   loadWorkspace: (opts?: { bumpBaseline?: boolean }) => Promise<void> | void;
   loadWorkflowEvents: () => Promise<void> | void;
-  openOriginal: () => Promise<void> | void;
+  openOriginal: (itemId?: string) => Promise<void> | void;
   downloadOriginal: () => Promise<void> | void;
   downloadReport: () => Promise<void> | void;
   downloadVerificationPackage: () => Promise<void> | void;
@@ -712,7 +714,7 @@ export function PreviewWorkspace({
   canDownloadOriginal = true,
 }: {
   workspace: ReviewWorkspaceResponse;
-  onOpenOriginal: () => void;
+  onOpenOriginal: (itemId?: string) => void;
   onDownloadOriginal: () => void;
   /** PRO-E2-09 — the caller may take the original (default: offered). */
   canDownloadOriginal?: boolean;
@@ -775,6 +777,19 @@ export function PreviewWorkspace({
     grouped.cards.find((card) => card.item.id === selectedItem?.id)?.recording ?? null;
   const storedPartCount = contentArtifacts?.technical.storedPartCount ?? contentItems.length;
   const originalIsMultipart = (contentArtifacts?.technical.originalPartCount ?? contentItems.length) > 1;
+  const [viewId, setViewId] = useState<string | null>(null);
+  useEffect(() => {
+    setViewId(new URLSearchParams(window.location.search).get("viewItem"));
+  }, [workspace.evidence.id]);
+  const de = expansionCopy.locale === "de";
+  const viewerCard = grouped.cards.find(card => card.item.id === viewId);
+  const closeViewer = () => {
+    const target = new URL(window.location.href);
+    target.searchParams.delete("viewItem");
+    window.history.replaceState(window.history.state, "", target.href);
+    if (viewerCard) setSelectedPreviewItemId(viewerCard.item.id);
+    setViewId(null);
+  };
   const showTechnicalParts = () => {
     const el = document.getElementById("evidence-technical-parts");
     if (el instanceof HTMLDetailsElement) el.open = true;
@@ -869,6 +884,17 @@ export function PreviewWorkspace({
     );
   };
 
+  if (viewId && canDownloadOriginal) {
+    const segmented = viewerCard?.recording?.layout === "SEGMENTED";
+    return <SelectedFileViewer key={viewId} de={de} item={viewerCard?.item ?? null} close={closeViewer}
+      recording={segmented && viewerCard?.recording ? (
+        <EvidenceRecordingMount evidenceId={workspace.evidence.id} teamId={workspace.evidence.teamId ?? null}
+          layout="SEGMENTED" singleFileUrl={null} label={viewerCard.recording.label}
+          onShowOriginalFiles={() => { closeViewer(); requestAnimationFrame(showTechnicalParts); }}
+          onDownloadRecording={onDownloadOriginal} canPrepare={canPrepareRecording} />
+      ) : null} />;
+  }
+
   return (
     <section data-evidence-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} className="evidence-detail-section">
       {/* Canonical section head: plain heading + canonical secondary
@@ -882,8 +908,9 @@ export function PreviewWorkspace({
           <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
             type="button"
             className="app-secondary-action"
-            onClick={onOpenOriginal}
-          >{expansionCopy.text("Open original")}</button>
+            onClick={() => onOpenOriginal(selectedItem?.id ?? (originalIsMultipart ? "" : undefined))}
+            data-open-selected-file=""
+          >{originalIsMultipart ? (de ? "Auswahl öffnen" : "Open selected file") : expansionCopy.text("Open original")}</button>
           <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
             type="button"
             className="app-secondary-action"
@@ -892,7 +919,7 @@ export function PreviewWorkspace({
           >
             {/* Wire contract D — a record stored as several files has no
                 single original; the action downloads every original file. */}
-            {expansionCopy.text(originalIsMultipart ? downloadOriginalFilesLabel(storedPartCount) : "Download")}
+            {originalIsMultipart && de ? `Originale laden (${storedPartCount} Teile)` : expansionCopy.text(originalIsMultipart ? downloadOriginalFilesLabel(storedPartCount) : "Download")}
           </button>
           </>
           ) : null)}
@@ -1094,7 +1121,11 @@ export function RecordSummaryGrid({
       {items.map((item) => (
         <div key={item.label} className="evidence-detail-record-card">
           <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-detail-record-card__label">{expansionCopy.text(item.label)}</span>
-          <span className="evidence-detail-record-card__value">{item.value}</span>
+          <span className="evidence-detail-record-card__value">{
+            ["Received by PROOVRA", "Record type", "Review workflow"].includes(item.label)
+              ? displayStatus(item.value, expansionCopy.locale)
+              : item.value
+          }</span>
         </div>
       ))}
     </div>
@@ -1165,29 +1196,29 @@ export function CaptureTemplateCard({
     >
       <SummaryCardRow
         items={[
-          { label: "Template", value: templateName || templateId || "Not recorded" },
+          { label: "Template", value: locale === "de" && templateId === "general-evidence-record" && (!templateName || templateName === "General Evidence Record") ? "Allgemeiner Beweisdatensatz" : templateName || templateId || expansionCopy.text("Not recorded") },
           {
             label: "Mode",
             value:
               mode === "CHECKLIST_REQUIRED"
-                ? "Checklist required"
+                ? (locale === "de" ? "Checkliste erforderlich" : "Checklist required")
                 : mode === "FLEXIBLE"
-                  ? "Flexible"
-                  : (mode ?? "Not recorded"),
+                  ? (locale === "de" ? "Flexibel" : "Flexible")
+                  : (mode ?? expansionCopy.text("Not recorded")),
           },
           {
             label: "Required steps",
             value:
               required.length === 0
-                ? "None declared"
-                : `${requiredMappedCount} of ${required.length}`,
+                ? (locale === "de" ? "Keine festgelegt" : "None declared")
+                : `${requiredMappedCount} ${locale === "de" ? "von" : "of"} ${required.length}`,
             // The tick is truthful: it appears only when every declared
             // required step is actually mapped to preserved content.
             ok: required.length > 0 && requiredMappedCount === required.length,
           },
           {
             label: "Optional steps",
-            value: optional.length === 0 ? "None" : String(optional.length),
+            value: optional.length === 0 ? (locale === "de" ? "Keine" : "None") : String(optional.length),
           },
           // What the PLAN asked for — a workflow fact, labelled as one so it
           // never reads as the recorded location (that is the Location row of

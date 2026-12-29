@@ -1,4 +1,5 @@
 "use client";
+import { filterOptionLabel } from "../../../lib/filter-option-copy";
 import { useEvidenceCopy as useExpansionCopy } from "../../../lib/evidence-copy/use-evidence-copy";
 
 /**
@@ -172,7 +173,7 @@ export function VerificationPackagePreviewPanel() {
         <label data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={labelStyle}>{expansionCopy.text("Manifest section")}<AppListbox
             value={kind}
             options={[
-              ...PREVIEW_KINDS.map((k) => ({ value: k.kind, label: k.label })),
+              ...PREVIEW_KINDS.map((k) => ({ value: k.kind, label: filterOptionLabel(k.label, expansionCopy.locale) })),
             ]}
             onChange={(next) => setKind(next as PreviewKind)}
             triggerProps={{ "data-lifecycle-package-preview-select": "" }}

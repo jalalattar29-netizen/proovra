@@ -1,4 +1,5 @@
 "use client";
+import { filterOptionLabel } from "../../../../lib/filter-option-copy";
 import {useClosureCopy} from "../../../../lib/closure-copy/use-closure-copy";
 import { useBusinessCopy as useExpansionCopy } from "../../../../lib/business-copy/use-business-copy";
 
@@ -716,14 +717,14 @@ function AutomationPageInner(): JSX.Element {
             value={statusFilter}
             onChange={setStatusFilter}
             options={[
-              { value: "", label: "All statuses" },
-              { value: "FAILED", label: "Failed" },
-              { value: "DEAD_LETTERED", label: "Gave up after retries" },
-              { value: "RETRY_SCHEDULED", label: "Retry scheduled" },
-              { value: "RUNNING", label: "Running" },
-              { value: "PENDING", label: "Pending" },
-              { value: "SUCCEEDED", label: "Succeeded" },
-              { value: "SKIPPED", label: "Skipped" },
+              { value: "", label: filterOptionLabel("All statuses", expansionCopy.locale) },
+              { value: "FAILED", label: filterOptionLabel("Failed", expansionCopy.locale) },
+              { value: "DEAD_LETTERED", label: filterOptionLabel("Gave up after retries", expansionCopy.locale) },
+              { value: "RETRY_SCHEDULED", label: filterOptionLabel("Retry scheduled", expansionCopy.locale) },
+              { value: "RUNNING", label: filterOptionLabel("Running", expansionCopy.locale) },
+              { value: "PENDING", label: filterOptionLabel("Pending", expansionCopy.locale) },
+              { value: "SUCCEEDED", label: filterOptionLabel("Succeeded", expansionCopy.locale) },
+              { value: "SKIPPED", label: filterOptionLabel("Skipped", expansionCopy.locale) },
             ]}
           />
         </FilterBar>

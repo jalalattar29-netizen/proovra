@@ -1370,3 +1370,27 @@ a.cases-row-title:hover {
     padding-inline-start: 40px;
   }
 }
+
+@media (max-width: 720px) {
+  [data-matter-queue-filters],
+  [data-matter-queue-filters] .ui-filterbar,
+  [data-matter-queue-filters] .cases-toolbar,
+  [data-matter-queue-filters] .cases-toolbar-right,
+  [data-matter-queue-filters] .cases-search-field,
+  [data-matter-queue-filters] .cases-filter-search,
+  [data-matter-queue-filters] .cases-segments {
+    box-sizing: border-box;
+    min-inline-size: 0;
+    inline-size: 100%;
+    max-inline-size: 100%;
+  }
+  [data-matter-queue-filters] .cases-toolbar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  [data-matter-queue-filters] .cases-segments {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+  }
+}

@@ -1,4 +1,6 @@
 "use client";
+import { controlText } from "../../../../lib/customer-control-labels";
+import { monitoringLabel } from "../../../../lib/monitoring-option-copy";
 import {usePublicCompletionCopy as useExpansionCopy} from "../../../../lib/public-completion-copy/use-public-completion-copy";
 
 /**
@@ -527,13 +529,13 @@ export function EscalationsSection() {
           label={expansionCopy.text("Status")}
           value={status}
           onChange={(v) => setStatus(v as EscalationStatusFilter)}
-          options={ESCALATION_STATUS_FILTERS.map((s) => ({ value: s.value, label: s.label }))}
+          options={ESCALATION_STATUS_FILTERS.map((s) => ({ value: s.value, label: monitoringLabel(s.label, expansionCopy.locale) }))}
         />
         <FilterBar.Select
           label={expansionCopy.text("Severity")}
           value={severity}
           onChange={setSeverity}
-          options={SEVERITY_FILTERS.map((s) => ({ value: s.value, label: s.label }))}
+          options={SEVERITY_FILTERS.map((s) => ({ value: s.value, label: monitoringLabel(s.label, expansionCopy.locale) }))}
         />
       </FilterBar>
 
@@ -771,7 +773,7 @@ function EscalationRow({
         data-review-row-selected={highlighted ? "true" : undefined}
         className="review-escalation-table__row"
       >
-        <th scope="row" data-review-cell="ref" data-label="Review">
+        <th scope="row" data-review-cell="ref" data-label={controlText("Review", expansionCopy.locale)}>
           <span
             className="review-escalation-table__anchor"
             tabIndex={-1}
@@ -794,7 +796,7 @@ function EscalationRow({
             {highlighted ? <AppStatusText tone="blue">{expansionCopy.text("Linked")}</AppStatusText> : null}
           </span>
         </td>
-        <td data-review-cell="extra" data-label="Reason">
+        <td data-review-cell="extra" data-label={controlText("Reason", expansionCopy.locale)}>
           <span className="review-escalation-table__reason">{expansionCopy.text(escalationReasonLabel(e.reason))}</span>
           <span className="review-escalation-table__flags">
             {closed ? (
@@ -811,7 +813,7 @@ function EscalationRow({
             ) : null}
           </span>
         </td>
-        <td data-review-cell="due" data-label="Raised">
+        <td data-review-cell="due" data-label={controlText("Raised", expansionCopy.locale)}>
           <time
             className="app-table__muted review-escalation-table__date"
             dateTime={e.createdAt}
@@ -820,7 +822,7 @@ function EscalationRow({
             {formatUserDateTimeCompact(e.createdAt)}
           </time>
         </td>
-        <td data-review-cell="actions" data-label="Actions">
+        <td data-review-cell="actions" data-label={controlText("Actions", expansionCopy.locale)}>
           <AppRowMenu
             actions={actions.map(action => ({...action, label: expansionCopy.text(action.label), description: expansionCopy.text(action.description)}))}
             label={expansionCopy.text(`Actions for the escalation on ${expansionCopy.text(ref)}`)}

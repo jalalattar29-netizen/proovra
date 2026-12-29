@@ -1,5 +1,7 @@
 /** Owned security/trust presentation only; never data, secrets or authorization values. */
 export const ASSURANCE_MESSAGES = [
+  {"en":"Password","de":"Passwort"},
+  {"en":"Configured","de":"Eingerichtet"},
   {
     "en": "Policy",
     "de": "Richtlinie"

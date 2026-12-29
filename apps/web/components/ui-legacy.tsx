@@ -2,6 +2,7 @@
 
 import { AppListbox } from "./app-primitives/AppListbox";
 import { useSharedUiCopy } from "../lib/use-shared-ui-copy";
+import { useOptionalLocale } from "../lib/locale-context";
 import type {
   ReactNode,
   ButtonHTMLAttributes,
@@ -373,6 +374,7 @@ export function Select({
 }: SelectProps) {
   const auto = useId();
   const selectId = id ?? `select-${auto}`;
+  const selectLocale = useOptionalLocale();
   const hasOwnPlaceholder = options.some((opt) => opt.value === "");
   return (
     <div>
@@ -386,7 +388,7 @@ export function Select({
         className={`select ${className ?? ""}`.trim()}
         value={value}
         options={[
-          ...(hasOwnPlaceholder ? [] : [{ value: "", label: "Select..." }]),
+          ...(hasOwnPlaceholder ? [] : [{ value: "", label: selectLocale === "de" ? "Auswählen…" : "Select..." }]),
           ...options.map((opt) => ({ value: opt.value, label: opt.label })),
         ]}
         onChange={onChange}

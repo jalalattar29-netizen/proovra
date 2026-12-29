@@ -1,4 +1,5 @@
 "use client";
+import { filterOptionLabel } from "../../../../../../lib/filter-option-copy";
 import { useAssuranceCopy as useExpansionCopy } from "../../../../../../lib/assurance-copy/use-assurance-copy";
 
 /**
@@ -239,7 +240,7 @@ export function UserRiskSection() {
           <AppListbox
             value={selectedUserId ?? ""}
             options={[
-              { value: "", label: "Select a member…" },
+              { value: "", label: filterOptionLabel("Select a member…", expansionCopy.locale) },
               ...members.data.map((m) => ({ value: m.userId, label: `${workspaceRoleLabel(m.role)} · ${m.userId.slice(0, 8)}…` })),
             ]}
             onChange={(next) => setSelectedUserId(next || null)}

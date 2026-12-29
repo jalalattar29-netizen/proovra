@@ -1,4 +1,7 @@
 "use client";
+import { controlText } from "../../lib/customer-control-labels";
+import { filterOptionLabel } from "../../lib/filter-option-copy";
+import {reviewText} from "../../lib/reviewer-workspace/review-hub-copy";
 import {useClosureCopy} from "../../lib/closure-copy/use-closure-copy";
 
 /**
@@ -177,6 +180,11 @@ function evidenceRef(r: QueueRow): string {
   return r.evidenceId ? recordReference("Evidence", r.evidenceId) : recordReference("Review", r.id);
 }
 
+function inboxRef(row: QueueRow, locale: string) {
+  const ref = evidenceRef(row);
+  return locale === "de" ? ref.replace(/^Evidence ref /, "Beweismittel ").replace(/^Review ref /, "Prüfung ").replace(": not available", ": nicht verfügbar") : ref;
+}
+
 export function ReviewInbox() {
   const closureCopy = useClosureCopy();
   const router = useRouter();
@@ -346,16 +354,17 @@ export function ReviewInbox() {
   // One stable array while loading, so the memos and effects below do not see
   // a "new" row list on every render.
   const rows = useMemo(() => (load.kind === "ready" ? load.rows : EMPTY_ROWS), [load]);
+  const uiLocale = closureCopy.locale;
   const visibleRows = useMemo(() => {
     const q = filterText.trim().toLowerCase();
     if (!q) return rows;
     return rows.filter((r) =>
-      [evidenceRef(r), reviewLifecycleLabel(r.status), r.assignee?.displayName ?? "", r.assignee?.maskedEmail ?? ""]
+      [inboxRef(r, uiLocale), reviewText(reviewLifecycleLabel(r.status), uiLocale), r.assignee?.displayName ?? "", r.assignee?.maskedEmail ?? ""]
         .join(" ")
         .toLowerCase()
         .includes(q),
     );
-  }, [rows, filterText]);
+  }, [rows, filterText, uiLocale]);
 
   // F-34 — the selection is exactly the selected rows on screen: ids that
   // left the view after a refresh (or are hidden by the filter) are pruned,
@@ -547,7 +556,7 @@ export function ReviewInbox() {
   }, [rows, selection]);
 
   // ---- Render ------------------------------------------------------------------
-  const header = <ReviewPageHeader title={INBOX_TITLE} subtitle={INBOX_SUBTITLE} />;
+  const header = <ReviewPageHeader title={reviewText(INBOX_TITLE, uiLocale)} subtitle={reviewText(INBOX_SUBTITLE, uiLocale)} />;
 
   if (!teamId) {
     return (
@@ -595,7 +604,7 @@ export function ReviewInbox() {
       ) : null}
 
       {load.kind === "loading" ? (
-        <p className="app-field-help" aria-live="polite" data-inbox-loading>{closureCopy.text("Loading ")}{INBOX_VIEW_LABELS[view].toLowerCase()}{closureCopy.text("…")}</p>
+        <p className="app-field-help" aria-live="polite" data-inbox-loading>{closureCopy.text("Loading ")}{uiLocale === "de" ? reviewText(INBOX_VIEW_LABELS[view], uiLocale) : INBOX_VIEW_LABELS[view].toLowerCase()}{closureCopy.text("…")}</p>
       ) : null}
 
       {load.kind === "error" ? (
@@ -651,7 +660,7 @@ export function ReviewInbox() {
             runStepUpAction={stepUp.runStepUpAction}
             rowLabel={(id) => {
               const row = rows.find((r) => r.id === id);
-              return row ? evidenceRef(row) : "A review";
+              return row ? inboxRef(row, uiLocale) : uiLocale === "de" ? "Eine Prüfung" : "A review";
             }}
             extraActions={
               <>
@@ -669,7 +678,7 @@ export function ReviewInbox() {
                       value={tag}
                       ariaLabel={closureCopy.text("Assessment tag")}
                       placeholder={closureCopy.text("Assessment tag")}
-                      options={BULK_TAGS.map((t) => ({ value: t, label: BULK_TAG_LABELS[t] }))}
+                      options={BULK_TAGS.map((t) => ({ value: t, label: filterOptionLabel(BULK_TAG_LABELS[t], closureCopy.locale) }))}
                       onChange={(t) => setTag(t)}
                       triggerProps={{ "data-inbox-bulk-tag-select": "" }}
                     />
@@ -703,7 +712,7 @@ export function ReviewInbox() {
           {visibleRows.length === 0 ? (
             <section className="app-panel" data-inbox-empty={view}>
               <EmptyState
-                title={filterText.trim() ? closureCopy.text("No reviews in this view match the filter.") : closureCopy.text(INBOX_EMPTY_COPY[view])}
+                title={filterText.trim() ? closureCopy.text("No reviews in this view match the filter.") : reviewText(INBOX_EMPTY_COPY[view], uiLocale)}
                 purpose={
                   filterText.trim()
                     ? "Clear the filter to see every review in this view."
@@ -764,7 +773,7 @@ export function ReviewInbox() {
                             <input
                               type="checkbox"
                               className="app-checkbox"
-                              aria-label={closureCopy.text(`Select review of ${evidenceRef(r)}`)}
+                              aria-label={closureCopy.text(`Select review of ${inboxRef(r, uiLocale)}`)}
                               data-inbox-row-checkbox={r.id}
                               checked={selection.has(r.id)}
                               onChange={() =>
@@ -778,9 +787,9 @@ export function ReviewInbox() {
                             />
                           </td>
                         ) : null}
-                        <td data-review-cell="ref" data-label="Evidence">
+                        <td data-review-cell="ref" data-label={controlText("Evidence", uiLocale)}>
                           <Link href={href} className="review-rows__ref" data-inbox-row-ref={r.id}>
-                            {evidenceRef(r)}
+                            {inboxRef(r, uiLocale)}
                           </Link>
                         </td>
                         <td data-review-cell="status" data-label="Status">
@@ -788,26 +797,29 @@ export function ReviewInbox() {
                             <span className="app-status-text-row">
                               {showLifecycle ? (
                                 <AppStatusText tone={reviewLifecycleTone(r.status)} data-inbox-row-status={r.status}>
-                                  {reviewLifecycleLabel(r.status)}
+                                  {reviewText(reviewLifecycleLabel(r.status), uiLocale)}
                                 </AppStatusText>
                               ) : null}
                               {isNotablePriority(r.priority) ? (
                                 <AppStatusText tone={priorityTone(r.priority)} data-inbox-row-priority={r.priority}>
-                                  {closureCopy.text(priorityLabel(r.priority))}
+                                  {reviewText(priorityLabel(r.priority), uiLocale)}
                                 </AppStatusText>
                               ) : null}
                             </span>
                             <QueueAttentionLine intelligence={scored} />
                           </span>
                         </td>
-                        <td data-review-cell="due" data-label="Due">
+                        <td data-review-cell="due" data-label={controlText("Due", uiLocale)}>
                           <span className="app-table__muted" data-inbox-row-due>
                             {due ? formatUserDate(due) : closureCopy.text("No deadline")}
                           </span>
                         </td>
-                        <td data-review-cell="assignee" data-label="Assignee">
+                        <td data-review-cell="assignee" data-label={controlText("Assignee", uiLocale)}>
                           <span className="app-table__muted" data-inbox-row-assignee={r.id}>
-                            {assigneeLabel(r.assignedToUserId, r.assignee, viewerUserId)}
+                            {uiLocale === "de" && !r.assignedToUserId ? "Nicht zugewiesen"
+                              : uiLocale === "de" && viewerUserId === r.assignedToUserId ? "Sie"
+                              : uiLocale === "de" && !r.assignee?.displayName?.trim() && !r.assignee?.maskedEmail?.trim() ? "Mitglied"
+                              : assigneeLabel(r.assignedToUserId, r.assignee, viewerUserId)}
                           </span>
                         </td>
                         <td data-review-cell="actions" data-label="">
@@ -932,7 +944,7 @@ export function InboxViewNav({
   const primary = primaryInboxViewsFor(canAssign);
   const secondaryActive = !primary.includes(view);
   const options = MORE_INBOX_VIEW_GROUPS.flatMap((g) =>
-    g.views.map((v) => ({ value: v, label: INBOX_VIEW_LABELS[v], description: `${g.label} · ${INBOX_VIEW_HINTS[v]}` })),
+    g.views.map((v) => ({ value: v, label: reviewText(INBOX_VIEW_LABELS[v], closureCopy.locale), description: `${reviewText(g.label, closureCopy.locale)} · ${reviewText(INBOX_VIEW_HINTS[v], closureCopy.locale)}` })),
   );
   return (
     <div data-closure-ui={closureCopy.locale} className="review-view-nav" data-inbox-views>
@@ -947,7 +959,7 @@ export function InboxViewNav({
               aria-current={active ? "page" : undefined}
               data-inbox-view-tab={v}
             >
-              {closureCopy.text(INBOX_VIEW_LABELS[v])}
+              {reviewText(INBOX_VIEW_LABELS[v], closureCopy.locale)}
             </Link>
           );
         })}
@@ -955,10 +967,10 @@ export function InboxViewNav({
       <AppListbox<InboxView>
         className={secondaryActive ? "review-view-nav__more is-active" : "review-view-nav__more"}
         value={secondaryActive ? view : null}
-        ariaLabel={secondaryActive ? closureCopy.text(`More views: ${INBOX_VIEW_LABELS[view]} (current view)`) : closureCopy.text("More views")}
+        ariaLabel={secondaryActive ? closureCopy.text(`More views: ${reviewText(INBOX_VIEW_LABELS[view], closureCopy.locale)} (current view)`) : closureCopy.text("More views")}
         placeholder={closureCopy.text("More views")}
         options={options}
-        renderValue={(opt) => (opt ? <>{closureCopy.text("More views · ")}<strong>{opt.label}</strong></> : "More views")}
+        renderValue={(opt) => (opt ? <>{closureCopy.locale !== "de" && closureCopy.text("More views · ")}<strong>{opt.label}</strong></> : closureCopy.text("More views"))}
         onChange={(v) => onChoose(v)}
         triggerProps={{
           "data-inbox-more-views": "",

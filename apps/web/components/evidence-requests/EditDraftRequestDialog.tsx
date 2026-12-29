@@ -1,4 +1,5 @@
 "use client";
+import { filterOptionLabel } from "../../lib/filter-option-copy";
 import {usePublicCompletionCopy as useExpansionCopy} from "../../lib/public-completion-copy/use-public-completion-copy";
 
 /**
@@ -247,7 +248,7 @@ export function EditDraftRequestDialog({
                   value={requestType}
                   ariaLabel={expansionCopy.text("Request type")}
                   onChange={(next) => setRequestType(next)}
-                  options={REQUEST_TYPES.map(([value, label]) => ({ value, label }))}
+                  options={REQUEST_TYPES.map(([value, label]) => ({ value, label: filterOptionLabel(label, expansionCopy.locale) }))}
                 />
               </div>
               <div className="evd-grow">
@@ -256,7 +257,7 @@ export function EditDraftRequestDialog({
                   value={priority}
                   ariaLabel={expansionCopy.text("Priority")}
                   onChange={(next) => setPriority(next)}
-                  options={PRIORITIES.map(([value, label]) => ({ value, label }))}
+                  options={PRIORITIES.map(([value, label]) => ({ value, label: filterOptionLabel(label, expansionCopy.locale) }))}
                 />
               </div>
             </div>

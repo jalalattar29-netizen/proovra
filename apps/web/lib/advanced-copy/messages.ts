@@ -1,5 +1,13 @@
 /** Owned advanced-workspace display copy only. Opaque records and wire values stay unchanged. */
 export const ADVANCED_MESSAGES = [
+  {"en":"Governance Center","de":"Governance-Zentrale"},
+  {"en":"Review retention policy","de":"Aufbewahrungsrichtlinie prüfen"},
+  {"en":"Review lifecycle actions","de":"Lebenszyklusaktionen prüfen"},
+  {"en":"Open governance insights","de":"Governance-Analysen öffnen"},
+  {"en":"Open governance policy","de":"Governance-Richtlinie öffnen"},
+  {"en":"Unified governance workflows — retention posture, lifecycle reviews, governance insights, and policy actions.","de":"Aufbewahrung, Lebenszyklusprüfungen, Analysen und Richtlinien zentral verwalten."},
+  {"en":"Review governance posture, retention policy, and lifecycle reviews to keep the workspace compliant.","de":"Prüfen Sie den Governance-Status, die Aufbewahrungsrichtlinie und die Lebenszyklusprüfungen, damit der Arbeitsbereich die Vorgaben erfüllt."},
+  {"en":"Incidents","de":"Vorfälle"},
   {
     "en": "Governance",
     "de": "Governance"

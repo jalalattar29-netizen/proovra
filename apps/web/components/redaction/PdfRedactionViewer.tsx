@@ -1,4 +1,5 @@
 "use client";
+import { filterOptionLabel } from "../../lib/filter-option-copy";
 import { useEvidenceCopy as useExpansionCopy } from "../../lib/evidence-copy/use-evidence-copy";
 
 /**
@@ -291,7 +292,7 @@ export function PdfRedactionViewer({
             value={method}
             // PRO-R3-04 — the copy is a flattened raster with each region
             // blacked out; "remove content" is not a separate rendering.
-            options={[{ value: "BLACKOUT", label: "Black out" }]}
+            options={[{ value: "BLACKOUT", label: filterOptionLabel("Black out", expansionCopy.locale) }]}
             onChange={(next) => setMethod(next as "BLACKOUT" | "REMOVE_CONTENT")}
             disabled={versionLocked}
             triggerProps={{ "data-redaction-pdf-method": "" }}

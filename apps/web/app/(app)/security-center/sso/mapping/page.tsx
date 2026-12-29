@@ -1,4 +1,5 @@
 "use client";
+import { filterOptionLabel } from "../../../../../lib/filter-option-copy";
 import {useClosureCopy} from "../../../../../lib/closure-copy/use-closure-copy";
 import { useAssuranceCopy as useExpansionCopy } from "../../../../../lib/assurance-copy/use-assurance-copy";
 
@@ -536,7 +537,7 @@ function FieldEditor({
           ariaLabelledby={`sso-mapping-${descriptor.key}-label`}
           value={value ?? ""}
           options={[
-            { value: "", label: "— default —" },
+            { value: "", label: filterOptionLabel("— default —", expansionCopy.locale) },
             ...descriptor.enumValues.map((v) => ({ value: v, label: identifierLabel(v) })),
           ]}
           onChange={(next) => onChange(next || null)}
@@ -612,10 +613,10 @@ function GroupRoleMapEditor({
                     ariaLabel={expansionCopy.text(`Role for group claim, row ${i + 1}`)}
                     value={e.role}
                     options={[
-                      { value: "OWNER", label: "Owner" },
-                      { value: "ADMIN", label: "Admin" },
-                      { value: "MEMBER", label: "Member" },
-                      { value: "VIEWER", label: "Viewer" },
+                      { value: "OWNER", label: filterOptionLabel("Owner", expansionCopy.locale) },
+                      { value: "ADMIN", label: expansionCopy.locale === "de" ? "Administrator" : "Admin" },
+                      { value: "MEMBER", label: filterOptionLabel("Member", expansionCopy.locale) },
+                      { value: "VIEWER", label: filterOptionLabel("Viewer", expansionCopy.locale) },
                     ]}
                     onChange={(next) => update(i, {
                                             role: next as GroupRoleEntry["role"],

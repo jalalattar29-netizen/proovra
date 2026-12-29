@@ -26,7 +26,8 @@ import type { ReportTrustDecision } from "./report-v2/types.js";
 import type { OtsState, OtsVerificationKey, StorageProtectionVerificationState } from "@proovra/shared";
 import { resolveStorageProtectionVerification, locationRequestOutcomeFromCustody, locationRequirementFromIntakePlan, locationProviderMockFromCustody, recordedIntegrityVerified } from "@proovra/shared";
 import { reconcileOtsAnchoredReportVersion } from "./ots-anchored-version.js";
-import { otsClientIdentity } from "./ots.service.js";
+import { awaitInitialReportOts } from "./initial-report-ots.js";
+import { otsClientIdentity, resolveOtsTimeoutMs } from "./ots.service.js";
 import {
   buildTrustDecision,
   buildReportCanonicalMaterials,
@@ -4388,6 +4389,24 @@ async function runReportGeneration(
      * report's content is unchanged for a record that has one, and truthful
      * rather than absent for a record that does not.
      */
+    // Before preparation captures the issuance time, outside any report transaction.
+    if (
+      runMode === "NEW_REPORT" &&
+      !latestReportRow &&
+      requestPurpose === "evidence_completed" &&
+      evidence.fingerprintCanonicalJson &&
+      process.env.OTS_ENABLED?.trim().toLowerCase() === "true"
+    ) {
+      await awaitInitialReportOts(
+        evidence,
+        () => prisma.evidence.findFirst({
+          where: { id: evidenceId, deletedAt: null },
+          select: { otsStatus: true },
+        }),
+        resolveOtsTimeoutMs(),
+      );
+    }
+
     const prepared = await prepareReportArtifacts(evidenceId, {
       allowReported: forceRegenerate || runMode === "PACKAGE_FOR_VERSION",
       skipProvisionalPdf: runMode === "PACKAGE_FOR_VERSION",

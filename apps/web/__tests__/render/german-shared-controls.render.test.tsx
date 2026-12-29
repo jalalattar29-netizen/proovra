@@ -223,3 +223,25 @@ describe("German shared controls: labels change, decisions and payloads do not",
     expect(link.getAttribute("rel")).toBe("noopener noreferrer");
   });
 });
+
+it("localizes a complete sign-in notice without changing the login link or custom content", () => {
+  const toast = {
+    id: "session", duration: 0, severity: "warning" as const,
+    title: "Your session expired",
+    message: "For your security you've been signed out. Sign in again to continue.",
+    action: { label: "Sign in", href: "/login" },
+  };
+  const view = (locale: Locale, message: string) => (
+    <LocaleFrame locale={locale}>
+      <ProovraToast toast={{ ...toast, message }} onClose={() => {}} />
+    </LocaleFrame>
+  );
+  const { rerender } = render(view("de", toast.message));
+  expect(screen.getByText("Sitzung abgelaufen")).toBeTruthy();
+  expect(screen.getByRole("link", { name: "Anmelden" }).getAttribute("href")).toBe("/login");
+  rerender(view("en", toast.message));
+  expect(screen.getByText(toast.message)).toBeTruthy();
+  rerender(view("de", "Northwind – Archive 42"));
+  expect(screen.getByText("Northwind – Archive 42")).toBeTruthy();
+  expect(screen.getByText(toast.title)).toBeTruthy();
+});

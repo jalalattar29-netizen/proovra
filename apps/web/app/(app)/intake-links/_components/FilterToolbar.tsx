@@ -1,4 +1,5 @@
 "use client";
+import { filterOptionLabel } from "../../../../lib/filter-option-copy";
 import { useIntakeVerifyCopy as useExpansionCopy } from "../../../../lib/intake-verify-copy/use-intake-verify-copy";
 
 /**
@@ -120,7 +121,7 @@ export function FilterToolbar({
           <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-visually-hidden" id={labelId("channel")}>{expansionCopy.text("Filter by delivery channel")}</span>
           <AppListbox
             value={filters.channel || ANY}
-            options={channelOptions}
+            options={channelOptions.map((o) => ({ ...o, label: filterOptionLabel(o.label, expansionCopy.locale) }))}
             ariaLabelledby={labelId("channel")}
             onChange={(v) =>
               onChange({ channel: v === ANY ? "" : (v as ChannelWireValue) })
@@ -133,7 +134,7 @@ export function FilterToolbar({
           <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-visually-hidden" id={labelId("lifecycle")}>{expansionCopy.text("Filter by lifecycle")}</span>
           <AppListbox
             value={filters.lifecycle || ANY}
-            options={lifecycleOptions}
+            options={lifecycleOptions.map((o) => ({ ...o, label: filterOptionLabel(o.label, expansionCopy.locale) }))}
             ariaLabelledby={labelId("lifecycle")}
             onChange={(v) =>
               onChange({
@@ -148,7 +149,7 @@ export function FilterToolbar({
           <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-visually-hidden" id={labelId("delivery")}>{expansionCopy.text("Filter by delivery state")}</span>
           <AppListbox
             value={filters.delivery || ANY}
-            options={deliveryOptions}
+            options={deliveryOptions.map((o) => ({ ...o, label: filterOptionLabel(o.label, expansionCopy.locale) }))}
             ariaLabelledby={labelId("delivery")}
             onChange={(v) =>
               onChange({
@@ -163,7 +164,7 @@ export function FilterToolbar({
           <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-visually-hidden" id={labelId("sort")}>{expansionCopy.text("Sort intake links")}</span>
           <AppListbox
             value={filters.sort}
-            options={sortOptions}
+            options={sortOptions.map((o) => ({ ...o, label: filterOptionLabel(o.label, expansionCopy.locale) }))}
             ariaLabelledby={labelId("sort")}
             onChange={(v) => onChange({ sort: v as SortWireValue })}
             renderValue={(opt) => `Sort: ${opt?.label ?? ""}`}

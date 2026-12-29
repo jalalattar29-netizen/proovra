@@ -194,7 +194,7 @@ export function StepRequest({
           {expansionCopy.text(selectedPurpose.recommendedKinds
             .map(
               (k) =>
-                ACCEPTED_KIND_OPTIONS.find((o) => o.value === k)?.label ?? k,
+                expansionCopy.text(ACCEPTED_KIND_OPTIONS.find((o) => o.value === k)?.label ?? k),
             )
             .join(", "))}{expansionCopy.text(". You can change them in step 3.")}</p>
       ) : null)}

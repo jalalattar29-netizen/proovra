@@ -1,4 +1,5 @@
 "use client";
+import { filterOptionLabel } from "../../../../lib/filter-option-copy";
 import { useEvidenceCopy as useExpansionCopy } from "../../../../lib/evidence-copy/use-evidence-copy";
 import type { ReactNode } from "react";
 import Link from "next/link";
@@ -59,14 +60,14 @@ function FilterChip<T extends string>({
   return (
     <div data-evidence-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} className="evidence-library-filter-chip">
       <span className="evidence-library-filter-chip__prefix" aria-hidden="true">
-        {prefix}
+        {filterOptionLabel(prefix, expansionCopy.locale)}
       </span>
       <AppListbox<T>
         id={id}
         className="evidence-library-filter-chip__control"
         ariaLabel={label}
         value={value}
-        options={options}
+        options={options.map((o) => ({ ...o, label: filterOptionLabel(o.label, expansionCopy.locale) }))}
         onChange={onChange}
       />
     </div>

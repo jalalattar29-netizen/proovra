@@ -1,4 +1,7 @@
 "use client";
+import { fixedFilterLabel } from "../../../../../lib/fixed-filter-label";
+import { controlText } from "../../../../../lib/customer-control-labels";
+import { filterOptionLabel } from "../../../../../lib/filter-option-copy";
 import {useCollaborationCopy as useExpansionCopy} from "../../../../../lib/collaboration-copy/use-collaboration-copy";
 
 import Link from "next/link";
@@ -408,8 +411,8 @@ function MembersTab({
               id="members-status-filter"
               value={rosterStatus}
               options={[
-                { value: "CURRENT", label: "Current members" },
-                { value: "SUSPENDED", label: "Suspended members" },
+                { value: "CURRENT", label: filterOptionLabel("Current members", expansionCopy.locale) },
+                { value: "SUSPENDED", label: filterOptionLabel("Suspended members", expansionCopy.locale) },
               ]}
               onChange={(next) => setRosterStatus(next === "SUSPENDED" ? "SUSPENDED" : "CURRENT")}
               ariaLabel={expansionCopy.text("Show members")}
@@ -714,12 +717,12 @@ function MemberRow({
   const controls = memberControlsFor(viewerRole, member.role as CollaborationTeamRole);
   const roleOptions = COLLABORATION_TEAM_ROLES.filter((r) => r !== "LEAD" || controls.mayGrantLead).map((r) => ({
     value: r,
-    label: roleLabel(r),
+    label: fixedFilterLabel(roleLabel(r), expansionCopy.locale),
   }));
 
   return (
     <tr data-testid={`member-row-${member.id}`}>
-      <td data-label="Member">
+      <td data-label={controlText("Member", expansionCopy.locale)}>
         <div style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0 }}>
           <span className="app-avatar" aria-hidden>
             {(displayName[0] ?? "?").toUpperCase()}
@@ -738,13 +741,13 @@ function MemberRow({
           </div>
         </div>
       </td>
-      <td data-label="Email">
+      <td data-label={controlText("Email", expansionCopy.locale)}>
         {/* An address is technical identity: LTR whatever the document direction. */}
         <span className="app-table__muted app-identity">
           {member.user.email ?? expansionCopy.text("Not shown")}
         </span>
       </td>
-      <td data-label="Role">
+      <td data-label={controlText("Role", expansionCopy.locale)}>
         {canManage && controls.changeRole ? (
           <div style={{ minWidth: 148 }}>
             <AppListbox<CollaborationTeamRole>
@@ -777,7 +780,7 @@ function MemberRow({
           {expansionCopy.text(identifierLabel(member.status))}
         </AppStatusText>
       </td>
-      <td data-label="Joined">
+      <td data-label={controlText("Joined", expansionCopy.locale)}>
         <span className="app-table__muted">
           {formatUserDate(member.joinedAt)}
         </span>
@@ -1148,7 +1151,7 @@ function AddMemberPanel({
             // PRO-K2-08 — only a LEAD grants LEAD (assertGroupRoleWithinActorAuthority).
             options={COLLABORATION_TEAM_ROLES.filter((r) => r !== "LEAD" || team.viewerRole === "LEAD").map((r) => ({
               value: r,
-              label: r,
+              label: fixedFilterLabel(r, expansionCopy.locale),
             }))}
             onChange={setRole}
             disabled={busy}

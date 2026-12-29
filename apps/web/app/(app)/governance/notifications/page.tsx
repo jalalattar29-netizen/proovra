@@ -1,4 +1,5 @@
 "use client";
+import { filterOptionLabel } from "../../../../lib/filter-option-copy";
 import {useAdvancedCopy as useExpansionCopy} from "../../../../lib/advanced-copy/use-advanced-copy";
 
 /**
@@ -226,8 +227,8 @@ function GovernanceNotificationsPageInner() {
               value={filter}
               onChange={(v) => setFilter(v as "unacknowledged" | "all")}
               options={[
-                { value: "unacknowledged", label: "Unacknowledged" },
-                { value: "all", label: "All" },
+                { value: "unacknowledged", label: filterOptionLabel("Unacknowledged", expansionCopy.locale) },
+                { value: "all", label: filterOptionLabel("All", expansionCopy.locale) },
               ]}
             />
             <FilterBar.Select
@@ -236,11 +237,11 @@ function GovernanceNotificationsPageInner() {
               value={severityFilter}
               onChange={(v) => setSeverityFilter(v as Severity | "ALL")}
               options={[
-                { value: "ALL", label: "All" },
-                { value: "CRITICAL", label: "Critical" },
-                { value: "HIGH", label: "High" },
-                { value: "WARNING", label: "Warning" },
-                { value: "INFO", label: "Info" },
+                { value: "ALL", label: filterOptionLabel("All", expansionCopy.locale) },
+                { value: "CRITICAL", label: filterOptionLabel("Critical", expansionCopy.locale) },
+                { value: "HIGH", label: filterOptionLabel("High", expansionCopy.locale) },
+                { value: "WARNING", label: filterOptionLabel("Warning", expansionCopy.locale) },
+                { value: "INFO", label: filterOptionLabel("Info", expansionCopy.locale) },
               ]}
             />
           </FilterBar>

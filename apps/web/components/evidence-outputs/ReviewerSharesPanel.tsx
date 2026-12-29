@@ -1,4 +1,5 @@
 "use client";
+import { filterOptionLabel } from "../../lib/filter-option-copy";
 import { useEvidenceCopy as useExpansionCopy } from "../../lib/evidence-copy/use-evidence-copy";
 
 /**
@@ -585,7 +586,7 @@ export function ReviewerSharesPanel({
                   id="verification-link-expiry"
                   ariaLabel={expansionCopy.text("Expires")}
                   value={expiry}
-                  options={EXPIRY_OPTIONS}
+                  options={EXPIRY_OPTIONS.map(o => ({ ...o, label: filterOptionLabel(o.label, expansionCopy.locale) }))}
                   onChange={setExpiry}
                 />
               </div>
@@ -595,7 +596,7 @@ export function ReviewerSharesPanel({
                   id="verification-link-projection"
                   ariaLabel={expansionCopy.text("Profile")}
                   value={projection}
-                  options={PROJECTION_OPTIONS}
+                  options={PROJECTION_OPTIONS.map(o => ({ ...o, label: filterOptionLabel(o.label, expansionCopy.locale), description: filterOptionLabel(o.description, expansionCopy.locale) }))}
                   onChange={(next) => {
                     setProjection(next);
                     if (next !== "STANDARD") setAllowOriginalDownload(false);

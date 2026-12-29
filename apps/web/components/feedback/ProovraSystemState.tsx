@@ -24,6 +24,7 @@
  * which replaces the root layout and has no app CSS.
  */
 
+import { feedbackAction, germanFeedback } from "../../lib/feedback/german-feedback";
 import { useMainLandmarkOwned } from "../navigation/MainLandmarkContext";
 import { useOptionalLocale } from "../../lib/locale-context";
 import { useSharedUiCopy } from "../../lib/use-shared-ui-copy";
@@ -322,8 +323,9 @@ export function ProovraSystemState({
   const locale = useOptionalLocale();
   const sharedCopy = useSharedUiCopy();
   const preset = (locale === "de" ? SYSTEM_STATE_PRESETS_DE : SYSTEM_STATE_PRESETS)[kind];
-  const resolvedTitle = title ?? preset.title;
-  const resolvedMessage = message ?? preset.message;
+  const translated = germanFeedback(locale, title, message);
+  const resolvedTitle = translated?.title ?? title ?? preset.title;
+  const resolvedMessage = translated?.message ?? message ?? preset.message;
   const resolvedLabel = statusLabel ?? preset.statusLabel;
   const mainOwned = useMainLandmarkOwned();
   const isFull = presentation === "full-page";
@@ -412,7 +414,7 @@ export function ProovraSystemState({
 
         {actions.length > 0 ? (
           <div style={actionsRow} data-system-state-actions>
-            {actions.map((a) => renderAction(a, isFull, sharedCopy.opensNewTab, locale === "de"))}
+            {actions.map((a) => renderAction(translated ? { ...a, label: feedbackAction(a.label) } : a, isFull, sharedCopy.opensNewTab, locale === "de"))}
           </div>
         ) : null}
 

@@ -1,4 +1,6 @@
 "use client";
+import { controlText } from "../../../../../../lib/customer-control-labels";
+import { filterOptionLabel } from "../../../../../../lib/filter-option-copy";
 import {useCollaborationCopy as useExpansionCopy} from "../../../../../../lib/collaboration-copy/use-collaboration-copy";
 
 /**
@@ -487,7 +489,7 @@ function BulkInviteTab() {
                   disabled={busy !== null || workspaces === null}
                   disabledReason={workspaces === null ? expansionCopy.text("Loading the workspaces of this organization.") : undefined}
                   options={[
-                    { value: NO_WORKSPACE, label: "No workspace" },
+                    { value: NO_WORKSPACE, label: filterOptionLabel("No workspace", expansionCopy.locale) },
                     ...(workspaces ?? []).map((w) => ({ value: w.workspaceId, label: w.name })),
                   ]}
                   triggerProps={{ "data-testid": "bulk-invite-workspace" }}
@@ -501,7 +503,7 @@ function BulkInviteTab() {
                     value={workspaceRole}
                     onChange={setWorkspaceRole}
                     disabled={busy !== null}
-                    options={WORKSPACE_ROLES}
+                    options={WORKSPACE_ROLES.map(option => ({ ...option, label: controlText(option.label, expansionCopy.locale) }))}
                     triggerProps={{ "data-testid": "bulk-invite-workspace-role" }}
                   />
                 </div>

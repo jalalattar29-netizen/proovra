@@ -1,4 +1,6 @@
 "use client";
+import { confirmationText } from "../../../../../lib/confirmation-copy";
+import { filterOptionLabel } from "../../../../../lib/filter-option-copy";
 import { useEvidenceCopy as useExpansionCopy } from "../../../../../lib/evidence-copy/use-evidence-copy";
 
 /**
@@ -253,8 +255,8 @@ export function EvidenceCertificationsPanel({ evidenceId }: { evidenceId: string
     const ok = await confirm({
       title: `Request a ${TYPE_LABEL[type].toLowerCase()}?`,
       description:
-        "A signature request with this statement is recorded in this evidence record's custody history. The statement cannot be edited afterwards; the signer signs exactly this text. It does not change the recorded integrity state.",
-      confirmLabel: "Request declaration",
+        confirmationText("A signature request with this statement is recorded in this evidence record's custody history. The statement cannot be edited afterwards; the signer signs exactly this text. It does not change the recorded integrity state.", expansionCopy.locale),
+      confirmLabel: confirmationText("Request declaration", expansionCopy.locale),
     });
     if (!alive.current) return;
     if (!ok) {
@@ -290,10 +292,10 @@ export function EvidenceCertificationsPanel({ evidenceId }: { evidenceId: string
       if (attestReason || !statement) return;
       setBusy(true);
       const ok = await confirm({
-        title: "Sign this declaration?",
+        title: confirmationText("Sign this declaration?", expansionCopy.locale),
         description:
-          "This signs the statement shown and records the signature in this evidence record's custody history. A signed declaration can later be revoked, but not edited.",
-        confirmLabel: "Sign declaration",
+          confirmationText("This signs the statement shown and records the signature in this evidence record's custody history. A signed declaration can later be revoked, but not edited.", expansionCopy.locale),
+        confirmLabel: confirmationText("Sign declaration", expansionCopy.locale),
         tone: "warning",
       });
       if (!alive.current) return;
@@ -324,7 +326,7 @@ export function EvidenceCertificationsPanel({ evidenceId }: { evidenceId: string
     const ok = await confirm({
       title: withdrawing ? "Withdraw this signature request?" : "Revoke this signed declaration?",
       description:
-        "The declaration is marked revoked with your reason and the revocation is recorded in custody history. Reports generated afterwards show it as revoked. This cannot be undone.",
+        confirmationText("The declaration is marked revoked with your reason and the revocation is recorded in custody history. Reports generated afterwards show it as revoked. This cannot be undone.", expansionCopy.locale),
       confirmLabel: withdrawing ? "Withdraw request" : "Revoke declaration",
       tone: "danger",
     });
@@ -533,9 +535,9 @@ export function EvidenceCertificationsPanel({ evidenceId }: { evidenceId: string
             disabled={busy || list.status !== "ready"}
             options={TYPES.map((type) => ({
               value: type,
-              label: TYPE_LABEL[type],
+              label: filterOptionLabel(TYPE_LABEL[type], expansionCopy.locale),
               disabled: !requestable.includes(type),
-              description: requestable.includes(type) ? undefined : "Already requested or signed",
+              description: requestable.includes(type) ? undefined : filterOptionLabel("Already requested or signed", expansionCopy.locale),
             }))}
             onChange={(value) => setRequestType(value)}
           />
@@ -556,7 +558,7 @@ export function EvidenceCertificationsPanel({ evidenceId }: { evidenceId: string
             className="app-secondary-action"
             busy={busy && !form}
             disabled={Boolean(requestReason)}
-            disabledReason={requestReason}
+            disabledReason={requestReason == null ? requestReason : expansionCopy.text(requestReason)}
             onClick={() => void requestDeclaration()}
           >{expansionCopy.text("Request declaration")}</ReasonedActionButton>
         </div>

@@ -1,4 +1,5 @@
 "use client";
+import { inspectorText } from "../../../../../lib/reviewer-workspace/inspector-copy";
 import {usePublicCompletionCopy as useExpansionCopy} from "../../../../../lib/public-completion-copy/use-public-completion-copy";
 
 /**
@@ -254,7 +255,7 @@ export function InspectorActions({
             <AppRowMenu
               label={expansionCopy.text("More actions for this review")}
               dataPrefix="reviewer-overflow"
-              triggerLabel="More"
+              triggerLabel={inspectorText("More", expansionCopy.locale)}
               icon={<MoreHorizontal size={16} aria-hidden="true" />}
               actions={[
                 {

@@ -1,4 +1,6 @@
 "use client";
+import { catalogOptionLabel } from "../../../../lib/catalog-option-copy";
+import { filterOptionLabel } from "../../../../lib/filter-option-copy";
 import {useAdvancedCopy as useExpansionCopy} from "../../../../lib/advanced-copy/use-advanced-copy";
 
 import { useCallback, useEffect, useState } from "react";
@@ -234,7 +236,7 @@ function Shell() {
         </span>
       ),
     },
-    { key: "kind", header: expansionCopy.text("Kind"), render: (p) => identifierLabel(p.kind) },
+    { key: "kind", header: expansionCopy.text("Kind"), render: (p) => catalogOptionLabel(p.kind, expansionCopy.locale, identifierLabel(p.kind)) },
     { key: "slug", header: expansionCopy.text("Slug"), render: (p) => <code>{p.slug}</code> },
     {
       key: "enforcementMode",
@@ -268,7 +270,7 @@ function Shell() {
         </span>
       ),
     },
-    { key: "kind", header: expansionCopy.text("Kind"), render: (p) => identifierLabel(p.kind) },
+    { key: "kind", header: expansionCopy.text("Kind"), render: (p) => catalogOptionLabel(p.kind, expansionCopy.locale, identifierLabel(p.kind)) },
     { key: "slug", header: expansionCopy.text("Slug"), render: (p) => <code>{p.slug}</code> },
     {
       key: "state",
@@ -430,8 +432,8 @@ function Shell() {
               value={kindFilter}
               onChange={(v) => setKindFilter(v as GovernancePolicyKind | "ALL")}
               options={[
-                { value: "ALL", label: "All kinds" },
-                ...GOVERNANCE_POLICY_KINDS.map((k) => ({ value: k, label: identifierLabel(k) })),
+                { value: "ALL", label: filterOptionLabel("All kinds", expansionCopy.locale) },
+                ...GOVERNANCE_POLICY_KINDS.map((k) => ({ value: k, label: catalogOptionLabel(k, expansionCopy.locale, identifierLabel(k)) })),
               ]}
             />
             <FilterBar.Select
@@ -440,7 +442,7 @@ function Shell() {
               value={departmentFilter}
               onChange={setDepartmentFilter}
               options={[
-                { value: "", label: "No department narrowing" },
+                { value: "", label: filterOptionLabel("No department narrowing", expansionCopy.locale) },
                 ...departments.map((d) => ({ value: d.id, label: d.name })),
               ]}
             />

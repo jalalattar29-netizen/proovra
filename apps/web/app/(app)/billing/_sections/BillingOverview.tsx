@@ -1,4 +1,5 @@
 "use client";
+import { controlText } from "../../../../lib/customer-control-labels";
 import { useBusinessCopy as useExpansionCopy } from "../../../../lib/business-copy/use-business-copy";
 
 /**
@@ -141,7 +142,7 @@ export function BillingOverview({
                 : plan.displayName)}
           </h2>
           <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="bill-overview__meta">
-            <bdi>{account.displayName}</bdi>{expansionCopy.text(" · ")}{cadence}
+            <bdi>{account.displayName}</bdi>{expansionCopy.text(" · ")}{controlText(cadence, expansionCopy.locale)}
           </p>
         </div>
 
@@ -279,7 +280,7 @@ export function BillingOverview({
           <div className="bill-metric" key={m.label} data-billing-metric={m.label}>
             <dt data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="bill-metric__label">{expansionCopy.text(m.label)}</dt>
             <dd className="bill-metric__value">
-              <bdi>{m.value}</bdi>
+              <bdi>{metricText(m.value, expansionCopy.locale)}</bdi>
             </dd>
             {/*
               BILLING UI REFINEMENT (2026-09-01) — the track is rendered for
@@ -308,7 +309,7 @@ export function BillingOverview({
                 aria-valuemin={0}
                 aria-valuemax={100}
                 aria-valuenow={Math.round(m.ratio * 100)}
-                aria-label={expansionCopy.text(`${m.label}: ${m.value}`)}
+                aria-label={`${expansionCopy.text(m.label)}: ${metricText(m.value, expansionCopy.locale)}`}
               >
                 <span
                   className="bill-metric__fill"
@@ -323,7 +324,7 @@ export function BillingOverview({
                 aria-hidden="true"
               />
             ))}
-            {expansionCopy.text(m.note ? <p className="bill-metric__note">{m.note}</p> : null)}
+            {expansionCopy.text(m.note ? <p className="bill-metric__note">{metricText(m.note, expansionCopy.locale)}</p> : null)}
           </div>
         )))}
       </dl>
@@ -624,7 +625,7 @@ export function EvidenceDetailCard({
                 <span className="bill-lead__used" data-billing-evidence-count>
                   {lead.value}
                 </span>
-                <span className="bill-lead__of">{lead.rest}</span>
+                <span className="bill-lead__of">{metricText(lead.rest, expansionCopy.locale)}</span>
               </>
             ) : (
               lead.rest
@@ -800,4 +801,15 @@ export function PlanCapabilitiesCard({
             otherwise is retired, and the copy must not bring it back. */}{expansionCopy.text("Collaboration teams are part of your plan. They are not separately billed workspaces.")}</p>
     </section>
   );
+}
+
+function metricText(value: string, locale: string) {
+  if (locale !== "de") return value;
+  if (value === "Not included") return "Nicht enthalten";
+  if (value === "Available on Pro and Team") return "In Pro und Team verfügbar";
+  if (value === "Your included records are used up. One evidence credit covers the next record; a larger plan raises the included allowance.") return "Ihre enthaltenen Datensätze sind aufgebraucht. Ein Guthabenpunkt deckt den nächsten Datensatz ab. Ein größerer Tarif erhöht das Kontingent.";
+  return value.replace(/^(\s*)lifetime records$/, "$1Datensätze insgesamt").replace(/^([0-9.,]+(?: GB)?) of ([0-9.,]+(?: GB)?)$/, "$1 von $2").replace(/^([0-9.,]+) records$/, "$1 Datensätze")
+    .replace(/^([0-9.,]+) lifetime records$/, "$1 Datensätze insgesamt")
+    .replace(/^([0-9.,]+) above the ([0-9.,]+) limit$/, "$1 über dem Limit von $2")
+    .replace(/^([0-9.,]+ GB) included$/, "$1 enthalten");
 }

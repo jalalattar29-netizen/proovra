@@ -1,4 +1,5 @@
-"use client"; import { ownedPresentationText } from "../../../lib/owned-presentation-copy";
+"use client";
+import { filterOptionLabel } from "../../../lib/filter-option-copy"; import { ownedPresentationText } from "../../../lib/owned-presentation-copy";
 import { useIntakeVerifyCopy as useExpansionCopy } from "../../../lib/intake-verify-copy/use-intake-verify-copy";
 
 /**
@@ -1803,7 +1804,7 @@ export default function ExternalIntakePage({
                       ariaLabel={expansionCopy.text(`Checklist step for ${p.name}`)}
                       value={p.checklistStepId ?? ""}
                       options={[
-                        { value: "", label: "Map to step…" },
+                        { value: "", label: filterOptionLabel("Map to step…", expansionCopy.locale) },
                         ...expectedSteps.map((s) => ({ value: s.id, label: `${s.purposeLabel}${s.required ? " *" : ""}` })),
                       ]}
                       onChange={(next) => void setPartStep(p.localId, next)}

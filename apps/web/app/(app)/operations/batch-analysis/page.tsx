@@ -1,4 +1,5 @@
 "use client";
+import { confirmationText } from "../../../../lib/confirmation-copy";
 import { useBusinessCopy as useExpansionCopy } from "../../../../lib/business-copy/use-business-copy";
 import { identifierLabel } from "@proovra/shared";
 import { toSafeUserError } from "../../../../lib/feedback/toSafeUserError";
@@ -218,11 +219,11 @@ function BatchAnalysisPageInner() {
 
   const handleCancelJob = async (jobId: string) => {
     const ok = await confirm({
-      title: "Cancel this batch job?",
+      title: confirmationText("Cancel this batch job?", expansionCopy.locale),
       description:
-        "In-progress items will stop. Already completed items keep their results.",
-      confirmLabel: "Cancel job",
-      cancelLabel: "Keep running",
+        confirmationText("In-progress items will stop. Already completed items keep their results.", expansionCopy.locale),
+      confirmLabel: confirmationText("Cancel job", expansionCopy.locale),
+      cancelLabel: confirmationText("Keep running", expansionCopy.locale),
       tone: "warning",
       testId: "batch-cancel",
     });

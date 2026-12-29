@@ -231,7 +231,7 @@ export function EvidenceProvenanceChainSection({
     >
       <div className="evidence-detail-section-header">
         <SectionHeading
-          kicker="Provenance"
+          kicker={expansionCopy.locale === "de" ? "Herkunft" : "Provenance"}
           title={expansionCopy.text("How this record reached PROOVRA")}
           icon={ShieldCheck}
         />

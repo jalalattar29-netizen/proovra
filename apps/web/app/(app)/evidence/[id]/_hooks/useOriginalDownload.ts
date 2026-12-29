@@ -71,7 +71,26 @@ export function useOriginalDownload({
     addToast(`Original files downloaded (${parts.length} technical parts)`, "success");
   };
 
-  const openOriginal = async () => {
+  // Re-enter the authenticated page with an item id, never a storage URL.
+  // Keep the tab creation synchronous with the click.
+  const openSelected = (itemId: string) => {
+    if (!evidenceId || !itemId) {
+      addToast("No file is selected for viewing.", "info");
+      return;
+    }
+    const target = new URL(window.location.href);
+    target.search = "";
+    target.hash = "";
+    target.searchParams.set("tab", "overview");
+    target.searchParams.set("viewItem", itemId);
+    if (!openArtifactUrlNow(target.href)) {
+      addToast("Allow pop-ups for PROOVRA to open the selected file.", "error");
+    }
+  };
+
+  const openOriginal = async (itemId?: string) => {
+    if (itemId !== undefined) return openSelected(itemId);
+    // Compatibility for callers without an item projection.
     if (!evidenceId) return;
     // F-P1-04 — the tab opens IN the click, before the await (artifact-window.ts).
     const pending = openPendingArtifactWindow();

@@ -1,4 +1,6 @@
 "use client";
+import { confirmationText } from "../../../../lib/confirmation-copy";
+import { catalogOptionLabel } from "../../../../lib/catalog-option-copy";
 import { useEvidenceCopy as useExpansionCopy } from "../../../../lib/evidence-copy/use-evidence-copy";
 
 /**
@@ -324,8 +326,8 @@ function PolicyManagementConsole() {
       const ok = await confirm({
         title: `Archive the policy "${policy.name}"?`,
         description:
-          "No new versions can be drafted for an archived policy. Existing versions, assignments and the audit timeline are kept. Archiving cannot be undone from this console.",
-        confirmLabel: "Archive policy",
+          confirmationText("No new versions can be drafted for an archived policy. Existing versions, assignments and the audit timeline are kept. Archiving cannot be undone from this console.", expansionCopy.locale),
+        confirmLabel: confirmationText("Archive policy", expansionCopy.locale),
         tone: "danger",
       });
       if (!ok) return;
@@ -830,7 +832,7 @@ function PolicyVersionsPanel({
                       // (always refused, 409 POLICY_REJECTED).
                       options={POLICY_ASSIGNMENT_SCOPES.filter(
                         (s) => s === "GLOBAL" || (s === "WORKSPACE" && !!workspaceId),
-                      ).map((s) => ({ value: s, label: identifierLabel(s) }))}
+                      ).map((s) => ({ value: s, label: catalogOptionLabel(s, expansionCopy.locale, identifierLabel(s)) }))}
                       onChange={(scope) => onAssign(v.id, scope, scope === "WORKSPACE" ? workspaceId : null)}
                       style={{ minWidth: 130 }}
                       triggerProps={{ "data-redaction-policy-assign-scope": v.id }}

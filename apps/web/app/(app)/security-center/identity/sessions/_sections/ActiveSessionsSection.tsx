@@ -1,4 +1,6 @@
 "use client";
+import { confirmationText } from "../../../../../../lib/confirmation-copy";
+import { filterOptionLabel } from "../../../../../../lib/filter-option-copy";
 import { useAssuranceCopy as useExpansionCopy } from "../../../../../../lib/assurance-copy/use-assurance-copy";
 
 /**
@@ -556,8 +558,8 @@ export function ActiveSessionsSection() {
           value={includeRevoked ? "include" : "exclude"}
           onChange={(v) => setIncludeRevoked(v === "include")}
           options={[
-            { value: "exclude", label: "Hide revoked" },
-            { value: "include", label: "Show revoked" },
+            { value: "exclude", label: filterOptionLabel("Hide revoked", expansionCopy.locale) },
+            { value: "include", label: filterOptionLabel("Show revoked", expansionCopy.locale) },
           ]}
         />
         <FilterBar.Select
@@ -565,8 +567,8 @@ export function ActiveSessionsSection() {
           value={includeExpired ? "include" : "exclude"}
           onChange={(v) => setIncludeExpired(v === "include")}
           options={[
-            { value: "exclude", label: "Hide expired" },
-            { value: "include", label: "Show expired" },
+            { value: "exclude", label: filterOptionLabel("Hide expired", expansionCopy.locale) },
+            { value: "include", label: filterOptionLabel("Show expired", expansionCopy.locale) },
           ]}
         />
       </FilterBar>
@@ -633,7 +635,7 @@ export function ActiveSessionsSection() {
                     confirmTitle: "Hold this session for review?",
                     confirmDescription:
                       "The member stays signed in but privileged actions are blocked until the hold is released. It auto-releases in 4 hours.",
-                    confirmLabel: "Quarantine session",
+                    confirmLabel: confirmationText("Quarantine session", expansionCopy.locale),
                     tone: "warning",
                     successMessage: "Session quarantined.",
                     failureMessage: "We couldn't quarantine that session.",
@@ -655,7 +657,7 @@ export function ActiveSessionsSection() {
                     confirmTitle: "Revoke this session?",
                     confirmDescription:
                       "The member is signed out of this device on their next request. Their account is untouched — they can sign in again unless their access has also been suspended.",
-                    confirmLabel: "Revoke session",
+                    confirmLabel: confirmationText("Revoke session", expansionCopy.locale),
                     successMessage: "Session revoked.",
                     failureMessage: "We couldn't revoke that session.",
                   })

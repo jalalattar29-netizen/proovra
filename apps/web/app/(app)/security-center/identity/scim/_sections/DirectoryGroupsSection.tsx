@@ -1,4 +1,5 @@
-"use client"; import { ownedPresentationText } from "../../../../../../lib/owned-presentation-copy";
+"use client";
+import { filterOptionLabel } from "../../../../../../lib/filter-option-copy"; import { ownedPresentationText } from "../../../../../../lib/owned-presentation-copy";
 import { useAssuranceCopy as useExpansionCopy } from "../../../../../../lib/assurance-copy/use-assurance-copy";
 
 /**
@@ -426,7 +427,7 @@ export function DirectoryGroupsSection({ teamId }: { teamId: string }) {
                     <AppListbox
                       value={draftWorkspace}
                       options={[
-                        { value: "", label: "Choose a workspace" },
+                        { value: "", label: filterOptionLabel("Choose a workspace", expansionCopy.locale) },
                         ...options.map((w) => ({ value: w.workspaceId, label: workspaceLabel(w.name) })),
                       ]}
                       onChange={(next) => setDraftWorkspace(next)}

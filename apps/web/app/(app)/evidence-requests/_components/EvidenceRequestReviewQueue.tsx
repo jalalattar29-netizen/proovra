@@ -1,4 +1,5 @@
 "use client";
+import { controlText } from "../../../../lib/customer-control-labels";
 import {usePublicCompletionCopy as useExpansionCopy} from "../../../../lib/public-completion-copy/use-public-completion-copy";
 
 /**
@@ -299,26 +300,26 @@ export function EvidenceRequestReviewQueue({
                 <tbody>
                   {state.items.map((item) => (
                     <tr key={item.id} data-evidence-request-queue-row={item.id}>
-                      <td data-label="Request">
+                      <td data-label={controlText("Request", expansionCopy.locale)}>
                         <span className="app-table__primary">{item.title}</span>
                       </td>
-                      <td data-label="Type">
+                      <td data-label={controlText("Type", expansionCopy.locale)}>
                         <span className="app-table__muted">{expansionCopy.text(identifierLabel(item.requestType))}</span>
                       </td>
                       <td data-label="Status">
                         <AppStatusText tone="slate">{expansionCopy.text(identifierLabel(item.status))}</AppStatusText>
                       </td>
-                      <td data-label="Priority">
+                      <td data-label={controlText("Priority", expansionCopy.locale)}>
                         <AppStatusText tone={priorityTone(item.priority)}>{expansionCopy.text(identifierLabel(item.priority))}</AppStatusText>
                       </td>
-                      <td data-label="Assignee">
+                      <td data-label={controlText("Assignee", expansionCopy.locale)}>
                         <span className="app-table__muted">
                           {item.assignedReviewerUserId
                             ? (item.assignedReviewerDisplayName ?? expansionCopy.text("Workspace member"))
                             : expansionCopy.text("Unassigned")}
                         </span>
                       </td>
-                      <td data-label="Due">
+                      <td data-label={controlText("Due", expansionCopy.locale)}>
                         <span className="app-table__muted">
                           {item.dueAtUtc ? formatUserDate(item.dueAtUtc) : "—"}
                         </span>

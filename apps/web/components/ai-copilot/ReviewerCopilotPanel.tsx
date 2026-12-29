@@ -1,4 +1,5 @@
 "use client";
+import { filterOptionLabel } from "../../lib/filter-option-copy";
 import {useClosureCopy} from "../../lib/closure-copy/use-closure-copy";
 
 /**
@@ -336,7 +337,7 @@ export function ReviewerCopilotPanel({
   const selectedSet = criteriaSets.find((x) => x.id === criteriaSetId) ?? null;
   const criteriaLabel = selectedSet
     ? `${selectedSet.name} v${selectedSet.versions[0]?.version ?? 1}`
-    : "No criteria set";
+    : filterOptionLabel("No criteria set", closureCopy.locale);
   const runBlockedReason =
     state.kind === "loading"
       ? null
@@ -419,7 +420,7 @@ export function ReviewerCopilotPanel({
             <AppListbox
               value={criteriaSetId}
               options={[
-                { value: "", label: "No criteria set" },
+                { value: "", label: filterOptionLabel("No criteria set", closureCopy.locale) },
                 ...criteriaSets.map((s) => ({ value: s.id, label: `${s.name} (v${s.versions[0]?.version ?? 1})` })),
               ]}
               onChange={(next) => setCriteriaSetId(next)}

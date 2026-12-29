@@ -1,4 +1,6 @@
 "use client";
+import { catalogOptionLabel } from "../../../lib/catalog-option-copy";
+import { filterOptionLabel } from "../../../lib/filter-option-copy";
 import {useAdvancedCopy as useExpansionCopy} from "../../../lib/advanced-copy/use-advanced-copy";
 
 /**
@@ -756,7 +758,7 @@ function Shell() {
           <label style={labelStyle}>{expansionCopy.text("Kind")}<AppListbox
               value={kind}
               options={[
-                ...PACKAGE_KINDS.map((k) => ({ value: k, label: identifierLabel(k) })),
+                ...PACKAGE_KINDS.map((k) => ({ value: k, label: catalogOptionLabel(k, expansionCopy.locale, identifierLabel(k)) })),
               ]}
               onChange={(next) => setKind(next)}
             />
@@ -764,7 +766,7 @@ function Shell() {
           <label style={labelStyle}>{expansionCopy.text("Disclosure profile")}<AppListbox
               ariaLabel={expansionCopy.text("Disclosure profile")}
               value={disclosureProfile}
-              options={DISCLOSURE_PROFILES.map((p) => ({ value: p, label: DISCLOSURE_PROFILE_LABELS[p] }))}
+              options={DISCLOSURE_PROFILES.map((p) => ({ value: p, label: filterOptionLabel(DISCLOSURE_PROFILE_LABELS[p], expansionCopy.locale) }))}
               onChange={(next) => setDisclosureProfile(next as DisclosureProfile)}
             />
           </label>

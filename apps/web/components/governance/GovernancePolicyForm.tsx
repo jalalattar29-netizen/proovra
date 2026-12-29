@@ -1,4 +1,5 @@
 "use client";
+import { fixedFilterLabel } from "../../lib/fixed-filter-label";
 import {useAdvancedCopy as useExpansionCopy} from "../../lib/advanced-copy/use-advanced-copy";
 
 /**
@@ -227,7 +228,7 @@ export function GovernancePolicyForm({
             }}
             options={GOVERNANCE_POLICY_ENFORCEMENT_MODES.map((m) => ({
               value: m,
-              label: m,
+              label: fixedFilterLabel(m, expansionCopy.locale),
             }))}
             error={errors[`${uid}-mode`]}
             hint="Block refuses the operation, Warn allows it with a warning, Audit only records it."

@@ -27,6 +27,8 @@
  */
 
 "use client";
+import { confirmationText } from "../../../../../lib/confirmation-copy";
+import { displayStatus } from "../../../../../lib/evidence-copy/display-status";
 import { useEvidenceCopy as useExpansionCopy } from "../../../../../lib/evidence-copy/use-evidence-copy";
 
 import { useState, type ReactNode } from "react";
@@ -132,10 +134,10 @@ export function EvidenceReviewTab({ ctx }: { ctx: EvidenceDetailCtx }) {
   const restoreFromArchive = async () => {
     if (restoringArchive) return;
     const ok = await confirm({
-      title: "Restore this record to active?",
+      title: confirmationText("Restore this record to active?", expansionCopy.locale),
       description:
-        "The record returns to Active evidence and its normal actions become available again. Its content, custody history and verification state are unchanged.",
-      confirmLabel: "Restore to active",
+        confirmationText("The record returns to Active evidence and its normal actions become available again. Its content, custody history and verification state are unchanged.", expansionCopy.locale),
+      confirmLabel: confirmationText("Restore to active", expansionCopy.locale),
     });
     if (!ok) return;
     setRestoringArchive(true);
@@ -206,11 +208,11 @@ export function EvidenceReviewTab({ ctx }: { ctx: EvidenceDetailCtx }) {
                 (2026-10-24): a closed, approved review reads "Closed" with
                 the decision "Approved", never "Not accepted". */}
             <h2 className="evidence-detail-review-hero__title" data-evidence-review-hero-state>
-              {formatReviewerStatusLabel(reviewerStatus)}
+              {expansionCopy.text(formatReviewerStatusLabel(reviewerStatus))}
             </h2>
             <AppStatusBadge tone={getWorkflowStatusTone(reviewerStatus)}>
               <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} data-evidence-review-hero-decision={workspace.reviewWorkflow.decision ?? "NO_DECISION"}>
-                {expansionCopy.text(`Decision: ${workspace.reviewWorkflow.decisionLabel ?? "No decision"}`)}
+                {expansionCopy.text("Decision: ")}{expansionCopy.text(workspace.reviewWorkflow.decisionLabel ?? "No decision")}
               </span>
             </AppStatusBadge>
           </div>
@@ -453,7 +455,7 @@ export function EvidenceReviewTab({ ctx }: { ctx: EvidenceDetailCtx }) {
             ].map((fact) => (
               <div key={fact.label} className="evidence-detail-fact">
                 <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-detail-fact__label">{expansionCopy.text(fact.label)}</span>
-                <span className="evidence-detail-fact__value">{fact.value}</span>
+                <span className="evidence-detail-fact__value">{displayStatus(fact.value, expansionCopy.locale)}</span>
               </div>
             ))}
           </div>

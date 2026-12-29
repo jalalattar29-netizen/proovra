@@ -1,4 +1,5 @@
-"use client"; import { ownedPresentationText } from "../../lib/owned-presentation-copy";
+"use client";
+import { filterOptionLabel } from "../../lib/filter-option-copy"; import { ownedPresentationText } from "../../lib/owned-presentation-copy";
 import { useBusinessCopy as useExpansionCopy } from "../../lib/business-copy/use-business-copy";
 
 /**
@@ -504,7 +505,7 @@ export function NotificationPreferencesPanel({
                               })
                               .map((f) => ({
                                 value: f,
-                                label: FREQUENCY_LABEL[f],
+                                label: filterOptionLabel(FREQUENCY_LABEL[f], expansionCopy.locale),
                               }))}
                             disabled={savingKey === `${type}|EMAIL|freq`}
                             onChange={(next) =>
@@ -672,9 +673,9 @@ function OrgNotificationPolicyManager({ orgId }: { orgId: string }) {
                   <AppListbox
                     value={row.minimumFrequency ?? ""}
                     options={[
-                      { value: "", label: "No minimum" },
+                      { value: "", label: filterOptionLabel("No minimum", expansionCopy.locale) },
                       ...(["IMMEDIATE", "HOURLY", "DAILY", "WEEKLY"] as Frequency[]).map(
-                        (f) => ({ value: f as string, label: FREQUENCY_LABEL[f] }),
+                        (f) => ({ value: f as string, label: filterOptionLabel(FREQUENCY_LABEL[f], expansionCopy.locale) }),
                       ),
                     ]}
                     disabled={busy}

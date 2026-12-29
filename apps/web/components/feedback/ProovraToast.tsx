@@ -13,6 +13,8 @@
  * `.toast-container` in globals.css.
  */
 
+import { feedbackAction, germanFeedback } from "../../lib/feedback/german-feedback";
+import { useOptionalLocale } from "../../lib/locale-context";
 import { useEffect, useRef, useState } from "react";
 import type { CSSProperties } from "react";
 import { useSharedUiCopy } from "../../lib/use-shared-ui-copy";
@@ -51,6 +53,7 @@ export function ProovraToast({
   onClose: () => void;
 }) {
   const sharedCopy = useSharedUiCopy();
+  const translated = germanFeedback(useOptionalLocale(), toast.title, toast.message);
   const [paused, setPaused] = useState(false);
   const closeRef = useRef(onClose);
   closeRef.current = onClose;
@@ -94,9 +97,9 @@ export function ProovraToast({
 
       <div style={{ minWidth: 0, flex: 1 }}>
         {toast.title ? (
-          <div style={titleStyle}>{toast.title}</div>
+          <div style={titleStyle}>{translated?.title ?? toast.title}</div>
         ) : null}
-        <div style={messageStyle}>{toast.message}</div>
+        <div style={messageStyle}>{translated?.message ?? toast.message}</div>
 
         {toast.action ? (
           toast.action.href ? (
@@ -105,7 +108,7 @@ export function ProovraToast({
               style={{ ...actionStyle, color: tone.accent }}
               {...(toast.action.newTab ? { target: "_blank", rel: "noopener noreferrer" } : {})}
             >
-              {toast.action.label}
+              {translated ? feedbackAction(toast.action.label) : toast.action.label}
             </a>
           ) : (
             <button
@@ -113,7 +116,7 @@ export function ProovraToast({
               onClick={toast.action.onClick}
               style={{ ...actionStyle, color: tone.accent, background: "transparent", border: 0, cursor: "pointer", padding: 0 }}
             >
-              {toast.action.label}
+              {translated ? feedbackAction(toast.action.label) : toast.action.label}
             </button>
           )
         ) : null}

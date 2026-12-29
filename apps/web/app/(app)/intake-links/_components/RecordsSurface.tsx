@@ -1,4 +1,5 @@
 "use client";
+import { controlText } from "../../../../lib/customer-control-labels";
 import { useIntakeVerifyCopy as useExpansionCopy } from "../../../../lib/intake-verify-copy/use-intake-verify-copy";
 
 /**
@@ -490,9 +491,9 @@ function RowMenu({
   return (
     <AppRowMenu
       label={expansionCopy.text(`Actions for ${row.requestName}`)}
-      actions={buildActions(row, handlers)}
+      actions={buildActions(row, handlers).map(action => ({ ...action, label: controlText(action.label, expansionCopy.locale) }))}
       dataPrefix="intake-links"
-      triggerLabel="Actions"
+      triggerLabel={controlText("Actions", expansionCopy.locale)}
       triggerLabelClassName="ilk-when-wide"
       icon={<IconDots size={16} />}
       pendingIcon={<IconSpinner size={14} />}

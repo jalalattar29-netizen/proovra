@@ -1,4 +1,5 @@
 "use client";
+import { filterOptionLabel } from "../../../../lib/filter-option-copy";
 import {useClosureCopy} from "../../../../lib/closure-copy/use-closure-copy";
 import { useEvidenceCopy as useExpansionCopy } from "../../../../lib/evidence-copy/use-evidence-copy";
 
@@ -459,8 +460,8 @@ function Shell() {
           <label data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={labelStyle}>{expansionCopy.text("Scope kind")}<AppListbox
               value={scopeKind}
               options={[
-                { value: "WORKSPACE", label: "Workspace" },
-                { value: "CASE", label: "Case" },
+                { value: "WORKSPACE", label: filterOptionLabel("Workspace", expansionCopy.locale) },
+                { value: "CASE", label: filterOptionLabel("Case", expansionCopy.locale) },
               ]}
               onChange={(next) => setScopeKind(next)}
             />

@@ -1,4 +1,5 @@
 "use client";
+import { filterOptionLabel } from "../../../../lib/filter-option-copy";
 import {useAdvancedCopy as useExpansionCopy} from "../../../../lib/advanced-copy/use-advanced-copy";
 
 /**
@@ -192,10 +193,10 @@ function GovernanceAnalyticsPageInner() {
                 value={window}
                 onChange={(v) => setWindowSel(v as AnalyticsWindow)}
                 options={[
-                  { value: "1h", label: "Last 1 hour" },
-                  { value: "24h", label: "Last 24 hours" },
-                  { value: "7d", label: "Last 7 days" },
-                  { value: "30d", label: "Last 30 days" },
+                  { value: "1h", label: filterOptionLabel("Last 1 hour", expansionCopy.locale) },
+                  { value: "24h", label: filterOptionLabel("Last 24 hours", expansionCopy.locale) },
+                  { value: "7d", label: filterOptionLabel("Last 7 days", expansionCopy.locale) },
+                  { value: "30d", label: filterOptionLabel("Last 30 days", expansionCopy.locale) },
                 ]}
               />
             </FilterBar>

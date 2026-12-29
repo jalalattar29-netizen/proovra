@@ -1,4 +1,5 @@
 "use client";
+import { filterOptionLabel } from "../../lib/filter-option-copy";
 import {useAdvancedCopy as useExpansionCopy} from "../../lib/advanced-copy/use-advanced-copy";
 
 import { AppListbox } from "../app-primitives/AppListbox";
@@ -137,7 +138,7 @@ function SnapshotWorkspace({ teamId }: { teamId: string }) {
         <label style={fieldStyle}>{expansionCopy.text("Filter by purpose")}<AppListbox
           value={kind}
           options={[
-            { value: "", label: "All purposes" },
+            { value: "", label: filterOptionLabel("All purposes", expansionCopy.locale) },
             ...GOVERNANCE_EXPORT_SNAPSHOT_KINDS.map((value) => ({ value: value, label: identifierLabel(value) })),
           ]}
           onChange={(next) => setKind(next)}

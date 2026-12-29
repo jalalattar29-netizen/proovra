@@ -1,4 +1,5 @@
 "use client";
+import { filterOptionLabel } from "../../../../lib/filter-option-copy";
 import { useBusinessCopy as useExpansionCopy } from "../../../../lib/business-copy/use-business-copy";
 import { PLAN_REFUSAL_COPY, isPlanRefusal } from "../../../../lib/feedback/plan-refusal";
 import { AppListbox } from "../../../../components/app-primitives/AppListbox";
@@ -214,7 +215,7 @@ function VersionHistory({ teamId, setId }: { teamId: string; setId: string }) {
           <AppListbox
             value={compareA === null ? "" : String(compareA)}
             options={[
-              { value: "", label: "from…" },
+              { value: "", label: filterOptionLabel("from…", expansionCopy.locale) },
               ...detail.versions.map((v) => ({ value: String(v.version), label: `v${v.version}` })),
             ]}
             onChange={(next) => setCompareA(next ? Number(next) : null)}
@@ -223,7 +224,7 @@ function VersionHistory({ teamId, setId }: { teamId: string; setId: string }) {
           <AppListbox
             value={compareB === null ? "" : String(compareB)}
             options={[
-              { value: "", label: "to…" },
+              { value: "", label: filterOptionLabel("to…", expansionCopy.locale) },
               ...detail.versions.map((v) => ({ value: String(v.version), label: `v${v.version}` })),
             ]}
             onChange={(next) => setCompareB(next ? Number(next) : null)}

@@ -1,4 +1,5 @@
 "use client";
+import { filterOptionLabel } from "../../../lib/filter-option-copy";
 import {useClosureCopy} from "../../../lib/closure-copy/use-closure-copy";
 import { useEvidenceCopy as useExpansionCopy } from "../../../lib/evidence-copy/use-evidence-copy";
 
@@ -392,10 +393,10 @@ function RedactionOpenForm({
         <AppListbox
           value={artifactKind}
           options={[
-            { value: "IMAGE", label: "Image" },
-            { value: "PDF", label: "PDF" },
-            { value: "VIDEO", label: "Video" },
-            { value: "AUDIO", label: "Audio" },
+            { value: "IMAGE", label: filterOptionLabel("Image", expansionCopy.locale) },
+            { value: "PDF", label: filterOptionLabel("PDF", expansionCopy.locale) },
+            { value: "VIDEO", label: filterOptionLabel("Video", expansionCopy.locale) },
+            { value: "AUDIO", label: filterOptionLabel("Audio", expansionCopy.locale) },
           ]}
           onChange={(next) => setArtifactKind(
                         next as "IMAGE" | "PDF" | "VIDEO" | "AUDIO",

@@ -1,4 +1,6 @@
-"use client"; import { verificationPageDisplay } from "../../../../lib/translation-closure-copy";
+"use client";
+import { confirmationText } from "../../../../lib/confirmation-copy";
+import { filterOptionLabel } from "../../../../lib/filter-option-copy"; import { verificationPageDisplay } from "../../../../lib/translation-closure-copy";
 import { useEvidenceCopy as useExpansionCopy } from "../../../../lib/evidence-copy/use-evidence-copy";
 import { toSafeUserError } from "../../../../lib/feedback/toSafeUserError";
 
@@ -511,7 +513,7 @@ function EvidenceDetailPageInner() {
         : { label: "MIME type", value: workspace.evidence.mimeType || "Not recorded" },
       { label: "File size", value: formatBytes(workspace.evidence.sizeBytes) },
       { label: "Workspace", value: workspaceCaps?.workspaceName || "Not recorded" },
-      { label: "Case", value: workspace.relationships.caseName || "Unassigned" },
+      { label: "Case", value: workspace.relationships.caseName || (expansionCopy.locale === "de" ? "Nicht zugewiesen" : "Unassigned") },
       {
         label: "Review workflow",
         // PRO-R2-13 / DEC-15 — a review decided only by the record's own
@@ -532,7 +534,7 @@ function EvidenceDetailPageInner() {
           "Not recorded",
       },
     ];
-  }, [workspace, workspaceCaps]);
+  }, [workspace, workspaceCaps, expansionCopy.locale]);
 
   const reviewReadinessItems = useMemo(() => {
     if (!workspace) return [];
@@ -554,7 +556,7 @@ function EvidenceDetailPageInner() {
       },
       {
         label: "Case assignment",
-        value: workspace.relationships.caseName || "Unassigned",
+        value: workspace.relationships.caseName || (expansionCopy.locale === "de" ? "Nicht zugewiesen" : "Unassigned"),
       },
     ];
   }, [verificationPageState, workspace, workspaceCaps, expansionCopy.locale]);
@@ -827,7 +829,7 @@ function EvidenceDetailPageInner() {
     const ok = await confirmRemoveCase({
       title: `Remove this record from "${caseLabel}"?`,
       description: `The record itself is preserved and can be linked again.${restrictedNote}`,
-      confirmLabel: "Remove from case",
+      confirmLabel: confirmationText("Remove from case", expansionCopy.locale),
       tone: "danger",
       testId: "evidence-remove-case",
     });
@@ -1528,7 +1530,7 @@ function EvidenceDetailPageInner() {
                 // tab), not a status edit.
                 ["NOT_STARTED", "IN_REVIEW", "CLOSED"].map((value) => ({
                   value,
-                  label: reviewStatusLabel(value),
+                  label: filterOptionLabel(reviewStatusLabel(value), expansionCopy.locale),
                 }))
               }
             />
@@ -1542,7 +1544,7 @@ function EvidenceDetailPageInner() {
               onChange={(next) => setWorkflowPriorityDraft(next)}
               options={["LOW", "NORMAL", "HIGH", "URGENT"].map((value) => ({
                 value,
-                label: value,
+                label: filterOptionLabel(value, expansionCopy.locale),
               }))}
             />
           </label>

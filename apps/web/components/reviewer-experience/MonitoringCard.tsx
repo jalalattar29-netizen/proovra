@@ -1,4 +1,6 @@
 "use client";
+import { useOptionalLocale } from "../../lib/locale-context";
+import { monitoringMeta } from "../../lib/monitoring-meta-de";
 
 /**
  * Closure 2026-11-29 (UX-07, UX-08) — ONE metric card for Monitoring
@@ -49,6 +51,7 @@ export function MonitoringCard({
   /** Kept for the Metrics cards' existing data-reviewer-metric-card hook. */
   metricKey?: string;
 }) {
+  const locale = useOptionalLocale();
   const empty = value === null;
   const zero = value === 0;
   return (
@@ -72,17 +75,17 @@ export function MonitoringCard({
           <>
             {" "}
             <AppStatusBadge tone={state === "attention" ? "red" : "amber"} data-monitoring-card-badge={state}>
-              {state === "attention" ? "Needs attention" : "Watch"}
+              {locale === "de" ? (state === "attention" ? "Handlungsbedarf" : "Beobachten") : (state === "attention" ? "Needs attention" : "Watch")}
             </AppStatusBadge>
           </>
         ) : null}
       </div>
       {empty ? (
         <div className="app-metric-card__meta" data-monitoring-card-empty>
-          {emptyText ?? "No data yet."}
+          {monitoringMeta(emptyText ?? "No data yet.", locale)}
         </div>
       ) : meta ? (
-        <div className="app-metric-card__meta">{meta}</div>
+        <div className="app-metric-card__meta">{typeof meta === "string" ? monitoringMeta(meta, locale) : meta}</div>
       ) : null}
     </div>
   );

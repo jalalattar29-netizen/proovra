@@ -1,4 +1,6 @@
 "use client";
+import { catalogOptionLabel } from "../../../lib/catalog-option-copy";
+import { filterOptionLabel } from "../../../lib/filter-option-copy";
 import {useAdvancedCopy as useExpansionCopy} from "../../../lib/advanced-copy/use-advanced-copy";
 
 /**
@@ -245,13 +247,13 @@ useEffect(() => {
                   value={jobStatusFilter}
                   onChange={setJobStatusFilter}
                   options={[
-                    { value: "", label: "All statuses" },
+                    { value: "", label: filterOptionLabel("All statuses", expansionCopy.locale) },
                     ...(catalogs?.jobStatuses ?? []).map((s) => ({
                       value: s,
                       label:
                         jobsCounts?.[s] !== undefined
-                          ? `${s} (${jobsCounts[s]})`
-                          : s,
+                          ? `${catalogOptionLabel(s, expansionCopy.locale, s)} (${jobsCounts[s]})`
+                          : catalogOptionLabel(s, expansionCopy.locale, s),
                     })),
                   ]}
                 />
@@ -286,7 +288,7 @@ useEffect(() => {
                   align: "right",
                   nowrap: true,
                   render: (j) => (
-                    <span style={statusBadgeStyle(j.status)}>{expansionCopy.text(identifierLabel(j.status))}</span>
+                    <span style={statusBadgeStyle(j.status)}>{catalogOptionLabel(j.status, expansionCopy.locale, expansionCopy.text(identifierLabel(j.status)))}</span>
                   ),
                 },
               ]}

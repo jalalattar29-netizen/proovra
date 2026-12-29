@@ -31,6 +31,8 @@
  */
 
 "use client";
+import { controlText } from "../../../../../lib/customer-control-labels";
+import {evidenceNextAction} from "../../../../../lib/evidence-copy/next-action";
 import { useEvidenceCopy as useExpansionCopy } from "../../../../../lib/evidence-copy/use-evidence-copy";
 
 import { identifierLabel } from "@proovra/shared";
@@ -130,7 +132,7 @@ export function EvidenceOverviewTab({ ctx }: { ctx: EvidenceDetailCtx }) {
 
       <PreviewWorkspace
         workspace={workspace}
-        onOpenOriginal={() => void openOriginal()}
+        onOpenOriginal={(itemId) => void openOriginal(itemId)}
         onDownloadOriginal={() => void downloadOriginal()}
         canDownloadOriginal={actorCaps.canDownloadOriginal}
         canPrepareRecording={workspace.evidence.combinedRecordingPrepareAllowed === true}
@@ -157,7 +159,7 @@ export function EvidenceOverviewTab({ ctx }: { ctx: EvidenceDetailCtx }) {
           <h2 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-detail-next-actions__title">{expansionCopy.text("Recommended next actions")}</h2>
           <ul className="evidence-detail-next-actions__list">
             {expansionCopy.text(workspace.reviewDecision.nextActions.map((item) => (
-              <li key={item}>{item}</li>
+              <li key={item}>{evidenceNextAction(item, expansionCopy.locale)}</li>
             )))}
           </ul>
         </section>
@@ -213,7 +215,7 @@ export function EvidenceOverviewTab({ ctx }: { ctx: EvidenceDetailCtx }) {
               </div>
               {expansionCopy.text(intelligence?.disclaimer ? (
                 <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-detail-muted evidence-detail-extract-disclaimer">
-                  {expansionCopy.text(intelligence.disclaimer)}
+                  {expansionCopy.text(controlText(intelligence.disclaimer, expansionCopy.locale))}
                 </p>
               ) : null)}
             </>

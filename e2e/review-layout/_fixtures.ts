@@ -365,6 +365,16 @@ function respond(ctx: ReviewContext, url: URL): unknown {
   if (p.endsWith("/v1/reviewer-criteria")) return { criteria: [] };
   if (p.endsWith("/coding")) return { schema: null, values: [] };
   if (p.endsWith("/v1/reviewer/workspace")) return { items: [] };
+  if (p.endsWith("/v1/reviewer/metrics")) {
+    return { metrics: {
+      throughput7d: 4, approvalRate7dPct: 75, escalationRate7dPct: 25,
+      disagreementRate7dPct: 0, qcFailureRate7dPct: 0, avgReviewDurationMs7d: 360000,
+      samples: {
+        reviewsDecided: 4, reviewsApproved: 3, reviewsTouched: 4, reviewsEscalated: 1,
+        reviewsChallenged: 0, qcSamples: 2, qcFailures: 0, completedWithDuration: 4,
+      },
+    } };
+  }
   if (p.endsWith("/v1/reviewer/qc/samples")) return { samples: [], items: [] };
   if (p.endsWith("/v1/me/inbox/summary")) return { unread: 0 };
   if (p.endsWith("/v1/external-review/invitations")) return { invitations: [], viewerCanIssue: s.role === "OWNER" || s.role === "ADMIN" };

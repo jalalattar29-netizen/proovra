@@ -1,4 +1,5 @@
 "use client";
+import { controlText } from "../../../../lib/customer-control-labels";
 import { useBusinessCopy as useExpansionCopy } from "../../../../lib/business-copy/use-business-copy";
 
 /**
@@ -954,7 +955,7 @@ export function PrivacySection() {
         ] as const
       )
         .filter(([, on]) => on)
-        .map(([label]) => label)
+        .map(([label]) => controlText(label, expansionCopy.locale))
         .join(", ")
     : null;
 
@@ -977,7 +978,7 @@ export function PrivacySection() {
             </div>
             <div>
               <dt data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Allowed categories")}</dt>
-              <dd>{expansionCopy.text(consentCategories || "Necessary only")}</dd>
+              <dd>{consentCategories || controlText("Necessary only", expansionCopy.locale)}</dd>
             </div>
           </dl>
         ) : (

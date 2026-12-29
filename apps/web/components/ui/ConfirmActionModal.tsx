@@ -588,6 +588,7 @@ function ConfirmActionModal({
             borderTop: "1px solid rgba(15,23,42,0.07)",
             display: "flex",
             justifyContent: "flex-end",
+            flexWrap: "wrap",
             gap: 8,
           }}
         >
@@ -599,6 +600,9 @@ function ConfirmActionModal({
             disabled={busy}
             style={{
               padding: "8px 14px",
+              maxWidth: "100%",
+              whiteSpace: "normal",
+              overflowWrap: "anywhere",
               borderRadius: 999,
               border: "1px solid rgba(15,23,42,0.14)",
               background: "#FFFFFF",
@@ -620,6 +624,9 @@ function ConfirmActionModal({
             aria-disabled={noticeOnly ? false : confirmDisabled}
             style={{
               padding: "8px 14px",
+              maxWidth: "100%",
+              whiteSpace: "normal",
+              overflowWrap: "anywhere",
               borderRadius: 999,
               border: `1px solid ${accent.border}`,
               background: accent.bg,

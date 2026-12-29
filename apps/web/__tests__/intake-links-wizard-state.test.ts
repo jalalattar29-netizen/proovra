@@ -533,3 +533,18 @@ test("Free acceptance J7: a lost answer (no server code) reads as product copy, 
   // A server that names a code keeps its own words for codes the map does not know.
   assert.equal(friendlyCreateError("something_new", "Server said no."), "Server said no.");
 });
+
+test("SMS accepts international prefixes and sends canonical E.164", () => {
+  for (const recipientPhone of ["+4915100000000", "004915100000000", " 00 49 151-00000000 "]) {
+    const state = base({ channel: "SMS", recipientPhone });
+    assert.equal(validateStep("delivery", state, CTX).recipientPhone, undefined);
+    assert.equal(buildCreateBody(state, {
+      teamId: "team-1",
+      intakeUrlBase: "https://app.proovra.com",
+      idempotencyKey: "create:abc",
+    }).recipientPhone, "+4915100000000");
+  }
+  for (const recipientPhone of ["0004915100000000", "015100000000", "00+4915100000000", "0049abc15100000000"]) {
+    assert.ok(validateStep("delivery", base({ channel: "SMS", recipientPhone }), CTX).recipientPhone);
+  }
+});

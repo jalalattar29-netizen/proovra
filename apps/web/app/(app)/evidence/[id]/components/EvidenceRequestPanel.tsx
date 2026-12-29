@@ -1,4 +1,5 @@
 "use client";
+import { filterOptionLabel } from "../../../../../lib/filter-option-copy";
 import { useEvidenceCopy as useExpansionCopy } from "../../../../../lib/evidence-copy/use-evidence-copy";
 
 /**
@@ -772,12 +773,12 @@ function CreateRequestDialog({
               ariaLabel={expansionCopy.text("Request type")}
               onChange={(next) => setRequestType(next)}
               options={[
-                { value: "ADDITIONAL_EVIDENCE", label: "Additional evidence" },
-                { value: "CLARIFICATION", label: "Clarification" },
-                { value: "REPLACEMENT_FILE", label: "Replacement file" },
-                { value: "WITNESS_STATEMENT", label: "Witness statement" },
-                { value: "DOCUMENT", label: "Document" },
-                { value: "OTHER", label: "Other" },
+                { value: "ADDITIONAL_EVIDENCE", label: filterOptionLabel("Additional evidence", expansionCopy.locale) },
+                { value: "CLARIFICATION", label: filterOptionLabel("Clarification", expansionCopy.locale) },
+                { value: "REPLACEMENT_FILE", label: filterOptionLabel("Replacement file", expansionCopy.locale) },
+                { value: "WITNESS_STATEMENT", label: filterOptionLabel("Witness statement", expansionCopy.locale) },
+                { value: "DOCUMENT", label: filterOptionLabel("Document", expansionCopy.locale) },
+                { value: "OTHER", label: filterOptionLabel("Other", expansionCopy.locale) },
               ]}
             />
           </div>
@@ -788,10 +789,10 @@ function CreateRequestDialog({
               ariaLabel={expansionCopy.text("Priority")}
               onChange={(next) => setPriority(next)}
               options={[
-                { value: "LOW", label: "Low" },
-                { value: "NORMAL", label: "Normal" },
-                { value: "HIGH", label: "High" },
-                { value: "URGENT", label: "Urgent" },
+                { value: "LOW", label: filterOptionLabel("Low", expansionCopy.locale) },
+                { value: "NORMAL", label: filterOptionLabel("Normal", expansionCopy.locale) },
+                { value: "HIGH", label: filterOptionLabel("High", expansionCopy.locale) },
+                { value: "URGENT", label: filterOptionLabel("Urgent", expansionCopy.locale) },
               ]}
             />
           </div>
@@ -806,9 +807,9 @@ function CreateRequestDialog({
           // an assignee for it (internal_recipient_requires_assignee, 422) and
           // this form has no assignee control.
           options={[
-            { value: "EXTERNAL_CONTRIBUTOR", label: "External contributor" },
-            { value: "ANONYMOUS_SOURCE", label: "Anonymous source" },
-            { value: "PSEUDONYMOUS_SOURCE", label: "Pseudonymous source" },
+            { value: "EXTERNAL_CONTRIBUTOR", label: filterOptionLabel("External contributor", expansionCopy.locale) },
+            { value: "ANONYMOUS_SOURCE", label: filterOptionLabel("Anonymous source", expansionCopy.locale) },
+            { value: "PSEUDONYMOUS_SOURCE", label: filterOptionLabel("Pseudonymous source", expansionCopy.locale) },
           ]}
         />
 

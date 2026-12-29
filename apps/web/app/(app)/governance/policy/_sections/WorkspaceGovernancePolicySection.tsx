@@ -1,4 +1,5 @@
 "use client";
+import { filterOptionLabel } from "../../../../../lib/filter-option-copy";
 import {useAdvancedCopy as useExpansionCopy} from "../../../../../lib/advanced-copy/use-advanced-copy";
 
 /**
@@ -387,8 +388,9 @@ export function WorkspaceGovernancePolicySection() {
   // Render
   // -------------------------------------------------------------------------
 
-  const description =
-    "Preservation, deletion and release controls for this workspace. " +
+  const description = expansionCopy.locale === "de"
+    ? "Regeln für Aufbewahrung, Löschung und Freigabe in diesem Arbeitsbereich. Der Server prüft die Einstellungen bei jedem Vorgang. Hier können Sie die Werte einsehen und ändern."
+    : "Preservation, deletion and release controls for this workspace. " +
     "Every switch here is enforced on the server for each attempt — this page " +
     "reads and writes those values, it does not evaluate them.";
 
@@ -417,7 +419,7 @@ export function WorkspaceGovernancePolicySection() {
       >
         <Card variant="status" tone="neutral">
           <p style={{ margin: 0, fontSize: 13, color: "var(--ink-secondary)" }}>
-            {state.message}
+            {expansionCopy.locale === "de" && state.message === "Could not read the workspace governance policy." ? "Die Governance-Richtlinie des Arbeitsbereichs konnte nicht geladen werden." : state.message}
           </p>
           <p style={{ marginTop: 6, fontSize: 12, color: "var(--silver-ink)" }}>{expansionCopy.text("Ask a workspace owner or admin for governance access.")}</p>
         </Card>
@@ -435,7 +437,7 @@ export function WorkspaceGovernancePolicySection() {
       >
         <Card variant="status" tone="risk">
           <p style={{ margin: 0, fontSize: 13, color: "var(--ink-secondary)" }}>
-            {state.message}
+            {expansionCopy.locale === "de" && state.message === "Could not read the workspace governance policy." ? "Die Governance-Richtlinie des Arbeitsbereichs konnte nicht geladen werden." : state.message}
           </p>
           <div style={{ marginTop: 10 }}>
             <Button
@@ -604,8 +606,9 @@ export function WorkspaceGovernancePolicySection() {
             >
               <span>{expansionCopy.text("Record deletion")}</span>
               <AppListbox
+                wrapValue
                 value={deletionMode}
-                options={DELETION_MODES.map((m) => ({ value: m.value, label: m.label }))}
+                options={DELETION_MODES.map((m) => ({ value: m.value, label: filterOptionLabel(m.label, expansionCopy.locale) }))}
                 onChange={(next) =>
                   setDraft((p) => ({ ...p, evidenceDeletionMode: next as EvidenceDeletionMode }))
                 }
@@ -615,9 +618,9 @@ export function WorkspaceGovernancePolicySection() {
                 triggerProps={{ "data-workspace-governance-policy-field": "evidenceDeletionMode" }}
               />
               <span style={{ fontSize: 11, color: "var(--silver-ink)" }}>{expansionCopy.text("Saved value:")}{" "}
-                {DELETION_MODES.find((m) => m.value === policy.evidenceDeletionMode)
-                  ?.label ?? policy.evidenceDeletionMode}{expansionCopy.text(".")}{" "}
-                {DELETION_MODES.find((m) => m.value === deletionMode)?.hint ?? ""}
+                {filterOptionLabel(DELETION_MODES.find((m) => m.value === policy.evidenceDeletionMode)
+                  ?.label ?? policy.evidenceDeletionMode, expansionCopy.locale)}{expansionCopy.text(".")}{" "}
+                {filterOptionLabel(DELETION_MODES.find((m) => m.value === deletionMode)?.hint ?? "", expansionCopy.locale)}
               </span>
             </label>
           </div>
@@ -704,11 +707,11 @@ function PolicyToggle({
           data-workspace-governance-policy-field={fieldKey}
           onChange={(e) => onChange(e.target.checked)}
         />
-        <span>{label}</span>
+        <span>{expansionCopy.text(label)}</span>
       </label>
       <span style={{ fontSize: 11, color: "var(--silver-ink)", paddingLeft: 24 }}>{expansionCopy.text("Saved: ")}{savedValue ? expansionCopy.text("on") : expansionCopy.text("off")}
         {changed ? expansionCopy.text(` · unsaved change to ${value ? "on" : "off"}`) : ""}
-        {hint ? ` · ${hint}` : ""}
+        {hint ? ` · ${expansionCopy.text(hint)}` : ""}
       </span>
     </div>
   );

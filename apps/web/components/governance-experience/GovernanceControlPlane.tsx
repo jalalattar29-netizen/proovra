@@ -225,7 +225,7 @@ export function GovernanceControlPlane() {
                 onClick={() => setTab(key)}
                 data-governance-tab={key}
               >
-                {label}
+                {expansionCopy.text(label)}
               </button>
             ))}
           </nav>
@@ -348,7 +348,7 @@ function PostureTab({ env }: { env: GovernanceControlPlaneEnvelope }) {
                 color: "var(--ink-secondary, #475569)",
               }}
             >
-              {t.label}
+              {expansionCopy.text(t.label)}
             </span>
           </Card>
         ))}

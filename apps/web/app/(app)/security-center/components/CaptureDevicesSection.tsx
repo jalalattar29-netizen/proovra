@@ -1,4 +1,5 @@
 "use client";
+import { filterOptionLabel } from "../../../../lib/filter-option-copy";
 import { useAssuranceCopy as useExpansionCopy } from "../../../../lib/assurance-copy/use-assurance-copy";
 
 /**
@@ -306,8 +307,8 @@ export function CaptureDevicesSection({ teamId }: { teamId: string | null }) {
                       <AppListbox
                         value={reasons[d.id] ?? ""}
                         options={[
-                          { value: "", label: "Reason…" },
-                          ...REVOCATION_REASONS.map((r) => ({ value: r.value, label: r.label })),
+                          { value: "", label: filterOptionLabel("Reason…", expansionCopy.locale) },
+                          ...REVOCATION_REASONS.map((r) => ({ value: r.value, label: filterOptionLabel(r.label, expansionCopy.locale) })),
                         ]}
                         onChange={(selected) => {
                                                   const value = selected;

@@ -882,8 +882,8 @@ export function ReportsIndex() {
                 ariaLabelledby={`${advancedPanelId}-sort`}
                 onChange={(v) => patchFilters({ sort: v === "oldest" ? "oldest" : "newest" })}
                 options={[
-                  { value: "newest", label: copy.filters.sort.newest },
-                  { value: "oldest", label: copy.filters.sort.oldest },
+                  { value: "newest", label: locale === "de" ? "Neueste zuerst" : copy.filters.sort.newest },
+                  { value: "oldest", label: locale === "de" ? "Älteste zuerst" : copy.filters.sort.oldest },
                 ]}
               />
             </div>
@@ -1707,14 +1707,18 @@ function ReportsAuthError({ code, copy }: { code: "auth_required" | "permission_
 
 function ReportsUnavailable({ message, copy }: { message: string; copy: ReportsCopy }) {
   const expansionCopy = useExpansionCopy();
+  const displayMessage = expansionCopy.locale === "de" &&
+    message === "We couldn't reach the service. Check your connection and try again — your evidence data has not been changed."
+    ? "Der Dienst war nicht erreichbar. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut. Ihre Beweisdaten wurden nicht verändert."
+    : message;
   return (
     <PageShell
       data-reports-unavailable
-      header={<PageHeader eyebrow={copy.page.eyebrow} title={expansionCopy.text("Temporarily unavailable")} subtitle={message} />}
+      header={<PageHeader eyebrow={copy.page.eyebrow} title={expansionCopy.text("Temporarily unavailable")} subtitle={displayMessage} />}
     >
       <PageSection>
         <Card variant="empty" padding="comfortable">
-          <EmptyState title={expansionCopy.text("Reports & Artifacts couldn't load")} purpose={message} />
+          <EmptyState title={expansionCopy.text("Reports & Artifacts couldn't load")} purpose={displayMessage} />
         </Card>
       </PageSection>
     </PageShell>

@@ -6899,5 +6899,20 @@ export const CLOSURE_MESSAGES = [
   {
     "en": "Suppress",
     "de": "Unterdrücken"
-  }
+  },
+  {"en": "Move to the next review", "de": "Zur nächsten Prüfung wechseln"},
+  {"en": "Move to the previous review", "de": "Zur vorherigen Prüfung wechseln"},
+  {"en": "Open the selected review", "de": "Ausgewählte Prüfung öffnen"},
+  {"en": "Open the selected review in focus mode", "de": "Ausgewählte Prüfung im Fokusmodus öffnen"},
+  {"en": "Assign the selected review (when allowed)", "de": "Ausgewählte Prüfung zuweisen (falls erlaubt)"},
+  {"en": "Focus the filter", "de": "Zum Filter wechseln"},
+  {"en": "Show or hide this help", "de": "Hilfe ein- oder ausblenden"},
+  {"en": "Next review in this Inbox view", "de": "Nächste Prüfung in dieser Ansicht"},
+  {"en": "Previous review in this Inbox view", "de": "Vorherige Prüfung in dieser Ansicht"},
+  {"en": "Choose Approve in the decision form", "de": "Im Entscheidungsformular „Genehmigen“ wählen"},
+  {"en": "Choose Reject in the decision form", "de": "Im Entscheidungsformular „Ablehnen“ wählen"},
+  {"en": "Choose Request information in the decision form", "de": "Im Entscheidungsformular „Informationen anfordern“ wählen"},
+  {"en": "Start the review (when allowed)", "de": "Prüfung starten (falls erlaubt)"},
+  {"en": "Escalate (when allowed)", "de": "Eskalieren (falls erlaubt)"},
+  {"en": "Turn focus mode on or off", "de": "Fokusmodus ein- oder ausschalten"}
 ] as const;

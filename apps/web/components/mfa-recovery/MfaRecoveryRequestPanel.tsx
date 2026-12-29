@@ -1,4 +1,5 @@
 "use client";
+import { filterOptionLabel } from "../../lib/filter-option-copy";
 import { useAccountCopy } from "../../lib/account-copy/use-account-copy";
 
 /**
@@ -518,7 +519,7 @@ export function MfaRecoveryRequestPanel({
             <AppListbox
               value={selectedTeamId}
               options={[
-                { value: "", label: "Select a workspace…" },
+                { value: "", label: filterOptionLabel("Select a workspace…", accountCopy.locale) },
                 ...workspaces.map((w) => ({ value: w.id, label: w.name })),
               ]}
               onChange={(next) => {

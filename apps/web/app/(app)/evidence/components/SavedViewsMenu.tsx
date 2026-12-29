@@ -1,4 +1,5 @@
 "use client";
+import { filterOptionLabel } from "../../../../lib/filter-option-copy";
 import { useEvidenceCopy as useExpansionCopy } from "../../../../lib/evidence-copy/use-evidence-copy";
 import { identifierLabel } from "@proovra/shared";
 import { Modal } from "../../../../components/cases-experience/matter-modals/Modal";
@@ -258,7 +259,7 @@ export function SavedViewsMenu({
               ariaLabelledby="saved-view-team-label"
               value={teamId}
               options={[
-                { value: "", label: "Personal view" },
+                { value: "", label: filterOptionLabel("Personal view", expansionCopy.locale) },
                 ...teamOptions.map((team) => ({ value: team.id, label: `Team view: ${team.name}` })),
               ]}
               onChange={setTeamId}

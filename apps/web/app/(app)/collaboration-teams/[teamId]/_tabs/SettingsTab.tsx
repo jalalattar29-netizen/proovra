@@ -1,4 +1,6 @@
 "use client";
+import { fixedFilterLabel } from "../../../../../lib/fixed-filter-label";
+import { filterOptionLabel } from "../../../../../lib/filter-option-copy";
 import {useCollaborationCopy as useExpansionCopy} from "../../../../../lib/collaboration-copy/use-collaboration-copy";
 
 import { useRouter } from "next/navigation";
@@ -339,7 +341,7 @@ function SettingsTab({
             <AppListbox<CollaborationTeamType>
               id="settings-team-type-listbox"
               value={teamType}
-              options={TEAM_TYPE_OPTIONS}
+              options={TEAM_TYPE_OPTIONS.map(o => ({ ...o, label: fixedFilterLabel(o.label, expansionCopy.locale) }))}
               ariaLabelledby="settings-team-type-label"
               disabled={busy}
               onChange={(v) => setTeamType(v)}
@@ -405,7 +407,7 @@ function SettingsTab({
                       id="settings-transfer-lead-listbox"
                       value={leadTarget}
                       options={[
-                        { value: "", label: "Choose a member…" },
+                        { value: "", label: filterOptionLabel("Choose a member…", expansionCopy.locale) },
                         ...leadCandidates.map((m) => ({
                           value: m.id,
                           label: memberLabel(m),

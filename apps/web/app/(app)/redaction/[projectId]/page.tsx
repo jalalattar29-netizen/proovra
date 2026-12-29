@@ -1,4 +1,5 @@
 "use client";
+import { confirmationText } from "../../../../lib/confirmation-copy";
 import { useEvidenceCopy as useExpansionCopy } from "../../../../lib/evidence-copy/use-evidence-copy";
 
 /**
@@ -314,10 +315,10 @@ function RedactionProjectShell({
       reason: string,
     ): Promise<QuarantineOutcome> => {
       const ok = await confirm({
-        title: "Quarantine this redacted copy?",
+        title: confirmationText("Quarantine this redacted copy?", expansionCopy.locale),
         description:
-          "The copy can no longer be downloaded, published or re-rendered. This is an administrator decision and is recorded in the activity timeline. It cannot be undone from this page.",
-        confirmLabel: "Quarantine copy",
+          confirmationText("The copy can no longer be downloaded, published or re-rendered. This is an administrator decision and is recorded in the activity timeline. It cannot be undone from this page.", expansionCopy.locale),
+        confirmLabel: confirmationText("Quarantine copy", expansionCopy.locale),
         tone: "danger",
       });
       if (!ok) return { kind: "cancelled" };

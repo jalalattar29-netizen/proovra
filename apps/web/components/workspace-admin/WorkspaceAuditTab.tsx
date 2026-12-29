@@ -1,4 +1,5 @@
 "use client";
+import { filterOptionLabel } from "../../lib/filter-option-copy";
 import { useBusinessCopy as useExpansionCopy } from "../../lib/business-copy/use-business-copy";
 
 /**
@@ -162,10 +163,10 @@ export function WorkspaceAuditTab({ teamId }: { teamId: string }) {
         <AppListbox
           value={outcome}
           options={[
-            { value: "", label: "Any outcome" },
-            { value: "success", label: "Success" },
-            { value: "denied", label: "Denied" },
-            { value: "error", label: "Error" },
+            { value: "", label: filterOptionLabel("Any outcome", expansionCopy.locale) },
+            { value: "success", label: filterOptionLabel("Success", expansionCopy.locale) },
+            { value: "denied", label: filterOptionLabel("Denied", expansionCopy.locale) },
+            { value: "error", label: filterOptionLabel("Error", expansionCopy.locale) },
           ]}
           onChange={(next) => setOutcome(next as OutcomeFilter)}
           ariaLabel={expansionCopy.text("Filter by outcome")} wrapValue={expansionCopy.locale === "de"}

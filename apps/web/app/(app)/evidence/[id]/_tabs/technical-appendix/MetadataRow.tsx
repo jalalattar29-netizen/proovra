@@ -10,6 +10,7 @@
  */
 
 "use client";
+import { technicalValue } from "../../../../../../lib/evidence-copy/display-status";
 import { useEvidenceCopy as useExpansionCopy } from "../../../../../../lib/evidence-copy/use-evidence-copy";
 
 import { useState, type ReactNode } from "react";
@@ -47,9 +48,9 @@ export function MetadataRow({ row }: { row: AppendixRow }) {
     <div data-evidence-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} className="ta-row" data-testid="ta-row">
       <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="ta-row-label">{expansionCopy.text(row.label)}</span>
       <span className={`ta-row-value${row.mono ? " ta-mono" : ""}`}>
-        <span className="ta-row-value-text">{row.value}</span>
+        <span className="ta-row-value-text">{technicalValue(row, expansionCopy.locale)}</span>
         {row.copyable && row.value ? (
-          <CopyButton value={row.value} label={expansionCopy.text(`Copy ${row.label}`)} />
+          <CopyButton value={row.value} label={expansionCopy.locale === "de" ? `${expansionCopy.text(row.label)} kopieren` : `Copy ${row.label}`} />
         ) : null}
       </span>
     </div>

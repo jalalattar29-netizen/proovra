@@ -1,4 +1,6 @@
 "use client";
+import { confirmationText } from "../../../../../lib/confirmation-copy";
+import { filterOptionLabel } from "../../../../../lib/filter-option-copy";
 import { useAssuranceCopy as useExpansionCopy } from "../../../../../lib/assurance-copy/use-assurance-copy";
 
 /**
@@ -362,7 +364,7 @@ export function MfaMemberPostureSection() {
             <AppListbox
               value={selectedUserId ?? ""}
               options={[
-                { value: "", label: "Select a member…" },
+                { value: "", label: filterOptionLabel("Select a member…", expansionCopy.locale) },
                 ...members.data.map((m) => ({ value: m.userId, label: `${workspaceRoleLabel(m.role)} · ${m.userId.slice(0, 8)}…` })),
               ]}
               onChange={(next) => setSelectedUserId(next || null)}
@@ -457,7 +459,7 @@ export function MfaMemberPostureSection() {
                     confirmTitle: "Require this member to enrol again?",
                     confirmDescription:
                       "Every active factor for this member is revoked. They keep their account and their data; on their next sign-in they must enrol a new authenticator. This does not let anyone sign in as them.",
-                    confirmLabel: "Require re-enrollment",
+                    confirmLabel: confirmationText("Require re-enrollment", expansionCopy.locale),
                     successMessage: "Re-enrollment required.",
                     failureMessage: "We couldn't require re-enrollment.",
                   })
@@ -478,7 +480,7 @@ export function MfaMemberPostureSection() {
                     confirmTitle: "Reset every trusted device for this member?",
                     confirmDescription:
                       "All devices this member had marked as trusted stop being trusted. They will be asked for their second factor on each device again.",
-                    confirmLabel: "Reset trusted devices",
+                    confirmLabel: confirmationText("Reset trusted devices", expansionCopy.locale),
                     successMessage: "Trusted devices reset.",
                     failureMessage: "We couldn't reset the trusted devices.",
                   })
@@ -518,7 +520,7 @@ export function MfaMemberPostureSection() {
                       confirmTitle: "Revoke this factor?",
                       confirmDescription:
                         "This one authenticator stops working for the member. The factor row is kept as revoked so the audit trail survives. If it is their only factor they will have to enrol again.",
-                      confirmLabel: "Revoke factor",
+                      confirmLabel: confirmationText("Revoke factor", expansionCopy.locale),
                       successMessage: "Factor revoked.",
                       failureMessage: "We couldn't revoke that factor.",
                     })

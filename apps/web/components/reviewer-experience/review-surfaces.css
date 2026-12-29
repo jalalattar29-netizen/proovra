@@ -317,6 +317,17 @@
 /* Panels mounted after the console shell keep the page rhythm. */
 .review-tools-panel,
 .review-qc-panel { margin-top: 16px; }
+[data-qc-sampling-panel] .app-panel__head { flex-wrap: wrap; }
+[data-qc-sampling-panel] .review-chip-row { flex: 0 1 17rem; min-inline-size: 0; max-inline-size: 100%; }
+[data-qc-sampling-panel] .app-listbox { inline-size: 100%; min-inline-size: 0; }
+[data-qc-sampling-panel] .app-listbox__trigger { height: auto; min-height: 40px; }
+[data-qc-sampling-panel] .app-listbox__value-text { white-space: normal; overflow-wrap: anywhere; }
+[data-monitoring-section-body="workload"] { grid-template-columns: minmax(0, 1fr); }
+[data-monitoring-section-body="workload"] > .app-panel { min-inline-size: 0; }
+[data-monitoring-section-body="workload"] .app-panel__head-row { flex-wrap: wrap; }
+@media (max-width: 480px) {
+  [data-monitoring-section-body="workload"] .app-panel__head-row > .app-panel__title { flex-basis: 100%; }
+}
 .review-toolbar__label { font-size: 12.5px; font-weight: 600; color: var(--app-ink-label); }
 .review-toolbar--flush { padding: 0; }
 
@@ -922,3 +933,34 @@
 /* Layout fix 5 follow-up: the history list shows no markers, so its inline
    padding only pushed the events off the value column. */
 .review-escalation-table__details .review-escalation-table__history { padding-inline-start: 0; list-style: none; }
+
+/* The inbox has an assignee and no priority column. Keep every cell in an explicit track. */
+@media (max-width: 720px) {
+  .app-table[data-responsive].review-rows[data-inbox-table] tbody tr {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "ref" "status" "due" "assignee" "actions";
+  }
+  .app-table[data-responsive].review-rows[data-inbox-table][data-review-selectable="true"] tbody tr {
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas: "check ref" "check status" "check due" "check assignee" "check actions";
+  }
+  .app-table[data-responsive].review-rows[data-inbox-table] tbody td[data-review-cell] {
+    width: auto;
+    min-inline-size: 0;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    white-space: normal;
+  }
+}
+
+[data-monitoring-escalation-analytics] > .app-panel__head-row {
+  flex-wrap: wrap;
+}
+[data-monitoring-escalation-analytics] > .app-panel__head-row > .app-listbox {
+  flex: 0 1 168px;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+@media (max-width: 480px) {
+  [data-monitoring-escalation-analytics] .app-panel__title { flex-basis: 100%; }
+}

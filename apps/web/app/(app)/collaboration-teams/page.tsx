@@ -29,6 +29,9 @@
  */
 
 "use client";
+import { fixedFilterLabel } from "../../../lib/fixed-filter-label";
+import { controlText } from "../../../lib/customer-control-labels";
+import { filterOptionLabel } from "../../../lib/filter-option-copy";
 import {useCollaborationCopy as useExpansionCopy} from "../../../lib/collaboration-copy/use-collaboration-copy";
 
 import Link from "next/link";
@@ -737,22 +740,22 @@ function TeamsToolbar({
 }) {
   const expansionCopy = useExpansionCopy();
   const statusOptions = [
-    { value: "ALL", label: "All statuses" },
-    { value: "ACTIVE", label: "Active", markerColor: "#45B27D" },
-    { value: "ARCHIVED", label: "Archived", markerColor: "#94A3B8" },
+    { value: "ALL", label: fixedFilterLabel("All statuses", expansionCopy.locale) },
+    { value: "ACTIVE", label: fixedFilterLabel("Active", expansionCopy.locale), markerColor: "#45B27D" },
+    { value: "ARCHIVED", label: fixedFilterLabel("Archived", expansionCopy.locale), markerColor: "#94A3B8" },
   ] as const;
 
   const typeOptions: Array<{ value: TypeFilter; label: string }> = [
-    { value: "ALL", label: "All types" },
+    { value: "ALL", label: fixedFilterLabel("All types", expansionCopy.locale) },
     ...COLLABORATION_TEAM_TYPES.map((t) => ({
       value: t as TypeFilter,
-      label: TEAM_TYPE_LABELS[t],
+      label: fixedFilterLabel(TEAM_TYPE_LABELS[t], expansionCopy.locale),
     })),
   ];
 
   const sortOptions = [
-    { value: "ACTIVITY_DESC", label: "Last activity (newest)" },
-    { value: "ACTIVITY_ASC", label: "Last activity (oldest)" },
+    { value: "ACTIVITY_DESC", label: fixedFilterLabel("Last activity (newest)", expansionCopy.locale) },
+    { value: "ACTIVITY_ASC", label: fixedFilterLabel("Last activity (oldest)", expansionCopy.locale) },
     { value: "NAME_ASC", label: "Name (A–Z)" },
   ] as const;
 
@@ -808,8 +811,8 @@ function TeamsToolbar({
             <AppListbox<"PARTICIPATING" | "ALL">
               value={scope}
               options={[
-                { value: "ALL", label: "All Collaboration Teams" },
-                { value: "PARTICIPATING", label: "My Collaboration Teams" },
+                { value: "ALL", label: filterOptionLabel("All Collaboration Teams", expansionCopy.locale) },
+                { value: "PARTICIPATING", label: filterOptionLabel("My Collaboration Teams", expansionCopy.locale) },
               ]}
               onChange={onScope}
               ariaLabel={expansionCopy.text("Which Collaboration Teams to show")}
@@ -926,7 +929,7 @@ function TeamRow({ team }: { team: CollaborationTeamSummary }) {
 
   return (
     <tr data-testid={`team-card-${team.id}`}>
-      <td data-label="Collaboration Team">
+      <td data-label={controlText("Collaboration Team", expansionCopy.locale)}>
         <div style={{ display: "flex", flexDirection: "column", gap: 3, minWidth: 0 }}>
           <Link
             href={href}
@@ -967,10 +970,10 @@ function TeamRow({ team }: { team: CollaborationTeamSummary }) {
         priority — the capsule is simply gone, which is what an operational
         table is supposed to look like.
       */}
-      <td data-label="Type">
+      <td data-label={controlText("Type", expansionCopy.locale)}>
         <AppStatusText tone="slate">{expansionCopy.text(TEAM_TYPE_LABELS[team.teamType])}</AppStatusText>
       </td>
-      <td data-label="Members">
+      <td data-label={controlText("Members", expansionCopy.locale)}>
         <strong style={{ color: "#172033", fontWeight: 650 }}>
           {team.memberCount}
         </strong>
@@ -984,14 +987,14 @@ function TeamRow({ team }: { team: CollaborationTeamSummary }) {
         information; the space goes to the two numbers that tell a supervisor
         which group needs them.
       */}
-      <td data-label="Open work">
+      <td data-label={controlText("Open work", expansionCopy.locale)}>
         {team.openAssignmentCount > 0 ? (
           <AppStatusText tone="indigo">{team.openAssignmentCount}</AppStatusText>
         ) : (
           <span className="app-table__muted" aria-label={expansionCopy.text("No open work")}>{expansionCopy.text("—")}</span>
         )}
       </td>
-      <td data-label="Overdue">
+      <td data-label={controlText("Overdue", expansionCopy.locale)}>
         {team.overdueAssignmentCount > 0 ? (
           <AppStatusText tone="red">
             {team.overdueAssignmentCount}
@@ -1000,7 +1003,7 @@ function TeamRow({ team }: { team: CollaborationTeamSummary }) {
           <span className="app-table__muted" aria-label={expansionCopy.text("Nothing overdue")}>{expansionCopy.text("—")}</span>
         )}
       </td>
-      <td data-label="High / urgent">
+      <td data-label={controlText("High / urgent", expansionCopy.locale)}>
         {team.highPriorityAssignmentCount > 0 ? (
           <AppStatusText tone="amber">
             {team.highPriorityAssignmentCount}
@@ -1009,14 +1012,14 @@ function TeamRow({ team }: { team: CollaborationTeamSummary }) {
           <span className="app-table__muted" aria-label={expansionCopy.text("No high priority work")}>{expansionCopy.text("—")}</span>
         )}
       </td>
-      <td data-label="Your role">
+      <td data-label={controlText("Your role", expansionCopy.locale)}>
         {team.viewerRole ? (
           <AppStatusText tone="indigo">{expansionCopy.text(team.viewerRole)}</AppStatusText>
         ) : (
           <span className="app-table__muted">{expansionCopy.text("—")}</span>
         )}
       </td>
-      <td data-label="Last activity">
+      <td data-label={controlText("Last activity", expansionCopy.locale)}>
         <span className="app-table__muted">{lastActivity}</span>
       </td>
       <td data-label="" style={{ textAlign: "right" }}>
@@ -1601,7 +1604,7 @@ function CreateTeamModal({
               value={teamType}
               options={COLLABORATION_TEAM_TYPES.map((t) => ({
                 value: t,
-                label: TEAM_TYPE_LABELS[t],
+                label: fixedFilterLabel(TEAM_TYPE_LABELS[t], expansionCopy.locale),
                 description: teamTypeHint(t),
               }))}
               onChange={setTeamType}

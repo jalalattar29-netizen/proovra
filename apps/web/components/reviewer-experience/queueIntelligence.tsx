@@ -1,4 +1,5 @@
 "use client";
+import {reviewText} from "../../lib/reviewer-workspace/review-hub-copy";
 import {useClosureCopy} from "../../lib/closure-copy/use-closure-copy";
 
 /**
@@ -242,13 +243,13 @@ export function QueueAttentionLine({ intelligence }: { intelligence: QueueWorkfl
   const reasons = attentionReasons(intelligence ?? null);
   if (reasons.length === 0) return null;
   return (
-    <span data-closure-ui={closureCopy.locale} className="review-attention" data-inbox-attention={intelligence?.workflowId} title={attentionSentence(reasons) ?? undefined}>
-      <span className="review-attention__lead">{closureCopy.text("Needs attention because ")}</span>
+    <span data-closure-ui={closureCopy.locale} className="review-attention" data-inbox-attention={intelligence?.workflowId} title={closureCopy.locale === "de" ? "Handlungsbedarf: " + reasons.map(r => reviewText(r.text, "de")).join(" · ") : attentionSentence(reasons) ?? undefined}>
+      <span className="review-attention__lead">{closureCopy.locale === "de" ? "Handlungsbedarf: " : closureCopy.text("Needs attention because ")}</span>
       {reasons.map((r, i) => (
         <span key={r.key}>
           {i > 0 ? <span aria-hidden="true">{closureCopy.text(" · ")}</span> : null}
           <AppStatusText tone={r.tone} data-inbox-attention-reason={r.key}>
-            {i === 0 ? r.text.charAt(0).toLowerCase() + r.text.slice(1) : r.text}
+            {closureCopy.locale === "de" ? reviewText(r.text, "de") : i === 0 ? r.text.charAt(0).toLowerCase() + r.text.slice(1) : r.text}
           </AppStatusText>
         </span>
       ))}

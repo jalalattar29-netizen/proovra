@@ -1,4 +1,5 @@
 "use client";
+import { catalogOptionLabel } from "../../../../../lib/catalog-option-copy";
 import {useClosureCopy} from "../../../../../lib/closure-copy/use-closure-copy";
 import { useAssuranceCopy as useExpansionCopy } from "../../../../../lib/assurance-copy/use-assurance-copy";
 
@@ -359,7 +360,7 @@ export default function AccessReviewsPage() {
       header: expansionCopy.text("Status"),
       render: (r) => (
         <Badge tone={reviewStatusTone(r.status)}>
-          {expansionCopy.text(r.status.toLowerCase().replace(/_/g, " "))}
+          {catalogOptionLabel(r.status, expansionCopy.locale, expansionCopy.text(r.status.toLowerCase().replace(/_/g, " ")))}
         </Badge>
       ),
     },
@@ -515,7 +516,9 @@ export default function AccessReviewsPage() {
             onChange={setStatusFilter}
             options={STATUS_OPTIONS.map((s) => ({
               value: s,
-              label: s ? s.toLowerCase().replace(/_/g, " ") : "All statuses",
+              label: s
+                ? catalogOptionLabel(s, expansionCopy.locale, s.toLowerCase().replace(/_/g, " "))
+                : expansionCopy.locale === "de" ? "Alle Statuswerte" : "All statuses",
             }))}
           />
         </FilterBar>

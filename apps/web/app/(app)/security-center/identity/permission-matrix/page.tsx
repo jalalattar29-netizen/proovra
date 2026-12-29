@@ -1,4 +1,6 @@
 "use client";
+import { catalogOptionLabel } from "../../../../../lib/catalog-option-copy";
+import { filterOptionLabel } from "../../../../../lib/filter-option-copy";
 import {useClosureCopy} from "../../../../../lib/closure-copy/use-closure-copy";
 import { useAssuranceCopy as useExpansionCopy } from "../../../../../lib/assurance-copy/use-assurance-copy";
 
@@ -443,8 +445,8 @@ export default function PermissionMatrixPage() {
                 value={roleFilter}
                 onChange={setRoleFilter}
                 options={[
-                  { value: "", label: "All roles" },
-                  ...matrix.map((r) => ({ value: r.role, label: r.role })),
+                  { value: "", label: filterOptionLabel("All roles", expansionCopy.locale) },
+                  ...matrix.map((r) => ({ value: r.role, label: catalogOptionLabel(r.role, expansionCopy.locale, r.role) })),
                 ]}
               />
             </FilterBar>
@@ -716,11 +718,11 @@ export default function PermissionMatrixPage() {
                 value={outcomeFilter}
                 onChange={(v) => setOutcomeFilter(v as Outcome | "")}
                 options={[
-                  { value: "", label: "All outcomes" },
-                  { value: "ALLOW", label: "Allow" },
-                  { value: "DENY", label: "Deny" },
-                  { value: "STEP_UP_REQUIRED", label: "Step-up required" },
-                  { value: "NOT_APPLICABLE", label: "Not applicable" },
+                  { value: "", label: filterOptionLabel("All outcomes", expansionCopy.locale) },
+                  { value: "ALLOW", label: filterOptionLabel("Allow", expansionCopy.locale) },
+                  { value: "DENY", label: filterOptionLabel("Deny", expansionCopy.locale) },
+                  { value: "STEP_UP_REQUIRED", label: filterOptionLabel("Step-up required", expansionCopy.locale) },
+                  { value: "NOT_APPLICABLE", label: filterOptionLabel("Not applicable", expansionCopy.locale) },
                 ]}
               />
             </FilterBar>

@@ -19,23 +19,21 @@ export function isCanonicalE164(value: string): boolean {
 }
 
 /**
- * Strip every character that isn't a digit or leading `+`, then validate.
+ * Accept + or 00 and common formatting separators, then validate.
  * Returns null when the cleaned value isn't a valid E.164 number.
  *
  * Examples:
  *   "+1 (415) 555-0123"   → "+14155550123"
  *   "+44 20 7946 0958"    → "+442079460958"
  *   "415-555-0123"        → null   (no country code)
- *   "00 44 20 7946 0958"  → null   (00-prefix not supported; ask for `+`)
+ *   "00 44 20 7946 0958"  → "+442079460958"
  */
 export function canonicalizeE164(input: string): string | null {
   const trimmed = input.trim();
   if (trimmed.length === 0) return null;
-  // Allow exactly one leading `+`. We strip any other character that
-  // isn't a digit so "(415) 555-0123" formatting is forgiving — but
-  // we don't try to GUESS the country code, the user must include `+CC`.
-  if (!trimmed.startsWith("+")) return null;
-  const digitsOnly = trimmed.slice(1).replace(/\D+/g, "");
+  const normalized = trimmed.replace(/^00/, "+");
+  if (!/^\+[0-9\s().-]+$/.test(normalized)) return null;
+  const digitsOnly = normalized.slice(1).replace(/\D+/g, "");
   if (digitsOnly.length === 0) return null;
   const canonical = `+${digitsOnly}`;
   return isCanonicalE164(canonical) ? canonical : null;
@@ -52,7 +50,7 @@ export type E164Validation =
 export function validateE164(input: string): E164Validation {
   const trimmed = input.trim();
   if (trimmed.length === 0) return { ok: false, reason: "empty" };
-  if (!trimmed.startsWith("+"))
+  if (!trimmed.startsWith("+") && !trimmed.startsWith("00"))
     return { ok: false, reason: "missing_plus" };
   const canonical = canonicalizeE164(trimmed);
   if (!canonical) return { ok: false, reason: "invalid_length" };

@@ -1,4 +1,5 @@
 "use client";
+import { filterOptionLabel } from "../../../../lib/filter-option-copy";
 import { useEvidenceCopy as useExpansionCopy } from "../../../../lib/evidence-copy/use-evidence-copy";
 
 import { AppListbox } from "../../../../components/app-primitives";
@@ -109,7 +110,7 @@ export function LegalNotesPanel({ evidenceId }: { evidenceId: string }) {
             onChange={(next) => setNoteType(next as typeof noteType)}
             options={NOTE_TYPES.map((item) => ({
               value: item,
-              label: item.replace(/_/g, " "),
+              label: filterOptionLabel(item.replace(/_/g, " "), expansionCopy.locale),
             }))}
           />
         </div>
@@ -153,7 +154,7 @@ export function LegalNotesPanel({ evidenceId }: { evidenceId: string }) {
                     onChange={(next) => setEditingType(next as typeof editingType)}
                     options={NOTE_TYPES.map((typeOption) => ({
                       value: typeOption,
-                      label: typeOption.replace(/_/g, " "),
+                      label: filterOptionLabel(typeOption.replace(/_/g, " "), expansionCopy.locale),
                     }))}
                   />
                   <textarea

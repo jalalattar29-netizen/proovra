@@ -159,9 +159,9 @@ export function BillingSection({ ui }: { ui: SettingsUiContext }) {
     <div data-business-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} style={{ maxWidth: 720 }} data-cc-billing-section data-cc-billing-context={ui.billing.contextType}>
       {/* PHASE 7 §10.5 — billing is workspace-scoped; make the owning
           context explicit before any plan change. */}
-      <WorkspaceContextBanner action="Billing for" />
+      <WorkspaceContextBanner action={expansionCopy.text("Billing for")} />
       <Row label={expansionCopy.text("Current plan")} value={ui.billing.displayPlan} />
-      <Row label={expansionCopy.text("Scope")} value={ui.billing.scopeLabel} />
+      <Row label={expansionCopy.text("Scope")} value={expansionCopy.text(ui.billing.scopeLabel)} />
       <Row label={expansionCopy.text("Workspace")} value={ui.activeWorkspaceName} />
       {expansionCopy.text(periodRow ? <Row label={periodRow.label} value={periodRow.value} /> : null)}
       {expansionCopy.text(seats !== null || members !== null ? (
@@ -194,7 +194,7 @@ export function BillingSection({ ui }: { ui: SettingsUiContext }) {
           style={{ color: "var(--ink-secondary, #475569)" }}
         >
           {expansionCopy.text(ui.billing.contextType === "enterprise-contract"
-            ? `Managed under ${ui.billing.managedByOrgName}'s organization agreement. Contact your organization administrator for billing.`
+            ? (expansionCopy.locale === "de" ? `Für die Abrechnung gilt der Organisationsvertrag von ${ui.billing.managedByOrgName}. Wenden Sie sich bei Fragen an die Administration Ihrer Organisation.` : `Managed under ${ui.billing.managedByOrgName}'s organization agreement. Contact your organization administrator for billing.`)
             : ui.billing.canManageBilling
               ? `Billing for ${ui.billing.managedByOrgName}.`
               : `Billing is managed by ${ui.billing.managedByOrgName}'s administrators.`)}

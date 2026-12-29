@@ -128,12 +128,11 @@ export function MarketingLanguageSwitcher({
               </button>
             );
           })}
-          <p className="px-3 pb-1.5 pt-2 text-[11px] leading-snug text-[#64748B]" data-language-scope>
-            {/* PRO-PW-10 — said honestly where the page itself is English-only. */}
-            {englishOnlyPage
-              ? sharedCopy.englishOnlyPage
-              : sharedCopy.englishOnlyParts}
-          </p>
+          {englishOnlyPage && (
+            <p className="px-3 pb-1.5 pt-2 text-[11px] leading-snug text-[#64748B]" data-language-scope>
+              {sharedCopy.englishOnlyPage}
+            </p>
+          )}
         </div>
       ) : null}
     </div>

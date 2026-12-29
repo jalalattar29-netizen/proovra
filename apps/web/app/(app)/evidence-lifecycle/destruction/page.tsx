@@ -1,4 +1,5 @@
 "use client";
+import { filterOptionLabel } from "../../../../lib/filter-option-copy";
 import {useClosureCopy} from "../../../../lib/closure-copy/use-closure-copy";
 import { useEvidenceCopy as useExpansionCopy } from "../../../../lib/evidence-copy/use-evidence-copy";
 
@@ -240,7 +241,7 @@ function Shell() {
           <label data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={labelStyle}>{expansionCopy.text("Approver")}<AppListbox
               value={approverUserId}
               options={[
-                { value: "", label: "Choose a second person" },
+                { value: "", label: filterOptionLabel("Choose a second person", expansionCopy.locale) },
                 ...(approvers ?? []).map((a) => ({ value: a.userId, label: a.label })),
               ]}
               onChange={(next) => setApproverUserId(next)}

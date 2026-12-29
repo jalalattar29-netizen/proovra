@@ -63,7 +63,7 @@ function BackLink({ back }: { back: ReviewPageHeaderBack }) {
     <nav data-closure-ui={closureCopy.locale} className="review-page-header__back" aria-label={closureCopy.text("Breadcrumb")}>
       <Link href={back.href} className="app-ghost-action" data-review-back-link>
         <ArrowLeft size={14} strokeWidth={2.2} aria-hidden="true" />
-        {back.label}
+        {closureCopy.locale === "de" && back.label === "Review" ? "Prüfung" : back.label}
       </Link>
     </nav>
   );

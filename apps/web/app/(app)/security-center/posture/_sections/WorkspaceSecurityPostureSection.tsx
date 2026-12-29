@@ -1,4 +1,5 @@
 "use client";
+import { controlText } from "../../../../../lib/customer-control-labels";
 import { useAssuranceCopy as useExpansionCopy } from "../../../../../lib/assurance-copy/use-assurance-copy";
 
 /**
@@ -506,25 +507,25 @@ export function WorkspaceSecurityPostureSection() {
       >
         <PostureTerm
           label={expansionCopy.text("Malware scanning")}
-          value={summary.malwareScanningEnabled ? "enabled" : "not enabled (no scanner is connected)"}
+          value={controlText(summary.malwareScanningEnabled ? "enabled" : "not enabled (no scanner is connected)", expansionCopy.locale)}
         />
-        <PostureTerm label={expansionCopy.text("Window")} value={`last ${summary.sinceDays} days`} />
+        <PostureTerm label={expansionCopy.text("Window")} value={expansionCopy.locale === "de" ? (summary.sinceDays === 1 ? "Letzter Tag" : `Letzte ${summary.sinceDays} Tage`) : `last ${summary.sinceDays} days`} />
         {expansionCopy.text(scansAreData ? (
           scanTerms.map(([key, value]) => (
             <PostureTerm
               key={`scan-${key}`}
-              label={expansionCopy.text(`Scans ${key.toLowerCase()}`)}
+              label={expansionCopy.locale === "de" ? `Scans · ${controlText(key.charAt(0).toUpperCase() + key.slice(1).toLowerCase(), "de")}` : expansionCopy.text(`Scans ${key.toLowerCase()}`)}
               value={value}
               tone={scanTone(key)}
             />
           ))
         ) : (
-          <PostureTerm label={expansionCopy.text("Scans")} value="none — scanning not enabled" />
+          <PostureTerm label={expansionCopy.text("Scans")} value={controlText("none — scanning not enabled", expansionCopy.locale)} />
         ))}
         {expansionCopy.text(eventTerms.map(([key, value]) => (
           <PostureTerm
             key={`event-${key}`}
-            label={expansionCopy.text(`Events ${key.toLowerCase()}`)}
+            label={expansionCopy.locale === "de" ? `Ereignisse · ${controlText(key.charAt(0).toUpperCase() + key.slice(1).toLowerCase(), "de")}` : expansionCopy.text(`Events ${key.toLowerCase()}`)}
             value={value}
             tone={severityTone(key)}
           />
@@ -544,13 +545,13 @@ export function WorkspaceSecurityPostureSection() {
           label={expansionCopy.text("Event severity")}
           value={severity}
           onChange={setSeverity}
-          options={SEVERITY_OPTIONS}
+          options={SEVERITY_OPTIONS.map(option => ({ ...option, label: controlText(option.label, expansionCopy.locale) }))}
         />
         <FilterBar.Select
           label={expansionCopy.text("Scan result")}
           value={scanStatus}
           onChange={setScanStatus}
-          options={SCAN_STATUS_OPTIONS}
+          options={SCAN_STATUS_OPTIONS.map(option => ({ ...option, label: controlText(option.label, expansionCopy.locale) }))}
         />
       </FilterBar>
 

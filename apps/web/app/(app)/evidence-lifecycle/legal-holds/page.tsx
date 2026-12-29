@@ -1,4 +1,5 @@
 "use client";
+import { filterOptionLabel } from "../../../../lib/filter-option-copy";
 import {useClosureCopy} from "../../../../lib/closure-copy/use-closure-copy";
 import { useEvidenceCopy as useExpansionCopy } from "../../../../lib/evidence-copy/use-evidence-copy";
 
@@ -476,7 +477,7 @@ function Shell() {
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "flex-end" }}>
           <label data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={labelStyle}>{expansionCopy.text("Kind")}<AppListbox
               value={kind}
-              options={[...HOLD_KINDS.map((k) => ({ value: k, label: identifierLabel(k) }))]}
+              options={[...HOLD_KINDS.map((k) => ({ value: k, label: filterOptionLabel(identifierLabel(k), expansionCopy.locale) }))]}
               onChange={(next) => setKind(next)}
             />
           </label>

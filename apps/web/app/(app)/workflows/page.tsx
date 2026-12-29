@@ -1,4 +1,6 @@
 "use client";
+import { catalogOptionLabel } from "../../../lib/catalog-option-copy";
+import { filterOptionLabel } from "../../../lib/filter-option-copy";
 import {useCollaborationCopy as useExpansionCopy} from "../../../lib/collaboration-copy/use-collaboration-copy";
 
 /**
@@ -194,8 +196,8 @@ function WorkflowsTemplatesPageInner() {
                 ariaLabel={expansionCopy.text("Sector")}
                 value={sector}
                 options={[
-                  { value: "", label: "All sectors" },
-                  ...sectorOptions.map((s) => ({ value: s, label: identifierLabel(s) })),
+                  { value: "", label: filterOptionLabel("All sectors", expansionCopy.locale) },
+                  ...sectorOptions.map((s) => ({ value: s, label: catalogOptionLabel(s, expansionCopy.locale, identifierLabel(s)) })),
                 ]}
                 onChange={(next) => setSector(next)}
               />

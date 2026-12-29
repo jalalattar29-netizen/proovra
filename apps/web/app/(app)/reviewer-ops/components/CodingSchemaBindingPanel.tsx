@@ -1,4 +1,5 @@
 "use client";
+import { filterOptionLabel } from "../../../../lib/filter-option-copy";
 import {useClosureCopy} from "../../../../lib/closure-copy/use-closure-copy";
 
 /**
@@ -340,6 +341,7 @@ function BindingWorkspace({
             <span>{closureCopy.text("An assessment is optional: this review can be decided without one.")}{" "}
               {canAuthorSchemas
                 ? closureCopy.text("No review template is published in this workspace.")
+                : closureCopy.locale === "de" ? "In diesem Arbeitsbereich ist keine Prüfvorlage veröffentlicht. Der Inhaber des Arbeitsbereichs kann eine einrichten."
                 : closureCopy.text(`No review template is published in this workspace. ${SCHEMA_SETUP_BY_OWNER}`)}
             </span>
             {canAuthorSchemas ? (
@@ -398,7 +400,7 @@ function BindingWorkspace({
             {choices.kind === "failed" ? <p role="alert">{choices.message}</p> : null}
             {choices.kind === "ready" && choices.value.length === 0 ? (
               <p>{closureCopy.text("No template is installed in this workspace yet.")}{" "}
-                {canAuthorSchemas ? <Link href={setupHref}>{closureCopy.text("Set up review templates")}</Link> : SCHEMA_SETUP_BY_OWNER}
+                {canAuthorSchemas ? <Link href={setupHref}>{closureCopy.text("Set up review templates")}</Link> : closureCopy.locale === "de" ? "Der Inhaber des Arbeitsbereichs kann eine einrichten." : SCHEMA_SETUP_BY_OWNER}
               </p>
             ) : null}
             {choices.kind === "ready" && choices.value.length > 0 ? (
@@ -407,7 +409,7 @@ function BindingWorkspace({
                 <AppListbox
                   value={selected}
                   options={[
-                    { value: "", label: "Choose a template…" },
+                    { value: "", label: filterOptionLabel("Choose a template…", closureCopy.locale) },
                     ...choices.value.map((s) => ({ value: s.id, label: `${s.label} (version ${s.version})` })),
                   ]}
                   onChange={(next) => setSelected(next)}

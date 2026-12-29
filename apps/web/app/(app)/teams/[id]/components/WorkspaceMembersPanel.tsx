@@ -1,4 +1,6 @@
 "use client";
+import { controlText } from "../../../../../lib/customer-control-labels";
+import { confirmationText } from "../../../../../lib/confirmation-copy";
 import { useBusinessCopy as useExpansionCopy } from "../../../../../lib/business-copy/use-business-copy";
 
 /**
@@ -388,10 +390,10 @@ export const WorkspaceMembersPanel = forwardRef<
   const leaveWorkspace = async () => {
     if (leaving) return;
     const ok = await confirm({
-      title: "Leave this workspace?",
+      title: confirmationText("Leave this workspace?", expansionCopy.locale),
       description:
-        "You lose access to this workspace and everything shared with you in it. Records you own here must be handed over first. Your own account and Personal Space are not affected.",
-      confirmLabel: "Leave workspace",
+        confirmationText("You lose access to this workspace and everything shared with you in it. Records you own here must be handed over first. Your own account and Personal Space are not affected.", expansionCopy.locale),
+      confirmLabel: confirmationText("Leave workspace", expansionCopy.locale),
       tone: "danger",
     });
     if (!ok) return;
@@ -446,7 +448,7 @@ export const WorkspaceMembersPanel = forwardRef<
       description: (
         <span data-role-change-impact>{expansionCopy.text(describeRoleChangeImpact(impact))}</span>
       ),
-      confirmLabel: "Change role",
+      confirmLabel: confirmationText("Change role", expansionCopy.locale),
       tone: impact?.releasesHeldWork || (impact?.caseAssignmentsEnded ?? 0) > 0 ? "warning" : "neutral",
     });
     if (!ok) {
@@ -661,7 +663,7 @@ export const WorkspaceMembersPanel = forwardRef<
                         </span>
                       </span>
                     </td>
-                    <td data-label="Role">
+                    <td data-label={controlText("Role", expansionCopy.locale)}>
                       {expansionCopy.text(editable ? (
                         <div style={{ maxWidth: 150 }}>
                           <AppListbox
@@ -697,7 +699,7 @@ export const WorkspaceMembersPanel = forwardRef<
                         </span>
                       ) : null)}
                     </td>
-                    <td data-label="Joined" className="app-table__muted">
+                    <td data-label={controlText("Joined", expansionCopy.locale)} className="app-table__muted">
                       {expansionCopy.text(member.createdAt ? formatUserDate(member.createdAt) : "—")}
                     </td>
                     <td data-label="" style={{ textAlign: "right" }}>

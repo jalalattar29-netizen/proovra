@@ -8,6 +8,7 @@
  */
 
 "use client";
+import { displayStatus } from "../../../../../../lib/evidence-copy/display-status";
 import { useEvidenceCopy as useExpansionCopy } from "../../../../../../lib/evidence-copy/use-evidence-copy";
 
 import { identifierLabel } from "@proovra/shared";
@@ -117,7 +118,7 @@ function PartRow({ part: p }: { part: TechnicalMetadataPerPart }) {
             {name}
           </span>
           <span className="ta-part-role">
-            <AppendixBadge tone={roleTone(p.role)}>{expansionCopy.text(identifierLabel(p.role))}</AppendixBadge>
+            <AppendixBadge tone={roleTone(p.role)}>{displayStatus(expansionCopy.text(identifierLabel(p.role)), expansionCopy.locale)}</AppendixBadge>
           </span>
           <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="ta-part-compact">{expansionCopy.text(p.mimeType ?? "—")}</span>
           <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="ta-part-compact ta-part-compact--size">{expansionCopy.text(fmtBytes(p.sizeBytes) ?? "—")}</span>

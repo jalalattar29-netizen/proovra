@@ -1,4 +1,5 @@
 "use client";
+import { controlText } from "../../../../lib/customer-control-labels";
 import {useClosureCopy} from "../../../../lib/closure-copy/use-closure-copy";
 import { useBusinessCopy as useExpansionCopy } from "../../../../lib/business-copy/use-business-copy";
 
@@ -646,10 +647,12 @@ export function BillingHistorySection({
 
                 return (
                   <tr data-closure-ui={closureCopy.locale} key={entry.id} data-billing-history-row>
-                    <td data-label="Payment">
+                    <td data-label={controlText("Payment", expansionCopy.locale)}>
                       <div className="bill-history__what">
                         <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-table__primary">
-                          {entry.description}
+                          {["Evidence credits", "Pro — monthly", "Team — monthly"].includes(entry.description)
+                            ? controlText(entry.description, expansionCopy.locale)
+                            : entry.description}
                           {expansionCopy.text(entry.legacyWorkspaceName ? (
                             <>
                               {expansionCopy.text(" · ")}
@@ -662,10 +665,10 @@ export function BillingHistorySection({
                         </span>
                       </div>
                     </td>
-                    <td data-label="Method" className="app-table__muted">
-                      {expansionCopy.text(entry.providerLabel ?? "—")}
+                    <td data-label={controlText("Method", expansionCopy.locale)} className="app-table__muted">
+                      {controlText(entry.providerLabel ?? "—", expansionCopy.locale)}
                     </td>
-                    <td data-label="Amount">
+                    <td data-label={controlText("Amount", expansionCopy.locale)}>
                       {expansionCopy.text(amount ? (
                         <bdi className="bill-history__amount">{amount}</bdi>
                       ) : (
@@ -690,9 +693,7 @@ export function BillingHistorySection({
                           awaitingCustomer ? "ACTION_NEEDED" : entry.status
                         }
                       >
-                        {expansionCopy.text(awaitingCustomer
-                          ? "Action needed"
-                          : statusLabel(entry.status))}
+                        {controlText(awaitingCustomer ? "Action needed" : statusLabel(entry.status), expansionCopy.locale)}
                       </AppStatusText>
                     </td>
                     <td data-label="">

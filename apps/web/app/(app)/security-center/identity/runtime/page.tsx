@@ -1,4 +1,5 @@
 "use client";
+import { filterOptionLabel } from "../../../../../lib/filter-option-copy";
 import {useClosureCopy} from "../../../../../lib/closure-copy/use-closure-copy";
 import { useAssuranceCopy as useExpansionCopy } from "../../../../../lib/assurance-copy/use-assurance-copy";
 
@@ -919,8 +920,8 @@ export default function IdentityRuntimePage() {
             value={includeRevoked ? "include" : "exclude"}
             onChange={(v) => setIncludeRevoked(v === "include")}
             options={[
-              { value: "include", label: "Include revoked" },
-              { value: "exclude", label: "Active only" },
+              { value: "include", label: filterOptionLabel("Include revoked", expansionCopy.locale) },
+              { value: "exclude", label: filterOptionLabel("Active only", expansionCopy.locale) },
             ]}
           />
           <FilterBar.Select
@@ -928,8 +929,8 @@ export default function IdentityRuntimePage() {
             value={includeExpired ? "include" : "exclude"}
             onChange={(v) => setIncludeExpired(v === "include")}
             options={[
-              { value: "exclude", label: "Hide expired" },
-              { value: "include", label: "Include expired" },
+              { value: "exclude", label: filterOptionLabel("Hide expired", expansionCopy.locale) },
+              { value: "include", label: filterOptionLabel("Include expired", expansionCopy.locale) },
             ]}
           />
           {/*

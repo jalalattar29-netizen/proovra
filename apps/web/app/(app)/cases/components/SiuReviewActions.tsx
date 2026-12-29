@@ -1,4 +1,5 @@
 "use client";
+import { filterOptionLabel } from "../../../../lib/filter-option-copy";
 import {useClosureCopy} from "../../../../lib/closure-copy/use-closure-copy";
 
 /**
@@ -159,7 +160,7 @@ export function SiuChecklistItemEditor({
         <span style={muted}>{closureCopy.text("Status")}</span>
         <AppListbox
           value={status}
-          options={SIU_CHECKLIST_ITEM_STATUSES.map((s) => ({ value: s, label: identifierLabel(s) }))}
+          options={SIU_CHECKLIST_ITEM_STATUSES.map((s) => ({ value: s, label: filterOptionLabel(identifierLabel(s), closureCopy.locale) }))}
           onChange={(v) => setStatus(v)}
           disabled={busy}
           ariaLabel={closureCopy.text(`Status of ${item.label}`)}
@@ -247,7 +248,7 @@ export function SiuChecklistItemEditor({
         />
         <AppListbox
           value={gapSeverity}
-          options={SEVERITIES.map((s) => ({ value: s, label: SEVERITY_LABEL[s] }))}
+          options={SEVERITIES.map((s) => ({ value: s, label: filterOptionLabel(SEVERITY_LABEL[s], closureCopy.locale) }))}
           onChange={(v) => setGapSeverity(v as (typeof SEVERITIES)[number])}
           disabled={busy}
           ariaLabel={closureCopy.text("Indicator severity")}
@@ -426,7 +427,7 @@ function SiuFollowUpRow({
         <div style={row}>
           <AppListbox
             value={status}
-            options={SIU_FOLLOW_UP_STATUSES.map((s) => ({ value: s, label: identifierLabel(s) }))}
+            options={SIU_FOLLOW_UP_STATUSES.map((s) => ({ value: s, label: filterOptionLabel(identifierLabel(s), closureCopy.locale) }))}
             onChange={(v) => setStatus(v)}
             disabled={busy}
             ariaLabel={closureCopy.text(`Status of the follow-up for ${itemLabel}`)}
@@ -436,7 +437,7 @@ function SiuFollowUpRow({
             <AppListbox
               value={received}
               options={[
-                { value: "", label: "No record returned" },
+                { value: "", label: filterOptionLabel("No record returned", closureCopy.locale) },
                 ...evidenceOptions.map((o) => ({ value: o.id, label: o.label })),
               ]}
               onChange={(v) => setReceived(v)}

@@ -141,7 +141,7 @@ export function CaptureRequirements({
                     className={`capture-reqs__action ${blocking ? "is-primary" : ""}`}
                     disabled={busy}
                     onClick={() => (hasUnassigned ? onAssignForStep(step.id) : onAddForStep(step.id))}
-                    aria-label={expansionCopy.text(`${expansionCopy.text(actionLabel)} for ${step.title}`)}
+                    aria-label={`${expansionCopy.text(actionLabel)} ${expansionCopy.locale === "de" ? "für" : "for"} ${step.title}`}
                   >
                     {expansionCopy.text(actionLabel)}
                   </button>

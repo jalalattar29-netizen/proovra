@@ -1,4 +1,7 @@
 "use client";
+import { confirmationText } from "../../../../lib/confirmation-copy";
+import { catalogOptionLabel } from "../../../../lib/catalog-option-copy";
+import { filterOptionLabel } from "../../../../lib/filter-option-copy";
 import {useAdvancedCopy as useExpansionCopy} from "../../../../lib/advanced-copy/use-advanced-copy";
 
 /**
@@ -348,19 +351,19 @@ function DestructionQueuePageInner() {
       const confirmed = await confirm(
         nextStatus === "EXECUTED"
           ? {
-              title: "Execute destruction?",
+              title: confirmationText("Execute destruction?", expansionCopy.locale),
               description:
-                "This is irreversible and happens now. Every stored object is deleted and verified gone, then a destruction certificate is issued. Step-up authentication is required.",
-              confirmLabel: "Execute destruction",
+                confirmationText("This is irreversible and happens now. Every stored object is deleted and verified gone, then a destruction certificate is issued. Step-up authentication is required.", expansionCopy.locale),
+              confirmLabel: confirmationText("Execute destruction", expansionCopy.locale),
               tone: "danger",
               requireConfirmText: "EXECUTE",
               testId: "destruction-execute",
             }
           : {
-              title: "Approve destruction?",
+              title: confirmationText("Approve destruction?", expansionCopy.locale),
               description:
-                "Nothing is destroyed by approving. The record stops being downloadable and waits for someone to execute this review, which can still be cancelled until then. The person who opened the review cannot approve it. Step-up authentication is required.",
-              confirmLabel: "Approve",
+                confirmationText("Nothing is destroyed by approving. The record stops being downloadable and waits for someone to execute this review, which can still be cancelled until then. The person who opened the review cannot approve it. Step-up authentication is required.", expansionCopy.locale),
+              confirmLabel: confirmationText("Approve", expansionCopy.locale),
               tone: "warning",
               testId: "destruction-approve",
             },
@@ -558,7 +561,7 @@ function DestructionQueuePageInner() {
       header: expansionCopy.text("Run"),
       render: (r) => (
         <div data-reconciliation-run-row={r.id}>
-          <div style={{ fontWeight: 600, fontSize: 13 }}>{reconciliationKindLabel(r.kind)}</div>
+          <div style={{ fontWeight: 600, fontSize: 13 }}>{catalogOptionLabel(r.kind, expansionCopy.locale, reconciliationKindLabel(r.kind))}</div>
           <div style={mutedStyle}>
             {expansionCopy.text(identifierLabel(r.trigger))}
             {r.teamId === null ? expansionCopy.text(" · platform-wide") : ""}
@@ -724,16 +727,16 @@ function DestructionQueuePageInner() {
                 setFilter(v as "ACTIVE" | "ALL" | ReviewStatus)
               }
               options={[
-                { value: "ACTIVE", label: "Active (non-terminal)" },
-                { value: "ALL", label: "All" },
-                { value: "PENDING", label: "Pending" },
-                { value: "UNDER_REVIEW", label: "Under review" },
-                { value: "APPROVED", label: "Approved" },
-                { value: "DEFERRED", label: "Deferred" },
-                { value: "DENIED", label: "Denied" },
-                { value: "RESTORED", label: "Restored" },
-                { value: "EXECUTED", label: "Executed" },
-                { value: "CANCELLED", label: "Cancelled" },
+                { value: "ACTIVE", label: filterOptionLabel("Active (non-terminal)", expansionCopy.locale) },
+                { value: "ALL", label: filterOptionLabel("All", expansionCopy.locale) },
+                { value: "PENDING", label: filterOptionLabel("Pending", expansionCopy.locale) },
+                { value: "UNDER_REVIEW", label: filterOptionLabel("Under review", expansionCopy.locale) },
+                { value: "APPROVED", label: filterOptionLabel("Approved", expansionCopy.locale) },
+                { value: "DEFERRED", label: filterOptionLabel("Deferred", expansionCopy.locale) },
+                { value: "DENIED", label: filterOptionLabel("Denied", expansionCopy.locale) },
+                { value: "RESTORED", label: filterOptionLabel("Restored", expansionCopy.locale) },
+                { value: "EXECUTED", label: filterOptionLabel("Executed", expansionCopy.locale) },
+                { value: "CANCELLED", label: filterOptionLabel("Cancelled", expansionCopy.locale) },
               ]}
             />
           </FilterBar>
@@ -908,10 +911,10 @@ function DestructionQueuePageInner() {
                 setRunKind(v as GovernanceReconciliationKind | "ALL")
               }
               options={[
-                { value: "ALL", label: "All kinds" },
+                { value: "ALL", label: filterOptionLabel("All kinds", expansionCopy.locale) },
                 ...GOVERNANCE_RECONCILIATION_KINDS.map((k) => ({
                   value: k,
-                  label: k,
+                  label: catalogOptionLabel(k, expansionCopy.locale, k),
                 })),
               ]}
             />

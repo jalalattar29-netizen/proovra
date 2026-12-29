@@ -1,4 +1,6 @@
 "use client";
+import { escalationStageDe, openEscalationDe, stageExplanationDe } from "../../../../lib/reviewer-workspace/german-policy-copy";
+import { monitoringLabel } from "../../../../lib/monitoring-option-copy";
 import {usePublicCompletionCopy as useExpansionCopy} from "../../../../lib/public-completion-copy/use-public-completion-copy";
 
 /**
@@ -210,7 +212,7 @@ function DashboardPending({ error, onRetry }: { error: string | null; onRetry: (
 export function DeadlinesSection({ teamId }: { teamId: string }) {
   const expansionCopy = useExpansionCopy();
   const { data, error, retry } = useMonitoringDashboard(teamId);
-  const policyDestination = useReviewDestination("review.settings", { label: "Review settings" });
+  const policyDestination = useReviewDestination("review.settings", { label: monitoringLabel("Review settings", expansionCopy.locale) });
   // Closure 2026-11-29 (M-R1) — a failed reminders read is said, with Retry;
   // it is never presented as "no reminders".
   const [reminders, setReminders] = useState<ReviewReminder[] | null | "failed">(null);
@@ -243,29 +245,29 @@ export function DeadlinesSection({ teamId }: { teamId: string }) {
           <section className="app-panel app-panel__body review-panel-stack">
             <h2 className="app-panel__title">{expansionCopy.text("Workspace pressure")}</h2>
             <div className="review-metric-grid">
-              <MonitoringCard identity={ID.unassigned} label={expansionCopy.text("Unassigned reviews")} value={data.counts.unassigned} meta="Open reviews without a reviewer" />
+              <MonitoringCard identity={ID.unassigned} label={expansionCopy.text("Unassigned reviews")} value={data.counts.unassigned} meta={monitoringLabel("Open reviews without a reviewer", expansionCopy.locale)} />
               <MonitoringCard
                 identity={ID.dueSoon}
                 label={expansionCopy.text("Reviews due soon")}
                 value={atLeast(data.counts.dueSoon, data.counts.slaCountsCapped)}
                 state={data.counts.dueSoon > 0 ? "watch" : null}
-                meta="Inside the due-soon window"
+                meta={monitoringLabel("Inside the due-soon window", expansionCopy.locale)}
               />
               <MonitoringCard
                 identity={ID.overdue}
                 label={expansionCopy.text("Overdue reviews")}
                 value={atLeast(data.counts.overdue, data.counts.slaCountsCapped)}
                 state={data.counts.overdue > 0 ? "attention" : null}
-                meta="Past a review deadline"
+                meta={monitoringLabel("Past a review deadline", expansionCopy.locale)}
               />
-              <MonitoringCard identity={ID.assignedToMe} label={expansionCopy.text("Assigned to me")} value={data.counts.assignedToMe} meta="Open reviews you hold" />
+              <MonitoringCard identity={ID.assignedToMe} label={expansionCopy.text("Assigned to me")} value={data.counts.assignedToMe} meta={monitoringLabel("Open reviews you hold", expansionCopy.locale)} />
               {typeof data.counts.escalatedReviews === "number" ? (
                 <MonitoringCard
                   identity={ID.escalatedReviews}
                   label={expansionCopy.text("Escalated reviews")}
                   value={data.counts.escalatedReviews}
                   state={data.counts.escalatedReviews > 0 ? "watch" : null}
-                  meta="Unit: reviews"
+                  meta={monitoringLabel("Unit: reviews", expansionCopy.locale)}
                   title={expansionCopy.text("Open reviews with escalated status or at least one active escalation (unit: reviews).")}
                 />
               ) : null}
@@ -275,22 +277,22 @@ export function DeadlinesSection({ teamId }: { teamId: string }) {
                 label={expansionCopy.text("Active escalations")}
                 value={data.openEscalations}
                 state={data.openEscalations > 0 ? "watch" : null}
-                meta="Unit: escalations"
-                title={OPEN_ESCALATION_DEFINITION}
+                meta={monitoringLabel("Unit: escalations", expansionCopy.locale)}
+                title={expansionCopy.locale === "de" ? openEscalationDe : OPEN_ESCALATION_DEFINITION}
               />
               <MonitoringCard
                 identity={ID.criticalEscalations}
                 label={expansionCopy.text("Critical active escalations")}
                 value={data.criticalEscalationsOpen}
                 state={data.criticalEscalationsOpen > 0 ? "attention" : null}
-                meta="Severity critical, still active"
+                meta={monitoringLabel("Severity critical, still active", expansionCopy.locale)}
               />
             </div>
           </section>
 
           <section className="app-panel app-panel__body review-panel-stack">
             <h2 className="app-panel__title">{expansionCopy.text("By stage")}</h2>
-            <p className="app-field-help" data-sla-by-stage-definition>{expansionCopy.text("Counts reviews by their recorded stage; open work and finished reviews are listed apart. “")}{expansionCopy.text(stageRowLabel("ESCALATED"))}{expansionCopy.text("” is a recorded status, set by an escalation, a first/second conflict or an unresolved adjudication. It is not the same as active escalations: ")}{expansionCopy.text(OPEN_ESCALATION_DEFINITION)}
+            <p className="app-field-help" data-sla-by-stage-definition>{expansionCopy.locale === "de" ? stageExplanationDe : <>{expansionCopy.text("Counts reviews by their recorded stage; open work and finished reviews are listed apart. “")}{expansionCopy.text(stageRowLabel("ESCALATED"))}{expansionCopy.text("” is a recorded status, set by an escalation, a first/second conflict or an unresolved adjudication. It is not the same as active escalations: ")}{expansionCopy.text(OPEN_ESCALATION_DEFINITION)}</>}
             </p>
             <div className="app-table-surface app-table-surface--scroll">
               <table className="app-table review-count-table" data-sla-stage-table>
@@ -304,8 +306,8 @@ export function DeadlinesSection({ teamId }: { teamId: string }) {
                   const { open, closed } = splitStageCounts(data.counts);
                   const row = (group: "open" | "closed") => ([stage, count]: [string, number]) => (
                     <tr key={`${group}-${stage}`} data-sla-stage-group={group}>
-                      <td data-sla-stage={stage} title={stage.toUpperCase() === "ESCALATED" ? OPEN_ESCALATION_DEFINITION : undefined}>
-                        {expansionCopy.text(stageRowLabel(stage))}
+                      <td data-sla-stage={stage} title={stage.toUpperCase() === "ESCALATED" ? (expansionCopy.locale === "de" ? openEscalationDe : OPEN_ESCALATION_DEFINITION) : undefined}>
+                        {expansionCopy.locale === "de" && stage.toUpperCase() === "ESCALATED" ? escalationStageDe : expansionCopy.text(stageRowLabel(stage))}
                       </td>
                       <td>{count}</td>
                     </tr>
@@ -436,6 +438,8 @@ export function WorkloadSection({ teamId }: { teamId: string }) {
     };
   }, [teamId, rangeDays, attempt]);
   const nameOf = (r: { reviewerUserId: string; reviewerDisplayName?: string | null; reviewerMaskedEmail?: string | null }) =>
+    expansionCopy.locale === "de" && viewerUserId && r.reviewerUserId === viewerUserId ? "Sie" :
+    expansionCopy.locale === "de" && !r.reviewerDisplayName?.trim() && !r.reviewerMaskedEmail?.trim() ? "Mitglied des Arbeitsbereichs" :
     reviewerIdentityLabel(
       { userId: r.reviewerUserId, displayName: r.reviewerDisplayName ?? null, maskedEmail: r.reviewerMaskedEmail ?? null },
       viewerUserId,
@@ -517,7 +521,7 @@ export function WorkloadSection({ teamId }: { teamId: string }) {
           <AppListbox
             ariaLabel={expansionCopy.text("Reviewer performance range")}
             // Layout fix 10: a range picker sized to its options, not the card.
-            style={{ inlineSize: "auto", minInlineSize: 168, flex: "0 0 auto" }}
+            style={{ inlineSize: 168, maxInlineSize: "100%", minInlineSize: 0, flex: "0 1 168px" }}
             value={String(rangeDays)}
             options={[
               { value: "7", label: expansionCopy.text("Last 7 days") },
@@ -566,7 +570,7 @@ export function WorkloadSection({ teamId }: { teamId: string }) {
                     <td>{r.rejectedInRange}</td>
                     <td>{r.overdue}</td>
                     <td>{r.escalated}</td>
-                    <td data-sla-compliance={r.slaComplianceRate === null ? "none" : "value"}>{expansionCopy.text(complianceLabel(r.slaComplianceRate))}</td>
+                    <td data-sla-compliance={r.slaComplianceRate === null ? "none" : "value"}>{expansionCopy.locale === "de" && !Number.isFinite(r.slaComplianceRate) ? "Im Zeitraum wurden keine Prüfungen mit Frist abgeschlossen." : expansionCopy.text(complianceLabel(r.slaComplianceRate))}</td>
                     <td>{expansionCopy.text(hoursOrNoData(r.meanResolutionMs))}</td>
                     <td>{typeof r.capacityScore === "number" ? <CapacityText score={r.capacityScore} /> : expansionCopy.text("No data")}</td>
                   </tr>
@@ -648,8 +652,8 @@ export function EscalationAnalyticsPanel({ teamId }: { teamId: string }) {
               identity={ID.activeNow}
               label={expansionCopy.text("Active now")}
               value={analytics.totalOpen}
-              meta="Every active escalation, whenever it was raised"
-              title={OPEN_ESCALATION_DEFINITION}
+              meta={monitoringLabel("Every active escalation, whenever it was raised", expansionCopy.locale)}
+              title={expansionCopy.locale === "de" ? openEscalationDe : OPEN_ESCALATION_DEFINITION}
             />
             <MonitoringCard identity={ID.openedInRange} label={expansionCopy.text("Opened in range")} value={analytics.totalOpenedInRange} meta={rangeLabel} />
             <MonitoringCard identity={ID.resolvedInRange} label={expansionCopy.text("Resolved in range")} value={analytics.totalResolvedInRange} meta={rangeLabel} />

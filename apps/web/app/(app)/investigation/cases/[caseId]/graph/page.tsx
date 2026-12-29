@@ -1,4 +1,5 @@
 "use client";
+import { fixedFilterLabel } from "../../../../../../lib/fixed-filter-label";
 import {useAdvancedCopy as useExpansionCopy} from "../../../../../../lib/advanced-copy/use-advanced-copy";
 
 /**
@@ -214,21 +215,23 @@ function CaseGraphExplorerPageBody() {
       </header>
 
       <section style={controlsRowStyle}>
-        <span id="case-graph-node-kind-label" style={controlsLabelStyle}>{expansionCopy.text("Node kind")}</span>
+        <span id="case-graph-node-kind-label" style={controlsLabelStyle}>{fixedFilterLabel("Node kind", expansionCopy.locale)}</span>
         <AppListbox
+          wrapValue
           ariaLabelledby="case-graph-node-kind-label"
           value={nodeKindFilter}
           options={[
-            ...ALL_NODE_KINDS.map((k) => ({ value: k, label: k === "ALL" ? "All node kinds" : k })),
+            ...ALL_NODE_KINDS.map((k) => ({ value: k, label: fixedFilterLabel(k === "ALL" ? "All node kinds" : k, expansionCopy.locale) })),
           ]}
           onChange={(next) => setNodeKindFilter(next as NodeKindFilter)}
         />
-        <span id="case-graph-edge-type-label" style={controlsLabelStyle}>{expansionCopy.text("Edge type")}</span>
+        <span id="case-graph-edge-type-label" style={controlsLabelStyle}>{fixedFilterLabel("Edge type", expansionCopy.locale)}</span>
         <AppListbox
+          wrapValue
           ariaLabelledby="case-graph-edge-type-label"
           value={edgeTypeFilter}
           options={[
-            ...ALL_EDGE_TYPES.map((t) => ({ value: t, label: t === "ALL" ? "All relationships" : t })),
+            ...ALL_EDGE_TYPES.map((t) => ({ value: t, label: fixedFilterLabel(t === "ALL" ? "All relationships" : t, expansionCopy.locale) })),
           ]}
           onChange={(next) => setEdgeTypeFilter(next as EdgeTypeFilter)}
         />

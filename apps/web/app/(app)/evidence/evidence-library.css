@@ -1693,3 +1693,16 @@
     margin-block-start: 6px;
   }
 }
+
+.evidence-library-filters[data-evidence-ui="de"] .evidence-library-filters__grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+}
+.evidence-library-filters[data-evidence-ui="de"] .evidence-library-filter-chip__control .app-listbox__trigger {
+  height: auto;
+  min-height: 38px;
+}
+.evidence-library-filters[data-evidence-ui="de"] .app-listbox__trigger .app-listbox__value-text {
+  white-space: normal;
+  overflow-wrap: break-word;
+  word-break: normal;
+}

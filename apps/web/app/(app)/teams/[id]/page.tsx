@@ -1,4 +1,5 @@
 "use client";
+import { controlText } from "../../../../lib/customer-control-labels";
 import {useClosureCopy} from "../../../../lib/closure-copy/use-closure-copy";
 import { useBusinessCopy as useExpansionCopy } from "../../../../lib/business-copy/use-business-copy";
 /**
@@ -1579,24 +1580,24 @@ function TeamDetailPageBody() {
                   <tbody>
                     {pendingInvites.map((invite) => (
                       <tr key={invite.id}>
-                        <td data-label="Invited">
+                        <td data-label={controlText("Invited", expansionCopy.locale)}>
                           <span className="app-table__primary app-identity">
                             {invite.email}
                           </span>
                         </td>
-                        <td data-label="Role">
+                        <td data-label={controlText("Role", expansionCopy.locale)}>
                           <AppStatusText tone="slate">
                             {expansionCopy.text(workspaceRoleLabel(invite.role))}
                           </AppStatusText>
                         </td>
-                        <td data-label="Sent" className="app-table__muted">
+                        <td data-label={controlText("Sent", expansionCopy.locale)} className="app-table__muted">
                           {expansionCopy.text(invite.lastResentAt
                             ? `Resent ${formatUserDate(invite.lastResentAt)}`
                             : invite.createdAt
                               ? formatUserDate(invite.createdAt)
                               : "—")}
                         </td>
-                        <td data-label="Expires" className="app-table__muted">
+                        <td data-label={controlText("Expires", expansionCopy.locale)} className="app-table__muted">
                           {expansionCopy.text(invite.status === "EXPIRED" ? (
                             <AppStatusText tone="amber">{expansionCopy.text("Expired")}{expansionCopy.text(invite.expiresAt ? ` ${formatUserDate(invite.expiresAt)}` : "")}{expansionCopy.text(" — resend to renew")}</AppStatusText>
                           ) : invite.expiresAt ? (

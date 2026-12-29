@@ -1,4 +1,5 @@
 "use client"; import { reviewActorFallback } from "../../../../../lib/translation-closure-copy";
+import { inspectorText } from "../../../../../lib/reviewer-workspace/inspector-copy";
 import {usePublicCompletionCopy as useExpansionCopy} from "../../../../../lib/public-completion-copy/use-public-completion-copy";
 
 /**
@@ -707,7 +708,7 @@ export function ReviewerDecisionLineagePanel({
           <AppStatusText tone="slate" data-decision-state-chip="archived_without_decision">{expansionCopy.text("Archived · no decision")}</AppStatusText>
         ) : (
           <AppStatusText tone={STATE_TONE[data.state] ?? "slate"} data-decision-state-chip={data.state}>
-            {STATE_LABELS[data.state] ?? expansionCopy.text("Review in progress")}
+            {inspectorText(STATE_LABELS[data.state] ?? expansionCopy.text("Review in progress"), expansionCopy.locale)}
           </AppStatusText>
         )}
       </div>
@@ -772,7 +773,7 @@ export function ReviewerDecisionLineagePanel({
             data-decision-second-review-staffing={second.staffing ?? undefined}
             style={{ margin: 0, overflowWrap: "anywhere" }}
           >
-            {requirementSentence}
+            {inspectorText(requirementSentence, expansionCopy.locale)}
           </p>
         ) : (
           <p className="app-field-help" style={{ margin: 0 }}>{expansionCopy.text("One review decides this review (no policy requires a second review).")}</p>

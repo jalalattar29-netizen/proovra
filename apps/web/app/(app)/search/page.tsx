@@ -1,4 +1,5 @@
 "use client";
+import { confirmationText } from "../../../lib/confirmation-copy";
 import { useBusinessCopy as useExpansionCopy } from "../../../lib/business-copy/use-business-copy";
 
 /**
@@ -1469,10 +1470,10 @@ function SearchInner() {
   const saveCurrentView = useCallback(async () => {
     if (!teamId || !filter) return;
     const name = await askReason({
-      title: "Save this view",
+      title: confirmationText("Save this view", expansionCopy.locale),
       reasonLabel: "Name",
       reasonMaxLength: 120,
-      confirmLabel: "Save view",
+      confirmLabel: confirmationText("Save view", expansionCopy.locale),
       testId: "search-saved-view-name",
     });
     if (!name) return;
@@ -1504,9 +1505,9 @@ function SearchInner() {
     async (id: string) => {
       if (!teamId) return;
       const ok = await confirm({
-        title: "Delete this saved view?",
-        description: "The view will be removed from your search rail. Existing results are not affected.",
-        confirmLabel: "Delete view",
+        title: confirmationText("Delete this saved view?", expansionCopy.locale),
+        description: confirmationText("The view will be removed from your search rail. Existing results are not affected.", expansionCopy.locale),
+        confirmLabel: confirmationText("Delete view", expansionCopy.locale),
         tone: "warning",
         testId: "search-saved-view-delete",
       });
@@ -1540,11 +1541,11 @@ function SearchInner() {
     async (id: string, currentName: string) => {
       if (!teamId) return;
       const next = await askReason({
-        title: "Rename saved view",
+        title: confirmationText("Rename saved view", expansionCopy.locale),
         reasonLabel: "Name",
         reasonInitial: currentName,
         reasonMaxLength: 120,
-        confirmLabel: "Rename",
+        confirmLabel: confirmationText("Rename", expansionCopy.locale),
         testId: "search-saved-view-rename",
       });
       if (next == null) return;
@@ -3256,6 +3257,7 @@ function SemanticStatusChip({
   // wording in that case.
   statusEndpointAvailable: boolean;
 }) {
+  const expansionCopy = useExpansionCopy();
   // Variant resolution — keeps the chip honest about what actually
   // ran. Order matters: a fallback flag wins over a "happy path"
   // banner so operators see the real state. The data attribute
@@ -3329,7 +3331,7 @@ function SemanticStatusChip({
           : "slate";
   return (
     <AppStatusBadge tone={tone} dot data-semantic-search-status={status}>
-      {label}
+      {expansionCopy.text(label)}
     </AppStatusBadge>
   );
 }

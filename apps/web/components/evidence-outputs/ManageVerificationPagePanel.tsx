@@ -1,4 +1,5 @@
 "use client";
+import { filterOptionLabel } from "../../lib/filter-option-copy";
 import { useEvidenceCopy as useExpansionCopy } from "../../lib/evidence-copy/use-evidence-copy";
 
 /**
@@ -456,7 +457,7 @@ export function ManageVerificationPagePanel({
                         ))}
                         {expansionCopy.text(option.label)}
                       </span>
-                      <span className="evidence-detail-segmented__hint">{option.description}</span>
+                      <span className="evidence-detail-segmented__hint">{expansionCopy.text(option.description)}</span>
                     </button>
                   );
                 }))}
@@ -577,7 +578,7 @@ export function ManageVerificationPagePanel({
                     id={`${ids}-reason`}
                     ariaLabel={expansionCopy.text("Reason")}
                     value={reason}
-                    options={WITHDRAW_REASONS}
+                    options={WITHDRAW_REASONS.map(o => ({ ...o, label: filterOptionLabel(o.label, expansionCopy.locale) }))}
                     onChange={setReason}
                   />
                   <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
@@ -615,7 +616,7 @@ function PreviewList({ title, kind, items }: { title: string; kind: "shown" | "w
       </h4>
       <ul className="evidence-detail-visitor-preview__list">
         {expansionCopy.text(items.map((item) => (
-          <li key={item}>{item}</li>
+          <li key={item}>{expansionCopy.text(item)}</li>
         )))}
       </ul>
     </div>

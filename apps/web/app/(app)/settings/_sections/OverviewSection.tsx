@@ -1,4 +1,5 @@
 "use client";
+import { controlText } from "../../../../lib/customer-control-labels";
 import { useBusinessCopy as useExpansionCopy } from "../../../../lib/business-copy/use-business-copy";
 
 /**
@@ -297,7 +298,7 @@ export function OverviewSection({
           />
           <FactRow
             label={expansionCopy.text("Subscription")}
-            value={ui.billing.scopeLabel}
+            value={controlText(ui.billing.scopeLabel, expansionCopy.locale)}
             marker="subscription"
           />
         </div>

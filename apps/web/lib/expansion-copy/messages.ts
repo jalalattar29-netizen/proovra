@@ -1,5 +1,17 @@
 /** Owned UI copy only; customer and evidence content remain unchanged. */
 export const EXPANSION_MESSAGES = [
+  {"id": 21134, "en": "Timestamp (UTC)", "de": "Zeitstempel (UTC)"},
+  {"id": 21135, "en": "Source Device", "de": "Quellgerät"},
+  {"id": 21136, "en": "Case: CLM-2024-5567", "de": "Fall CLM-2024-5567"},
+  {"id": 21137, "en": "Cryptographic hashing detects any file modification.", "de": "Kryptografische Hashwerte machen Änderungen an Dateien erkennbar."},
+  {"id": 21138, "en": "Trusted timestamps from independent timestamp authorities.", "de": "Vertrauenswürdige Zeitstempel unabhängiger Zeitstempeldienste."},
+  {"id": 21139, "en": "Every action recorded, time-stamped, and traceable.", "de": "Jede Aktion wird protokolliert und mit einem Zeitstempel nachvollziehbar gemacht."},
+  {"id": 21140, "en": "Verification performed independently from capture and storage.", "de": "Die Verifizierung erfolgt unabhängig von der Erfassung und Speicherung."},
+  {"id": 21141, "en": "Retention, legal hold, access control, and audit oversight.", "de": "Aufbewahrung, rechtliche Sperren, Zugriffskontrolle und Prüfaufsicht."},
+  {"id": 21142, "en": "Plans and capacity comparison", "de": "Tarife und Kapazitäten vergleichen"},
+  {"id": 21143, "en": "Operations and governance comparison", "de": "Betrieb und Governance vergleichen"},
+  {"id": 11692, "en": "Bitcoin anchoring, where enabled, for proof of existence.", "de": "Bei aktivierter Bitcoin-Verankerung lässt sich die Existenz nachweisen."},
+  {"id": 11701, "en": "Signed outputs for reports, packages, and verification records.", "de": "Signierte Ausgaben für Berichte, Pakete und Verifizierungsdatensätze."},
   {
     "id": 1,
     "en": "Evidence should be reviewable.",

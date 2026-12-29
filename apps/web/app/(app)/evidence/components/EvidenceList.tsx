@@ -57,7 +57,9 @@ export function EvidenceList({
           <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-hint">{expansionCopy.text("Dense operational triage for reviewer queues, export readiness, and case-linked evidence operations.")}</p>
         </div>
         <div className="evidence-library-list-shell__meta">
-          <span className="app-chip">{currentScope}</span>
+          <span className="app-chip">{expansionCopy.locale === "de"
+            ? new Map([["active", "Aktiv"], ["archived", "Archiviert"], ["locked", "Gesperrt"], ["trash", "Papierkorb"]]).get(currentScope) ?? currentScope
+            : currentScope}</span>
           <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-hint">{expansionCopy.text("Results are loaded from the server using the selected filters.")}</span>
         </div>
       </header>
@@ -134,7 +136,9 @@ export function EvidenceList({
 
           <div className="evidence-library-pagination">
             <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text(pageLabel)}</span>
-            <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text(resultsLabel)}</span>
+            <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.locale === "de"
+              ? resultsLabel.replace(/^(\d+) loaded of (\d+)$/, "$1 von $2 geladen").replace(/^(\d+) page results$/, "Treffer auf dieser Seite: $1")
+              : resultsLabel}</span>
             <div className="evidence-library-pagination__actions">
               <button data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}
                 type="button"

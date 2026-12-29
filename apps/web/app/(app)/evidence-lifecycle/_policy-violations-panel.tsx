@@ -1,4 +1,5 @@
 "use client";
+import { filterOptionLabel } from "../../../lib/filter-option-copy";
 import { useEvidenceCopy as useExpansionCopy } from "../../../lib/evidence-copy/use-evidence-copy";
 
 /**
@@ -205,7 +206,7 @@ export function PolicyViolationsPanel({
           ) : null)}
           <label data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={labelStyle}>{expansionCopy.text("Window")}<AppListbox
               value={String(windowDays)}
-              options={WINDOWS.map((w) => ({ value: String(w.days), label: w.label }))}
+              options={WINDOWS.map((w) => ({ value: String(w.days), label: filterOptionLabel(w.label, expansionCopy.locale) }))}
               onChange={(next) => setWindowDays(Number(next))}
               triggerProps={{ "data-lifecycle-violations-window-select": "" }}
             />

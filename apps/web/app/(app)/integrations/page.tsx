@@ -1,4 +1,5 @@
 "use client";
+import { confirmationText } from "../../../lib/confirmation-copy";
 import { useBusinessCopy as useExpansionCopy } from "../../../lib/business-copy/use-business-copy";
 
 /**
@@ -596,10 +597,10 @@ useEffect(() => {
   async function disableWebhook(id: string) {
     if (!teamId) return;
     const ok = await confirm({
-      title: "Disable this webhook?",
+      title: confirmationText("Disable this webhook?", expansionCopy.locale),
       description:
-        "Subscribers will stop receiving events from this endpoint until it is re-enabled.",
-      confirmLabel: "Disable webhook",
+        confirmationText("Subscribers will stop receiving events from this endpoint until it is re-enabled.", expansionCopy.locale),
+      confirmLabel: confirmationText("Disable webhook", expansionCopy.locale),
       tone: "warning",
       testId: "integrations-webhook-disable",
     });
@@ -632,10 +633,10 @@ useEffect(() => {
   async function enableWebhook(id: string) {
     if (!teamId) return;
     const ok = await confirm({
-      title: "Re-enable this webhook?",
+      title: confirmationText("Re-enable this webhook?", expansionCopy.locale),
       description:
-        "Subscribers will start receiving events again. The signing secret is unchanged — receivers do not need to update anything.",
-      confirmLabel: "Enable webhook",
+        confirmationText("Subscribers will start receiving events again. The signing secret is unchanged — receivers do not need to update anything.", expansionCopy.locale),
+      confirmLabel: confirmationText("Enable webhook", expansionCopy.locale),
       tone: "neutral",
       testId: "integrations-webhook-enable",
     });
@@ -744,10 +745,10 @@ useEffect(() => {
     if (!teamId || cancellingDeliveryId) return;
     setDeliveryActionByEndpoint((prev) => ({ ...prev, [endpointId]: undefined }));
     const ok = await confirm({
-      title: "Cancel the scheduled retry?",
+      title: confirmationText("Cancel the scheduled retry?", expansionCopy.locale),
       description: `The ${deliveryStatusLabel(delivery.eventType)} event will not be sent to this endpoint again. The delivery is recorded as cancelled; the endpoint stays active for new events. This cannot be undone.`,
-      confirmLabel: "Cancel retry",
-      cancelLabel: "Keep retry",
+      confirmLabel: confirmationText("Cancel retry", expansionCopy.locale),
+      cancelLabel: confirmationText("Keep retry", expansionCopy.locale),
       tone: "warning",
       testId: "integrations-webhook-delivery-cancel",
     });

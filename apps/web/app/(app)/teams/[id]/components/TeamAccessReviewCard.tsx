@@ -1,4 +1,5 @@
 "use client";
+import { confirmationText } from "../../../../../lib/confirmation-copy";
 import { useBusinessCopy as useExpansionCopy } from "../../../../../lib/business-copy/use-business-copy";
 
 /**
@@ -158,7 +159,7 @@ export function TeamAccessReviewCard({ teamId }: { teamId: string }) {
       const confirmed = await confirm({
         title: `Remove ${who}'s access to ${where}?`,
         description: `${who} will immediately lose access to ${where}. They are not a member of this workspace, so this removes their standing access to that case. The removal is recorded in the workspace audit trail; to give access back, the case owner must share the case again.`,
-        confirmLabel: "Revoke access",
+        confirmLabel: confirmationText("Revoke access", expansionCopy.locale),
         tone: "danger",
         testId: "team-external-grant-revoke",
       });

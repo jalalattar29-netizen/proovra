@@ -210,6 +210,25 @@ export function AppAnchoredOverlay({
     };
   }, [open, position]);
 
+  // The portal mounts after the first coordinates are available. Measure the
+  // actual menu here, including when a search result or a font changes its size.
+  React.useLayoutEffect(() => {
+    const menu = localRef.current?.firstElementChild;
+    if (!open || !coords || !(menu instanceof HTMLElement) ||
+        !menu.classList.contains("app-listbox__popup")) return;
+    const fit = () => {
+      menu.style.transform = "";
+      const rect = menu.getBoundingClientRect();
+      const left = Math.max(12, Math.min(rect.left, document.documentElement.clientWidth - 12 - rect.width));
+      const shift = left - rect.left;
+      if (shift) menu.style.transform = `translateX(${shift}px)`;
+    };
+    fit();
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(fit);
+    observer?.observe(menu);
+    return () => observer?.disconnect();
+  }, [open, coords]);
+
   // Second pass, once the content exists: place it by its real height.
   React.useLayoutEffect(() => {
     if (!open || !coords || measuredRef.current) return;

@@ -1,4 +1,5 @@
 "use client";
+import { monitoringLabel } from "../../lib/monitoring-option-copy";
 import {useClosureCopy} from "../../lib/closure-copy/use-closure-copy";
 import { AppStatusText } from "../app-primitives/AppStatusText";
 
@@ -27,6 +28,7 @@ import { AppStatusText } from "../app-primitives/AppStatusText";
  * that discards unsaved edits. Fields are app-field-label + app-input.
  */
 
+import { germanFactors, germanSaveHint } from "../../lib/reviewer-workspace/german-policy-copy";
 import { useCallback, useEffect, useState } from "react";
 import {
   REVIEW_ACTIONS_WITHOUT_STEP_UP,
@@ -510,7 +512,7 @@ export function ReviewerSlaPolicyPanel({
   const saveBlockedReason = busy
     ? null
     : !dirty
-      ? "No changes to save."
+      ? monitoringLabel("No changes to save.", closureCopy.locale)
       : invalidHours.length > 0 || inactivityInvalid
         ? `Hours must be whole numbers from ${HOURS_MIN} to ${HOURS_MAX}.`
         : null;
@@ -539,12 +541,18 @@ export function ReviewerSlaPolicyPanel({
       ) : null}
       {!canEdit && viewer ? (
         <div className="app-alert app-alert--info" role="status" data-review-sla-policy-read-only>
-          {READ_ONLY_REASON}
+          {closureCopy.locale === "de" ? "Sie können diese Einstellungen ansehen. Änderungen erfordern die Berechtigung zur Verwaltung der Arbeitsbereichsrichtlinie (Inhaber und Administratoren)." : READ_ONLY_REASON}
         </div>
       ) : null}
       {needsFactor ? (
         <div className="app-alert app-alert--warning" role="status" data-review-sla-policy-needs-factor id="review-sla-needs-factor">
-          <span>{SAVE_NEEDS_FACTOR_REASON(viewer?.acceptedFactors ?? [], viewer?.enrollReason ?? null)}</span>{" "}
+          <span>{closureCopy.locale === "de"
+            ? (viewer?.enrollReason === "elevated_session_risk"
+                ? "Wegen ungewöhnlicher Anmeldeaktivitäten ist diesmal zum Speichern ein zweiter Faktor erforderlich. "
+                : "Zum Speichern der Prüfeinstellungen ist ein zweiter Faktor erforderlich. ") +
+              "Akzeptiert wird: " + germanFactors(stepUpAcceptedFactorPhrase(viewer?.acceptedFactors ?? [])) +
+              ". Ihre Änderungen bleiben während der Einrichtung erhalten."
+            : SAVE_NEEDS_FACTOR_REASON(viewer?.acceptedFactors ?? [], viewer?.enrollReason ?? null)}</span>{" "}
           <a href={enrollHref} className="app-secondary-action" data-review-sla-policy-enroll-link>{closureCopy.text("Set up two-factor")}</a>
         </div>
       ) : null}
@@ -561,7 +569,7 @@ export function ReviewerSlaPolicyPanel({
         <div className="app-panel__body review-panel-stack">
           <p className="app-field-help">
             {canEdit
-              ? closureCopy.text(`Deadlines for reviews in this workspace. Leave a field blank to keep the default. ${saveAsksSentence(viewer)}`)
+              ? closureCopy.locale === "de" ? germanSaveHint(saveAsksSentence(viewer)) : closureCopy.text(`Deadlines for reviews in this workspace. Leave a field blank to keep the default. ${saveAsksSentence(viewer)}`)
               : closureCopy.text("Deadlines for reviews in this workspace. Only members who manage the workspace policy can change them.")}
           </p>
           <div className="review-field-grid">
@@ -662,7 +670,9 @@ export function ReviewerSlaPolicyPanel({
                     data-review-sla-policy-readiness={f.key}
                     style={{ margin: "2px 0 4px 1.75rem", color: "var(--app-warning-text, #92400e)" }}
                   >
-                    {closureCopy.text(`${readiness.withoutAcceptedFactor} of ${readiness.affectedMembers} members who ${f.who} ${
+                    {closureCopy.locale === "de"
+                      ? `${readiness.withoutAcceptedFactor} von ${readiness.affectedMembers} berechtigten Mitgliedern können diese Aktionen erst ausführen, wenn sie einen zugelassenen zweiten Faktor eingerichtet haben (${germanFactors(stepUpAcceptedFactorPhrase(readiness.acceptedFactors))}). Sie können die Einstellungen trotzdem speichern.`
+                      : closureCopy.text(`${readiness.withoutAcceptedFactor} of ${readiness.affectedMembers} members who ${f.who} ${
                       readiness.withoutAcceptedFactor === 1 ? "has" : "have"
                     } no accepted second factor (${stepUpAcceptedFactorPhrase(readiness.acceptedFactors)}). They will not be able to ${f.action} until they add one. Saving is not blocked.`)}
                   </p>
@@ -679,10 +689,14 @@ export function ReviewerSlaPolicyPanel({
               </div>
             );
           })}
-          <p className="app-field-help" style={{ margin: "8px 0 4px" }} data-review-sla-policy-accepted-factors>{closureCopy.text("For these actions a second factor means")}{" "}
+          <p className="app-field-help" style={{ margin: "8px 0 4px" }} data-review-sla-policy-accepted-factors>{closureCopy.locale === "de"
+              ? "Für diese Aktionen wird als zweiter Faktor akzeptiert: " + germanFactors(stepUpAcceptedFactorPhrase(
+                  data.stepUpReadiness?.requireStepUpForApprove?.acceptedFactors ?? REVIEW_ACCEPTED_FACTORS,
+                )) + ". Ein Passwort oder eine erneute Anmeldung reicht dafür nicht aus."
+              : <>{closureCopy.text("For these actions a second factor means")}{" "}
             {stepUpAcceptedFactorPhrase(
               data.stepUpReadiness?.requireStepUpForApprove?.acceptedFactors ?? REVIEW_ACCEPTED_FACTORS,
-            )}{closureCopy.text(". A password or a fresh sign-in is not accepted instead.")}</p>
+            )}{closureCopy.text(". A password or a fresh sign-in is not accepted instead.")}</>}</p>
           <details className="review-disclosure" data-review-sla-policy-always-on>
             <summary className="app-field-help">{closureCopy.text("Rules that always apply, and actions that never ask")}</summary>
             <p className="app-field-help" style={{ marginBottom: 2 }}>{closureCopy.text("These always apply, whatever is selected here:")}</p>

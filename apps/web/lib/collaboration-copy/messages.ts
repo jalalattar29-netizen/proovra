@@ -1,5 +1,6 @@
 /** Owned collaboration and portal display copy only. Never identifiers, customer records or wire payloads. */
 export const COLLABORATION_MESSAGES = [
+  {"en": "Verify (OTP)", "de": "Mit Einmalcode bestätigen"},
   {
     "en": "Organizations",
     "de": "Organisationen"

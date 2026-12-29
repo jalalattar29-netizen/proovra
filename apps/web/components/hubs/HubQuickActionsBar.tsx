@@ -1,4 +1,5 @@
 "use client";
+import { useAdvancedCopy } from "../../lib/advanced-copy/use-advanced-copy";
 
 /**
  * PHASE R6 — Hub quick-actions bar.
@@ -34,6 +35,7 @@ export interface HubQuickActionsBarProps {
 }
 
 export function HubQuickActionsBar({ hubId }: HubQuickActionsBarProps) {
+  const hubCopy = useAdvancedCopy();
   const ctx = usePlatformContext();
   const experience = resolveWorkspaceExperience({
     activeSpaceType: ctx.envelope?.activeSpace?.type ?? null,
@@ -66,7 +68,7 @@ export function HubQuickActionsBar({ hubId }: HubQuickActionsBarProps) {
             margin: 0,
           }}
         >
-          {definition.title}
+          {hubCopy.text(definition.title)}
         </h1>
         <p
           data-hub-subtitle
@@ -77,7 +79,7 @@ export function HubQuickActionsBar({ hubId }: HubQuickActionsBarProps) {
             marginBottom: 0,
           }}
         >
-          {definition.subtitle}
+          {hubCopy.text(definition.subtitle)}
         </p>
         <p
           data-hub-help
@@ -88,7 +90,7 @@ export function HubQuickActionsBar({ hubId }: HubQuickActionsBarProps) {
             marginBottom: 0,
           }}
         >
-          {help.primary}
+          {hubCopy.text(help.primary)}
         </p>
       </div>
       {quickActions.length > 0 ? (
@@ -101,7 +103,7 @@ export function HubQuickActionsBar({ hubId }: HubQuickActionsBarProps) {
             gap: 8,
             marginTop: 4,
           }}
-          aria-label={`${definition.title} quick actions`}
+          aria-label={hubCopy.locale === "de" ? `Schnellaktionen für ${hubCopy.text(definition.title)}` : `${definition.title} quick actions`}
         >
           {quickActions.map((action) => (
             <Link
@@ -115,7 +117,7 @@ export function HubQuickActionsBar({ hubId }: HubQuickActionsBarProps) {
                   : "cc-quick-action"
               }
             >
-              {action.label}
+              {hubCopy.text(action.label)}
             </Link>
           ))}
         </div>

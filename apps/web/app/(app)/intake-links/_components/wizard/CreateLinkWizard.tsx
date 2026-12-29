@@ -1,4 +1,5 @@
 "use client";
+import { confirmationText } from "../../../../../lib/confirmation-copy";
 import { useIntakeVerifyCopy as useExpansionCopy } from "../../../../../lib/intake-verify-copy/use-intake-verify-copy";
 
 /**
@@ -196,11 +197,11 @@ export function CreateLinkWizard({
       return;
     }
     const ok = await confirm({
-      title: "Discard this intake link?",
+      title: confirmationText("Discard this intake link?", expansionCopy.locale),
       description:
-        "You've entered details that haven't been used yet. Closing now discards them — nothing has been created or sent.",
-      confirmLabel: "Discard",
-      cancelLabel: "Keep editing",
+        confirmationText("You've entered details that haven't been used yet. Closing now discards them — nothing has been created or sent.", expansionCopy.locale),
+      confirmLabel: confirmationText("Discard", expansionCopy.locale),
+      cancelLabel: confirmationText("Keep editing", expansionCopy.locale),
       tone: "danger",
       testId: "intake-link-discard",
     });
@@ -399,7 +400,7 @@ export function CreateLinkWizard({
                     {expansionCopy.text(WIZARD_STEP_LABEL[s])}
                   </span>
                   <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="app-visually-hidden">
-                    {expansionCopy.text(`Step ${i + 1}: ${WIZARD_STEP_LABEL[s]}${
+                    {expansionCopy.locale === "de" ? `Schritt ${i + 1}: ${expansionCopy.text(WIZARD_STEP_LABEL[s])}${status === "current" ? " (aktuell)" : ""}` : expansionCopy.text(`Step ${i + 1}: ${WIZARD_STEP_LABEL[s]}${
                       status === "current" ? " (current)" : ""
                     }`)}
                   </span>
