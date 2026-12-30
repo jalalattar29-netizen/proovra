@@ -263,7 +263,14 @@ export async function aiEvidenceRoutes(app: FastifyInstance) {
     const callProvider = buildStructuredCopilotCall({
       modelEnvVar: "OPENAI_EVIDENCE_COPILOT_MODEL",
       jsonSchema: EVIDENCE_SCHEMA,
-      system: EVIDENCE_SYSTEM,
+      system: [
+        EVIDENCE_SYSTEM,
+        "Keep operationalSummary to 2 or 3 complete sentences under 500 characters. End with a full stop. Use the other fields for details. Keep recommendations consistent with available metadata.",
+        "A matching digest alone does not establish that no tampering ever occurred. Describe only the actual comparisons. Do not equate missing document content in metadata-only mode with a missing file.",
+        /^de(?:[-,;]|$)/i.test(req.headers["accept-language"]?.trim() ?? "")
+          ? "Write operationalSummary and every user-facing list item in formal German (Sie). Use German UI terms: Übersicht, Prüfung, Beweismittelkette, PDF-Bericht and Verifizierungspaket. Explain status codes in German. Keep JSON keys, identifiers, citation data, routes and the exact advisoryBoundary unchanged."
+          : "Write operationalSummary and all user-facing list items in English.",
+      ].join(" "),
     });
 
     const audit = (outcome: "success" | "failure" | "blocked", metadata: Record<string, unknown>) => {

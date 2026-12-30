@@ -53,13 +53,13 @@ export type ChatScopeResult = {
 const REFUSAL: Record<ChatLanguage, string> = {
   en: "I can help with PROOVRA workflows, evidence capture and preparation, custody and verification signals, Cases, reviews, Reports, Verification Packages, and workspace operations. I cannot provide general assistance, legal advice, medical or financial advice, coding help, news research, or determine truth, authenticity, identity, authorship, fraud, liability, intent, credibility, or legal admissibility.",
   ar: "يمكنني مساعدتك فقط في استخدام PROOVRA وعمليات الأدلة، مثل جمع الأدلة وتجهيزها، وسلسلة الحيازة، وإشارات التحقق، والقضايا، والمراجعات، والتقارير، وحزم التحقق، وعمليات مساحة العمل. لا يمكنني تقديم مساعدة عامة أو استشارات قانونية أو طبية أو مالية أو برمجية، ولا تحديد الحقيقة أو الأصالة أو الهوية أو التأليف أو الاحتيال أو المسؤولية أو النية أو المصداقية أو القبول القانوني.",
-  de: "Ich kann bei PROOVRA-Abläufen und Evidence Operations helfen, einschließlich Erfassung und Vorbereitung von Beweismitteln, Chain of Custody, Verifizierungssignalen, Fällen, Reviews, Berichten, Verification Packages und Workspace-Vorgängen. Ich kann keine allgemeine Unterstützung, Rechts-, Medizin-, Finanz- oder Programmierberatung leisten und keine Wahrheit, Authentizität, Identität, Urheberschaft, Betrug, Haftung, Absicht, Glaubwürdigkeit oder rechtliche Zulässigkeit bestimmen.",
+  de: "Ich kann bei PROOVRA-Abläufen und der Arbeit mit Beweismitteln helfen, etwa bei der Erfassung, der Beweismittelkette, der Verifizierung, bei Fällen, Prüfungen, Berichten, Verifizierungspaketen und Vorgängen im Arbeitsbereich. Ich kann keine allgemeine Unterstützung, Rechts-, Medizin-, Finanz- oder Programmierberatung leisten und keine Wahrheit, Authentizität, Identität, Urheberschaft, Betrug, Haftung, Absicht, Glaubwürdigkeit oder rechtliche Zulässigkeit bestimmen.",
 };
 
 const RESTATE: Record<ChatLanguage, string> = {
   en: "I can only help with PROOVRA and Evidence Operations. Please restate your question in the context of PROOVRA workflows — for example capture, evidence preparation, custody, verification, Cases, reviews, Reports, or Verification Packages.",
   ar: "يمكنني المساعدة فقط في PROOVRA وعمليات الأدلة. يرجى إعادة صياغة سؤالك في سياق PROOVRA — مثل الالتقاط أو تجهيز الأدلة أو الحيازة أو التحقق أو القضايا أو المراجعات أو التقارير أو حزم التحقق.",
-  de: "Ich kann nur bei PROOVRA und Evidence Operations helfen. Bitte formulieren Sie Ihre Frage im PROOVRA-Kontext — z. B. Erfassung, Beweisvorbereitung, Custody, Verifizierung, Fälle, Reviews, Berichte oder Verification Packages.",
+  de: "Ich kann nur bei PROOVRA und der Arbeit mit Beweismitteln helfen. Bitte formulieren Sie Ihre Frage im PROOVRA-Kontext — z. B. Erfassung, Beweisvorbereitung, Beweismittelkette, Verifizierung, Fälle, Prüfungen, Berichte oder Verifizierungspakete.",
 };
 
 // --- Language detection -----------------------------------------------------

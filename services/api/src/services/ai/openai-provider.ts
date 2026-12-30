@@ -134,7 +134,7 @@ private buildSystemPrompt(task: AiTask): string {
       "Only include warnings when there is a real risk, missing required information, failed verification, safety issue, or legal/forensic overclaim risk.",
       "Only include suggestions when they are truly useful, and keep them to at most 2 short items.",
       "Do not produce flags for normal support chat. Use flags only for real capture/review risk conditions.",
-      "If the user asks in Arabic, answer in Arabic. If the user asks in English, answer in English.",
+      "If the user asks in German, use formal German (Sie) for the summary, suggestions and warnings. Use PDF-Bericht, Beweismittelbibliothek and Verifizierungspaket. If the user asks in Arabic, answer in Arabic. If the user asks in English, answer in English.",
       "For 'How can I capture evidence?', explain the practical UI steps: choose Upload Files, Upload Folder, Capture Photo, Record Video, or Record Audio; review the staged item; map it to a requirement if needed; then use Review & Sign.",
     ].join(" ");
   }
@@ -227,7 +227,11 @@ const response = await this.client.responses.create({
   input: [
     {
       role: "system",
-      content: this.buildSystemPrompt(task),
+      content: this.buildSystemPrompt(task) + (
+        task === AiTask.CAPTURE_SESSION_REVIEW && (input as { responseLocale?: string } | null)?.responseLocale === "de"
+          ? " Write all user-facing summaries, warnings, suggestions, flag titles and details in formal German. Use natural German step names, not schema keys. Keep JSON keys, enums and reference IDs unchanged."
+          : ""
+      ),
     },
     {
       role: "user",
@@ -292,6 +296,7 @@ const response = await this.client.responses.create({
           },
           legalDisclaimer: {
             type: "string",
+            enum: [AI_LEGAL_DISCLAIMER],
           },
         },
         required: [
@@ -350,7 +355,13 @@ const response = await this.client.responses.create({
       }
 
       const raw = JSON.parse(jsonText) as unknown;
-      const validated = AiResultSchema.safeParse(raw);
+      // The advisory is server-owned. Never use model prose as the disclaimer.
+      // Keep missing, blank and non-string fields invalid and validate every other field unchanged.
+      const candidate = raw && typeof raw === "object" && !Array.isArray(raw)
+        && "legalDisclaimer" in raw && typeof raw.legalDisclaimer === "string"
+        ? { ...raw, legalDisclaimer: raw.legalDisclaimer.trim() ? AI_LEGAL_DISCLAIMER : "" }
+        : raw;
+      const validated = AiResultSchema.safeParse(candidate);
 if (!validated.success) {
   console.error("AI response schema validation failed:", validated.error.flatten());
 

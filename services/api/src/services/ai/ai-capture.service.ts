@@ -365,7 +365,8 @@ export class AiCaptureService {
 
   async analyzeSession(
     userId: string,
-    payload: CaptureSessionReviewPayload
+    payload: CaptureSessionReviewPayload,
+    locale: "de" | "en" = "en"
   ): Promise<MeteredAiResult> {
     const deterministic = buildDeterministicSessionReview(payload);
     const guard = this.costGuard.canAnalyzeCapture(userId, payload.collectionPlan.id);
@@ -389,7 +390,9 @@ await withProovraSpan(PROOVRA_SPAN_NAMES.AI_CAPTURE_REVIEW, { "proovra.operation
 // for the privacy rationale (Issue #5: never send raw filenames to AI).
 const providerResult = await this.provider.run(
   AiTask.CAPTURE_SESSION_REVIEW,
-  redactSessionPayloadForProvider(payload)
+  locale === "de"
+    ? { ...redactSessionPayloadForProvider(payload), responseLocale: "de" }
+    : redactSessionPayloadForProvider(payload)
 );
 
 // RG-05 — the transport fact travels with whatever this method returns.

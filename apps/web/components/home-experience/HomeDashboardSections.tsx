@@ -419,7 +419,14 @@ export function KpiRow({ kpis }: { kpis: HomeKpi[] }) {
               ) : null)}
               {/* chart colour = surface.chart (sampled from reference) */}
             </div>
-            <span style={kpiSubtitleStyle}>{k.subtitle}</span>
+            <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={kpiSubtitleStyle}>
+              {expansionCopy.locale === "de" ? expansionCopy.text(k.subtitle
+                .replace(/^No active intake links$/, "Keine aktiven Eingangslinks")
+                .replace(/^(\d+) needs? attention$/, "Handlungsbedarf: $1")
+                .replace(/^(\d+) pending$/, "$1 ausstehend")
+                .replace(/^(\d+) failed deliver(?:y|ies)$/, "Fehlgeschlagene Zustellungen: $1")
+                .replace(/^(\d+) awaiting review$/, "Prüfung ausstehend: $1")) : k.subtitle}
+            </span>
           </Link>
         );
       }))}

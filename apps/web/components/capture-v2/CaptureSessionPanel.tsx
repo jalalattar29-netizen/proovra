@@ -183,7 +183,7 @@ export function CaptureSessionPanel({
       <section className="capture-rail__card capture-command-section capture-ai-advisory-shell">
         <div className="capture-command-section-title">
           <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("AI advisory review")}</span>
-          <strong>{expansionCopy.text(aiReviewLabel)}</strong>
+          <strong>{expansionCopy.locale === "de" && aiReviewLabel !== "Optional" ? "Empfohlen: offene Warnungen" : expansionCopy.text(aiReviewLabel)}</strong>
         </div>
         <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined}>{expansionCopy.text("Metadata-only quality control. It may surface missing mappings or client-side risk signals, but it does not determine authenticity, truth, authorship, legal admissibility, or final outcome.")}</p>
         <CaptureAiAssistant

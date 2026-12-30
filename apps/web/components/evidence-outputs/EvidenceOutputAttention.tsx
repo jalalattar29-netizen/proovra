@@ -240,7 +240,7 @@ export function EvidenceOutputsCard({
         <>
           <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="rga-attention__lead">{expansionCopy.text(recoverySentence(a))}</p>
           {expansionCopy.text(a.target === "newVersion" ? (
-            <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="rga-attention__text">{a.error.title}{expansionCopy.text(". Earlier versions are unchanged.")}</p>
+            <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="rga-attention__text">{expansionCopy.text(a.error.title)}{expansionCopy.text(". Earlier versions are unchanged.")}</p>
           ) : a.target === "verificationPackage" || a.action === "RETRY" ? (
             <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="rga-attention__text">{expansionCopy.text(recoveryStandingSentence(a))}</p>
           ) : null)}
@@ -269,8 +269,8 @@ export function EvidenceOutputsCard({
     case "BLOCKED":
       body = (
         <>
-          <p className="rga-attention__lead">{a.title}</p>
-          <p className="rga-attention__text">{a.safeMessage}</p>
+          <p className="rga-attention__lead">{expansionCopy.text(a.title)}</p>
+          <p className="rga-attention__text">{expansionCopy.text(a.safeMessage)}</p>
         </>
       );
       actions = (
@@ -406,13 +406,13 @@ export function EvidenceOutputAttentionBanner({
     >
       <div className="evidence-detail-record-banner__copy">
         <strong className="evidence-detail-record-banner__title" id="output-attention-banner-title">
-          {banner.title}
+          {expansionCopy.text(banner.title)}
         </strong>
-        <span className="evidence-detail-record-banner__body">{banner.body}</span>
+        <span className="evidence-detail-record-banner__body">{expansionCopy.text(banner.body)}</span>
         {expansionCopy.text(recovery && recovery.target !== "newVersion" ? (
           <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-detail-record-banner__body" data-testid="output-attention-banner-detail">
             {expansionCopy.text(recoveryStandingSentence(recovery))}
-            {expansionCopy.text(recovery.action === "RETRY" ? ` ${recovery.error.title}. ${recovery.error.description.replace(/ with the reference below/g, "")}` : "")}
+            {recovery.action === "RETRY" ? ` ${expansionCopy.text(recovery.error.title)}. ${expansionCopy.text(recovery.error.description.replace(/ with the reference below/g, ""))}` : ""}
           </span>
         ) : null)}
       </div>

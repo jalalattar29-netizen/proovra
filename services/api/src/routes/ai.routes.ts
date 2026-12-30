@@ -638,7 +638,7 @@ export async function aiRoutes(app: FastifyInstance) {
           teamId: policyTeamId,
           userId,
           feature: "SUPPORT_CHAT",
-          model: process.env.OPENAI_MODEL?.trim() || "gpt-4.1-mini",
+          model: process.env.OPENAI_CHAT_MODEL?.trim() || process.env.OPENAI_MODEL?.trim() || "gpt-4.1-mini",
           requestId: `chat:${userId}:${Date.now()}`,
           estimatedCostUsdMicros: 100_000n,
         });
@@ -819,7 +819,7 @@ export async function aiRoutes(app: FastifyInstance) {
         teamId: policyTeamId,
         userId,
         feature: "CAPTURE_ASSISTANCE",
-        model: process.env.OPENAI_MODEL?.trim() || "gpt-4.1-mini",
+        model: process.env.OPENAI_CAPTURE_MODEL?.trim() || process.env.OPENAI_MODEL?.trim() || "gpt-4.1-mini",
         requestId: `capture:${body.collectionPlan.id}:${Date.now()}`,
         estimatedCostUsdMicros: 100_000n,
       });
@@ -832,7 +832,8 @@ export async function aiRoutes(app: FastifyInstance) {
       }
       let result: Awaited<ReturnType<typeof aiCaptureService.analyzeSession>>;
       try {
-        result = await aiCaptureService.analyzeSession(userId, body);
+        result = await aiCaptureService.analyzeSession(userId, body,
+          /^de(?:[-,;]|$)/i.test(req.headers["accept-language"]?.trim() ?? "") ? "de" : "en");
       } catch (err) {
         await settleAiSpend({
           outcome: classifyProviderError(err),

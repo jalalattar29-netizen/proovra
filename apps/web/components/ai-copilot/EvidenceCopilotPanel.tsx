@@ -101,17 +101,17 @@ type UiState =
   | { kind: "error"; code: string; message: string; settingsHref?: string | null }
   | { kind: "result"; result: RunResult; serverActions: ServerAction[] };
 
-const SECTIONS: Array<{ key: keyof EvidenceCopilotData; label: string }> = [
-  { key: "missingContext", label: "Missing context" },
-  { key: "integritySignalExplanations", label: "Integrity signals (explained)" },
-  { key: "custodyObservations", label: "Custody observations" },
-  { key: "timestampingObservations", label: "Timestamping (TSA / OTS)" },
-  { key: "reportReadiness", label: "Report readiness" },
-  { key: "packageReadiness", label: "Verification Package readiness" },
-  { key: "reviewerPreparation", label: "Reviewer preparation" },
-  { key: "workflowGaps", label: "Workflow gaps" },
-  { key: "suggestedNavigation", label: "Where to look next" },
-  { key: "suggestedActions", label: "Operational guidance" },
+const SECTIONS: Array<{ key: keyof EvidenceCopilotData; label: string; de: string }> = [
+  { key: "missingContext", label: "Missing context", de: "Fehlender Kontext" },
+  { key: "integritySignalExplanations", label: "Integrity signals (explained)", de: "Integritätssignale im Überblick" },
+  { key: "custodyObservations", label: "Custody observations", de: "Hinweise zur Beweismittelkette" },
+  { key: "timestampingObservations", label: "Timestamping (TSA / OTS)", de: "Zeitstempel (TSA / OTS)" },
+  { key: "reportReadiness", label: "Report readiness", de: "Berichtsstatus" },
+  { key: "packageReadiness", label: "Verification Package readiness", de: "Status des Verifizierungspakets" },
+  { key: "reviewerPreparation", label: "Reviewer preparation", de: "Vorbereitung der Prüfung" },
+  { key: "workflowGaps", label: "Workflow gaps", de: "Lücken im Ablauf" },
+  { key: "suggestedNavigation", label: "Where to look next", de: "Weiterführende Bereiche" },
+  { key: "suggestedActions", label: "Operational guidance", de: "Empfohlene Schritte" },
 ];
 
 /**
@@ -198,13 +198,13 @@ function ConfirmedActionBar({
       <strong>{closureCopy.text("Suggested actions")}</strong>
       <p className="evd-muted evd-muted--small evd-block--tight">{closureCopy.text("Actions run through the standard PROOVRA workflow with your normal permissions and audit logging. Nothing runs without your confirmation.")}</p>
       {serverActions.filter((a) => a.actionType === "OPEN_MISSING_METADATA").map((a) => (
-        <a key={a.suggestionId} className="app-secondary-action" href={`/evidence/${evidenceId}`}>
-          {a.displayLabel}
+        <a key={a.suggestionId} className="app-secondary-action" href={`/evidence/${evidenceId}?tab=overview#record-summary`}>
+          {closureCopy.locale === "de" ? "Metadaten öffnen" : a.displayLabel}
         </a>
       ))}
       {!canOpenReview ? null : serverActions.filter((a) => a.actionType === "OPEN_REVIEWER_ASSIGNMENT").map((a) => (
-        <a key={a.suggestionId} className="app-secondary-action" href="/review" title={a.reason}>
-          {a.displayLabel}
+        <a key={a.suggestionId} className="app-secondary-action" href="/review" title={closureCopy.locale === "de" ? "Prüfzuweisung öffnen" : a.reason}>
+          {closureCopy.locale === "de" ? "Prüfzuweisung öffnen" : a.displayLabel}
         </a>
       ))}
       {!canGenerateReport ? null : !confirming ? (
@@ -273,7 +273,7 @@ export function EvidenceCopilotPanel({
     try {
       const res = (await apiFetch(`/v1/ai/evidence/${evidenceId}/copilot`, {
         method: "POST",
-        headers: { "content-type": "application/json" },
+        headers: { "content-type": "application/json", "accept-language": closureCopy.locale === "de" ? "de" : "en" },
         body: JSON.stringify({
           evidenceRevision: analysisRevision,
           processingMode: "METADATA_ONLY",
@@ -317,7 +317,14 @@ export function EvidenceCopilotPanel({
       </div>
       <p className="evd-muted evd-block--tight">{closureCopy.text("Explains this record's operational state — missing context, deterministic integrity/custody/timestamping signals, and report/package readiness. It never determines truth, authenticity, or admissibility.")}</p>
       <div className="evd-actions evd-block--tight">
-        <button className="app-primary-action" onClick={run} disabled={state.kind === "loading"} aria-busy={state.kind === "loading"}>
+        {analysisRevision === undefined && (
+          <span role="status" className="evd-muted">
+            {closureCopy.locale === "de"
+              ? "Die aktuelle Datensatzversion ist nicht verfügbar. Bitte laden Sie die Seite neu."
+              : "The current record revision is unavailable. Please reload the page."}
+          </span>
+        )}
+        <button className="app-primary-action" onClick={run} disabled={state.kind === "loading" || analysisRevision === undefined} aria-busy={state.kind === "loading"}>
           {state.kind === "loading" ? closureCopy.text("Analyzing…") : state.kind === "result" ? closureCopy.text("Re-run") : closureCopy.text("Run Evidence Copilot")}
         </button>
         <span aria-live="polite" className="app-visually-hidden">
@@ -383,14 +390,14 @@ function ResultView({
     <div data-closure-ui={closureCopy.locale} className="evd-stack evd-block">
       <div>
         <strong>{closureCopy.text("Operational summary")}</strong>
-        <p className="evd-paragraph">{data.operationalSummary}</p>
+        <p className="evd-paragraph">{data.operationalSummary}{data.operationalSummary.length >= 990 && !/[.!?…]$/u.test(data.operationalSummary.trimEnd()) ? "…" : ""}</p>
       </div>
-      {SECTIONS.map(({ key, label }) => {
+      {SECTIONS.map(({ key, label, de }) => {
         const items = data[key] as string[];
         if (!Array.isArray(items) || items.length === 0) return null;
         return (
           <div data-closure-ui={closureCopy.locale} key={key}>
-            <strong>{label}</strong>
+            <strong>{closureCopy.locale === "de" ? de : label}</strong>
             <ul className="evd-bullets">
               {items.map((t, i) => <li key={i}>{t}</li>)}
             </ul>
@@ -407,7 +414,9 @@ function ResultView({
         serverActions={serverActions}
         onOutputsRequested={onOutputsRequested}
       />
-      <p className="evd-muted evd-muted--small evd-block--divided">{data.advisoryBoundary}</p>
+      <p className="evd-muted evd-muted--small evd-block--divided">{closureCopy.locale === "de"
+        ? "Die KI dient nur zur Beratung. Sie trifft keine Feststellungen zu Wahrheit, Echtheit, Urheberschaft, Identität, Absicht, Haftung, Betrug oder rechtlicher Zulässigkeit."
+        : data.advisoryBoundary}</p>
     </div>
   );
 }

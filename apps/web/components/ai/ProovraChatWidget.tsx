@@ -54,10 +54,12 @@ import {
 } from "../../lib/ai/assistant-bridge";
 import { hasPreferencesConsent } from "../../lib/consent";
 import {
-  classifyRouteClass,
+
   getSafePageContext,
   isSensitiveRoute,
 } from "../../lib/privacy/redact";
+import { usePathname } from "next/navigation";
+import { helpMode, generalQuestion, helpDE } from "../../lib/ai/general-help";
 import "./assistant.css";
 
 type AiFlag = {
@@ -118,7 +120,15 @@ const OPENING_QUESTIONS = [
 ];
 
 export function ProovraChatWidget() {
+  const path = usePathname();
+  const mode = helpMode(path);
+  if (mode === "off") return null;
+  return <ChatPanel key={mode === "general" ? path : "normal"} general={mode === "general"} />;
+}
+
+function ChatPanel({ general }: { general: boolean }) {
   const closureCopy = useClosureCopy();
+  const german = closureCopy.locale === "de";
   const [open, setOpen] = useState(false);
   const [turns, setTurns] = useState<Turn[]>([]);
   const [draft, setDraft] = useState("");
@@ -360,9 +370,10 @@ export function ProovraChatWidget() {
       const rawPath =
         typeof window !== "undefined" ? window.location.pathname : null;
 
-      // Defence in depth: never send from a screen that can show sensitive
-      // material, even if the host page somehow rendered the widget there.
-      if (isSensitiveRoute(rawPath) || classifyRouteClass(rawPath) === "auth") {
+      // Check the live location as well as the mounted panel during navigation.
+      const mode = helpMode(rawPath);
+      if (mode === "off" || (mode === "general") !== general ||
+          (!general && isSensitiveRoute(rawPath))) {
         setState(SENSITIVE_ROUTE_STATE);
         return;
       }
@@ -381,15 +392,16 @@ export function ProovraChatWidget() {
       }));
 
       try {
-        const safe = getSafePageContext(rawPath);
+        const safe = general ? null : getSafePageContext(rawPath);
         // Never send page titles — they routinely contain evidence names,
         // case numbers, recipient names, or report subjects.
         const response = (await apiFetch(
           "/v1/ai/chat",
           {
             method: "POST",
-            body: JSON.stringify({
-              messages: wire,
+            referrerPolicy: "no-referrer",
+            body: JSON.stringify(safe === null ? generalQuestion(trimmed) : {
+              messages: wire.slice(-20),
               pageContext: { path: safe.safePath, routeClass: safe.routeClass },
             }),
           },
@@ -434,7 +446,7 @@ export function ProovraChatWidget() {
         setBusy(false);
       }
     },
-    [busy, turns],
+    [busy, turns, general],
   );
 
   const canSend = Boolean(draft.trim()) && !busy && state.canSend;
@@ -471,6 +483,9 @@ export function ProovraChatWidget() {
                 and what it does not determine is now named rather than left as
                 an abstraction.
               */}
+              {general && <p className="assistant-panel__disclosure">{german
+                ? "Nur die aktuelle Frage wird gesendet. Bitte keine vertraulichen Angaben eingeben."
+                : "Only your current question is sent. Do not enter confidential information."}</p>}
               <p className="assistant-panel__disclosure">{closureCopy.text("Advisory only. It answers questions about using PROOVRA and does not determine whether evidence is authentic, or give legal advice.")}</p>
             </div>
             <button
@@ -501,7 +516,12 @@ export function ProovraChatWidget() {
               <div>
                 <p className="assistant-empty__lead">{closureCopy.text("Ask anything about capturing, organising or verifying evidence.")}</p>
                 <div className="assistant-empty__list">
-                  {OPENING_QUESTIONS.map((q) => (
+                  {(german ? [
+                    "Wie erfasse ich Beweismittel?",
+                    "Wie lade ich den PDF-Bericht herunter?",
+                    "Was ist ein Verifizierungspaket?",
+                    "Was bedeutet ein fehlgeschlagener TSA-Zeitstempel?",
+                  ] : OPENING_QUESTIONS).map((q) => (
                     <button
                       key={q}
                       type="button"
@@ -556,8 +576,8 @@ export function ProovraChatWidget() {
               data-assistant-state={state.kind}
               role={state.tone === "problem" ? "alert" : "status"}
             >
-              <div className="assistant-state__title">{state.title}</div>
-              <div className="assistant-state__body">{state.body}</div>
+              <div className="assistant-state__title">{german ? helpDE[state.kind][0] : state.title}</div>
+              <div className="assistant-state__body">{german ? helpDE[state.kind][1] : state.body}</div>
             </div>
           ) : null}
 

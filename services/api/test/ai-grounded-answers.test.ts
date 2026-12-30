@@ -148,3 +148,16 @@ describe("operator capability gap versus workspace decision", () => {
     }
   });
 });
+
+it("answers German support questions without English follow-up prompts", () => {
+  for (const [content, term] of [
+    ["Was bedeutet OTS?", "Verankerung"],
+    ["Was bedeutet TSA?", "Zeitstempel"],
+    ["Was kostet der PRO Plan?", "Abrechnung"],
+    ["Wie kann ich einen PDF-Bericht für ein bereits gespeichertes Beweismittel herunterladen?", "PDF-Bericht herunterladen"],
+  ] as const) {
+    const result = answerProductKnowledge([{ role: "user", content }]);
+    expect(result?.summary).toContain(term);
+    expect(result?.suggestions).toEqual([]);
+  }
+});

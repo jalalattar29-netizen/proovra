@@ -43,9 +43,10 @@ const SAFE_ROUTE = /^\/(?!\/)[a-z0-9/_:.[\]-]*$/i;
 
 export function CopilotCitation({ citation }: { citation: CopilotCitationData }) {
   const closureCopy = useClosureCopy();
-  const typeLabel = TYPE_LABEL[citation.type] ?? "Source";
+  const germanEvidence = closureCopy.locale === "de" && citation.type === "EVIDENCE_RECORD";
+  const typeLabel = germanEvidence ? "Beweismittel" : TYPE_LABEL[citation.type] ?? "Source";
   const label =
-    citation.displayLabel +
+    (germanEvidence ? citation.displayLabel.replace(/^Evidence Record (?=[a-f0-9-]{36}$)/i, "Beweisdatensatz ") : citation.displayLabel) +
     (citation.objectVersion != null ? ` · v${citation.objectVersion}` : "");
   const linkable = Boolean(citation.route) && SAFE_ROUTE.test(citation.route);
 
@@ -64,7 +65,7 @@ export function CopilotCitation({ citation }: { citation: CopilotCitationData })
     );
   }
   return (
-    <Link href={citation.route} className="app-link" title={closureCopy.text(`View ${typeLabel} source`)}>
+    <Link href={citation.route} className="app-link" title={germanEvidence ? "Beweismittel öffnen" : closureCopy.text(`View ${typeLabel} source`)}>
       {inner}
     </Link>
   );

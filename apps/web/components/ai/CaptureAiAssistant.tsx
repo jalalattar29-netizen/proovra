@@ -5,6 +5,7 @@ import { identifierLabel } from "@proovra/shared";
 import { useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { Card } from "../ui";
+import { captureReviewText } from "./capture-review-text";
 import { apiFetch, ApiError, isApiResponseError } from "../../lib/api";
 import { aiPanelFailure } from "../../lib/ai/assistant-state";
 
@@ -90,6 +91,7 @@ export function CaptureAiAssistant({
   sessionItems,
 }: CaptureAiAssistantProps) {
   const closureCopy = useClosureCopy();
+  const reviewText = (value: string) => closureCopy.locale === "de" ? captureReviewText(value) : value;
   const [analysis, setAnalysis] = useState<AiResult | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -275,7 +277,7 @@ export function CaptureAiAssistant({
         .filter(
           (flag) =>
             flag.severity === "danger" &&
-            /missing|required/i.test(`${flag.title} ${flag.detail}`)
+            /missing|required|fehlend|fehlt|pflicht/i.test(`${flag.title} ${flag.detail}`)
         )
         .map((flag) => flag.title);
       if (missing.length > 0) return missing;
@@ -359,20 +361,13 @@ export function CaptureAiAssistant({
   }, [analysis, clientSignalIssueCount, requiredMissingCount, summary]);
 
   const groupedActions = useMemo(() => {
-    return {
-      high: actionCard.filter((item) =>
-        /zip|required|missing|confirm|verify|review|blocker|finalizing/i.test(item)
-      ),
-      recommended: actionCard.filter((item) =>
-        /location|collect|add|assign|map|label|metadata|timestamp|duplicate/i.test(item)
-      ),
-      info: actionCard.filter(
-        (item) =>
-          !/zip|required|missing|confirm|verify|review|blocker|finalizing|location|collect|add|assign|map|label|metadata|timestamp|duplicate/i.test(
-            item
-          )
-      ),
-    };
+    const groups = { high: [] as string[], recommended: [] as string[], info: [] as string[] };
+    for (const item of new Set(actionCard)) {
+      if (/zip|required|missing|confirm|verify|review|blocker|finalizing|pflicht|fehlend|bestätig|prüf|abschließ/i.test(item)) groups.high.push(item);
+      else if (/location|collect|add|assign|map|label|metadata|timestamp|duplicate|standort|zuordn|metadaten|zeitstempel|duplikat|ergänz/i.test(item)) groups.recommended.push(item);
+      else groups.info.push(item);
+    }
+    return groups;
   }, [actionCard]);
 
   const reviewButtonLabel = loading
@@ -402,8 +397,8 @@ export function CaptureAiAssistant({
         <div className="capture-phase7-ai-body">
           <div className={`capture-phase7-ai-status ${workflowState.tone}`}>
             <div>
-              <strong>{workflowState.label}</strong>
-              <span>{workflowState.detail}</span>
+              <strong>{reviewText(workflowState.label)}</strong>
+              <span>{reviewText(workflowState.detail)}</span>
             </div>
             <span>{analysis ? closureCopy.text("Analyzed") : closureCopy.text("Pre-check")}</span>
           </div>
@@ -459,7 +454,10 @@ export function CaptureAiAssistant({
                 }
               }}
             >
-              {reviewButtonLabel}
+              {closureCopy.locale === "de"
+                ? loading ? "Ablauf wird geprüft…" : !canAnalyze ? "Beweismittel zur Prüfung hinzufügen"
+                  : qaIssueCount > 0 ? `KI-Prüfung starten (${qaIssueCount})` : "KI-Prüfung starten"
+                : reviewButtonLabel}
             </button>
           </div>
         </div>
@@ -504,7 +502,7 @@ export function CaptureAiAssistant({
                       <div className="capture-phase7-ai-review-strip">
                         <div>
                           <span>{closureCopy.text("Current QA state")}</span>
-                          <strong>{workflowState.label}</strong>
+                          <strong>{reviewText(workflowState.label)}</strong>
                         </div>
                         <div>
                           <span>{closureCopy.text("Required coverage")}</span>
@@ -519,7 +517,7 @@ export function CaptureAiAssistant({
                       <div className="capture-ai-severity-grid capture-phase7-ai-severity-grid">
                         <div className={`capture-ai-severity-card ${requiredMissingCount > 0 ? "critical" : "success"}`}>
                           <strong>{closureCopy.text("Coverage gate")}</strong>
-                          <span>{missingCard[0]}</span>
+                          <span>{reviewText(missingCard[0] ?? "")}</span>
                         </div>
 
                         <div className={`capture-ai-severity-card ${riskCard.length > 1 || clientSignalIssueCount > 0 ? "warning" : "success"}`}>
@@ -543,7 +541,7 @@ export function CaptureAiAssistant({
                           <h3>{closureCopy.text("Coverage requirements")}</h3>
                           <ul>
                             {missingCard.map((item, index) => (
-                              <li key={index}>{item}</li>
+                              <li key={index}>{reviewText(item)}</li>
                             ))}
                           </ul>
                         </div>
@@ -552,7 +550,7 @@ export function CaptureAiAssistant({
                           <h3>{closureCopy.text("Risk signals")}</h3>
                           <ul>
                             {riskCard.map((item, index) => (
-                              <li key={index}>{item}</li>
+                              <li key={index}>{reviewText(item)}</li>
                             ))}
                           </ul>
                         </div>
@@ -563,7 +561,7 @@ export function CaptureAiAssistant({
                           <h3>{closureCopy.text("Metadata review")}</h3>
                           <ul>
                             {sortedAiFlags.map((flag, index) => (
-                              <li key={`${flag.title}-${index}`}>{closureCopy.text("[")}{closureCopy.text(identifierLabel(flag.severity))}{closureCopy.text("] ")}{flag.title}{closureCopy.text(": ")}{flag.detail}
+                              <li key={`${flag.title}-${index}`}>{closureCopy.text("[")}{reviewText(closureCopy.text(identifierLabel(flag.severity)))}{closureCopy.text("] ")}{reviewText(flag.title)}{closureCopy.text(": ")}{reviewText(flag.detail)}
                               </li>
                             ))}
                           </ul>
@@ -579,7 +577,7 @@ export function CaptureAiAssistant({
                               <strong>{closureCopy.text("Resolve before final review")}</strong>
                               <ul>
                                 {groupedActions.high.map((item, index) => (
-                                  <li key={`high-${index}`}>{item}</li>
+                                  <li key={`high-${index}`}>{reviewText(item)}</li>
                                 ))}
                               </ul>
                             </div>
@@ -590,7 +588,7 @@ export function CaptureAiAssistant({
                               <strong>{closureCopy.text("Recommended QA check")}</strong>
                               <ul>
                                 {groupedActions.recommended.map((item, index) => (
-                                  <li key={`recommended-${index}`}>{item}</li>
+                                  <li key={`recommended-${index}`}>{reviewText(item)}</li>
                                 ))}
                               </ul>
                             </div>
@@ -601,7 +599,7 @@ export function CaptureAiAssistant({
                               <strong>{closureCopy.text("Informational")}</strong>
                               <ul>
                                 {groupedActions.info.map((item, index) => (
-                                  <li key={`info-${index}`}>{item}</li>
+                                  <li key={`info-${index}`}>{reviewText(item)}</li>
                                 ))}
                               </ul>
                             </div>
@@ -612,7 +610,7 @@ export function CaptureAiAssistant({
                       <div className="capture-ai-section capture-phase7-ai-limitation">
                         <h3>{closureCopy.text("Legal limitation")}</h3>
                         <p>
-                          {analysis?.legalDisclaimer ??
+                          {closureCopy.locale === "de" ? reviewText(analysis?.legalDisclaimer ?? "AI assistance is advisory and does not determine factual truth, authorship, authenticity, or legal admissibility.") : analysis?.legalDisclaimer ??
                             closureCopy.text("AI assistance is advisory and does not determine factual truth, authorship, authenticity, or legal admissibility.")}
                         </p>
                       </div>

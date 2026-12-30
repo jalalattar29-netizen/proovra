@@ -1,3 +1,4 @@
+import { detectChatLanguage } from "./chat-scope-classifier.service.js";
 import { AiResult } from "./ai-types.js";
 import { AI_LEGAL_DISCLAIMER } from "./ai-policy.js";
 
@@ -337,6 +338,23 @@ const PRICING_ANSWER: AiResult = {
   legalDisclaimer: AI_LEGAL_DISCLAIMER,
 };
 
+const germanTopics: Record<string, string> = {
+  capture: "Öffnen Sie die Erfassung und fügen Sie die Dateien hinzu. Ordnen Sie die Dateien gegebenenfalls den erforderlichen Schritten zu und prüfen Sie den Datensatz vor der Signatur.",
+  case: "Fälle bündeln zusammengehörige Beweismittel. Die Datensätze bleiben in der Beweismittelbibliothek und werden mit dem Fall verknüpft.",
+  verification_package: "Das Verifizierungspaket enthält Prüfmaterial zum Datensatz. Ist es verfügbar, wählen Sie auf der Detailseite „Verifizierungspaket als ZIP herunterladen“.",
+  tsa: "Ein vertrauenswürdiger Zeitstempel dient als zeitlicher Nachweis. Prüfen Sie unter „Integrität“, ob der Zeitstempel validiert wurde. Ein fehlgeschlagener Zeitstempel allein belegt keine Veränderung der Datei.",
+  ots: "OpenTimestamps verankert einen Nachweis in Bitcoin. „Ausstehend“ bedeutet, dass die Bestätigung noch fehlt. Eine Verankerung allein bedeutet noch keine abgeschlossene Prüfung der Bitcoin-Kette.",
+  custody: "Die Beweismittelkette dokumentiert die erfassten Ereignisse zum Datensatz. Öffnen Sie dazu auf der Detailseite den Reiter „Beweismittelkette“.",
+  lifecycle_status: "Der Datensatzstatus zeigt den Bearbeitungsstand an. Unter „Artefakte“ finden Sie den aktuellen Stand des Berichts und des Verifizierungspakets.",
+  notifications: "Öffnen Sie die Benachrichtigungen über das Glockensymbol. Prüfen Sie für weitere Einzelheiten den zugehörigen Datensatz.",
+  roles: "Ihre Rolle und die Richtlinien des Arbeitsbereichs bestimmen Ihre Berechtigungen. Prüfen Sie die Mitgliedschaft im betreffenden Arbeitsbereich.",
+  ai_capability: "Die KI unterstützt Sie bei der Bedienung und kann auf fehlende Angaben hinweisen. Sie entscheidet nicht über Echtheit, Urheberschaft oder rechtliche Zulässigkeit.",
+  boundaries: "PROOVRA prüft den dokumentierten Erhaltungszustand. Daraus allein folgen weder Echtheit oder Wahrheit noch Urheberschaft oder rechtliche Zulässigkeit.",
+  verify_public: "Öffnen Sie den Verifizierungslink und prüfen Sie die angezeigten Ergebnisse. Der Zugriff richtet sich nach dem Freigabeumfang.",
+  trust_center: "Im Vertrauenszentrum finden Sie Angaben zu Dienstleistern, Datenschutz und Betriebsstatus.",
+  pricing: "Die aktuellen Preise für Ihr Konto und Ihre Währung finden Sie unter „Abrechnung“. Für individuelle Angebote wenden Sie sich an den Support.",
+};
+
 /**
  * Answer from the bundle when the bundle can answer; otherwise return null and
  * let the caller take the provider path.
@@ -353,7 +371,30 @@ export function answerProductKnowledge(
     [...messages].reverse().find((m) => m.role === "user")?.content ?? "";
   if (lastUserMessage.trim().length === 0) return null;
 
-  if (isPricingQuestion(lastUserMessage)) return PRICING_ANSWER;
+  // Exact help questions only. Never include a record or page identifier in an answer.
+  const question = lastUserMessage.trim().toLowerCase().replace(/\s+/g, " ").replace(/[?.!]$/, "");
+  const germanHelp = new Map<string, string>([
+    ["wie erfasse ich beweismittel", "Öffnen Sie die Erfassung, wählen Sie Ihre Dateien aus und ordnen Sie diese bei Bedarf den erforderlichen Schritten zu. Prüfen Sie die Auswahl, bevor Sie den Datensatz signieren."],
+    ["wie kann ich ein report hochladen", "Einen vorhandenen Bericht können Sie als PDF-Datei in der Erfassung hochladen. Einen PROOVRA-Bericht erstellen Sie dagegen aus dem abgeschlossenen Beweisdatensatz."],
+    ["wie kann ich einen bericht hochladen", "Laden Sie einen vorhandenen Bericht über die Dateiauswahl in der Erfassung hoch. Ein PROOVRA-Bericht wird aus dem abgeschlossenen Beweisdatensatz erstellt."],
+    ["was ist ein verifizierungspaket", "Das Verifizierungspaket ist ein ZIP-Archiv mit Prüfmaterial zum Beweisdatensatz. Wenn es verfügbar ist, können Sie es auf der Detailseite herunterladen."],
+    ["was bedeutet ein fehlgeschlagener tsa-zeitstempel", "Für diesen Vorgang konnte kein vertrauenswürdiger Zeitstempel bestätigt werden. Prüfen Sie die Angaben unter „Integrität“. Daraus allein folgt nicht, dass die Datei verändert wurde."],
+    ...["wie lade ich den pdf-bericht herunter", "wie kann ich einen bericht herunterladen", "wie kann ich einen pdf-bericht für ein bereits gespeichertes beweismittel herunterladen"].map(q =>
+      [q, "Öffnen Sie den Datensatz in der Beweismittelbibliothek und wählen Sie „PDF-Bericht herunterladen“. Ist die Schaltfläche deaktiviert, prüfen Sie unter „Artefakte“ den Status der Berichtserstellung."] as const),
+  ]);
+  const answer = germanHelp.get(question);
+  if (answer) return { status: "ok", summary: answer, suggestions: [], warnings: [], flags: [], legalDisclaimer: AI_LEGAL_DISCLAIMER };
+
+  const german = detectChatLanguage(question) === "de" ||
+    /\b(welche|welcher|welches|welchen|bedeutet|erklären|erkläre|funktioniert|bitte|kostet|preise|abo|verifizierungspaket|zeitstempel|beweismittel|herunterladen|hochladen)\b/i.test(question);
+  const pricing = isPricingQuestion(lastUserMessage);
+  if (german) {
+    const matched = PRODUCT_TOPICS.find(t => t.match.test(lastUserMessage));
+    const key = pricing || /\b(kostet|preise|preis|abonnement)\b/i.test(question) ? "pricing" : matched?.id;
+    const summary = key && germanTopics[key];
+    if (summary) return { status: "ok", summary, warnings: [], suggestions: [], flags: [], legalDisclaimer: AI_LEGAL_DISCLAIMER };
+  }
+  if (pricing) return PRICING_ANSWER;
 
   const topic = PRODUCT_TOPICS.find((t) => t.match.test(lastUserMessage));
   if (!topic) return null;

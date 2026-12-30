@@ -10,3 +10,16 @@ it('customer strings stay verbatim even when equal to translated labels',async()
 it('owned templates preserve captured whitespace and cannot translate customer substrings',()=>{const value='Verified/Äöß  <customer>\nexact',translated=ownedReportText(value+' forensic events recorded; hash chain not checked in this evaluation');expect(translated).toContain(value);expect(translated).not.toContain('hash chain not checked');expect(ownedReportText(translated)).toBe(translated);});
 it('unreviewed owned copy fails closed without leaking it',()=>{expect(()=>ownedReportText('Future private statement 1234')).toThrow('REPORT_PDF_VERIFICATION_FAILED');try{ownedReportText('Future private statement 1234');}catch(error){expect(String(error)).not.toContain('private statement');}});
 it('production copy adapter has no environment bypass or diagnostic logging',()=>{const source=readFileSync(new URL('../src/report-v2/owned-german-copy.ts',import.meta.url),'utf8');expect(source).not.toContain('process.env');expect(source).not.toContain('console.');});
+
+it('renders storage verification summaries for all six states and sign-in details',()=>{
+ for(const source of [
+  'Immutable retention verified','Immutable retention recorded','Immutable retention configured',
+  'Immutable retention not confirmed','Immutable retention not in force','No stored object to protect',
+  ...['a Google sign-in','an Apple sign-in','an email-and-password account','a guest session'].map(method =>
+   `Authenticated workspace user identity information is recorded. Submitted by the authenticated workspace user through ${method}. PROOVRA did not establish the person's real-world identity.`),
+ ]){
+  const de=ownedReportText(source);
+  expect(de).not.toBe(source);
+  expect(ownedReportText(de)).toBe(de);
+ }
+});

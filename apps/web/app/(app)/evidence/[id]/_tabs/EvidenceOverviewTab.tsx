@@ -52,6 +52,16 @@ import { EvidenceOutputsCard } from "../../../../../components/evidence-outputs/
 import { formatUserDateTime } from "../../../../../lib/date";
 import { useRecordActorCapabilities } from "../../../../../lib/evidence/record-actor-capabilities";
 
+function focusLinkedSummary(node: HTMLElement | null) {
+  if (!node || window.location.hash !== "#record-summary") return;
+  window.requestAnimationFrame(() => {
+    if (!node.isConnected || window.location.hash !== "#record-summary") return;
+    node.focus({ preventScroll: true });
+    node.scrollIntoView({ block: "center" });
+    window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search);
+  });
+}
+
 export function EvidenceOverviewTab({ ctx }: { ctx: EvidenceDetailCtx }) {
   const expansionCopy = useExpansionCopy();
   const {
@@ -144,7 +154,7 @@ export function EvidenceOverviewTab({ ctx }: { ctx: EvidenceDetailCtx }) {
           record". The same fields land in one card now. The Review
           tab still surfaces workflow detail; the Integrity tab still
           owns verification posture. */}
-      <section className="evidence-detail-section" data-evidence-section="record-summary">
+      <section className="evidence-detail-section" data-evidence-section="record-summary" id="record-summary" tabIndex={-1} ref={focusLinkedSummary}>
         <h2 data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-detail-section-title">{expansionCopy.text("Record Summary")}</h2>
         <RecordSummaryGrid items={overviewMetadataItems} />
       </section>

@@ -97,8 +97,17 @@ export function AiCategorizationPanel({ evidenceId }: { evidenceId: string }) {
         <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-library-muted">{expansionCopy.text("AI categorization is advisory and metadata-only. It does not determine factual truth, authorship, integrity, or legal outcome.")}</p>
 
         {expansionCopy.text(loading ? <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-library-muted">{expansionCopy.text("Loading AI categorization...")}</p> : null)}
-        {expansionCopy.text(error ? <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-library-muted">{expansionCopy.text(error)}</p> : null)}
+        {expansionCopy.text(error ? <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="evidence-library-muted">{expansionCopy.locale === "de" && error === "Please wait a moment and try again."
+          ? "Bitte warten Sie einen Moment und versuchen Sie es erneut."
+          : expansionCopy.text(error)}</p> : null)}
 
+        {!loading && !running && !error && data?.status === "FAILED" ? (
+          <p role="status" className="evidence-library-muted">
+            {expansionCopy.locale === "de"
+              ? "Die KI-Kategorisierung ist fehlgeschlagen. Es liegt kein gültiges Ergebnis vor."
+              : "AI categorization failed. No valid result is available."}
+          </p>
+        ) : null}
         {!loading && data?.status === "DISABLED" ? (
           // Phase EVIDENCE-LIBRARY-AI-DEDUPE (FIX 5) — the canonical
           // AI advisory sits at the top of this `<details>` block;
