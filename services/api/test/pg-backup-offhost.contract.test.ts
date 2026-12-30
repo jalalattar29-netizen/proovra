@@ -15,7 +15,7 @@
  *   - a verified object is not downloaded again on the next run.
  */
 import { spawnSync } from "node:child_process";
-import { createHash, randomBytes } from "node:crypto";
+import { createHash } from "node:crypto";
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -79,7 +79,7 @@ function world(stamps = [OLD, MID, NEW]) {
   writeFileSync(join(stub, "calls"), "");
   const files: Record<string, Buffer> = {};
   for (const s of stamps) {
-    const dump = randomBytes(4096);
+    const dump = Buffer.alloc(4096, s); // Timestamp starts with a digit, so the stub always changes byte zero to X.
     files[`proovra-${s}.dump`] = dump;
     files[`proovra-${s}.dump.sha256`] = Buffer.from(`${sha(dump)}  proovra-${s}.dump\n`);
     files[`proovra-${s}.counts`] = Buffer.from(`evidence|${s.length}\nusers|3\n`);
@@ -204,6 +204,9 @@ describe("pg-backup-offhost.sh: immutable keys on a bucket that refuses overwrit
     const w = world([NEW]);
     const n = `proovra-${NEW}.dump`;
     const r = w.run({ STUB_CORRUPT: n });
+    const uploaded = readFileSync(w.remote(n));
+    expect(uploaded).toHaveLength(w.files[n]!.length);
+    expect(sha(uploaded)).not.toBe(sha(w.files[n]!));
     expect(r.status).not.toBe(0);
     expect(r.statusLine).toBe(`${NEW} FAILED`);
     expect(r.out).toContain(`pg-backup-offhost: FAILED — ${n} read back with a different SHA-256 after upload`);
