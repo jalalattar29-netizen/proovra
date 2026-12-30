@@ -209,7 +209,7 @@ const LONG_ANSWER =
   "Capture evidence from the Capture page: add files or record your screen, review the readiness list, then sign. " +
   "PROOVRA records the SHA-256 fingerprint, requests a trusted timestamp and anchors the record, and the report lists every step it could verify.";
 
-async function openAssistant(page: Page) {
+async function openAssistant(page: Page, status: "ok" | "blocked" = "ok") {
   await page.route("**/v1/ai/availability**", (route) =>
     route.fulfill({
       status: 200,
@@ -222,7 +222,7 @@ async function openAssistant(page: Page) {
       status: 200,
       contentType: "application/json",
       body: JSON.stringify({
-        data: { status: "ok", summary: LONG_ANSWER, warnings: [], suggestions: ["Open Capture", "Read the verification guide"], flags: [], legalDisclaimer: "" },
+        data: { status, summary: LONG_ANSWER, warnings: [], suggestions: ["Open Capture", "Read the verification guide"], flags: [], legalDisclaimer: "" },
       }),
     }),
   );
@@ -270,21 +270,33 @@ async function expectPanelFits(page: Page): Promise<void> {
 }
 
 test.describe("Assistant panel on Evidence Detail — bounds and an unobstructed close button", () => {
-  // Evidence Detail is a sensitive route: the assistant shows its opening
-  // questions AND the "off on this page" notice, its tallest empty state.
+  // General help may send the question alone. Exercise both outcomes at every size.
   for (const vp of VIEWPORTS) {
-    test(`${vp.name}`, async ({ page }) => {
-      await page.setViewportSize({ width: vp.width, height: vp.height });
-      await openIntegrity(page, false);
-      await openAssistant(page);
-      // Asking from a sensitive route shows the "off on this page" notice
-      // beside the opening questions: the panel's tallest empty state.
-      await page.locator(".assistant-suggestion").first().click();
-      await expect(page.locator("[data-assistant-state]")).toBeVisible();
-      await expectPanelFits(page);
-      await page.locator(".assistant-panel__close").click();
-      await expect(page.locator("[data-assistant-panel]")).toHaveCount(0);
-    });
+    for (const status of ["ok", "blocked"] as const) {
+      test(`${vp.name} - ${status}`, async ({ page }) => {
+        await page.setViewportSize({ width: vp.width, height: vp.height });
+        await openIntegrity(page, false);
+        await openAssistant(page, status);
+        await expectPanelFits(page);
+        const first = page.locator(".assistant-suggestion").first();
+        const question = await first.textContent();
+        const pending = page.waitForRequest(r => r.method() === "POST" && new URL(r.url()).pathname === "/v1/ai/chat");
+        await first.click();
+        const request = await pending;
+        expect(request.postDataJSON()).toEqual({ messages: [{ role: "user", content: question }] });
+        expect(request.headers()["referer"]).toBeUndefined();
+        if (status === "ok") {
+          await expect(page.locator('.assistant-msg[data-role="assistant"]')).toContainText(LONG_ANSWER);
+          await expect(page.locator("[data-assistant-state]")).toHaveCount(0);
+        } else {
+          await expect(page.locator('[data-assistant-state="SAFETY_BLOCKED"]')).toBeVisible();
+          await expect(page.locator('.assistant-msg[data-role="assistant"]')).toHaveCount(0);
+        }
+        await expectPanelFits(page);
+        await page.locator(".assistant-panel__close").click();
+        await expect(page.locator("[data-assistant-panel]")).toHaveCount(0);
+      });
+    }
   }
 });
 

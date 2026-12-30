@@ -5,7 +5,7 @@
   "note": "GENERATED. Every field below is derived from the tree at run time by the AST analyzers. Human judgement lives ONLY in scripts/capability-authority/manifests/*, each entry carrying the source evidence it was read from. Do not hand-edit this file.",
   "generatorHash": "e505c1f1736b2ac5208be3386e64e438da63200d3bdde7e12d668973a11a8c2b",
   "routeInventoryHash": "44d033184c0b8732a6ab7f6d04a9422c9918271ffa1ad07dcc1c0f5b6f9e9de6",
-  "consumerInventoryHash": "b1dabdc6835bd496fdb13ca726d5e88e81afe386a14a14703a1c5d43f15cdec3",
+  "consumerInventoryHash": "b41ab176bd719fc1df52d0c18559e53ff24caebf2a0ea753a74143ddf38435c7",
   "dispositionsHash": "32c8f57c74641ee7a843caca40a02919a91e9de3213c647d802419409ed04b19",
   "totals": {
     "RegisteredRoutes": 1292,
@@ -124,7 +124,7 @@
     "UnprocessedQueueFamilies": 0,
     "MutationReachabilityUnresolved": 0,
     "MutationUnresolvedByReason": {
-      "METHOD_ON_VALUE": 13829,
+      "METHOD_ON_VALUE": 13830,
       "UNRESOLVED_IDENTIFIER": 1995
     },
     "MutationFixpointRounds": 11,
@@ -127597,8 +127597,8 @@
         },
         {
           "file": "apps/web/components/ai/ProovraChatWidget.tsx",
-          "line": 269,
-          "caller": "ProovraChatWidget",
+          "line": 279,
+          "caller": "ChatPanel",
           "class": "WEB",
           "primitive": "apiFetch",
           "viaResolution": false
@@ -127607,7 +127607,7 @@
       "nonProductConsumers": [],
       "primaryDisposition": "PRODUCT_CONSUMED",
       "dispositionSource": "DERIVED",
-      "dispositionEvidence": "apps/mobile/src/ui/native-chat-assistant.tsx:216 (NativeChatAssistant, MOBILE); apps/web/components/ai/ProovraChatWidget.tsx:269 (ProovraChatWidget, WEB)",
+      "dispositionEvidence": "apps/mobile/src/ui/native-chat-assistant.tsx:216 (NativeChatAssistant, MOBILE); apps/web/components/ai/ProovraChatWidget.tsx:279 (ChatPanel, WEB)",
       "dispositionReason": "reached from a product surface",
       "replacement": null,
       "result": "DISPOSED_PRODUCT_CONSUMED",
@@ -170480,7 +170480,7 @@
         },
         {
           "file": "apps/web/components/ai/CaptureAiAssistant.tsx",
-          "line": 120,
+          "line": 122,
           "caller": "handleAnalyze",
           "class": "WEB",
           "primitive": "apiFetch",
@@ -170490,7 +170490,7 @@
       "nonProductConsumers": [],
       "primaryDisposition": "PRODUCT_CONSUMED",
       "dispositionSource": "DERIVED",
-      "dispositionEvidence": "apps/mobile/src/ui/capture-ai-review.tsx:77 (analyze, MOBILE); apps/web/components/ai/CaptureAiAssistant.tsx:120 (handleAnalyze, WEB)",
+      "dispositionEvidence": "apps/mobile/src/ui/capture-ai-review.tsx:77 (analyze, MOBILE); apps/web/components/ai/CaptureAiAssistant.tsx:122 (handleAnalyze, WEB)",
       "dispositionReason": "reached from a product surface",
       "replacement": null,
       "result": "DISPOSED_PRODUCT_CONSUMED",
@@ -170677,8 +170677,8 @@
         },
         {
           "file": "apps/web/components/ai/ProovraChatWidget.tsx",
-          "line": 387,
-          "caller": "ProovraChatWidget",
+          "line": 398,
+          "caller": "ChatPanel",
           "class": "WEB",
           "primitive": "apiFetch",
           "viaResolution": false
@@ -170687,7 +170687,7 @@
       "nonProductConsumers": [],
       "primaryDisposition": "PRODUCT_CONSUMED",
       "dispositionSource": "DERIVED",
-      "dispositionEvidence": "apps/mobile/src/ui/native-chat-assistant.tsx:272 (send, MOBILE); apps/web/components/ai/ProovraChatWidget.tsx:387 (ProovraChatWidget, WEB)",
+      "dispositionEvidence": "apps/mobile/src/ui/native-chat-assistant.tsx:272 (send, MOBILE); apps/web/components/ai/ProovraChatWidget.tsx:398 (ChatPanel, WEB)",
       "dispositionReason": "reached from a product surface",
       "replacement": null,
       "result": "DISPOSED_PRODUCT_CONSUMED",

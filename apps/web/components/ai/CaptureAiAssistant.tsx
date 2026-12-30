@@ -5,7 +5,7 @@ import { identifierLabel } from "@proovra/shared";
 import { useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { Card } from "../ui";
-import { captureReviewText } from "./capture-review-text";
+import { captureReviewText, captureWorkflowState, groupReviewActions } from "./capture-review-text";
 import { apiFetch, ApiError, isApiResponseError } from "../../lib/api";
 import { aiPanelFailure } from "../../lib/ai/assistant-state";
 
@@ -231,45 +231,7 @@ export function CaptureAiAssistant({
     ? requiredMissingCount + aiFlagIssueCount + analysis.warnings.length
     : requiredMissingCount + clientSignalIssueCount;
 
-  const workflowState = useMemo(() => {
-    if (!collectionPlan) {
-      return {
-        tone: "idle",
-        label: "Plan context required",
-        detail: "Select a collection plan so AI quality control can evaluate the workflow scope.",
-      };
-    }
-
-    if (summary.totalItems === 0) {
-      return {
-        tone: "idle",
-        label: "Awaiting evidence",
-        detail: "Add source material before running workflow-aware AI quality control.",
-      };
-    }
-
-    if (requiredMissingCount > 0) {
-      return {
-        tone: "blocked",
-        label: "Coverage gap detected",
-        detail: `${requiredMissingCount} required capture step${requiredMissingCount === 1 ? "" : "s"} still need mapped material before final review.`,
-      };
-    }
-
-    if (qaIssueCount > 0) {
-      return {
-        tone: "warning",
-        label: "QA review recommended",
-        detail: `${qaIssueCount} workflow signal${qaIssueCount === 1 ? "" : "s"} should be checked before Review & Sign.`,
-      };
-    }
-
-    return {
-      tone: "ready",
-      label: "Ready for advisory QA",
-      detail: "Required coverage is complete. Run AI quality control as a final metadata review gate.",
-    };
-  }, [collectionPlan, qaIssueCount, requiredMissingCount, summary.totalItems]);
+  const workflowState = captureWorkflowState(Boolean(collectionPlan), summary.totalItems, requiredMissingCount, qaIssueCount);
 
   const missingCard = useMemo(() => {
     if (analysis?.flags?.length) {
@@ -360,15 +322,7 @@ export function CaptureAiAssistant({
     return actions;
   }, [analysis, clientSignalIssueCount, requiredMissingCount, summary]);
 
-  const groupedActions = useMemo(() => {
-    const groups = { high: [] as string[], recommended: [] as string[], info: [] as string[] };
-    for (const item of new Set(actionCard)) {
-      if (/zip|required|missing|confirm|verify|review|blocker|finalizing|pflicht|fehlend|bestätig|prüf|abschließ/i.test(item)) groups.high.push(item);
-      else if (/location|collect|add|assign|map|label|metadata|timestamp|duplicate|standort|zuordn|metadaten|zeitstempel|duplikat|ergänz/i.test(item)) groups.recommended.push(item);
-      else groups.info.push(item);
-    }
-    return groups;
-  }, [actionCard]);
+  const groupedActions = useMemo(() => groupReviewActions(actionCard), [actionCard]);
 
   const reviewButtonLabel = loading
     ? "Reviewing workflow…"

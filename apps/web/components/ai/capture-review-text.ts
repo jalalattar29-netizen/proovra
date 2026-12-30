@@ -66,3 +66,53 @@ export function captureReviewText(value: string): string {
     .replace(/^The file (.+) is (\S+) but the requirement accepts (.+)\.$/, "Dateityp von „$1“: $2. Zulässig sind: $3.")
     .replace(/^The close-up requirement (.+) is mapped to a (\S+) file\.$/, "Der Nahaufnahme „$1“ ist eine Datei des Typs $2 zugeordnet.");
 }
+
+export function captureWorkflowState(hasPlan: boolean, totalItems: number, requiredMissingCount: number, qaIssueCount: number) {
+  if (!hasPlan) {
+    return {
+      tone: "idle",
+      label: "Plan context required",
+      detail: "Select a collection plan so AI quality control can evaluate the workflow scope.",
+    };
+  }
+
+  if (totalItems === 0) {
+    return {
+      tone: "idle",
+      label: "Awaiting evidence",
+      detail: "Add source material before running workflow-aware AI quality control.",
+    };
+  }
+
+  if (requiredMissingCount > 0) {
+    return {
+      tone: "blocked",
+      label: "Coverage gap detected",
+      detail: `${requiredMissingCount} required capture step${requiredMissingCount === 1 ? "" : "s"} still need mapped material before final review.`,
+    };
+  }
+
+  if (qaIssueCount > 0) {
+    return {
+      tone: "warning",
+      label: "QA review recommended",
+      detail: `${qaIssueCount} workflow signal${qaIssueCount === 1 ? "" : "s"} should be checked before Review & Sign.`,
+    };
+  }
+
+  return {
+    tone: "ready",
+    label: "Ready for advisory QA",
+    detail: "Required coverage is complete. Run AI quality control as a final metadata review gate.",
+  };
+}
+
+export function groupReviewActions(actionCard: readonly string[]) {
+  const groups = { high: [] as string[], recommended: [] as string[], info: [] as string[] };
+  for (const item of new Set(actionCard)) {
+    if (/zip|required|missing|confirm|verify|review|blocker|finalizing|pflicht|fehlend|bestätig|prüf|abschließ/i.test(item)) groups.high.push(item);
+    else if (/location|collect|add|assign|map|label|metadata|timestamp|duplicate|standort|zuordn|metadaten|zeitstempel|duplikat|ergänz/i.test(item)) groups.recommended.push(item);
+    else groups.info.push(item);
+  }
+  return groups;
+}

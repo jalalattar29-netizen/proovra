@@ -21,7 +21,7 @@ Every number below is produced by an analyzer executed at generation time and re
 | field         | value                                                            |
 | ------------- | ---------------------------------------------------------------- |
 | engineVersion | audit-engine@1.0.0                                               |
-| engineHash    | 3dd04e655a8a88dbc771316bb9f2f33ab97b61aa129ca623f1b3b78e49e4c3ba |
+| engineHash    | 2e10f8de9f95ad53fbf306deff3a6bd49909f1d9c4efbea2fe1d3e1de4a6cac6 |
 | schemaVersion | architecture-facts@1                                             |
 
 ## Measured surface
