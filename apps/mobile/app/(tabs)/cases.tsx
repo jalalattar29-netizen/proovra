@@ -1,3 +1,4 @@
+import { useMobileCopy } from "../../src/mobile-copy";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Pressable, View, StyleSheet } from "react-native";
 import { useRouter } from "expo-router";
@@ -79,6 +80,7 @@ type QueueState =
 type RowConfirm = { kind: "archive" | "delete"; row: MatterQueueRow };
 
 export default function CasesScreen() {
+  const mobileCopy = useMobileCopy();
   const { t } = useLocale();
   const router = useRouter();
   const { addToast } = useToast();
@@ -238,7 +240,7 @@ export default function CasesScreen() {
     body = (
       <>
         {/* The web auth/outage headers carry this eyebrow (CasesIndex.tsx:1804, :1837). */}
-        <ProovraText variant="label" weight="semibold" color={theme.color.ink.muted}>Investigation Matters</ProovraText>
+        <ProovraText variant="label" weight="semibold" color={theme.color.ink.muted}>{mobileCopy("Investigation Matters")}</ProovraText>
         <ProovraEmptyState
         title={state.code === "auth_required" ? COPY.signInTitle : COPY.deniedTitle}
         message={state.code === "auth_required" ? COPY.signInBody : COPY.deniedBody}
@@ -248,7 +250,7 @@ export default function CasesScreen() {
   } else if (state.phase === "unavailable") {
     body = (
       <>
-        <ProovraText variant="label" weight="semibold" color={theme.color.ink.muted}>Investigation Matters</ProovraText>
+        <ProovraText variant="label" weight="semibold" color={theme.color.ink.muted}>{mobileCopy("Investigation Matters")}</ProovraText>
         <ProovraErrorState message={`${COPY.unavailableTitle}. ${state.message}`} onRetry={() => void load()} />
       </>
     );
@@ -271,7 +273,7 @@ export default function CasesScreen() {
               <ProovraEmptyState
                 title={COPY.noneTitle}
                 message={COPY.noneBody}
-                action={<ProovraButton label="Create case" fullWidth={false} onPress={openCreate} />}
+                action={<ProovraButton label={mobileCopy("Create case")} fullWidth={false} onPress={openCreate} />}
               />
             )
           ) : (
@@ -310,7 +312,7 @@ export default function CasesScreen() {
                         <ProovraText variant="label" color={statusTone(readiness.tone).fg}>{readiness.label}</ProovraText>
                         {advanced && c.priority && c.priority !== "P2" ? <ProovraBadge tone="neutral" label={c.priority} /> : null}
                         {advanced && c.riskLevel ? <ProovraBadge tone={riskTone(c.riskLevel)} label={riskBadgeLabel(c.riskLevel, c.riskScore)} /> : null}
-                        {advanced && c.activeLegalHoldCount > 0 ? <ProovraBadge tone="risk" label="Legal preservation" /> : null}
+                        {advanced && c.activeLegalHoldCount > 0 ? <ProovraBadge tone="risk" label={mobileCopy("Legal preservation")} /> : null}
                         {advanced ? c.riskReasonCodes.map((code) => <ProovraBadge key={code} tone="neutral" label={reasonCodeLabel(code)} />) : null}
                       </View>
                       <Pressable
@@ -344,7 +346,7 @@ export default function CasesScreen() {
           createLocked ? (
             <ProovraButton label={CASES_PLAN_LOCKED_COPY.action} variant="secondary" fullWidth={false} onPress={openPlans} />
           ) : (
-            <ProovraButton label="Create case" fullWidth={false} onPress={openCreate} />
+            <ProovraButton label={mobileCopy("Create case")} fullWidth={false} onPress={openCreate} />
           )
         }
       >
@@ -356,7 +358,7 @@ export default function CasesScreen() {
             {state.queue.generatedAt ? (
               <ProovraText variant="label" color={theme.color.ink.muted}>{`Refreshed ${describeRelativeTime(state.queue.generatedAt)}`}</ProovraText>
             ) : null}
-            {state.reloading ? <ProovraText variant="label" color={theme.color.ink.muted}>Updating…</ProovraText> : null}
+            {state.reloading ? <ProovraText variant="label" color={theme.color.ink.muted}>{mobileCopy("Updating…")}</ProovraText> : null}
           </View>
         ) : null}
 
@@ -371,7 +373,7 @@ export default function CasesScreen() {
                 autoCapitalize="none"
               />
               {/* The web FilterBar clear (FilterBar.tsx:256). */}
-              {search.length > 0 ? <ProovraButton label="Clear search" variant="ghost" fullWidth={false} onPress={() => setSearch("")} /> : null}
+              {search.length > 0 ? <ProovraButton label={mobileCopy("Clear search")} variant="ghost" fullWidth={false} onPress={() => setSearch("")} /> : null}
             </View>
             <View style={styles.filterRow}>
               {STATUS_SEGMENTS.map((seg) => chip(seg.value || "ALL", seg.label, status === seg.value, () => setStatus(seg.value)))}
@@ -394,7 +396,7 @@ export default function CasesScreen() {
             {workspaceName ? (
               <ProovraText variant="label" color={theme.color.ink.secondary}>{`${CREATE_CASE_COPY.contextPrefix} ${workspaceName}`}</ProovraText>
             ) : null}
-            <ProovraFormField label="Case name" error={createError ? createError.message : null}>
+            <ProovraFormField label={mobileCopy("Case name")} error={createError ? createError.message : null}>
               <ProovraInput
                 value={newName}
                 onChangeText={(v) => setNewName(v.slice(0, 120))}
@@ -419,9 +421,9 @@ export default function CasesScreen() {
             ) : null}
             <ProovraSupportReference reference={createError?.requestId} />
             <View style={styles.sheetActions}>
-              <ProovraButton label="Cancel" variant="secondary" fullWidth={false} disabled={createBusy} onPress={closeCreate} />
+              <ProovraButton label={mobileCopy("Cancel")} variant="secondary" fullWidth={false} disabled={createBusy} onPress={closeCreate} />
               <ProovraButton
-                label={createBusy ? "Creating…" : "Create case"}
+                label={createBusy ? mobileCopy("Creating…") : mobileCopy("Create case")}
                 fullWidth={false}
                 disabled={createBusy || newName.trim().length === 0}
                 onPress={() => void create()}
@@ -434,15 +436,15 @@ export default function CasesScreen() {
       {actionsFor ? (
         <ProovraSheet visible title={actionsFor.name} onClose={() => setActionsFor(null)}>
           <View style={styles.sheetBody} testID="case-row-actions">
-            <ProovraButton label="Open" variant="secondary" onPress={() => openCase(actionsFor)} />
+            <ProovraButton label={mobileCopy("Open")} variant="secondary" onPress={() => openCase(actionsFor)} />
             {/* B3C-F-005 / A2-14 — a VIEWER is read-only: Open is the only row action. */}
             {state.phase === "ready" && state.queue.role === "VIEWER" ? null : (
             <>
             {/* Rename and status live on the case's Settings section. */}
-            <ProovraButton label="Rename" variant="secondary" onPress={() => openCase(actionsFor, "settings")} />
-            <ProovraButton label="Change status" variant="secondary" onPress={() => openCase(actionsFor, "settings")} />
+            <ProovraButton label={mobileCopy("Rename")} variant="secondary" onPress={() => openCase(actionsFor, "settings")} />
+            <ProovraButton label={mobileCopy("Change status")} variant="secondary" onPress={() => openCase(actionsFor, "settings")} />
             <ProovraButton
-              label="Archive"
+              label={mobileCopy("Archive")}
               variant="secondary"
               disabled={actionsFor.status === "ARCHIVED"}
               onPress={() => {
@@ -451,7 +453,7 @@ export default function CasesScreen() {
               }}
             />
             <ProovraButton
-              label="Delete"
+              label={mobileCopy("Delete")}
               variant="danger"
               onPress={() => {
                 setRowConfirm({ kind: "delete", row: actionsFor });

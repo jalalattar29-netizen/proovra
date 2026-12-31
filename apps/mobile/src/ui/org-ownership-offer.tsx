@@ -1,3 +1,4 @@
+import { useMobileCopy } from "../mobile-copy";
 /**
  * NEW-RG-26-4 / owner decision E — the organization ownership offer, on the
  * phone (native parity of web `organizations/[id]/_components/OrgOwnershipOffer.tsx`).
@@ -70,6 +71,7 @@ export function OrgOwnershipOfferPanel({
   refreshKey?: number;
   onAccepted?: () => void | Promise<void>;
 }) {
+  const mobileCopy = useMobileCopy();
   const [state, setState] = useState<OrgOwnershipOfferState | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
@@ -171,7 +173,7 @@ export function OrgOwnershipOfferPanel({
   return (
     <ProovraCard testID="org-ownership-offer" style={{ gap: theme.space.s2 }}>
       <ProovraText variant="h3" weight="semibold">
-        Organization ownership offer
+        {mobileCopy("Organization ownership offer")}
       </ProovraText>
       {notice ? (
         <ProovraText variant="bodySm" color={theme.color.ink.secondary} testID="org-ownership-offer-link-notice">
@@ -191,7 +193,7 @@ export function OrgOwnershipOfferPanel({
           </ProovraText>
           <View style={{ flexDirection: "row", gap: theme.space.s2, flexWrap: "wrap" }}>
             <ProovraButton
-              label="Accept ownership"
+              label={mobileCopy("Accept ownership")}
               variant="secondary"
               fullWidth={false}
               loading={busy}
@@ -199,7 +201,7 @@ export function OrgOwnershipOfferPanel({
               onPress={() => void accept()}
             />
             <ProovraButton
-              label="Decline"
+              label={mobileCopy("Decline")}
               variant="ghost"
               fullWidth={false}
               disabled={busy}
@@ -217,7 +219,7 @@ export function OrgOwnershipOfferPanel({
             }. Nothing changes until they accept.`}
           </ProovraText>
           <ProovraButton
-            label="Withdraw offer"
+            label={mobileCopy("Withdraw offer")}
             variant="ghost"
             fullWidth={false}
             disabled={busy}
@@ -233,14 +235,14 @@ export function OrgOwnershipOfferPanel({
           </ProovraText>
           {webUrl ? (
             <ProovraButton
-              label="Continue in the web app"
+              label={mobileCopy("Continue in the web app")}
               variant="secondary"
               fullWidth={false}
               onPress={() => void WebBrowser.openBrowserAsync(webUrl)}
             />
           ) : (
             <ProovraText variant="label" color={theme.color.ink.muted}>
-              Open this organization in the PROOVRA web app to accept.
+              {mobileCopy("Open this organization in the PROOVRA web app to accept.")}
             </ProovraText>
           )}
         </View>

@@ -1,3 +1,4 @@
+import { useMobileCopy } from "../mobile-copy";
 /**
  * BILLING HISTORY — the web `BillingHistorySection` (StorageAndHistory.tsx):
  * the account-wide provider re-check, and each payment with the actions the
@@ -66,6 +67,7 @@ export function BillingAttemptActions({
   state: string | null;
   handlers: AttemptHandlers;
 }) {
+  const mobileCopy = useMobileCopy();
   const notice = handlers.attemptNotices[attemptId];
   const locked = handlers.attemptBusyId !== null;
   const abandonable = canAbandon && (notice ? notice.canAbandon : true);
@@ -81,7 +83,7 @@ export function BillingAttemptActions({
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: theme.space.s2 }}>
           {notice?.resumeUrl ? (
             <ProovraButton
-              label="Continue checkout"
+              label={mobileCopy("Continue checkout")}
               accessibilityLabel={`Continue checkout: ${label}`}
               fullWidth={false}
               disabled={locked}
@@ -90,7 +92,7 @@ export function BillingAttemptActions({
           ) : null}
           {canRecheck ? (
             <ProovraButton
-              label="Check status"
+              label={mobileCopy("Check status")}
               accessibilityLabel={`Check status: ${label}`}
               variant="secondary"
               fullWidth={false}
@@ -101,7 +103,7 @@ export function BillingAttemptActions({
           ) : null}
           {abandonable ? (
             <ProovraButton
-              label="Abandon"
+              label={mobileCopy("Abandon")}
               accessibilityLabel={`Abandon: ${label}`}
               variant="ghost"
               fullWidth={false}
@@ -111,7 +113,7 @@ export function BillingAttemptActions({
           ) : null}
           {support ? (
             <ProovraButton
-              label="Contact support"
+              label={mobileCopy("Contact support")}
               accessibilityLabel={`Contact support: ${label}`}
               variant="ghost"
               fullWidth={false}
@@ -154,6 +156,7 @@ export function BillingHistoryCard({
   /** B6-F-62 — the account-wide re-check needs BILLING_MANAGE (StorageAndHistory.tsx `canRecheck`). */
   canRecheck?: boolean;
 }) {
+  const mobileCopy = useMobileCopy();
   const title = (
     <ProovraText variant="h3" weight="semibold">
       {COPY.historyTitle}
@@ -164,7 +167,7 @@ export function BillingHistoryCard({
       <ProovraCard testID="billing-history" style={{ gap: theme.space.s2 }}>
         {title}
         <ProovraText variant="bodySm" color={theme.color.ink.secondary}>
-          Payment records for this account are visible to its billing owner.
+          {mobileCopy("Payment records for this account are visible to its billing owner.")}
         </ProovraText>
       </ProovraCard>
     );
@@ -174,9 +177,9 @@ export function BillingHistoryCard({
       <ProovraCard testID="billing-history" style={{ gap: theme.space.s2 }}>
         {title}
         <ProovraText variant="bodySm" color={theme.color.ink.secondary}>
-          We could not load payment history just now.
+          {mobileCopy("We could not load payment history just now.")}
         </ProovraText>
-        <ProovraButton label="Try again" variant="secondary" fullWidth={false} onPress={onRetry} />
+        <ProovraButton label={mobileCopy("Try again")} variant="secondary" fullWidth={false} onPress={onRetry} />
       </ProovraCard>
     );
   }
@@ -205,7 +208,7 @@ export function BillingHistoryCard({
       {state.kind === "READY" && (state.openPurchases?.length ?? 0) > 0 ? (
         <View testID="billing-activity" style={{ gap: theme.space.s2 }}>
           <ProovraText variant="bodySm" weight="semibold">
-            Billing activity
+            {mobileCopy("Billing activity")}
           </ProovraText>
           <ProovraText variant="label" color={theme.color.ink.secondary}>
             {billingActivityNote(resumeAllowed)}
@@ -239,11 +242,11 @@ export function BillingHistoryCard({
         </View>
       ) : null}
       {state.kind === "LOADING" ? (
-        <ProovraLoadingState label="Loading payments" />
+        <ProovraLoadingState label={mobileCopy("Loading payments")} />
       ) : state.rows.length === 0 ? (
         <ProovraEmpty
           presence="inline"
-          title="No payments yet"
+          title={mobileCopy("No payments yet")}
           purpose={
             (state.openPurchases?.length ?? 0) > 0
               ? "No payment has been completed on this account yet. The purchases above appear here once the provider confirms a payment."
@@ -275,7 +278,7 @@ export function BillingHistoryCard({
                 <View style={{ flexDirection: "row", flexWrap: "wrap", gap: theme.space.s2 }}>
                   {p.canRecheck ? (
                     <ProovraButton
-                      label="Re-check"
+                      label={mobileCopy("Re-check")}
                       accessibilityLabel={`Re-check payment: ${p.description}`}
                       variant="secondary"
                       fullWidth={false}
@@ -286,7 +289,7 @@ export function BillingHistoryCard({
                   ) : null}
                   {p.canCancel ? (
                     <ProovraButton
-                      label="Cancel payment"
+                      label={mobileCopy("Cancel payment")}
                       accessibilityLabel={`Cancel payment: ${p.description}`}
                       variant="secondary"
                       fullWidth={false}
@@ -296,7 +299,7 @@ export function BillingHistoryCard({
                   ) : null}
                   {p.canAbandon ? (
                     <ProovraButton
-                      label="Abandon payment attempt"
+                      label={mobileCopy("Abandon payment attempt")}
                       accessibilityLabel={`Abandon payment attempt: ${p.description}`}
                       variant="secondary"
                       fullWidth={false}

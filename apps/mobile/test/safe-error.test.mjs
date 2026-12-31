@@ -183,3 +183,18 @@ test("a machine reason in the message slot is not shown", () => {
   assert.equal(toSafeUserError({ statusCode: 404, error: "factor_not_found" }).message, "This item is no longer available.");
   assert.equal(toSafeUserError({ statusCode: 403, message: "Not a member of this workspace" }).message, "Not a member of this workspace");
 });
+
+test("German generic errors preserve classification and request identity", () => {
+  const prior = globalThis.__PROOVRA_LOCALE;
+  try {
+    globalThis.__PROOVRA_LOCALE = "de";
+    const result = toSafeUserError({status: 401, error: {requestId: "req_locale"}});
+    assert.equal(result.kind, "auth");
+    assert.equal(result.title, "Sitzung beendet");
+    assert.equal(result.requestId, "req_locale");
+    assert.equal(toSafeUserError({status: 500}).title, "Ein Fehler ist aufgetreten");
+  } finally {
+    if (prior === undefined) delete globalThis.__PROOVRA_LOCALE;
+    else globalThis.__PROOVRA_LOCALE = prior;
+  }
+});

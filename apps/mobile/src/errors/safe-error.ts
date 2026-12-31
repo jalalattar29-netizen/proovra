@@ -209,6 +209,29 @@ function classify(x: Extracted): SafeErrorKind {
   return "unknown";
 }
 
+const TITLES_DE: Record<SafeErrorKind, string> = {
+  auth: "Sitzung beendet",
+  legal: "Bitte prüfen Sie die aktualisierten Bedingungen",
+  forbidden: "Nicht verfügbar",
+  notFound: "Nicht gefunden",
+  input: "Angaben prüfen",
+  network: "Sie scheinen offline zu sein",
+  server: "Ein Fehler ist aufgetreten",
+  retired: "Diese Funktion ist nicht mehr verfügbar",
+  unknown: "Ein Fehler ist aufgetreten",
+};
+const SAFE_MESSAGES_DE: Record<SafeErrorKind, string> = {
+  auth: "Bitte melden Sie sich erneut an.",
+  legal: "Akzeptieren Sie die aktualisierten Bedingungen, um fortzufahren.",
+  forbidden: "Sie haben hierauf keinen Zugriff.",
+  notFound: "Dieses Element ist nicht mehr verfügbar.",
+  input: "Einige Angaben scheinen fehlerhaft zu sein. Bitte prüfen Sie sie und versuchen Sie es erneut.",
+  network: "Prüfen Sie Ihre Verbindung und versuchen Sie es erneut.",
+  server: "Auf unserer Seite ist ein Fehler aufgetreten. Bitte versuchen Sie es erneut.",
+  retired: "Diese Funktion wurde ersetzt. Es wurde nichts geändert. Aktualisieren Sie die App.",
+  unknown: "Bitte versuchen Sie es erneut.",
+};
+
 const TITLES: Record<SafeErrorKind, string> = {
   auth: "Session ended",
   legal: "Please review the updated terms",
@@ -334,6 +357,7 @@ const CAPTURE_SERVER_MESSAGE_CODES: ReadonlySet<string> = new Set([
 export function toSafeUserError(err: unknown, fallback?: SafeErrorFallback): SafeError {
   const x = extract(err);
   const kind = classify(x);
+  const de = globalThis.__PROOVRA_LOCALE === "de";
 
   // A bare 429 is the rate-limit answer, as the web's fromStatus(429) reads it.
   // "API_ERROR" is the transport's placeholder for "the body carried no code".
@@ -404,7 +428,7 @@ export function toSafeUserError(err: unknown, fallback?: SafeErrorFallback): Saf
   if (fallback && kind === "network" && !x.isNetwork && x.status === undefined && !x.code) {
     return {
       kind: "unknown",
-      title: fallback.title ?? TITLES.unknown,
+      title: fallback.title ?? (de ? TITLES_DE : TITLES).unknown,
       message: fallback.message,
       explained: false,
       requestId: x.requestId,
@@ -420,8 +444,8 @@ export function toSafeUserError(err: unknown, fallback?: SafeErrorFallback): Saf
   const refused = kind === "unknown" && typeof x.status === "number" && x.status >= 400 && x.status < 500;
   return {
     kind,
-    title: refused ? REFUSED_TITLE : TITLES[kind],
-    message: useBackendMessage ? (x.message as string) : refused ? REFUSED_MESSAGE : SAFE_MESSAGES[kind],
+    title: refused ? (de ? "Die Aktion konnte nicht abgeschlossen werden" : REFUSED_TITLE) : (de ? TITLES_DE : TITLES)[kind],
+    message: useBackendMessage ? (x.message as string) : refused ? (de ? "Bitte prüfen Sie Ihre Eingabe und versuchen Sie es erneut." : REFUSED_MESSAGE) : (de ? SAFE_MESSAGES_DE : SAFE_MESSAGES)[kind],
     explained: false,
     code: x.code,
     requestId: x.requestId,

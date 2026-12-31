@@ -1,3 +1,4 @@
+import { useMobileCopy } from "../mobile-copy";
 /**
  * TIMEZONE PICKER — the web's IANA timezone selector (lib/timezones.ts
  * `timezoneOptions`), as a searchable sheet.
@@ -27,6 +28,7 @@ export function TimezonePickerSheet({
   onPick: (tz: string) => void;
   onClose: () => void;
 }) {
+  const mobileCopy = useMobileCopy();
   const [filter, setFilter] = useState("");
   const zones = useMemo(() => (visible ? supportedTimezones() : []), [visible]);
   const shown = useMemo(() => {
@@ -39,19 +41,19 @@ export function TimezonePickerSheet({
 
   return (
     <ProovraSheet visible={visible} title={title} onClose={onClose}>
-      <ProovraFormField label="Search timezones">
-        <ProovraInput value={filter} onChangeText={setFilter} placeholder="e.g. Berlin" autoCapitalize="none" accessibilityLabel="Search timezones" />
+      <ProovraFormField label={mobileCopy("Search timezones")}>
+        <ProovraInput value={filter} onChangeText={setFilter} placeholder={mobileCopy("e.g. Berlin")} autoCapitalize="none" accessibilityLabel={mobileCopy("Search timezones")} />
       </ProovraFormField>
       {zones.length === 0 ? (
         <ProovraText variant="label" color={theme.color.ink.muted}>
-          This device cannot list timezones. Use your current timezone instead.
+          {mobileCopy("This device cannot list timezones. Use your current timezone instead.")}
         </ProovraText>
       ) : (
         shown.map((tz) => (
           <ProovraListRow
             key={tz}
             title={timezoneLabel(tz)}
-            trailing={tz === current ? <ProovraBadge label="Current" tone="verified" /> : undefined}
+            trailing={tz === current ? <ProovraBadge label={mobileCopy("Current")} tone="verified" /> : undefined}
             onPress={() => onPick(tz)}
           />
         ))

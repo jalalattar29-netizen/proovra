@@ -1,3 +1,4 @@
+import { useMobileCopy } from "../../../src/mobile-copy";
 /**
  * LEGAL DOCUMENT READER — the native port of `apps/web/app/legal/[slug]` and
  * `apps/web/app/(app)/settings/legal/[slug]`.
@@ -44,6 +45,7 @@ type State =
   | { phase: "failed" };
 
 export default function LegalDocumentScreen() {
+  const mobileCopy = useMobileCopy();
   const router = useRouter();
   const params = useLocalSearchParams<{ slug?: string | string[] }>();
   const slug = Array.isArray(params.slug) ? params.slug[0] : params.slug;
@@ -110,7 +112,7 @@ export default function LegalDocumentScreen() {
     <ProovraScreen testID="legal-document" scroll={false}>
       <ScrollView ref={scrollRef} contentContainerStyle={{ gap: theme.space.s4, paddingBottom: theme.space.s6 }}>
       <ProovraPageHeader
-        title={state.phase === "loaded" ? state.doc.title : "Legal"}
+        title={state.phase === "loaded" ? state.doc.title : mobileCopy("Legal")}
         eyebrow="Legal"
         subtitle={
           state.phase === "loaded" && state.doc.lastUpdated
@@ -119,7 +121,7 @@ export default function LegalDocumentScreen() {
         }
         secondaryActions={
           <ProovraButton
-            label="Back"
+            label={mobileCopy("Back")}
             variant="ghost"
             fullWidth={false}
             onPress={() => router.back()}
@@ -127,25 +129,25 @@ export default function LegalDocumentScreen() {
         }
       />
 
-      {state.phase === "loading" ? <ProovraLoadingState label="Loading document" /> : null}
+      {state.phase === "loading" ? <ProovraLoadingState label={mobileCopy("Loading document")} /> : null}
 
       {state.phase === "failed" ? (
         <ProovraErrorState
-          message="This document could not be loaded."
+          message={mobileCopy("This document could not be loaded.")}
           onRetry={() => void load()}
         />
       ) : null}
 
       {state.phase === "missing" ? (
         <ProovraCard>
-          <ProovraText variant="h3">No such document</ProovraText>
+          <ProovraText variant="h3">{mobileCopy("No such document")}</ProovraText>
           <ProovraText variant="body" color={theme.color.ink.secondary}>
             {slug
               ? `There is no legal document called "${slug}".`
-              : "No document was requested."}
+              : mobileCopy("No document was requested.")}
           </ProovraText>
           <ProovraButton
-            label="Browse legal documents"
+            label={mobileCopy("Browse legal documents")}
             variant="secondary"
             onPress={() => router.replace("/legal")}
           />
@@ -158,7 +160,7 @@ export default function LegalDocumentScreen() {
             variant="label"
             weight="semibold"
             accessibilityRole="link"
-            accessibilityLabel="On this page"
+            accessibilityLabel={mobileCopy("On this page")}
             onPress={() => setTocOpen((o) => !o)}
           >
             {`On this page ${tocOpen ? "▴" : "▾"}`}

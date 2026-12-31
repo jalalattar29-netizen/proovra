@@ -1,3 +1,4 @@
+import { useMobileCopy } from "../../src/mobile-copy";
 /**
  * TRUST CENTER — the native port of `apps/web/app/(app)/trust-center/*`.
  *
@@ -53,6 +54,7 @@ import {
 import { SubprocessorRegistry, TrustStatusPanel } from "../../src/ui/trust-live";
 
 export default function TrustCenterScreen() {
+  const mobileCopy = useMobileCopy();
   const router = useRouter();
   const [sections, setSections] = useState<Record<string, TrustSectionState | "loading">>({});
   const [open, setOpen] = useState<TrustArticle | null>(null);
@@ -108,11 +110,11 @@ export default function TrustCenterScreen() {
   return (
     <ProovraScreen shell testID="trust-center">
       <ProovraPageHeader
-        title="Trust Center"
+        title={mobileCopy("Trust Center")}
         eyebrow="Trust"
-        subtitle="How PROOVRA verifies evidence, and what it does not claim."
+        subtitle={mobileCopy("How PROOVRA verifies evidence, and what it does not claim.")}
         secondaryActions={
-          <ProovraButton label="Back" variant="ghost" fullWidth={false} onPress={() => router.back()} />
+          <ProovraButton label={mobileCopy("Back")} variant="ghost" fullWidth={false} onPress={() => router.back()} />
         }
       />
 
@@ -140,14 +142,14 @@ export default function TrustCenterScreen() {
       </ProovraCard>
 
       <ProovraCard>
-        <ProovraBadge label="What PROOVRA does not claim" tone="governance" />
+        <ProovraBadge label={mobileCopy("What PROOVRA does not claim")} tone="governance" />
         <ProovraText variant="bodySm" color={theme.color.ink.secondary}>
           {TRUST_CENTER_PAGE_BOUNDARY_CALLOUT}
         </ProovraText>
       </ProovraCard>
 
       {/* The public Trust page's seven-step flow (app/trust/page.tsx:904), verbatim. */}
-      <ProovraPageSection title="Trust flow">
+      <ProovraPageSection title={mobileCopy("Trust flow")}>
         <ProovraCard testID="trust-flow">
           <ProovraText variant="h3" weight="semibold">{TRUST_FLOW_TITLE}</ProovraText>
           <ProovraText variant="label" color={theme.color.ink.secondary}>{TRUST_FLOW_INTRO}</ProovraText>
@@ -161,7 +163,7 @@ export default function TrustCenterScreen() {
         </ProovraCard>
       </ProovraPageSection>
 
-      <ProovraPageSection title="How PROOVRA works">
+      <ProovraPageSection title={mobileCopy("How PROOVRA works")}>
         {TRUST_CENTER_SECTIONS.map((section) => (
           <ProovraCard key={section.id}>
             <ProovraText variant="body" weight="semibold">
@@ -183,7 +185,7 @@ export default function TrustCenterScreen() {
             {section.limitations.length > 0 ? (
               <>
                 <ProovraText variant="label" weight="semibold" color={theme.color.ink.muted}>
-                  Limitations
+                  {mobileCopy("Limitations")}
                 </ProovraText>
                 {section.limitations.map((l, i) => (
                   <ProovraText key={`l${i}`} variant="label" color={theme.color.ink.muted}>
@@ -206,21 +208,21 @@ export default function TrustCenterScreen() {
             {/* T-14 — the live per-workspace capability table the web mounts on /trust-center/ai-disclosure. */}
             {section.kind === "AI_DISCLOSURE" ? <AiCapabilityStatus /> : null}
             {state === "loading" || state === undefined ? (
-              <ProovraEmpty presence="inline" title="Loading…" framed={false} />
+              <ProovraEmpty presence="inline" title={mobileCopy("Loading…")} framed={false} />
             ) : state.phase === "locked" ? (
               <ProovraEmpty
                 presence="inline"
-                title="Not included in your plan"
+                title={mobileCopy("Not included in your plan")}
                 purpose="The Trust Center is available on plans that include it."
               />
             ) : state.phase === "degraded" ? (
               <ProovraCard>
-                <ProovraBadge label="Unavailable" tone="risk" />
+                <ProovraBadge label={mobileCopy("Unavailable")} tone="risk" />
                 <ProovraText variant="bodySm" color={theme.color.ink.secondary}>
-                  This section could not be read. The other sections are unaffected.
+                  {mobileCopy("This section could not be read. The other sections are unaffected.")}
                 </ProovraText>
                 <ProovraButton
-                  label="Try again"
+                  label={mobileCopy("Try again")}
                   variant="secondary"
                   fullWidth={false}
                   onPress={() => void load()}
@@ -229,7 +231,7 @@ export default function TrustCenterScreen() {
             ) : state.phase === "empty" ? (
               <ProovraEmpty
                 presence="inline"
-                title="Nothing published yet"
+                title={mobileCopy("Nothing published yet")}
                 purpose="Published articles for this section appear here."
               />
             ) : (
@@ -274,12 +276,12 @@ export default function TrustCenterScreen() {
             */}
             {versions === null ? null : versions.length <= 1 ? (
               <ProovraText variant="label" color={theme.color.ink.muted}>
-                This is the only version on record.
+                {mobileCopy("This is the only version on record.")}
               </ProovraText>
             ) : (
               <>
                 <ProovraButton
-                  label={showVersions ? "Hide earlier versions" : `Earlier versions (${versions.length - 1})`}
+                  label={showVersions ? mobileCopy("Hide earlier versions") : `Earlier versions (${versions.length - 1})`}
                   variant="ghost"
                   fullWidth={false}
                   onPress={() => setShowVersions((v) => !v)}
@@ -293,7 +295,7 @@ export default function TrustCenterScreen() {
                         <ProovraText variant="label" color={theme.color.ink.muted}>
                           {isPublishedVersion(v)
                             ? `Published ${formatUserDateTime(v.publishedAtIso as string)}`
-                            : "Never published"}
+                            : mobileCopy("Never published")}
                         </ProovraText>
                         {v.summary ? (
                           <ProovraText variant="bodySm" color={theme.color.ink.secondary}>

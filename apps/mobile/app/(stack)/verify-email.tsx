@@ -1,3 +1,4 @@
+import { useMobileCopy } from "../../src/mobile-copy";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { View, StyleSheet } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -55,6 +56,7 @@ const RESEND_HOLD_MS = 60_000;
 const SUCCESS_HOLD_MS = 1_200;
 
 export default function VerifyEmailScreen() {
+  const mobileCopy = useMobileCopy();
   const router = useRouter();
   const completeLogin = useCompleteLogin();
   const { token: currentToken, user: currentUser, authReady } = useAuth();
@@ -190,102 +192,102 @@ export default function VerifyEmailScreen() {
     }
   };
 
-  const backToSignIn = <ProovraButton label="Back to sign in" variant="ghost" onPress={() => router.replace("/(stack)/auth")} />;
+  const backToSignIn = <ProovraButton label={mobileCopy("Back to sign in")} variant="ghost" onPress={() => router.replace("/(stack)/auth")} />;
   const form = (
     <>
-      <ProovraFormField label="Email address">
-        <ProovraInput value={email} onChangeText={setEmail} placeholder="you@example.com" keyboardType="email-address" autoCapitalize="none" accessibilityLabel="Email address" />
+      <ProovraFormField label={mobileCopy("Email address")}>
+        <ProovraInput value={email} onChangeText={setEmail} placeholder="you@example.com" keyboardType="email-address" autoCapitalize="none" accessibilityLabel={mobileCopy("Email address")} />
       </ProovraFormField>
-      <ProovraButton label={resendBusy ? "Resend pending…" : "Resend verification email"} disabled={resendBusy || !email.trim()} onPress={() => void resend()} />
+      <ProovraButton label={resendBusy ? mobileCopy("Resend pending…") : mobileCopy("Resend verification email")} disabled={resendBusy || !email.trim()} onPress={() => void resend()} />
       {backToSignIn}
     </>
   );
 
   return (
     <ProovraScreen scroll={false} width="form" backdrop="auth">
-      <ProovraSection title="Verifying your email">
+      <ProovraSection title={mobileCopy("Verifying your email")}>
         <ProovraCard>
           {state === "verifying" ? (
             <View style={styles.stack}>
-              <ProovraLoadingState label="Confirming your account" />
+              <ProovraLoadingState label={mobileCopy("Confirming your account")} />
               <ProovraText variant="bodySm" color={theme.color.ink.secondary} center>
-                One moment while we confirm the verification link.
+                {mobileCopy("One moment while we confirm the verification link.")}
               </ProovraText>
             </View>
           ) : state === "password" ? (
             <View style={styles.stack} testID="verify-password">
-              <ProovraText variant="label" weight="semibold" color={theme.color.ink.secondary}>One more step</ProovraText>
-              <ProovraText variant="h3" weight="semibold">Confirm your password</ProovraText>
+              <ProovraText variant="label" weight="semibold" color={theme.color.ink.secondary}>{mobileCopy("One more step")}</ProovraText>
+              <ProovraText variant="h3" weight="semibold">{mobileCopy("Confirm your password")}</ProovraText>
               <ProovraText variant="bodySm" color={theme.color.ink.secondary}>
-                Enter the password you chose when you created this account to finish verifying your email.
+                {mobileCopy("Enter the password you chose when you created this account to finish verifying your email.")}
               </ProovraText>
-              <ProovraFormField label="Password">
-                <ProovraInput value={password} onChangeText={setPassword} secureTextEntry autoCapitalize="none" accessibilityLabel="Password" />
+              <ProovraFormField label={mobileCopy("Password")}>
+                <ProovraInput value={password} onChangeText={setPassword} secureTextEntry autoCapitalize="none" accessibilityLabel={mobileCopy("Password")} />
               </ProovraFormField>
               {passwordError ? (
                 <View testID="verify-password-error"><ProovraText variant="bodySm" color={theme.color.status.risk.fg}>{passwordError}</ProovraText></View>
               ) : null}
-              <ProovraButton label={passwordBusy ? "Verifying…" : "Verify my email"} disabled={passwordBusy || !password} onPress={() => void submitPassword()} />
+              <ProovraButton label={passwordBusy ? mobileCopy("Verifying…") : mobileCopy("Verify my email")} disabled={passwordBusy || !password} onPress={() => void submitPassword()} />
               <ProovraText variant="bodySm" color={theme.color.ink.secondary}>
-                Did you not create this account, or forgot the password? Set a new password from a link sent to this address. It replaces any password already on the account.
+                {mobileCopy("Did you not create this account, or forgot the password? Set a new password from a link sent to this address. It replaces any password already on the account.")}
               </ProovraText>
-              <ProovraButton label="Set a new password" variant="ghost" onPress={() => router.replace("/(stack)/forgot-password")} />
+              <ProovraButton label={mobileCopy("Set a new password")} variant="ghost" onPress={() => router.replace("/(stack)/forgot-password")} />
             </View>
           ) : state === "success" ? (
             <View style={styles.stack} testID="verify-success">
-              <ProovraText variant="label" weight="semibold" color={theme.color.status.verified.fg}>Verified</ProovraText>
-              <ProovraText variant="h3" weight="semibold">Email verified</ProovraText>
+              <ProovraText variant="label" weight="semibold" color={theme.color.status.verified.fg}>{mobileCopy("Verified")}</ProovraText>
+              <ProovraText variant="h3" weight="semibold">{mobileCopy("Email verified")}</ProovraText>
               <ProovraText variant="bodySm" color={theme.color.ink.secondary}>
-                Your account has been successfully verified. You’ll land in your PROOVRA workspace in a moment.
+                {mobileCopy("Your account has been successfully verified. You’ll land in your PROOVRA workspace in a moment.")}
               </ProovraText>
-              <ProovraButton label="Continue to PROOVRA" onPress={continueToApp} />
+              <ProovraButton label={mobileCopy("Continue to PROOVRA")} onPress={continueToApp} />
             </View>
           ) : state === "switch" ? (
             <View style={styles.stack} testID="verify-switch-account">
-              <ProovraText variant="label" weight="semibold" color={theme.color.status.verified.fg}>Email verified</ProovraText>
-              <ProovraText variant="h3" weight="semibold">Switch account?</ProovraText>
+              <ProovraText variant="label" weight="semibold" color={theme.color.status.verified.fg}>{mobileCopy("Email verified")}</ProovraText>
+              <ProovraText variant="h3" weight="semibold">{mobileCopy("Switch account?")}</ProovraText>
               <ProovraText variant="bodySm" color={theme.color.ink.secondary}>
                 {`This device is signed in as ${currentUser?.email ?? "another account"}. The link you opened belongs to ${session.current?.user?.email ?? "a different account"}.`}
               </ProovraText>
               <ProovraText variant="bodySm" color={theme.color.ink.secondary}>
-                Switching signs the current account out on this device, ends any capture in progress and removes what it left here. If you did not expect this link, stay signed in.
+                {mobileCopy("Switching signs the current account out on this device, ends any capture in progress and removes what it left here. If you did not expect this link, stay signed in.")}
               </ProovraText>
-              <ProovraButton label="Switch to this account" variant="secondary" disabled={stayBusy} onPress={continueToApp} />
-              <ProovraButton label="Stay signed in" loading={stayBusy} onPress={() => void staySignedIn()} />
+              <ProovraButton label={mobileCopy("Switch to this account")} variant="secondary" disabled={stayBusy} onPress={continueToApp} />
+              <ProovraButton label={mobileCopy("Stay signed in")} loading={stayBusy} onPress={() => void staySignedIn()} />
             </View>
           ) : state === "missing-token" ? (
             <View style={styles.stack} testID="verify-missing-token">
-              <ProovraText variant="label" weight="semibold" color={theme.color.status.risk.fg}>Missing token</ProovraText>
-              <ProovraText variant="h3" weight="semibold">Verification link not recognised</ProovraText>
+              <ProovraText variant="label" weight="semibold" color={theme.color.status.risk.fg}>{mobileCopy("Missing token")}</ProovraText>
+              <ProovraText variant="h3" weight="semibold">{mobileCopy("Verification link not recognised")}</ProovraText>
               <ProovraText variant="bodySm" color={theme.color.ink.secondary}>
-                Open the verification link directly from your email. If you no longer have it, you can request a new one from the sign-in page.
+                {mobileCopy("Open the verification link directly from your email. If you no longer have it, you can request a new one from the sign-in page.")}
               </ProovraText>
               {backToSignIn}
             </View>
           ) : state === "invalid" ? (
             <View style={styles.stack} testID="verify-invalid">
-              <ProovraText variant="label" weight="semibold" color={theme.color.status.risk.fg}>Link expired</ProovraText>
-              <ProovraText variant="h3" weight="semibold">Verification link invalid or expired</ProovraText>
+              <ProovraText variant="label" weight="semibold" color={theme.color.status.risk.fg}>{mobileCopy("Link expired")}</ProovraText>
+              <ProovraText variant="h3" weight="semibold">{mobileCopy("Verification link invalid or expired")}</ProovraText>
               <ProovraText variant="bodySm" color={theme.color.ink.secondary}>
-                This link has already been used or has expired. Enter your email and we’ll send a fresh verification email.
+                {mobileCopy("This link has already been used or has expired. Enter your email and we’ll send a fresh verification email.")}
               </ProovraText>
               {form}
             </View>
           ) : state === "rate-limited" || state === "unreachable" ? (
             <View style={styles.stack} testID={`verify-${state}`}>
               <ProovraText variant="label" weight="semibold" color={theme.color.status.risk.fg}>
-                {state === "rate-limited" ? "Too many attempts" : "Not confirmed yet"}
+                {state === "rate-limited" ? mobileCopy("Too many attempts") : mobileCopy("Not confirmed yet")}
               </ProovraText>
               <ProovraText variant="h3" weight="semibold">
-                {state === "rate-limited" ? "Too many attempts — wait a moment" : "We couldn’t check your link just now"}
+                {state === "rate-limited" ? mobileCopy("Too many attempts — wait a moment") : mobileCopy("We couldn’t check your link just now")}
               </ProovraText>
               <ProovraText variant="bodySm" color={theme.color.ink.secondary}>
                 {state === "rate-limited"
-                  ? "There have been too many verification attempts from this connection. Wait a minute and try again — your link still works."
-                  : "PROOVRA could not be reached to confirm this link. Check your connection and try again — your link has not been used and still works."}
+                  ? mobileCopy("There have been too many verification attempts from this connection. Wait a minute and try again — your link still works.")
+                  : mobileCopy("PROOVRA could not be reached to confirm this link. Check your connection and try again — your link has not been used and still works.")}
               </ProovraText>
               <ProovraButton
-                label="Try again"
+                label={mobileCopy("Try again")}
                 onPress={() => {
                   setState("verifying");
                   void submit();
@@ -295,25 +297,25 @@ export default function VerifyEmailScreen() {
             </View>
           ) : state === "resend-sent" ? (
             <View style={styles.stack} testID="verify-resend-sent">
-              <ProovraText variant="label" weight="semibold" color={theme.color.status.verified.fg}>Email sent</ProovraText>
-              <ProovraText variant="h3" weight="semibold">Check your inbox</ProovraText>
+              <ProovraText variant="label" weight="semibold" color={theme.color.status.verified.fg}>{mobileCopy("Email sent")}</ProovraText>
+              <ProovraText variant="h3" weight="semibold">{mobileCopy("Check your inbox")}</ProovraText>
               <ProovraText variant="bodySm" color={theme.color.ink.secondary}>
-                If an account exists for that address and still needs verification, we’ve sent a fresh link. Verification links expire after 24 hours.
+                {mobileCopy("If an account exists for that address and still needs verification, we’ve sent a fresh link. Verification links expire after 24 hours.")}
               </ProovraText>
               {backToSignIn}
             </View>
           ) : (
             <View style={styles.stack} testID="verify-resend-error">
-              <ProovraText variant="label" weight="semibold" color={theme.color.status.risk.fg}>Retry needed</ProovraText>
-              <ProovraText variant="h3" weight="semibold">We couldn’t send the email</ProovraText>
+              <ProovraText variant="label" weight="semibold" color={theme.color.status.risk.fg}>{mobileCopy("Retry needed")}</ProovraText>
+              <ProovraText variant="h3" weight="semibold">{mobileCopy("We couldn’t send the email")}</ProovraText>
               <ProovraText variant="bodySm" color={theme.color.ink.secondary}>
-                Please wait a moment and try again. If the issue persists, contact support.
+                {mobileCopy("Please wait a moment and try again. If the issue persists, contact support.")}
               </ProovraText>
               {form}
             </View>
           )}
           <ProovraText variant="label" color={theme.color.ink.muted} center style={styles.hint}>
-            Open the verification link on the device where you are signing in.
+            {mobileCopy("Open the verification link on the device where you are signing in.")}
           </ProovraText>
         </ProovraCard>
       </ProovraSection>

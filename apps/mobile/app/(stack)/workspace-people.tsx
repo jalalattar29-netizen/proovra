@@ -1,3 +1,4 @@
+import { useMobileCopy } from "../../src/mobile-copy";
 /**
  * WORKSPACE PEOPLE — the native port of `apps/web/app/(app)/teams/[id]/page.tsx`
  * ("Members & Access").
@@ -119,6 +120,7 @@ type Phase = "loading" | "ready" | "failed";
 type RosterState = "loading" | "ready" | "failed";
 
 export default function WorkspacePeopleScreen() {
+  const mobileCopy = useMobileCopy();
   const router = useRouter();
   const { addToast } = useToast();
   const { context, envelope, refresh: refreshContext } = usePlatformContext();
@@ -493,21 +495,21 @@ export default function WorkspacePeopleScreen() {
 
   const header = (subtitle: string | undefined, withActions: boolean) => (
     <ProovraPageHeader
-      title="Members & Access"
+      title={mobileCopy("Members & Access")}
       eyebrow={overview?.name ?? "Workspace"}
       subtitle={subtitle}
       secondaryActions={
         <>
-          <ProovraButton label="Back" variant="ghost" fullWidth={false} onPress={() => router.back()} />
+          <ProovraButton label={mobileCopy("Back")} variant="ghost" fullWidth={false} onPress={() => router.back()} />
           {/* T-15 — the server's role → capability catalog (TeamPermissionMatrix). */}
           {withActions ? (
-            <ProovraButton label="Role permissions" variant="secondary" fullWidth={false} onPress={() => setPermissionsOpen(true)} />
+            <ProovraButton label={mobileCopy("Role permissions")} variant="secondary" fullWidth={false} onPress={() => setPermissionsOpen(true)} />
           ) : null}
         </>
       }
       primaryAction={
         withActions && canManage && !collaborationNotIncluded ? (
-          <ProovraButton label="Invite person" fullWidth={false} onPress={() => setInviteOpen(true)} />
+          <ProovraButton label={mobileCopy("Invite person")} fullWidth={false} onPress={() => setInviteOpen(true)} />
         ) : undefined
       }
     />
@@ -528,21 +530,21 @@ export default function WorkspacePeopleScreen() {
       {!teamId ? (
         <ProovraEmpty
           presence="page"
-          title="No workspace is selected"
+          title={mobileCopy("No workspace is selected")}
           purpose="People are managed inside a workspace. Switch to one, and this opens its members and invitations."
         />
       ) : null}
 
-      {teamId && phase === "loading" ? <ProovraLoadingState label="Loading members" /> : null}
+      {teamId && phase === "loading" ? <ProovraLoadingState label={mobileCopy("Loading members")} /> : null}
       {teamId && phase === "failed" ? (
         <ProovraEmpty
           presence="page"
-          title="Couldn't load this workspace"
+          title={mobileCopy("Couldn't load this workspace")}
           purpose={loadError ?? "Workspace not found, or you no longer have access to it."}
           action={
             <View style={{ gap: theme.space.s2, alignItems: "center" }}>
-              <ProovraButton label="Try again" fullWidth={false} onPress={() => void load()} />
-              <ProovraButton label="Back to workspaces" variant="secondary" fullWidth={false} onPress={() => router.push("/spaces" as never)} />
+              <ProovraButton label={mobileCopy("Try again")} fullWidth={false} onPress={() => void load()} />
+              <ProovraButton label={mobileCopy("Back to workspaces")} variant="secondary" fullWidth={false} onPress={() => router.push("/spaces" as never)} />
             </View>
           }
         />
@@ -581,38 +583,38 @@ export default function WorkspacePeopleScreen() {
           {seats && seats.seatLimit !== null && seats.seatLimit > 0 && available === 0 ? (
             <ProovraCard testID="people-seats-full">
               <ProovraText variant="bodySm" weight="semibold">
-                Every seat is in use.
+                {mobileCopy("Every seat is in use.")}
               </ProovraText>
               <ProovraText variant="label" color={theme.color.ink.secondary}>
-                You can still send invitations, but an invited person can join only once a seat frees up or the contract adds seats.
+                {mobileCopy("You can still send invitations, but an invited person can join only once a seat frees up or the contract adds seats.")}
               </ProovraText>
-              <ProovraButton label="Review plan and seats" variant="ghost" fullWidth={false} onPress={() => router.push("/billing" as never)} />
+              <ProovraButton label={mobileCopy("Review plan and seats")} variant="ghost" fullWidth={false} onPress={() => router.push("/billing" as never)} />
             </ProovraCard>
           ) : null}
 
           {/* PRO-T1-06 - an ownership offer addressed to the viewer. */}
           <OwnershipOffers onAccepted={() => load()} />
-          <ProovraPageSection title="Members">
+          <ProovraPageSection title={mobileCopy("Members")}>
             <ProovraFilterSearch
               value={memberQuery}
               onChange={setMemberQuery}
-              placeholder={canManage ? "Search by name or email" : "Search by name"}
+              placeholder={canManage ? mobileCopy("Search by name or email") : mobileCopy("Search by name")}
             />
             <ProovraFilterChips
-              label="Filter members by status"
+              label={mobileCopy("Filter members by status")}
               value={memberStatus}
               onChange={(v) => setMemberStatus(v as MemberStatusFilter)}
               options={MEMBER_STATUS_FILTERS}
             />
             {roster === "loading" ? (
               <ProovraText variant="label" color={theme.color.ink.muted}>
-                Loading members…
+                {mobileCopy("Loading members…")}
               </ProovraText>
             ) : roster === "failed" ? (
               <ProovraEmpty
                 presence="inline"
                 title={rosterError ?? "The member list could not be loaded."}
-                action={<ProovraButton label="Try again" variant="secondary" fullWidth={false} onPress={() => void reloadRoster()} />}
+                action={<ProovraButton label={mobileCopy("Try again")} variant="secondary" fullWidth={false} onPress={() => void reloadRoster()} />}
               />
             ) : members.length === 0 && filtered ? (
               <ProovraEmpty
@@ -623,10 +625,10 @@ export default function WorkspacePeopleScreen() {
             ) : members.length === 0 ? (
               <ProovraEmpty
                 presence="inline"
-                title="Nobody has access to this workspace yet"
+                title={mobileCopy("Nobody has access to this workspace yet")}
                 purpose="Invite a colleague to give them access to this workspace's evidence, cases and reports."
                 action={
-                  canManage && !collaborationNotIncluded ? <ProovraButton label="Invite person" fullWidth={false} onPress={() => setInviteOpen(true)} /> : undefined
+                  canManage && !collaborationNotIncluded ? <ProovraButton label={mobileCopy("Invite person")} fullWidth={false} onPress={() => setInviteOpen(true)} /> : undefined
                 }
               />
             ) : (
@@ -654,8 +656,8 @@ export default function WorkspacePeopleScreen() {
                           <ProovraBadge label={memberStatusLabel(m.status)} tone={memberStatusTone(m.status)} />
                           {canLeaveWorkspace(m, selfId) ? (
                             <ProovraButton
-                              label="Leave workspace"
-                              accessibilityLabel="Leave this workspace"
+                              label={mobileCopy("Leave workspace")}
+                              accessibilityLabel={mobileCopy("Leave this workspace")}
                               variant="ghost"
                               fullWidth={false}
                               testID="workspace-leave"
@@ -664,7 +666,7 @@ export default function WorkspacePeopleScreen() {
                           ) : null}
                           {canRemoveMember(m, canManage, selfId) ? (
                             <ProovraButton
-                              label="Remove"
+                              label={mobileCopy("Remove")}
                               accessibilityLabel={`Remove ${m.displayName}`}
                               variant="ghost"
                               fullWidth={false}
@@ -684,28 +686,27 @@ export default function WorkspacePeopleScreen() {
               </ProovraText>
             ) : null}
             {roster === "ready" && cursor ? (
-              <ProovraButton label="Load more" variant="secondary" loading={busy} onPress={() => void loadMore()} />
+              <ProovraButton label={mobileCopy("Load more")} variant="secondary" loading={busy} onPress={() => void loadMore()} />
             ) : null}
           </ProovraPageSection>
 
           {/* PENDING INVITATIONS — rendered when there are any, or when the
               viewer can create one. Zero is a sentence, not a slab. */}
           {invites.length > 0 || canManage ? (
-            <ProovraPageSection title="Pending invitations">
+            <ProovraPageSection title={mobileCopy("Pending invitations")}>
               {canManage && invitesRead !== "ready" ? (
                 <ProovraEmpty
                   presence="inline"
                   title={
                     invitesRead === "refused"
-                      ? "Your role cannot list this workspace's invitations."
-                      : "Pending invitations could not be loaded."
+                      ? mobileCopy("Your role cannot list this workspace's invitations.")
+                      : mobileCopy("Pending invitations could not be loaded.")
                   }
-                  action={<ProovraButton label="Try again" variant="secondary" fullWidth={false} onPress={() => void reloadInvites()} />}
+                  action={<ProovraButton label={mobileCopy("Try again")} variant="secondary" fullWidth={false} onPress={() => void reloadInvites()} />}
                 />
               ) : invites.length === 0 ? (
                 <ProovraText variant="bodySm" color={theme.color.ink.secondary}>
-                  No invitations outstanding — everyone invited has either joined or had their invitation withdrawn. New
-                  invitations are delivered by email.
+                  {mobileCopy("No invitations outstanding — everyone invited has either joined or had their invitation withdrawn. New invitations are delivered by email.")}
                 </ProovraText>
               ) : (
                 <ProovraCard>
@@ -739,7 +740,7 @@ export default function WorkspacePeopleScreen() {
                         <View style={{ gap: theme.space.s1 }}>
                           <View style={{ flexDirection: "row", gap: theme.space.s2 }}>
                             <ProovraButton
-                              label="Resend"
+                              label={mobileCopy("Resend")}
                               accessibilityLabel={`Resend invitation to ${i.email}`}
                               variant="secondary"
                               fullWidth={false}
@@ -748,7 +749,7 @@ export default function WorkspacePeopleScreen() {
                               onPress={() => void resend(i)}
                             />
                             <ProovraButton
-                              label="Revoke"
+                              label={mobileCopy("Revoke")}
                               accessibilityLabel={`Revoke invitation to ${i.email}`}
                               variant="ghost"
                               fullWidth={false}
@@ -757,7 +758,7 @@ export default function WorkspacePeopleScreen() {
                             />
                           </View>
                           <ProovraText variant="label" color={theme.color.ink.muted}>
-                            Resend sends a new link by email. The link sent earlier stops working.
+                            {mobileCopy("Resend sends a new link by email. The link sent earlier stops working.")}
                           </ProovraText>
                         </View>
                       ) : null}
@@ -770,7 +771,7 @@ export default function WorkspacePeopleScreen() {
 
           {/* RECENT ACTIVITY — a marker, a sentence, a time; only when there is any. */}
           {activity && activity.length > 0 ? (
-            <ProovraPageSection title="Recent activity">
+            <ProovraPageSection title={mobileCopy("Recent activity")}>
               <ProovraCard>
                 {activity.slice(0, RECENT_ACTIVITY_LIMIT).map((a) => (
                   <View key={a.id} style={{ flexDirection: "row", gap: theme.space.s2, paddingVertical: theme.space.s2 }}>
@@ -804,7 +805,7 @@ export default function WorkspacePeopleScreen() {
           {isWorkspaceOwner(overview) && overview?.lifecycle ? (
             <ProovraCard testID="people-lifecycle-pointer">
               <ProovraText variant="h3" weight="semibold">
-                Workspace lifecycle
+                {mobileCopy("Workspace lifecycle")}
               </ProovraText>
               <ProovraText variant="bodySm" color={theme.color.ink.secondary}>
                 {describeWorkspaceLifecycle(overview.lifecycle).explanation}
@@ -816,14 +817,14 @@ export default function WorkspacePeopleScreen() {
                   ends through offboarding and offers nothing here. */}
               {overview.lifecycle.kind === "PERSONAL" ? (
                 <ProovraButton
-                  label="Close account"
+                  label={mobileCopy("Close account")}
                   variant="secondary"
                   fullWidth={false}
                   onPress={() => router.push("/settings/privacy" as never)}
                 />
               ) : overview.lifecycle.kind === "OWNED" ? (
                 <ProovraButton
-                  label="Manage workspace lifecycle"
+                  label={mobileCopy("Manage workspace lifecycle")}
                   variant="secondary"
                   fullWidth={false}
                   onPress={() => router.push("/settings/workspace-lifecycle" as never)}
@@ -838,23 +839,22 @@ export default function WorkspacePeopleScreen() {
           {canManage && !collaborationNotIncluded ? (
             <ProovraCard testID="people-rail-invite">
               <ProovraText variant="h3" weight="semibold">
-                Invite people
+                {mobileCopy("Invite people")}
               </ProovraText>
               <ProovraText variant="bodySm" color={theme.color.ink.secondary}>
-                Send someone an invitation to join this workspace. They are delivered by email, and the recipient joins by
-                following the link in that message.
+                {mobileCopy("Send someone an invitation to join this workspace. They are delivered by email, and the recipient joins by following the link in that message.")}
               </ProovraText>
-              <ProovraButton label="Invite person" onPress={() => setInviteOpen(true)} />
+              <ProovraButton label={mobileCopy("Invite person")} onPress={() => setInviteOpen(true)} />
             </ProovraCard>
           ) : null}
 
           <ProovraPageSection
-            title="Workspace overview"
+            title={mobileCopy("Workspace overview")}
             actions={
               canManage ? (
                 <ProovraButton
-                  label="Rename"
-                  accessibilityLabel="Rename workspace"
+                  label={mobileCopy("Rename")}
+                  accessibilityLabel={mobileCopy("Rename workspace")}
                   variant="secondary"
                   fullWidth={false}
                   onPress={() => {
@@ -882,9 +882,9 @@ export default function WorkspacePeopleScreen() {
                 ]}
               />
               {/* The web People rail's Billing entry (teams/[id]/page.tsx:1978). */}
-              <ProovraButton label="Open billing" variant="secondary" fullWidth={false} onPress={() => router.push("/billing" as never)} />
+              <ProovraButton label={mobileCopy("Open billing")} variant="secondary" fullWidth={false} onPress={() => router.push("/billing" as never)} />
               <ProovraText variant="label" color={theme.color.ink.muted}>
-                Storage, subscription and payment for this workspace are managed in Billing.
+                {mobileCopy("Storage, subscription and payment for this workspace are managed in Billing.")}
               </ProovraText>
             </ProovraCard>
           </ProovraPageSection>
@@ -892,17 +892,17 @@ export default function WorkspacePeopleScreen() {
           {/* THE BRIDGE — a signpost to the operational groups, not documentation. */}
           <ProovraCard testID="people-collaboration-bridge">
             <ProovraText variant="h3" weight="semibold">
-              Collaboration Teams
+              {mobileCopy("Collaboration Teams")}
             </ProovraText>
             <ProovraText variant="bodySm" color={theme.color.ink.secondary}>
-              Group workspace members to control case access and coordinate work.
+              {mobileCopy("Group workspace members to control case access and coordinate work.")}
             </ProovraText>
-            <ProovraButton label="Organise members" variant="secondary" onPress={() => router.push("/(tabs)/teams" as never)} />
+            <ProovraButton label={mobileCopy("Organise members")} variant="secondary" onPress={() => router.push("/(tabs)/teams" as never)} />
           </ProovraCard>
 
           {/* T-14 — external collaborators and per-case revoke (web TeamAccessReviewCard). */}
           {teamId ? (
-            <ProovraPageSection title="External collaborators">
+            <ProovraPageSection title={mobileCopy("External collaborators")}>
               <ExternalCollaboratorsCard teamId={teamId} />
             </ProovraPageSection>
           ) : null}
@@ -918,35 +918,33 @@ export default function WorkspacePeopleScreen() {
 
       {/* INVITE — the canonical workspace invitation. Email only: that is the
           only channel the invitation service delivers through. */}
-      <ProovraSheet visible={inviteOpen} title="Invite a person to this workspace" onClose={() => setInviteOpen(false)}>
+      <ProovraSheet visible={inviteOpen} title={mobileCopy("Invite a person to this workspace")} onClose={() => setInviteOpen(false)}>
         <ProovraText variant="bodySm" color={theme.color.ink.secondary}>
-          They receive an email with a secure link. A pending invitation does not use a seat — the seat is claimed when they
-          accept.
+          {mobileCopy("They receive an email with a secure link. A pending invitation does not use a seat — the seat is claimed when they accept.")}
         </ProovraText>
         {roomLeft === false ? (
           <ProovraText variant="label" color={theme.color.status.pending.fg}>
-            Every seat is in use. The invitation is still sent; the person can join once a seat frees up.
+            {mobileCopy("Every seat is in use. The invitation is still sent; the person can join once a seat frees up.")}
           </ProovraText>
         ) : null}
-        <ProovraFormField label="Email address">
+        <ProovraFormField label={mobileCopy("Email address")}>
           <ProovraInput
             value={email}
             onChangeText={setEmail}
             placeholder="colleague@example.com"
             autoCapitalize="none"
             keyboardType="email-address"
-            accessibilityLabel="Email address to invite"
+            accessibilityLabel={mobileCopy("Email address to invite")}
           />
         </ProovraFormField>
         <ProovraFilterChips
-          label="Workspace role"
+          label={mobileCopy("Workspace role")}
           value={role}
           onChange={setRole}
           options={INVITABLE_ROLES.map((r) => ({ value: r, label: roleLabel(r) }))}
         />
         <ProovraText variant="label" color={theme.color.ink.muted}>
-          Access across this whole workspace. Roles inside a Collaboration Team are separate. Ownership is not granted by
-          invitation — it moves by transfer.
+          {mobileCopy("Access across this whole workspace. Roles inside a Collaboration Team are separate. Ownership is not granted by invitation — it moves by transfer.")}
         </ProovraText>
         {placementApplies ? (
           <View style={{ gap: theme.space.s1 }} testID="invite-placement-note">
@@ -965,9 +963,9 @@ export default function WorkspacePeopleScreen() {
           </View>
         ) : null}
         <View style={{ flexDirection: "row", gap: theme.space.s2, flexWrap: "wrap" }}>
-          <ProovraButton label="Cancel" variant="ghost" fullWidth={false} onPress={() => setInviteOpen(false)} />
+          <ProovraButton label={mobileCopy("Cancel")} variant="ghost" fullWidth={false} onPress={() => setInviteOpen(false)} />
           <ProovraButton
-            label={busy ? "Sending…" : "Send invitation"}
+            label={busy ? mobileCopy("Sending…") : mobileCopy("Send invitation")}
             fullWidth={false}
             loading={busy}
             disabled={!email.trim()}
@@ -1012,7 +1010,7 @@ export default function WorkspacePeopleScreen() {
           <ProovraListRow
             key={r}
             title={roleLabel(r)}
-            subtitle={roleFor && r.toUpperCase() === roleFor.role.toUpperCase() ? "Their current role" : undefined}
+            subtitle={roleFor && r.toUpperCase() === roleFor.role.toUpperCase() ? mobileCopy("Their current role") : undefined}
             onPress={() => {
               if (roleFor) void pickRole(roleFor, r);
             }}
@@ -1040,14 +1038,14 @@ export default function WorkspacePeopleScreen() {
         onCancel={() => setRoleConfirm(null)}
       />
 
-      <ProovraSheet visible={renaming} title="Rename this workspace" onClose={() => setRenaming(false)}>
-        <ProovraFormField label="Workspace name">
-          <ProovraInput value={draftName} onChangeText={setDraftName} autoCapitalize="sentences" accessibilityLabel="Workspace name" />
+      <ProovraSheet visible={renaming} title={mobileCopy("Rename this workspace")} onClose={() => setRenaming(false)}>
+        <ProovraFormField label={mobileCopy("Workspace name")}>
+          <ProovraInput value={draftName} onChangeText={setDraftName} autoCapitalize="sentences" accessibilityLabel={mobileCopy("Workspace name")} />
         </ProovraFormField>
         <View style={{ flexDirection: "row", gap: theme.space.s2 }}>
-          <ProovraButton label="Cancel" variant="ghost" fullWidth={false} onPress={() => setRenaming(false)} />
+          <ProovraButton label={mobileCopy("Cancel")} variant="ghost" fullWidth={false} onPress={() => setRenaming(false)} />
           <ProovraButton
-            label={busy ? "Saving…" : "Save name"}
+            label={busy ? mobileCopy("Saving…") : mobileCopy("Save name")}
             fullWidth={false}
             loading={busy}
             disabled={validateWorkspaceName(draftName) !== null}
@@ -1058,7 +1056,7 @@ export default function WorkspacePeopleScreen() {
 
       <ProovraConfirmSheet
         visible={revoking !== null}
-        title="Revoke this invitation?"
+        title={mobileCopy("Revoke this invitation?")}
         consequence={
           revoking
             ? `${revoking.email} will no longer be able to accept the invitation link. The recipient is not notified. To invite them again, send a fresh invitation.`
@@ -1073,7 +1071,7 @@ export default function WorkspacePeopleScreen() {
 
       <ProovraConfirmSheet
         visible={leaveOpen}
-        title="Leave this workspace?"
+        title={mobileCopy("Leave this workspace?")}
         consequence={LEAVE_WORKSPACE_CONSEQUENCE}
         confirmLabel="Leave workspace"
         tone="danger"

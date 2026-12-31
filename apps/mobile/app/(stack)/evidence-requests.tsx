@@ -1,3 +1,4 @@
+import { useMobileCopy } from "../../src/mobile-copy";
 /**
  * EVIDENCE REQUESTS — LIST (Native Convergence §8, Workstream E). Requests in the
  * active workspace the member participates in: GET /v1/evidence-requests?teamId=.
@@ -32,6 +33,7 @@ import {
 type Phase = "loading" | "ready" | "error" | "unavailable";
 
 export default function EvidenceRequestsScreen() {
+  const mobileCopy = useMobileCopy();
   const router = useRouter();
   // PRO-NC-03 (WS-ENT) — honour the status filter the Home priority sends.
   const params = useLocalSearchParams<{ status?: string | string[] }>();
@@ -70,17 +72,17 @@ export default function EvidenceRequestsScreen() {
   return (
     <ProovraScreen shell>
       <ProovraSection
-        title="Evidence requests"
-        action={<ProovraButton label="Back" variant="ghost" fullWidth={false} onPress={() => router.back()} />}
+        title={mobileCopy("Evidence requests")}
+        action={<ProovraButton label={mobileCopy("Back")} variant="ghost" fullWidth={false} onPress={() => router.back()} />}
       >
         {ctxLoading || phase === "loading" ? (
-          <ProovraLoadingState label="Loading requests…" />
+          <ProovraLoadingState label={mobileCopy("Loading requests…")} />
         ) : phase === "unavailable" ? (
-          <ProovraEmptyState title="Not available" message="Evidence requests aren’t available for this workspace." />
+          <ProovraEmptyState title={mobileCopy("Not available")} message={mobileCopy("Evidence requests aren’t available for this workspace.")} />
         ) : phase === "error" && error ? (
           <ProovraErrorState message={error.message} onRetry={load} />
         ) : items.length === 0 ? (
-          <ProovraEmptyState title="No evidence requests" message="Requests to submit evidence will appear here." />
+          <ProovraEmptyState title={mobileCopy("No evidence requests")} message={mobileCopy("Requests to submit evidence will appear here.")} />
         ) : (
           <ProovraCard>
             {items.map((req) => {

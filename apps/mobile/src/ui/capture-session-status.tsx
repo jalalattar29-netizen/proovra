@@ -1,3 +1,4 @@
+import { useMobileCopy } from "../mobile-copy";
 /**
  * CAPTURE SESSION STATUS (T-14 CaptureSessionPanel) — the web rail's session
  * status, command-center metrics, session metadata and integrity preparation.
@@ -23,29 +24,31 @@ import { ProovraKpiGrid } from "./patterns";
 const VISIBLE_LIMIT = 4;
 
 function IssueGroup({ title, issues, color }: { title: "Blockers" | "Warnings"; issues: ReadonlyArray<SessionReadinessIssue>; color: string }) {
+  const mobileCopy = useMobileCopy();
   const visible = issues.slice(0, VISIBLE_LIMIT);
   const overflow = issues.length - visible.length;
   return (
     <View style={{ gap: 4 }} testID={`capture-signals-${title.toLowerCase()}`}>
-      <ProovraText variant="label" weight="semibold" color={color}>{`${title} ${issues.length}`}</ProovraText>
+      <ProovraText variant="label" weight="semibold" color={color}>{`${mobileCopy(title)} ${issues.length}`}</ProovraText>
       {visible.map((issue, i) => (
         <View key={`${issue.code}-${issue.itemId ?? i}`}>
           <ProovraText variant="bodySm" weight="semibold">{issue.label}</ProovraText>
           {issue.detail ? <ProovraText variant="label" color={theme.color.ink.secondary}>{issue.detail}</ProovraText> : null}
         </View>
       ))}
-      {overflow > 0 ? <ProovraText variant="label" color={theme.color.ink.muted}>{`+${overflow} more ${title.toLowerCase()}`}</ProovraText> : null}
+      {overflow > 0 ? <ProovraText variant="label" color={theme.color.ink.muted}>{`+${overflow} ${mobileCopy(title)}`}</ProovraText> : null}
     </View>
   );
 }
 
 /** The web CaptureReadinessSignals: both groups, or one all-clear row said in words. */
 export function CaptureReadinessSignals({ readiness }: { readiness: SessionReadiness }) {
+  const mobileCopy = useMobileCopy();
   if (readiness.blockers.length === 0 && readiness.warnings.length === 0) {
     return (
       <View style={{ flexDirection: "row", gap: theme.space.s3 }} testID="capture-signals-clear">
-        <ProovraText variant="label" color={theme.color.status.verified.fg}>✓ No blockers</ProovraText>
-        <ProovraText variant="label" color={theme.color.status.verified.fg}>✓ No warnings</ProovraText>
+        <ProovraText variant="label" color={theme.color.status.verified.fg}>{mobileCopy("✓ No blockers")}</ProovraText>
+        <ProovraText variant="label" color={theme.color.status.verified.fg}>{mobileCopy("✓ No warnings")}</ProovraText>
       </View>
     );
   }
@@ -88,6 +91,7 @@ export function CaptureSessionStatus({
   /** The device refused location for this session (web locationPermissionDenied). */
   locationPermissionDenied?: boolean;
 }) {
+  const mobileCopy = useMobileCopy();
   const copy = SESSION_STATUS_COPY[readiness.status];
   // Web CaptureSessionPanel statusChecks — four facts, each already decided.
   const checks = [
@@ -104,13 +108,13 @@ export function CaptureSessionStatus({
       <View style={{ gap: theme.space.s2 }}>
         <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: theme.space.s2 }}>
           <View style={{ flex: 1 }}>
-            <ProovraText variant="label" color={theme.color.ink.muted}>Session status</ProovraText>
-            <ProovraText variant="h3" weight="semibold">{busy ? "Finalizing" : copy.label}</ProovraText>
+            <ProovraText variant="label" color={theme.color.ink.muted}>{mobileCopy("Session status")}</ProovraText>
+            <ProovraText variant="h3" weight="semibold">{busy ? mobileCopy("Finalizing") : copy.label}</ProovraText>
           </View>
-          <ProovraBadge label={busy ? "In progress" : "Draft"} tone={busy ? "pending" : "neutral"} />
+          <ProovraBadge label={busy ? mobileCopy("In progress") : mobileCopy("Draft")} tone={busy ? "pending" : "neutral"} />
         </View>
         <ProovraText variant="bodySm" color={theme.color.ink.secondary}>
-          {busy ? "Uploads and verification preparation are running. Keep this screen open." : copy.detail}
+          {busy ? mobileCopy("Uploads and verification preparation are running. Keep this screen open.") : copy.detail}
         </ProovraText>
         <ProovraText variant="label" color={theme.color.ink.secondary}>{`${readiness.requiredProgressPercent}% of required items mapped`}</ProovraText>
         <View style={{ gap: 2 }} testID="capture-status-checks">
@@ -121,7 +125,7 @@ export function CaptureSessionStatus({
           ))}
         </View>
 
-        <ProovraText variant="label" weight="bold" color={theme.color.ink.muted} style={{ textTransform: "uppercase", letterSpacing: 0.4 }}>Operations command center</ProovraText>
+        <ProovraText variant="label" weight="bold" color={theme.color.ink.muted} style={{ textTransform: "uppercase", letterSpacing: 0.4 }}>{mobileCopy("Operations command center")}</ProovraText>
         <ProovraText variant="bodySm" weight="semibold">{`${itemCount} item${itemCount === 1 ? "" : "s"} added`}</ProovraText>
 
         <ProovraKpiGrid
@@ -134,20 +138,20 @@ export function CaptureSessionStatus({
         />
         <CaptureReadinessSignals readiness={readiness} />
 
-        <ProovraText variant="label" weight="semibold">Session metadata</ProovraText>
-        <Row label="Session ID" value={sessionId} />
-        <Row label="Template" value={plan?.name ?? "General"} />
-        <Row label="Mode" value={planMode === "CHECKLIST_REQUIRED" ? "Checklist required" : "Flexible"} />
-        <Row label="Total size" value={formatCaptureFileSize(totalBytes)} />
+        <ProovraText variant="label" weight="semibold">{mobileCopy("Session metadata")}</ProovraText>
+        <Row label={mobileCopy("Session ID")} value={sessionId} />
+        <Row label={mobileCopy("Template")} value={plan?.name ?? "General"} />
+        <Row label={mobileCopy("Mode")} value={planMode === "CHECKLIST_REQUIRED" ? "Checklist required" : "Flexible"} />
+        <Row label={mobileCopy("Total size")} value={formatCaptureFileSize(totalBytes)} />
 
-        <ProovraText variant="label" weight="semibold">Integrity preparation</ProovraText>
-        <Row label="Fingerprint" value={itemCount > 0 ? "Queued" : "Waiting"} />
-        <Row label="Custody" value={itemCount > 0 ? "Ready after sign" : "Not started"} />
-        <Row label="Package" value="After finalization" />
-        <Row label="Location" value={useLocation ? "Included" : "Not included"} />
+        <ProovraText variant="label" weight="semibold">{mobileCopy("Integrity preparation")}</ProovraText>
+        <Row label={mobileCopy("Fingerprint")} value={itemCount > 0 ? "Queued" : "Waiting"} />
+        <Row label={mobileCopy("Custody")} value={itemCount > 0 ? "Ready after sign" : "Not started"} />
+        <Row label={mobileCopy("Package")} value="After finalization" />
+        <Row label={mobileCopy("Location")} value={useLocation ? "Included" : "Not included"} />
         {locationPermissionDenied ? (
           <ProovraText variant="label" color={theme.color.status.pending.fg} testID="capture-location-denied">
-            Location was not granted. The current session will continue without GPS metadata unless the selected plan requires it.
+            {mobileCopy("Location was not granted. The current session will continue without GPS metadata unless the selected plan requires it.")}
           </ProovraText>
         ) : null}
       </View>

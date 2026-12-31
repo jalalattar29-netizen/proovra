@@ -1,3 +1,4 @@
+import { useMobileCopy } from "../../src/mobile-copy";
 /**
  * MFA RECOVERY EMAIL VERIFICATION — the native port of
  * `apps/web/app/auth/mfa-recovery/verify/page.tsx`.
@@ -44,6 +45,7 @@ type State =
   | { kind: "error"; reason: MfaRecoveryFailure };
 
 export default function MfaRecoveryVerifyScreen() {
+  const mobileCopy = useMobileCopy();
   const router = useRouter();
   const params = useLocalSearchParams<{ id?: string | string[]; token?: string | string[] }>();
   const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
@@ -110,10 +112,10 @@ export default function MfaRecoveryVerifyScreen() {
       <ProovraPageHeader
         title={
           state.kind === "verifying"
-            ? "Verifying your recovery request"
+            ? mobileCopy("Verifying your recovery request")
             : state.kind === "verified"
-              ? "Email verified"
-              : "We could not confirm this link"
+              ? mobileCopy("Email verified")
+              : mobileCopy("We could not confirm this link")
         }
         eyebrow="Account recovery"
       />
@@ -124,16 +126,15 @@ export default function MfaRecoveryVerifyScreen() {
 
       {state.kind === "verified" ? (
         <ProovraCard>
-          <ProovraText variant="body">Thanks — your mailbox access is confirmed.</ProovraText>
+          <ProovraText variant="body">{mobileCopy("Thanks — your mailbox access is confirmed.")}</ProovraText>
           <ProovraText variant="body" color={theme.color.ink.secondary}>
-            Your two-factor recovery request is now waiting for an administrator in your
-            organization to review. You do not need to do anything else until they reach out.
+            {mobileCopy("Your two-factor recovery request is now waiting for an administrator in your organization to review. You do not need to do anything else until they reach out.")}
           </ProovraText>
           <ProovraText variant="bodySm" color={theme.color.status.pending.fg}>
             {MFA_RECOVERY_BOUNDARY}
           </ProovraText>
           <ProovraButton
-            label={state.sessionPresent ? "Continue to home" : "Return to sign in"}
+            label={state.sessionPresent ? mobileCopy("Continue to home") : mobileCopy("Return to sign in")}
             onPress={() =>
               state.sessionPresent ? router.replace("/(tabs)") : router.replace("/(stack)/auth")
             }
@@ -145,7 +146,7 @@ export default function MfaRecoveryVerifyScreen() {
         <ProovraCard>
           <ProovraText variant="body">{failureMessage(state.reason)}</ProovraText>
           <ProovraButton
-            label="Return to sign in"
+            label={mobileCopy("Return to sign in")}
             variant="secondary"
             onPress={() => router.replace("/(stack)/auth")}
           />

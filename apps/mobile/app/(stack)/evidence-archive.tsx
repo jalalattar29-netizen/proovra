@@ -1,3 +1,4 @@
+import { useMobileCopy } from "../../src/mobile-copy";
 /**
  * ARCHIVED EVIDENCE — native (owner decision 2026-10-14). The Retention
  * Archive: records that left the 90-day Trash while a retention barrier still
@@ -56,6 +57,7 @@ function requestKey(): string {
 }
 
 export default function EvidenceArchiveScreen() {
+  const mobileCopy = useMobileCopy();
   const router = useRouter();
   const { addToast } = useToast();
   const [items, setItems] = useState<NativeArchiveItem[]>([]);
@@ -172,15 +174,15 @@ export default function EvidenceArchiveScreen() {
   return (
     <ProovraScreen shell>
       <ProovraSection
-        title="Archived evidence"
-        action={<ProovraButton label="Back" variant="ghost" fullWidth={false} onPress={() => router.back()} />}
+        title={mobileCopy("Archived evidence")}
+        action={<ProovraButton label={mobileCopy("Back")} variant="ghost" fullWidth={false} onPress={() => router.back()} />}
       >
         {phase === "loading" ? (
-          <ProovraLoadingState label="Loading archived evidence…" />
+          <ProovraLoadingState label={mobileCopy("Loading archived evidence…")} />
         ) : phase === "error" && error ? (
           <ProovraErrorState message={error.message} onRetry={() => void load()} />
         ) : items.length === 0 ? (
-          <ProovraEmptyState title="No archived evidence" message={ARCHIVE_EXPLAINER_COPY} />
+          <ProovraEmptyState title={mobileCopy("No archived evidence")} message={ARCHIVE_EXPLAINER_COPY} />
         ) : (
           <>
             <ProovraCard>
@@ -204,10 +206,10 @@ export default function EvidenceArchiveScreen() {
                     .join(" · ")}
                   trailing={
                     item.restoreInProgress ? (
-                      <ProovraBadge tone="neutral" label="Restoring" />
+                      <ProovraBadge tone="neutral" label={mobileCopy("Restoring")} />
                     ) : item.restoreAvailable ? (
                       <ProovraButton
-                        label="Restore"
+                        label={mobileCopy("Restore")}
                         variant="secondary"
                         fullWidth={false}
                         loading={busy === item.id}
@@ -216,14 +218,14 @@ export default function EvidenceArchiveScreen() {
                         onPress={() => restore(item)}
                       />
                     ) : (
-                      <ProovraBadge tone="governance" label="Retained" />
+                      <ProovraBadge tone="governance" label={mobileCopy("Retained")} />
                     )
                   }
                 />
               ))}
             </ProovraCard>
             {cursor ? (
-              <ProovraButton label="Load more" variant="secondary" loading={loadingMore} onPress={() => void loadMore()} />
+              <ProovraButton label={mobileCopy("Load more")} variant="secondary" loading={loadingMore} onPress={() => void loadMore()} />
             ) : null}
           </>
         )}

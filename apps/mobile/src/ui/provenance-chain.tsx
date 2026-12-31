@@ -1,3 +1,4 @@
+import { useMobileCopy } from "../mobile-copy";
 /**
  * PROVENANCE CHAIN SECTION (T-15) — see src/product/provenance.ts. Rendered at
  * the top of the evidence Integrity tab, where the web renders it. Re-reads
@@ -27,6 +28,7 @@ import { ProovraDetailRows } from "./patterns";
 type Load = { kind: "loading" } | { kind: "denied"; message: string } | { kind: "error"; message: string } | { kind: "ready"; chain: ProvenanceView };
 
 export function ProvenanceChainSection({ evidenceId, workspaceId }: { evidenceId: string; workspaceId: string | null }) {
+  const mobileCopy = useMobileCopy();
   const [state, setState] = useState<Load>({ kind: "loading" });
   const generation = useRef(0);
 
@@ -67,7 +69,7 @@ export function ProvenanceChainSection({ evidenceId, workspaceId }: { evidenceId
           ) : state.kind === "error" ? (
             <>
               <ProovraText variant="bodySm" color={theme.color.status.risk.fg}>{state.message}</ProovraText>
-              <ProovraButton label="Try again" variant="secondary" fullWidth={false} onPress={() => void load()} />
+              <ProovraButton label={mobileCopy("Try again")} variant="secondary" fullWidth={false} onPress={() => void load()} />
             </>
           ) : (
             <>

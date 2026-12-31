@@ -1,3 +1,4 @@
+import { useMobileCopy } from "../mobile-copy";
 /**
  * THE SEARCH FORM + TYPEAHEAD — the web console's query form and
  * SearchTypeahead (apps/web/app/(app)/search/page.tsx:1809-1885, 3535-3683).
@@ -42,6 +43,7 @@ export function SearchQueryForm({
   onClearRecent: () => void;
   editable: boolean;
 }) {
+  const mobileCopy = useMobileCopy();
   const [open, setOpen] = useState(false);
   const [focused, setFocused] = useState(false);
   const trimmed = value.trim();
@@ -68,9 +70,9 @@ export function SearchQueryForm({
             setOpen(false);
             onSubmit();
           }}
-          placeholder="Search evidence, cases, reports, notes, OCR text…"
+          placeholder={mobileCopy("Search evidence, cases, reports, notes, OCR text…")}
           placeholderTextColor={theme.color.ink.muted}
-          accessibilityLabel="Search query"
+          accessibilityLabel={mobileCopy("Search query")}
           autoCapitalize="none"
           autoCorrect={false}
           returnKeyType="search"
@@ -80,7 +82,7 @@ export function SearchQueryForm({
           style={[styles.input, { borderColor: focused ? theme.color.accent.a500 : theme.color.border.strong }, !editable && styles.disabled]}
         />
         <ProovraButton
-          label="Search"
+          label={mobileCopy("Search")}
           fullWidth={false}
           disabled={!editable}
           onPress={() => {
@@ -94,15 +96,15 @@ export function SearchQueryForm({
         <View style={styles.menu} testID="search-typeahead">
           {showRecent && recent.length === 0 ? (
             <ProovraText variant="label" color={theme.color.ink.muted}>
-              Tip: try searching by filename, case name, or report title.
+              {mobileCopy("Tip: try searching by filename, case name, or report title.")}
             </ProovraText>
           ) : null}
           {showRecent && recent.length > 0 ? (
             <View style={styles.group}>
               <View style={styles.groupHead}>
-                <ProovraText variant="label" weight="semibold" color={theme.color.ink.secondary}>Recent searches</ProovraText>
-                <Pressable onPress={onClearRecent} accessibilityRole="button" accessibilityLabel="Clear all recent searches" hitSlop={8}>
-                  <ProovraText variant="label" weight="semibold" color={theme.color.accent.a600}>Clear all</ProovraText>
+                <ProovraText variant="label" weight="semibold" color={theme.color.ink.secondary}>{mobileCopy("Recent searches")}</ProovraText>
+                <Pressable onPress={onClearRecent} accessibilityRole="button" accessibilityLabel={mobileCopy("Clear all recent searches")} hitSlop={8}>
+                  <ProovraText variant="label" weight="semibold" color={theme.color.accent.a600}>{mobileCopy("Clear all")}</ProovraText>
                 </Pressable>
               </View>
               {recent.map((r) => (
@@ -119,7 +121,7 @@ export function SearchQueryForm({
           ) : null}
           {!showRecent && suggestions.length > 0 ? (
             <View style={styles.group}>
-              <ProovraText variant="label" weight="semibold" color={theme.color.ink.secondary}>Suggestions</ProovraText>
+              <ProovraText variant="label" weight="semibold" color={theme.color.ink.secondary}>{mobileCopy("Suggestions")}</ProovraText>
               {suggestions.map((s) => (
                 <Pressable key={s.id} onPress={() => pick(s.title)} accessibilityRole="button" accessibilityLabel={`Suggestion: ${s.title}`} style={[styles.item, styles.itemRow]}>
                   <ProovraText variant="bodySm" numberOfLines={1} style={{ flex: 1 }}>{s.title}</ProovraText>
@@ -130,7 +132,7 @@ export function SearchQueryForm({
           ) : null}
           {!showRecent && suggestions.length === 0 ? (
             <ProovraText variant="label" color={theme.color.ink.muted}>
-              No matching titles. Press Enter to search anyway.
+              {mobileCopy("No matching titles. Press Enter to search anyway.")}
             </ProovraText>
           ) : null}
         </View>

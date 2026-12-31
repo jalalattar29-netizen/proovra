@@ -1,3 +1,4 @@
+import { useMobileCopy } from "../../../src/mobile-copy";
 /**
  * PORTAL TOKEN ENTRY — the native port of `apps/web/app/portal/page.tsx`.
  *
@@ -32,33 +33,33 @@ function looksLikePortalToken(value: string): boolean {
 }
 
 export default function PortalEntryScreen() {
+  const mobileCopy = useMobileCopy();
   const router = useRouter();
   const [token, setToken] = useState("");
 
   return (
     <ProovraScreen width="form" testID="portal-entry">
       <ProovraPageHeader
-        title="Open a review"
+        title={mobileCopy("Open a review")}
         eyebrow="External review"
-        subtitle="Paste the access token from your invitation email."
+        subtitle={mobileCopy("Paste the access token from your invitation email.")}
       />
 
       <ProovraCard>
         <ProovraText variant="bodySm" color={theme.color.ink.secondary}>
-          You do not need a PROOVRA account. The token in your invitation is
-          what grants access, and it is used only while this screen is open.
+          {mobileCopy("You do not need a PROOVRA account. The token in your invitation is what grants access, and it is used only while this screen is open.")}
         </ProovraText>
-        <ProovraFormField label="Access token">
+        <ProovraFormField label={mobileCopy("Access token")}>
           <ProovraInput
             value={token}
             onChangeText={setToken}
-            placeholder="Paste the token from your email"
+            placeholder={mobileCopy("Paste the token from your email")}
             autoCapitalize="none"
-            accessibilityLabel="Access token"
+            accessibilityLabel={mobileCopy("Access token")}
           />
         </ProovraFormField>
         <ProovraButton
-          label="Open my reviews"
+          label={mobileCopy("Open my reviews")}
           disabled={!looksLikePortalToken(token)}
           // The exchange lives in ONE place. Two screens that both
           // authenticate would be two places for the MFA and denial behaviour

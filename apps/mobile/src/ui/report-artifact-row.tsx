@@ -1,3 +1,4 @@
+import { useMobileCopy } from "../mobile-copy";
 /**
  * ONE REPORTS ROW — the native port of ReportsIndex.tsx ArtifactRowView +
  * ArtifactRowActions: the record's name and kind, the report and package
@@ -61,6 +62,7 @@ export function ReportArtifactRow({
   teamId: string | null;
   onOutputsRequested?: () => void;
 }) {
+  const mobileCopy = useMobileCopy();
   const router = useRouter();
   const [busy, setBusy] = useState<Busy>(null);
   const [error, setError] = useState<string | null>(null);
@@ -151,7 +153,7 @@ export function ReportArtifactRow({
       <View style={styles.actions}>
         {isReportRetrievable(row) ? (
           <ProovraButton
-            label={busy === "report" ? "Opening…" : DOWNLOAD_REPORT_LABEL}
+            label={busy === "report" ? mobileCopy("Opening…") : DOWNLOAD_REPORT_LABEL}
             accessibilityLabel={`${DOWNLOAD_REPORT_LABEL}: ${row.displayTitle}`}
             variant="primary"
             fullWidth={false}
@@ -163,7 +165,7 @@ export function ReportArtifactRow({
         ) : null}
         {isPackageRetrievable(row) ? (
           <ProovraButton
-            label={busy === "package" ? "Opening…" : DOWNLOAD_PACKAGE_LABEL}
+            label={busy === "package" ? mobileCopy("Opening…") : DOWNLOAD_PACKAGE_LABEL}
             accessibilityLabel={`${DOWNLOAD_PACKAGE_LABEL}: ${row.displayTitle}`}
             variant="secondary"
             fullWidth={false}
@@ -176,7 +178,7 @@ export function ReportArtifactRow({
       </View>
       <ReportRowAction row={row} onRequested={onOutputsRequested} />
       <ProovraButton
-        label="Open evidence"
+        label={mobileCopy("Open evidence")}
         accessibilityLabel={`Open evidence: ${row.displayTitle}`}
         variant="ghost"
         fullWidth={false}

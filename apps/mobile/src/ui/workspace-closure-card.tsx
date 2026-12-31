@@ -1,3 +1,4 @@
+import { useMobileCopy } from "../mobile-copy";
 /**
  * WORKSPACE CLOSURE — the native port of
  * `apps/web/app/(app)/teams/[id]/components/WorkspaceClosureCard.tsx`.
@@ -55,6 +56,7 @@ function requestFailure(err: unknown): { message: string; reload: boolean } {
 }
 
 export function WorkspaceClosureCard({ teamId }: { teamId: string }) {
+  const mobileCopy = useMobileCopy();
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [showForm, setShowForm] = useState(false);
   const [phrase, setPhrase] = useState("");
@@ -158,7 +160,7 @@ export function WorkspaceClosureCard({ teamId }: { teamId: string }) {
   return (
     <ProovraCard testID="workspace-closure-card">
       <ProovraText variant="h3" weight="semibold">
-        Close workspace
+        {mobileCopy("Close workspace")}
       </ProovraText>
       <ProovraText variant="bodySm" color={theme.color.ink.secondary}>
         {`${
@@ -192,7 +194,7 @@ export function WorkspaceClosureCard({ teamId }: { teamId: string }) {
             : null}
           {hasOpenClosure(state) && state.requestId ? (
             <ProovraButton
-              label="Cancel closure request"
+              label={mobileCopy("Cancel closure request")}
               variant="secondary"
               fullWidth={false}
               loading={busy}
@@ -210,7 +212,7 @@ export function WorkspaceClosureCard({ teamId }: { teamId: string }) {
           {!showForm ? (
             canRequestClosure(state) ? (
               <ProovraButton
-                label="Close this workspace…"
+                label={mobileCopy("Close this workspace…")}
                 variant="ghost"
                 fullWidth={false}
                 disabled={busy}
@@ -219,24 +221,24 @@ export function WorkspaceClosureCard({ teamId }: { teamId: string }) {
             ) : null
           ) : (
             <View style={{ gap: theme.space.s2 }}>
-              <ProovraFormField label={state.confirmationPhrase ? `Type ${state.confirmationPhrase} to confirm.` : "Type the confirmation phrase"}>
+              <ProovraFormField label={state.confirmationPhrase ? `Type ${state.confirmationPhrase} to confirm.` : mobileCopy("Type the confirmation phrase")}>
                 <ProovraInput
                   value={phrase}
                   onChangeText={setPhrase}
                   placeholder={state.confirmationPhrase ?? ""}
                   autoCapitalize="none"
                   autoComplete="off"
-                  accessibilityLabel="Closure confirmation phrase"
+                  accessibilityLabel={mobileCopy("Closure confirmation phrase")}
                 />
               </ProovraFormField>
               {state.confirmationPhrase ? null : (
                 <ProovraText variant="label" color={muted}>
-                  The confirmation phrase could not be read. Try again in a moment.
+                  {mobileCopy("The confirmation phrase could not be read. Try again in a moment.")}
                 </ProovraText>
               )}
               <View style={{ flexDirection: "row", flexWrap: "wrap", gap: theme.space.s2 }}>
                 <ProovraButton
-                  label="Request closure"
+                  label={mobileCopy("Request closure")}
                   variant="danger"
                   fullWidth={false}
                   loading={busy}
@@ -244,7 +246,7 @@ export function WorkspaceClosureCard({ teamId }: { teamId: string }) {
                   onPress={() => void requestClosure()}
                 />
                 <ProovraButton
-                  label="Keep this workspace"
+                  label={mobileCopy("Keep this workspace")}
                   variant="ghost"
                   fullWidth={false}
                   disabled={busy}
@@ -266,16 +268,15 @@ export function WorkspaceClosureCard({ teamId }: { teamId: string }) {
           style={{ gap: theme.space.s1, borderTopWidth: 1, borderTopColor: theme.color.border.subtle, paddingTop: theme.space.s3 }}
         >
           <ProovraText variant="bodySm" weight="semibold">
-            Reopen this workspace
+            {mobileCopy("Reopen this workspace")}
           </ProovraText>
           <ProovraText variant="label" color={muted}>
-            Restores your owner access so you can work in it again. Other members, API credentials and webhooks are NOT
-            restored — re-invite people and re-issue credentials deliberately.
+            {mobileCopy("Restores your owner access so you can work in it again. Other members, API credentials and webhooks are NOT restored — re-invite people and re-issue credentials deliberately.")}
           </ProovraText>
-          <ProovraButton label="Reopen workspace" variant="secondary" fullWidth={false} loading={reopenBusy} onPress={() => void reopen()} />
+          <ProovraButton label={mobileCopy("Reopen workspace")} variant="secondary" fullWidth={false} loading={reopenBusy} onPress={() => void reopen()} />
           {reopenBusy || reopenError || reopenNotice ? (
             <ProovraText variant="label" color={reopenError ? theme.color.status.risk.fg : muted}>
-              {reopenBusy ? "Reopening…" : reopenError ?? reopenNotice}
+              {reopenBusy ? mobileCopy("Reopening…") : reopenError ?? reopenNotice}
             </ProovraText>
           ) : null}
         </View>
@@ -289,7 +290,7 @@ export function WorkspaceClosureCard({ teamId }: { teamId: string }) {
 
       <StepUpSheet
         challenge={stepUp.challenge}
-        title="Confirm closing this workspace."
+        title={mobileCopy("Confirm closing this workspace.")}
         busy={busy}
         onSubmit={(proof) => {
           setBusy(true);
@@ -299,7 +300,7 @@ export function WorkspaceClosureCard({ teamId }: { teamId: string }) {
       />
       <StepUpSheet
         challenge={reopenStepUp.challenge}
-        title="Confirm reopening this workspace."
+        title={mobileCopy("Confirm reopening this workspace.")}
         busy={reopenBusy}
         onSubmit={(proof) => {
           setReopenBusy(true);

@@ -1,3 +1,4 @@
+import { useMobileCopy } from "../../src/mobile-copy";
 /**
  * SETTINGS — the native port of `/settings` (apps/web/app/(app)/settings/page.tsx).
  *
@@ -75,6 +76,7 @@ const LOCALE_NAMES: Record<(typeof LOCALES)[number], string> = {
 };
 
 export default function SettingsScreen() {
+  const mobileCopy = useMobileCopy();
   const { t, locale, mode, setLocale, setLocaleMode } = useLocale();
   const { user, setToken } = useAuth();
   const router = useRouter();
@@ -224,66 +226,66 @@ export default function SettingsScreen() {
     <ProovraShell>
       <ProovraSection title={t("settings")}>
         <ProovraText variant="bodySm" color={theme.color.ink.secondary} style={styles.lede}>
-          Manage your personal preferences, workspace settings, security, and integrations.
+          {mobileCopy("Manage your personal preferences, workspace settings, security, and integrations.")}
         </ProovraText>
 
         {/* ---------------------------------------------------- OVERVIEW */}
-        <ProovraText variant="h3" weight="semibold">Overview</ProovraText>
+        <ProovraText variant="h3" weight="semibold">{mobileCopy("Overview")}</ProovraText>
         <ProovraText variant="label" color={theme.color.ink.muted} style={styles.gapBottom}>
-          Your account, its preferences, and the workspace you are working in.
+          {mobileCopy("Your account, its preferences, and the workspace you are working in.")}
         </ProovraText>
 
         {/* IDENTITY — the person, and "as whom, and where". */}
         <ProovraCard style={styles.card} testID="settings-identity">
-          <ProovraText variant="label" weight="semibold" color={theme.color.ink.secondary}>Account</ProovraText>
+          <ProovraText variant="label" weight="semibold" color={theme.color.ink.secondary}>{mobileCopy("Account")}</ProovraText>
           {editingName ? (
             <>
-              <ProovraFormField label="Display name">
-                <ProovraInput value={nameValue} onChangeText={setNameValue} placeholder="Your name" autoCapitalize="words" onSubmitEditing={() => void saveName()} />
+              <ProovraFormField label={mobileCopy("Display name")}>
+                <ProovraInput value={nameValue} onChangeText={setNameValue} placeholder={mobileCopy("Your name")} autoCapitalize="words" onSubmitEditing={() => void saveName()} />
               </ProovraFormField>
               <ProovraText variant="label" color={theme.color.ink.muted}>
-                Display name — what appears on evidence reviews, reports, and invitations.
+                {mobileCopy("Display name — what appears on evidence reviews, reports, and invitations.")}
               </ProovraText>
               <View style={styles.nameActions}>
-                <ProovraButton label="Save" loading={nameBusy} fullWidth={false} onPress={() => void saveName()} />
-                <ProovraButton label="Cancel" variant="ghost" fullWidth={false} disabled={nameBusy} onPress={() => { setEditingName(false); setNameValue(nameShown); }} />
+                <ProovraButton label={mobileCopy("Save")} loading={nameBusy} fullWidth={false} onPress={() => void saveName()} />
+                <ProovraButton label={mobileCopy("Cancel")} variant="ghost" fullWidth={false} disabled={nameBusy} onPress={() => { setEditingName(false); setNameValue(nameShown); }} />
               </View>
             </>
           ) : (
             <ProovraListRow
               title={nameShown || "Signed in"}
               subtitle={user?.email ?? undefined}
-              trailing={<ProovraText variant="label" color={theme.color.accent.a600} weight="semibold">Edit</ProovraText>}
+              trailing={<ProovraText variant="label" color={theme.color.accent.a600} weight="semibold">{mobileCopy("Edit")}</ProovraText>}
               onPress={() => { setNameValue(nameShown); setEditingName(true); }}
             />
           )}
-          <View style={styles.chips} accessibilityLabel="Account context">
-            {overview.roleLabel ? <ContextChip label="Role" value={overview.roleLabel} /> : null}
-            <ContextChip label={billing.contextType === "personal" ? "Workspace" : "Organization"} value={overview.workspaceName} />
+          <View style={styles.chips} accessibilityLabel={mobileCopy("Account context")}>
+            {overview.roleLabel ? <ContextChip label={mobileCopy("Role")} value={overview.roleLabel} /> : null}
+            <ContextChip label={billing.contextType === "personal" ? mobileCopy("Workspace") : mobileCopy("Organization")} value={overview.workspaceName} />
             <ContextChip label={billing.scopeLabel} value={billing.displayPlan} />
           </View>
         </ProovraCard>
 
         {/* SUMMARIES */}
-        <SummaryCard title="Workspace" testID="settings-summary-workspace">
+        <SummaryCard title={mobileCopy("Workspace")} testID="settings-summary-workspace">
           <View style={styles.inline}>
             <ProovraText variant="body" weight="semibold">{overview.workspaceName}</ProovraText>
-            {!overview.isPersonal ? <ProovraBadge label="Active" tone="verified" /> : null}
+            {!overview.isPersonal ? <ProovraBadge label={mobileCopy("Active")} tone="verified" /> : null}
           </View>
-          {overview.roleLabel ? <Fact label="Role" value={overview.roleLabel} /> : null}
-          <Fact label="Type" value={overview.typeLabel} />
+          {overview.roleLabel ? <Fact label={mobileCopy("Role")} value={overview.roleLabel} /> : null}
+          <Fact label={mobileCopy("Type")} value={overview.typeLabel} />
           {/* No action where there is nothing to open: a personal space has no
               membership administration, and a button that opens nothing is
               worse than no button. */}
           {overview.canManageMembers ? (
-            <ProovraButton label="Manage members" variant="secondary" fullWidth={false} onPress={() => router.push("/(stack)/workspace-people")} />
+            <ProovraButton label={mobileCopy("Manage members")} variant="secondary" fullWidth={false} onPress={() => router.push("/(stack)/workspace-people")} />
           ) : null}
         </SummaryCard>
 
-        <SummaryCard title="Plan" testID="settings-summary-plan">
+        <SummaryCard title={mobileCopy("Plan")} testID="settings-summary-plan">
           <ProovraText variant="body" weight="semibold">{billing.displayPlan}</ProovraText>
-          <Fact label="Scope" value={billing.scopeLabel} />
-          {billing.managedByOrgName ? <Fact label="Managed by" value={billing.managedByOrgName} /> : null}
+          <Fact label={mobileCopy("Scope")} value={billing.scopeLabel} />
+          {billing.managedByOrgName ? <Fact label={mobileCopy("Managed by")} value={billing.managedByOrgName} /> : null}
           {/* PRO-N1-13 — the person's own paid plan needs attention. */}
           {billingAttention ? (
             <View testID="settings-billing-attention">
@@ -294,48 +296,48 @@ export default function SettingsScreen() {
             </View>
           ) : null}
           {billing.canOpenBilling ? (
-            <ProovraButton label="View billing" variant="secondary" fullWidth={false} onPress={() => router.push("/(stack)/billing")} />
+            <ProovraButton label={mobileCopy("View billing")} variant="secondary" fullWidth={false} onPress={() => router.push("/(stack)/billing")} />
           ) : null}
         </SummaryCard>
 
-        <SummaryCard title="Security" testID="settings-summary-security">
+        <SummaryCard title={mobileCopy("Security")} testID="settings-summary-security">
           <View style={styles.fact}>
-            <ProovraText variant="label" color={theme.color.ink.muted}>Two-factor</ProovraText>
+            <ProovraText variant="label" color={theme.color.ink.muted}>{mobileCopy("Two-factor")}</ProovraText>
             {security.mfaConfigured === null ? (
-              <ProovraText variant="label" color={theme.color.ink.muted}>Checking…</ProovraText>
+              <ProovraText variant="label" color={theme.color.ink.muted}>{mobileCopy("Checking…")}</ProovraText>
             ) : security.mfaConfigured ? (
-              <ProovraBadge label="Configured" tone="verified" />
+              <ProovraBadge label={mobileCopy("Configured")} tone="verified" />
             ) : (
-              <ProovraBadge label="Not configured" tone="pending" />
+              <ProovraBadge label={mobileCopy("Not configured")} tone="pending" />
             )}
           </View>
-          {security.loginMethods ? <Fact label="Sign-in" value={security.loginMethods} /> : null}
-          {typeof security.activeSessions === "number" ? <Fact label="Active sessions" value={String(security.activeSessions)} /> : null}
-          <ProovraButton label="Review security" variant="secondary" fullWidth={false} onPress={() => router.push("/(stack)/settings/security")} />
+          {security.loginMethods ? <Fact label={mobileCopy("Sign-in")} value={security.loginMethods} /> : null}
+          {typeof security.activeSessions === "number" ? <Fact label={mobileCopy("Active sessions")} value={String(security.activeSessions)} /> : null}
+          <ProovraButton label={mobileCopy("Review security")} variant="secondary" fullWidth={false} onPress={() => router.push("/(stack)/settings/security")} />
         </SummaryCard>
 
-        <SummaryCard title="Recent sign-ins" testID="settings-summary-activity">
+        <SummaryCard title={mobileCopy("Recent sign-ins")} testID="settings-summary-activity">
           {security.recentSignIns.length > 0 ? (
             security.recentSignIns.map((entry) => (
               <View key={entry.id} style={styles.fact}>
                 <View style={[styles.inline, styles.flex1]}>
                   <ProovraText variant="bodySm">{entry.device}</ProovraText>
-                  {entry.isCurrent ? <ProovraBadge label="This device" tone="verified" /> : null}
+                  {entry.isCurrent ? <ProovraBadge label={mobileCopy("This device")} tone="verified" /> : null}
                 </View>
                 <ProovraText variant="label" color={theme.color.ink.muted}>{formatUserDateTime(entry.lastSeenAtIso)}</ProovraText>
               </View>
             ))
           ) : (
-            <ProovraText variant="label" color={theme.color.ink.muted}>No recent sign-in activity available.</ProovraText>
+            <ProovraText variant="label" color={theme.color.ink.muted}>{mobileCopy("No recent sign-in activity available.")}</ProovraText>
           )}
         </SummaryCard>
 
         {/* PREFERENCES */}
         <ProovraCard style={styles.card} testID="settings-preferences">
-          <ProovraText variant="label" weight="semibold" color={theme.color.ink.secondary}>Preferences</ProovraText>
+          <ProovraText variant="label" weight="semibold" color={theme.color.ink.secondary}>{mobileCopy("Preferences")}</ProovraText>
           <ProovraText variant="bodySm" weight="semibold">{t("language")}</ProovraText>
           <View style={styles.langRow}>
-            <LangPill label="AUTO" active={mode === "auto"} onPress={() => setLocaleMode("auto")} />
+            <LangPill label={mobileCopy("AUTO")} active={mode === "auto"} onPress={() => setLocaleMode("auto")} />
             {LOCALES.map((lng) => (
               <LangPill
                 key={lng}
@@ -346,56 +348,56 @@ export default function SettingsScreen() {
             ))}
           </View>
           <ProovraText variant="label" color={theme.color.ink.muted} style={styles.gap}>
-            Your choice is saved to your account, so it follows you to the web app and other devices.
+            {mobileCopy("Your choice is saved to your account, so it follows you to the web app and other devices.")}
           </ProovraText>
           <ProovraText variant="label" color={theme.color.ink.muted} testID="settings-language-scope">
             {LANGUAGE_SCOPE_NOTE}
           </ProovraText>
 
-          <ProovraText variant="bodySm" weight="semibold" style={styles.gapTop}>Account timezone</ProovraText>
+          <ProovraText variant="bodySm" weight="semibold" style={styles.gapTop}>{mobileCopy("Account timezone")}</ProovraText>
           <ProovraText variant="label" color={theme.color.ink.muted}>
-            Used for notification digests and quiet hours. Evidence and audit timestamps remain in UTC.
+            {mobileCopy("Used for notification digests and quiet hours. Evidence and audit timestamps remain in UTC.")}
           </ProovraText>
           {accountTz === null ? (
             <ProovraText variant="label" weight="semibold" color={theme.color.ink.secondary}>
-              Not set — UTC is currently used as the fallback.
+              {mobileCopy("Not set — UTC is currently used as the fallback.")}
             </ProovraText>
           ) : accountTz ? (
             <ProovraText variant="bodySm" testID="settings-account-timezone">{timezoneLabel(accountTz)}</ProovraText>
           ) : null}
           <View style={styles.nameActions}>
-            <ProovraButton label="Use my current timezone" variant="secondary" fullWidth={false} loading={tzBusy} onPress={() => void useCurrentTimezone()} />
-            <ProovraButton label="Choose timezone" variant="ghost" fullWidth={false} disabled={tzBusy} onPress={() => setTzPickerOpen(true)} />
+            <ProovraButton label={mobileCopy("Use my current timezone")} variant="secondary" fullWidth={false} loading={tzBusy} onPress={() => void useCurrentTimezone()} />
+            <ProovraButton label={mobileCopy("Choose timezone")} variant="ghost" fullWidth={false} disabled={tzBusy} onPress={() => setTzPickerOpen(true)} />
           </View>
         </ProovraCard>
 
         {/* ---------------------------------------------- THE OTHER PANES */}
         <ProovraCard style={styles.card}>
-          <ProovraText variant="label" weight="semibold" color={theme.color.ink.secondary}>Account</ProovraText>
+          <ProovraText variant="label" weight="semibold" color={theme.color.ink.secondary}>{mobileCopy("Account")}</ProovraText>
           {/*
            * Security — native, not a web handoff. A user can change their
            * password, see where they are signed in, revoke a session and
            * manage two-factor from the device they are holding.
            */}
           <ProovraListRow
-            title="Security"
-            subtitle="Sign-in methods, two-factor authentication, active sessions and recent security activity."
+            title={mobileCopy("Security")}
+            subtitle={mobileCopy("Sign-in methods, two-factor authentication, active sessions and recent security activity.")}
             onPress={() => router.push("/(stack)/settings/security")}
           />
           <ProovraListRow
-            title="Notifications"
-            subtitle="Which updates reach you in-app and by email, plus quiet hours and digest cadence."
+            title={mobileCopy("Notifications")}
+            subtitle={mobileCopy("Which updates reach you in-app and by email, plus quiet hours and digest cadence.")}
             onPress={() => router.push("/(stack)/settings/notifications")}
           />
           <ProovraListRow
-            title="Privacy & data"
-            subtitle="Manage consent, policy records, data export, and account lifecycle."
+            title={mobileCopy("Privacy & data")}
+            subtitle={mobileCopy("Manage consent, policy records, data export, and account lifecycle.")}
             onPress={() => router.push("/(stack)/settings/privacy")}
           />
         </ProovraCard>
 
         <ProovraCard style={styles.card}>
-          <ProovraText variant="label" weight="semibold" color={theme.color.ink.secondary}>Workspace</ProovraText>
+          <ProovraText variant="label" weight="semibold" color={theme.color.ink.secondary}>{mobileCopy("Workspace")}</ProovraText>
           {/*
             The read behind this pane is one every membership role holds, so a
             VIEWER can learn what governs them. Hidden only where the web hides
@@ -403,49 +405,49 @@ export default function SettingsScreen() {
           */}
           {overview.showAiSettings ? (
             <ProovraListRow
-              title="AI & assistance"
-              subtitle="Whether AI assistance is available in this workspace, what it may be used for, and the allowance your plan or agreement provides."
+              title={mobileCopy("AI & assistance")}
+              subtitle={mobileCopy("Whether AI assistance is available in this workspace, what it may be used for, and the allowance your plan or agreement provides.")}
               onPress={() => router.push("/(stack)/settings/ai")}
             />
           ) : null}
           {overview.canManageMembers ? (
             <ProovraListRow
-              title="Members"
-              subtitle="Who belongs to this workspace, and how they are invited."
+              title={mobileCopy("Members")}
+              subtitle={mobileCopy("Who belongs to this workspace, and how they are invited.")}
               onPress={() => router.push("/(stack)/workspace-people")}
             />
           ) : (
             <ProovraListRow
-              title="People in this workspace"
-              subtitle="Members, roles and invitations"
+              title={mobileCopy("People in this workspace")}
+              subtitle={mobileCopy("Members, roles and invitations")}
               onPress={() => router.push("/(stack)/workspace-people")}
             />
           )}
           {overview.canViewRoles ? (
             <ProovraListRow
-              title="Roles & permissions"
-              subtitle="Understand workspace roles and what each role can do."
+              title={mobileCopy("Roles & permissions")}
+              subtitle={mobileCopy("Understand workspace roles and what each role can do.")}
               onPress={() => setRolesOpen(true)}
             />
           ) : null}
           {overview.showReviewerCriteria ? (
             <ProovraListRow
-              title="Reviewer criteria"
-              subtitle="Versioned criteria reviewers work against"
+              title={mobileCopy("Reviewer criteria")}
+              subtitle={mobileCopy("Versioned criteria reviewers work against")}
               onPress={() => router.push("/(stack)/settings/reviewer-criteria")}
             />
           ) : null}
           <ProovraListRow
-            title="Spaces"
-            subtitle="Switch between your Personal Space and shared workspaces"
+            title={mobileCopy("Spaces")}
+            subtitle={mobileCopy("Switch between your Personal Space and shared workspaces")}
             onPress={() => router.push("/(stack)/spaces")}
           />
           <ProovraListRow
-            title="Organizations"
-            subtitle="The organizations you belong to"
+            title={mobileCopy("Organizations")}
+            subtitle={mobileCopy("The organizations you belong to")}
             onPress={() => router.push("/(stack)/organizations")}
           />
-          <ProovraListRow title="Billing & plan" subtitle="Your plan, seats and storage." onPress={() => router.push("/(stack)/billing")} />
+          <ProovraListRow title={mobileCopy("Billing & plan")} subtitle={mobileCopy("Your plan, seats and storage.")} onPress={() => router.push("/(stack)/billing")} />
           {/*
             The web reaches these two self-service consoles contextually and
             keeps them out of every nav surface. A phone has no contextual
@@ -457,13 +459,13 @@ export default function SettingsScreen() {
           {professionalSurfaceVisible(envelope) ? (
             <>
               <ProovraListRow
-                title="Quotas & usage"
-                subtitle="Account allowances, usage breakdown, and reset windows"
+                title={mobileCopy("Quotas & usage")}
+                subtitle={mobileCopy("Account allowances, usage breakdown, and reset windows")}
                 onPress={() => router.push("/(stack)/operations/quotas")}
               />
               <ProovraListRow
-                title="Batch analysis"
-                subtitle="Batch processing jobs and queue status"
+                title={mobileCopy("Batch analysis")}
+                subtitle={mobileCopy("Batch processing jobs and queue status")}
                 onPress={() => router.push("/(stack)/operations/batch-analysis")}
               />
             </>
@@ -502,26 +504,26 @@ export default function SettingsScreen() {
 
         {/* Collaboration */}
         <ProovraCard style={styles.card}>
-          <ProovraText variant="label" weight="semibold" color={theme.color.ink.secondary}>Collaboration</ProovraText>
+          <ProovraText variant="label" weight="semibold" color={theme.color.ink.secondary}>{mobileCopy("Collaboration")}</ProovraText>
           {/* Free audit F-08 — the rows follow the nav's own plan decision for
               this workspace. Evidence requests stays: its list route answers
               every signed-in member. */}
           {settingsRowVisible("workspace.collaboration_teams", envelope) ? (
             <ProovraListRow
-              title="Collaboration groups"
-              subtitle="Groups you belong to in this workspace"
+              title={mobileCopy("Collaboration groups")}
+              subtitle={mobileCopy("Groups you belong to in this workspace")}
               onPress={() => router.push("/teams")}
             />
           ) : null}
           <ProovraListRow
-            title="Evidence requests"
-            subtitle="Requests to submit evidence"
+            title={mobileCopy("Evidence requests")}
+            subtitle={mobileCopy("Requests to submit evidence")}
             onPress={() => router.push("/evidence-requests")}
           />
           {settingsRowVisible("workspace.intake_links", envelope) ? (
             <ProovraListRow
-              title="Intake links"
-              subtitle="View and revoke secure intake links"
+              title={mobileCopy("Intake links")}
+              subtitle={mobileCopy("View and revoke secure intake links")}
               onPress={() => router.push("/intake-links")}
             />
           ) : null}
@@ -529,46 +531,46 @@ export default function SettingsScreen() {
 
         {/* Privacy & legal */}
         <ProovraCard style={styles.card}>
-          <ProovraText variant="label" weight="semibold" color={theme.color.ink.secondary}>Legal &amp; support</ProovraText>
+          <ProovraText variant="label" weight="semibold" color={theme.color.ink.secondary}>{mobileCopy("Legal & support")}</ProovraText>
           <View style={styles.switchRow}>
             <View style={styles.switchText}>
-              <ProovraText variant="body" weight="semibold">Crash &amp; reliability reports</ProovraText>
-              <ProovraText variant="label" color={theme.color.ink.muted}>Share anonymized diagnostics to help fix problems.</ProovraText>
+              <ProovraText variant="body" weight="semibold">{mobileCopy("Crash & reliability reports")}</ProovraText>
+              <ProovraText variant="label" color={theme.color.ink.muted}>{mobileCopy("Share anonymized diagnostics to help fix problems.")}</ProovraText>
             </View>
-            <Switch value={telemetry} onValueChange={onToggleTelemetry} accessibilityLabel="Crash and reliability reports" />
+            <Switch value={telemetry} onValueChange={onToggleTelemetry} accessibilityLabel={mobileCopy("Crash and reliability reports")} />
           </View>
           <ProovraListRow
-            title="Legal acceptance"
-            subtitle={legalOk === null ? "—" : legalOk ? "Up to date" : "Action needed"}
+            title={mobileCopy("Legal acceptance")}
+            subtitle={legalOk === null ? "—" : legalOk ? mobileCopy("Up to date") : mobileCopy("Action needed")}
             onPress={() => router.push("/legal-acceptance")}
-            trailing={<ProovraText variant="label" color={legalOk === false ? theme.color.status.risk.fg : theme.color.ink.muted}>{legalOk === false ? "Review" : ""}</ProovraText>}
+            trailing={<ProovraText variant="label" color={legalOk === false ? theme.color.status.risk.fg : theme.color.ink.muted}>{legalOk === false ? mobileCopy("Review") : ""}</ProovraText>}
           />
           {/*
             These read the canonical corpus over `GET /v1/legal/:slug` — the
             same text the web renders — and the whole corpus is reachable.
           */}
-          <ProovraListRow title="Terms of Service" onPress={() => router.push("/legal/terms")} />
-          <ProovraListRow title="Privacy Policy" onPress={() => router.push("/legal/privacy")} />
+          <ProovraListRow title={mobileCopy("Terms of Service")} onPress={() => router.push("/legal/terms")} />
+          <ProovraListRow title={mobileCopy("Privacy Policy")} onPress={() => router.push("/legal/privacy")} />
           <ProovraListRow
-            title="All legal documents"
-            subtitle="Policies, agreements and disclosures"
+            title={mobileCopy("All legal documents")}
+            subtitle={mobileCopy("Policies, agreements and disclosures")}
             onPress={() => router.push("/legal")}
           />
           <ProovraListRow
             title="Support"
-            subtitle="Product, billing, security and legal routes"
+            subtitle={mobileCopy("Product, billing, security and legal routes")}
             onPress={() => router.push("/(stack)/support")}
           />
-          <ProovraListRow title="Verify a record" subtitle="Check the authenticity of a PROOVRA verification link" onPress={() => router.push("/verify")} />
+          <ProovraListRow title={mobileCopy("Verify a record")} subtitle={mobileCopy("Check the authenticity of a PROOVRA verification link")} onPress={() => router.push("/verify")} />
           <ProovraListRow
-            title="Trust Center"
-            subtitle="How PROOVRA verifies evidence, and what it does not claim"
+            title={mobileCopy("Trust Center")}
+            subtitle={mobileCopy("How PROOVRA verifies evidence, and what it does not claim")}
             onPress={() => router.push("/(stack)/trust-center")}
           />
         </ProovraCard>
 
         <View style={styles.logout}>
-          <ProovraButton label="Sign out" variant="secondary" onPress={() => void doLogout()} />
+          <ProovraButton label={mobileCopy("Sign out")} variant="secondary" onPress={() => void doLogout()} />
         </View>
       </ProovraSection>
 
@@ -577,7 +579,7 @@ export default function SettingsScreen() {
       {/* The web's timezone selector — every IANA zone the runtime knows. */}
       <TimezonePickerSheet
         visible={tzPickerOpen}
-        title="Account timezone"
+        title={mobileCopy("Account timezone")}
         current={accountTz ?? null}
         onPick={(tz) => void saveTimezone(tz)}
         onClose={() => setTzPickerOpen(false)}

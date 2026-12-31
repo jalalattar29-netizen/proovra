@@ -1,3 +1,4 @@
+import { useMobileCopy } from "../mobile-copy";
 /**
  * PRO-T1-06 / DEC-18 — ownership offers addressed to the signed-in person
  * (native parity of web `OwnershipOffers`). Accepting asks for the account
@@ -21,6 +22,7 @@ import { ProovraButton, ProovraCard, ProovraText } from "./index";
 import { StepUpSheet, useStepUp } from "./step-up-sheet";
 
 export function OwnershipOffers({ onAccepted }: { onAccepted?: () => void | Promise<void> }) {
+  const mobileCopy = useMobileCopy();
   const [offers, setOffers] = useState<OwnershipOffer[]>([]);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
@@ -88,7 +90,7 @@ export function OwnershipOffers({ onAccepted }: { onAccepted?: () => void | Prom
   return (
     <ProovraCard testID="ownership-offers">
       <ProovraText variant="h3" weight="semibold">
-        Ownership offers
+        {mobileCopy("Ownership offers")}
       </ProovraText>
       {offers.map((offer) => (
         <View key={offer.id} style={{ gap: theme.space.s1 }} testID={`ownership-offer-${offer.id}`}>
@@ -99,7 +101,7 @@ export function OwnershipOffers({ onAccepted }: { onAccepted?: () => void | Prom
           </ProovraText>
           <View style={{ flexDirection: "row", gap: theme.space.s2, flexWrap: "wrap" }}>
             <ProovraButton
-              label="Accept ownership"
+              label={mobileCopy("Accept ownership")}
               variant="secondary"
               fullWidth={false}
               loading={busyId === offer.id}
@@ -107,7 +109,7 @@ export function OwnershipOffers({ onAccepted }: { onAccepted?: () => void | Prom
               onPress={() => void accept(offer)}
             />
             <ProovraButton
-              label="Decline"
+              label={mobileCopy("Decline")}
               variant="ghost"
               fullWidth={false}
               disabled={busyId !== null}
@@ -123,7 +125,7 @@ export function OwnershipOffers({ onAccepted }: { onAccepted?: () => void | Prom
       ) : null}
       <StepUpSheet
         challenge={stepUp.challenge}
-        title="Confirm accepting ownership of this workspace."
+        title={mobileCopy("Confirm accepting ownership of this workspace.")}
         busy={busyId !== null}
         onSubmit={(proof) => {
           void stepUp.retry(proof, fail);

@@ -1,3 +1,4 @@
+import { useMobileCopy } from "../../../src/mobile-copy";
 /**
  * NOTIFICATION PREFERENCES — the native port of Settings › Notifications
  * (`apps/web/app/(app)/settings/_sections/NotificationsSection.tsx`):
@@ -84,6 +85,7 @@ const STEP = 30;
 const shift = (minute: number, by: number) => (((minute + by) % 1440) + 1440) % 1440;
 
 export default function NotificationPreferencesScreen() {
+  const mobileCopy = useMobileCopy();
   const router = useRouter();
   const { addToast } = useToast();
   const { context, envelope: platformEnvelope, loading: contextLoading } = usePlatformContext();
@@ -192,58 +194,58 @@ export default function NotificationPreferencesScreen() {
   return (
     <ProovraScreen shell testID="settings-notifications">
       <ProovraPageHeader
-        title="Notifications"
+        title={mobileCopy("Notifications")}
         eyebrow="Settings"
-        subtitle="Which updates reach you in-app and by email, plus quiet hours and digest cadence."
+        subtitle={mobileCopy("Which updates reach you in-app and by email, plus quiet hours and digest cadence.")}
         secondaryActions={
-          <ProovraButton label="Back" variant="ghost" fullWidth={false} onPress={() => router.back()} />
+          <ProovraButton label={mobileCopy("Back")} variant="ghost" fullWidth={false} onPress={() => router.back()} />
         }
       />
 
       {/* No workspace once the context has resolved is an answer, not a wait (web NotificationsSection :25). */}
-      {!teamId && contextLoading ? <ProovraLoadingState label="Resolving workspace" /> : null}
+      {!teamId && contextLoading ? <ProovraLoadingState label={mobileCopy("Resolving workspace")} /> : null}
       {!teamId && !contextLoading ? (
         <ProovraText variant="bodySm" color={theme.color.ink.secondary} testID="notifications-no-workspace">
-          Select a workspace to manage its notification preferences.
+          {mobileCopy("Select a workspace to manage its notification preferences.")}
         </ProovraText>
       ) : null}
 
       {teamId && state.phase === "loading" ? (
-        <ProovraLoadingState label="Loading preferences" />
+        <ProovraLoadingState label={mobileCopy("Loading preferences")} />
       ) : null}
 
       {teamId && state.phase === "failed" ? (
-        <ProovraErrorState message="Could not load notification preferences." onRetry={() => void load()} />
+        <ProovraErrorState message={mobileCopy("Could not load notification preferences.")} onRetry={() => void load()} />
       ) : null}
 
       {view && view.rows.length === 0 ? (
-        <ProovraEmpty presence="page" title="No notification categories are published." />
+        <ProovraEmpty presence="page" title={mobileCopy("No notification categories are published.")} />
       ) : null}
 
       {view && view.rows.length > 0 ? (
         <>
           <ProovraPageSection
-            title="Notification preferences"
-            description="Operational notifications for this workspace. In-app delivery is enabled by default; email is opt-in. Toggling here is audited."
+            title={mobileCopy("Notification preferences")}
+            description={mobileCopy("Operational notifications for this workspace. In-app delivery is enabled by default; email is opt-in. Toggling here is audited.")}
           >
             <ProovraCard testID="notification-legend">
               <ProovraText variant="label" color={theme.color.ink.secondary}>
-                <ProovraText variant="label" weight="semibold">In-app</ProovraText>
-                {" — what appears in your bell and Operations Center."}
+                <ProovraText variant="label" weight="semibold">{mobileCopy("In-app")}</ProovraText>
+                {(mobileCopy(" — what appears in your bell and Operations Center."))}
               </ProovraText>
               <ProovraText variant="label" color={theme.color.ink.secondary}>
-                <ProovraText variant="label" weight="semibold">Email</ProovraText>
-                {" — choose immediate delivery or an hourly, daily, or weekly digest per category."}
+                <ProovraText variant="label" weight="semibold">{mobileCopy("Email")}</ProovraText>
+                {(mobileCopy(" — choose immediate delivery or an hourly, daily, or weekly digest per category."))}
               </ProovraText>
               <ProovraText variant="label" color={theme.color.ink.secondary}>
-                Critical evidence-integrity alerts always remain enabled in-app.
+                {mobileCopy("Critical evidence-integrity alerts always remain enabled in-app.")}
               </ProovraText>
               {/* Only when a REAL organization policy locks something here —
                   a personal workspace never sees organization terminology. */}
               {!view.isPersonalWorkspace && hasOrgPolicyLocks(view) ? (
                 <ProovraText variant="label" color={theme.color.ink.secondary} testID="notification-org-policy-legend">
-                  <ProovraText variant="label" weight="semibold">“Managed by your organization”</ProovraText>
-                  {" means your organization’s policy controls that setting."}
+                  <ProovraText variant="label" weight="semibold">{mobileCopy("“Managed by your organization”")}</ProovraText>
+                  {(mobileCopy(" means your organization’s policy controls that setting."))}
                 </ProovraText>
               ) : null}
             </ProovraCard>
@@ -280,7 +282,7 @@ export default function NotificationPreferencesScreen() {
                             </View>
 
                             {cell.locked ? (
-                              <ProovraBadge label="Always on" tone="governance" />
+                              <ProovraBadge label={mobileCopy("Always on")} tone="governance" />
                             ) : (
                               <Switch
                                 value={cell.enabled}
@@ -331,31 +333,31 @@ export default function NotificationPreferencesScreen() {
 
       {teamId ? (
         <ProovraPageSection
-          title="Quiet hours & timezone"
+          title={mobileCopy("Quiet hours & timezone")}
           description={
             schedule.phase === "loaded"
-              ? "Digest emails respect your quiet hours in your local timezone. Critical items may still deliver during quiet hours when the override is on."
+              ? mobileCopy("Digest emails respect your quiet hours in your local timezone. Critical items may still deliver during quiet hours when the override is on.")
               : undefined
           }
         >
-          {schedule.phase === "loading" ? <ProovraLoadingState label="Loading quiet hours" /> : null}
+          {schedule.phase === "loading" ? <ProovraLoadingState label={mobileCopy("Loading quiet hours")} /> : null}
 
           {schedule.phase === "unavailable" ? (
             // "Not provisioned here" is not "quiet hours are off": defaults are
             // never rendered as if they were saved.
             <ProovraCard testID="notification-schedule-unavailable">
               <ProovraText variant="bodySm" color={theme.color.ink.secondary}>
-                Quiet hours and digest scheduling aren’t provisioned in this environment yet. Your other preferences still work.
+                {mobileCopy("Quiet hours and digest scheduling aren’t provisioned in this environment yet. Your other preferences still work.")}
               </ProovraText>
-              <ProovraButton label="Save schedule" variant="secondary" fullWidth={false} disabled onPress={() => undefined} />
+              <ProovraButton label={mobileCopy("Save schedule")} variant="secondary" fullWidth={false} disabled onPress={() => undefined} />
               <ProovraText variant="label" color={theme.color.ink.muted}>
-                Scheduling is not provisioned in this environment.
+                {mobileCopy("Scheduling is not provisioned in this environment.")}
               </ProovraText>
             </ProovraCard>
           ) : null}
 
           {schedule.phase === "failed" ? (
-            <ProovraErrorState message="Could not load the notification schedule." onRetry={() => void load()} />
+            <ProovraErrorState message={mobileCopy("Could not load the notification schedule.")} onRetry={() => void load()} />
           ) : null}
 
           {schedule.phase === "loaded" ? (
@@ -376,7 +378,7 @@ export default function NotificationPreferencesScreen() {
       {schedule.phase === "loaded" ? (
         <TimezonePickerSheet
           visible={tzPickerOpen}
-          title="Workspace timezone"
+          title={mobileCopy("Workspace timezone")}
           current={schedule.schedule.timezone}
           onPick={(tz) => {
             setTzPickerOpen(false);
@@ -402,6 +404,7 @@ function ScheduleCard({
   onSave: (next: NotificationSchedule) => void;
   onOpenPicker: () => void;
 }) {
+  const mobileCopy = useMobileCopy();
   const inherit = schedule.timezone === null;
   const effective = schedule.timezone?.trim() || accountTz?.trim() || "UTC";
   return (
@@ -409,7 +412,7 @@ function ScheduleCard({
       {/* EXPLICIT timezone inheritance — two states, never a silently
           diverging second value: inherit the account timezone, or override
           it for THIS workspace only. */}
-      <ProovraText variant="bodySm" weight="semibold">Notification timezone</ProovraText>
+      <ProovraText variant="bodySm" weight="semibold">{mobileCopy("Notification timezone")}</ProovraText>
       <ChoiceRow
         label={`Use account timezone — ${accountTz ?? "not set, so UTC fallback applies"}`}
         selected={inherit}
@@ -417,31 +420,31 @@ function ScheduleCard({
         onPress={() => onSave({ ...schedule, timezone: null })}
       />
       <ChoiceRow
-        label="Override for this workspace"
+        label={mobileCopy("Override for this workspace")}
         selected={!inherit}
         disabled={saving}
         onPress={() => onSave({ ...schedule, timezone: schedule.timezone ?? accountTz ?? "UTC" })}
       />
       {!inherit ? (
         <View style={{ flexDirection: "row", alignItems: "center", gap: theme.space.s2 }}>
-          <ProovraText variant="label" color={theme.color.ink.secondary}>Workspace timezone</ProovraText>
-          <ProovraButton label={schedule.timezone ?? "UTC"} variant="secondary" fullWidth={false} disabled={saving} accessibilityLabel="Workspace timezone" onPress={onOpenPicker} />
+          <ProovraText variant="label" color={theme.color.ink.secondary}>{mobileCopy("Workspace timezone")}</ProovraText>
+          <ProovraButton label={schedule.timezone ?? "UTC"} variant="secondary" fullWidth={false} disabled={saving} accessibilityLabel={mobileCopy("Workspace timezone")} onPress={onOpenPicker} />
         </View>
       ) : null}
       <ProovraText variant="label" color={theme.color.ink.secondary} testID="notification-effective-tz">
-        {"Digests and quiet hours use: "}
+        {(mobileCopy("Digests and quiet hours use: "))}
         <ProovraText variant="label" weight="semibold">{effective}</ProovraText>
       </ProovraText>
 
       <View style={{ flexDirection: "row", alignItems: "center", gap: theme.space.s3, marginTop: theme.space.s3 }}>
         <View style={{ flex: 1 }}>
-          <ProovraText variant="bodySm" weight="semibold">Quiet hours</ProovraText>
-          <ProovraText variant="label" color={theme.color.ink.muted}>Pause digest delivery during the window below.</ProovraText>
+          <ProovraText variant="bodySm" weight="semibold">{mobileCopy("Quiet hours")}</ProovraText>
+          <ProovraText variant="label" color={theme.color.ink.muted}>{mobileCopy("Pause digest delivery during the window below.")}</ProovraText>
         </View>
         <Switch
           value={schedule.quietHoursEnabled}
           disabled={saving}
-          accessibilityLabel="Enable quiet hours"
+          accessibilityLabel={mobileCopy("Enable quiet hours")}
           onValueChange={(next) => onSave({ ...schedule, quietHoursEnabled: next })}
         />
       </View>
@@ -449,14 +452,14 @@ function ScheduleCard({
       {schedule.quietHoursEnabled ? (
         <>
           <TimeStepper
-            label="From"
+            label={mobileCopy("From")}
             name="Quiet hours start"
             minute={schedule.quietStartMinute}
             disabled={saving}
             onChange={(m) => onSave({ ...schedule, quietStartMinute: m })}
           />
           <TimeStepper
-            label="to"
+            label={mobileCopy("to")}
             name="Quiet hours end"
             minute={schedule.quietEndMinute}
             disabled={saving}
@@ -464,13 +467,13 @@ function ScheduleCard({
           />
           <View style={{ flexDirection: "row", alignItems: "center", gap: theme.space.s3 }}>
             <View style={{ flex: 1 }}>
-              <ProovraText variant="bodySm" weight="semibold">Critical override</ProovraText>
-              <ProovraText variant="label" color={theme.color.ink.muted}>Critical operational items may bypass quiet hours.</ProovraText>
+              <ProovraText variant="bodySm" weight="semibold">{mobileCopy("Critical override")}</ProovraText>
+              <ProovraText variant="label" color={theme.color.ink.muted}>{mobileCopy("Critical operational items may bypass quiet hours.")}</ProovraText>
             </View>
             <Switch
               value={schedule.quietCriticalOverride}
               disabled={saving}
-              accessibilityLabel="Allow critical notifications during quiet hours"
+              accessibilityLabel={mobileCopy("Allow critical notifications during quiet hours")}
               onValueChange={(next) => onSave({ ...schedule, quietCriticalOverride: next })}
             />
           </View>

@@ -29,17 +29,18 @@ export class ErrorBoundary extends React.Component<Props, State> {
 
   render() {
     if (this.state.hasError) {
+      const de = globalThis.__PROOVRA_LOCALE === "de";
       return (
         <View style={styles.container}>
-          <Text style={styles.title}>Something went wrong</Text>
-          <Text style={styles.subtitle}>You can try again without reopening the app.</Text>
+          <Text style={styles.title}>{de ? "Ein Fehler ist aufgetreten" : "Something went wrong"}</Text>
+          <Text style={styles.subtitle}>{de ? "Sie können es erneut versuchen, ohne die App neu zu öffnen." : "You can try again without reopening the app."}</Text>
           <Pressable
             onPress={this.handleReset}
             accessibilityRole="button"
-            accessibilityLabel="Try again"
+            accessibilityLabel={de ? "Erneut versuchen" : "Try again"}
             style={({ pressed }) => [styles.button, pressed && styles.buttonPressed]}
           >
-            <Text style={styles.buttonText}>Try again</Text>
+            <Text style={styles.buttonText}>{de ? "Erneut versuchen" : "Try again"}</Text>
           </Pressable>
         </View>
       );

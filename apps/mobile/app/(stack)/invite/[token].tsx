@@ -1,3 +1,4 @@
+import { useMobileCopy } from "../../../src/mobile-copy";
 /**
  * INVITE ACCEPTANCE — workspace invitations (T-15, src/ui/workspace-invite.tsx)
  * and COLLABORATION invites (Native Convergence §14, M7). A deep-link
@@ -46,6 +47,7 @@ export default function InviteScreen() {
 }
 
 function CollaborationInviteScreen() {
+  const mobileCopy = useMobileCopy();
   const router = useRouter();
   const params = useLocalSearchParams<{ token?: string }>();
   const token = params.token ?? "";
@@ -127,15 +129,15 @@ function CollaborationInviteScreen() {
   }, [token, router]);
 
   if (phase === "checking" || phase === "accepting" || phase === "accepted") {
-    return <ProovraScreen scroll={false}><ProovraLoadingState label={phase === "accepting" ? "Joining…" : "Checking invitation"} /></ProovraScreen>;
+    return <ProovraScreen scroll={false}><ProovraLoadingState label={phase === "accepting" ? mobileCopy("Joining…") : mobileCopy("Checking invitation")} /></ProovraScreen>;
   }
   if (phase === "invalid") {
     return (
       <ProovraScreen scroll={false}>
         <ProovraEmptyState
-          title="Invitation unavailable"
-          message="This invitation is invalid, has expired, or was already used."
-          action={<ProovraButton label="Go to app" fullWidth={false} onPress={() => router.replace("/")} />}
+          title={mobileCopy("Invitation unavailable")}
+          message={mobileCopy("This invitation is invalid, has expired, or was already used.")}
+          action={<ProovraButton label={mobileCopy("Go to app")} fullWidth={false} onPress={() => router.replace("/")} />}
         />
       </ProovraScreen>
     );
@@ -150,7 +152,7 @@ function CollaborationInviteScreen() {
             <View style={styles.actions}>
               {/* B3A-F-004 — the refusal is the inviting workspace's capacity; its
                   owner must upgrade. The invitee's own Billing cannot lift it. */}
-              <ProovraButton label="Back to Collaboration Teams" variant="ghost" fullWidth={false} onPress={() => router.replace("/teams")} />
+              <ProovraButton label={mobileCopy("Back to Collaboration Teams")} variant="ghost" fullWidth={false} onPress={() => router.replace("/teams")} />
             </View>
           }
         />
@@ -163,20 +165,20 @@ function CollaborationInviteScreen() {
 
   return (
     <ProovraScreen width="form">
-      <ProovraSection title="Join collaboration group">
+      <ProovraSection title={mobileCopy("Join collaboration group")}>
         <ProovraCard>
-          <ProovraText variant="body">You’ve been invited to join a collaboration group.</ProovraText>
+          <ProovraText variant="body">{mobileCopy("You’ve been invited to join a collaboration group.")}</ProovraText>
           <View style={styles.actions}>
-            <ProovraButton label="Accept invitation" onPress={() => void accept()} />
-            <ProovraButton label="Not now" variant="ghost" onPress={() => router.replace("/")} />
+            <ProovraButton label={mobileCopy("Accept invitation")} onPress={() => void accept()} />
+            <ProovraButton label={mobileCopy("Not now")} variant="ghost" onPress={() => router.replace("/")} />
           </View>
         </ProovraCard>
         {/* The web invite TrustLine (invite/[token]/page.tsx:494-502). */}
         <ProovraText variant="label" color={theme.color.ink.muted} testID="invite-trust-line">
-          {"Invitation links are single-use and expire. Never share this link. "}
-          <ProovraText variant="label" color={theme.color.accent.a600} accessibilityRole="link" accessibilityLabel="Privacy" onPress={() => router.push("/legal/privacy")}>Privacy</ProovraText>
+          {(mobileCopy("Invitation links are single-use and expire. Never share this link. "))}
+          <ProovraText variant="label" color={theme.color.accent.a600} accessibilityRole="link" accessibilityLabel={mobileCopy("Privacy")} onPress={() => router.push("/legal/privacy")}>{mobileCopy("Privacy")}</ProovraText>
           {" · "}
-          <ProovraText variant="label" color={theme.color.accent.a600} accessibilityRole="link" accessibilityLabel="Terms" onPress={() => router.push("/legal/terms")}>Terms</ProovraText>
+          <ProovraText variant="label" color={theme.color.accent.a600} accessibilityRole="link" accessibilityLabel={mobileCopy("Terms")} onPress={() => router.push("/legal/terms")}>{mobileCopy("Terms")}</ProovraText>
           {" · "}
           <ProovraText variant="label" color={theme.color.accent.a600} accessibilityRole="link" accessibilityLabel="Support" onPress={() => router.push("/support")}>Support</ProovraText>
         </ProovraText>

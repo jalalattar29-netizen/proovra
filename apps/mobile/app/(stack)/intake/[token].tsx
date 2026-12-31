@@ -1,3 +1,4 @@
+import { useMobileCopy } from "../../../src/mobile-copy";
 /**
  * EXTERNAL INTAKE — the native port of `apps/web/app/intake/[token]`.
  *
@@ -67,6 +68,7 @@ type Phase =
   | { kind: "failed"; failure: IntakeFailure };
 
 export default function IntakeScreen() {
+  const mobileCopy = useMobileCopy();
   const router = useRouter();
   const params = useLocalSearchParams<{ token?: string | string[] }>();
   const token = Array.isArray(params.token) ? params.token[0] : params.token;
@@ -188,7 +190,7 @@ export default function IntakeScreen() {
         subtitle={intake?.template.description ?? undefined}
       />
 
-      {phase.kind === "validating" ? <ProovraLoadingState label="Opening your link" /> : null}
+      {phase.kind === "validating" ? <ProovraLoadingState label={mobileCopy("Opening your link")} /> : null}
 
       {stepError && (phase.kind === "identity" || phase.kind === "consent") ? (
         <ProovraCard>
@@ -216,10 +218,10 @@ export default function IntakeScreen() {
           {intake.request.completion ? (
             <View style={{ gap: 4 }} testID="intake-completion">
               <View style={{ flexDirection: "row", gap: 6, alignItems: "center", flexWrap: "wrap" }}>
-                <ProovraText variant="label" weight="semibold">Completion</ProovraText>
+                <ProovraText variant="label" weight="semibold">{mobileCopy("Completion")}</ProovraText>
                 <ProovraBadge label={`${intake.request.completion.completionPercent}%`} tone="neutral" />
                 <ProovraBadge
-                  label={intake.request.completion.reviewReady ? "Review-ready" : "Required items remaining"}
+                  label={intake.request.completion.reviewReady ? mobileCopy("Review-ready") : mobileCopy("Required items remaining")}
                   tone={intake.request.completion.reviewReady ? "verified" : "pending"}
                 />
               </View>
@@ -248,7 +250,7 @@ export default function IntakeScreen() {
       ) : null}
 
       {phase.kind === "identity" && fields ? (
-        <ProovraPageSection title="About you">
+        <ProovraPageSection title={mobileCopy("About you")}>
           <ProovraCard>
             {/*
               Only the fields this link's intake mode permits. Offering an
@@ -256,44 +258,44 @@ export default function IntakeScreen() {
               an address that is then discarded — worse than not asking.
             */}
             {fields.pseudonym ? (
-              <ProovraFormField label="A name to be known by (optional)">
+              <ProovraFormField label={mobileCopy("A name to be known by (optional)")}>
                 <ProovraInput
                   value={pseudonym}
                   onChangeText={setPseudonym}
-                  placeholder="You can stay anonymous"
-                  accessibilityLabel="A name to be known by"
+                  placeholder={mobileCopy("You can stay anonymous")}
+                  accessibilityLabel={mobileCopy("A name to be known by")}
                 />
               </ProovraFormField>
             ) : null}
             {fields.displayName ? (
-              <ProovraFormField label="Your name">
+              <ProovraFormField label={mobileCopy("Your name")}>
                 <ProovraInput
                   value={displayName}
                   onChangeText={setDisplayName}
-                  placeholder="Your name"
+                  placeholder={mobileCopy("Your name")}
                   autoCapitalize="words"
-                  accessibilityLabel="Your name"
+                  accessibilityLabel={mobileCopy("Your name")}
                 />
               </ProovraFormField>
             ) : null}
             {fields.email ? (
-              <ProovraFormField label="Your email">
+              <ProovraFormField label={mobileCopy("Your email")}>
                 <ProovraInput
                   value={email}
                   onChangeText={setEmail}
                   placeholder="you@example.com"
                   keyboardType="email-address"
-                  accessibilityLabel="Your email"
+                  accessibilityLabel={mobileCopy("Your email")}
                 />
               </ProovraFormField>
             ) : null}
-            <ProovraButton label="Continue" loading={busy} onPress={() => void submitIdentity()} />
+            <ProovraButton label={mobileCopy("Continue")} loading={busy} onPress={() => void submitIdentity()} />
           </ProovraCard>
         </ProovraPageSection>
       ) : null}
 
       {phase.kind === "consent" ? (
-        <ProovraPageSection title="Before you send anything">
+        <ProovraPageSection title={mobileCopy("Before you send anything")}>
           <ProovraCard>
             {/*
               Consent is an explicit recorded act, not a checkbox nobody kept.
@@ -303,49 +305,47 @@ export default function IntakeScreen() {
             */}
             <ProovraText variant="bodySm" testID="intake-disclosure">{intakeDisclosure(phase.intake.template).text}</ProovraText>
             <ProovraText variant="label" color={theme.color.ink.secondary}>
-              What you send is preserved as evidence by the organization that sent you this link.
-              Its integrity is recorded so it can be checked later. PROOVRA does not decide whether
-              what you send is true, who created it, or whether it is admissible anywhere.
+              {mobileCopy("What you send is preserved as evidence by the organization that sent you this link. Its integrity is recorded so it can be checked later. PROOVRA does not decide whether what you send is true, who created it, or whether it is admissible anywhere.")}
             </ProovraText>
             <Pressable
               accessibilityRole="checkbox"
               accessibilityState={{ checked: termsAcknowledged }}
-              accessibilityLabel="I have read and accept the terms above."
+              accessibilityLabel={mobileCopy("I have read and accept the terms above.")}
               onPress={() => setTermsAcknowledged((v) => !v)}
               style={{ flexDirection: "row", gap: theme.space.s2, alignItems: "center" }}
             >
               <ProovraText variant="bodySm">{termsAcknowledged ? "☑" : "☐"}</ProovraText>
-              <ProovraText variant="bodySm">I have read and accept the terms above.</ProovraText>
+              <ProovraText variant="bodySm">{mobileCopy("I have read and accept the terms above.")}</ProovraText>
             </Pressable>
             {!phase.intake.template.isAnonymous ? (
               <Pressable
                 accessibilityRole="checkbox"
                 accessibilityState={{ checked: identityDisclosed }}
-                accessibilityLabel="My submission may be associated with my email address."
+                accessibilityLabel={mobileCopy("My submission may be associated with my email address.")}
                 onPress={() => setIdentityDisclosed((v) => !v)}
                 style={{ flexDirection: "row", gap: theme.space.s2, alignItems: "center" }}
               >
                 <ProovraText variant="bodySm">{identityDisclosed ? "☑" : "☐"}</ProovraText>
-                <ProovraText variant="bodySm">My submission may be associated with my email address. The sender needs this to know who responded.</ProovraText>
+                <ProovraText variant="bodySm">{mobileCopy("My submission may be associated with my email address. The sender needs this to know who responded.")}</ProovraText>
               </Pressable>
             ) : null}
             <ProovraButton
-              label="I understand — continue"
+              label={mobileCopy("I understand — continue")}
               loading={busy}
               disabled={!termsAcknowledged}
               onPress={() => void acceptConsent()}
             />
-            <ProovraButton label="Not now" variant="ghost" onPress={() => router.replace("/")} />
+            <ProovraButton label={mobileCopy("Not now")} variant="ghost" onPress={() => router.replace("/")} />
           </ProovraCard>
         </ProovraPageSection>
       ) : null}
 
       {phase.kind === "ready" && phase.intake.session ? (
-        <ProovraPageSection title="What to send">
+        <ProovraPageSection title={mobileCopy("What to send")}>
           <ProovraCard>
             {phase.intake.template.steps.length === 0 ? (
               <ProovraText variant="bodySm" color={theme.color.ink.secondary}>
-                Add the files you were asked for.
+                {mobileCopy("Add the files you were asked for.")}
               </ProovraText>
             ) : (
               <View style={{ gap: theme.space.s2 }}>
@@ -353,7 +353,7 @@ export default function IntakeScreen() {
                   <View key={s.id} style={{ gap: 2 }}>
                     <ProovraText variant="bodySm" weight="semibold">
                       {s.label}
-                      {s.required ? " (required)" : ""}
+                      {s.required ? mobileCopy(" (required)") : ""}
                     </ProovraText>
                     {s.description ? (
                       <ProovraText variant="label" color={theme.color.ink.muted}>
@@ -372,7 +372,7 @@ export default function IntakeScreen() {
               </View>
             ) : null}
             <ProovraButton
-              label="Add files"
+              label={mobileCopy("Add files")}
               onPress={() =>
                 // The link's location policy (the server's submit gate) and its
                 // checklist ride along: the capture step cannot re-validate.

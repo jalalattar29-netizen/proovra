@@ -1,3 +1,4 @@
+import { useMobileCopy } from "../mobile-copy";
 /**
  * SEARCH ACTIVITY panel (T-15) — see src/product/search-audit.ts.
  * Touch adaptation: the web's seven-column table becomes one card per search.
@@ -15,6 +16,7 @@ import { ProovraBadge, ProovraButton, ProovraCard, ProovraSection, ProovraText }
 type Load = { kind: "loading" } | { kind: "denied"; reason: string } | { kind: "error"; message: string } | { kind: "ready" };
 
 export function SearchActivityPanel({ teamId }: { teamId: string | null }) {
+  const mobileCopy = useMobileCopy();
   const [rows, setRows] = useState<SearchAuditRow[]>([]);
   const [next, setNext] = useState<string | null>(null);
   const [withheldOnly, setWithheldOnly] = useState(false);
@@ -91,7 +93,7 @@ export function SearchActivityPanel({ teamId }: { teamId: string | null }) {
 
         {next ? (
           <ProovraButton
-            label={state.kind === "loading" ? "Loading…" : COPY.loadMore}
+            label={state.kind === "loading" ? mobileCopy("Loading…") : COPY.loadMore}
             variant="secondary"
             fullWidth={false}
             disabled={state.kind === "loading"}

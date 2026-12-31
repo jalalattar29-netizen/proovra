@@ -1,3 +1,4 @@
+import { useMobileCopy } from "../../../src/mobile-copy";
 /**
  * EVIDENCE REQUEST — INSPECTOR (web `evidence-requests/[id]/page.tsx`).
  *
@@ -98,6 +99,7 @@ type Phase = "loading" | "ready" | "error" | "notfound" | "unavailable";
 type Reveal = { title: string; message: string; url: string };
 
 export default function EvidenceRequestDetailScreen() {
+  const mobileCopy = useMobileCopy();
   const router = useRouter();
   const params = useLocalSearchParams<{ id?: string }>();
   const id = params.id ?? "";
@@ -418,7 +420,7 @@ export default function EvidenceRequestDetailScreen() {
         {request?.caseId ? (
           <ProovraButton label={REQUEST_DETAIL_COPY.returnToMatter} variant="secondary" fullWidth={false} onPress={() => goToMatter(request.caseId!)} />
         ) : null}
-        <ProovraButton label="Back" fullWidth={false} onPress={() => router.back()} />
+        <ProovraButton label={mobileCopy("Back")} fullWidth={false} onPress={() => router.back()} />
       </View>
     );
     if (phase === "error" && error) {
@@ -455,7 +457,7 @@ export default function EvidenceRequestDetailScreen() {
   return (
     <ProovraScreen shell>
       <View style={styles.headerRow}>
-        <ProovraButton label="Back" variant="ghost" fullWidth={false} onPress={() => router.back()} />
+        <ProovraButton label={mobileCopy("Back")} variant="ghost" fullWidth={false} onPress={() => router.back()} />
       </View>
 
       <ProovraCard style={styles.hero}>
@@ -478,7 +480,7 @@ export default function EvidenceRequestDetailScreen() {
       </ProovraCard>
 
       {r.instructions ? (
-        <ProovraSection title="Instructions">
+        <ProovraSection title={mobileCopy("Instructions")}>
           <ProovraCard><ProovraText variant="bodySm">{r.instructions}</ProovraText></ProovraCard>
         </ProovraSection>
       ) : null}
@@ -535,7 +537,7 @@ export default function EvidenceRequestDetailScreen() {
                   loading={busy}
                   onPress={() => void assignReviewer(choice.userId, choice.label)}
                 />
-                <ProovraButton label="Cancel" variant="ghost" fullWidth={false} disabled={busy} onPress={() => setChoice(null)} />
+                <ProovraButton label={mobileCopy("Cancel")} variant="ghost" fullWidth={false} disabled={busy} onPress={() => setChoice(null)} />
               </View>
             </View>
           ) : null}
@@ -605,7 +607,7 @@ export default function EvidenceRequestDetailScreen() {
                 <ProovraCard key={d.id} style={styles.stack} testID={`deliverable-${d.id}`}>
                   <ProovraText variant="bodySm" weight="semibold">{d.title}</ProovraText>
                   <View style={styles.chips}>
-                    <ProovraBadge tone={d.required ? "risk" : "neutral"} label={d.required ? "Required" : "Optional"} />
+                    <ProovraBadge tone={d.required ? "risk" : "neutral"} label={d.required ? mobileCopy("Required") : "Optional"} />
                     <ProovraBadge tone={ds.tone} label={ds.label} />
                   </View>
                   {d.description ? <ProovraText variant="bodySm">{d.description}</ProovraText> : null}
@@ -650,12 +652,12 @@ export default function EvidenceRequestDetailScreen() {
                       setDecision(null);
                       setReviewNote("");
                     }}
-                    accessibilityHint="Opens the reviewer decision for this submission."
+                    accessibilityHint={mobileCopy("Opens the reviewer decision for this submission.")}
                   />
                   {/* The submitted record itself (web page.tsx:658). */}
                   {resp.responseEvidenceId ? (
                     <ProovraButton
-                      label="Open evidence"
+                      label={mobileCopy("Open evidence")}
                       variant="ghost"
                       fullWidth={false}
                       onPress={() => router.push(`/evidence/${resp.responseEvidenceId}` as never)}
@@ -669,14 +671,14 @@ export default function EvidenceRequestDetailScreen() {
                   {responseAwaitsDecision(resp.status) ? (
                     <View style={styles.row} testID={`response-actions-${resp.id}`}>
                       <ProovraButton
-                        label="Accept"
+                        label={mobileCopy("Accept")}
                         accessibilityLabel={`Accept submission from ${who}`}
                         fullWidth={false}
                         disabled={busy}
                         onPress={() => void submitReview(resp, "ACCEPTED", "")}
                       />
                       <ProovraButton
-                        label="Request more"
+                        label={mobileCopy("Request more")}
                         accessibilityLabel={`Request more from ${who}`}
                         variant="secondary"
                         fullWidth={false}
@@ -684,7 +686,7 @@ export default function EvidenceRequestDetailScreen() {
                         onPress={() => { setRequestMoreNote(""); setRequestingMore(resp); }}
                       />
                       <ProovraButton
-                        label="Reject"
+                        label={mobileCopy("Reject")}
                         accessibilityLabel={`Reject submission from ${who}`}
                         variant="secondary"
                         fullWidth={false}
@@ -705,7 +707,7 @@ export default function EvidenceRequestDetailScreen() {
       </ProovraSection>
 
       {openForFulfilment ? (
-        <ProovraButton label="Capture evidence to fulfil" variant="secondary" onPress={() => router.push("/capture")} />
+        <ProovraButton label={mobileCopy("Capture evidence to fulfil")} variant="secondary" onPress={() => router.push("/capture")} />
       ) : null}
 
       {/*
@@ -714,7 +716,7 @@ export default function EvidenceRequestDetailScreen() {
         is offering "Send" on a request cancelled last week.
       */}
       {actionTransitions.length > 0 ? (
-        <ProovraSection title="Actions">
+        <ProovraSection title={mobileCopy("Actions")}>
           <ProovraCard>
             {actionTransitions.map((t) => (
               <ProovraButton
@@ -731,7 +733,7 @@ export default function EvidenceRequestDetailScreen() {
 
       <WorkspaceMemberPicker
         visible={pickingReviewer}
-        title="Reviewer"
+        title={mobileCopy("Reviewer")}
         teamId={r.teamId ?? null}
         selectedUserId={choice?.userId ?? r.assignedReviewerUserId ?? null}
         onClose={() => setPickingReviewer(false)}
@@ -772,11 +774,11 @@ export default function EvidenceRequestDetailScreen() {
         onCancel={() => setConfirmSend(false)}
       />
 
-      <ProovraSection title="Deliveries">
+      <ProovraSection title={mobileCopy("Deliveries")}>
         {deliveries === null ? (
-          <ProovraLoadingState label="Loading deliveries" />
+          <ProovraLoadingState label={mobileCopy("Loading deliveries")} />
         ) : deliveries.length === 0 ? (
-          <ProovraEmpty presence="inline" title="This request has not been sent yet." />
+          <ProovraEmpty presence="inline" title={mobileCopy("This request has not been sent yet.")} />
         ) : (
           <ProovraCard>
             {deliveries.map((d) => (
@@ -793,7 +795,7 @@ export default function EvidenceRequestDetailScreen() {
                 ) : null}
                 {d.retryable ? (
                   <ProovraButton
-                    label={retryingId === d.id ? "Retrying…" : "Retry"}
+                    label={retryingId === d.id ? mobileCopy("Retrying…") : mobileCopy("Retry")}
                     accessibilityLabel={`Retry ${d.eventLabel}`}
                     variant="ghost"
                     fullWidth={false}
@@ -807,11 +809,11 @@ export default function EvidenceRequestDetailScreen() {
         )}
       </ProovraSection>
 
-      <ProovraSection title="Activity timeline">
+      <ProovraSection title={mobileCopy("Activity timeline")}>
         {events === null ? (
-          <ProovraLoadingState label="Loading activity" />
+          <ProovraLoadingState label={mobileCopy("Loading activity")} />
         ) : events.length === 0 ? (
-          <ProovraEmpty presence="inline" title="No events recorded for this request." />
+          <ProovraEmpty presence="inline" title={mobileCopy("No events recorded for this request.")} />
         ) : (
           <ProovraCard>
             {events.map((e) => (
@@ -854,18 +856,18 @@ export default function EvidenceRequestDetailScreen() {
         <ProovraText variant="bodySm" color={theme.color.ink.secondary}>
           {pending ? requestTransitionConsequence(pending) : ""}
         </ProovraText>
-        <ProovraFormField label={pending && transitionRequiresNote(pending) ? "Note (required)" : "Note (optional)"}>
+        <ProovraFormField label={pending && transitionRequiresNote(pending) ? mobileCopy("Note (required)") : mobileCopy("Note (optional)")}>
           <ProovraInput
             value={note}
             onChangeText={setNote}
-            placeholder="Recorded on the request"
+            placeholder={mobileCopy("Recorded on the request")}
             multiline
             autoCapitalize="sentences"
-            accessibilityLabel="Note"
+            accessibilityLabel={mobileCopy("Note")}
           />
         </ProovraFormField>
         <ProovraButton
-          label={pending ? requestTransitionLabel(pending) : "Confirm"}
+          label={pending ? requestTransitionLabel(pending) : mobileCopy("Confirm")}
           variant={pending && requestTransitionIsDestructive(pending) ? "danger" : "primary"}
           loading={busy}
           disabled={!!pending && transitionRequiresNote(pending) && note.trim().length === 0}
@@ -875,7 +877,7 @@ export default function EvidenceRequestDetailScreen() {
 
       <ProovraSheet
         visible={reviewing !== null && !askNotify}
-        title={reviewing ? responseContributorLabel(reviewing, memberName) : "Submission"}
+        title={reviewing ? responseContributorLabel(reviewing, memberName) : mobileCopy("Submission")}
         onClose={() => { setReviewing(null); setDecision(null); setReviewNote(""); }}
       >
         <ProovraText variant="bodySm" color={theme.color.ink.secondary}>
@@ -912,14 +914,14 @@ export default function EvidenceRequestDetailScreen() {
             <ProovraText variant="bodySm" color={theme.color.ink.secondary}>
               {responseDecisionConsequence(decision)}
             </ProovraText>
-            <ProovraFormField label="Reviewer note (optional)">
+            <ProovraFormField label={mobileCopy("Reviewer note (optional)")}>
               <ProovraInput
                 value={reviewNote}
                 onChangeText={setReviewNote}
-                placeholder="Reviewer note (internal — visible only to workspace members)"
+                placeholder={mobileCopy("Reviewer note (internal — visible only to workspace members)")}
                 multiline
                 autoCapitalize="sentences"
-                accessibilityLabel="Reviewer note"
+                accessibilityLabel={mobileCopy("Reviewer note")}
               />
             </ProovraFormField>
             <ProovraButton
@@ -953,22 +955,22 @@ export default function EvidenceRequestDetailScreen() {
 
       <ProovraSheet
         visible={waiving !== null}
-        title={waiving ? `Waive “${waiving.title}”` : "Waive"}
+        title={waiving ? `Waive “${waiving.title}”` : mobileCopy("Waive")}
         onClose={() => { setWaiving(null); setWaiveReason(""); }}
       >
         <ProovraFormField label={REQUEST_DETAIL_COPY.waivePrompt}>
           <ProovraInput
             value={waiveReason}
             onChangeText={setWaiveReason}
-            placeholder="Reason"
+            placeholder={mobileCopy("Reason")}
             multiline
             autoCapitalize="sentences"
-            accessibilityLabel="Waiver reason"
+            accessibilityLabel={mobileCopy("Waiver reason")}
           />
         </ProovraFormField>
         <ProovraButton
-          label={busy ? "Waiving…" : REQUEST_DETAIL_COPY.waive}
-          accessibilityLabel="Confirm waiver"
+          label={busy ? mobileCopy("Waiving…") : REQUEST_DETAIL_COPY.waive}
+          accessibilityLabel={mobileCopy("Confirm waiver")}
           loading={busy}
           disabled={waiveReason.trim().length === 0}
           onPress={() => void waiveDeliverable()}
@@ -984,10 +986,10 @@ export default function EvidenceRequestDetailScreen() {
           <ProovraInput
             value={requestMoreNote}
             onChangeText={setRequestMoreNote}
-            placeholder="Internal note"
+            placeholder={mobileCopy("Internal note")}
             multiline
             autoCapitalize="sentences"
-            accessibilityLabel="Request more note"
+            accessibilityLabel={mobileCopy("Request more note")}
           />
         </ProovraFormField>
         <ProovraText variant="bodySm" color={theme.color.ink.secondary}>{REQUEST_DETAIL_COPY.requestMoreNotifyBody}</ProovraText>
@@ -999,8 +1001,8 @@ export default function EvidenceRequestDetailScreen() {
         <ProovraText variant="bodySm" color={theme.color.ink.secondary}>{reveal?.message ?? ""}</ProovraText>
         <ProovraText variant="label" mono selectable testID="request-reveal-url">{reveal?.url ?? ""}</ProovraText>
         <View style={styles.row}>
-          {reveal ? <CopyButton value={reveal.url} label="Copy link" variant="secondary" /> : null}
-          <ProovraButton label="Close" variant="ghost" fullWidth={false} onPress={() => setReveal(null)} />
+          {reveal ? <CopyButton value={reveal.url} label={mobileCopy("Copy link")} variant="secondary" /> : null}
+          <ProovraButton label={mobileCopy("Close")} variant="ghost" fullWidth={false} onPress={() => setReveal(null)} />
         </View>
       </ProovraSheet>
     </ProovraScreen>

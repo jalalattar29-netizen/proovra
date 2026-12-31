@@ -1,3 +1,4 @@
+import { useMobileCopy } from "../mobile-copy";
 /**
  * BILLING ACCOUNT SECTIONS — the web Billing page's panels
  * (apps/web/app/(app)/billing/_sections/*) over the ONE account projection.
@@ -83,6 +84,7 @@ export function BillingActionRequired({
   onSupport: () => void;
   busy: boolean;
 }) {
+  const mobileCopy = useMobileCopy();
   const banner = projection.actionRequired;
   if (!banner) return null;
   const tone = banner.severity === "CRITICAL" ? theme.color.status.risk : theme.color.status.pending;
@@ -104,9 +106,9 @@ export function BillingActionRequired({
       ) : null}
       {outstanding && outstanding.actionAvailable ? (
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: theme.space.s2 }}>
-          <ProovraButton label="Retry stopping storage add-ons" variant="secondary" fullWidth={false} loading={busy} onPress={onRetry} />
+          <ProovraButton label={mobileCopy("Retry stopping storage add-ons")} variant="secondary" fullWidth={false} loading={busy} onPress={onRetry} />
           {outstanding.supportRequired ? (
-            <ProovraButton label="Contact support" variant="secondary" fullWidth={false} onPress={onSupport} />
+            <ProovraButton label={mobileCopy("Contact support")} variant="secondary" fullWidth={false} onPress={onSupport} />
           ) : null}
         </View>
       ) : null}
@@ -125,6 +127,7 @@ export function BillingOverviewCard({
   onManagePlan: () => void;
   onUpgradeToTeam?: () => void;
 }) {
+  const mobileCopy = useMobileCopy();
   const { plan } = projection;
   const periodEnd = billingDate(plan.currentPeriodEndUtc);
   const lifecycle = presentLifecycle(plan.lifecycle, periodEnd, billingDate(plan.graceEndsAtUtc));
@@ -153,7 +156,7 @@ export function BillingOverviewCard({
     <ProovraCard testID="billing-overview" style={{ gap: theme.space.s3 }}>
       <View style={{ gap: 2 }}>
         <ProovraText variant="label" weight="bold" color={theme.color.ink.muted}>
-          CURRENT PLAN
+          {mobileCopy("CURRENT PLAN")}
         </ProovraText>
         <ProovraText variant="h2" weight="bold">
           {planHeading(projection)}
@@ -174,7 +177,7 @@ export function BillingOverviewCard({
         </ProovraText>
       </View>
       {onUpgradeToTeam ? (
-        <ProovraButton label="Upgrade to Team" fullWidth={false} onPress={onUpgradeToTeam} />
+        <ProovraButton label={mobileCopy("Upgrade to Team")} fullWidth={false} onPress={onUpgradeToTeam} />
       ) : null}
       {/* The server-projected management action remains available. */}
       <ProovraButton
@@ -241,6 +244,7 @@ export function BillingEvidenceCard({
   /** B6-F-68 — offered beside the credit purchase while storage is full. */
   onAddStorage?: () => void;
 }) {
+  const mobileCopy = useMobileCopy();
   const a = projection.evidenceAdmission;
   const meter = projection.usage.evidence;
   const hasMeter = meter.state === "MEASURED";
@@ -261,7 +265,7 @@ export function BillingEvidenceCard({
 
   return (
     <ProovraCard testID="billing-evidence-allowance" style={{ gap: theme.space.s2 }}>
-      <PanelTitle>Evidence</PanelTitle>
+      <PanelTitle>{mobileCopy("Evidence")}</PanelTitle>
       {headline ? (
         <ProovraText variant="body" weight="semibold">
           {headline}
@@ -273,10 +277,10 @@ export function BillingEvidenceCard({
       {a && a.planIncludedLifetime !== null ? (
         <FactRow label={`Included with ${projection.plan.displayName}`} value={a.planIncludedLifetime.toLocaleString()} />
       ) : null}
-      {grandfathered && a ? <FactRow label="Agreed account limit" value={(a.effectiveLifetimeCap as number).toLocaleString()} /> : null}
+      {grandfathered && a ? <FactRow label={mobileCopy("Agreed account limit")} value={(a.effectiveLifetimeCap as number).toLocaleString()} /> : null}
       {over > 0 ? <FactRow label={`Above the ${grandfathered ? "agreed limit" : "included allowance"}`} value={over.toLocaleString()} tone="pending" /> : null}
-      {windowNote ? <FactRow label="Allowance period" value={windowNote} /> : null}
-      {credits !== null ? <FactRow label="Credits available" value={credits.toLocaleString()} /> : null}
+      {windowNote ? <FactRow label={mobileCopy("Allowance period")} value={windowNote} /> : null}
+      {credits !== null ? <FactRow label={mobileCopy("Credits available")} value={credits.toLocaleString()} /> : null}
       {next ? (
         <ProovraText variant="label" color={theme.color.ink.secondary}>
           {next}
@@ -288,17 +292,17 @@ export function BillingEvidenceCard({
           <ProovraText variant="bodySm">
             {`${n.toLocaleString()} existing evidence ${n === 1 ? "record is" : "records are"} now eligible for a report and verification package.`}
           </ProovraText>
-          <ProovraButton label="Open Reports" variant="ghost" fullWidth={false} onPress={onOpenReports} />
+          <ProovraButton label={mobileCopy("Open Reports")} variant="ghost" fullWidth={false} onPress={onOpenReports} />
         </View>
       ) : null}
       {projection.actions.canBuyEvidenceCredits && onBuyCredits ? (
-        <ProovraButton label="Buy evidence credits" variant="secondary" fullWidth={false} onPress={onBuyCredits} />
+        <ProovraButton label={mobileCopy("Buy evidence credits")} variant="secondary" fullWidth={false} onPress={onBuyCredits} />
       ) : null}
       {projection.actions.canBuyEvidenceCredits && onBuyCredits && storageFull && onAddStorage ? (
-        <ProovraButton label="Add storage" variant="secondary" fullWidth={false} onPress={onAddStorage} />
+        <ProovraButton label={mobileCopy("Add storage")} variant="secondary" fullWidth={false} onPress={onAddStorage} />
       ) : null}
       {offered?.action === "SEE_PLANS" ? (
-        <ProovraButton label="Choose a plan" variant="secondary" fullWidth={false} onPress={onChoosePlan} />
+        <ProovraButton label={mobileCopy("Choose a plan")} variant="secondary" fullWidth={false} onPress={onChoosePlan} />
       ) : null}
     </ProovraCard>
   );
@@ -307,6 +311,7 @@ export function BillingEvidenceCard({
 /* -------------------------------------------------------------- Storage */
 
 function AddonRow({ addon, busy, onCancel, cancelOffered }: { addon: ActiveAddonModel; busy: boolean; onCancel: () => void; cancelOffered: boolean }) {
+  const mobileCopy = useMobileCopy();
   const price = formatMoney(addon.priceCents, addon.currency);
   return (
     <View style={{ gap: 4, paddingVertical: theme.space.s1 }} testID={`billing-addon-${addon.id}`}>
@@ -324,7 +329,7 @@ function AddonRow({ addon, busy, onCancel, cancelOffered }: { addon: ActiveAddon
           ending row, and on BILLING_CANCEL (B6-F-61/62). */}
       {cancelOffered ? (
         <ProovraButton
-          label="Cancel"
+          label={mobileCopy("Cancel")}
           accessibilityLabel={`Cancel storage add-on ${addon.storageLabel}`}
           variant="ghost"
           fullWidth={false}
@@ -349,18 +354,19 @@ export function BillingStorageCard({
   cancelBusyId: string | null;
   onBuyStorage?: () => void;
 }) {
+  const mobileCopy = useMobileCopy();
   const meter = projection.usage.storage;
   const locked = projection.storageAddonsLocked;
   // Add-ons still billing are shown even where no more can be bought.
   if (locked && !projection.storageAddons?.active.length) {
     return (
       <ProovraCard testID="billing-storage-locked" style={{ gap: theme.space.s2 }}>
-        <PanelTitle>Storage</PanelTitle>
+        <PanelTitle>{mobileCopy("Storage")}</PanelTitle>
         {meter.state === "MEASURED" ? (
           <ProovraText variant="body" weight="semibold">{`${meter.usedLabel} of ${meter.limitLabel} used`}</ProovraText>
         ) : null}
         <ProovraText variant="label" color={theme.color.ink.secondary}>{locked.reason}</ProovraText>
-        {locked.unlockedByPlan ? <ProovraButton label="View plans" variant="secondary" fullWidth={false} onPress={onChoosePlan} /> : null}
+        {locked.unlockedByPlan ? <ProovraButton label={mobileCopy("View plans")} variant="secondary" fullWidth={false} onPress={onChoosePlan} /> : null}
       </ProovraCard>
     );
   }
@@ -368,13 +374,13 @@ export function BillingStorageCard({
   if (!addons || (addons.offerCount === 0 && addons.active.length === 0)) return null;
   return (
     <ProovraCard testID="billing-storage" style={{ gap: theme.space.s2 }}>
-      <PanelTitle>Storage</PanelTitle>
+      <PanelTitle>{mobileCopy("Storage")}</PanelTitle>
       {meter.state === "MEASURED" ? (
         <>
           <ProovraText variant="body" weight="semibold">{`${meter.usedLabel} of ${meter.limitLabel}`}</ProovraText>
-          <FactRow label="Included with your plan" value={meter.baseLabel || "—"} />
-          {meter.recurringAddonBytes !== "0" ? <FactRow label="Add-ons" value={meter.recurringAddonLabel} /> : null}
-          {meter.legacyAddonBytes !== "0" ? <FactRow label="Kept from earlier purchases" value={meter.legacyAddonLabel} /> : null}
+          <FactRow label={mobileCopy("Included with your plan")} value={meter.baseLabel || "—"} />
+          {meter.recurringAddonBytes !== "0" ? <FactRow label={mobileCopy("Add-ons")} value={meter.recurringAddonLabel} /> : null}
+          {meter.legacyAddonBytes !== "0" ? <FactRow label={mobileCopy("Kept from earlier purchases")} value={meter.legacyAddonLabel} /> : null}
           {/* B6-F-66 — D-03: a Free record's first issued outputs are left out. */}
           {projection.plan.accessKind === "FREE" ? (
             <ProovraText variant="label" color={theme.color.ink.muted}>{FREE_FIRST_ISSUANCE_STORAGE_NOTE}</ProovraText>
@@ -386,7 +392,7 @@ export function BillingStorageCard({
       ))}
       {addons.legacyWorkspaces.length > 0 ? (
         <ProovraText variant="label" color={theme.color.ink.secondary}>
-          Separate from the storage above. Each older workspace has its own limit.
+          {mobileCopy("Separate from the storage above. Each older workspace has its own limit.")}
         </ProovraText>
       ) : null}
       {addons.legacyWorkspaces.map((w, index) => (
@@ -403,7 +409,7 @@ export function BillingStorageCard({
         />
       ))}
       {addons.offerCount > 0 && onBuyStorage ? (
-        <ProovraButton label="Add storage" variant="secondary" fullWidth={false} onPress={onBuyStorage} />
+        <ProovraButton label={mobileCopy("Add storage")} variant="secondary" fullWidth={false} onPress={onBuyStorage} />
       ) : null}
       {addons.active.length === 0 ? (
         <ProovraText variant="label" color={theme.color.ink.muted}>{COPY.noExtraStorage}</ProovraText>
@@ -415,11 +421,12 @@ export function BillingStorageCard({
 /* ---------------------------------------------------- Plan capabilities */
 
 export function BillingCapabilitiesCard({ projection }: { projection: BillingProjection }) {
+  const mobileCopy = useMobileCopy();
   const r = capabilityRows(projection);
   if (r.length === 0) return null;
   return (
     <ProovraCard testID="billing-capabilities" style={{ gap: theme.space.s2 }}>
-      <PanelTitle>Plan capabilities</PanelTitle>
+      <PanelTitle>{mobileCopy("Plan capabilities")}</PanelTitle>
       {r.map((row) => (
         <FactRow key={row.label} label={row.label} value={row.value} />
       ))}
@@ -431,6 +438,7 @@ export function BillingCapabilitiesCard({ projection }: { projection: BillingPro
 /* ------------------------------------------------------------ Agreement */
 
 export function BillingContractCard({ projection }: { projection: BillingProjection }) {
+  const mobileCopy = useMobileCopy();
   const c = projection.contract;
   if (!c) return null;
   const status = contractStatusPresentation(c.status);
@@ -438,7 +446,7 @@ export function BillingContractCard({ projection }: { projection: BillingProject
   const r = contractRows(c, billingDate);
   return (
     <ProovraCard testID="billing-contract" style={{ gap: theme.space.s2 }}>
-      <PanelTitle>Agreement</PanelTitle>
+      <PanelTitle>{mobileCopy("Agreement")}</PanelTitle>
       {status ? (
         <ProovraText variant="label" weight="semibold" color={theme.color.status[status.tone].fg}>{status.label}</ProovraText>
       ) : null}
@@ -460,13 +468,14 @@ export function BillingContractCard({ projection }: { projection: BillingProject
 /* ------------------------------------------------------------- Support */
 
 export function BillingSupportStrip({ projection, onPress }: { projection: BillingProjection; onPress: () => void }) {
+  const mobileCopy = useMobileCopy();
   const agreement = projection.actions.contactAccountManager;
   return (
     <ProovraCard testID="billing-support" style={{ gap: theme.space.s2 }}>
       <ProovraText variant="bodySm" color={theme.color.ink.secondary}>
         {agreement ? COPY.supportAgreement : COPY.supportGeneral}
       </ProovraText>
-      <ProovraButton label={agreement ? "Contact your account manager" : "Get help"} variant="secondary" fullWidth={false} onPress={onPress} />
+      <ProovraButton label={agreement ? mobileCopy("Contact your account manager") : mobileCopy("Get help")} variant="secondary" fullWidth={false} onPress={onPress} />
     </ProovraCard>
   );
 }

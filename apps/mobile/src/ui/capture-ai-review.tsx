@@ -1,3 +1,4 @@
+import { useMobileCopy } from "../mobile-copy";
 /**
  * CAPTURE AI REVIEW (T-15) — see src/product/capture-ai-review.ts.
  * Touch adaptation: the web's portal modal is a bottom sheet; the collapsible
@@ -58,6 +59,7 @@ export function CaptureAiReview({
   /** Web `sessionReadiness.aiRecommendedReview` — any readiness warning. */
   recommended?: boolean;
 }) {
+  const mobileCopy = useMobileCopy();
   const [open, setOpen] = useState(false);
   const [sheet, setSheet] = useState(false);
   const [analysis, setAnalysis] = useState<AiResult | null>(null);
@@ -89,7 +91,7 @@ export function CaptureAiReview({
       <View style={{ flexDirection: "row", justifyContent: "space-between", gap: theme.space.s2 }}>
         <ProovraText variant="label" weight="semibold" color={theme.color.ink.secondary}>{COPY.advisoryTitle}</ProovraText>
         <ProovraText variant="label" weight="semibold" color={recommended ? theme.color.status.pending.fg : theme.color.ink.muted}>
-          {recommended ? "Recommended before finalization" : "Optional metadata review"}
+          {recommended ? mobileCopy("Recommended before finalization") : mobileCopy("Optional metadata review")}
         </ProovraText>
       </View>
       <ProovraText variant="label" color={theme.color.ink.muted}>{COPY.advisory}</ProovraText>
@@ -102,20 +104,20 @@ export function CaptureAiReview({
           style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}
         >
           <ProovraText variant="bodySm" weight="semibold">{COPY.title}</ProovraText>
-          <ProovraText variant="label" weight="semibold" color={theme.color.accent.a600}>{open ? "Hide" : model.qaIssues > 0 ? String(model.qaIssues) : "Open"}</ProovraText>
+          <ProovraText variant="label" weight="semibold" color={theme.color.accent.a600}>{open ? mobileCopy("Hide") : model.qaIssues > 0 ? String(model.qaIssues) : mobileCopy("Open")}</ProovraText>
         </Pressable>
         {open ? (
           <View style={{ gap: theme.space.s3, marginTop: theme.space.s3 }}>
             <View style={{ gap: 2 }}>
               <ProovraText variant="bodySm" weight="semibold">{model.state.label}</ProovraText>
               <ProovraText variant="label" color={theme.color.ink.secondary}>{model.state.detail}</ProovraText>
-              <ProovraText variant="label" color={theme.color.ink.muted}>{analysis ? "Analyzed" : "Pre-check"}</ProovraText>
+              <ProovraText variant="label" color={theme.color.ink.muted}>{analysis ? mobileCopy("Analyzed") : mobileCopy("Pre-check")}</ProovraText>
             </View>
             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: theme.space.s2 }}>
-              <Tile label="Workflow" value={plan?.name ?? "No plan selected"} sub={planMode === "CHECKLIST_REQUIRED" ? "Checklist required" : "Flexible intake"} />
-              <Tile label="Coverage" value={`${model.requiredDone}/${model.requiredTotal}`} sub={`${model.coveragePercent}% required coverage`} />
-              <Tile label="Materials" value={String(items.length)} sub={`${model.locationItems} with location signal`} />
-              <Tile label="Signals" value={String(model.signalIssues)} sub={`${analysis?.flags.length ?? 0} AI flag(s)`} />
+              <Tile label={mobileCopy("Workflow")} value={plan?.name ?? "No plan selected"} sub={planMode === "CHECKLIST_REQUIRED" ? "Checklist required" : "Flexible intake"} />
+              <Tile label={mobileCopy("Coverage")} value={`${model.requiredDone}/${model.requiredTotal}`} sub={`${model.coveragePercent}% required coverage`} />
+              <Tile label={mobileCopy("Materials")} value={String(items.length)} sub={`${model.locationItems} with location signal`} />
+              <Tile label={mobileCopy("Signals")} value={String(model.signalIssues)} sub={`${analysis?.flags.length ?? 0} AI flag(s)`} />
             </View>
             {error ? <ProovraText variant="bodySm" color={theme.color.status.risk.fg}>{error}</ProovraText> : null}
             {unavailable ? <ProovraText variant="bodySm" color={theme.color.ink.secondary}>{COPY.unavailable}</ProovraText> : null}
@@ -125,7 +127,7 @@ export function CaptureAiReview({
             </View>
             <ProovraButton
               label={reviewButtonLabel(loading, canAnalyze, model.qaIssues)}
-              accessibilityLabel="Run AI QA review"
+              accessibilityLabel={mobileCopy("Run AI QA review")}
               fullWidth={false}
               disabled={!canAnalyze || loading}
               onPress={() => {
@@ -159,13 +161,13 @@ export function CaptureAiReview({
                 <ProovraText variant="label">{`Metadata review — ${analysis?.flags.length ?? 0} metadata flag(s).`}</ProovraText>
                 <ProovraText variant="label">{`Human gate — ${COPY.humanGate}`}</ProovraText>
               </View>
-              <List title="Coverage requirements" items={model.coverage} />
-              <List title="Risk signals" items={model.risks} />
-              <List title="Metadata review" items={(analysis?.flags ?? []).map((f) => `[${f.severity}] ${f.title}: ${f.detail}`)} />
-              <ProovraText variant="bodySm" weight="semibold">Workflow next actions</ProovraText>
-              <List title="Resolve before final review" items={model.groups.high} />
-              <List title="Recommended QA check" items={model.groups.recommended} />
-              <List title="Informational" items={model.groups.info} />
+              <List title={mobileCopy("Coverage requirements")} items={model.coverage} />
+              <List title={mobileCopy("Risk signals")} items={model.risks} />
+              <List title={mobileCopy("Metadata review")} items={(analysis?.flags ?? []).map((f) => `[${f.severity}] ${f.title}: ${f.detail}`)} />
+              <ProovraText variant="bodySm" weight="semibold">{mobileCopy("Workflow next actions")}</ProovraText>
+              <List title={mobileCopy("Resolve before final review")} items={model.groups.high} />
+              <List title={mobileCopy("Recommended QA check")} items={model.groups.recommended} />
+              <List title={mobileCopy("Informational")} items={model.groups.info} />
               <View style={{ gap: theme.space.s1 }}>
                 <ProovraText variant="bodySm" weight="semibold">{COPY.legalTitle}</ProovraText>
                 <ProovraText variant="label">{analysis?.legalDisclaimer ?? COPY.legalFallback}</ProovraText>

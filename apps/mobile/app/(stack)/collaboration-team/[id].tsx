@@ -1,3 +1,4 @@
+import { useMobileCopy } from "../../../src/mobile-copy";
 /**
  * COLLABORATION TEAM DETAIL — the whole group surface.
  *
@@ -60,6 +61,7 @@ import { upgradeActionLabel } from "../../../src/product/billing";
 type Phase = "loading" | "ready" | "error" | "notfound" | "unavailable";
 
 export default function CollaborationTeamDetailScreen() {
+  const mobileCopy = useMobileCopy();
   const router = useRouter();
   const params = useLocalSearchParams<{ id?: string }>();
   const platform = usePlatformContext();
@@ -123,9 +125,9 @@ export default function CollaborationTeamDetailScreen() {
     };
   }, []);
 
-  if (phase === "loading") return <ProovraScreen shell scroll={false}><ProovraLoadingState label="Loading group" /></ProovraScreen>;
-  if (phase === "unavailable") return <ProovraScreen shell scroll={false}><ProovraEmptyState title={collaborationUnavailableCopy(entitlement).title} message={collaborationUnavailableCopy(entitlement).purpose} action={<ProovraButton label="Back" fullWidth={false} onPress={() => router.back()} />} /></ProovraScreen>;
-  if (phase === "notfound") return <ProovraScreen shell scroll={false}><ProovraEmptyState title="Group not found" message="This collaboration group is no longer available." action={<ProovraButton label="Back" fullWidth={false} onPress={() => router.back()} />} /></ProovraScreen>;
+  if (phase === "loading") return <ProovraScreen shell scroll={false}><ProovraLoadingState label={mobileCopy("Loading group")} /></ProovraScreen>;
+  if (phase === "unavailable") return <ProovraScreen shell scroll={false}><ProovraEmptyState title={collaborationUnavailableCopy(entitlement).title} message={collaborationUnavailableCopy(entitlement).purpose} action={<ProovraButton label={mobileCopy("Back")} fullWidth={false} onPress={() => router.back()} />} /></ProovraScreen>;
+  if (phase === "notfound") return <ProovraScreen shell scroll={false}><ProovraEmptyState title={mobileCopy("Group not found")} message={mobileCopy("This collaboration group is no longer available.")} action={<ProovraButton label={mobileCopy("Back")} fullWidth={false} onPress={() => router.back()} />} /></ProovraScreen>;
   if (phase === "error" && error) return <ProovraScreen shell scroll={false}><ProovraErrorState message={error.message} requestId={error.requestId ?? null} onRetry={() => void load()} /></ProovraScreen>;
 
   const t = team!;
@@ -136,7 +138,7 @@ export default function CollaborationTeamDetailScreen() {
   return (
     <ProovraScreen shell>
       <View style={styles.headerRow}>
-        <ProovraButton label="Back" variant="ghost" fullWidth={false} onPress={() => router.back()} />
+        <ProovraButton label={mobileCopy("Back")} variant="ghost" fullWidth={false} onPress={() => router.back()} />
       </View>
 
       <ProovraCard style={styles.hero}>
@@ -144,23 +146,23 @@ export default function CollaborationTeamDetailScreen() {
         {t.description ? <ProovraText variant="bodySm" color={theme.color.ink.secondary} style={styles.gap}>{t.description}</ProovraText> : null}
         <View style={styles.metaRow}>
           {/* Every member is told, not only the admin who can reopen it (web page.tsx:637). */}
-          {t.status === "ARCHIVED" ? <ProovraBadge tone="neutral" label="Archived" /> : null}
+          {t.status === "ARCHIVED" ? <ProovraBadge tone="neutral" label={mobileCopy("Archived")} /> : null}
           {t.viewerRole ? <ProovraBadge tone="governance" label={collaborationRoleLabel(t.viewerRole) ?? "Member"} /> : null}
           <ProovraText variant="label" color={theme.color.ink.muted}>
-            {t.activeMemberCount} member{t.activeMemberCount === 1 ? "" : "s"}
+            {t.activeMemberCount} {mobileCopy("member")}{t.activeMemberCount === 1 ? "" : "s"}
             {t.pendingInviteCount > 0 ? ` · ${t.pendingInviteCount} pending` : ""}
           </ProovraText>
         </View>
       </ProovraCard>
 
-      <ProovraSection title="Members">
+      <ProovraSection title={mobileCopy("Members")}>
         {canAdd ? (
           <View style={styles.addRow}>
             <ProovraButton
-              label="Add workspace members"
+              label={mobileCopy("Add workspace members")}
               fullWidth={false}
               disabled={atCapacity}
-              accessibilityLabel={atCapacity ? "Add workspace members, team is at capacity" : "Add workspace members"}
+              accessibilityLabel={atCapacity ? mobileCopy("Add workspace members, team is at capacity") : mobileCopy("Add workspace members")}
               onPress={() => setAdding((open) => !open)}
             />
           </View>
@@ -169,9 +171,9 @@ export default function CollaborationTeamDetailScreen() {
           <ProovraCard style={styles.addRow}>
             {/* AUDIT E-05 — keyed on purchaseAvailability(): a build that cannot buy says "See plans", never "Upgrade". */}
             <ProovraText variant="bodySm" color={theme.color.status.pending.fg}>
-              {canBuy ? "Team is at capacity for your plan. Upgrade to add more." : "Team is at capacity for your plan. See plans to compare member limits."}
+              {canBuy ? mobileCopy("Team is at capacity for your plan. Upgrade to add more.") : mobileCopy("Team is at capacity for your plan. See plans to compare member limits.")}
             </ProovraText>
-            <ProovraButton label={canBuy ? "Upgrade" : upgradeActionLabel(purchase)} variant="secondary" fullWidth={false} onPress={() => router.push("/(stack)/billing")} />
+            <ProovraButton label={canBuy ? mobileCopy("Upgrade") : upgradeActionLabel(purchase)} variant="secondary" fullWidth={false} onPress={() => router.push("/(stack)/billing")} />
           </ProovraCard>
         ) : null}
         {adding && canAdd && !atCapacity ? (
@@ -180,7 +182,7 @@ export default function CollaborationTeamDetailScreen() {
           </View>
         ) : null}
         {t.members.length === 0 ? (
-          <ProovraText variant="bodySm" color={theme.color.ink.muted}>No members to show.</ProovraText>
+          <ProovraText variant="bodySm" color={theme.color.ink.muted}>{mobileCopy("No members to show.")}</ProovraText>
         ) : (
           <ProovraCard>
             {t.members.map((m) => (
@@ -196,14 +198,14 @@ export default function CollaborationTeamDetailScreen() {
       </ProovraSection>
 
       {t.invites.length > 0 ? (
-        <ProovraSection title="Pending invitations">
+        <ProovraSection title={mobileCopy("Pending invitations")}>
           <ProovraCard>
             {t.invites.map((inv) => (
               <ProovraListRow
                 key={inv.id}
                 title={inv.email}
                 subtitle={collaborationRoleLabel(inv.role) ?? undefined}
-                trailing={<ProovraBadge tone="pending" label={inv.status ? humanizeEnum(inv.status) : "Pending"} />}
+                trailing={<ProovraBadge tone="pending" label={inv.status ? humanizeEnum(inv.status) : mobileCopy("Pending")} />}
               />
             ))}
           </ProovraCard>
@@ -225,7 +227,7 @@ export default function CollaborationTeamDetailScreen() {
       entitlement?.mutationsAllowed === true &&
       teamTasksIncluded(platform.envelope) &&
       collaborationTeamRoleHasPermission(t.viewerRole as never, "team.assignment.create") ? (
-        <ProovraButton label="Create assignment" variant="secondary" fullWidth={false} onPress={() => setAssigning(true)} />
+        <ProovraButton label={mobileCopy("Create assignment")} variant="secondary" fullWidth={false} onPress={() => setAssigning(true)} />
       ) : null}
       <CreateAssignmentSheet
         teamId={String(id)}
@@ -248,7 +250,7 @@ export default function CollaborationTeamDetailScreen() {
       />
 
       <ProovraButton
-        label="People in this workspace"
+        label={mobileCopy("People in this workspace")}
         variant="secondary"
         onPress={() => router.push("/(stack)/workspace-people")}
       />

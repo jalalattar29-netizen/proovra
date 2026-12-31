@@ -1,3 +1,4 @@
+import { useMobileCopy } from "../mobile-copy";
 /**
  * CAPTURE SESSION ACTIVITY (T-14) — the touch port of the web
  * CaptureActivityDisclosure: collapsed to one row with a count, expanded to
@@ -12,6 +13,7 @@ import { theme } from "../theme/theme";
 import { ProovraText } from "./index";
 
 export function CaptureActivityDisclosure({ events }: { events: ReadonlyArray<CaptureActivityEvent> }) {
+  const mobileCopy = useMobileCopy();
   const [open, setOpen] = useState(false);
   return (
     <View testID="capture-activity" style={{ gap: theme.space.s2 }}>
@@ -26,12 +28,12 @@ export function CaptureActivityDisclosure({ events }: { events: ReadonlyArray<Ca
           {`Session activity · ${captureActivityCountLabel(events.length)}`}
         </ProovraText>
         <ProovraText variant="label" color={theme.color.ink.secondary}>
-          {open ? "Hide activity" : "View activity"}
+          {open ? mobileCopy("Hide activity") : mobileCopy("View activity")}
         </ProovraText>
       </Pressable>
       {open ? (
         events.length === 0 ? (
-          <ProovraText variant="label" color={theme.color.ink.muted}>No activity recorded in this session yet.</ProovraText>
+          <ProovraText variant="label" color={theme.color.ink.muted}>{mobileCopy("No activity recorded in this session yet.")}</ProovraText>
         ) : (
           events.map((e) => (
             <View key={e.id} style={{ flexDirection: "row", gap: theme.space.s2 }} testID={`capture-activity-${e.tone}`}>

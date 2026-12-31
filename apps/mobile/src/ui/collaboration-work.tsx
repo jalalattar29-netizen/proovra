@@ -1,3 +1,4 @@
+import { useMobileCopy } from "../mobile-copy";
 /**
  * WORK — the group's operational assignments.
  *
@@ -77,6 +78,7 @@ export function CollaborationWorkSection({
   /** Bumped by the screen after it creates an assignment. */
   reloadToken?: number;
 }) {
+  const mobileCopy = useMobileCopy();
   const [phase, setPhase] = useState<Phase>("loading");
   const [items, setItems] = useState<TeamAssignment[]>([]);
   const [total, setTotal] = useState<number | null>(null);
@@ -176,13 +178,13 @@ export function CollaborationWorkSection({
   );
 
   return (
-    <ProovraSection title="Work">
+    <ProovraSection title={mobileCopy("Work")}>
       <ProovraInput
         value={search}
         onChangeText={setSearch}
-        placeholder="Search this group's work"
+        placeholder={mobileCopy("Search this group's work")}
         onSubmitEditing={() => void load()}
-        accessibilityLabel="Search assignments"
+        accessibilityLabel={mobileCopy("Search assignments")}
       />
 
       <ProovraFilterChips
@@ -198,7 +200,7 @@ export function CollaborationWorkSection({
         onChange={setStatus}
       />
       <ProovraFilterChips
-        label="Record"
+        label={mobileCopy("Record")}
         options={[
           { value: ALL, label: "All" },
           ...COLLABORATION_TEAM_ASSIGNMENT_TARGETS.map((v) => ({
@@ -210,7 +212,7 @@ export function CollaborationWorkSection({
         onChange={setTargetType}
       />
       <ProovraFilterChips
-        label="Assignee"
+        label={mobileCopy("Assignee")}
         options={[
           { value: ALL, label: "All assignees" },
           // The sentinel the SERVER understands for team-level work.
@@ -223,7 +225,7 @@ export function CollaborationWorkSection({
         onChange={setAssignee}
       />
       <ProovraFilterChips
-        label="Priority"
+        label={mobileCopy("Priority")}
         options={[
           { value: ALL, label: "All priorities" },
           ...COLLABORATION_TEAM_ASSIGNMENT_PRIORITIES.map((v) => ({
@@ -235,10 +237,10 @@ export function CollaborationWorkSection({
         onChange={setPriority}
       />
 
-      {phase === "loading" ? <ProovraLoadingState label="Loading work" /> : null}
+      {phase === "loading" ? <ProovraLoadingState label={mobileCopy("Loading work")} /> : null}
       {phase === "failed" ? (
         <ProovraErrorState
-          message="This group's work could not be loaded."
+          message={mobileCopy("This group's work could not be loaded.")}
           onRetry={() => void load()}
         />
       ) : null}
@@ -254,8 +256,8 @@ export function CollaborationWorkSection({
           presence="inline"
           title={
             status === ALL && targetType === ALL && search.trim().length === 0
-              ? "This group has no assignments yet."
-              : "No work matches those filters."
+              ? mobileCopy("This group has no assignments yet.")
+              : mobileCopy("No work matches those filters.")
           }
         />
       ) : null}
@@ -289,7 +291,7 @@ export function CollaborationWorkSection({
                       work is open — a completed assignment that was late is
                       history, not an alert.
                     */}
-                    {showsOverdue(a) ? <ProovraBadge label="Overdue" tone="risk" /> : null}
+                    {showsOverdue(a) ? <ProovraBadge label={mobileCopy("Overdue")} tone="risk" /> : null}
                     <ProovraBadge
                       label={assignmentStatusLabel(a.status)}
                       tone={assignmentStatusTone(a.status)}
@@ -302,7 +304,7 @@ export function CollaborationWorkSection({
 
           {cursor ? (
             <ProovraButton
-              label="Load more"
+              label={mobileCopy("Load more")}
               variant="secondary"
               loading={busy}
               onPress={() => void loadMore()}
@@ -329,7 +331,7 @@ export function CollaborationWorkSection({
           <ProovraListRow
             key={s}
             title={assignmentStatusLabel(s)}
-            subtitle={editing && s === editing.status ? "Current" : undefined}
+            subtitle={editing && s === editing.status ? mobileCopy("Current") : undefined}
             onPress={() => {
               if (editing) void update(editing, { status: s });
             }}
@@ -337,13 +339,13 @@ export function CollaborationWorkSection({
         ))}
 
         <ProovraText variant="label" weight="semibold" color={theme.color.ink.secondary}>
-          Priority
+          {mobileCopy("Priority")}
         </ProovraText>
         {COLLABORATION_TEAM_ASSIGNMENT_PRIORITIES.map((p) => (
           <ProovraListRow
             key={p}
             title={assignmentPriorityLabel(p)}
-            subtitle={editing && p === editing.priority ? "Current" : undefined}
+            subtitle={editing && p === editing.priority ? mobileCopy("Current") : undefined}
             onPress={() => {
               if (editing) void update(editing, { priority: p });
             }}
@@ -351,14 +353,14 @@ export function CollaborationWorkSection({
         ))}
 
         <ProovraText variant="label" weight="semibold" color={theme.color.ink.secondary}>
-          Who is carrying it
+          {mobileCopy("Who is carrying it")}
         </ProovraText>
         <ProovraListRow
-          title="Team-level"
+          title={mobileCopy("Team-level")}
           subtitle={
             editing && editing.assigneeUserId === null
-              ? "Current — the group is responsible, not one person"
-              : "The group is responsible, not one person"
+              ? mobileCopy("Current — the group is responsible, not one person")
+              : mobileCopy("The group is responsible, not one person")
           }
           onPress={() => {
             // `null` is meaningful, not "leave it alone": it makes the work
@@ -373,7 +375,7 @@ export function CollaborationWorkSection({
           <ProovraListRow
             key={m.id}
             title={m.displayName}
-            subtitle={editing && m.userId === editing.assigneeUserId ? "Current" : (m.email ?? undefined)}
+            subtitle={editing && m.userId === editing.assigneeUserId ? mobileCopy("Current") : (m.email ?? undefined)}
             onPress={() => {
               if (editing) void update(editing, { assigneeUserId: m.userId });
             }}

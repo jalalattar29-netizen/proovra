@@ -1,3 +1,4 @@
+import { useMobileCopy } from "../mobile-copy";
 /**
  * GENERATE AN UPDATED REPORT (native) — the same contract as the web dialog.
  *
@@ -95,6 +96,7 @@ export function NewVersionAction({
   emphasize?: boolean;
   onRequested?: () => void;
 }) {
+  const mobileCopy = useMobileCopy();
   const [current, setCurrent] = useState<Current | null>(null);
   const [withdrawn, setWithdrawn] = useState<{ title: string; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
@@ -198,7 +200,7 @@ export function NewVersionAction({
   return (
     <View style={{ gap: 4 }} testID={`new-version-action-${evidenceId}`}>
       <ProovraButton
-        label="Generate updated report"
+        label={mobileCopy("Generate updated report")}
         accessibilityLabel={`Generate updated report: ${displayTitle}`}
         variant={emphasize ? "primary" : "secondary"}
         fullWidth={false}
@@ -215,7 +217,7 @@ export function NewVersionAction({
       ) : null}
       <ProovraConfirmSheet
         visible={current !== null}
-        title={target != null ? `Generate report v${target}` : "Generate an updated report"}
+        title={target != null ? `Generate report v${target}` : mobileCopy("Generate an updated report")}
         consequence={current ? newVersionConfirmText(current.offer, current.freshness) : undefined}
         confirmLabel={busy ? "Submitting…" : changes ? (target != null ? `Confirm report v${target}` : "Confirm again") : target != null ? `Generate report v${target}` : NEW_VERSION_LABEL}
         busy={busy}
@@ -227,25 +229,25 @@ export function NewVersionAction({
       >
         {changes ? (
           <View testID="new-version-stale" accessibilityLiveRegion="assertive" style={{ gap: 2 }}>
-            <ProovraText variant="label" weight="semibold">This record changed while this was open</ProovraText>
+            <ProovraText variant="label" weight="semibold">{mobileCopy("This record changed while this was open")}</ProovraText>
             {changes.map((c) => (
               <ProovraText key={c} variant="label">{`• ${c}`}</ProovraText>
             ))}
             <ProovraText variant="label" color={theme.color.ink.secondary}>
-              Review the current details and confirm again. Your reason has been kept.
+              {mobileCopy("Review the current details and confirm again. Your reason has been kept.")}
             </ProovraText>
           </View>
         ) : null}
-        <ProovraText variant="label" weight="semibold">Reason for the updated report (required)</ProovraText>
+        <ProovraText variant="label" weight="semibold">{mobileCopy("Reason for the updated report (required)")}</ProovraText>
         <ProovraInput
           value={reason}
           onChangeText={(t) => {
             setReason(t);
             if (t.length > 0) setTouched(true);
           }}
-          placeholder="Which later facts should it document?"
+          placeholder={mobileCopy("Which later facts should it document?")}
           multiline
-          accessibilityLabel="Reason for the updated report, required"
+          accessibilityLabel={mobileCopy("Reason for the updated report, required")}
           testID="new-version-reason"
         />
         <ProovraText variant="label" color={theme.color.ink.secondary} testID="new-version-count">

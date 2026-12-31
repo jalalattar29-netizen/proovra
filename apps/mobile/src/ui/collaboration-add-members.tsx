@@ -1,3 +1,4 @@
+import { useMobileCopy } from "../mobile-copy";
 /**
  * ADD WORKSPACE MEMBERS TO A GROUP (T-12 / RC-13) — the native port of the
  * web's `AddMemberPanel` (collaboration-teams/[teamId]/_tabs/MembersTab.tsx).
@@ -46,6 +47,7 @@ export function CollaborationAddMembers({
   onAdded: () => Promise<void> | void;
   onClose: () => void;
 }) {
+  const mobileCopy = useMobileCopy();
   const router = useRouter();
   const { addToast } = useToast();
   const [search, setSearch] = useState("");
@@ -118,21 +120,21 @@ export function CollaborationAddMembers({
     <ProovraCard>
       <View style={{ gap: theme.space.s3 }} testID="add-member-panel">
         <ProovraText variant="bodySm" color={theme.color.ink.secondary}>
-          People who already have access to this workspace. To bring someone new into the workspace, invite them in workspace people first.
+          {mobileCopy("People who already have access to this workspace. To bring someone new into the workspace, invite them in workspace people first.")}
         </ProovraText>
-        <ProovraButton label="Workspace people" variant="ghost" fullWidth={false} onPress={() => router.push("/(stack)/workspace-people")} />
-        <ProovraInput value={search} onChangeText={setSearch} placeholder="Search this workspace" accessibilityLabel="Search workspace members" />
+        <ProovraButton label={mobileCopy("Workspace people")} variant="ghost" fullWidth={false} onPress={() => router.push("/(stack)/workspace-people")} />
+        <ProovraInput value={search} onChangeText={setSearch} placeholder={mobileCopy("Search this workspace")} accessibilityLabel={mobileCopy("Search workspace members")} />
 
         {loading ? (
-          <ProovraText variant="label" color={theme.color.ink.muted}>Loading…</ProovraText>
+          <ProovraText variant="label" color={theme.color.ink.muted}>{mobileCopy("Loading…")}</ProovraText>
         ) : eligible.length === 0 ? (
           <View style={{ gap: theme.space.s2 }} testID="add-member-empty">
             <ProovraText variant="bodySm" color={theme.color.ink.muted}>
-              {search.trim() ? "Nobody in this workspace matches that." : "Everyone in this workspace is already in this team."}
+              {search.trim() ? mobileCopy("Nobody in this workspace matches that.") : mobileCopy("Everyone in this workspace is already in this team.")}
             </ProovraText>
             {search.trim() ? null : (
               <ProovraButton
-                label="Invite someone to the workspace"
+                label={mobileCopy("Invite someone to the workspace")}
                 variant="secondary"
                 fullWidth={false}
                 onPress={() => router.push("/(stack)/workspace-people")}
@@ -176,7 +178,7 @@ export function CollaborationAddMembers({
         )}
 
         <ProovraFilterChips<Role>
-          label="Role in this team"
+          label={mobileCopy("Role in this team")}
           options={COLLABORATION_TEAM_ROLES.map((r) => ({ value: r as Role, label: collaborationRoleLabel(r) ?? r }))}
           value={role}
           onChange={setRole}
@@ -190,7 +192,7 @@ export function CollaborationAddMembers({
             disabled={selected.size === 0}
             onPress={() => void submit()}
           />
-          <ProovraButton label="Cancel" variant="ghost" fullWidth={false} disabled={busy} onPress={onClose} />
+          <ProovraButton label={mobileCopy("Cancel")} variant="ghost" fullWidth={false} disabled={busy} onPress={onClose} />
         </View>
       </View>
     </ProovraCard>

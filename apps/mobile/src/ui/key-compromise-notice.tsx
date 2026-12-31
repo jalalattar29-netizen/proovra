@@ -1,3 +1,4 @@
+import { useMobileCopy } from "../mobile-copy";
 /**
  * B7A-F-006 (free-audit 0ea0) — "Signed with a withdrawn key" on the record
  * screen (native).
@@ -35,6 +36,7 @@ export function KeyCompromiseNotice({
   /** Re-read the artifact status after a 202. */
   onRequested?: () => void;
 }) {
+  const mobileCopy = useMobileCopy();
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<{ title?: string; text: string; error: boolean } | null>(null);
 
@@ -74,7 +76,7 @@ export function KeyCompromiseNotice({
       ))}
       {view.offered && view.actionLabel ? (
         <ProovraButton
-          label={busy ? "Requesting…" : view.actionLabel}
+          label={busy ? mobileCopy("Requesting…") : view.actionLabel}
           accessibilityLabel={view.actionLabel}
           variant="primary"
           fullWidth={false}

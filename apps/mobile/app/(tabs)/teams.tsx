@@ -1,3 +1,4 @@
+import { useMobileCopy } from "../../src/mobile-copy";
 /**
  * COLLABORATION TEAMS — the native port of
  * `apps/web/app/(app)/collaboration-teams/page.tsx`.
@@ -81,6 +82,7 @@ import {
 type Phase = "loading" | "ready" | "error" | "unavailable";
 
 export default function CollaborationScreen() {
+  const mobileCopy = useMobileCopy();
   const router = useRouter();
   const { addToast } = useToast();
   const [teams, setTeams] = useState<CollaborationTeamRow[]>([]);
@@ -246,11 +248,11 @@ export default function CollaborationScreen() {
   return (
     <ProovraShell>
       <ProovraPageHeader
-        title="Collaboration Teams"
-        subtitle="Group workspace members to control case access and coordinate work."
+        title={mobileCopy("Collaboration Teams")}
+        subtitle={mobileCopy("Group workspace members to control case access and coordinate work.")}
         secondaryActions={
           <ProovraButton
-            label="Manage members & access"
+            label={mobileCopy("Manage members & access")}
             variant="ghost"
             fullWidth={false}
             onPress={() => router.push("/(stack)/workspace-people" as never)}
@@ -262,8 +264,8 @@ export default function CollaborationScreen() {
             upgradeButton
           ) : (
             <ProovraButton
-              label="Create team"
-              accessibilityLabel={disabledReason ? `Create Team — ${disabledReason}` : "Create Team"}
+              label={mobileCopy("Create team")}
+              accessibilityLabel={disabledReason ? `Create Team — ${disabledReason}` : mobileCopy("Create Team")}
               fullWidth={false}
               disabled={entitlement === null || atCapacity}
               onPress={() => setCreating(true)}
@@ -282,7 +284,7 @@ export default function CollaborationScreen() {
                 {`${entitlement.plan ? `${entitlement.plan} plan · ` : ""}${entitlement.teamsUsed} of ${entitlement.teamsLimit} teams used`}
               </ProovraText>
               {entitlement.teamsUsed >= entitlement.teamsLimit && billingAuthority.canManage === true ? (
-                <ProovraButton label={upgradeLabel === "Upgrade plan" ? "Upgrade" : upgradeLabel} variant="ghost" fullWidth={false} onPress={() => router.push("/billing" as never)} />
+                <ProovraButton label={upgradeLabel === "Upgrade plan" ? mobileCopy("Upgrade") : upgradeLabel} variant="ghost" fullWidth={false} onPress={() => router.push("/billing" as never)} />
               ) : null}
               {atCapacity ? upgradeButton : null}
             </View>
@@ -296,16 +298,16 @@ export default function CollaborationScreen() {
       ) : null}
 
       {phase === "loading" ? (
-        <ProovraLoadingState label="Loading Teams" />
+        <ProovraLoadingState label={mobileCopy("Loading Teams")} />
       ) : phase === "unavailable" ? (
         <ProovraEmpty {...collaborationUnavailableCopy(entitlement)} />
       ) : phase === "error" && error ? (
         <ProovraCard testID="teams-error">
           <View style={styles.inline}>
             <ProovraText variant="h3" weight="semibold">
-              Couldn't load Teams
+              {mobileCopy("Couldn't load Teams")}
             </ProovraText>
-            <ProovraBadge label="Error" tone="risk" />
+            <ProovraBadge label={mobileCopy("Error")} tone="risk" />
           </View>
           <ProovraErrorState message={error.message} requestId={error.requestId} onRetry={() => void load(null, [])} />
         </ProovraCard>
@@ -321,7 +323,7 @@ export default function CollaborationScreen() {
           {planLocked ? (
             <ProovraCard testID="teams-plan-restricted-notice">
               <View style={styles.inline}>
-                <ProovraBadge label="Plan-restricted — read-only membership" tone="pending" />
+                <ProovraBadge label={mobileCopy("Plan-restricted — read-only membership")} tone="pending" />
               </View>
               <ProovraText variant="label" color={theme.color.ink.secondary}>
                 {`${TEAMS_PLAN_LOCKED_COPY} Existing Teams and their data remain accessible.`}
@@ -350,33 +352,32 @@ export default function CollaborationScreen() {
           ) : null}
           {grantedScope === "ALL" ? (
             <ProovraText variant="label" color={theme.color.ink.secondary} testID="teams-governance-notice">
-              Showing every Team in this workspace. You can see them because you administer this workspace; you are not a
-              member of the ones without a role below, and opening one does not join it.
+              {mobileCopy("Showing every Team in this workspace. You can see them because you administer this workspace; you are not a member of the ones without a role below, and opening one does not join it.")}
             </ProovraText>
           ) : null}
 
-          <ProovraFilterSearch value={searchText} onChange={setSearchText} placeholder="Search teams…" />
+          <ProovraFilterSearch value={searchText} onChange={setSearchText} placeholder={mobileCopy("Search teams…")} />
           {canGovern ? (
-            <ProovraFilterChips label="Which teams to show" value={scope} onChange={(v) => setScope(v as TeamsScope)} options={TEAMS_SCOPE_OPTIONS} />
+            <ProovraFilterChips label={mobileCopy("Which teams to show")} value={scope} onChange={(v) => setScope(v as TeamsScope)} options={TEAMS_SCOPE_OPTIONS} />
           ) : null}
-          <ProovraFilterChips label="Filter by status" value={statusFilter} onChange={(v) => setStatusFilter(v as TeamsStatusFilter)} options={TEAMS_STATUS_OPTIONS} />
+          <ProovraFilterChips label={mobileCopy("Filter by status")} value={statusFilter} onChange={(v) => setStatusFilter(v as TeamsStatusFilter)} options={TEAMS_STATUS_OPTIONS} />
           <ProovraFilterChips
-            label="Filter by team type"
+            label={mobileCopy("Filter by team type")}
             value={typeFilter}
             onChange={setTypeFilter}
             options={[{ value: "ALL", label: "All types" }, ...Object.entries(TEAM_TYPE_LABELS).map(([value, label]) => ({ value, label }))]}
           />
-          <ProovraFilterChips label="Sort teams" value={sortKey} onChange={(v) => setSortKey(v as TeamsSort)} options={TEAMS_SORT_OPTIONS} />
+          <ProovraFilterChips label={mobileCopy("Sort teams")} value={sortKey} onChange={(v) => setSortKey(v as TeamsSort)} options={TEAMS_SORT_OPTIONS} />
 
           {shown.length === 0 ? (
             controlsActive ? (
               <ProovraEmpty
                 presence="inline"
-                title="No teams match the current filters"
+                title={mobileCopy("No teams match the current filters")}
                 purpose="Archived teams are excluded unless the status filter includes them — an archived team still exists, and still holds its history."
                 action={
                   <ProovraButton
-                    label="Show all teams"
+                    label={mobileCopy("Show all teams")}
                     variant="secondary"
                     fullWidth={false}
                     onPress={() => {
@@ -390,10 +391,10 @@ export default function CollaborationScreen() {
               />
             ) : (
               <ProovraEmpty
-                title="No teams yet"
+                title={mobileCopy("No teams yet")}
                 purpose="A team is worth creating once more than one person is working the same cases: it gives that work one place to be assigned and discussed."
                 action={
-                  entitlement?.canCreate ? <ProovraButton label="Create team" fullWidth={false} onPress={() => setCreating(true)} /> : undefined
+                  entitlement?.canCreate ? <ProovraButton label={mobileCopy("Create team")} fullWidth={false} onPress={() => setCreating(true)} /> : undefined
                 }
               />
             )
@@ -420,7 +421,7 @@ export default function CollaborationScreen() {
                       ) : null}
                     </Pressable>
                     <View style={styles.inline}>
-                      <ProovraBadge label={archived ? "Archived" : "Active"} tone={archived ? "pending" : "verified"} />
+                      <ProovraBadge label={archived ? mobileCopy("Archived") : mobileCopy("Active")} tone={archived ? "pending" : "verified"} />
                       {team.teamType ? <ProovraBadge label={TEAM_TYPE_LABELS[team.teamType] ?? team.teamType} tone="neutral" /> : null}
                       {role ? <ProovraBadge tone="governance" label={role} /> : null}
                     </View>
@@ -429,12 +430,12 @@ export default function CollaborationScreen() {
                     </ProovraText>
                     <View style={[styles.inline, { justifyContent: "space-between" }]}>
                       <ProovraText variant="label" color={theme.color.ink.muted}>
-                        {team.lastActivityAt ? `Last activity ${formatUserDate(team.lastActivityAt)}` : "No activity yet"}
+                        {team.lastActivityAt ? `Last activity ${formatUserDate(team.lastActivityAt)}` : mobileCopy("No activity yet")}
                       </ProovraText>
                       <View style={styles.inline}>
-                        <ProovraButton label="Open" accessibilityLabel={`Open ${team.name}`} variant="secondary" fullWidth={false} onPress={() => openTeam(team.id)} />
+                        <ProovraButton label={mobileCopy("Open")} accessibilityLabel={`Open ${team.name}`} variant="secondary" fullWidth={false} onPress={() => openTeam(team.id)} />
                         <ProovraButton
-                          label="More"
+                          label={mobileCopy("More")}
                           accessibilityLabel={`More actions for ${team.name}`}
                           variant="ghost"
                           fullWidth={false}
@@ -449,7 +450,7 @@ export default function CollaborationScreen() {
           )}
           {cursor ? (
             <View style={styles.more}>
-              <ProovraButton label="Load more" variant="secondary" loading={loadingMore} onPress={() => void load(cursor, teams)} />
+              <ProovraButton label={mobileCopy("Load more")} variant="secondary" loading={loadingMore} onPress={() => void load(cursor, teams)} />
             </View>
           ) : null}
         </>
@@ -459,39 +460,38 @@ export default function CollaborationScreen() {
       <ProovraSheet visible={menuFor !== null} title={menuFor ? `Actions for ${menuFor.name}` : ""} onClose={() => setMenuFor(null)}>
         {menuFor ? (
           <View style={{ gap: theme.space.s2 }}>
-            <ProovraButton label="Open team" variant="secondary" onPress={() => { const t = menuFor; setMenuFor(null); openTeam(t.id); }} />
-            <ProovraButton label="Add people" variant="secondary" onPress={() => { const t = menuFor; setMenuFor(null); openTeam(t.id, "members"); }} />
-            <ProovraButton label="Settings" variant="secondary" onPress={() => { const t = menuFor; setMenuFor(null); openTeam(t.id, "settings"); }} />
+            <ProovraButton label={mobileCopy("Open team")} variant="secondary" onPress={() => { const t = menuFor; setMenuFor(null); openTeam(t.id); }} />
+            <ProovraButton label={mobileCopy("Add people")} variant="secondary" onPress={() => { const t = menuFor; setMenuFor(null); openTeam(t.id, "members"); }} />
+            <ProovraButton label={mobileCopy("Settings")} variant="secondary" onPress={() => { const t = menuFor; setMenuFor(null); openTeam(t.id, "settings"); }} />
           </View>
         ) : null}
       </ProovraSheet>
 
-      <ProovraSheet visible={creating} title="Create a team" onClose={closeCreate}>
+      <ProovraSheet visible={creating} title={mobileCopy("Create a team")} onClose={closeCreate}>
         <ProovraText variant="bodySm" color={theme.color.ink.secondary}>
-          A team groups people who already have access to this workspace, so you can assign work to them and keep the
-          discussion together.
+          {mobileCopy("A team groups people who already have access to this workspace, so you can assign work to them and keep the discussion together.")}
         </ProovraText>
         <ProovraFormField label="Name">
           <ProovraInput
             value={newName}
             onChangeText={(v) => setNewName(v.slice(0, 120))}
-            placeholder="e.g. Claim Investigations"
+            placeholder={mobileCopy("e.g. Claim Investigations")}
             autoCapitalize="sentences"
-            accessibilityLabel="Team name"
+            accessibilityLabel={mobileCopy("Team name")}
           />
         </ProovraFormField>
-        <ProovraFormField label="Description (optional)">
+        <ProovraFormField label={mobileCopy("Description (optional)")}>
           <ProovraInput
             value={newDescription}
             onChangeText={(v) => setNewDescription(v.slice(0, 600))}
-            placeholder="What does this team work on?"
+            placeholder={mobileCopy("What does this team work on?")}
             autoCapitalize="sentences"
-            accessibilityLabel="Description (optional)"
+            accessibilityLabel={mobileCopy("Description (optional)")}
             multiline
           />
         </ProovraFormField>
         <ProovraFilterChips
-          label="Template"
+          label={mobileCopy("Template")}
           value={newType}
           onChange={setNewType}
           options={COLLABORATION_TEAM_TYPES.map((v) => ({ value: v, label: TEAM_TYPE_LABELS[v] ?? v }))}
@@ -506,10 +506,10 @@ export default function CollaborationScreen() {
           </View>
         ) : null}
         <View style={styles.inline}>
-          <ProovraButton label="Cancel" variant="ghost" fullWidth={false} disabled={busy} onPress={closeCreate} />
+          <ProovraButton label={mobileCopy("Cancel")} variant="ghost" fullWidth={false} disabled={busy} onPress={closeCreate} />
           <ProovraButton
-            label={busy ? "Creating…" : "Create team"}
-            accessibilityLabel="Submit new team"
+            label={busy ? mobileCopy("Creating…") : mobileCopy("Create team")}
+            accessibilityLabel={mobileCopy("Submit new team")}
             fullWidth={false}
             loading={busy}
             disabled={!isValidTeamName(newName)}

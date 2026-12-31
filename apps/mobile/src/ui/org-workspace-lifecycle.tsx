@@ -1,3 +1,4 @@
+import { useMobileCopy } from "../mobile-copy";
 /**
  * ORG WORKSPACE LIFECYCLE (T-14) — the touch port of the web
  * OrgWorkspaceLifecycleControls: Suspend… (confirmed) and Resume on one
@@ -36,6 +37,7 @@ export function OrgWorkspaceLifecycleControls({
   canManage: boolean;
   onChanged: () => void | Promise<void>;
 }) {
+  const mobileCopy = useMobileCopy();
   const [busy, setBusy] = useState<OrgWorkspaceAction | null>(null);
   const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -66,7 +68,7 @@ export function OrgWorkspaceLifecycleControls({
     <View style={{ gap: 4 }} testID={`org-workspace-lifecycle-${workspaceId}`}>
       <View style={{ flexDirection: "row", gap: theme.space.s2 }}>
         <ProovraButton
-          label="Suspend…"
+          label={mobileCopy("Suspend…")}
           accessibilityLabel={`Suspend workspace ${workspaceName}`}
           variant="secondary"
           fullWidth={false}
@@ -79,7 +81,7 @@ export function OrgWorkspaceLifecycleControls({
           }}
         />
         <ProovraButton
-          label="Resume"
+          label={mobileCopy("Resume")}
           accessibilityLabel={`Resume workspace ${workspaceName}`}
           variant="secondary"
           fullWidth={false}
@@ -89,9 +91,9 @@ export function OrgWorkspaceLifecycleControls({
         />
       </View>
       {!canManage ? (
-        <ProovraText variant="label" color={theme.color.ink.muted}>Organization admin access is required to suspend or resume a workspace.</ProovraText>
+        <ProovraText variant="label" color={theme.color.ink.muted}>{mobileCopy("Organization admin access is required to suspend or resume a workspace.")}</ProovraText>
       ) : isPersonal ? (
-        <ProovraText variant="label" color={theme.color.ink.muted}>A personal space can’t be suspended from here.</ProovraText>
+        <ProovraText variant="label" color={theme.color.ink.muted}>{mobileCopy("A personal space can’t be suspended from here.")}</ProovraText>
       ) : null}
       {error || notice ? (
         <ProovraText variant="label" color={error ? theme.color.status.risk.fg : theme.color.ink.secondary}>
@@ -100,7 +102,7 @@ export function OrgWorkspaceLifecycleControls({
       ) : null}
       <ProovraConfirmSheet
         visible={confirming}
-        title="Suspend"
+        title={mobileCopy("Suspend")}
         consequence={ORG_SUSPEND_CONSEQUENCE(workspaceName)}
         confirmLabel="Confirm suspension"
         cancelLabel="Keep it running"

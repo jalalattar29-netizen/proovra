@@ -1,3 +1,4 @@
+import { useMobileCopy } from "../../../src/mobile-copy";
 /**
  * EXTERNAL INTAKE CAPTURE — the native port of
  * `apps/web/app/intake/[token]/capture`.
@@ -108,6 +109,7 @@ function stagedFromHeld(parts: ResumedIntakePart[]): Staged[] {
 }
 
 export default function IntakeCaptureScreen() {
+  const mobileCopy = useMobileCopy();
   const router = useRouter();
   const params = useLocalSearchParams<{
     token?: string | string[];
@@ -374,10 +376,10 @@ export default function IntakeCaptureScreen() {
   if (!token || !sessionId) {
     return (
       <ProovraScreen testID="intake-capture">
-        <ProovraPageHeader title="Add files" eyebrow="Secure intake" />
+        <ProovraPageHeader title={mobileCopy("Add files")} eyebrow="Secure intake" />
         <ProovraEmpty
           presence="page"
-          title="This step is not open"
+          title={mobileCopy("This step is not open")}
           purpose="Open the link you were sent and start again from there."
         />
       </ProovraScreen>
@@ -387,30 +389,29 @@ export default function IntakeCaptureScreen() {
   return (
     <ProovraScreen testID="intake-capture">
       <ProovraPageHeader
-        title="Add files"
+        title={mobileCopy("Add files")}
         eyebrow="Secure intake"
         secondaryActions={
-          <ProovraButton label="Back" variant="ghost" fullWidth={false} onPress={() => router.back()} />
+          <ProovraButton label={mobileCopy("Back")} variant="ghost" fullWidth={false} onPress={() => router.back()} />
         }
       />
 
       {submitted ? (
         <ProovraCard>
           <ProovraText variant="body">
-            Thank you — what you sent has been received and preserved.
+            {mobileCopy("Thank you — what you sent has been received and preserved.")}
           </ProovraText>
           <ProovraText variant="label" color={theme.color.ink.muted}>
-            You can close this now. The organization that asked for it will be in touch if they
-            need anything else.
+            {mobileCopy("You can close this now. The organization that asked for it will be in touch if they need anything else.")}
           </ProovraText>
-          <ProovraButton label="Done" onPress={() => router.replace("/")} />
+          <ProovraButton label={mobileCopy("Done")} onPress={() => router.replace("/")} />
         </ProovraCard>
       ) : (
         <>
           <ProovraCard>
             {staged.length === 0 ? (
               <ProovraText variant="bodySm" color={theme.color.ink.secondary}>
-                Nothing added yet.
+                {mobileCopy("Nothing added yet.")}
               </ProovraText>
             ) : (
               <View style={{ gap: theme.space.s2 }}>
@@ -422,7 +423,7 @@ export default function IntakeCaptureScreen() {
                       </ProovraText>
                       <ProovraBadge
                         label={
-                          s.sent ? "Sent" : s.sending ? "Sending…" : s.failed ? "Failed" : s.unfinished ? "Not uploaded" : "Ready"
+                          s.sent ? mobileCopy("Sent") : s.sending ? mobileCopy("Sending…") : s.failed ? mobileCopy("Failed") : s.unfinished ? mobileCopy("Not uploaded") : mobileCopy("Ready")
                         }
                         tone={s.sent ? "verified" : s.failed ? "risk" : s.unfinished ? "pending" : "neutral"}
                       />
@@ -434,11 +435,11 @@ export default function IntakeCaptureScreen() {
                     ) : null}
                     {s.unfinished ? (
                       <ProovraText variant="label" color={theme.color.status.pending.fg}>
-                        This file did not finish uploading. Choose the same file again to retry, or remove it.
+                        {mobileCopy("This file did not finish uploading. Choose the same file again to retry, or remove it.")}
                       </ProovraText>
                     ) : null}
                     <ProovraButton
-                      label="Remove"
+                      label={mobileCopy("Remove")}
                       variant="ghost"
                       fullWidth={false}
                       disabled={busy}
@@ -467,7 +468,7 @@ export default function IntakeCaptureScreen() {
               {`Up to ${limits.maxFiles} file${limits.maxFiles === 1 ? "" : "s"} per submission, each up to ${formatBinaryBytes(limits.maxFileBytes)}, ${formatBinaryBytes(limits.maxSubmissionBytes)} in total.`}
             </ProovraText>
             <ProovraButton
-              label="Choose files"
+              label={mobileCopy("Choose files")}
               variant="secondary"
               disabled={busy || !canAddIntakePart(staged.length, limits.maxFiles)}
               onPress={() => void pick()}
@@ -537,7 +538,7 @@ export default function IntakeCaptureScreen() {
           ) : null}
 
           <ProovraButton
-            label="Send"
+            label={mobileCopy("Send")}
             loading={busy}
             disabled={staged.length === 0 || locationBlocksSubmit || requiredMissing.length > 0}
             onPress={() => void send()}

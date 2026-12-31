@@ -1,3 +1,4 @@
+import { useMobileCopy } from "../mobile-copy";
 /**
  * OPERATIONAL TIMELINE (T-14) — the touch port of the web
  * OperationalTimelinePanel on the Custody tab: actor and severity per entry,
@@ -20,6 +21,7 @@ import { theme } from "../theme/theme";
 import { ProovraBadge, ProovraCard, ProovraSection, ProovraText } from "./index";
 
 export function OperationalTimeline({ evidenceId, teamId }: { evidenceId: string; teamId: string }) {
+  const mobileCopy = useMobileCopy();
   const [entries, setEntries] = useState<TimelineEntry[] | null>(null);
   const [failed, setFailed] = useState(false);
 
@@ -40,12 +42,12 @@ export function OperationalTimeline({ evidenceId, teamId }: { evidenceId: string
   }, [evidenceId, teamId]);
 
   return (
-    <ProovraSection title="Operational activity">
+    <ProovraSection title={mobileCopy("Operational activity")}>
       <ProovraCard testID="operational-timeline">
         {failed ? (
           <ProovraText variant="bodySm" color={theme.color.status.pending.fg}>{TIMELINE_UNAVAILABLE}</ProovraText>
         ) : entries === null ? (
-          <ProovraText variant="label" color={theme.color.ink.muted}>Loading operational activity…</ProovraText>
+          <ProovraText variant="label" color={theme.color.ink.muted}>{mobileCopy("Loading operational activity…")}</ProovraText>
         ) : entries.length === 0 ? (
           <View>
             <ProovraText variant="bodySm" weight="semibold">{TIMELINE_EMPTY_TITLE}</ProovraText>

@@ -1,3 +1,4 @@
+import { useMobileCopy } from "../mobile-copy";
 /**
  * EVIDENCE LIBRARY SAVED VIEWS — the web's SavedViewsMenu
  * (apps/web/app/(app)/evidence/components/SavedViewsMenu.tsx).
@@ -52,6 +53,7 @@ export function EvidenceLibrarySavedViews({
   /** PRO-E1-08 — the platform envelope, for the caller's role per view workspace. */
   envelope?: unknown;
 }) {
+  const mobileCopy = useMobileCopy();
   const [listOpen, setListOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
   const [editId, setEditId] = useState<string | null>(null);
@@ -88,14 +90,14 @@ export function EvidenceLibrarySavedViews({
   return (
     <>
       <View style={styles.triggers}>
-        <ProovraButton label="Saved Views" variant="secondary" fullWidth={false} onPress={() => setListOpen(true)} />
-        <ProovraButton label="Save Current View" variant="ghost" fullWidth={false} onPress={() => setEditOpen(true)} />
+        <ProovraButton label={mobileCopy("Saved Views")} variant="secondary" fullWidth={false} onPress={() => setListOpen(true)} />
+        <ProovraButton label={mobileCopy("Save Current View")} variant="ghost" fullWidth={false} onPress={() => setEditOpen(true)} />
       </View>
 
-      <ProovraSheet visible={listOpen} title="Saved Views" onClose={() => setListOpen(false)}>
+      <ProovraSheet visible={listOpen} title={mobileCopy("Saved Views")} onClose={() => setListOpen(false)}>
         {views.length === 0 ? (
           <ProovraText variant="bodySm" color={theme.color.ink.muted}>
-            No saved views yet.
+            {mobileCopy("No saved views yet.")}
           </ProovraText>
         ) : (
           <View style={styles.list}>
@@ -110,7 +112,7 @@ export function EvidenceLibrarySavedViews({
                 </ProovraText>
                 <View style={styles.actions}>
                   <ProovraButton
-                    label="Load View"
+                    label={mobileCopy("Load View")}
                     accessibilityLabel={`Load View ${view.name}`}
                     variant="secondary"
                     fullWidth={false}
@@ -121,7 +123,7 @@ export function EvidenceLibrarySavedViews({
                   />
                   {savedViewMayEdit(view, currentUserId, envelope) ? (
                   <ProovraButton
-                    label="Rename"
+                    label={mobileCopy("Rename")}
                     accessibilityLabel={`Rename ${view.name}`}
                     variant="secondary"
                     fullWidth={false}
@@ -137,7 +139,7 @@ export function EvidenceLibrarySavedViews({
                   ) : null}
                   {savedViewOwnedBy(view, currentUserId) ? (
                   <ProovraButton
-                    label={view.isDefault ? "Default View" : "Make Default"}
+                    label={view.isDefault ? mobileCopy("Default View") : mobileCopy("Make Default")}
                     accessibilityLabel={view.isDefault ? `Default View ${view.name}` : `Make Default ${view.name}`}
                     variant="secondary"
                     fullWidth={false}
@@ -147,7 +149,7 @@ export function EvidenceLibrarySavedViews({
                   ) : null}
                   {savedViewMayEdit(view, currentUserId, envelope) ? (
                   <ProovraButton
-                    label="Delete"
+                    label={mobileCopy("Delete")}
                     accessibilityLabel={`Delete ${view.name}`}
                     variant="danger"
                     fullWidth={false}
@@ -161,16 +163,16 @@ export function EvidenceLibrarySavedViews({
         )}
       </ProovraSheet>
 
-      <ProovraSheet visible={editOpen} title={editing ? "Update Saved View" : "Save Current View"} onClose={reset}>
-        <ProovraFormField label="View name">
+      <ProovraSheet visible={editOpen} title={editing ? mobileCopy("Update Saved View") : mobileCopy("Save Current View")} onClose={reset}>
+        <ProovraFormField label={mobileCopy("View name")}>
           <ProovraInput value={name} onChangeText={setName} autoCapitalize="sentences" />
         </ProovraFormField>
-        <ProovraFormField label="Description">
+        <ProovraFormField label={mobileCopy("Description")}>
           <ProovraInput value={description} onChangeText={setDescription} autoCapitalize="sentences" />
         </ProovraFormField>
         {!editing ? (
           <ProovraFilterChips
-            label="View scope"
+            label={mobileCopy("View scope")}
             value={teamId}
             options={[{ value: "", label: "Personal view" }, ...teamOptions.map((t) => ({ value: t.id, label: `Team view: ${t.name}` }))]}
             onChange={setTeamId}
@@ -181,7 +183,7 @@ export function EvidenceLibrarySavedViews({
           onPress={() => setIsDefault((v) => !v)}
           accessibilityRole="checkbox"
           accessibilityState={{ checked: isDefault }}
-          accessibilityLabel="Make this my default view"
+          accessibilityLabel={mobileCopy("Make this my default view")}
           style={styles.check}
         >
           <View style={[styles.box, isDefault ? styles.boxOn : null]}>
@@ -191,21 +193,21 @@ export function EvidenceLibrarySavedViews({
               </ProovraText>
             ) : null}
           </View>
-          <ProovraText variant="bodySm">Make this my default view</ProovraText>
+          <ProovraText variant="bodySm">{mobileCopy("Make this my default view")}</ProovraText>
         </Pressable>
         )}
         <ProovraText variant="label" color={theme.color.ink.muted}>
-          This view will restore search, scope, status, type, review, export, case, retention, and sort.
+          {mobileCopy("This view will restore search, scope, status, type, review, export, case, retention, and sort.")}
         </ProovraText>
         {sourceNotSaved && !editing ? (
           <ProovraText variant="label" color={theme.color.ink.muted}>
-            The Source filter is not part of the saved-view contract and will not be restored.
+            {mobileCopy("The Source filter is not part of the saved-view contract and will not be restored.")}
           </ProovraText>
         ) : null}
         <View style={styles.actions}>
-          <ProovraButton label="Cancel" variant="secondary" fullWidth={false} onPress={reset} />
+          <ProovraButton label={mobileCopy("Cancel")} variant="secondary" fullWidth={false} onPress={reset} />
           <ProovraButton
-            label={saving ? "Saving..." : editing ? "Update View" : "Save View"}
+            label={saving ? mobileCopy("Saving...") : editing ? mobileCopy("Update View") : mobileCopy("Save View")}
             fullWidth={false}
             disabled={!name.trim() || saving}
             onPress={() => void submit()}

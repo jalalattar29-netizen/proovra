@@ -1,3 +1,4 @@
+import { useMobileCopy } from "../../src/mobile-copy";
 import { useCallback, useEffect, useState } from "react";
 import { View, StyleSheet } from "react-native";
 import { useRouter } from "expo-router";
@@ -72,6 +73,7 @@ const LEGAL_REQUIRED_MESSAGE =
 const RULES_MESSAGE = "Your password does not meet the requirements listed below the password field.";
 
 export default function RegisterScreen() {
+  const mobileCopy = useMobileCopy();
   const router = useRouter();
   const { t } = useLocale();
   const completeLogin = useCompleteLogin();
@@ -194,30 +196,30 @@ export default function RegisterScreen() {
       <ProovraScreen width="form" backdrop="auth">
         <AuthBrandHeader tagline="Register to manage evidence records, verification pages, reports, and protected review workflows from one place." />
         <ProovraCard testID="register-verify">
-          <AuthCardHead eyebrow="Verify your email" title="Verify your email address" />
+          <AuthCardHead eyebrow="Verify your email" title={mobileCopy("Verify your email address")} />
           <View accessibilityLiveRegion="polite" style={styles.verifyBody}>
             {/* F-06 — the register page's three honest states (web register/page.tsx). */}
             {delivery === "failed" ? (
               <ProovraText variant="body" color={theme.color.ink.secondary}>
-                {"Your account was created, but we couldn’t send the verification email to "}
+                {(mobileCopy("Your account was created, but we couldn’t send the verification email to "))}
                 <ProovraText variant="body" weight="semibold">{sentTo}</ProovraText>
-                {" just now. Use “Resend email” to try again."}
+                {(mobileCopy(" just now. Use “Resend email” to try again."))}
               </ProovraText>
             ) : delivery === "sent" ? (
               <ProovraText variant="body" color={theme.color.ink.secondary}>
-                {"We’ve sent a verification email to "}
+                {(mobileCopy("We’ve sent a verification email to "))}
                 <ProovraText variant="body" weight="semibold">{sentTo}</ProovraText>
-                {". Please open the email and click the verification link to activate your PROOVRA account."}
+                {(mobileCopy(". Please open the email and click the verification link to activate your PROOVRA account."))}
               </ProovraText>
             ) : (
               <ProovraText variant="body" color={theme.color.ink.secondary}>
-                {"We asked for a verification email to be sent to "}
+                {(mobileCopy("We asked for a verification email to be sent to "))}
                 <ProovraText variant="body" weight="semibold">{sentTo}</ProovraText>
-                {", but couldn’t confirm it was accepted. Check your inbox in a few minutes; if nothing arrives, resend it when the button below is available."}
+                {(mobileCopy(", but couldn’t confirm it was accepted. Check your inbox in a few minutes; if nothing arrives, resend it when the button below is available."))}
               </ProovraText>
             )}
             <ProovraText variant="bodySm" color={theme.color.ink.muted}>
-              {"If you don’t see the email within a minute, check your spam folder. Verification links expire after 24 hours."}
+              {(mobileCopy("If you don’t see the email within a minute, check your spam folder. Verification links expire after 24 hours."))}
             </ProovraText>
           </View>
           <View style={styles.actions}>
@@ -227,13 +229,13 @@ export default function RegisterScreen() {
                   ? resend.waitSec > 0 && !resend.status
                     ? `Resend available in ${resend.waitSec}s`
                     : RESEND_COPY.pending
-                  : "Resend email"
+                  : mobileCopy("Resend email")
               }
               disabled={resend.busy}
               onPress={() => void resend.resend()}
             />
-            <ProovraButton label="Change email" variant="secondary" onPress={changeEmail} />
-            <ProovraButton label="Back to sign in" variant="ghost" onPress={() => router.replace("/(stack)/auth")} />
+            <ProovraButton label={mobileCopy("Change email")} variant="secondary" onPress={changeEmail} />
+            <ProovraButton label={mobileCopy("Back to sign in")} variant="ghost" onPress={() => router.replace("/(stack)/auth")} />
           </View>
           {resend.status ? <AuthNote tone="status">{resend.status}</AuthNote> : null}
         </ProovraCard>
@@ -247,20 +249,20 @@ export default function RegisterScreen() {
     <ProovraScreen width="form" backdrop="auth">
       {/* The web's hero column (register/page.tsx:868-900). */}
       <AuthBrandHeader tagline="Register to manage evidence records, verification pages, reports, and protected review workflows from one place." />
-      <ProovraText variant="label" weight="semibold" center color={theme.color.accent.a600} style={styles.heroEyebrow}>CREATE ACCOUNT</ProovraText>
-      <ProovraText variant="h2" weight="semibold" center style={styles.welcome}>Create your secure PROOVRA account.</ProovraText>
+      <ProovraText variant="label" weight="semibold" center color={theme.color.accent.a600} style={styles.heroEyebrow}>{mobileCopy("CREATE ACCOUNT")}</ProovraText>
+      <ProovraText variant="h2" weight="semibold" center style={styles.welcome}>{mobileCopy("Create your secure PROOVRA account.")}</ProovraText>
 
       <ProovraCard>
         <AuthCardHead
           eyebrow="Account setup"
-          title="Create your account"
-          subtitle="Create your account using Google, Apple, or email and continue directly into your PROOVRA workspace."
+          title={mobileCopy("Create your account")}
+          subtitle={mobileCopy("Create your account using Google, Apple, or email and continue directly into your PROOVRA workspace.")}
         />
 
         {/* The web order: Google, Apple, then "Or", then the email form. */}
         <View style={styles.oauth}>
           <ProovraButton
-            label="Continue with Google"
+            label={mobileCopy("Continue with Google")}
             variant="google"
             loading={oauth.busy === "google"}
             disabled={busy}
@@ -271,7 +273,7 @@ export default function RegisterScreen() {
           />
           {oauth.appleAvailable ? (
             <ProovraButton
-              label="Continue with Apple"
+              label={mobileCopy("Continue with Apple")}
               variant="apple"
               loading={oauth.busy === "apple"}
               disabled={busy}
@@ -297,16 +299,16 @@ export default function RegisterScreen() {
         </View>
 
         <ProovraFormField label="Name">
-          <ProovraInput value={displayName} onChangeText={setDisplayName} placeholder="Your name" autoCapitalize="words" editable={!busy} />
+          <ProovraInput value={displayName} onChangeText={setDisplayName} placeholder={mobileCopy("Your name")} autoCapitalize="words" editable={!busy} />
         </ProovraFormField>
-        <ProovraFormField label="Email address">
+        <ProovraFormField label={mobileCopy("Email address")}>
           <ProovraInput
             value={email}
             onChangeText={setEmail}
-            placeholder="Email"
+            placeholder={mobileCopy("Email")}
             keyboardType="email-address"
             autoComplete="email"
-            accessibilityLabel="Email address"
+            accessibilityLabel={mobileCopy("Email address")}
             editable={!busy}
             testID="register-email"
           />
@@ -319,13 +321,13 @@ export default function RegisterScreen() {
             {status === "exists" ? (
               <View style={styles.existsLinks}>
                 <ProovraButton
-                  label="Sign in"
+                  label={mobileCopy("Sign in")}
                   variant="ghost"
                   fullWidth={false}
                   onPress={() => router.replace({ pathname: "/(stack)/auth", params: { email: email.trim() } })}
                 />
                 <ProovraButton
-                  label="Forgot password?"
+                  label={mobileCopy("Forgot password?")}
                   variant="ghost"
                   fullWidth={false}
                   onPress={() => router.push({ pathname: "/forgot-password", params: { email: email.trim() } })}
@@ -334,8 +336,8 @@ export default function RegisterScreen() {
             ) : null}
           </View>
         ) : null}
-        <ProovraFormField label="Password">
-          <AuthPasswordInput value={password} onChangeText={setPassword} placeholder="Password" accessibilityLabel="Password" editable={!busy} testID="register-password" />
+        <ProovraFormField label={mobileCopy("Password")}>
+          <AuthPasswordInput value={password} onChangeText={setPassword} placeholder={mobileCopy("Password")} accessibilityLabel={mobileCopy("Password")} editable={!busy} testID="register-password" />
         </ProovraFormField>
         {/*
           The rules panel, from the same module the web uses. After a refused
@@ -343,12 +345,12 @@ export default function RegisterScreen() {
           the field has been touched.
         */}
         <ProovraPasswordRules password={password} visible={password.length > 0 || attempted} touched={attempted} />
-        <ProovraFormField label="Confirm password" error={passwordsMismatch ? "Passwords do not match." : null}>
+        <ProovraFormField label={mobileCopy("Confirm password")} error={passwordsMismatch ? "Passwords do not match." : null}>
           <AuthPasswordInput
             value={password2}
             onChangeText={setPassword2}
-            placeholder="Confirm password"
-            accessibilityLabel="Confirm password"
+            placeholder={mobileCopy("Confirm password")}
+            accessibilityLabel={mobileCopy("Confirm password")}
             toggleNoun="confirm password"
             editable={!busy}
             testID="register-password-confirm"
@@ -365,14 +367,14 @@ export default function RegisterScreen() {
           onOpenDocument={(slug) => router.push(`/legal/${slug}`)}
         />
         <ProovraButton
-          label={busy ? "Creating account…" : "Create account with Email"}
-          accessibilityLabel="Create account with Email"
+          label={busy ? mobileCopy("Creating account…") : mobileCopy("Create account with Email")}
+          accessibilityLabel={mobileCopy("Create account with Email")}
           loading={busy}
           onPress={() => void submit()}
           testID="register-submit"
         />
         {error ? <AuthNote tone="error" testID="register-error">{error}</AuthNote> : null}
-        {busy ? <AuthNote tone="status">Creating account...</AuthNote> : null}
+        {busy ? <AuthNote tone="status">{mobileCopy("Creating account...")}</AuthNote> : null}
 
         <View style={styles.switchRow}>
           <ProovraText variant="bodySm" color={theme.color.ink.secondary}>{`${t("login")}?`}</ProovraText>
@@ -384,7 +386,7 @@ export default function RegisterScreen() {
           factual signals, verbatim, as a named list. */}
       <View
         role="list"
-        accessibilityLabel="Security and privacy commitments"
+        accessibilityLabel={mobileCopy("Security and privacy commitments")}
         style={styles.commitments}
         testID="register-commitments"
       >

@@ -1,3 +1,4 @@
+import { useMobileCopy } from "../../src/mobile-copy";
 /**
  * REPORTS & ARTIFACTS — the native port of the canonical Reports index
  * (`apps/web/components/reports-experience/ReportsIndex.tsx`).
@@ -61,6 +62,7 @@ import {
 } from "../../src/product/reports";
 
 export default function ReportsScreen() {
+  const mobileCopy = useMobileCopy();
   const router = useRouter();
   const platform = usePlatformContext();
   const teamId = platform.context?.activeTeamId ?? null;
@@ -246,31 +248,31 @@ export default function ReportsScreen() {
           ) : undefined
         }
         secondaryActions={
-          <ProovraButton label="Back" variant="ghost" fullWidth={false} onPress={() => router.back()} />
+          <ProovraButton label={mobileCopy("Back")} variant="ghost" fullWidth={false} onPress={() => router.back()} />
         }
       />
 
       {!teamId && !platform.loading ? (
         <ProovraEmpty
           framed
-          title="Workspace setup pending"
+          title={mobileCopy("Workspace setup pending")}
           purpose="We're finishing workspace setup, or you haven't picked one yet. Reports + verification packages are scoped to a workspace — pick one to continue."
           action={
-            <ProovraButton label="Open workspaces" variant="primary" fullWidth={false} onPress={() => router.push("/spaces")} />
+            <ProovraButton label={mobileCopy("Open workspaces")} variant="primary" fullWidth={false} onPress={() => router.push("/spaces")} />
           }
         />
       ) : permissionDenied ? (
         <ProovraEmpty
           framed
-          title="You don't have access to this workspace's reports"
+          title={mobileCopy("You don't have access to this workspace's reports")}
           purpose="Your role doesn't include report and verification-package access for this workspace. An admin can grant it, or you can switch to a workspace you have access to."
           action={
-            <ProovraButton label="Switch workspace" variant="primary" fullWidth={false} onPress={() => router.push("/spaces")} />
+            <ProovraButton label={mobileCopy("Switch workspace")} variant="primary" fullWidth={false} onPress={() => router.push("/spaces")} />
           }
         />
       ) : (
         <>
-          <ProovraPageSection title="Operational summary">
+          <ProovraPageSection title={mobileCopy("Operational summary")}>
             {summary ? (
               <ProovraKpiGrid
                 items={REPORTS_METRICS.map((m) => ({
@@ -289,16 +291,16 @@ export default function ReportsScreen() {
             ) : null}
           </ProovraPageSection>
 
-          <ProovraPageSection title="Filters">
+          <ProovraPageSection title={mobileCopy("Filters")}>
             <ProovraFilterSearch
               value={searchText}
               onChange={(t) => setSearchText(t.slice(0, 80))}
-              placeholder="Search by evidence title"
+              placeholder={mobileCopy("Search by evidence title")}
               testID="reports-search"
             />
-            <View accessibilityLabel="Artifact lifecycle filters">
+            <View accessibilityLabel={mobileCopy("Artifact lifecycle filters")}>
               <ProovraFilterChips
-                label="Lifecycle"
+                label={mobileCopy("Lifecycle")}
                 value={filter}
                 onChange={setFilter}
                 options={REPORTS_FILTERS.map((f) => ({ value: f.value, label: f.label }))}
@@ -328,7 +330,7 @@ export default function ReportsScreen() {
                     action={
                       empty.offerEvidence ? (
                         <ProovraButton
-                          label="Open evidence"
+                          label={mobileCopy("Open evidence")}
                           variant="primary"
                           fullWidth={false}
                           onPress={() => router.push("/evidence")}

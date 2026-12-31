@@ -1,3 +1,4 @@
+import { useMobileCopy } from "../mobile-copy";
 /**
  * EVIDENCE DISCUSSION THREADS (T-12 / RC-13) — see
  * src/product/evidence-discussion.ts for the contract.
@@ -71,6 +72,7 @@ export function EvidenceDiscussion({
   teamId: string | null;
   readOnly: boolean;
 }) {
+  const mobileCopy = useMobileCopy();
   const [threads, setThreads] = useState<EvidenceThread[] | null | undefined>(undefined);
   const [error, setError] = useState<string | null>(null);
   const [preset, setPreset] = useState<ThreadFilterPreset>("all");
@@ -116,7 +118,7 @@ export function EvidenceDiscussion({
     <>
       <ProovraText variant="bodySm" color={theme.color.ink.secondary}>{COPY.intro}</ProovraText>
       <ProovraCard>
-        <ProovraText variant="label" weight="semibold" color={theme.color.ink.secondary}>Boundary</ProovraText>
+        <ProovraText variant="label" weight="semibold" color={theme.color.ink.secondary}>{mobileCopy("Boundary")}</ProovraText>
         <ProovraText variant="label" color={theme.color.ink.muted}>{COPY.boundary}</ProovraText>
       </ProovraCard>
     </>
@@ -175,19 +177,19 @@ export function EvidenceDiscussion({
           </ProovraCard>
         ) : null}
 
-        <ProovraText variant="label" weight="semibold" color={theme.color.ink.secondary}>Threads</ProovraText>
+        <ProovraText variant="label" weight="semibold" color={theme.color.ink.secondary}>{mobileCopy("Threads")}</ProovraText>
         {!readOnly ? (
           <View style={{ gap: theme.space.s1 }} testID="evidence-discussion-start">
-            <ProovraInput value={newTitle} onChangeText={(v) => setNewTitle(v.slice(0, 180))} placeholder={COPY.startThreadPlaceholder} accessibilityLabel="New thread title" />
-            <ProovraButton label="Start thread" variant="secondary" fullWidth={false} loading={starting} disabled={!newTitle.trim() || starting} onPress={() => void startThread()} />
+            <ProovraInput value={newTitle} onChangeText={(v) => setNewTitle(v.slice(0, 180))} placeholder={COPY.startThreadPlaceholder} accessibilityLabel={mobileCopy("New thread title")} />
+            <ProovraButton label={mobileCopy("Start thread")} variant="secondary" fullWidth={false} loading={starting} disabled={!newTitle.trim() || starting} onPress={() => void startThread()} />
             {startError ? <ProovraText variant="label" color={theme.color.status.risk.fg}>{startError}</ProovraText> : null}
           </View>
         ) : null}
-        <ProovraInput value={filterText} onChangeText={setFilterText} placeholder="Filter threads by title…" accessibilityLabel="Filter threads by title" />
-        <ProovraFilterChips<ThreadFilterPreset> label="Thread filter" options={THREAD_FILTER_OPTIONS} value={preset} onChange={setPreset} />
+        <ProovraInput value={filterText} onChangeText={setFilterText} placeholder={mobileCopy("Filter threads by title…")} accessibilityLabel={mobileCopy("Filter threads by title")} />
+        <ProovraFilterChips<ThreadFilterPreset> label={mobileCopy("Thread filter")} options={THREAD_FILTER_OPTIONS} value={preset} onChange={setPreset} />
 
         {threads === undefined ? (
-          <ProovraText variant="label" color={theme.color.ink.muted}>Loading threads…</ProovraText>
+          <ProovraText variant="label" color={theme.color.ink.muted}>{mobileCopy("Loading threads…")}</ProovraText>
         ) : visible.length > 0 ? (
           <ProovraCard>
             {visible.map((t) => (
@@ -229,6 +231,7 @@ function SelectedThread({
   readOnly: boolean;
   onChanged: () => void;
 }) {
+  const mobileCopy = useMobileCopy();
   const [messages, setMessages] = useState<EvidenceThreadMessage[] | null>(null);
   const [messagesFailed, setMessagesFailed] = useState(false);
   // PRO-K2-16 — the read returns the newest page; earlier pages on request.
@@ -325,7 +328,7 @@ function SelectedThread({
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: theme.space.s2, alignItems: "center" }}>
           {thread.kind ? <ProovraText variant="label" color={theme.color.ink.secondary}>{threadKindLabel(thread.kind, catalogKinds)}</ProovraText> : null}
           <ProovraBadge tone={threadStatusTone(thread.status)} label={threadStatusLabel(thread.status)} />
-          {thread.escalatedAtUtc ? <ProovraBadge tone="risk" label="Escalated" /> : null}
+          {thread.escalatedAtUtc ? <ProovraBadge tone="risk" label={mobileCopy("Escalated")} /> : null}
           {thread.updatedAt ? (
             <ProovraText variant="label" color={theme.color.ink.muted}>{`Updated ${formatUserDateTime(thread.updatedAt)}`}</ProovraText>
           ) : null}
@@ -334,7 +337,7 @@ function SelectedThread({
         <ThreadLifecycle threadId={thread.id} teamId={teamId} readOnly={readOnly} roster={roster} onChanged={onChanged} />
 
         {messages === null ? (
-          <ProovraText variant="label" color={theme.color.ink.muted}>Loading messages…</ProovraText>
+          <ProovraText variant="label" color={theme.color.ink.muted}>{mobileCopy("Loading messages…")}</ProovraText>
         ) : messagesFailed ? (
           <ProovraText variant="bodySm" color={theme.color.ink.muted}>{COPY.messagesFailed}</ProovraText>
         ) : messages.length === 0 ? (
@@ -344,7 +347,7 @@ function SelectedThread({
           {olderCursor ? (
             <View style={{ gap: theme.space.s1 }}>
               <ProovraButton
-                label="Load earlier messages"
+                label={mobileCopy("Load earlier messages")}
                 variant="ghost"
                 fullWidth={false}
                 loading={loadingOlder}
@@ -353,7 +356,7 @@ function SelectedThread({
                 onPress={() => void loadEarlier()}
               />
               {olderFailed ? (
-                <ProovraText variant="label" color={theme.color.ink.muted}>Earlier messages could not be loaded. Try again.</ProovraText>
+                <ProovraText variant="label" color={theme.color.ink.muted}>{mobileCopy("Earlier messages could not be loaded. Try again.")}</ProovraText>
               ) : null}
             </View>
           ) : null}
@@ -384,7 +387,7 @@ function SelectedThread({
           </ProovraText>
         ) : (
           <>
-            <ProovraFormField label="Post a message">
+            <ProovraFormField label={mobileCopy("Post a message")}>
               <ProovraInput
                 value={draft}
                 onChangeText={(v) => setDraft(v.slice(0, MESSAGE_MAX))}
@@ -396,8 +399,8 @@ function SelectedThread({
             <ProovraText variant="label" color={theme.color.ink.muted}>{COPY.composerNote}</ProovraText>
             {postError ? <ProovraText variant="label" color={theme.color.status.risk.fg}>{postError}</ProovraText> : null}
             <ProovraButton
-              label={posting ? "Posting…" : "Post message"}
-              accessibilityLabel="Post message"
+              label={posting ? mobileCopy("Posting…") : mobileCopy("Post message")}
+              accessibilityLabel={mobileCopy("Post message")}
               fullWidth={false}
               disabled={posting || !canPostMessage(draft)}
               onPress={() => void post()}
@@ -422,6 +425,7 @@ function ThreadLifecycle({
   roster: Readonly<Record<string, string>>;
   onChanged: () => void;
 }) {
+  const mobileCopy = useMobileCopy();
   // B3C-F-008 — assign / escalate follow the plan's reviewer operations.
   const reviewerOperations = reviewerOperationsFromEnvelope(usePlatformContext().envelope);
   const [detail, setDetail] = useState<{ phase: "loading" } | { phase: "ready"; value: ThreadDetail } | { phase: "failed"; message: string }>({
@@ -537,7 +541,7 @@ function ThreadLifecycle({
   return (
     <View style={{ gap: theme.space.s2 }} testID="thread-lifecycle">
       {detail.phase === "loading" ? (
-        <ProovraText variant="label" color={theme.color.ink.muted}>Loading thread details…</ProovraText>
+        <ProovraText variant="label" color={theme.color.ink.muted}>{mobileCopy("Loading thread details…")}</ProovraText>
       ) : detail.phase === "failed" ? (
         <ProovraText variant="label" color={theme.color.status.risk.fg}>{detail.message}</ProovraText>
       ) : (
@@ -572,7 +576,7 @@ function ThreadLifecycle({
             />
           ))}
           <ProovraButton
-            label="Refresh thread"
+            label={mobileCopy("Refresh thread")}
             variant="ghost"
             fullWidth={false}
             disabled={detail.phase === "loading"}
@@ -589,17 +593,17 @@ function ThreadLifecycle({
         <View style={{ gap: theme.space.s2 }} testID={`thread-form-${open}`}>
           {open === "assign" ? (
             <>
-              <ProovraText variant="label" weight="semibold" color={theme.color.ink.secondary}>Assign to</ProovraText>
+              <ProovraText variant="label" weight="semibold" color={theme.color.ink.secondary}>{mobileCopy("Assign to")}</ProovraText>
               <ProovraButton
-                label={assignee ? assignee.displayName : "Choose a workspace member"}
+                label={assignee ? assignee.displayName : mobileCopy("Choose a workspace member")}
                 variant="secondary"
                 fullWidth={false}
-                accessibilityLabel="Assign to"
+                accessibilityLabel={mobileCopy("Assign to")}
                 onPress={() => setPicking(true)}
               />
               <WorkspaceMemberPicker
                 visible={picking}
-                title="Assign thread"
+                title={mobileCopy("Assign thread")}
                 teamId={teamId}
                 selectedUserId={assignee?.userId ?? null}
                 onSelect={(m) => {
@@ -610,20 +614,20 @@ function ThreadLifecycle({
               />
             </>
           ) : (
-            <ProovraFormField label={open === "resolve" ? "Resolution note (optional, internal)" : "Reason (internal)"}>
+            <ProovraFormField label={open === "resolve" ? mobileCopy("Resolution note (optional, internal)") : mobileCopy("Reason (internal)")}>
               <ProovraInput value={text} onChangeText={(v) => setText(v.slice(0, maxLen))} multiline autoCapitalize="sentences" />
             </ProovraFormField>
           )}
           {blocked ? <ProovraText variant="label" color={theme.color.ink.muted}>{blocked}</ProovraText> : null}
           <View style={{ flexDirection: "row", gap: theme.space.s2 }}>
             <ProovraButton
-              label={busy ? "Saving…" : THREAD_ACTION_LABEL[open]}
+              label={busy ? mobileCopy("Saving…") : THREAD_ACTION_LABEL[open]}
               accessibilityLabel={`Submit: ${THREAD_ACTION_LABEL[open]}`}
               fullWidth={false}
               disabled={!!blocked || !!locked || busy}
               onPress={submit}
             />
-            <ProovraButton label="Cancel" variant="ghost" fullWidth={false} disabled={busy} onPress={() => setOpen(null)} />
+            <ProovraButton label={mobileCopy("Cancel")} variant="ghost" fullWidth={false} disabled={busy} onPress={() => setOpen(null)} />
           </View>
         </View>
       ) : null}

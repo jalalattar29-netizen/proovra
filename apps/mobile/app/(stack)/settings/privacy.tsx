@@ -1,3 +1,4 @@
+import { useMobileCopy } from "../../../src/mobile-copy";
 /**
  * PRIVACY — data export and account closure.
  *
@@ -82,6 +83,7 @@ const STEP_UP_TITLE: Record<StepUpFor, string> = {
 };
 
 export default function PrivacyScreen() {
+  const mobileCopy = useMobileCopy();
   const router = useRouter();
   const { addToast } = useToast();
 
@@ -226,42 +228,40 @@ export default function PrivacyScreen() {
   return (
     <ProovraScreen shell testID="settings-privacy">
       <ProovraPageHeader
-        title="Privacy"
+        title={mobileCopy("Privacy")}
         eyebrow="Settings"
-        subtitle="Take a copy of your data, or close your account."
+        subtitle={mobileCopy("Take a copy of your data, or close your account.")}
         secondaryActions={
-          <ProovraButton label="Back" variant="ghost" fullWidth={false} onPress={() => router.back()} />
+          <ProovraButton label={mobileCopy("Back")} variant="ghost" fullWidth={false} onPress={() => router.back()} />
         }
       />
 
       {failed ? (
-        <ProovraErrorState message="Privacy settings could not be loaded." onRetry={() => void load()} />
+        <ProovraErrorState message={mobileCopy("Privacy settings could not be loaded.")} onRetry={() => void load()} />
       ) : null}
 
       {/* T-14 — the recorded cookie consent (web PrivacySection A), read-only. */}
-      <ProovraPageSection title="Privacy preferences">
+      <ProovraPageSection title={mobileCopy("Privacy preferences")}>
         <CookieConsentRecord />
       </ProovraPageSection>
 
       {/* T-14 — Policies & consent (web PrivacySection B + LegalAcceptanceStatusCard). */}
-      <ProovraPageSection title="Policies & consent">
+      <ProovraPageSection title={mobileCopy("Policies & consent")}>
         <LegalRecordsSection />
       </ProovraPageSection>
 
-      <ProovraPageSection title="Your data">
+      <ProovraPageSection title={mobileCopy("Your data")}>
         {exports === null ? (
-          <ProovraLoadingState label="Loading exports" />
+          <ProovraLoadingState label={mobileCopy("Loading exports")} />
         ) : (
           <>
             <ProovraCard>
               {/* The web's words for what the package holds, and what it never holds (PrivacySection :256). */}
               <ProovraText variant="bodySm" color={theme.color.ink.secondary}>
-                Request a copy of your personal account data — profile, login methods, preferences, consent records,
-                account activity, sessions, and organization memberships. Evidence and organization records are excluded
-                and remain available through their own authorized surfaces.
+                {mobileCopy("Request a copy of your personal account data — profile, login methods, preferences, consent records, account activity, sessions, and organization memberships. Evidence and organization records are excluded and remain available through their own authorized surfaces.")}
               </ProovraText>
               <ProovraButton
-                label="Request a data export"
+                label={mobileCopy("Request a data export")}
                 loading={busy}
                 // The server refuses a second request while one is in flight,
                 // so the control says so instead of producing that refusal.
@@ -271,27 +271,27 @@ export default function PrivacyScreen() {
               {hasExportInFlight(exports) ? (
                 <ProovraText variant="label" color={theme.color.ink.muted}>
                   {exports.some((x) => x.status.toUpperCase() === "READY")
-                    ? "An export is ready. Download it, or wait for it to expire, before requesting another."
-                    : "An export is already being prepared."}
+                    ? mobileCopy("An export is ready. Download it, or wait for it to expire, before requesting another.")
+                    : mobileCopy("An export is already being prepared.")}
                 </ProovraText>
               ) : null}
             </ProovraCard>
 
             {exports.length === 0 ? (
-              <ProovraEmpty presence="inline" title="No exports requested yet." />
+              <ProovraEmpty presence="inline" title={mobileCopy("No exports requested yet.")} />
             ) : (
               <ProovraCard>
                 {exports.map((e) => (
                   <View key={e.id} style={{ gap: theme.space.s1, paddingVertical: theme.space.s2 }}>
                     <View style={{ flexDirection: "row", justifyContent: "space-between", gap: theme.space.s2 }}>
                       <ProovraText variant="bodySm">
-                        {e.requestedAtIso ? formatUserDateTime(e.requestedAtIso) : "Requested"}
+                        {e.requestedAtIso ? formatUserDateTime(e.requestedAtIso) : mobileCopy("Requested")}
                       </ProovraText>
                       <ProovraBadge label={exportStatusLabel(e)} tone={exportStatusTone(e.status)} />
                     </View>
                     {e.status === "FAILED" || e.failureCode ? (
                       <ProovraText variant="label" color={theme.color.status.risk.fg}>
-                        The export could not be generated. You can request a new one below.
+                        {mobileCopy("The export could not be generated. You can request a new one below.")}
                       </ProovraText>
                     ) : null}
                     {e.status === "READY" && e.sha256 ? (
@@ -305,7 +305,7 @@ export default function PrivacyScreen() {
                     */}
                     {isExportDownloadable(e) ? (
                       <ProovraButton
-                        label="Download"
+                        label={mobileCopy("Download")}
                         variant="secondary"
                         fullWidth={false}
                         disabled={busy}
@@ -325,9 +325,9 @@ export default function PrivacyScreen() {
         )}
       </ProovraPageSection>
 
-      <ProovraPageSection title="Close your account">
+      <ProovraPageSection title={mobileCopy("Close your account")}>
         {closure === null ? (
-          <ProovraLoadingState label="Loading" />
+          <ProovraLoadingState label={mobileCopy("Loading")} />
         ) : active ? (
           <ProovraCard>
             <ProovraBadge
@@ -348,7 +348,7 @@ export default function PrivacyScreen() {
               : null}
             {isClosureCancellable(closure.request) ? (
               <ProovraButton
-                label="Cancel closure request"
+                label={mobileCopy("Cancel closure request")}
                 loading={busy}
                 onPress={() => void cancelClosure()}
               />
@@ -364,8 +364,8 @@ export default function PrivacyScreen() {
             {lastClosureWasBlocked(closure.request) ? (
               <ProovraText variant="body" color={theme.color.status.pending.fg}>
                 {closure.blockers.length > 0
-                  ? "Your last closure request did not go ahead, so your account was not closed. Resolve the items below, then request closure again."
-                  : "Your last closure request did not go ahead, so your account was not closed. Nothing blocks closure now; you can request it again."}
+                  ? mobileCopy("Your last closure request did not go ahead, so your account was not closed. Resolve the items below, then request closure again.")
+                  : mobileCopy("Your last closure request did not go ahead, so your account was not closed. Nothing blocks closure now; you can request it again.")}
               </ProovraText>
             ) : null}
             {/* What closure does, and what it never does (PrivacySection :556). */}
@@ -375,7 +375,7 @@ export default function PrivacyScreen() {
             {closure.consequences.length > 0 ? (
               <>
                 <ProovraText variant="body" weight="semibold">
-                  Closing your account also:
+                  {mobileCopy("Closing your account also:")}
                 </ProovraText>
                 {closure.consequences.map((c, i) => (
                   <ProovraText key={i} variant="label" color={theme.color.ink.secondary}>
@@ -387,7 +387,7 @@ export default function PrivacyScreen() {
             {closure.blockers.length > 0 ? (
               <>
                 <ProovraText variant="body" weight="semibold">
-                  These must be resolved before your account can close:
+                  {mobileCopy("These must be resolved before your account can close:")}
                 </ProovraText>
                 {closure.blockers.map((b, i) => (
                   <ProovraText key={i} variant="label" color={theme.color.status.pending.fg}>
@@ -395,22 +395,22 @@ export default function PrivacyScreen() {
                   </ProovraText>
                 ))}
                 {/* Visible but disabled, with its reason beside it — never a request the server must refuse. */}
-                <ProovraButton label="Close my account…" accessibilityLabel="Close my account… Resolve the items above first." variant="secondary" disabled />
+                <ProovraButton label={mobileCopy("Close my account…")} accessibilityLabel={mobileCopy("Close my account… Resolve the items above first.")} variant="secondary" disabled />
                 <ProovraText variant="label" color={theme.color.ink.muted}>
-                  Resolve the items above to enable account closure.
+                  {mobileCopy("Resolve the items above to enable account closure.")}
                 </ProovraText>
               </>
             ) : (
               <>
 
-                <ProovraFormField label="Why are you closing it? (optional)">
+                <ProovraFormField label={mobileCopy("Why are you closing it? (optional)")}>
                   <ProovraInput
                     value={reason}
                     onChangeText={setReason}
-                    placeholder="This helps us improve"
+                    placeholder={mobileCopy("This helps us improve")}
                     multiline
                     autoCapitalize="sentences"
-                    accessibilityLabel="Reason for closing"
+                    accessibilityLabel={mobileCopy("Reason for closing")}
                   />
                 </ProovraFormField>
 
@@ -420,18 +420,17 @@ export default function PrivacyScreen() {
                       value={confirmText}
                       onChangeText={setConfirmText}
                       placeholder={closure.confirmationPhrase}
-                      accessibilityLabel="Confirmation phrase"
+                      accessibilityLabel={mobileCopy("Confirmation phrase")}
                     />
                   </ProovraFormField>
                 ) : (
                   <ProovraText variant="label" color={theme.color.ink.muted}>
-                    The confirmation wording could not be read, so closure cannot be requested here
-                    right now.
+                    {mobileCopy("The confirmation wording could not be read, so closure cannot be requested here right now.")}
                   </ProovraText>
                 )}
 
                 <ProovraButton
-                  label="Request account closure"
+                  label={mobileCopy("Request account closure")}
                   variant="danger"
                   loading={busy}
                   disabled={!confirmationMatches(confirmText, closure)}
@@ -450,7 +449,7 @@ export default function PrivacyScreen() {
         )}
       </ProovraPageSection>
 
-      <ProovraPageSection title="Privacy actions & references">
+      <ProovraPageSection title={mobileCopy("Privacy actions & references")}>
         <PrivacyReferences />
       </ProovraPageSection>
 

@@ -1,3 +1,4 @@
+import { useMobileCopy } from "../mobile-copy";
 /**
  * CANONICAL APP SHELL + RESPONSIVE NAVIGATION (Phase 3/5). One nav, two forms:
  * a bottom bar on phones (compact) and a persistent left rail on tablets
@@ -266,6 +267,7 @@ const StorageScope = React.createContext<{ ownPersonal: boolean; activeTeamId: s
 });
 
 function SidebarStorage() {
+  const mobileCopy = useMobileCopy();
   const { familyForWeight } = useLocale();
   // B2A-F-01 (Free-user audit 0ea0) — the overview is the viewer's OWN personal
   // account: shown only in their own Personal Space, never as another
@@ -299,13 +301,13 @@ function SidebarStorage() {
   return (
     <View style={styles.storage} testID="nav-storage">
       <View style={styles.storageHead}>
-        <Text style={[styles.storageLabel, { fontFamily: familyForWeight("600") }]}>Storage</Text>
+        <Text style={[styles.storageLabel, { fontFamily: familyForWeight("600") }]}>{mobileCopy("Storage")}</Text>
         <Text style={[styles.storagePercent, { fontFamily: familyForWeight("600") }]}>{`${view.percent}%`}</Text>
       </View>
       <View
         style={styles.storageTrack}
         accessibilityRole="progressbar"
-        accessibilityLabel="Storage used"
+        accessibilityLabel={mobileCopy("Storage used")}
         accessibilityValue={{ min: 0, max: 100, now: view.percent }}
       >
         <View style={[styles.storageFill, { width: `${view.percent}%` }]} />
@@ -329,6 +331,7 @@ function RailContents({ groups, onNavigate, collapsed = false, onToggle }: {
   collapsed?: boolean;
   onToggle?: () => void;
 }) {
+  const mobileCopy = useMobileCopy();
   const pathname = usePathname();
   const router = useRouter();
   const { familyForWeight, isRTL } = useLocale();
@@ -343,7 +346,7 @@ function RailContents({ groups, onNavigate, collapsed = false, onToggle }: {
           <Pressable
             onPress={onToggle}
             accessibilityRole="button"
-            accessibilityLabel="Expand navigation"
+            accessibilityLabel={mobileCopy("Expand navigation")}
             style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }}
           >
             <Feather name="menu" size={23} color={SIDEBAR.inkStrong} />
@@ -360,7 +363,7 @@ function RailContents({ groups, onNavigate, collapsed = false, onToggle }: {
           <Pressable
             onPress={onToggle}
             accessibilityRole="button"
-            accessibilityLabel="Collapse navigation"
+            accessibilityLabel={mobileCopy("Collapse navigation")}
             style={{ position: "absolute", right: 4, top: 14, width: 36, height: 44, alignItems: "center", justifyContent: "center" }}
           >
             <Feather name="chevrons-left" size={18} color={SIDEBAR.inkStrong} />
@@ -410,7 +413,7 @@ function RailContents({ groups, onNavigate, collapsed = false, onToggle }: {
           router.push("/support");
         }}
         accessibilityRole="link"
-        accessibilityLabel="Need help? Contact support"
+        accessibilityLabel={mobileCopy("Need help? Contact support")}
         testID="nav-help"
         style={({ pressed }) => [
           styles.help,
@@ -420,8 +423,8 @@ function RailContents({ groups, onNavigate, collapsed = false, onToggle }: {
       >
         <Feather name="life-buoy" size={18} color={SIDEBAR.inkMuted} />
         {!collapsed ? <View style={styles.helpText}>
-          <Text style={[styles.helpStrong, { fontFamily: familyForWeight("600") }]}>Need help?</Text>
-          <Text style={[styles.helpSmall, { fontFamily: familyForWeight("400") }]}>Contact support</Text>
+          <Text style={[styles.helpStrong, { fontFamily: familyForWeight("600") }]}>{mobileCopy("Need help?")}</Text>
+          <Text style={[styles.helpSmall, { fontFamily: familyForWeight("400") }]}>{mobileCopy("Contact support")}</Text>
         </View> : null}
       </Pressable>
     </>
@@ -433,6 +436,7 @@ function RailContents({ groups, onNavigate, collapsed = false, onToggle }: {
  * group, plus Menu, which opens the full grouped navigation.
  */
 export function ProovraBottomNav({ groups, onOpenMenu }: { groups: readonly NavGroup[]; onOpenMenu: () => void }) {
+  const mobileCopy = useMobileCopy();
   const pathname = usePathname();
   const { familyForWeight } = useLocale();
   const items = bottomBarItems(groups);
@@ -445,13 +449,13 @@ export function ProovraBottomNav({ groups, onOpenMenu }: { groups: readonly NavG
       <Pressable
         onPress={onOpenMenu}
         accessibilityRole="button"
-        accessibilityLabel="Open navigation menu"
+        accessibilityLabel={mobileCopy("Open navigation menu")}
         testID="nav-menu"
         style={({ pressed }) => [styles.bottomItem, pressed ? { opacity: 0.9 } : null]}
       >
         <Feather name="menu" size={22} color={palette.icon} />
         <Text numberOfLines={1} style={[styles.bottomLabel, { fontFamily: familyForWeight("500"), color: palette.label }]}>
-          Menu
+          {mobileCopy("Menu")}
         </Text>
       </Pressable>
     </View>
@@ -464,6 +468,7 @@ export function ProovraBottomNav({ groups, onOpenMenu }: { groups: readonly NavG
  * "Navigation", closed by the overlay or by choosing a destination.
  */
 function ProovraNavDrawer({ visible, onClose, groups }: { visible: boolean; onClose: () => void; groups: readonly NavGroup[] }) {
+  const mobileCopy = useMobileCopy();
   const { isRTL } = useLocale();
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
@@ -484,7 +489,7 @@ function ProovraNavDrawer({ visible, onClose, groups }: { visible: boolean; onCl
           style={styles.drawerOverlay}
           onPress={onClose}
           accessibilityRole="button"
-          accessibilityLabel="Close navigation menu"
+          accessibilityLabel={mobileCopy("Close navigation menu")}
           testID="nav-drawer-close"
         />
       </View>
@@ -513,6 +518,7 @@ export function ProovraTabletRail({ groups, collapsed = false, onToggle, onNavig
   onToggle?: () => void;
   onNavigate?: () => void;
 }) {
+  const mobileCopy = useMobileCopy();
   return (
     <ImageBackground
       source={SIDEBAR_BG}
@@ -530,7 +536,7 @@ export function ProovraTabletRail({ groups, collapsed = false, onToggle, onNavig
         <Pressable
           onPress={onToggle}
           accessibilityRole="button"
-          accessibilityLabel="Expand sidebar"
+          accessibilityLabel={mobileCopy("Expand sidebar")}
           testID="nav-expand-background"
           style={{
             position: "absolute",
@@ -551,11 +557,12 @@ export function ProovraTabletRail({ groups, collapsed = false, onToggle, onNavig
  * left rail + a readable, centered content column.
  */
 function OfflineBanner() {
+  const mobileCopy = useMobileCopy();
   const { isOffline } = useNetwork();
   if (!isOffline) return null;
   return (
     <View style={styles.offline} accessibilityRole="alert">
-      <Text style={styles.offlineText}>You're offline — showing the latest available data.</Text>
+      <Text style={styles.offlineText}>{mobileCopy("You're offline — showing the latest available data.")}</Text>
     </View>
   );
 }
@@ -578,6 +585,7 @@ export function ProovraShell({
    */
   layout?: "shell" | "bare";
 }) {
+  const mobileCopy = useMobileCopy();
   const { navMode, contentMaxWidth } = useResponsive();
   const { isRTL } = useLocale();
   // ONE envelope read per shell. Navigation and the shell gate derive from the
@@ -654,7 +662,7 @@ export function ProovraShell({
               <Pressable
                 onPress={() => setRailExpanded(false)}
                 accessibilityRole="button"
-                accessibilityLabel="Collapse navigation and return to page"
+                accessibilityLabel={mobileCopy("Collapse navigation and return to page")}
                 testID="nav-collapse-overlay"
                 style={[StyleSheet.absoluteFill, { backgroundColor: "transparent" }]}
               />

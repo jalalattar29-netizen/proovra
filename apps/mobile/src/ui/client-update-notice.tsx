@@ -1,3 +1,4 @@
+import { useMobileCopy } from "../mobile-copy";
 /**
  * B8-F-402 — the app-wide "update required / please update" notice.
  *
@@ -19,6 +20,7 @@ import { theme } from "../theme/theme";
 import { ProovraButton, ProovraText } from "./index";
 
 export function ClientUpdateNotice() {
+  const mobileCopy = useMobileCopy();
   const [notice, setNotice] = useState<Notice | null>(() => getClientUpdateNotice());
   const [dismissed, setDismissed] = useState<Notice | null>(null);
 
@@ -56,7 +58,7 @@ export function ClientUpdateNotice() {
       <ProovraText variant="label" color={theme.color.ink.secondary}>
         {copy.body}
       </ProovraText>
-      <ProovraButton label="Dismiss" accessibilityLabel="Dismiss update notice" variant="ghost" fullWidth={false} onPress={() => setDismissed(notice)} />
+      <ProovraButton label={mobileCopy("Dismiss")} accessibilityLabel={mobileCopy("Dismiss update notice")} variant="ghost" fullWidth={false} onPress={() => setDismissed(notice)} />
     </View>
   );
 }

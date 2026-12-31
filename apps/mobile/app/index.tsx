@@ -1,3 +1,4 @@
+import { useMobileCopy } from "../src/mobile-copy";
 import { Redirect } from "expo-router";
 import { useAuth } from "../src/auth-context";
 import { bootDestination } from "../src/bootstrap/bootstrap-machine";
@@ -10,13 +11,14 @@ import { ProovraScreen, ProovraLoadingState } from "../src/ui";
  * being treated as invalid credentials.
  */
 export default function Index() {
+  const mobileCopy = useMobileCopy();
   const { token, bootPhase } = useAuth();
   const dest = bootDestination({ phase: bootPhase, hasToken: !!token });
 
   if (dest === "pending") {
     return (
       <ProovraScreen scroll={false}>
-        <ProovraLoadingState label="Restoring your session" />
+        <ProovraLoadingState label={mobileCopy("Restoring your session")} />
       </ProovraScreen>
     );
   }

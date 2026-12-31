@@ -1,3 +1,4 @@
+import { useMobileCopy } from "../../src/mobile-copy";
 /**
  * NEW INTAKE LINK (T-16 / RC-20) — the native port of the web wizard
  * (`intake-links/_components/wizard/CreateLinkWizard.tsx` + `LinkCreatedDialog.tsx`).
@@ -89,6 +90,7 @@ import {
 const PLACEHOLDER_INTAKE_URL = "https://app.proovra.com/intake/[secure-link]";
 
 export default function NewIntakeLinkScreen() {
+  const mobileCopy = useMobileCopy();
   const router = useRouter();
   const params = useLocalSearchParams<{ purpose?: string }>();
   const { context } = usePlatformContext();
@@ -236,7 +238,7 @@ export default function NewIntakeLinkScreen() {
       ) : null}
       {step !== "request" && !channelConfigured(transport, state.channel) ? (
         <ProovraText variant="label" color={theme.color.status.pending.fg}>
-          This deployment can't send on that channel yet. Choose another, or copy the link and share it yourself.
+          {mobileCopy("This deployment can't send on that channel yet. Choose another, or copy the link and share it yourself.")}
         </ProovraText>
       ) : null}
 
@@ -410,16 +412,16 @@ export default function NewIntakeLinkScreen() {
       <View style={{ gap: theme.space.s2, marginTop: theme.space.s4 }}>
         {step === "review" ? (
           <ProovraButton
-            label={busy ? "Creating…" : state.channel === "MANUAL" ? "Create secure link" : "Create and send"}
+            label={busy ? mobileCopy("Creating…") : state.channel === "MANUAL" ? mobileCopy("Create secure link") : mobileCopy("Create and send")}
             disabled={busy}
             onPress={() => void submit()}
             testID="intake-create-submit"
           />
         ) : (
-          <ProovraButton label="Continue" onPress={next} testID="intake-continue" />
+          <ProovraButton label={mobileCopy("Continue")} onPress={next} testID="intake-continue" />
         )}
         <ProovraButton
-          label={stepIndex === 0 ? "Cancel" : "Back"}
+          label={stepIndex === 0 ? mobileCopy("Cancel") : mobileCopy("Back")}
           variant="ghost"
           disabled={busy}
           onPress={() => {
@@ -527,6 +529,7 @@ function Review({
   workspaceName: string | null;
   transport: SenderIdentity | null;
 }) {
+  const mobileCopy = useMobileCopy();
   const expires = expiresAtFor(Number(s.expiresInHours));
   const appearsFrom =
     s.senderMode === "CUSTOM" ? `${s.senderName.trim()} via PROOVRA` : s.senderMode === "WORKSPACE" && workspaceName ? `${workspaceName} via PROOVRA` : "PROOVRA";
@@ -577,7 +580,7 @@ function Review({
 
   return (
     <ProovraSection title={STEP_LABEL.review}>
-      <ProovraText variant="label" weight="semibold">Request</ProovraText>
+      <ProovraText variant="label" weight="semibold">{mobileCopy("Request")}</ProovraText>
       <ProovraDetailRows
         rows={[
           { label: "Asking for", value: purpose?.label ?? s.purposeSlug },
@@ -585,7 +588,7 @@ function Review({
           { label: "Recipient label", value: s.recipientLabel.trim() || "— none —" },
         ]}
       />
-      <ProovraText variant="label" weight="semibold">Delivery</ProovraText>
+      <ProovraText variant="label" weight="semibold">{mobileCopy("Delivery")}</ProovraText>
       <ProovraDetailRows
         rows={[
           { label: "Channel", value: CHANNEL_LABEL[s.channel] },
@@ -593,7 +596,7 @@ function Review({
           { label: "Appears from", value: appearsFrom },
         ]}
       />
-      <ProovraText variant="label" weight="semibold">Collection rules</ProovraText>
+      <ProovraText variant="label" weight="semibold">{mobileCopy("Collection rules")}</ProovraText>
       <ProovraDetailRows
         rows={[
           { label: "Expires", value: formatUserDateTime(expires) },
@@ -607,7 +610,7 @@ function Review({
         <Help text={CREATE_COPY.reviewManual} />
       ) : preview ? (
         <ProovraCard>
-          <ProovraText variant="label" weight="semibold">Message preview</ProovraText>
+          <ProovraText variant="label" weight="semibold">{mobileCopy("Message preview")}</ProovraText>
           <ProovraDetailRows
             rows={[
               { label: "Appears from", value: appearsFrom },
@@ -632,6 +635,7 @@ function Review({
 }
 
 function CreatedView({ created, url, onDone }: { created: CreatedIntakeLink; url: string; onDone: () => void }) {
+  const mobileCopy = useMobileCopy();
   const [sending, setSending] = useState<"EMAIL" | "SMS" | null>(null);
   const [sendMessage, setSendMessage] = useState<string | null>(null);
   // PRO-117 — one key per channel until that send is confirmed, for the screen's life.
@@ -666,7 +670,7 @@ function CreatedView({ created, url, onDone }: { created: CreatedIntakeLink; url
       <ProovraCard>
         {d.status === "sent" ? (
           <View style={{ gap: theme.space.s2 }}>
-            <ProovraBadge label="Sent" tone="verified" />
+            <ProovraBadge label={mobileCopy("Sent")} tone="verified" />
             <ProovraText variant="bodySm">{createdSentLine(d.method)}</ProovraText>
           </View>
         ) : d.status === "failed" ? (
@@ -677,14 +681,14 @@ function CreatedView({ created, url, onDone }: { created: CreatedIntakeLink; url
           <ProovraText variant="bodySm">{CREATE_COPY.createdSkipped}</ProovraText>
         )}
       </ProovraCard>
-      <ProovraSection title="Secure link">
+      <ProovraSection title={mobileCopy("Secure link")}>
         <ProovraText variant="bodySm" selectable>
           {url}
         </ProovraText>
         {/* LinkCreatedDialog.tsx:212 — Copy link, and the device share sheet beside it. */}
-        <CopyButton value={url} label="Copy link" variant="secondary" testID="intake-copy" />
+        <CopyButton value={url} label={mobileCopy("Copy link")} variant="secondary" testID="intake-copy" />
         <ProovraButton
-          label="Share link"
+          label={mobileCopy("Share link")}
           onPress={() => void Share.share({ message: url })}
           testID="intake-share"
         />
@@ -693,15 +697,15 @@ function CreatedView({ created, url, onDone }: { created: CreatedIntakeLink; url
       {created.hasRecipientEmail || created.hasRecipientPhone ? (
         <View style={{ gap: theme.space.s2 }}>
           {created.hasRecipientEmail ? (
-            <ProovraButton label={sending === "EMAIL" ? "Sending…" : "Send by email"} variant="secondary" disabled={sending !== null} onPress={() => void send("EMAIL")} />
+            <ProovraButton label={sending === "EMAIL" ? mobileCopy("Sending…") : mobileCopy("Send by email")} variant="secondary" disabled={sending !== null} onPress={() => void send("EMAIL")} />
           ) : null}
           {created.hasRecipientPhone ? (
-            <ProovraButton label={sending === "SMS" ? "Sending…" : "Send by SMS"} variant="secondary" disabled={sending !== null} onPress={() => void send("SMS")} />
+            <ProovraButton label={sending === "SMS" ? mobileCopy("Sending…") : mobileCopy("Send by SMS")} variant="secondary" disabled={sending !== null} onPress={() => void send("SMS")} />
           ) : null}
           {sendMessage ? <ProovraText variant="bodySm">{sendMessage}</ProovraText> : null}
         </View>
       ) : null}
-      <ProovraButton label="Done" variant="ghost" onPress={onDone} />
+      <ProovraButton label={mobileCopy("Done")} variant="ghost" onPress={onDone} />
     </ProovraScreen>
   );
 }

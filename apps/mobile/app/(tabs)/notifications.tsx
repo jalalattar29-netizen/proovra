@@ -1,3 +1,4 @@
+import { useMobileCopy } from "../../src/mobile-copy";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { View, StyleSheet } from "react-native";
 import { useRouter } from "expo-router";
@@ -80,6 +81,7 @@ type LoadState =
  * the full population; the list pages by the server's cursor.
  */
 export default function NotificationsScreen() {
+  const mobileCopy = useMobileCopy();
   const router = useRouter();
   const { addToast } = useToast();
   const platform = usePlatformContext();
@@ -325,12 +327,12 @@ export default function NotificationsScreen() {
   return (
     <ProovraShell>
       <ProovraPageHeader
-        title="Notifications"
-        subtitle="Updates, assignments, mentions and integrity alerts relevant to you."
+        title={mobileCopy("Notifications")}
+        subtitle={mobileCopy("Updates, assignments, mentions and integrity alerts relevant to you.")}
         primaryAction={
           <ProovraButton
-            label={state.kind === "loading" ? "Refreshing…" : "Refresh"}
-            accessibilityLabel="Refresh"
+            label={state.kind === "loading" ? mobileCopy("Refreshing…") : mobileCopy("Refresh")}
+            accessibilityLabel={mobileCopy("Refresh")}
             variant="primary"
             fullWidth={false}
             disabled={state.kind === "loading"}
@@ -352,8 +354,8 @@ export default function NotificationsScreen() {
 
       {/* The preferences that decide what appears here, reached from the list itself. */}
       <ProovraListRow
-        title="Notification preferences"
-        subtitle="Choose which notifications reach you, and how"
+        title={mobileCopy("Notification preferences")}
+        subtitle={mobileCopy("Choose which notifications reach you, and how")}
         onPress={() => router.push("/(stack)/settings/notifications")}
       />
 
@@ -362,7 +364,7 @@ export default function NotificationsScreen() {
           carries the server's unread total. Honesty about partial reads stays. */}
       {shell && !shell.mayAssertAllClear ? (
         <ProovraText variant="label" color={theme.color.status.pending.fg}>
-          {`Some sources could not be read, so this may not be everything.${
+          {locale === "de" ? `Einige Quellen konnten nicht gelesen werden. Die Liste ist möglicherweise unvollständig.${shell.incompleteSources.length ? " Betroffen: " + notificationSourceLabels(locale, shell.incompleteSources).join(", ") + "." : ""}` : `Some sources could not be read, so this may not be everything.${
             shell.incompleteSources.length > 0
               ? ` Affected: ${notificationSourceLabels(locale, shell.incompleteSources).join(", ")}.`
               : ""
@@ -373,15 +375,15 @@ export default function NotificationsScreen() {
       {shell && archived && shell.historyAvailable === false ? (
         <ProovraCard>
           <ProovraText variant="bodySm" color={theme.color.ink.secondary}>
-            Archived notifications are not available in this environment yet.
+            {mobileCopy("Archived notifications are not available in this environment yet.")}
           </ProovraText>
         </ProovraCard>
       ) : null}
 
       {shell ? (
-        <View accessibilityLabel="Notification filters and sorting" style={styles.block}>
+        <View accessibilityLabel={mobileCopy("Notification filters and sorting")} style={styles.block}>
           <ProovraFilterChips<PrimaryView>
-            label="Show"
+            label={mobileCopy("Show")}
             value={primaryView}
             onChange={(v) => {
               if (v === "unread" && archived) return;
@@ -391,15 +393,15 @@ export default function NotificationsScreen() {
           />
           <View style={styles.toolbarRow}>
             <ProovraButton
-              label={activeCount > 0 ? `Filters (${activeCount})` : "Filters"}
-              accessibilityLabel="Filters"
+              label={activeCount > 0 ? `Filters (${activeCount})` : mobileCopy("Filters")}
+              accessibilityLabel={mobileCopy("Filters")}
               variant="secondary"
               fullWidth={false}
               onPress={() => setFiltersOpen(true)}
             />
           </View>
           <ProovraFilterChips<InboxSort>
-            label="Sort"
+            label={mobileCopy("Sort")}
             value={sort}
             onChange={setSort}
             options={INBOX_SORT_OPTIONS.map((o) => ({ value: o.value, label: o.label }))}
@@ -408,7 +410,7 @@ export default function NotificationsScreen() {
       ) : null}
 
       {shell && activeChips.length > 0 ? (
-        <View accessibilityLabel="Active filters" style={styles.chipRow}>
+        <View accessibilityLabel={mobileCopy("Active filters")} style={styles.chipRow}>
           {activeChips.map((chip) => (
             <ProovraButton
               key={chip.id}
@@ -419,7 +421,7 @@ export default function NotificationsScreen() {
               onPress={chip.clear}
             />
           ))}
-          <ProovraButton label="Clear all" variant="ghost" fullWidth={false} onPress={clearAllFilters} />
+          <ProovraButton label={mobileCopy("Clear all")} variant="ghost" fullWidth={false} onPress={clearAllFilters} />
         </View>
       ) : null}
 
@@ -430,24 +432,24 @@ export default function NotificationsScreen() {
           </ProovraText>
           {state.data.cappedSources.length > 0 ? (
             <ProovraText variant="label" color={theme.color.ink.muted}>
-              {`Some sources were capped: ${notificationSourceLabels(locale, state.data.cappedSourceCodes).join(", ")}. Open the relevant console for the full list.`}
+              {locale === "de" ? `Einige Quellen wurden begrenzt: ${notificationSourceLabels(locale, state.data.cappedSourceCodes).join(", ")}. Öffnen Sie für die vollständige Liste die jeweilige Konsole.` : `Some sources were capped: ${notificationSourceLabels(locale, state.data.cappedSourceCodes).join(", ")}. Open the relevant console for the full list.`}
             </ProovraText>
           ) : null}
         </View>
       ) : null}
 
       {state.kind === "loading" ? (
-        <ProovraLoadingState label="Loading inbox…" />
+        <ProovraLoadingState label={mobileCopy("Loading inbox…")} />
       ) : state.kind === "error" ? (
         <ProovraCard>
           <View accessibilityRole="alert" style={styles.block}>
             <ProovraText variant="bodySm" weight="semibold" color={theme.color.status.risk.fg}>
-              Couldn’t load inbox.
+              {mobileCopy("Couldn’t load inbox.")}
             </ProovraText>
             <ProovraText variant="label" color={theme.color.ink.secondary}>
               {`${state.status ? `HTTP ${state.status}: ` : ""}${state.message}`}
             </ProovraText>
-            <ProovraButton label="Retry" variant="secondary" fullWidth={false} onPress={() => void load()} />
+            <ProovraButton label={mobileCopy("Retry")} variant="secondary" fullWidth={false} onPress={() => void load()} />
           </View>
         </ProovraCard>
       ) : items.length === 0 ? (
@@ -466,7 +468,7 @@ export default function NotificationsScreen() {
               purpose={INBOX_EMPTY_COPY[reason].body}
               action={
                 reason === "filters" ? (
-                  <ProovraButton label="Clear filters" variant="secondary" fullWidth={false} onPress={clearAllFilters} />
+                  <ProovraButton label={mobileCopy("Clear filters")} variant="secondary" fullWidth={false} onPress={clearAllFilters} />
                 ) : undefined
               }
             />
@@ -483,7 +485,7 @@ export default function NotificationsScreen() {
             return (
               <ProovraCard key={item.itemKey} testID={`inbox-item-${item.itemKey}`}>
                 <View style={styles.itemHead}>
-                  {item.isRead === false ? <View style={styles.dot} accessibilityLabel="Unread" /> : null}
+                  {item.isRead === false ? <View style={styles.dot} accessibilityLabel={mobileCopy("Unread")} /> : null}
                   {tone ? <ProovraBadge label={TONE_LABELS[tone]} tone={TONE_STATUS[tone]} /> : null}
                   {item.category ? <ProovraBadge label={notificationCategoryLabel(locale, item.category)} tone="neutral" /> : null}
                 </View>
@@ -501,7 +503,7 @@ export default function NotificationsScreen() {
                 <View style={styles.actions}>
                   {route ? (
                     <ProovraButton
-                      label="Open"
+                      label={mobileCopy("Open")}
                       accessibilityLabel={`Open: ${text.title}`}
                       variant="primary"
                       fullWidth={false}
@@ -510,7 +512,7 @@ export default function NotificationsScreen() {
                   ) : null}
                   {item.canMarkRead ? (
                     <ProovraButton
-                      label={item.isRead ? "Mark as unread" : "Mark as read"}
+                      label={item.isRead ? mobileCopy("Mark as unread") : mobileCopy("Mark as read")}
                       accessibilityLabel={`${item.isRead ? "Mark as unread" : "Mark as read"}: ${text.title}`}
                       variant="secondary"
                       fullWidth={false}
@@ -521,7 +523,7 @@ export default function NotificationsScreen() {
                   {/* History offers the way back out; anything the server lets you archive offers the way in. */}
                   {item.dismissedAt ? (
                     <ProovraButton
-                      label="Unarchive"
+                      label={mobileCopy("Unarchive")}
                       accessibilityLabel={`Unarchive: ${text.title}`}
                       variant="secondary"
                       fullWidth={false}
@@ -530,7 +532,7 @@ export default function NotificationsScreen() {
                     />
                   ) : item.canDismiss !== false ? (
                     <ProovraButton
-                      label="Archive"
+                      label={mobileCopy("Archive")}
                       accessibilityLabel={`Archive: ${text.title}`}
                       variant="secondary"
                       fullWidth={false}
@@ -546,13 +548,13 @@ export default function NotificationsScreen() {
         </View>
       )}
 
-      <ProovraSheet visible={filtersOpen} title="Filters" onClose={() => setFiltersOpen(false)}>
+      <ProovraSheet visible={filtersOpen} title={mobileCopy("Filters")} onClose={() => setFiltersOpen(false)}>
         <ProovraText variant="label" weight="semibold" color={theme.color.ink.secondary}>
           Status
         </ProovraText>
         <ProovraButton
-          label={archived ? "Archived ✓" : "Archived"}
-          accessibilityLabel="Status: Archived"
+          label={archived ? mobileCopy("Archived ✓") : mobileCopy("Archived")}
+          accessibilityLabel={mobileCopy("Status: Archived")}
           variant={archived ? "primary" : "secondary"}
           fullWidth={false}
           onPress={toggleArchived}
@@ -569,7 +571,7 @@ export default function NotificationsScreen() {
         ))}
         {workspaceOptions.length > 2 ? (
           <ProovraFilterChips
-            label="Workspace"
+            label={mobileCopy("Workspace")}
             value={workspaceId}
             onChange={setWorkspaceId}
             options={workspaceOptions}
@@ -577,13 +579,13 @@ export default function NotificationsScreen() {
         ) : null}
         <View style={styles.chipRow}>
           <ProovraButton
-            label="Clear filters"
+            label={mobileCopy("Clear filters")}
             variant="secondary"
             fullWidth={false}
             disabled={activeCount === 0}
             onPress={clearAllFilters}
           />
-          <ProovraButton label="Done" variant="primary" fullWidth={false} onPress={() => setFiltersOpen(false)} />
+          <ProovraButton label={mobileCopy("Done")} variant="primary" fullWidth={false} onPress={() => setFiltersOpen(false)} />
         </View>
       </ProovraSheet>
     </ProovraShell>

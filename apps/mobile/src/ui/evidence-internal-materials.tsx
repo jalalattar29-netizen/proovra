@@ -1,3 +1,4 @@
+import { useMobileCopy } from "../mobile-copy";
 /**
  * INTERNAL MATERIALS — legal notes and annotations on an evidence record.
  *
@@ -78,6 +79,7 @@ type ListState<T> =
   | { status: "ready"; items: T[] };
 
 export function EvidenceInternalMaterials({ evidenceId }: { evidenceId: string }) {
+  const mobileCopy = useMobileCopy();
   const [notes, setNotes] = useState<ListState<LegalNote>>({ status: "loading" });
   const [annotations, setAnnotations] = useState<ListState<EvidenceAnnotation>>({
     status: "loading",
@@ -216,10 +218,10 @@ export function EvidenceInternalMaterials({ evidenceId }: { evidenceId: string }
   );
 
   return (
-    <ProovraSection title="Internal materials">
+    <ProovraSection title={mobileCopy("Internal materials")}>
       {/* The web's Boundary callout on private notes (EvidenceReviewTab.tsx:287). */}
       <View testID="private-notes-boundary">
-        <ProovraText variant="label" weight="semibold">Boundary</ProovraText>
+        <ProovraText variant="label" weight="semibold">{mobileCopy("Boundary")}</ProovraText>
         <ProovraText variant="label" color={theme.color.ink.secondary}>{PRIVATE_NOTES_BOUNDARY}</ProovraText>
       </View>
       {/* Leads the section. A note beside hashes reads as part of the record. */}
@@ -235,20 +237,20 @@ export function EvidenceInternalMaterials({ evidenceId }: { evidenceId: string }
 
       {/* -------------------------------------------------------- legal notes */}
       <ProovraText variant="label" weight="semibold" color={theme.color.ink.secondary}>
-        Legal notes
+        {mobileCopy("Legal notes")}
       </ProovraText>
       <ProovraText variant="label" color={theme.color.ink.muted}>
-        Legal notes are internal workspace notes. They do not determine legal outcome or evidentiary weight.
+        {mobileCopy("Legal notes are internal workspace notes. They do not determine legal outcome or evidentiary weight.")}
       </ProovraText>
 
       {notes.status === "loading" ? null : notes.status === "failed" ? (
         <ProovraEmpty
           presence="inline"
-          title="Legal notes could not be loaded."
+          title={mobileCopy("Legal notes could not be loaded.")}
           purpose={notes.reason}
           action={
             <ProovraButton
-              label="Try again"
+              label={mobileCopy("Try again")}
               variant="secondary"
               fullWidth={false}
               onPress={() => void load()}
@@ -259,22 +261,22 @@ export function EvidenceInternalMaterials({ evidenceId }: { evidenceId: string }
         <>
           <ProovraCard>
             <ProovraListRow
-              title="Note type"
+              title={mobileCopy("Note type")}
               subtitle={legalNoteTypeLabel(noteType)}
               onPress={() => setTypePicker("new")}
             />
-            <ProovraFormField label="Note">
+            <ProovraFormField label={mobileCopy("Note")}>
               <ProovraInput
                 value={noteDraft}
                 onChangeText={setNoteDraft}
                 placeholder={`Up to ${LEGAL_NOTE_MAX} characters`}
                 autoCapitalize="sentences"
                 multiline
-                accessibilityLabel="Legal note"
+                accessibilityLabel={mobileCopy("Legal note")}
               />
             </ProovraFormField>
             <ProovraButton
-              label="Add legal note"
+              label={mobileCopy("Add legal note")}
               loading={busy}
               disabled={validateLegalNote(noteDraft) !== null}
               onPress={() => void addNote()}
@@ -282,7 +284,7 @@ export function EvidenceInternalMaterials({ evidenceId }: { evidenceId: string }
           </ProovraCard>
 
           {notes.items.length === 0 ? (
-            <ProovraEmpty presence="inline" title="No legal notes on this record." />
+            <ProovraEmpty presence="inline" title={mobileCopy("No legal notes on this record.")} />
           ) : (
             <ProovraCard>
               {notes.items.map((n) => (
@@ -305,7 +307,7 @@ export function EvidenceInternalMaterials({ evidenceId }: { evidenceId: string }
                     />
                     <View style={{ flexDirection: "row", gap: theme.space.s1 }}>
                       <ProovraButton
-                        label="Edit"
+                        label={mobileCopy("Edit")}
                         accessibilityLabel={`Edit legal note: ${legalNoteTypeLabel(n.noteType)}`}
                         variant="ghost"
                         fullWidth={false}
@@ -313,7 +315,7 @@ export function EvidenceInternalMaterials({ evidenceId }: { evidenceId: string }
                         onPress={() => setEditing({ id: n.id, body: n.body, noteType: n.noteType })}
                       />
                       <ProovraButton
-                        label="Delete"
+                        label={mobileCopy("Delete")}
                         variant="ghost"
                         fullWidth={false}
                         loading={busy}
@@ -324,7 +326,7 @@ export function EvidenceInternalMaterials({ evidenceId }: { evidenceId: string }
                   {editing?.id === n.id ? (
                     <View style={{ gap: theme.space.s2 }}>
                       <ProovraListRow
-                        title="Legal note type"
+                        title={mobileCopy("Legal note type")}
                         subtitle={legalNoteTypeLabel(editing.noteType)}
                         onPress={() => setTypePicker("edit")}
                       />
@@ -332,17 +334,17 @@ export function EvidenceInternalMaterials({ evidenceId }: { evidenceId: string }
                         value={editing.body}
                         onChangeText={(t) => setEditing((e) => (e ? { ...e, body: t } : e))}
                         multiline
-                        accessibilityLabel="Edit legal note text"
+                        accessibilityLabel={mobileCopy("Edit legal note text")}
                       />
                       <View style={{ flexDirection: "row", gap: theme.space.s2 }}>
                         <ProovraButton
-                          label="Save"
+                          label={mobileCopy("Save")}
                           fullWidth={false}
                           loading={busy}
                           disabled={validateLegalNote(editing.body) !== null}
                           onPress={() => void saveEdit()}
                         />
-                        <ProovraButton label="Cancel" variant="ghost" fullWidth={false} onPress={() => setEditing(null)} />
+                        <ProovraButton label={mobileCopy("Cancel")} variant="ghost" fullWidth={false} onPress={() => setEditing(null)} />
                       </View>
                     </View>
                   ) : (
@@ -366,20 +368,20 @@ export function EvidenceInternalMaterials({ evidenceId }: { evidenceId: string }
 
       {/* -------------------------------------------------------- annotations */}
       <ProovraText variant="label" weight="semibold" color={theme.color.ink.secondary}>
-        Annotations
+        {mobileCopy("Annotations")}
       </ProovraText>
       <ProovraText variant="label" color={theme.color.ink.muted}>
-        Annotations are reviewer notes layered over the review surface. They do not modify preserved evidence.
+        {mobileCopy("Annotations are reviewer notes layered over the review surface. They do not modify preserved evidence.")}
       </ProovraText>
 
       {annotations.status === "loading" ? null : annotations.status === "failed" ? (
         <ProovraEmpty
           presence="inline"
-          title="Annotations could not be loaded."
+          title={mobileCopy("Annotations could not be loaded.")}
           purpose={annotations.reason}
           action={
             <ProovraButton
-              label="Try again"
+              label={mobileCopy("Try again")}
               variant="secondary"
               fullWidth={false}
               onPress={() => void load()}
@@ -389,14 +391,14 @@ export function EvidenceInternalMaterials({ evidenceId }: { evidenceId: string }
       ) : (
         <>
           <ProovraCard>
-            <ProovraFormField label="Annotation">
+            <ProovraFormField label={mobileCopy("Annotation")}>
               <ProovraInput
                 value={annotationDraft}
                 onChangeText={setAnnotationDraft}
                 placeholder={`Up to ${ANNOTATION_BODY_MAX} characters`}
                 autoCapitalize="sentences"
                 multiline
-                accessibilityLabel="Annotation"
+                accessibilityLabel={mobileCopy("Annotation")}
               />
             </ProovraFormField>
             {/*
@@ -406,10 +408,10 @@ export function EvidenceInternalMaterials({ evidenceId }: { evidenceId: string }
               in the evidence something is. Every type is read and shown.
             */}
             <ProovraText variant="label" color={theme.color.ink.muted}>
-              An annotation written here is about the record, not a point on the media.
+              {mobileCopy("An annotation written here is about the record, not a point on the media.")}
             </ProovraText>
             <ProovraButton
-              label="Add Text Annotation"
+              label={mobileCopy("Add Text Annotation")}
               loading={busy}
               disabled={validateAnnotation(annotationDraft) !== null}
               onPress={() => void addAnnotation()}
@@ -417,7 +419,7 @@ export function EvidenceInternalMaterials({ evidenceId }: { evidenceId: string }
           </ProovraCard>
 
           {annotations.items.length === 0 ? (
-            <ProovraEmpty presence="inline" title="No annotations on this record." />
+            <ProovraEmpty presence="inline" title={mobileCopy("No annotations on this record.")} />
           ) : (
             <ProovraCard>
               {annotations.items.map((a) => (
@@ -432,7 +434,7 @@ export function EvidenceInternalMaterials({ evidenceId }: { evidenceId: string }
                   >
                     <ProovraBadge label={annotationTypeLabel(a.annotationType)} tone="neutral" />
                     <ProovraButton
-                      label="Delete"
+                      label={mobileCopy("Delete")}
                       variant="ghost"
                       fullWidth={false}
                       loading={busy}
@@ -457,17 +459,17 @@ export function EvidenceInternalMaterials({ evidenceId }: { evidenceId: string }
       )}
 
       {notes.status === "loading" || annotations.status === "loading" ? (
-        <ProovraLoadingState label="Loading internal materials" />
+        <ProovraLoadingState label={mobileCopy("Loading internal materials")} />
       ) : null}
 
-      <ProovraSheet visible={typePicker !== null} title="Note type" onClose={() => setTypePicker(null)}>
+      <ProovraSheet visible={typePicker !== null} title={mobileCopy("Note type")} onClose={() => setTypePicker(null)}>
         {EVIDENCE_LEGAL_NOTE_TYPES.map((t) => {
           const current = typePicker === "edit" ? editing?.noteType : noteType;
           return (
             <ProovraListRow
               key={t}
               title={legalNoteTypeLabel(t)}
-              subtitle={t === current ? "Current" : undefined}
+              subtitle={t === current ? mobileCopy("Current") : undefined}
               onPress={() => {
                 if (typePicker === "edit") setEditing((e) => (e ? { ...e, noteType: t } : e));
                 else setNoteType(t);

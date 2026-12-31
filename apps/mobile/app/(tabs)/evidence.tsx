@@ -1,3 +1,4 @@
+import { useMobileCopy } from "../../src/mobile-copy";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Alert, Linking, Pressable, Share, StyleSheet, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -163,6 +164,7 @@ function Check({ checked, label, onPress, disabled }: { checked: boolean; label:
 
 /** Canonical Native Evidence Library — the web's /evidence page. */
 export default function EvidenceLibraryScreen() {
+  const mobileCopy = useMobileCopy();
   const router = useRouter();
   const params = useLocalSearchParams();
   const { addToast } = useToast();
@@ -697,11 +699,11 @@ export default function EvidenceLibraryScreen() {
           <>
             {/* Free audit F-10 — not offered where the active workspace's plan excludes cases. */}
             {casesPlanLocked(platform.envelope) ? null : (
-              <ProovraButton label="New Case" variant="secondary" fullWidth={false} onPress={() => router.push("/cases")} />
+              <ProovraButton label={mobileCopy("New Case")} variant="secondary" fullWidth={false} onPress={() => router.push("/cases")} />
             )}
             <ProovraButton
-              label={refreshing ? "Refreshing…" : "Refresh"}
-              accessibilityLabel="Refresh"
+              label={refreshing ? mobileCopy("Refreshing…") : mobileCopy("Refresh")}
+              accessibilityLabel={mobileCopy("Refresh")}
               variant="secondary"
               fullWidth={false}
               disabled={refreshing}
@@ -709,7 +711,7 @@ export default function EvidenceLibraryScreen() {
             />
           </>
         }
-        primaryAction={<ProovraButton label="Upload / Capture Evidence" fullWidth={false} onPress={() => router.push("/capture")} />}
+        primaryAction={<ProovraButton label={mobileCopy("Upload / Capture Evidence")} fullWidth={false} onPress={() => router.push("/capture")} />}
       />
 
       <ProovraCard style={styles.boundary}>
@@ -744,12 +746,12 @@ export default function EvidenceLibraryScreen() {
       ) : null}
 
       <ProovraCard style={styles.block}>
-        <View accessibilityLabel="Evidence filters" style={styles.filters}>
+        <View accessibilityLabel={mobileCopy("Evidence filters")} style={styles.filters}>
           <ProovraInput
             value={filters.search}
             onChangeText={(text) => updateFilters({ ...filters, search: text })}
-            placeholder="Search title, filename, or record ID"
-            accessibilityLabel="Search title, filename, or record ID"
+            placeholder={mobileCopy("Search title, filename, or record ID")}
+            accessibilityLabel={mobileCopy("Search title, filename, or record ID")}
           />
           <EvidenceLibrarySavedViews
             // PRO-E1-07 — personal views everywhere; team views only in their workspace.
@@ -765,7 +767,7 @@ export default function EvidenceLibraryScreen() {
             envelope={platform.envelope}
           />
           <ProovraFilterChips<LibraryScope>
-            label="Workspace scope"
+            label={mobileCopy("Workspace scope")}
             value={filters.scope}
             options={SCOPE_OPTIONS as Array<{ value: LibraryScope; label: string }>}
             onChange={(v) => setFilter("scope", v)}
@@ -774,23 +776,23 @@ export default function EvidenceLibraryScreen() {
             // RETENTION ARCHIVE (owner decision 2026-10-14) — records leave Trash
             // after 90 days for the archive while retention still applies.
             <ProovraButton
-              label="Archived evidence (retention)"
+              label={mobileCopy("Archived evidence (retention)")}
               variant="ghost"
               fullWidth={false}
               onPress={() => router.push("/evidence-archive" as never)}
             />
           ) : null}
-          <ProovraFilterChips<LibrarySort> label="Sort" value={filters.sort} options={SORT_OPTIONS} onChange={(v) => setFilter("sort", v)} />
+          <ProovraFilterChips<LibrarySort> label={mobileCopy("Sort")} value={filters.sort} options={SORT_OPTIONS} onChange={(v) => setFilter("sort", v)} />
           <View style={styles.row}>
             <ProovraButton
-              label={showFilters ? "Hide filters" : panelActive ? "More filters •" : "More filters"}
+              label={showFilters ? mobileCopy("Hide filters") : panelActive ? mobileCopy("More filters •") : mobileCopy("More filters")}
               variant="ghost"
               fullWidth={false}
               onPress={() => setShowFilters((v) => !v)}
             />
             {panelActive ? (
               <ProovraButton
-                label="Clear filters"
+                label={mobileCopy("Clear filters")}
                 variant="ghost"
                 fullWidth={false}
                 onPress={() => updateFilters({ ...DEFAULT_LIBRARY_FILTERS, scope: filters.scope, sort: filters.sort, search: filters.search })}
@@ -800,17 +802,17 @@ export default function EvidenceLibraryScreen() {
           {showFilters ? (
             <>
               <ProovraFilterChips label="Status" value={filters.status} options={STATUS_OPTIONS} onChange={(v) => setFilter("status", v)} />
-              <ProovraFilterChips label="Evidence type" value={filters.type} options={TYPE_OPTIONS} onChange={(v) => setFilter("type", v)} />
+              <ProovraFilterChips label={mobileCopy("Evidence type")} value={filters.type} options={TYPE_OPTIONS} onChange={(v) => setFilter("type", v)} />
               <ProovraFilterChips
-                label="How the record entered PROOVRA"
+                label={mobileCopy("How the record entered PROOVRA")}
                 value={filters.acquisition}
                 options={SOURCE_OPTIONS}
                 onChange={(v) => setFilter("acquisition", v)}
               />
-              <ProovraFilterChips label="Review" value={filters.review} options={REVIEW_OPTIONS} onChange={(v) => setFilter("review", v)} />
-              <ProovraFilterChips label="Export" value={filters.exportReadiness} options={EXPORT_OPTIONS} onChange={(v) => setFilter("exportReadiness", v)} />
-              <ProovraFilterChips label="Case" value={filters.caseAssignment} options={CASE_OPTIONS} onChange={(v) => setFilter("caseAssignment", v)} />
-              <ProovraFilterChips label="Retention" value={filters.retention} options={RETENTION_OPTIONS} onChange={(v) => setFilter("retention", v)} />
+              <ProovraFilterChips label={mobileCopy("Review")} value={filters.review} options={REVIEW_OPTIONS} onChange={(v) => setFilter("review", v)} />
+              <ProovraFilterChips label={mobileCopy("Export")} value={filters.exportReadiness} options={EXPORT_OPTIONS} onChange={(v) => setFilter("exportReadiness", v)} />
+              <ProovraFilterChips label={mobileCopy("Case")} value={filters.caseAssignment} options={CASE_OPTIONS} onChange={(v) => setFilter("caseAssignment", v)} />
+              <ProovraFilterChips label={mobileCopy("Retention")} value={filters.retention} options={RETENTION_OPTIONS} onChange={(v) => setFilter("retention", v)} />
             </>
           ) : null}
         </View>
@@ -819,15 +821,15 @@ export default function EvidenceLibraryScreen() {
       <ProovraCard style={styles.block}>
         <View style={styles.queueHead}>
           <ProovraText variant="h3" weight="semibold" accessibilityRole="header">
-            Evidence queue
+            {mobileCopy("Evidence queue")}
           </ProovraText>
           <ProovraText variant="label" color={theme.color.ink.secondary}>
-            Dense operational triage for reviewer queues, export readiness, and case-linked evidence operations.
+            {mobileCopy("Dense operational triage for reviewer queues, export readiness, and case-linked evidence operations.")}
           </ProovraText>
           <View style={styles.row}>
             <ProovraBadge tone="neutral" label={filters.scope} />
             <ProovraText variant="label" color={theme.color.ink.muted} style={styles.flex1}>
-              Results are loaded from the server using the selected filters.
+              {mobileCopy("Results are loaded from the server using the selected filters.")}
             </ProovraText>
           </View>
         </View>
@@ -835,11 +837,11 @@ export default function EvidenceLibraryScreen() {
         <View style={styles.selectAll}>
           <Check
             checked={allLoadedSelected}
-            label="Select all on this page"
+            label={mobileCopy("Select all on this page")}
             disabled={visibleItems.length === 0}
             onPress={toggleAllLoaded}
           />
-          <ProovraText variant="bodySm">Select all on this page</ProovraText>
+          <ProovraText variant="bodySm">{mobileCopy("Select all on this page")}</ProovraText>
         </View>
 
         {selected.size > 0 ? (
@@ -855,22 +857,22 @@ export default function EvidenceLibraryScreen() {
         ) : null}
 
         {loading ? (
-          <ProovraLoadingState label="Loading evidence records" />
+          <ProovraLoadingState label={mobileCopy("Loading evidence records")} />
         ) : error ? (
           <View>
             <ProovraText variant="body" weight="semibold" center>
-              Evidence list unavailable
+              {mobileCopy("Evidence list unavailable")}
             </ProovraText>
             <ProovraErrorState message={error.message} requestId={error.requestId} onRetry={() => void refresh()} />
           </View>
         ) : visibleItems.length === 0 ? (
           <ProovraEmpty
-            title="No evidence records in this scope"
+            title={mobileCopy("No evidence records in this scope")}
             purpose="Adjust the scope or filters, or capture new evidence to populate the reviewer queue."
             action={
               <View style={styles.row}>
-                <ProovraButton label="Upload / Capture Evidence" fullWidth={false} onPress={() => router.push("/capture")} />
-                <ProovraButton label="Review Cases" variant="secondary" fullWidth={false} onPress={() => router.push("/cases")} />
+                <ProovraButton label={mobileCopy("Upload / Capture Evidence")} fullWidth={false} onPress={() => router.push("/capture")} />
+                <ProovraButton label={mobileCopy("Review Cases")} variant="secondary" fullWidth={false} onPress={() => router.push("/cases")} />
               </View>
             }
           />
@@ -908,7 +910,7 @@ export default function EvidenceLibraryScreen() {
                     </Pressable>
                     {canRestore ? (
                       <ProovraButton
-                        label="Restore"
+                        label={mobileCopy("Restore")}
                         accessibilityLabel={`Restore ${title}`}
                         variant="secondary"
                         fullWidth={false}
@@ -931,8 +933,8 @@ export default function EvidenceLibraryScreen() {
                 {`${visibleItems.length} page results`}
               </ProovraText>
               <View style={styles.row}>
-                <ProovraButton label="Previous" variant="secondary" fullWidth={false} disabled={cursorHistory.length === 0} onPress={goPrevious} />
-                <ProovraButton label="Next" variant="secondary" fullWidth={false} disabled={!hasNext} onPress={goNext} />
+                <ProovraButton label={mobileCopy("Previous")} variant="secondary" fullWidth={false} disabled={cursorHistory.length === 0} onPress={goPrevious} />
+                <ProovraButton label={mobileCopy("Next")} variant="secondary" fullWidth={false} disabled={!hasNext} onPress={goNext} />
               </View>
             </View>
           </>

@@ -1,3 +1,4 @@
+import { useMobileCopy } from "../../src/mobile-copy";
 import { useCallback, useEffect, useState } from "react";
 import { View, StyleSheet } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -40,6 +41,7 @@ function toMissing(status: LegalStatus): Array<{ policyKey: string; version: str
 }
 
 export default function LegalAcceptanceScreen() {
+  const mobileCopy = useMobileCopy();
   const router = useRouter();
   const params = useLocalSearchParams<{ next?: string; resume?: string }>();
   const next = safeLegalGateNext(params.next);
@@ -122,16 +124,16 @@ export default function LegalAcceptanceScreen() {
 
   return (
     <ProovraScreen scroll={false} width="form">
-      <ProovraSection title="Review the updated terms">
+      <ProovraSection title={mobileCopy("Review the updated terms")}>
         <ProovraCard>
           {state === "loading" ? (
-            <ProovraLoadingState label="Loading the latest terms" />
+            <ProovraLoadingState label={mobileCopy("Loading the latest terms")} />
           ) : state === "error" ? (
             <ProovraErrorState message={error?.message ?? "Could not load the terms."} onRetry={load} />
           ) : (
             <>
               <ProovraText variant="body" color={theme.color.ink.secondary} style={styles.intro}>
-                To continue, please accept the following:
+                {mobileCopy("To continue, please accept the following:")}
               </ProovraText>
               {/*
                 R1-F-04 — an informed acceptance: each listed document opens in the
@@ -140,20 +142,20 @@ export default function LegalAcceptanceScreen() {
                 and /legal/cookies. The reader returns here with Back.
               */}
               <ProovraText variant="label" color={theme.color.ink.muted} style={styles.intro}>
-                Tap a document to read it first.
+                {mobileCopy("Tap a document to read it first.")}
               </ProovraText>
               {missing.map((m) => (
                 <ProovraListRow
                   key={m.policyKey}
                   title={POLICY_LABELS[m.policyKey] ?? m.policyKey}
                   subtitle={`Version ${m.version} · Read the document`}
-                  accessibilityHint="Opens the document"
+                  accessibilityHint={mobileCopy("Opens the document")}
                   testID={`legal-gate-open-${m.policyKey}`}
                   onPress={() => router.push(`/legal/${encodeURIComponent(m.policyKey)}` as never)}
                 />
               ))}
               <View style={styles.actions}>
-                <ProovraButton label="Accept and continue" loading={state === "saving"} onPress={() => void accept()} />
+                <ProovraButton label={mobileCopy("Accept and continue")} loading={state === "saving"} onPress={() => void accept()} />
                 {/*
                   NAT-LEGAL-03 — the gate must not trap the person (A1-06; the web
                   step's "Not now", LegalAcceptanceStep.tsx:55-60). Reads stay open
@@ -162,13 +164,13 @@ export default function LegalAcceptanceScreen() {
                   the account and revoking stay reachable without agreeing.
                 */}
                 <ProovraButton
-                  label="Not now"
+                  label={mobileCopy("Not now")}
                   variant="ghost"
                   disabled={state === "saving"}
                   onPress={leave}
                 />
                 <ProovraText variant="label" color={theme.color.ink.muted}>
-                  Until you accept, PROOVRA cannot save changes. You can still read your records, export your data, sign out or close your account.
+                  {mobileCopy("Until you accept, PROOVRA cannot save changes. You can still read your records, export your data, sign out or close your account.")}
                 </ProovraText>
                 {error ? (
                   <ProovraText variant="label" color={theme.color.status.risk.fg}>

@@ -1,3 +1,4 @@
+import { useMobileCopy } from "../mobile-copy";
 /**
  * RECOVERY CODES — shown once, acknowledged before they go.
  *
@@ -27,6 +28,7 @@ export function RecoveryCodesSheet({
   context: "enroll" | "regenerate";
   onDone: () => void;
 }) {
+  const mobileCopy = useMobileCopy();
   const [acknowledged, setAcknowledged] = useState(false);
   useEffect(() => {
     setAcknowledged(false);
@@ -35,7 +37,7 @@ export function RecoveryCodesSheet({
   return (
     <ProovraSheet
       visible={codes !== null}
-      title="Save your recovery codes"
+      title={mobileCopy("Save your recovery codes")}
       // Dismissing is refused until acknowledged — the codes cannot be shown again.
       onClose={() => {
         if (acknowledged) onDone();
@@ -45,13 +47,13 @@ export function RecoveryCodesSheet({
         <>
           <ProovraText variant="bodySm" weight="semibold">
             {context === "enroll"
-              ? "Two-factor authentication is now enabled."
-              : "New recovery codes generated."}
+              ? mobileCopy("Two-factor authentication is now enabled.")
+              : mobileCopy("New recovery codes generated.")}
           </ProovraText>
           <ProovraText variant="label" color={theme.color.status.risk.solid}>
-            Store these recovery codes somewhere safe — each works once, and they will never be shown again.
+            {mobileCopy("Store these recovery codes somewhere safe — each works once, and they will never be shown again.")}
           </ProovraText>
-          <ProovraCard accessibilityLabel="Recovery codes — shown once">
+          <ProovraCard accessibilityLabel={mobileCopy("Recovery codes — shown once")}>
             {codes.map((c) => (
               <ProovraText key={c} variant="bodySm" mono selectable>
                 {c}
@@ -59,7 +61,7 @@ export function RecoveryCodesSheet({
             ))}
           </ProovraCard>
           <ProovraButton
-            label="Share these codes"
+            label={mobileCopy("Share these codes")}
             variant="secondary"
             onPress={() => void Share.share({ message: codes.join("\n") })}
           />
@@ -67,16 +69,16 @@ export function RecoveryCodesSheet({
             <Switch
               value={acknowledged}
               onValueChange={setAcknowledged}
-              accessibilityLabel="I saved these recovery codes in a safe place."
+              accessibilityLabel={mobileCopy("I saved these recovery codes in a safe place.")}
             />
             <ProovraText variant="bodySm" style={{ flex: 1 }}>
-              I saved these recovery codes in a safe place.
+              {mobileCopy("I saved these recovery codes in a safe place.")}
             </ProovraText>
           </View>
-          <ProovraButton label="Done" disabled={!acknowledged} onPress={onDone} />
+          <ProovraButton label={mobileCopy("Done")} disabled={!acknowledged} onPress={onDone} />
           {!acknowledged ? (
             <ProovraText variant="label" color={theme.color.ink.muted}>
-              Confirm you have saved your recovery codes first.
+              {mobileCopy("Confirm you have saved your recovery codes first.")}
             </ProovraText>
           ) : null}
         </>

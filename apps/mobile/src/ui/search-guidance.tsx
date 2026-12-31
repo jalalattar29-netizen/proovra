@@ -1,3 +1,4 @@
+import { useMobileCopy } from "../mobile-copy";
 /**
  * THE SEARCH GUIDANCE PANEL — apps/web/app/(app)/search/components/SearchGuidance.tsx.
  *
@@ -45,22 +46,23 @@ export function SearchGuidancePanel({
   onApplySaved: (id: string) => void;
   onContactSupport: () => void;
 }) {
+  const mobileCopy = useMobileCopy();
   return (
     <ProovraCard testID="search-guidance">
       <View style={styles.section}>
         <Label
           action={
             recent.length > 0 ? (
-              <Pressable onPress={onClearRecent} accessibilityRole="button" accessibilityLabel="Clear recent searches" hitSlop={8}>
-                <ProovraText variant="label" weight="semibold" color={theme.color.accent.a600}>Clear</ProovraText>
+              <Pressable onPress={onClearRecent} accessibilityRole="button" accessibilityLabel={mobileCopy("Clear recent searches")} hitSlop={8}>
+                <ProovraText variant="label" weight="semibold" color={theme.color.accent.a600}>{mobileCopy("Clear")}</ProovraText>
               </Pressable>
             ) : undefined
           }
         >
-          Recent searches
+          {mobileCopy("Recent searches")}
         </Label>
         {recent.length === 0 ? (
-          <ProovraText variant="label" color={theme.color.ink.muted}>Your recent searches will appear here.</ProovraText>
+          <ProovraText variant="label" color={theme.color.ink.muted}>{mobileCopy("Your recent searches will appear here.")}</ProovraText>
         ) : (
           recent.map((q) => (
             <Pressable key={q} onPress={() => onApplyRecent(q)} accessibilityRole="button" accessibilityLabel={`Recent search: ${q}`} style={styles.item}>
@@ -71,9 +73,9 @@ export function SearchGuidancePanel({
       </View>
 
       <View style={styles.section}>
-        <Label>Saved searches</Label>
+        <Label>{mobileCopy("Saved searches")}</Label>
         {saved === null || saved.length === 0 ? (
-          <ProovraText variant="label" color={theme.color.ink.muted}>No saved searches yet.</ProovraText>
+          <ProovraText variant="label" color={theme.color.ink.muted}>{mobileCopy("No saved searches yet.")}</ProovraText>
         ) : (
           saved.map((v) => (
             <Pressable key={v.id} onPress={() => onApplySaved(v.id)} accessibilityRole="button" accessibilityLabel={`Saved search: ${v.name}`} style={[styles.item, styles.savedRow]}>
@@ -85,16 +87,16 @@ export function SearchGuidancePanel({
       </View>
 
       <View style={styles.section}>
-        <Label>Search tips</Label>
-        <ProovraText variant="label" color={theme.color.ink.secondary}>Search by filename, case name, report title, package, note, or record ID.</ProovraText>
-        <ProovraText variant="label" color={theme.color.ink.secondary}>OCR and transcript text appear in results when available.</ProovraText>
-        <ProovraText variant="label" color={theme.color.ink.secondary}>Use the filters to narrow by type, status, case, or date.</ProovraText>
+        <Label>{mobileCopy("Search tips")}</Label>
+        <ProovraText variant="label" color={theme.color.ink.secondary}>{mobileCopy("Search by filename, case name, report title, package, note, or record ID.")}</ProovraText>
+        <ProovraText variant="label" color={theme.color.ink.secondary}>{mobileCopy("OCR and transcript text appear in results when available.")}</ProovraText>
+        <ProovraText variant="label" color={theme.color.ink.secondary}>{mobileCopy("Use the filters to narrow by type, status, case, or date.")}</ProovraText>
       </View>
 
       <View style={[styles.section, styles.support]}>
-        <ProovraText variant="bodySm" weight="semibold">Need help?</ProovraText>
-        <Pressable onPress={onContactSupport} accessibilityRole="link" accessibilityLabel="Contact system admin" hitSlop={8}>
-          <ProovraText variant="bodySm" weight="semibold" color={theme.color.accent.a600}>Contact system admin</ProovraText>
+        <ProovraText variant="bodySm" weight="semibold">{mobileCopy("Need help?")}</ProovraText>
+        <Pressable onPress={onContactSupport} accessibilityRole="link" accessibilityLabel={mobileCopy("Contact system admin")} hitSlop={8}>
+          <ProovraText variant="bodySm" weight="semibold" color={theme.color.accent.a600}>{mobileCopy("Contact system admin")}</ProovraText>
         </Pressable>
       </View>
     </ProovraCard>

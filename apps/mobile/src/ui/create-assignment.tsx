@@ -1,3 +1,4 @@
+import { useMobileCopy } from "../mobile-copy";
 /**
  * CREATE ASSIGNMENT (T-14) — the touch port of the web CreateAssignmentModal:
  * delegate a case, evidence item or evidence review from THIS workspace to a
@@ -47,6 +48,7 @@ export function CreateAssignmentSheet({
   onClose: () => void;
   onCreated: () => void | Promise<void>;
 }) {
+  const mobileCopy = useMobileCopy();
   const [targetType, setTargetType] = useState<AssignmentTargetType>("CASE");
   const [search, setSearch] = useState("");
   const [targets, setTargets] = useState<AssignableTarget[]>([]);
@@ -160,12 +162,12 @@ export function CreateAssignmentSheet({
   ];
 
   return (
-    <ProovraSheet visible={visible} title="Create assignment" onClose={onClose}>
+    <ProovraSheet visible={visible} title={mobileCopy("Create assignment")} onClose={onClose}>
       <View style={{ gap: theme.space.s3 }} testID="create-assignment">
         <ProovraText variant="label" color={theme.color.ink.secondary}>
-          Delegate a case, evidence item, or evidence review to a teammate or to the team.
+          {mobileCopy("Delegate a case, evidence item, or evidence review to a teammate or to the team.")}
         </ProovraText>
-        <ProovraFilterChips<AssignmentTargetType> label="Target type" options={ASSIGNMENT_TARGET_OPTIONS} value={targetType} onChange={setTargetType} />
+        <ProovraFilterChips<AssignmentTargetType> label={mobileCopy("Target type")} options={ASSIGNMENT_TARGET_OPTIONS} value={targetType} onChange={setTargetType} />
 
         <ProovraFormField label={kind}>
           <ProovraInput value={search} onChangeText={setSearch} placeholder={`Search ${kind.toLowerCase()}s in this workspace`} accessibilityLabel={`Search ${kind.toLowerCase()}s`} autoCapitalize="none" />
@@ -173,11 +175,11 @@ export function CreateAssignmentSheet({
         {target ? (
           <ProovraText variant="bodySm" weight="semibold">{`Selected: ${target.label}`}</ProovraText>
         ) : loadingTargets ? (
-          <ProovraText variant="label" color={theme.color.ink.muted}>Searching…</ProovraText>
+          <ProovraText variant="label" color={theme.color.ink.muted}>{mobileCopy("Searching…")}</ProovraText>
         ) : targetsError ? (
           <View testID="create-assignment-targets-error" style={{ gap: theme.space.s1 }}>
             <ProovraText variant="label" color={theme.color.status.risk.fg}>{targetsError}</ProovraText>
-            <ProovraButton label="Retry search" variant="secondary" fullWidth={false} onPress={() => setTargetsRetry((n) => n + 1)} />
+            <ProovraButton label={mobileCopy("Retry search")} variant="secondary" fullWidth={false} onPress={() => setTargetsRetry((n) => n + 1)} />
           </View>
         ) : targets.length === 0 ? (
           <ProovraText variant="label" color={theme.color.ink.muted}>{`No ${kind.toLowerCase()}s in this workspace match that.`}</ProovraText>
@@ -192,19 +194,19 @@ export function CreateAssignmentSheet({
           </View>
         )}
 
-        <ProovraFilterChips<string> label="Assignee" options={assigneeOptions} value={assignee} onChange={setAssignee} />
-        <ProovraFilterChips<AssignmentPriority> label="Priority" options={ASSIGNMENT_PRIORITY_OPTIONS} value={priority} onChange={setPriority} />
-        <ProovraFormField label="Due date (optional)" error={dueInvalid ? "Use YYYY-MM-DD HH:MM, in your local time." : null}>
+        <ProovraFilterChips<string> label={mobileCopy("Assignee")} options={assigneeOptions} value={assignee} onChange={setAssignee} />
+        <ProovraFilterChips<AssignmentPriority> label={mobileCopy("Priority")} options={ASSIGNMENT_PRIORITY_OPTIONS} value={priority} onChange={setPriority} />
+        <ProovraFormField label={mobileCopy("Due date (optional)")} error={dueInvalid ? "Use YYYY-MM-DD HH:MM, in your local time." : null}>
           <ProovraInput value={due} onChangeText={setDue} placeholder="YYYY-MM-DD HH:MM" autoCapitalize="none" />
         </ProovraFormField>
-        <ProovraFormField label="Description (optional)">
-          <ProovraInput value={note} onChangeText={(v) => setNote(v.slice(0, 2000))} placeholder="Add context so the assignee knows what's expected." multiline />
+        <ProovraFormField label={mobileCopy("Description (optional)")}>
+          <ProovraInput value={note} onChangeText={(v) => setNote(v.slice(0, 2000))} placeholder={mobileCopy("Add context so the assignee knows what's expected.")} multiline />
         </ProovraFormField>
 
         {error ? <ProovraText variant="bodySm" color={theme.color.status.risk.fg}>{error}</ProovraText> : null}
         <View style={{ flexDirection: "row", gap: theme.space.s2 }}>
-          <ProovraButton label={busy ? "Creating…" : "Create assignment"} accessibilityLabel="Create assignment" fullWidth={false} disabled={!target || busy || dueInvalid} onPress={() => void submit()} />
-          <ProovraButton label="Cancel" variant="ghost" fullWidth={false} onPress={onClose} />
+          <ProovraButton label={busy ? mobileCopy("Creating…") : mobileCopy("Create assignment")} accessibilityLabel={mobileCopy("Create assignment")} fullWidth={false} disabled={!target || busy || dueInvalid} onPress={() => void submit()} />
+          <ProovraButton label={mobileCopy("Cancel")} variant="ghost" fullWidth={false} onPress={onClose} />
         </View>
       </View>
     </ProovraSheet>

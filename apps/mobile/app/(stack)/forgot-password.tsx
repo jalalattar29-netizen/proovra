@@ -1,3 +1,4 @@
+import { useMobileCopy } from "../../src/mobile-copy";
 import { useCallback, useState } from "react";
 import { View, StyleSheet } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -20,6 +21,7 @@ const SOCIAL_SIGN_IN_RESET_HINT =
 
 /** Forgot password — request a reset link (always a neutral confirmation). */
 export default function ForgotPasswordScreen() {
+  const mobileCopy = useMobileCopy();
   const router = useRouter();
   // The web links here as `?email=` from Create account when the address is
   // already registered (register/page.tsx:1204-1216); carry it so it is not retyped.
@@ -61,31 +63,31 @@ export default function ForgotPasswordScreen() {
     <ProovraScreen width="form" backdrop="auth">
       <AuthBrandHeader />
       {/* NEW:FORGOT-PW-FLOW — the web request step, in its words (ForgotPasswordModal.tsx). */}
-      <ProovraSection title={sent ? "Check your email" : "Reset your password"}>
+      <ProovraSection title={sent ? mobileCopy("Check your email") : mobileCopy("Reset your password")}>
         <ProovraCard>
-          <ProovraText variant="label" weight="semibold" color={theme.color.ink.muted}>Password reset</ProovraText>
+          <ProovraText variant="label" weight="semibold" color={theme.color.ink.muted}>{mobileCopy("Password reset")}</ProovraText>
           {sent ? (
             <>
               <ProovraText variant="body" color={theme.color.ink.secondary}>
-                If an account exists for this address, a secure password reset link has been sent.
+                {mobileCopy("If an account exists for this address, a secure password reset link has been sent.")}
               </ProovraText>
               <ProovraText variant="bodySm" color={theme.color.ink.secondary} testID="forgot-password-social-hint">
                 {SOCIAL_SIGN_IN_RESET_HINT}
               </ProovraText>
               <View style={styles.actions}>
-                <ProovraButton label="Back to sign in" variant="secondary" onPress={() => router.replace("/(stack)/auth")} />
-                <ProovraButton label="Send again" variant="ghost" onPress={() => setSent(false)} />
+                <ProovraButton label={mobileCopy("Back to sign in")} variant="secondary" onPress={() => router.replace("/(stack)/auth")} />
+                <ProovraButton label={mobileCopy("Send again")} variant="ghost" onPress={() => setSent(false)} />
               </View>
             </>
           ) : (
             <>
               <ProovraText variant="bodySm" color={theme.color.ink.secondary}>
-                Enter the email address associated with your PROOVRA account. If an account exists, we’ll send a secure password reset link.
+                {mobileCopy("Enter the email address associated with your PROOVRA account. If an account exists, we’ll send a secure password reset link.")}
               </ProovraText>
               <ProovraText variant="bodySm" color={theme.color.ink.secondary} testID="forgot-password-social-hint">
                 {SOCIAL_SIGN_IN_RESET_HINT}
               </ProovraText>
-              <ProovraFormField label="Email address" error={error ? error.message : null}>
+              <ProovraFormField label={mobileCopy("Email address")} error={error ? error.message : null}>
                 <ProovraInput
                   value={email}
                   onChangeText={(v) => {
@@ -98,11 +100,11 @@ export default function ForgotPasswordScreen() {
                 />
               </ProovraFormField>
               {busy && !error ? (
-                <ProovraText variant="label" color={theme.color.ink.secondary} accessibilityRole="text">Sending secure reset link…</ProovraText>
+                <ProovraText variant="label" color={theme.color.ink.secondary} accessibilityRole="text">{mobileCopy("Sending secure reset link…")}</ProovraText>
               ) : null}
-              <ProovraButton label="Send reset link" loading={busy} onPress={() => void submit()} />
+              <ProovraButton label={mobileCopy("Send reset link")} loading={busy} onPress={() => void submit()} />
               <View style={styles.actions}>
-                <ProovraButton label="Back to sign in" variant="ghost" onPress={() => router.back()} />
+                <ProovraButton label={mobileCopy("Back to sign in")} variant="ghost" onPress={() => router.back()} />
               </View>
             </>
           )}

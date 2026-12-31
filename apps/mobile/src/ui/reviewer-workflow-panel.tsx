@@ -1,3 +1,4 @@
+import { useMobileCopy } from "../mobile-copy";
 /**
  * REVIEWER WORKFLOW — the state of the review, on the record.
  *
@@ -67,6 +68,7 @@ type State<T> =
  * the attention strip's "Review not started · Start", page.tsx:1306).
  */
 export function ReviewerWorkflowPanel({ evidenceId, openRequest = 0 }: { evidenceId: string; openRequest?: number }) {
+  const mobileCopy = useMobileCopy();
   const [workflow, setWorkflow] = useState<State<ReviewerWorkflow | null>>({ status: "loading" });
   const [events, setEvents] = useState<State<ReviewerWorkflowEvent[]>>({ status: "loading" });
   const [busy, setBusy] = useState(false);
@@ -167,19 +169,19 @@ export function ReviewerWorkflowPanel({ evidenceId, openRequest = 0 }: { evidenc
   }, [evidenceId, draftStatus, draftPriority, dueDraft, note, current, load]);
 
   if (workflow.status === "loading") {
-    return <ProovraLoadingState label="Loading review state" />;
+    return <ProovraLoadingState label={mobileCopy("Loading review state")} />;
   }
 
   if (workflow.status === "failed") {
     return (
-      <ProovraSection title="Review">
+      <ProovraSection title={mobileCopy("Review")}>
         <ProovraEmpty
           presence="inline"
-          title="The review state could not be loaded."
+          title={mobileCopy("The review state could not be loaded.")}
           purpose={workflow.reason}
           action={
             <ProovraButton
-              label="Try again"
+              label={mobileCopy("Try again")}
               variant="secondary"
               fullWidth={false}
               onPress={() => void load()}
@@ -191,7 +193,7 @@ export function ReviewerWorkflowPanel({ evidenceId, openRequest = 0 }: { evidenc
   }
 
   return (
-    <ProovraSection title="Review">
+    <ProovraSection title={mobileCopy("Review")}>
       {message ? (
         <ProovraText variant="label" color={theme.color.ink.secondary}>
           {message}
@@ -201,11 +203,11 @@ export function ReviewerWorkflowPanel({ evidenceId, openRequest = 0 }: { evidenc
       {current === null ? (
         <ProovraEmpty
           presence="inline"
-          title="This record has no review yet."
+          title={mobileCopy("This record has no review yet.")}
           purpose="Setting a status starts one."
           action={
             <ProovraButton
-              label="Start a review"
+              label={mobileCopy("Start a review")}
               variant="secondary"
               fullWidth={false}
               onPress={openEditor}
@@ -249,7 +251,7 @@ export function ReviewerWorkflowPanel({ evidenceId, openRequest = 0 }: { evidenc
               .join(" · ")}
           </ProovraText>
           <ProovraButton
-            label="Update review state"
+            label={mobileCopy("Update review state")}
             variant="secondary"
             fullWidth={false}
             onPress={openEditor}
@@ -259,7 +261,7 @@ export function ReviewerWorkflowPanel({ evidenceId, openRequest = 0 }: { evidenc
 
       {/* The workflow's own history. */}
       <ProovraText variant="label" weight="semibold" color={theme.color.ink.secondary}>
-        Review history
+        {mobileCopy("Review history")}
       </ProovraText>
       {events.status === "ready" ? (
         <ProovraText variant="label" color={theme.color.ink.muted}>
@@ -269,11 +271,11 @@ export function ReviewerWorkflowPanel({ evidenceId, openRequest = 0 }: { evidenc
       {events.status === "loading" ? null : events.status === "failed" ? (
         <ProovraEmpty
           presence="inline"
-          title="The review history could not be loaded."
+          title={mobileCopy("The review history could not be loaded.")}
           purpose={events.reason}
           action={
             <ProovraButton
-              label="Try again"
+              label={mobileCopy("Try again")}
               variant="secondary"
               fullWidth={false}
               onPress={() => void load()}
@@ -281,7 +283,7 @@ export function ReviewerWorkflowPanel({ evidenceId, openRequest = 0 }: { evidenc
           }
         />
       ) : events.value.length === 0 ? (
-        <ProovraEmpty presence="inline" title="Nothing has happened to this review yet." />
+        <ProovraEmpty presence="inline" title={mobileCopy("Nothing has happened to this review yet.")} />
       ) : (
         <ProovraCard>
           {events.value.map((e) => (
@@ -302,7 +304,7 @@ export function ReviewerWorkflowPanel({ evidenceId, openRequest = 0 }: { evidenc
 
       <ProovraSheet
         visible={editing}
-        title="Update review state"
+        title={mobileCopy("Update review state")}
         onClose={() => setEditing(false)}
       >
         <ProovraListRow
@@ -311,29 +313,29 @@ export function ReviewerWorkflowPanel({ evidenceId, openRequest = 0 }: { evidenc
           onPress={() => setStatusPicker(true)}
         />
         <ProovraListRow
-          title="Priority"
+          title={mobileCopy("Priority")}
           subtitle={workflowPriorityLabel(draftPriority)}
           onPress={() => setPriorityPicker(true)}
         />
-        <ProovraFormField label="Due date (optional)">
-          <ProovraInput value={dueDraft} onChangeText={setDueDraft} placeholder="YYYY-MM-DD HH:MM" autoCapitalize="none" accessibilityLabel="Due date" />
+        <ProovraFormField label={mobileCopy("Due date (optional)")}>
+          <ProovraInput value={dueDraft} onChangeText={setDueDraft} placeholder="YYYY-MM-DD HH:MM" autoCapitalize="none" accessibilityLabel={mobileCopy("Due date")} />
         </ProovraFormField>
-        <ProovraFormField label="Note (optional)">
+        <ProovraFormField label={mobileCopy("Note (optional)")}>
           <ProovraInput
             value={note}
             onChangeText={setNote}
             placeholder={`Up to ${WORKFLOW_NOTE_MAX} characters`}
             autoCapitalize="sentences"
             multiline
-            accessibilityLabel="Review note"
+            accessibilityLabel={mobileCopy("Review note")}
           />
         </ProovraFormField>
-        <ProovraButton label="Save" loading={busy} onPress={() => void save()} />
+        <ProovraButton label={mobileCopy("Save")} loading={busy} onPress={() => void save()} />
       </ProovraSheet>
 
       <ProovraSheet
         visible={statusPicker}
-        title="Review status"
+        title={mobileCopy("Review status")}
         onClose={() => setStatusPicker(false)}
       >
         {/*
@@ -344,7 +346,7 @@ export function ReviewerWorkflowPanel({ evidenceId, openRequest = 0 }: { evidenc
           <ProovraListRow
             key={s}
             title={workflowStatusLabel(s)}
-            subtitle={s === draftStatus ? "Current" : undefined}
+            subtitle={s === draftStatus ? mobileCopy("Current") : undefined}
             onPress={() => {
               setDraftStatus(s);
               setStatusPicker(false);
@@ -358,14 +360,14 @@ export function ReviewerWorkflowPanel({ evidenceId, openRequest = 0 }: { evidenc
 
       <ProovraSheet
         visible={priorityPicker}
-        title="Priority"
+        title={mobileCopy("Priority")}
         onClose={() => setPriorityPicker(false)}
       >
         {WORKFLOW_PRIORITIES.map((p) => (
           <ProovraListRow
             key={p}
             title={workflowPriorityLabel(p)}
-            subtitle={p === draftPriority ? "Current" : undefined}
+            subtitle={p === draftPriority ? mobileCopy("Current") : undefined}
             onPress={() => {
               setDraftPriority(p);
               setPriorityPicker(false);

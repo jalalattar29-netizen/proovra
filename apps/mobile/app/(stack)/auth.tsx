@@ -1,3 +1,4 @@
+import { useMobileCopy } from "../../src/mobile-copy";
 import { useCallback, useState } from "react";
 import { useLocale } from "../../src/locale-context";
 import { View, StyleSheet } from "react-native";
@@ -53,6 +54,7 @@ const PROVIDER_LABEL: Record<OAuthMode, string> = { google: "Google", apple: "Ap
  * deployed API accepting the native client ids (T-01 — externally blocked).
  */
 export default function AuthScreen() {
+  const mobileCopy = useMobileCopy();
   const router = useRouter();
   const { t } = useLocale();
   const completeLogin = useCompleteLogin();
@@ -162,14 +164,14 @@ export default function AuthScreen() {
       {/* The web sign-in heading and subtitle (login/page.tsx:712-730). */}
       <AuthBrandHeader tagline="Sign in to continue reviewing evidence records, verification reports, cases, workspaces, and protected review workflows." />
       {/* The hero eyebrow (login/page.tsx:704-709). */}
-      <ProovraText variant="label" weight="semibold" center color={theme.color.accent.a600} style={styles.heroEyebrow}>WELCOME BACK</ProovraText>
-      <ProovraText variant="h2" weight="semibold" center style={styles.welcome}>Return to your PROOVRA workspace.</ProovraText>
+      <ProovraText variant="label" weight="semibold" center color={theme.color.accent.a600} style={styles.heroEyebrow}>{mobileCopy("WELCOME BACK")}</ProovraText>
+      <ProovraText variant="h2" weight="semibold" center style={styles.welcome}>{mobileCopy("Return to your PROOVRA workspace.")}</ProovraText>
 
       <ProovraCard>
         <AuthCardHead
           eyebrow="Account access"
-          title="Sign in"
-          subtitle="Continue with your preferred sign-in method and return safely to your PROOVRA workspace."
+          title={mobileCopy("Sign in")}
+          subtitle={mobileCopy("Continue with your preferred sign-in method and return safely to your PROOVRA workspace.")}
         />
 
         {sessionEndReason ? <AuthNote tone="status" testID="auth-session-ended">{SESSION_END_NOTICE[sessionEndReason]}</AuthNote> : null}
@@ -202,29 +204,29 @@ export default function AuthScreen() {
           <View style={styles.dividerLine} />
         </View>
 
-        <ProovraFormField label="Email" error={fieldErrors.email ?? null}>
+        <ProovraFormField label={mobileCopy("Email")} error={fieldErrors.email ?? null}>
           <ProovraInput
             value={email}
             onChangeText={setEmail}
-            placeholder="Email"
+            placeholder={mobileCopy("Email")}
             keyboardType="email-address"
             autoComplete="email"
             editable={!busy}
             testID="auth-email"
           />
         </ProovraFormField>
-        <ProovraFormField label="Password" error={fieldErrors.password ?? null}>
+        <ProovraFormField label={mobileCopy("Password")} error={fieldErrors.password ?? null}>
           <AuthPasswordInput
             value={password}
             onChangeText={setPassword}
-            placeholder="Password"
+            placeholder={mobileCopy("Password")}
             editable={!busy}
             onSubmitEditing={() => void submit()}
             testID="auth-password"
           />
         </ProovraFormField>
         <View style={styles.forgot}>
-          <ProovraButton label="Forgot password?" variant="ghost" fullWidth={false} onPress={() => router.push("/forgot-password")} />
+          <ProovraButton label={mobileCopy("Forgot password?")} variant="ghost" fullWidth={false} onPress={() => router.push("/forgot-password")} />
         </View>
 
         <AuthLegalConsent
@@ -237,24 +239,24 @@ export default function AuthScreen() {
           onOpenDocument={(slug) => router.push(`/legal/${slug}`)}
         />
 
-        <ProovraButton label="Sign in with Email" loading={busy} onPress={() => void submit()} testID="auth-signin" />
+        <ProovraButton label={mobileCopy("Sign in with Email")} loading={busy} onPress={() => void submit()} testID="auth-signin" />
 
         {/* EV5 — the calm verification panel (login/page.tsx:1012-1110), not an error. */}
         {needsVerification ? (
           <View style={styles.verify} accessibilityLiveRegion="polite" testID="auth-verify-panel">
-            <ProovraText variant="body" weight="semibold">Verify your email address</ProovraText>
+            <ProovraText variant="body" weight="semibold">{mobileCopy("Verify your email address")}</ProovraText>
             <ProovraText variant="bodySm" color={theme.color.ink.secondary}>
-              Please verify your email address before signing in. The link in your inbox will activate your account.
+              {mobileCopy("Please verify your email address before signing in. The link in your inbox will activate your account.")}
             </ProovraText>
             <View style={styles.verifyActions}>
               <ProovraButton
-                label={verify.busy ? RESEND_COPY.pending : "Resend verification email"}
+                label={verify.busy ? RESEND_COPY.pending : mobileCopy("Resend verification email")}
                 fullWidth={false}
                 disabled={verify.busy || !email.trim()}
                 onPress={() => void verify.resend()}
               />
               <ProovraButton
-                label="Use a different email"
+                label={mobileCopy("Use a different email")}
                 variant="ghost"
                 fullWidth={false}
                 onPress={() => {
@@ -278,14 +280,14 @@ export default function AuthScreen() {
         */}
         {oauth.busy ? (
           <View style={styles.oauthProgress} accessibilityLiveRegion="polite" testID="auth-oauth-progress">
-            <ProovraText variant="label" weight="semibold" color={theme.color.ink.muted}>Authentication</ProovraText>
-            <ProovraText variant="body" weight="semibold">Signing you in…</ProovraText>
-            <ProovraText variant="bodySm" color={theme.color.ink.secondary}>Please wait while we securely complete your sign-in.</ProovraText>
+            <ProovraText variant="label" weight="semibold" color={theme.color.ink.muted}>{mobileCopy("Authentication")}</ProovraText>
+            <ProovraText variant="body" weight="semibold">{mobileCopy("Signing you in…")}</ProovraText>
+            <ProovraText variant="bodySm" color={theme.color.ink.secondary}>{mobileCopy("Please wait while we securely complete your sign-in.")}</ProovraText>
           </View>
         ) : null}
         {oauthError && !error ? (
           <ProovraText variant="body" weight="semibold" color={theme.color.status.risk.fg} style={styles.failedHead}>
-            {oauthGuidance && oauth.error ? oauth.error.title : "Sign-in failed"}
+            {oauthGuidance && oauth.error ? oauth.error.title : mobileCopy("Sign-in failed")}
           </ProovraText>
         ) : null}
         {shownError ? <AuthNote tone="error" testID="auth-error">{shownError}</AuthNote> : null}
@@ -301,7 +303,7 @@ export default function AuthScreen() {
             {ORGANIZATION_SSO_SIGN_IN_NOTE}
           </ProovraText>
           <ProovraButton
-            label="Sign in with your organization (SSO)"
+            label={mobileCopy("Sign in with your organization (SSO)")}
             variant="secondary"
             loading={sso.busy}
             disabled={busy || oauth.busy !== null}

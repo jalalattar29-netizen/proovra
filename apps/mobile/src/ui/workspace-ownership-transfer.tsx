@@ -1,3 +1,4 @@
+import { useMobileCopy } from "../mobile-copy";
 /**
  * WORKSPACE OWNERSHIP TRANSFER — the native port of
  * `apps/web/app/(app)/teams/[id]/components/WorkspaceOwnershipTransferCard.tsx`.
@@ -55,6 +56,7 @@ export function WorkspaceOwnershipTransferCard({
   /** Receives the outcome sentence; the parent keeps it, because a transfer demotes the actor and unmounts this card. */
   onTransferred: (notice: string) => void | Promise<void>;
 }) {
+  const mobileCopy = useMobileCopy();
   const [searchInput, setSearchInput] = useState("");
   const [query, setQuery] = useState("");
   const [list, setList] = useState<CandidateList>({ kind: "loading" });
@@ -171,55 +173,53 @@ export function WorkspaceOwnershipTransferCard({
   return (
     <ProovraCard testID="workspace-transfer-card">
       <ProovraText variant="h3" weight="semibold">
-        Transfer ownership
+        {mobileCopy("Transfer ownership")}
       </ProovraText>
       <ProovraText variant="bodySm" color={theme.color.ink.secondary}>
-        Hand this workspace to another active member. They become the owner and the billing owner; you stay a member.
-        Evidence, cases and audit history are unaffected.
+        {mobileCopy("Hand this workspace to another active member. They become the owner and the billing owner; you stay a member. Evidence, cases and audit history are unaffected.")}
       </ProovraText>
       {pendingOffer ? (
         <View style={{ gap: theme.space.s1 }} testID="ownership-offer-pending">
           <ProovraText variant="label" color={theme.color.ink.secondary}>
-            An ownership offer is waiting for the recipient's acceptance. Nothing changes until they accept.
+            {mobileCopy("An ownership offer is waiting for the recipient's acceptance. Nothing changes until they accept.")}
           </ProovraText>
-          <ProovraButton label="Withdraw offer" variant="ghost" fullWidth={false} onPress={() => void withdrawOffer()} />
+          <ProovraButton label={mobileCopy("Withdraw offer")} variant="ghost" fullWidth={false} onPress={() => void withdrawOffer()} />
         </View>
       ) : null}
 
       {list.kind === "loading" && !hasLoaded ? (
         <ProovraText variant="label" color={theme.color.ink.muted}>
-          Loading the members who can take ownership…
+          {mobileCopy("Loading the members who can take ownership…")}
         </ProovraText>
       ) : list.kind === "failed" ? (
         <View style={{ gap: theme.space.s1 }}>
           <ProovraText variant="label" color={theme.color.status.risk.fg}>
             {list.message}
           </ProovraText>
-          <ProovraButton label="Try again" variant="ghost" fullWidth={false} disabled={busy} onPress={() => setReloadKey((k) => k + 1)} />
+          <ProovraButton label={mobileCopy("Try again")} variant="ghost" fullWidth={false} disabled={busy} onPress={() => setReloadKey((k) => k + 1)} />
         </View>
       ) : nobodyEligible ? (
         <ProovraText variant="label" color={theme.color.ink.muted}>
-          Invite another member first — ownership can only move to someone who is already an active member of this
-          workspace.
+          {mobileCopy("Invite another member first — ownership can only move to someone who is already an active member of this workspace.")}
         </ProovraText>
       ) : (
         <View style={{ gap: theme.space.s2 }}>
-          <ProovraFormField label="Find a member">
+          <ProovraFormField label={mobileCopy("Find a member")}>
             <ProovraInput
               value={searchInput}
               onChangeText={setSearchInput}
-              placeholder="Search by name or email"
+              placeholder={mobileCopy("Search by name or email")}
               autoCapitalize="none"
               editable={!busy}
-              accessibilityLabel="Find a member"
+              accessibilityLabel={mobileCopy("Find a member")}
             />
           </ProovraFormField>
           <ProovraText variant="label" weight="semibold" color={theme.color.ink.secondary}>
-            New owner
+            {mobileCopy("New owner")}
           </ProovraText>
           {target ? null : (
             <ProovraText variant="label" color={theme.color.ink.muted}>
-              Select the new owner…
+              {mobileCopy("Select the new owner…")}
             </ProovraText>
           )}
           {options.map((c) => {
@@ -236,22 +236,22 @@ export function WorkspaceOwnershipTransferCard({
                         setConfirming(false);
                       }
                 }
-                trailing={selected ? <ProovraBadge label="Selected" tone="info" /> : undefined}
+                trailing={selected ? <ProovraBadge label={mobileCopy("Selected")} tone="info" /> : undefined}
               />
             );
           })}
           <ProovraText variant="label" color={theme.color.ink.muted}>
             {list.kind === "loading"
-              ? "Searching…"
+              ? mobileCopy("Searching…")
               : list.kind === "ready" && list.total === 0
-                ? "No active member matches that search."
+                ? mobileCopy("No active member matches that search.")
                 : list.kind === "ready"
                   ? `Showing ${list.rows.length} of ${list.total} ${query ? "matching " : ""}member${list.total === 1 ? "" : "s"} who can take ownership`
                   : ""}
           </ProovraText>
           {list.kind === "ready" && list.nextCursor ? (
             <ProovraButton
-              label="Show more members"
+              label={mobileCopy("Show more members")}
               variant="ghost"
               fullWidth={false}
               loading={loadingMore}
@@ -262,7 +262,7 @@ export function WorkspaceOwnershipTransferCard({
 
           {!confirming ? (
             <ProovraButton
-              label="Transfer ownership…"
+              label={mobileCopy("Transfer ownership…")}
               variant="secondary"
               fullWidth={false}
               disabled={busy || !target}
@@ -287,14 +287,14 @@ export function WorkspaceOwnershipTransferCard({
               </ProovraText>
               <View style={{ flexDirection: "row", flexWrap: "wrap", gap: theme.space.s2 }}>
                 <ProovraButton
-                  label="Confirm transfer"
+                  label={mobileCopy("Confirm transfer")}
                   variant="danger"
                   fullWidth={false}
                   loading={busy}
                   disabled={!target}
                   onPress={() => void transfer()}
                 />
-                <ProovraButton label="Keep ownership" variant="ghost" fullWidth={false} disabled={busy} onPress={() => setConfirming(false)} />
+                <ProovraButton label={mobileCopy("Keep ownership")} variant="ghost" fullWidth={false} disabled={busy} onPress={() => setConfirming(false)} />
               </View>
             </View>
           )}
@@ -306,13 +306,13 @@ export function WorkspaceOwnershipTransferCard({
           variant="label"
           color={error ? theme.color.status.risk.fg : theme.color.ink.muted}
         >
-          {busy ? "Transferring ownership…" : error}
+          {busy ? mobileCopy("Transferring ownership…") : error}
         </ProovraText>
       ) : null}
 
       <StepUpSheet
         challenge={stepUp.challenge}
-        title="Confirm transferring this workspace."
+        title={mobileCopy("Confirm transferring this workspace.")}
         busy={busy}
         onSubmit={(proof) => {
           setBusy(true);

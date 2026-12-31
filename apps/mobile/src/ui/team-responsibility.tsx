@@ -1,3 +1,4 @@
+import { useMobileCopy } from "../mobile-copy";
 /**
  * TEAM RESPONSIBILITY PANEL (T-12 / RC-13) — the native port of
  * `TeamResponsibilityPanel.tsx`, on the case and on the evidence Review tab.
@@ -57,6 +58,7 @@ type Dialog =
   | { kind: "edit"; row: TeamResponsibilityRow };
 
 export function TeamResponsibilityPanel({ targetType, targetId }: { targetType: ResponsibilityTarget; targetId: string }) {
+  const mobileCopy = useMobileCopy();
   const router = useRouter();
   const { addToast } = useToast();
   const [rows, setRows] = useState<TeamResponsibilityRow[] | null>(null);
@@ -120,7 +122,7 @@ export function TeamResponsibilityPanel({ targetType, targetId }: { targetType: 
       <ProovraCard>
         <View style={{ gap: theme.space.s3 }} testID="team-responsibility-panel">
           {assignable.length > 0 ? (
-            <ProovraButton label="Assign to a team" variant="secondary" fullWidth={false} onPress={() => setDialog({ kind: "assign" })} />
+            <ProovraButton label={mobileCopy("Assign to a team")} variant="secondary" fullWidth={false} onPress={() => setDialog({ kind: "assign" })} />
           ) : null}
           {error ? (
             <ProovraText variant="bodySm" color={theme.color.ink.muted}>{error}</ProovraText>
@@ -153,14 +155,14 @@ export function TeamResponsibilityPanel({ targetType, targetId }: { targetType: 
                   {manageable ? (
                     <View style={{ flexDirection: "row", gap: theme.space.s2 }}>
                       <ProovraButton
-                        label="Edit"
+                        label={mobileCopy("Edit")}
                         variant="ghost"
                         fullWidth={false}
                         accessibilityLabel={`Edit ${r.teamName}'s responsibility`}
                         onPress={() => setDialog({ kind: "edit", row: r })}
                       />
                       <ProovraButton
-                        label="Remove from team"
+                        label={mobileCopy("Remove from team")}
                         variant="danger"
                         fullWidth={false}
                         accessibilityLabel={`Remove ${r.teamName} from this record`}
@@ -252,6 +254,7 @@ function ResponsibilitySheet({
     values: { assigneeUserId: string; priority: string; dueAtUtc: string | null; note: string },
   ) => Promise<void>;
 }) {
+  const mobileCopy = useMobileCopy();
   const { addToast } = useToast();
   const [teamId, setTeamId] = useState(initial?.teamId ?? teams[0]?.id ?? "");
   const [assigneeUserId, setAssigneeUserId] = useState(initial?.assigneeUserId ?? "");
@@ -310,29 +313,29 @@ function ResponsibilitySheet({
           />
         ) : null}
         <ProovraFilterChips<string>
-          label="Assignee"
+          label={mobileCopy("Assignee")}
           options={[{ value: "", label: ASSIGNEE_TEAM_LEVEL_LABEL }, ...members.map((m) => ({ value: m.userId, label: m.label }))]}
           value={assigneeUserId}
           onChange={setAssigneeUserId}
         />
         <ProovraText variant="label" color={theme.color.ink.muted}>{RESPONSIBILITY_COPY.teamLevelHelp}</ProovraText>
         <ProovraFilterChips<string>
-          label="Priority"
+          label={mobileCopy("Priority")}
           options={COLLABORATION_TEAM_ASSIGNMENT_PRIORITIES.map((p) => ({ value: p, label: priorityOptionLabel(p) }))}
           value={priority}
           onChange={setPriority}
         />
-        <ProovraFormField label="Due" error={dueError}>
-          <ProovraInput value={due} onChangeText={setDue} placeholder="YYYY-MM-DD HH:MM" accessibilityLabel="Due" />
+        <ProovraFormField label={mobileCopy("Due")} error={dueError}>
+          <ProovraInput value={due} onChangeText={setDue} placeholder="YYYY-MM-DD HH:MM" accessibilityLabel={mobileCopy("Due")} />
         </ProovraFormField>
-        <ProovraFormField label="Note">
+        <ProovraFormField label={mobileCopy("Note")}>
           <ProovraInput value={note} onChangeText={(v) => setNote(v.slice(0, 600))} multiline autoCapitalize="sentences" />
         </ProovraFormField>
         <View style={{ flexDirection: "row", gap: theme.space.s2 }}>
-          <ProovraButton label="Cancel" variant="ghost" fullWidth={false} onPress={onClose} />
+          <ProovraButton label={mobileCopy("Cancel")} variant="ghost" fullWidth={false} onPress={onClose} />
           <ProovraButton
-            label={busy ? "Saving…" : "Save"}
-            accessibilityLabel="Save responsibility"
+            label={busy ? mobileCopy("Saving…") : mobileCopy("Save")}
+            accessibilityLabel={mobileCopy("Save responsibility")}
             fullWidth={false}
             disabled={busy || !teamId || !!dueError}
             onPress={() => void submit()}

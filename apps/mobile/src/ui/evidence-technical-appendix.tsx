@@ -1,3 +1,4 @@
+import { useMobileCopy } from "../mobile-copy";
 /**
  * TECHNICAL APPENDIX (native) — the web EvidenceTechnicalAppendixTab and its
  * "Technical Evidence Context" cards, over src/product/evidence-technical-appendix.ts.
@@ -75,8 +76,9 @@ export function TechnicalEvidenceContext({
   phase: "loading" | "ready" | "error";
   onOpenCustody: () => void;
 }) {
+  const mobileCopy = useMobileCopy();
   if (phase === "loading") {
-    return <ProovraText variant="label" color={theme.color.ink.muted}>Loading technical evidence context…</ProovraText>;
+    return <ProovraText variant="label" color={theme.color.ink.muted}>{mobileCopy("Loading technical evidence context…")}</ProovraText>;
   }
   return (
     <View style={{ gap: theme.space.s3 }} testID="evidence-technical-appendix">
@@ -86,32 +88,32 @@ export function TechnicalEvidenceContext({
       </View>
       <Card
         testID="ta-section-acquisition"
-        title="Evidence Acquisition"
-        subtitle="How this evidence entered PROOVRA"
-        badge={<ProovraBadge tone={model.acquisition.isIntake ? "info" : "neutral"} label={model.acquisition.isIntake ? "Secure Intake Link" : "Authenticated upload"} />}
+        title={mobileCopy("Evidence Acquisition")}
+        subtitle={mobileCopy("How this evidence entered PROOVRA")}
+        badge={<ProovraBadge tone={model.acquisition.isIntake ? "info" : "neutral"} label={model.acquisition.isIntake ? mobileCopy("Secure Intake Link") : mobileCopy("Authenticated upload")} />}
       >
         <Rows rows={model.acquisition.rows} empty="Acquisition context was not recorded." />
         {model.acquisition.roleModel.length > 0 ? (
           <View style={{ gap: theme.space.s1 }}>
-            <ProovraText variant="label" weight="semibold">Submitter & identity</ProovraText>
+            <ProovraText variant="label" weight="semibold">{mobileCopy("Submitter & identity")}</ProovraText>
             <Rows rows={model.acquisition.roleModel} empty="Not recorded." />
           </View>
         ) : null}
       </Card>
-      <Card testID="ta-section-capture-device" title="Capture Device" subtitle="Client-reported device & submission channel">
+      <Card testID="ta-section-capture-device" title={mobileCopy("Capture Device")} subtitle={mobileCopy("Client-reported device & submission channel")}>
         <Rows rows={model.captureDevice} empty="No device metadata was recorded for this evidence." />
         {model.captureDevice.length > 0 ? <Advisory>{COPY.deviceAdvisory}</Advisory> : null}
       </Card>
-      <Card testID="ta-section-camera" title="Camera / EXIF" subtitle="File-embedded camera metadata">
+      <Card testID="ta-section-camera" title={mobileCopy("Camera / EXIF")} subtitle={mobileCopy("File-embedded camera metadata")}>
         {model.camera.length > 0 ? (
           <>
             <Rows rows={model.camera} empty="No EXIF camera metadata recorded." />
             {model.fullExif.length > 0 ? (
-              <Disclosure title="View full EXIF" testID="ta-full-exif">
+              <Disclosure title={mobileCopy("View full EXIF")} testID="ta-full-exif">
                 <Rows rows={model.fullExif} empty="No EXIF metadata recorded." />
                 {model.multipart ? (
                   <Advisory>
-                    Representative EXIF is shown for the primary media item. Full per-file EXIF for every part is included in the Verification Package.
+                    {mobileCopy("Representative EXIF is shown for the primary media item. Full per-file EXIF for every part is included in the Verification Package.")}
                   </Advisory>
                 ) : null}
               </Disclosure>
@@ -122,29 +124,29 @@ export function TechnicalEvidenceContext({
         )}
       </Card>
       {model.exposure.length > 0 ? (
-        <Card testID="ta-section-exposure" title="Exposure" subtitle="Photographic exposure settings">
+        <Card testID="ta-section-exposure" title={mobileCopy("Exposure")} subtitle={mobileCopy("Photographic exposure settings")}>
           <Rows rows={model.exposure} empty="No exposure metadata recorded." />
         </Card>
       ) : null}
-      <Card testID="ta-section-client-env" title="Client / Browser Environment" subtitle="Reported client software environment">
+      <Card testID="ta-section-client-env" title={mobileCopy("Client / Browser Environment")} subtitle={mobileCopy("Reported client software environment")}>
         <Rows rows={model.clientEnv} empty="No browser metadata available for this evidence." />
         {model.clientAdvanced.length > 0 ? (
-          <Disclosure title="Advanced client details" testID="ta-client-advanced">
+          <Disclosure title={mobileCopy("Advanced client details")} testID="ta-client-advanced">
             <Rows rows={model.clientAdvanced} empty="Not recorded." />
             <Advisory>{COPY.rawClientAdvisory}</Advisory>
           </Disclosure>
         ) : null}
       </Card>
-      <Card testID="ta-section-upload-session" title="Upload Session" subtitle="Ingest session & composition">
+      <Card testID="ta-section-upload-session" title={mobileCopy("Upload Session")} subtitle={mobileCopy("Ingest session & composition")}>
         <Rows rows={model.uploadSession} empty="No upload session metadata recorded." />
       </Card>
-      <Card testID="ta-section-integrity" title="Security & Integrity" subtitle="Cryptographic, timestamp, anchoring and storage state">
+      <Card testID="ta-section-integrity" title={mobileCopy("Security & Integrity")} subtitle={mobileCopy("Cryptographic, timestamp, anchoring and storage state")}>
         <Rows rows={model.integrity} empty="No integrity materials were recorded for this evidence." />
         <Advisory>{COPY.integrityAdvisory}</Advisory>
       </Card>
-      <Card testID="ta-section-custody-summary" title="Chain of Custody" subtitle="Forensic event summary">
+      <Card testID="ta-section-custody-summary" title={mobileCopy("Chain of Custody")} subtitle={mobileCopy("Forensic event summary")}>
         <Rows rows={model.custodySummary} empty="No custody events recorded." />
-        <ProovraButton label="Open full custody timeline" variant="secondary" fullWidth={false} onPress={onOpenCustody} />
+        <ProovraButton label={mobileCopy("Open full custody timeline")} variant="secondary" fullWidth={false} onPress={onOpenCustody} />
       </Card>
       {phase === "error" ? <ProovraText variant="label" color={theme.color.ink.muted}>{COPY.loadFailed}</ProovraText> : null}
     </View>
@@ -165,29 +167,30 @@ export function TechnicalAppendixBlocks({
   divergence: Array<{ label: string; detail: string }> | null;
   custodyChain: string | null;
 }) {
+  const mobileCopy = useMobileCopy();
   return (
     <ProovraCard testID="technical-appendix-blocks">
-      <Disclosure title="How verification hashes are computed" testID="ta-block-hashes">
+      <Disclosure title={mobileCopy("How verification hashes are computed")} testID="ta-block-hashes">
         <Rows rows={hashRows} empty="No hash material was recorded for this record." />
         {multipartContext ? <Advisory>{MULTIPART_HASH_ADVISORY}</Advisory> : null}
       </Disclosure>
-      <Disclosure title="Event counts (forensic and access)" testID="ta-block-event-counts">
+      <Disclosure title={mobileCopy("Event counts (forensic and access)")} testID="ta-block-event-counts">
         <Rows rows={eventCounts} empty="No event counts were recorded for this record." />
         <Advisory>{COPY.eventCountsAdvisory}</Advisory>
       </Disclosure>
       {divergence ? (
-        <Disclosure title="Boundary divergence detail" testID="ta-block-divergence">
+        <Disclosure title={mobileCopy("Boundary divergence detail")} testID="ta-block-divergence">
           <Advisory>{COPY.divergenceAdvisory}</Advisory>
           {divergence.length > 0 ? (
             divergence.map((d, i) => (
               <ProovraText key={`${d.label}-${i}`} variant="label" color={theme.color.ink.secondary}>{`${d.label}. ${d.detail}`}</ProovraText>
             ))
           ) : (
-            <ProovraText variant="label" color={theme.color.ink.muted}>No per-reason detail recorded.</ProovraText>
+            <ProovraText variant="label" color={theme.color.ink.muted}>{mobileCopy("No per-reason detail recorded.")}</ProovraText>
           )}
         </Disclosure>
       ) : null}
-      <Disclosure title="Custody chain detail" testID="ta-block-custody-chain">
+      <Disclosure title={mobileCopy("Custody chain detail")} testID="ta-block-custody-chain">
         <Rows rows={custodyChain ? [{ label: "Custody chain validity", value: custodyChain }] : []} empty="No custody chain state was recorded for this record." />
       </Disclosure>
     </ProovraCard>

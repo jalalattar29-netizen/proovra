@@ -1,3 +1,4 @@
+import { useMobileCopy } from "../../../../src/mobile-copy";
 /**
  * ONE REVIEW — the native port of
  * `apps/web/app/portal/[token]/work/[workflowId]`.
@@ -84,6 +85,7 @@ type DecisionState =
   | { kind: "failed"; message: string };
 
 export default function PortalWorkScreen() {
+  const mobileCopy = useMobileCopy();
   const router = useRouter();
   const params = useLocalSearchParams<{ workflowId?: string | string[] }>();
   const workflowId = Array.isArray(params.workflowId)
@@ -242,41 +244,41 @@ export default function PortalWorkScreen() {
   return (
     <ProovraScreen testID="portal-work">
       <ProovraPageHeader
-        title="Review"
+        title={mobileCopy("Review")}
         eyebrow="External review"
         secondaryActions={
-          <ProovraButton label="Back" variant="ghost" fullWidth={false} onPress={() => router.back()} />
+          <ProovraButton label={mobileCopy("Back")} variant="ghost" fullWidth={false} onPress={() => router.back()} />
         }
       />
 
       {denied ? (
-        <ProovraEmpty presence="page" title="This review is not open" purpose={denied} />
+        <ProovraEmpty presence="page" title={mobileCopy("This review is not open")} purpose={denied} />
       ) : (
         <>
-          <ProovraPageSection title="Review material">
+          <ProovraPageSection title={mobileCopy("Review material")}>
             <ProovraCard testID="portal-material">
               <ProovraText variant="bodySm">
-                The verification package of the record under review: every cryptographic commitment, no original files.
+                {mobileCopy("The verification package of the record under review: every cryptographic commitment, no original files.")}
               </ProovraText>
               <ProovraButton
-                label="Open verification package"
+                label={mobileCopy("Open verification package")}
                 variant="secondary"
                 loading={material.kind === "opening"}
                 onPress={() => void openMaterial()}
               />
               {material.kind === "opened" ? (
-                <ProovraText variant="label" color={theme.color.ink.secondary}>Opened. The link expires after a few minutes.</ProovraText>
+                <ProovraText variant="label" color={theme.color.ink.secondary}>{mobileCopy("Opened. The link expires after a few minutes.")}</ProovraText>
               ) : material.kind === "refused" ? (
                 <ProovraText variant="bodySm" color={theme.color.ink.secondary}>{material.message}</ProovraText>
               ) : null}
             </ProovraCard>
           </ProovraPageSection>
 
-          <ProovraPageSection title="Discussion">
+          <ProovraPageSection title={mobileCopy("Discussion")}>
             {comments === null ? (
-              <ProovraLoadingState label="Loading discussion" />
+              <ProovraLoadingState label={mobileCopy("Loading discussion")} />
             ) : comments.length === 0 ? (
-              <ProovraEmpty presence="inline" title="No comments on this review yet." />
+              <ProovraEmpty presence="inline" title={mobileCopy("No comments on this review yet.")} />
             ) : (
               <ProovraCard>
                 <View style={{ gap: theme.space.s4 }}>
@@ -299,12 +301,12 @@ export default function PortalWorkScreen() {
                           <ProovraInput
                             value={replyDraft[root.id] ?? ""}
                             onChangeText={(v) => setReplyDraft((prev) => ({ ...prev, [root.id]: v }))}
-                            placeholder="Reply…"
-                            accessibilityLabel="Reply to this comment"
+                            placeholder={mobileCopy("Reply…")}
+                            accessibilityLabel={mobileCopy("Reply to this comment")}
                           />
                         </View>
                         <ProovraButton
-                          label="Reply"
+                          label={mobileCopy("Reply")}
                           variant="secondary"
                           fullWidth={false}
                           disabled={busy || !isSendablePortalComment(replyDraft[root.id] ?? "")}
@@ -318,18 +320,18 @@ export default function PortalWorkScreen() {
             )}
 
             <ProovraCard>
-              <ProovraFormField label="Add a comment">
+              <ProovraFormField label={mobileCopy("Add a comment")}>
                 <ProovraInput
                   value={draft}
                   onChangeText={setDraft}
-                  placeholder="What should the workspace know?"
+                  placeholder={mobileCopy("What should the workspace know?")}
                   multiline
                   autoCapitalize="sentences"
-                  accessibilityLabel="Add a comment"
+                  accessibilityLabel={mobileCopy("Add a comment")}
                 />
               </ProovraFormField>
               <ProovraButton
-                label="Post comment"
+                label={mobileCopy("Post comment")}
                 loading={busy}
                 disabled={!isSendablePortalComment(draft)}
                 onPress={() => void post(draft)}
@@ -337,57 +339,57 @@ export default function PortalWorkScreen() {
             </ProovraCard>
           </ProovraPageSection>
 
-          <ProovraPageSection title="Decision">
+          <ProovraPageSection title={mobileCopy("Decision")}>
             <ProovraCard testID="portal-recorded-decision">
               {!canReadHistory ? (
-                <ProovraText variant="bodySm">Your role cannot view recorded decisions for this review.</ProovraText>
+                <ProovraText variant="bodySm">{mobileCopy("Your role cannot view recorded decisions for this review.")}</ProovraText>
               ) : decision.kind === "loading" ? (
-                <ProovraText variant="bodySm">Loading your recorded decision…</ProovraText>
+                <ProovraText variant="bodySm">{mobileCopy("Loading your recorded decision…")}</ProovraText>
               ) : decision.kind === "denied" ? (
-                <ProovraText variant="bodySm">Your recorded decision is not available for this review.</ProovraText>
+                <ProovraText variant="bodySm">{mobileCopy("Your recorded decision is not available for this review.")}</ProovraText>
               ) : decision.kind === "failed" ? (
                 <View style={{ gap: theme.space.s2 }}>
                   <ProovraText variant="bodySm">{decision.message}</ProovraText>
-                  <ProovraButton label="Retry" variant="secondary" fullWidth={false} onPress={() => void loadDecision()} />
+                  <ProovraButton label={mobileCopy("Retry")} variant="secondary" fullWidth={false} onPress={() => void loadDecision()} />
                 </View>
               ) : recorded ? (
                 <View style={{ gap: 2 }}>
-                  <ProovraText variant="label" weight="semibold">Your recorded decision</ProovraText>
+                  <ProovraText variant="label" weight="semibold">{mobileCopy("Your recorded decision")}</ProovraText>
                   <ProovraText variant="bodySm">{portalDecisionLabel(recorded.verdict)}</ProovraText>
-                  <ProovraText variant="label" weight="semibold">Recorded</ProovraText>
+                  <ProovraText variant="label" weight="semibold">{mobileCopy("Recorded")}</ProovraText>
                   <ProovraText variant="bodySm">{recorded.submittedAtIso ? formatUserDateTime(recorded.submittedAtIso) : "—"}</ProovraText>
-                  <ProovraText variant="label" weight="semibold">Rationale</ProovraText>
+                  <ProovraText variant="label" weight="semibold">{mobileCopy("Rationale")}</ProovraText>
                   <ProovraText variant="bodySm">{recorded.rationale ?? "No rationale recorded."}</ProovraText>
                 </View>
               ) : (
-                <ProovraText variant="bodySm">You have not recorded a decision for this review yet.</ProovraText>
+                <ProovraText variant="bodySm">{mobileCopy("You have not recorded a decision for this review yet.")}</ProovraText>
               )}
               {canDecide && recorded ? (
-                <ProovraText variant="label" color={theme.color.ink.muted}>Submitting again replaces this decision.</ProovraText>
+                <ProovraText variant="label" color={theme.color.ink.muted}>{mobileCopy("Submitting again replaces this decision.")}</ProovraText>
               ) : null}
               {status ? <ProovraText variant="bodySm" color={theme.color.ink.secondary}>{status}</ProovraText> : null}
             </ProovraCard>
 
             {canDecide && material.kind !== "opened" ? (
               <ProovraText variant="label" color={theme.color.ink.secondary}>
-                Open the verification package above before recording a decision.
+                {mobileCopy("Open the verification package above before recording a decision.")}
               </ProovraText>
             ) : !canDecide ? (
               dashboard ? (
                 <ProovraText variant="label" color={theme.color.ink.secondary}>
-                  Your role is read-only for decisions. You may still annotate and comment when permitted.
+                  {mobileCopy("Your role is read-only for decisions. You may still annotate and comment when permitted.")}
                 </ProovraText>
               ) : null
             ) : (
               <ProovraCard>
-                <ProovraFormField label="Rationale" error={rationale.trim().length > PORTAL_RATIONALE_MAX ? `Keep the rationale to ${PORTAL_RATIONALE_MAX} characters.` : null}>
+                <ProovraFormField label={mobileCopy("Rationale")} error={rationale.trim().length > PORTAL_RATIONALE_MAX ? `Keep the rationale to ${PORTAL_RATIONALE_MAX} characters.` : null}>
                   <ProovraInput
                     value={rationale}
                     onChangeText={setRationale}
-                    placeholder="Bounded rationale (≤ 600 chars). Required for non-APPROVE verdicts."
+                    placeholder={mobileCopy("Bounded rationale (≤ 600 chars). Required for non-APPROVE verdicts.")}
                     multiline
                     autoCapitalize="sentences"
-                    accessibilityLabel="Decision rationale"
+                    accessibilityLabel={mobileCopy("Decision rationale")}
                   />
                 </ProovraFormField>
                 <View style={{ gap: theme.space.s2 }}>

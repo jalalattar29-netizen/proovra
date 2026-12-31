@@ -1,3 +1,4 @@
+import { useMobileCopy } from "../../../../src/mobile-copy";
 /**
  * REVIEW INVITATION ACCEPTANCE — the native port of
  * `apps/web/app/portal/accept/[grantId]`.
@@ -40,6 +41,7 @@ type Phase =
   | { kind: "denied"; denial: PortalDenial };
 
 export default function PortalAcceptScreen() {
+  const mobileCopy = useMobileCopy();
   const router = useRouter();
   const params = useLocalSearchParams<{
     grantId?: string | string[];
@@ -102,16 +104,16 @@ export default function PortalAcceptScreen() {
 
   return (
     <ProovraScreen testID="portal-accept">
-      <ProovraPageHeader title="Review invitation" eyebrow="External review" />
+      <ProovraPageHeader title={mobileCopy("Review invitation")} eyebrow="External review" />
 
       {phase.kind === "accepting" ? (
-        <ProovraLoadingState label="Opening your invitation" />
+        <ProovraLoadingState label={mobileCopy("Opening your invitation")} />
       ) : null}
 
       {phase.kind === "denied" ? (
         <ProovraEmpty
           presence="page"
-          title="This invitation is not open"
+          title={mobileCopy("This invitation is not open")}
           purpose={portalDenialMessage(phase.denial)}
         />
       ) : null}
@@ -119,10 +121,10 @@ export default function PortalAcceptScreen() {
       {phase.kind === "accepted" ? (
         <ProovraCard>
           <ProovraText variant="body">
-            Your review access is active. You can open the reviews assigned to you now.
+            {mobileCopy("Your review access is active. You can open the reviews assigned to you now.")}
           </ProovraText>
           <ProovraButton
-            label="Open my reviews"
+            label={mobileCopy("Open my reviews")}
             // Straight through with the same token, so the reviewer does not
             // have to go back and find a second email.
             onPress={() => router.replace(holdPortalTokenForRoute(phase.token) as never)}

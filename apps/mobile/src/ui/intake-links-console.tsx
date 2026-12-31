@@ -1,3 +1,4 @@
+import { useMobileCopy } from "../mobile-copy";
 /**
  * INTAKE LINKS CONSOLE — the touch port of the web list surface
  * (apps/web/app/(app)/intake-links/_components/States.tsx, KpiGrid.tsx,
@@ -70,6 +71,7 @@ export function IntakeLinksStateCard({
   action?: React.ReactNode;
   testID?: string;
 }) {
+  const mobileCopy = useMobileCopy();
   const c = statusTone(tone);
   return (
     <ProovraCard testID={testID} style={{ borderColor: c.border, alignItems: "center", gap: theme.space.s2 }}>
@@ -79,7 +81,7 @@ export function IntakeLinksStateCard({
       <ProovraText variant="bodySm" center color={theme.color.ink.secondary}>
         {message}
       </ProovraText>
-      {onRetry ? <ProovraButton label="Try again" variant="secondary" fullWidth={false} onPress={onRetry} /> : null}
+      {onRetry ? <ProovraButton label={mobileCopy("Try again")} variant="secondary" fullWidth={false} onPress={onRetry} /> : null}
       {action}
     </ProovraCard>
   );
@@ -87,6 +89,7 @@ export function IntakeLinksStateCard({
 
 /** States.tsx InlineMutationError: WHICH action failed, the safe sentence, and Dismiss. */
 export function IntakeLinksMutationError({ action, message, onDismiss }: { action: string; message: string; onDismiss: () => void }) {
+  const mobileCopy = useMobileCopy();
   const c = statusTone("risk");
   return (
     <View
@@ -97,7 +100,7 @@ export function IntakeLinksMutationError({ action, message, onDismiss }: { actio
       <ProovraText variant="bodySm" color={c.fg} style={{ flex: 1 }}>
         {`${action} ${message}`}
       </ProovraText>
-      <ProovraButton label="Dismiss" accessibilityLabel="Dismiss error" variant="ghost" fullWidth={false} onPress={onDismiss} />
+      <ProovraButton label={mobileCopy("Dismiss")} accessibilityLabel={mobileCopy("Dismiss error")} variant="ghost" fullWidth={false} onPress={onDismiss} />
     </View>
   );
 }
@@ -224,19 +227,20 @@ export function IntakeLinksToolbar({
   resultSummary: string;
   pageSummary: string | null;
 }) {
+  const mobileCopy = useMobileCopy();
   return (
     <View style={{ gap: theme.space.s2 }} testID="intake-filters">
       <ProovraInput
         value={search}
         onChangeText={onSearch}
-        placeholder="Search by request, recipient, or link id"
-        accessibilityLabel="Search intake links"
+        placeholder={mobileCopy("Search by request, recipient, or link id")}
+        accessibilityLabel={mobileCopy("Search intake links")}
         autoCapitalize="none"
       />
-      <ProovraFilterChips label="Filter by delivery channel" options={INTAKE_CHANNEL_FILTERS} value={filters.channel} onChange={(channel) => onChange({ channel })} />
-      <ProovraFilterChips label="Filter by lifecycle" options={INTAKE_LIFECYCLE_FILTERS} value={filters.lifecycle} onChange={(lifecycle) => onChange({ lifecycle })} />
-      <ProovraFilterChips label="Filter by delivery state" options={INTAKE_DELIVERY_FILTERS} value={filters.delivery} onChange={(delivery) => onChange({ delivery })} />
-      <ProovraFilterChips label="Sort intake links" options={INTAKE_SORTS} value={filters.sort} onChange={(sort) => onChange({ sort })} />
+      <ProovraFilterChips label={mobileCopy("Filter by delivery channel")} options={INTAKE_CHANNEL_FILTERS} value={filters.channel} onChange={(channel) => onChange({ channel })} />
+      <ProovraFilterChips label={mobileCopy("Filter by lifecycle")} options={INTAKE_LIFECYCLE_FILTERS} value={filters.lifecycle} onChange={(lifecycle) => onChange({ lifecycle })} />
+      <ProovraFilterChips label={mobileCopy("Filter by delivery state")} options={INTAKE_DELIVERY_FILTERS} value={filters.delivery} onChange={(delivery) => onChange({ delivery })} />
+      <ProovraFilterChips label={mobileCopy("Sort intake links")} options={INTAKE_SORTS} value={filters.sort} onChange={(sort) => onChange({ sort })} />
       <View style={{ flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: theme.space.s2 }}>
         <ProovraText variant="label" weight="semibold" color={theme.color.ink.secondary}>
           {resultSummary}
@@ -283,6 +287,7 @@ export function IntakeLinkRecord({
   onDisable: (() => void) | null;
   now?: number;
 }) {
+  const mobileCopy = useMobileCopy();
   const hasSessions = linkHasSessions(item);
   const d = item.detail;
   const lifecycle = LINK_STATE_VOCABULARY[item.status as LinkOperationalState] ?? LINK_STATE_VOCABULARY.ACTIVE;
@@ -316,11 +321,11 @@ export function IntakeLinkRecord({
       </View>
 
       {/* Recipient & reference: four independent facts, none standing in for another. */}
-      <View style={{ gap: 2 }} accessibilityLabel="Recipient & reference">
+      <View style={{ gap: 2 }} accessibilityLabel={mobileCopy("Recipient & reference")}>
         {noRecipient ? (
           <>
-            <ProovraText variant="bodySm" color={theme.color.ink.secondary}>No recipient</ProovraText>
-            {channelWire === "MANUAL" ? <ProovraText variant="label" color={theme.color.ink.muted}>Manual link</ProovraText> : null}
+            <ProovraText variant="bodySm" color={theme.color.ink.secondary}>{mobileCopy("No recipient")}</ProovraText>
+            {channelWire === "MANUAL" ? <ProovraText variant="label" color={theme.color.ink.muted}>{mobileCopy("Manual link")}</ProovraText> : null}
           </>
         ) : (
           <>
@@ -376,13 +381,13 @@ export function IntakeLinkRecord({
         style={{ flexDirection: "row", flexWrap: "wrap", gap: theme.space.s1, borderTopWidth: 1, borderTopColor: theme.color.border.default, paddingTop: theme.space.s2 }}
         accessibilityLabel={`Actions for ${item.templateName}`}
       >
-        <ProovraButton label="View details" accessibilityLabel={`View details: ${item.templateName}`} variant="ghost" fullWidth={false} onPress={onOpenDetails} />
-        <ProovraButton label="Delivery history" accessibilityLabel={`Delivery history: ${item.templateName}`} variant="ghost" fullWidth={false} onPress={onOpenDelivery} />
+        <ProovraButton label={mobileCopy("View details")} accessibilityLabel={`View details: ${item.templateName}`} variant="ghost" fullWidth={false} onPress={onOpenDetails} />
+        <ProovraButton label={mobileCopy("Delivery history")} accessibilityLabel={`Delivery history: ${item.templateName}`} variant="ghost" fullWidth={false} onPress={onOpenDelivery} />
         {hasSessions && subs.action !== "view" ? (
-          <ProovraButton label="View submissions" accessibilityLabel={`View submissions: ${item.templateName}`} variant="ghost" fullWidth={false} onPress={onOpenSubmissions} />
+          <ProovraButton label={mobileCopy("View submissions")} accessibilityLabel={`View submissions: ${item.templateName}`} variant="ghost" fullWidth={false} onPress={onOpenSubmissions} />
         ) : null}
         <ProovraButton
-          label={archivePending ? "Working…" : item.archived ? "Restore from archive" : "Archive"}
+          label={archivePending ? mobileCopy("Working…") : item.archived ? mobileCopy("Restore from archive") : mobileCopy("Archive")}
           accessibilityLabel={`${item.archived ? "Restore from archive" : "Archive"}: ${item.templateName}`}
           variant="ghost"
           fullWidth={false}
@@ -390,7 +395,7 @@ export function IntakeLinkRecord({
           onPress={onArchive}
         />
         {onDisable ? (
-          <ProovraButton label="Disable link" accessibilityLabel={`Disable link: ${item.templateName}`} variant="danger" fullWidth={false} onPress={onDisable} />
+          <ProovraButton label={mobileCopy("Disable link")} accessibilityLabel={`Disable link: ${item.templateName}`} variant="danger" fullWidth={false} onPress={onDisable} />
         ) : null}
       </View>
     </ProovraCard>
@@ -413,6 +418,7 @@ export function IntakeLinksPager({
   onPage: (p: number) => void;
   onPageSize: (s: number) => void;
 }) {
+  const mobileCopy = useMobileCopy();
   return (
     <View style={{ gap: theme.space.s2 }} testID="intake-links-pagination">
       <ProovraFilterChips
@@ -422,9 +428,9 @@ export function IntakeLinksPager({
         onChange={(v) => onPageSize(Number(v))}
       />
       <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: theme.space.s2 }}>
-        <ProovraButton label="Previous" variant="secondary" fullWidth={false} disabled={page <= 1} onPress={() => onPage(Math.max(1, page - 1))} />
+        <ProovraButton label={mobileCopy("Previous")} variant="secondary" fullWidth={false} disabled={page <= 1} onPress={() => onPage(Math.max(1, page - 1))} />
         <ProovraText variant="label" color={theme.color.ink.secondary}>{`Page ${page} of ${pageCount}`}</ProovraText>
-        <ProovraButton label="Next" variant="secondary" fullWidth={false} disabled={page >= pageCount} onPress={() => onPage(Math.min(pageCount, page + 1))} />
+        <ProovraButton label={mobileCopy("Next")} variant="secondary" fullWidth={false} disabled={page >= pageCount} onPress={() => onPage(Math.min(pageCount, page + 1))} />
       </View>
     </View>
   );
@@ -440,6 +446,7 @@ export function IntakeLinkSubmissionsList({
   submissions: IntakeSubmission[];
   onOpenEvidence: (evidenceId: string) => void;
 }) {
+  const mobileCopy = useMobileCopy();
   return (
     <View style={{ gap: theme.space.s2 }}>
       <ProovraText variant="label" color={theme.color.ink.secondary}>{submissionsSummaryLine(submissions)}</ProovraText>
@@ -469,7 +476,7 @@ export function IntakeLinkSubmissionsList({
                 {`Submitted · ${sub.submittedAtIso ? describeRelativeTime(sub.submittedAtIso) : "—"}`}
               </ProovraText>
               {canOpenSubmissionEvidence(sub) && sub.evidenceId ? (
-                <ProovraButton label="Open evidence" variant="secondary" fullWidth={false} onPress={() => onOpenEvidence(sub.evidenceId as string)} />
+                <ProovraButton label={mobileCopy("Open evidence")} variant="secondary" fullWidth={false} onPress={() => onOpenEvidence(sub.evidenceId as string)} />
               ) : waiting ? (
                 <ProovraText variant="label" color={theme.color.ink.muted}>{waiting}</ProovraText>
               ) : null}

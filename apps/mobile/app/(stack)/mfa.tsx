@@ -1,3 +1,4 @@
+import { useMobileCopy } from "../../src/mobile-copy";
 import { useCallback, useEffect, useState } from "react";
 import { View, StyleSheet } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -79,6 +80,7 @@ function mfaFailure(err: unknown, mode: ChallengeMode): { expired: boolean; mess
  *     "Still stuck? Contact support".
  */
 export default function MfaScreen() {
+  const mobileCopy = useMobileCopy();
   const router = useRouter();
   const completeLogin = useCompleteLogin();
   const params = useLocalSearchParams<{ pendingToken?: string; mode?: string; enroll?: string }>();
@@ -265,7 +267,7 @@ export default function MfaScreen() {
   const support = (lead: string) => (
     <View style={styles.supportRow}>
       <ProovraText variant="bodySm" color={theme.color.ink.secondary}>{lead}</ProovraText>
-      <ProovraButton label="Contact support" variant="ghost" fullWidth={false} onPress={() => router.push("/support")} />
+      <ProovraButton label={mobileCopy("Contact support")} variant="ghost" fullWidth={false} onPress={() => router.push("/support")} />
     </View>
   );
 
@@ -292,10 +294,10 @@ export default function MfaScreen() {
       <ProovraScreen width="form">
         <AuthBrandHeader />
         <ProovraCard testID="mfa-expired">
-          <ProovraText variant="h2" weight="semibold" accessibilityRole="header">Sign-in session expired</ProovraText>
+          <ProovraText variant="h2" weight="semibold" accessibilityRole="header">{mobileCopy("Sign-in session expired")}</ProovraText>
           <ProovraText variant="body" color={theme.color.status.risk.fg}>{expired}</ProovraText>
           <View style={styles.actions}>
-            <ProovraButton label="Return to sign in" onPress={toSignIn} />
+            <ProovraButton label={mobileCopy("Return to sign in")} onPress={toSignIn} />
           </View>
         </ProovraCard>
       </ProovraScreen>
@@ -306,50 +308,50 @@ export default function MfaScreen() {
     <ProovraScreen width="form">
       <AuthBrandHeader />
       <ProovraCard>
-        <ProovraText variant="h2" weight="semibold" accessibilityRole="header">Two-factor verification</ProovraText>
+        <ProovraText variant="h2" weight="semibold" accessibilityRole="header">{mobileCopy("Two-factor verification")}</ProovraText>
         <ProovraText variant="body" color={theme.color.ink.secondary} style={styles.intro}>
           {recovery
-            ? "Enter one of your single-use recovery codes. Each code works exactly once."
+            ? mobileCopy("Enter one of your single-use recovery codes. Each code works exactly once.")
             : mode === "passkey"
-              ? "Use your passkey or security key to finish signing in. A secure browser window will open."
+              ? mobileCopy("Use your passkey or security key to finish signing in. A secure browser window will open.")
               : mode === "contact"
                 ? `We'll send a one-time code to your verified phone${destinationMask ? ` (${destinationMask})` : ""}.`
-                : "Enter the 6-digit code from your authenticator app to finish signing in."}
+                : mobileCopy("Enter the 6-digit code from your authenticator app to finish signing in.")}
         </ProovraText>
         {mode === "passkey" ? null : mode === "contact" ? (
           codeSent ? (
-            <ProovraFormField label="Code from your phone">
+            <ProovraFormField label={mobileCopy("Code from your phone")}>
               <ProovraInput
                 value={contactCode}
                 onChangeText={setContactCode}
                 placeholder="123456"
                 keyboardType="number-pad"
-                accessibilityLabel="Code sent to your phone"
+                accessibilityLabel={mobileCopy("Code sent to your phone")}
                 editable={!busy}
                 onSubmitEditing={() => void submit()}
               />
             </ProovraFormField>
           ) : null
         ) : recovery ? (
-          <ProovraFormField label="Recovery code">
+          <ProovraFormField label={mobileCopy("Recovery code")}>
             <ProovraInput
               value={recoveryCode}
               onChangeText={setRecoveryCode}
               placeholder="ABCDE-FGHJK"
               autoCapitalize="characters"
-              accessibilityLabel="Single-use recovery code"
+              accessibilityLabel={mobileCopy("Single-use recovery code")}
               editable={!busy}
               onSubmitEditing={() => void submit()}
             />
           </ProovraFormField>
         ) : (
-          <ProovraFormField label="Authenticator code">
+          <ProovraFormField label={mobileCopy("Authenticator code")}>
             <ProovraInput
               value={code}
               onChangeText={setCode}
               placeholder="123 456"
               keyboardType="number-pad"
-              accessibilityLabel="Six-digit authenticator code"
+              accessibilityLabel={mobileCopy("Six-digit authenticator code")}
               editable={!busy}
               onSubmitEditing={() => void submit()}
             />
@@ -359,19 +361,19 @@ export default function MfaScreen() {
         {status ? <AuthNote tone="status">{status}</AuthNote> : null}
         <View style={styles.actions}>
           {mode === "passkey" ? (
-            <ProovraButton label={busy ? "Verifying..." : "Continue with passkey"} loading={busy} onPress={() => void submit()} />
+            <ProovraButton label={busy ? mobileCopy("Verifying...") : mobileCopy("Continue with passkey")} loading={busy} onPress={() => void submit()} />
           ) : mode === "contact" && !codeSent ? (
-            <ProovraButton label="Send code" loading={busy} onPress={() => void submit()} />
+            <ProovraButton label={mobileCopy("Send code")} loading={busy} onPress={() => void submit()} />
           ) : (
             <ProovraButton
-              label={busy ? "Verifying..." : "Verify and continue"}
-              accessibilityLabel="Verify and continue"
+              label={busy ? mobileCopy("Verifying...") : mobileCopy("Verify and continue")}
+              accessibilityLabel={mobileCopy("Verify and continue")}
               loading={busy}
               onPress={() => void submit()}
             />
           )}
           {mode === "contact" && codeSent ? (
-            <ProovraButton label="Send a new code" variant="ghost" onPress={() => void sendCode()} />
+            <ProovraButton label={mobileCopy("Send a new code")} variant="ghost" onPress={() => void sendCode()} />
           ) : null}
           {available ? (
             available
@@ -379,7 +381,7 @@ export default function MfaScreen() {
               .map((m) => <ProovraButton key={m} label={SWITCH_LABEL[m]} variant="ghost" onPress={() => switchTo(m)} />)
           ) : (
             <ProovraButton
-              label={recovery ? "Use the authenticator code instead" : "Use a recovery code instead"}
+              label={recovery ? mobileCopy("Use the authenticator code instead") : mobileCopy("Use a recovery code instead")}
               variant="ghost"
               onPress={toggleMode}
             />
@@ -405,9 +407,7 @@ export default function MfaScreen() {
       */}
       <ProovraCard>
         <ProovraText variant="body" testID="mfa-recovery-explainer">
-          Lost access to your second factor? Use a recovery code above. If you have none, file a recovery
-          request on the PROOVRA website from a browser where you are still signed in, or ask your workspace
-          administrator. PROOVRA cannot remove a second factor by email alone.
+          {mobileCopy("Lost access to your second factor? Use a recovery code above. If you have none, file a recovery request on the PROOVRA website from a browser where you are still signed in, or ask your workspace administrator. PROOVRA cannot remove a second factor by email alone.")}
         </ProovraText>
       </ProovraCard>
       {support("Still stuck?")}

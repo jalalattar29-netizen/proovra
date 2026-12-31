@@ -1,3 +1,4 @@
+import { useMobileCopy } from "../mobile-copy";
 /**
  * UNFINISHED CAPTURE DRAFTS — the web resume banner + Drafts modal
  * (capture/page.tsx:630-736) and `CaptureDraftReattachNotice`.
@@ -34,6 +35,7 @@ export function CaptureDraftsBanner({
   onDelete: (draft: CaptureDraftDetail) => void;
   busyId: string | null;
 }) {
+  const mobileCopy = useMobileCopy();
   if (drafts.length === 0) return null;
   const n = drafts.length;
   return (
@@ -42,13 +44,13 @@ export function CaptureDraftsBanner({
         {`You have ${n} unfinished capture session${n === 1 ? "" : "s"}.`}
       </ProovraText>
       <ProovraText variant="label" color={theme.color.ink.secondary}>
-        Resume restores template, mappings, notes, and item metadata. For privacy and device-security reasons, the original file binaries cannot be restored automatically — you must re-attach the actual files before finalization.
+        {mobileCopy("Resume restores template, mappings, notes, and item metadata. For privacy and device-security reasons, the original file binaries cannot be restored automatically — you must re-attach the actual files before finalization.")}
       </ProovraText>
       <ProovraButton label={`Drafts (${n})`} variant="secondary" fullWidth={false} onPress={onOpen} />
 
-      <ProovraSheet visible={open} title="Unfinished capture drafts" onClose={onClose}>
+      <ProovraSheet visible={open} title={mobileCopy("Unfinished capture drafts")} onClose={onClose}>
         <ProovraText variant="label" color={theme.color.ink.secondary}>
-          Resume draft metadata, then re-attach files before Review & Sign.
+          {mobileCopy("Resume draft metadata, then re-attach files before Review & Sign.")}
         </ProovraText>
         {drafts.map((d) => {
           const count = d.items.length;
@@ -69,7 +71,7 @@ export function CaptureDraftsBanner({
               <ProovraText variant="label" color={theme.color.ink.secondary}>{meta}</ProovraText>
               <View style={{ flexDirection: "row", gap: theme.space.s2 }}>
                 <ProovraButton
-                  label="Resume"
+                  label={mobileCopy("Resume")}
                   accessibilityLabel={`Resume ${d.templateName ?? "Untitled draft"}`}
                   fullWidth={false}
                   loading={busyId === d.id}
@@ -77,7 +79,7 @@ export function CaptureDraftsBanner({
                   onPress={() => onResume(d)}
                 />
                 <ProovraButton
-                  label="Delete"
+                  label={mobileCopy("Delete")}
                   accessibilityLabel={`Delete ${d.templateName ?? "Untitled draft"}`}
                   variant="danger"
                   fullWidth={false}
@@ -88,7 +90,7 @@ export function CaptureDraftsBanner({
             </View>
           );
         })}
-        <ProovraButton label="Close" variant="ghost" onPress={onClose} />
+        <ProovraButton label={mobileCopy("Close")} variant="ghost" onPress={onClose} />
       </ProovraSheet>
     </ProovraCard>
   );
@@ -104,6 +106,7 @@ export function CaptureDraftReattachNotice({
   plan: CollectionPlanTemplate | null;
   onDismiss: () => void;
 }) {
+  const mobileCopy = useMobileCopy();
   const items = detail.items;
   if (items.length === 0) return null;
   const stepTitle = (id: string | null) => (id ? plan?.steps.find((s) => s.id === id)?.title ?? null : null);
@@ -113,7 +116,7 @@ export function CaptureDraftReattachNotice({
         {`${items.length} material${items.length === 1 ? "" : "s"} to re-attach`}
       </ProovraText>
       <ProovraText variant="label" color={theme.color.ink.secondary}>
-        This draft kept each file&apos;s name, type and requirement mapping. File contents are never stored before Review &amp; Sign, so the files themselves have to be added again — mappings below are for reference.
+        {mobileCopy("This draft kept each file's name, type and requirement mapping. File contents are never stored before Review & Sign, so the files themselves have to be added again — mappings below are for reference.")}
       </ProovraText>
       {items.map((item, i) => (
         <View key={item.clientItemId ?? `${item.fileName}-${i}`} style={{ flexDirection: "row", justifyContent: "space-between", gap: theme.space.s2 }}>
@@ -125,7 +128,7 @@ export function CaptureDraftReattachNotice({
           </ProovraText>
         </View>
       ))}
-      <ProovraButton label="Dismiss" variant="ghost" fullWidth={false} onPress={onDismiss} />
+      <ProovraButton label={mobileCopy("Dismiss")} variant="ghost" fullWidth={false} onPress={onDismiss} />
     </ProovraCard>
   );
 }

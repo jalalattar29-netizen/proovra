@@ -1,3 +1,4 @@
+import { useMobileCopy } from "../mobile-copy";
 /**
  * VERIFIED CONTACT DEVICE (T-15) — see src/product/contact-factors.ts.
  * Touch adaptations: the channel <select> becomes chips; the web's once-a-
@@ -45,6 +46,7 @@ type Phase =
 const safe = (e: unknown, f: string) => toSafeUserError(e, { message: f }).message;
 
 export function ContactFactorSection({ teamId }: { teamId: string | null }) {
+  const mobileCopy = useMobileCopy();
   const [factors, setFactors] = useState<ContactFactor[] | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
   const [phase, setPhase] = useState<Phase>({ kind: "idle" });
@@ -227,7 +229,7 @@ export function ContactFactorSection({ teamId }: { teamId: string | null }) {
                   <ProovraText variant="bodySm">{`${f.label ? `${f.label} · ` : ""}${f.destinationMask}`}</ProovraText>
                   <ProovraBadge tone={f.status === "ACTIVE" ? "verified" : "pending"} label={contactFactorStatusLabel(f.status)} />
                   <ProovraButton
-                    label={revokingId === f.factorId ? "Revoking…" : "Revoke"}
+                    label={revokingId === f.factorId ? mobileCopy("Revoking…") : mobileCopy("Revoke")}
                     accessibilityLabel={`Revoke ${f.destinationMask}`}
                     variant="ghost"
                     fullWidth={false}
@@ -314,7 +316,7 @@ export function ContactFactorSection({ teamId }: { teamId: string | null }) {
       </ProovraCard>
       <StepUpSheet
         challenge={stepUp.challenge}
-        title="Confirm this change to your verified devices"
+        title={mobileCopy("Confirm this change to your verified devices")}
         busy={stepUpBusy}
         onSubmit={(proof) => {
           setStepUpBusy(true);

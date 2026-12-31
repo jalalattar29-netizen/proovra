@@ -1,3 +1,4 @@
+import { useMobileCopy } from "../../src/mobile-copy";
 /**
  * UC-3 / UC-5 — Continuous (streaming) Screen Capture screen: Android
  * MediaProjection and Apple's user-authorised system broadcast.
@@ -178,6 +179,7 @@ function keepUnreleased(r: { captureSessionId: string; expiresAtUtc: string; evi
 }
 
 export default function ContinuousCaptureScreen() {
+  const mobileCopy = useMobileCopy();
   const router = useRouter();
   const toast = useToast();
   const personalSpace = usePersonalSpaceAllowed();
@@ -1092,60 +1094,60 @@ export default function ContinuousCaptureScreen() {
   if (!personalSpace.allowed) {
     return (
       <ProovraScreen scroll={false}>
-        <ProovraEmptyState title={PERSONAL_SPACE_UNAVAILABLE_TITLE} message={PERSONAL_SPACE_UNAVAILABLE_MESSAGE} action={<ProovraButton label="Back" fullWidth={false} onPress={() => router.back()} />} />
+        <ProovraEmptyState title={PERSONAL_SPACE_UNAVAILABLE_TITLE} message={PERSONAL_SPACE_UNAVAILABLE_MESSAGE} action={<ProovraButton label={mobileCopy("Back")} fullWidth={false} onPress={() => router.back()} />} />
       </ProovraScreen>
     );
   }
   if (!supported) {
     return (
       <ProovraScreen scroll={false}>
-        <ProovraEmptyState title="Not available on this device" message="Continuous Screen Capture uses the device's system screen-capture and is not available on this device." action={<ProovraButton label="Back" fullWidth={false} onPress={() => router.back()} />} />
+        <ProovraEmptyState title={mobileCopy("Not available on this device")} message={mobileCopy("Continuous Screen Capture uses the device's system screen-capture and is not available on this device.")} action={<ProovraButton label={mobileCopy("Back")} fullWidth={false} onPress={() => router.back()} />} />
       </ProovraScreen>
     );
   }
 
   return (
     <ProovraScreen>
-      <ProovraSection title="Continuous Screen Capture">
+      <ProovraSection title={mobileCopy("Continuous Screen Capture")}>
         {recovery?.kind === "ended" && (
           <ProovraCard style={styles.card}>
-            <ProovraText variant="body" weight="semibold">A recording ended while PROOVRA was closed.</ProovraText>
+            <ProovraText variant="body" weight="semibold">{mobileCopy("A recording ended while PROOVRA was closed.")}</ProovraText>
             <ProovraText variant="bodySm" color={theme.color.ink.secondary}>
-              Its capture session is still open. Recover it to upload the segments still on this device and review it, or discard it.
+              {mobileCopy("Its capture session is still open. Recover it to upload the segments still on this device and review it, or discard it.")}
             </ProovraText>
-            <ProovraButton label="Recover recording" loading={busy} onPress={() => void recoverEnded()} />
-            <ProovraButton label="Discard recording" variant="ghost" onPress={() => void reset()} />
+            <ProovraButton label={mobileCopy("Recover recording")} loading={busy} onPress={() => void recoverEnded()} />
+            <ProovraButton label={mobileCopy("Discard recording")} variant="ghost" onPress={() => void reset()} />
           </ProovraCard>
         )}
 
         {recovery?.kind === "expired" && (
           <ProovraCard style={styles.card}>
-            <ProovraText variant="body" weight="semibold">A recording ended while PROOVRA was closed.</ProovraText>
+            <ProovraText variant="body" weight="semibold">{mobileCopy("A recording ended while PROOVRA was closed.")}</ProovraText>
             <ProovraText variant="bodySm" color={theme.color.ink.secondary}>
-              Its capture session has expired, so the recording can no longer be added to it. The recording is still on this device — discard it when you no longer need it.
+              {mobileCopy("Its capture session has expired, so the recording can no longer be added to it. The recording is still on this device — discard it when you no longer need it.")}
             </ProovraText>
-            <ProovraButton label="Discard recording" onPress={() => void reset()} />
-            <ProovraButton label="Try to recover anyway" variant="ghost" loading={busy} onPress={() => void recoverEnded()} />
+            <ProovraButton label={mobileCopy("Discard recording")} onPress={() => void reset()} />
+            <ProovraButton label={mobileCopy("Try to recover anyway")} variant="ghost" loading={busy} onPress={() => void recoverEnded()} />
           </ProovraCard>
         )}
 
         {recovery?.kind === "mismatch" && (
           <ProovraCard style={styles.card}>
-            <ProovraText variant="body" weight="semibold">The recording on this device is not this capture session's.</ProovraText>
+            <ProovraText variant="body" weight="semibold">{mobileCopy("The recording on this device is not this capture session's.")}</ProovraText>
             <ProovraText variant="bodySm" color={theme.color.ink.secondary}>
-              PROOVRA did not attach it, so nothing from it is uploaded into the saved session. Discard the saved session to continue; any recording on this device stays until you discard it.
+              {mobileCopy("PROOVRA did not attach it, so nothing from it is uploaded into the saved session. Discard the saved session to continue; any recording on this device stays until you discard it.")}
             </ProovraText>
-            <ProovraButton label="Discard saved session" onPress={() => void releaseMismatched()} />
+            <ProovraButton label={mobileCopy("Discard saved session")} onPress={() => void releaseMismatched()} />
           </ProovraCard>
         )}
 
         {recovery?.kind === "leftover" && (
           <ProovraCard style={styles.card}>
-            <ProovraText variant="body" weight="semibold">An earlier recording is still on this device.</ProovraText>
+            <ProovraText variant="body" weight="semibold">{mobileCopy("An earlier recording is still on this device.")}</ProovraText>
             <ProovraText variant="bodySm" color={theme.color.ink.secondary}>
-              No capture session holds it, so it cannot be uploaded or sealed. Discard it to start a new recording.
+              {mobileCopy("No capture session holds it, so it cannot be uploaded or sealed. Discard it to start a new recording.")}
             </ProovraText>
-            <ProovraButton label="Discard earlier recording" onPress={() => void stopOrphan()} />
+            <ProovraButton label={mobileCopy("Discard earlier recording")} onPress={() => void stopOrphan()} />
           </ProovraCard>
         )}
 
@@ -1157,7 +1159,7 @@ export default function ContinuousCaptureScreen() {
             <ProovraText variant="bodySm" color={theme.color.ink.secondary}>
               {recovery.running ? FOREIGN_RESIDUE_COPY.recordingRunning.body : FOREIGN_RESIDUE_COPY.recording.body}
             </ProovraText>
-            {recovery.running && <ProovraButton label="Stop recording" onPress={() => void stopForeignRecorder()} />}
+            {recovery.running && <ProovraButton label={mobileCopy("Stop recording")} onPress={() => void stopForeignRecorder()} />}
           </ProovraCard>
         )}
 
@@ -1170,27 +1172,27 @@ export default function ContinuousCaptureScreen() {
         {recovery?.kind === "orphan" && (
 
           <ProovraCard style={styles.card}>
-            <ProovraText variant="body" weight="semibold">A screen recording is still running.</ProovraText>
+            <ProovraText variant="body" weight="semibold">{mobileCopy("A screen recording is still running.")}</ProovraText>
             <ProovraText variant="bodySm" color={theme.color.ink.secondary}>
-              It belongs to a capture session this device no longer holds, so it cannot be uploaded. Stop it before starting a new one.
+              {mobileCopy("It belongs to a capture session this device no longer holds, so it cannot be uploaded. Stop it before starting a new one.")}
             </ProovraText>
-            <ProovraButton label="Stop recording" onPress={() => void stopOrphan()} />
+            <ProovraButton label={mobileCopy("Stop recording")} onPress={() => void stopOrphan()} />
           </ProovraCard>
         )}
 
         {!recovery && state.phase === "intro" && notificationDenied && (
           <ProovraCard style={styles.card}>
-            <ProovraText variant="body" weight="semibold">Notifications are off</ProovraText>
+            <ProovraText variant="body" weight="semibold">{mobileCopy("Notifications are off")}</ProovraText>
             <ProovraText variant="bodySm" color={theme.color.ink.secondary}>{NOTIFICATION_DENIED_COPY.continuous}</ProovraText>
-            <ProovraButton label="Continue without the notification" loading={busy} onPress={() => void start({ notificationAcknowledged: true })} />
-            <ProovraButton label="Cancel" variant="ghost" onPress={() => setNotificationDenied(false)} />
+            <ProovraButton label={mobileCopy("Continue without the notification")} loading={busy} onPress={() => void start({ notificationAcknowledged: true })} />
+            <ProovraButton label={mobileCopy("Cancel")} variant="ghost" onPress={() => setNotificationDenied(false)} />
           </ProovraCard>
         )}
 
         {!recovery && state.phase === "intro" && !notificationDenied && (
           <ProovraCard style={styles.card}>
             <ProovraText variant="body" color={theme.color.ink.secondary}>
-              PROOVRA will record what is shown on your screen as a continuous session, using the device's own screen-capture permission. Before it starts:
+              {mobileCopy("PROOVRA will record what is shown on your screen as a continuous session, using the device's own screen-capture permission. Before it starts:")}
             </ProovraText>
             <Bullet text={copy.consent} />
             <Bullet text="Recording continues until you stop it — anything visible can become evidence, including sensitive information." />
@@ -1206,9 +1208,9 @@ export default function ContinuousCaptureScreen() {
             ) : (
               <View style={styles.toggleRow}>
                 <View style={styles.toggleText}>
-                  <ProovraText variant="bodySm" weight="semibold">Record microphone audio</ProovraText>
+                  <ProovraText variant="bodySm" weight="semibold">{mobileCopy("Record microphone audio")}</ProovraText>
                   <ProovraText variant="label" color={theme.color.ink.secondary}>
-                    {microphone ? "Your microphone is recorded with the screen. Android will ask for microphone permission." : "Off — the recording has no microphone audio."}
+                    {microphone ? mobileCopy("Your microphone is recorded with the screen. Android will ask for microphone permission.") : mobileCopy("Off — the recording has no microphone audio.")}
                   </ProovraText>
                 </View>
                 <Switch
@@ -1217,7 +1219,7 @@ export default function ContinuousCaptureScreen() {
                     setMicrophone(v);
                     setMicrophoneNote(null);
                   }}
-                  accessibilityLabel="Record microphone audio"
+                  accessibilityLabel={mobileCopy("Record microphone audio")}
                 />
               </View>
             )}
@@ -1227,13 +1229,13 @@ export default function ContinuousCaptureScreen() {
             {/* Decision 2 — the Location choice, read BEFORE the recording starts. */}
             <View style={styles.toggleRow}>
               <View style={styles.toggleText}>
-                <ProovraText variant="bodySm" weight="semibold">Location</ProovraText>
+                <ProovraText variant="bodySm" weight="semibold">{mobileCopy("Location")}</ProovraText>
                 <ProovraText variant="label" color={theme.color.ink.secondary}>
                   {useLocation
-                    ? "Included — read once, before the recording starts."
+                    ? mobileCopy("Included — read once, before the recording starts.")
                     : locationRequired
-                      ? "Required by the selected plan."
-                      : "Not included."}
+                      ? mobileCopy("Required by the selected plan.")
+                      : mobileCopy("Not included.")}
                 </ProovraText>
               </View>
               <Switch
@@ -1243,57 +1245,57 @@ export default function ContinuousCaptureScreen() {
                   setLocationNote(null);
                   locationRef.current = null;
                 }}
-                accessibilityLabel="Include location metadata"
+                accessibilityLabel={mobileCopy("Include location metadata")}
               />
             </View>
             {locationNote ? (
               <ProovraText variant="label" color={theme.color.ink.secondary} testID="continuous-location-status">{locationNote}</ProovraText>
             ) : null}
             <ProovraText variant="label" color={theme.color.ink.muted} style={styles.caveat}>
-              A screen recording captures what your device displayed. It does not establish that the content is true, who authored it, that an app or account shown is genuine, or that the session is free of gaps.
+              {mobileCopy("A screen recording captures what your device displayed. It does not establish that the content is true, who authored it, that an app or account shown is genuine, or that the session is free of gaps.")}
             </ProovraText>
             {/* UC-LCH-001 — the canonical screen-capture disclosure. */}
-            <ProovraText variant="label" color={theme.color.accent.a600} accessibilityRole="link" accessibilityLabel="How screen capture works" onPress={() => router.push("/legal/screen-capture")}>
-              How screen capture works
+            <ProovraText variant="label" color={theme.color.accent.a600} accessibilityRole="link" accessibilityLabel={mobileCopy("How screen capture works")} onPress={() => router.push("/legal/screen-capture")}>
+              {mobileCopy("How screen capture works")}
             </ProovraText>
             <CaptureDestination workspace={workspace} />
             <ProovraButton
-              label="Start Continuous Capture"
+              label={mobileCopy("Start Continuous Capture")}
               loading={busy}
               disabled={(locationRequired && !useLocation) || workspace.state !== "resolved"}
               onPress={() => void start()}
             />
-            <ProovraButton label="Cancel" variant="ghost" onPress={() => router.back()} />
+            <ProovraButton label={mobileCopy("Cancel")} variant="ghost" onPress={() => router.back()} />
           </ProovraCard>
         )}
 
         {state.phase === "awaiting" && (
           <ProovraCard style={styles.card}>
-            <ProovraBadge tone="pending" label="Waiting for Start Broadcast" />
+            <ProovraBadge tone="pending" label={mobileCopy("Waiting for Start Broadcast")} />
             <ProovraText variant="bodySm" color={theme.color.ink.secondary}>
-              Tap Start Broadcast in Apple's picker. Nothing is recorded until you do; if you close the picker, nothing is saved.
+              {mobileCopy("Tap Start Broadcast in Apple's picker. Nothing is recorded until you do; if you close the picker, nothing is saved.")}
             </ProovraText>
-            <ProovraButton label="Cancel" variant="ghost" onPress={() => void reset()} />
+            <ProovraButton label={mobileCopy("Cancel")} variant="ghost" onPress={() => void reset()} />
           </ProovraCard>
         )}
 
         {state.phase === "active" && (
           <ProovraCard style={styles.card}>
-            <ProovraBadge tone="pending" label="Continuous capture active" />
+            <ProovraBadge tone="pending" label={mobileCopy("Continuous capture active")} />
             <ProovraText variant="body" weight="semibold">
               {state.captured > 0
                 ? `${state.captured} segment(s) recorded · ${state.uploaded} uploaded.`
-                : "Recording. The recording is uploaded after you stop."}
+                : mobileCopy("Recording. The recording is uploaded after you stop.")}
             </ProovraText>
             {locationNote ? (
               <ProovraText variant="label" color={theme.color.ink.secondary}>{locationNote}</ProovraText>
             ) : null}
             <ProovraText variant="label" color={theme.color.ink.muted} style={styles.caveat}>
               {notificationDenied && !isIOS
-                ? "Leave PROOVRA and open what you want to record. Segments upload in the background. The notification is off, so return to PROOVRA and tap Stop here when you are done."
+                ? mobileCopy("Leave PROOVRA and open what you want to record. Segments upload in the background. The notification is off, so return to PROOVRA and tap Stop here when you are done.")
                 : copy.active}
             </ProovraText>
-            <ProovraButton label="Stop &amp; Review" loading={busy} onPress={() => void stop()} />
+            <ProovraButton label={mobileCopy("Stop & Review")} loading={busy} onPress={() => void stop()} />
           </ProovraCard>
         )}
 
@@ -1309,7 +1311,7 @@ export default function ContinuousCaptureScreen() {
 
         {state.phase === "review" && !single && (
           <ProovraCard style={styles.card}>
-            <ProovraText variant="body" weight="semibold">{state.captured} segment(s) recorded, {state.uploaded} uploaded and ready to seal.</ProovraText>
+            <ProovraText variant="body" weight="semibold">{state.captured} {mobileCopy("segment(s) recorded,")} {state.uploaded} {mobileCopy("uploaded and ready to seal.")}</ProovraText>
             {state.completeness ? (
               <ProovraBadge
                 tone="neutral"
@@ -1327,7 +1329,7 @@ export default function ContinuousCaptureScreen() {
               {CONTINUOUS_REVIEW_COPY.explainer}
             </ProovraText>
             <ProovraButton label={CONTINUOUS_REVIEW_COPY.action} onPress={() => void finalize()} />
-            <ProovraButton label="Discard" variant="ghost" onPress={() => void reset()} />
+            <ProovraButton label={mobileCopy("Discard")} variant="ghost" onPress={() => void reset()} />
           </ProovraCard>
         )}
 
@@ -1346,10 +1348,10 @@ export default function ContinuousCaptureScreen() {
               }
             />
             <ProovraText variant="label" color={theme.color.ink.muted} style={styles.caveat}>
-              This recording is its own evidence record, pending in Capture. It is not signed until you finish it there. Capturing another starts a new, separate record — this one stays pending.
+              {mobileCopy("This recording is its own evidence record, pending in Capture. It is not signed until you finish it there. Capturing another starts a new, separate record — this one stays pending.")}
             </ProovraText>
-            <ProovraButton label="Review in Capture" onPress={reviewInCapture} />
-            <ProovraButton label="Capture another" variant="secondary" onPress={() => void reset()} />
+            <ProovraButton label={mobileCopy("Review in Capture")} onPress={reviewInCapture} />
+            <ProovraButton label={mobileCopy("Capture another")} variant="secondary" onPress={() => void reset()} />
           </ProovraCard>
         )}
 
@@ -1359,11 +1361,11 @@ export default function ContinuousCaptureScreen() {
             {limitAction && limitAction.forMessage === state.message ? (
               <ProovraButton label={limitAction.label} onPress={() => router.push(limitAction.route as "/billing")} />
             ) : state.recoverable ? (
-              <ProovraButton label="Try Again" onPress={() => void reset()} />
+              <ProovraButton label={mobileCopy("Try Again")} onPress={() => void reset()} />
             ) : (
-              <ProovraButton label="Start a new recording" onPress={() => void reset()} />
+              <ProovraButton label={mobileCopy("Start a new recording")} onPress={() => void reset()} />
             )}
-            <ProovraButton label="Back to Capture" variant="ghost" onPress={() => router.back()} />
+            <ProovraButton label={mobileCopy("Back to Capture")} variant="ghost" onPress={() => router.back()} />
           </ProovraCard>
         )}
       </ProovraSection>
@@ -1388,6 +1390,7 @@ function SingleFileReview({
   onContinue: () => void;
   onDiscard: () => void;
 }) {
+  const mobileCopy = useMobileCopy();
   const outcome = singleFileOutcome(
     { terminationReason: result?.terminationReason ?? "UNKNOWN", sessionCompleteness: result?.sessionCompleteness ?? "INTERRUPTED_SESSION" },
     rec,
@@ -1415,10 +1418,10 @@ function SingleFileReview({
       <ProovraText variant="label" color={theme.color.ink.secondary}>{audioTracksLabel(rec.audioTracks)}</ProovraText>
       {notice ? <ProovraText variant="bodySm" color={theme.color.status.risk.fg}>{notice}</ProovraText> : null}
       <ProovraText variant="label" color={theme.color.ink.muted} style={styles.caveat}>
-        Continue uploads this one recording and opens it in Capture, where Finish &amp; Sign seals it as its own evidence record. PROOVRA verifies its integrity on the server.
+        {mobileCopy("Continue uploads this one recording and opens it in Capture, where Finish & Sign seals it as its own evidence record. PROOVRA verifies its integrity on the server.")}
       </ProovraText>
       {outcome.kind === "NO_FILE" ? null : <ProovraButton label={CONTINUOUS_REVIEW_COPY.action} onPress={onContinue} />}
-      <ProovraButton label="Discard" variant="ghost" onPress={onDiscard} />
+      <ProovraButton label={mobileCopy("Discard")} variant="ghost" onPress={onDiscard} />
     </ProovraCard>
   );
 }

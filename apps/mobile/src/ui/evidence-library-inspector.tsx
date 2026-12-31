@@ -1,3 +1,4 @@
+import { useMobileCopy } from "../mobile-copy";
 /**
  * EVIDENCE LIBRARY INSPECTOR — the web's QueueSelectionPreview
  * (apps/web/app/(app)/evidence/components/QueueSelectionPreview.tsx).
@@ -100,6 +101,7 @@ function PreviewMedia({
   fallbackName: string;
   onOpenPreview: (url: string) => void;
 }) {
+  const mobileCopy = useMobileCopy();
   const resolution = resolveInspectorPreview(evidence);
   const url = resolution.kind === "image" || resolution.kind === "external" ? resolution.url : null;
   const [failed, setFailed] = useState(false);
@@ -115,23 +117,23 @@ function PreviewMedia({
     return (
       <PreviewNotice
         warn
-        title="Preview restricted"
-        message="The content-access policy on this record does not grant preserved-content preview here. Metadata and integrity state remain available."
+        title={mobileCopy("Preview restricted")}
+        message={mobileCopy("The content-access policy on this record does not grant preserved-content preview here. Metadata and integrity state remain available.")}
       />
     );
   }
   if (resolution.kind === "unavailable") {
     return (
       <PreviewNotice
-        title="No preview available"
-        message="No previewable preserved content is projected for this record in queue view."
+        title={mobileCopy("No preview available")}
+        message={mobileCopy("No previewable preserved content is projected for this record in queue view.")}
       />
     );
   }
   if (resolution.kind === "unsupported") {
     return (
       <PreviewNotice
-        title="Preview not supported"
+        title={mobileCopy("Preview not supported")}
         message={`${name} cannot be previewed in queue view. Open the evidence record for full preserved-content review.`}
       />
     );
@@ -140,7 +142,7 @@ function PreviewMedia({
     return (
       <PreviewNotice
         warn
-        title="Preview could not be loaded"
+        title={mobileCopy("Preview could not be loaded")}
         message={`${name} did not load. Open the evidence record to review the preserved content directly.`}
       />
     );
@@ -163,9 +165,9 @@ function PreviewMedia({
         {name}
       </ProovraText>
       <ProovraText variant="label" color={theme.color.ink.secondary}>
-        This media type opens with the device viewer.
+        {mobileCopy("This media type opens with the device viewer.")}
       </ProovraText>
-      <ProovraButton label="Open Preview" variant="secondary" fullWidth={false} onPress={() => onOpenPreview(resolution.url)} />
+      <ProovraButton label={mobileCopy("Open Preview")} variant="secondary" fullWidth={false} onPress={() => onOpenPreview(resolution.url)} />
     </View>
   );
 }
@@ -214,28 +216,29 @@ export function EvidenceLibraryInspector({
   onDownloadPackage: () => void;
   onShareVerification: () => void;
 }) {
+  const mobileCopy = useMobileCopy();
   let body: React.ReactNode;
   let footer: React.ReactNode = null;
 
   if (!row) {
     body = (
       <ProovraEmptyState
-        title="No record selected"
-        message="Choose a record in the evidence queue to preview its status, integrity state and export readiness here."
+        title={mobileCopy("No record selected")}
+        message={mobileCopy("Choose a record in the evidence queue to preview its status, integrity state and export readiness here.")}
       />
     );
   } else if (state === "loading" || state === "idle") {
-    body = <ProovraLoadingState label="Loading selected record" />;
+    body = <ProovraLoadingState label={mobileCopy("Loading selected record")} />;
   } else if (state === "error" || !evidence) {
     body = (
       <View style={styles.errorBlock}>
         <ProovraText variant="body" weight="semibold">
-          Queue preview unavailable
+          {mobileCopy("Queue preview unavailable")}
         </ProovraText>
         <ProovraText variant="bodySm" color={theme.color.ink.secondary}>
           {error?.message || "The selected queue record could not be previewed."}
         </ProovraText>
-        <ProovraButton label="Try again" variant="secondary" fullWidth={false} onPress={onRetry} />
+        <ProovraButton label={mobileCopy("Try again")} variant="secondary" fullWidth={false} onPress={onRetry} />
       </View>
     );
   } else {
@@ -257,10 +260,10 @@ export function EvidenceLibraryInspector({
 
     body = (
       <>
-        <ProovraButton label="Open Evidence" variant="secondary" onPress={onOpenRecord} />
+        <ProovraButton label={mobileCopy("Open Evidence")} variant="secondary" onPress={onOpenRecord} />
 
         <View style={styles.keyGrid}>
-          <KeyCard label="Record">
+          <KeyCard label={mobileCopy("Record")}>
             <ProovraText variant="bodySm" weight="bold" numberOfLines={2}>
               {row.title}
             </ProovraText>
@@ -277,12 +280,12 @@ export function EvidenceLibraryInspector({
               {`${evidenceTypeLabel(row.type)}${count}`}
             </ProovraText>
           </KeyCard>
-          <KeyCard label="Case">
+          <KeyCard label={mobileCopy("Case")}>
             <ProovraText variant="bodySm" weight="bold">
               {caseName ?? "Not assigned"}
             </ProovraText>
           </KeyCard>
-          <KeyCard label="Created">
+          <KeyCard label={mobileCopy("Created")}>
             <ProovraText variant="bodySm" weight="bold" mono>
               {created.date}
             </ProovraText>
@@ -306,7 +309,7 @@ export function EvidenceLibraryInspector({
         ) : null}
 
         <ProovraText variant="label" weight="bold" color={theme.color.ink.secondary}>
-          Evidence Preview
+          {mobileCopy("Evidence Preview")}
         </ProovraText>
         <PreviewMedia evidence={evidence} fallbackName={row.title} onOpenPreview={onOpenPreview} />
 
@@ -341,13 +344,13 @@ export function EvidenceLibraryInspector({
     footer = (
       <View style={styles.footer}>
         <ProovraButton
-          label="Download Report"
+          label={mobileCopy("Download Report")}
           loading={actionBusy === "report"}
           disabled={Boolean(reasons.report)}
           onPress={onDownloadReport}
         />
         <ProovraButton
-          label="Download Verification Package"
+          label={mobileCopy("Download Verification Package")}
           variant="secondary"
           loading={actionBusy === "package"}
           disabled={Boolean(reasons.package)}
@@ -359,8 +362,8 @@ export function EvidenceLibraryInspector({
               its report's QR code carries. Nothing is created or expires; the
               record's id is never the link. */}
           <ProovraButton
-            label="Share Verification Link"
-            accessibilityLabel="Share the verification link"
+            label={mobileCopy("Share Verification Link")}
+            accessibilityLabel={mobileCopy("Share the verification link")}
             variant="secondary"
             fullWidth={false}
             loading={actionBusy === "share"}
@@ -399,7 +402,7 @@ export function EvidenceLibraryInspector({
             {INSPECTOR_SUPPORT}
           </ProovraText>
         </View>
-        <ProovraButton label="Close" accessibilityLabel="Close queue selection" variant="ghost" fullWidth={false} onPress={onClose} />
+        <ProovraButton label={mobileCopy("Close")} accessibilityLabel={mobileCopy("Close queue selection")} variant="ghost" fullWidth={false} onPress={onClose} />
       </View>
       {body}
       {footer}

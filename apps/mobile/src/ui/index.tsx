@@ -1,3 +1,4 @@
+import { useMobileCopy } from "../mobile-copy";
 /**
  * CANONICAL NATIVE UI KIT (Phase 2). RN primitives that consume the ONE theme
  * adapter (src/theme) — no hardcoded palette hex, no legacy app-theme glass.
@@ -613,6 +614,7 @@ export function ProovraEmptyState({
  * low-contrast "Support reference" with Copy, never an id inside a sentence.
  */
 export function ProovraSupportReference({ reference }: { reference: string | null | undefined }) {
+  const mobileCopy = useMobileCopy();
   const value = (reference ?? "").trim();
   const [copied, setCopied] = React.useState(false);
   const timer = React.useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -632,19 +634,20 @@ export function ProovraSupportReference({ reference }: { reference: string | nul
   };
   return (
     <View style={[styles.stateGap, { flexDirection: "row", alignItems: "center", gap: theme.space.s2, flexWrap: "wrap", justifyContent: "center" }]} testID="support-reference">
-      <ProovraText variant="label" color={theme.color.ink.muted}>Support reference</ProovraText>
+      <ProovraText variant="label" color={theme.color.ink.muted}>{mobileCopy("Support reference")}</ProovraText>
       <ProovraText variant="label" mono selectable color={theme.color.ink.secondary}>{value}</ProovraText>
-      <ProovraButton label={copied ? "Copied" : "Copy"} accessibilityLabel="Copy support reference" variant="ghost" fullWidth={false} onPress={() => void onCopy()} />
+      <ProovraButton label={copied ? mobileCopy("Copied") : mobileCopy("Copy")} accessibilityLabel={mobileCopy("Copy support reference")} variant="ghost" fullWidth={false} onPress={() => void onCopy()} />
     </View>
   );
 }
 
 export function ProovraErrorState({ message, onRetry, requestId }: { message: string; onRetry?: () => void; requestId?: string | null }) {
+  const mobileCopy = useMobileCopy();
   return (
     <View style={styles.stateCenter}>
       <View style={[styles.badge, { backgroundColor: theme.color.status.risk.bg, borderColor: theme.color.status.risk.border }]}>
         <ProovraText variant="label" color={theme.color.status.risk.fg} weight="semibold">
-          Something went wrong
+          {mobileCopy("Something went wrong")}
         </ProovraText>
       </View>
       <ProovraText variant="bodySm" color={theme.color.ink.secondary} center style={styles.stateGap}>
@@ -654,7 +657,7 @@ export function ProovraErrorState({ message, onRetry, requestId }: { message: st
       <ProovraSupportReference reference={requestId} />
       {onRetry ? (
         <View style={styles.stateGap}>
-          <ProovraButton label="Try again" variant="secondary" fullWidth={false} onPress={onRetry} />
+          <ProovraButton label={mobileCopy("Try again")} variant="secondary" fullWidth={false} onPress={onRetry} />
         </View>
       ) : null}
     </View>

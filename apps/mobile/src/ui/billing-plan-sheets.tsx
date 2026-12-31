@@ -1,3 +1,4 @@
+import { useMobileCopy } from "../mobile-copy";
 /**
  * BILLING PLAN SHEETS — the web's ManagePlanDrawer (read + cancel) and the
  * Pricing page (`app/pricing/page.tsx`) with optional private-build checkout actions.
@@ -53,6 +54,7 @@ export function ManagePlanSheet({
   cancelBusy: boolean;
   onViewPlans?: () => void;
 }) {
+  const mobileCopy = useMobileCopy();
   const { plan, actions } = projection;
   const periodEnd = billingDate(plan.currentPeriodEndUtc);
   const lifecycle = presentLifecycle(plan.lifecycle, periodEnd, billingDate(plan.graceEndsAtUtc));
@@ -111,13 +113,13 @@ export function ManagePlanSheet({
           <ProovraText variant="bodySm" color={theme.color.ink.secondary}>{COPY.agreement}</ProovraText>
         ) : plan.accessKind === "SUBSCRIPTION" ? (
           <View style={{ gap: theme.space.s2 }}>
-            <ProovraText variant="bodySm" weight="semibold">Cancel subscription</ProovraText>
+            <ProovraText variant="bodySm" weight="semibold">{mobileCopy("Cancel subscription")}</ProovraText>
             {plan.cancelAtPeriodEnd ? (
               <>
                 <ProovraText variant="label" color={theme.color.ink.secondary}>
                   {periodEnd
                     ? `Cancels on ${periodEnd}. You keep ${plan.displayName} until then, and nothing is charged again.`
-                    : "This subscription is cancelling at the end of the period you have paid for. Nothing is charged again."}
+                    : mobileCopy("This subscription is cancelling at the end of the period you have paid for. Nothing is charged again.")}
                 </ProovraText>
                 {/* PRO-NA-03 — the inverse of cancelling, as on the web
                     (ManagePlanDrawer "Restart subscription"). It buys nothing:
@@ -125,7 +127,7 @@ export function ManagePlanSheet({
                     for. PayPal cannot restart a cancelled subscription. */}
                 {onResumeSubscription && plan.paymentProviderLabel !== "PayPal" ? (
                   <ProovraButton
-                    label="Restart subscription"
+                    label={mobileCopy("Restart subscription")}
                     variant="secondary"
                     fullWidth={false}
                     loading={cancelBusy}
@@ -150,7 +152,7 @@ export function ManagePlanSheet({
                         : "Your plan will move to Free once your payment provider confirms; we will tell you the exact date then."
                   } ${COPY.cancelEvidenceNote}`}
                 </ProovraText>
-                <ProovraButton label="Cancel subscription" variant="secondary" fullWidth={false} loading={cancelBusy} onPress={onCancelSubscription} />
+                <ProovraButton label={mobileCopy("Cancel subscription")} variant="secondary" fullWidth={false} loading={cancelBusy} onPress={onCancelSubscription} />
               </>
             ) : (
               <ProovraText variant="label" color={theme.color.ink.secondary}>
@@ -167,12 +169,12 @@ export function ManagePlanSheet({
         ) : null}
         {onViewPlans ? (
           <ProovraButton
-            label="Change plan"
+            label={mobileCopy("Change plan")}
             variant="secondary"
             onPress={onViewPlans}
           />
         ) : null}
-        <ProovraButton label="Close" variant="ghost" onPress={onClose} />
+        <ProovraButton label={mobileCopy("Close")} variant="ghost" onPress={onClose} />
       </View>
     </ProovraSheet>
   );
@@ -216,20 +218,21 @@ export function PricingSheet({
   onTalkToSales: (() => void) | null;
   onChoosePlan?: (plan: "PRO" | "TEAM") => void;
 }) {
+  const mobileCopy = useMobileCopy();
   return (
-    <ProovraSheet visible={visible} title="Choose a plan" onClose={onClose} onDismiss={onDismiss}>
+    <ProovraSheet visible={visible} title={mobileCopy("Choose a plan")} onClose={onClose} onDismiss={onDismiss}>
       <View style={{ gap: theme.space.s3 }} testID="billing-pricing">
         <ProovraText variant="h3" weight="bold">{PRICING_COPY.title}</ProovraText>
         <ProovraText variant="bodySm" color={theme.color.ink.secondary}>{PRICING_COPY.intro}</ProovraText>
 
         {catalogue === null ? (
-          <ProovraText variant="label" color={theme.color.ink.muted}>Plans could not be loaded just now.</ProovraText>
+          <ProovraText variant="label" color={theme.color.ink.muted}>{mobileCopy("Plans could not be loaded just now.")}</ProovraText>
         ) : (
           catalogue.plans.map((offer) => (
             <ProovraCard key={offer.key} style={{ gap: theme.space.s1 }}>
               <View style={{ flexDirection: "row", alignItems: "center", gap: theme.space.s2 }}>
                 <ProovraText variant="body" weight="semibold">{offer.displayName}</ProovraText>
-                {isCurrentPlan(offer, currentPlan) ? <ProovraBadge tone="verified" label="Your plan" /> : null}
+                {isCurrentPlan(offer, currentPlan) ? <ProovraBadge tone="verified" label={mobileCopy("Your plan")} /> : null}
               </View>
               <ProovraText variant="body">{formatMonthlyPrice(offer.monthlyPriceCents, catalogue.currency)}</ProovraText>
               {planSummaryLine(offer) ? (
@@ -254,7 +257,7 @@ export function PricingSheet({
             <ProovraText variant="label" weight="bold" color={theme.color.ink.muted}>{PRICING_COPY.capacity.toUpperCase()}</ProovraText>
             {addons.length > 0 ? (
               <ProovraCard style={{ gap: theme.space.s1 }}>
-                <ProovraText variant="bodySm" weight="semibold">Storage add-ons</ProovraText>
+                <ProovraText variant="bodySm" weight="semibold">{mobileCopy("Storage add-ons")}</ProovraText>
                 {addons.map((a) => (
                   <View key={a.key} style={{ flexDirection: "row", justifyContent: "space-between" }}>
                     <ProovraText variant="bodySm">{formatAddonSize(a.storageBytes) ?? a.label}</ProovraText>
@@ -300,7 +303,7 @@ export function PricingSheet({
 
         {!onChoosePlan ? <ProovraText variant="label" color={theme.color.ink.muted}>{PURCHASE_PENDING_NOTE}</ProovraText> : null}
 
-        <ProovraButton label="Close" variant="ghost" onPress={onClose} />
+        <ProovraButton label={mobileCopy("Close")} variant="ghost" onPress={onClose} />
       </View>
     </ProovraSheet>
   );

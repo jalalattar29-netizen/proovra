@@ -1,5 +1,7 @@
 /** Owned UI copy only; customer and evidence content remain unchanged. */
 export const EXPANSION_MESSAGES = [
+  {"id": 21144, "en": "staged", "de": "vorgemerkt"},
+  {"id": 21145, "en": "Anchoring", "de": "Verankerung"},
   {"id": 21134, "en": "Timestamp (UTC)", "de": "Zeitstempel (UTC)"},
   {"id": 21135, "en": "Source Device", "de": "Quellgerät"},
   {"id": 21136, "en": "Case: CLM-2024-5567", "de": "Fall CLM-2024-5567"},

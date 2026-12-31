@@ -1,3 +1,4 @@
+import { useMobileCopy } from "../mobile-copy";
 /**
  * LINKED EVIDENCE REQUESTS (T-12 / RC-13) — see
  * src/product/evidence-linked-requests.ts for the contract.
@@ -43,6 +44,7 @@ export function EvidenceLinkedRequests({
   teamId: string;
   workspaceName: string | null;
 }) {
+  const mobileCopy = useMobileCopy();
   const router = useRouter();
   const [requests, setRequests] = useState<LinkedRequest[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -75,7 +77,7 @@ export function EvidenceLinkedRequests({
     <ProovraSection title={LINKED_REQUESTS_COPY.title}>
       <ProovraCard>
         <View style={{ gap: theme.space.s3 }} testID="evidence-linked-requests">
-          <ProovraButton label="New request" fullWidth={false} onPress={() => setCreating(true)} />
+          <ProovraButton label={mobileCopy("New request")} fullWidth={false} onPress={() => setCreating(true)} />
           {error ? <ProovraText variant="bodySm" color={theme.color.status.risk.fg}>{error}</ProovraText> : null}
           {requests !== null && requests.length === 0 && !error ? (
             <ProovraText variant="bodySm" color={theme.color.ink.muted}>{LINKED_REQUESTS_COPY.empty}</ProovraText>
@@ -123,6 +125,7 @@ function CreateRequestSheet({
   onClose: () => void;
   onCreated: () => Promise<void>;
 }) {
+  const mobileCopy = useMobileCopy();
   const [d, setD] = useState<RequestDraft>(emptyRequestDraft);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -158,42 +161,42 @@ function CreateRequestSheet({
           </ProovraText>
         ) : null}
         {error ? <ProovraText variant="bodySm" color={theme.color.status.risk.fg}>{error}</ProovraText> : null}
-        <ProovraFormField label="Title">
+        <ProovraFormField label={mobileCopy("Title")}>
           <ProovraInput value={d.title} onChangeText={set("title")} autoCapitalize="sentences" />
         </ProovraFormField>
-        <ProovraFormField label="Instructions">
+        <ProovraFormField label={mobileCopy("Instructions")}>
           <ProovraInput value={d.instructions} onChangeText={set("instructions")} multiline autoCapitalize="sentences" />
         </ProovraFormField>
-        <ProovraFilterChips<string> label="Request type" options={REQUEST_TYPE_OPTIONS} value={d.requestType} onChange={set("requestType")} />
-        <ProovraFilterChips<string> label="Priority" options={REQUEST_PRIORITY_OPTIONS} value={d.priority} onChange={set("priority")} />
-        <ProovraFilterChips<string> label="Recipient" options={RECIPIENT_MODE_OPTIONS} value={d.recipientMode} onChange={set("recipientMode")} />
-        <ProovraFormField label="Recipient label (optional)">
-          <ProovraInput value={d.recipientLabel} onChangeText={(v) => set("recipientLabel")(v.slice(0, 180))} placeholder="e.g. John Smith — claim 4842" autoCapitalize="words" />
+        <ProovraFilterChips<string> label={mobileCopy("Request type")} options={REQUEST_TYPE_OPTIONS} value={d.requestType} onChange={set("requestType")} />
+        <ProovraFilterChips<string> label={mobileCopy("Priority")} options={REQUEST_PRIORITY_OPTIONS} value={d.priority} onChange={set("priority")} />
+        <ProovraFilterChips<string> label={mobileCopy("Recipient")} options={RECIPIENT_MODE_OPTIONS} value={d.recipientMode} onChange={set("recipientMode")} />
+        <ProovraFormField label={mobileCopy("Recipient label (optional)")}>
+          <ProovraInput value={d.recipientLabel} onChangeText={(v) => set("recipientLabel")(v.slice(0, 180))} placeholder={mobileCopy("e.g. John Smith — claim 4842")} autoCapitalize="words" />
         </ProovraFormField>
         {d.recipientMode === "EXTERNAL_CONTRIBUTOR" ? (
-          <ProovraFormField label="Recipient email (optional)">
+          <ProovraFormField label={mobileCopy("Recipient email (optional)")}>
             <ProovraInput value={d.recipientEmail} onChangeText={(v) => set("recipientEmail")(v.slice(0, 320))} keyboardType="email-address" autoComplete="email" />
           </ProovraFormField>
         ) : null}
-        <ProovraFormField label="Due in (hours)">
+        <ProovraFormField label={mobileCopy("Due in (hours)")}>
           <ProovraInput value={d.dueInHours} onChangeText={set("dueInHours")} keyboardType="number-pad" />
         </ProovraFormField>
 
-        <ProovraText variant="label" weight="semibold" color={theme.color.ink.secondary}>Deliverables</ProovraText>
+        <ProovraText variant="label" weight="semibold" color={theme.color.ink.secondary}>{mobileCopy("Deliverables")}</ProovraText>
         {d.deliverables.map((x, idx) => (
           <ProovraCard key={idx}>
             <View style={{ gap: theme.space.s2 }}>
               <ProovraInput
                 value={x.title}
                 onChangeText={(v) => updateDeliverable(idx, { title: v.slice(0, 180) })}
-                placeholder="Title (e.g. Damage close-up)"
+                placeholder={mobileCopy("Title (e.g. Damage close-up)")}
                 accessibilityLabel={`Deliverable ${idx + 1} title`}
                 autoCapitalize="sentences"
               />
               <ProovraInput
                 value={x.description}
                 onChangeText={(v) => updateDeliverable(idx, { description: v.slice(0, 2000) })}
-                placeholder="Description (optional)"
+                placeholder={mobileCopy("Description (optional)")}
                 accessibilityLabel={`Deliverable ${idx + 1} description`}
                 autoCapitalize="sentences"
               />
@@ -214,13 +217,13 @@ function CreateRequestSheet({
                     backgroundColor: x.required ? theme.color.accent.a500 : "transparent",
                   }}
                 />
-                <ProovraText variant="bodySm">Required</ProovraText>
+                <ProovraText variant="bodySm">{mobileCopy("Required")}</ProovraText>
               </Pressable>
             </View>
           </ProovraCard>
         ))}
         <ProovraButton
-          label="Add deliverable"
+          label={mobileCopy("Add deliverable")}
           variant="secondary"
           fullWidth={false}
           onPress={() => setD((prev) => ({ ...prev, deliverables: [...prev.deliverables, { title: "", description: "", required: false }] }))}
@@ -228,8 +231,8 @@ function CreateRequestSheet({
 
         {draftError ? <ProovraText variant="label" color={theme.color.ink.muted}>{draftError}</ProovraText> : null}
         <View style={{ flexDirection: "row", gap: theme.space.s2 }}>
-          <ProovraButton label="Cancel" variant="ghost" fullWidth={false} disabled={busy} onPress={onClose} />
-          <ProovraButton label={busy ? "Creating…" : "Create request"} fullWidth={false} disabled={busy || !!draftError} onPress={() => void submit()} />
+          <ProovraButton label={mobileCopy("Cancel")} variant="ghost" fullWidth={false} disabled={busy} onPress={onClose} />
+          <ProovraButton label={busy ? mobileCopy("Creating…") : mobileCopy("Create request")} fullWidth={false} disabled={busy || !!draftError} onPress={() => void submit()} />
         </View>
       </View>
     </ProovraSheet>

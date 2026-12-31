@@ -1,3 +1,4 @@
+import { useMobileCopy } from "../../../src/mobile-copy";
 /**
  * ORGANIZATIONS — the native port of `apps/web/app/(app)/organizations`.
  *
@@ -50,6 +51,7 @@ type State =
   | { phase: "failed"; message: string; status: number | null };
 
 export default function OrganizationsScreen() {
+  const mobileCopy = useMobileCopy();
   const router = useRouter();
   const [state, setState] = useState<State>({ phase: "loading" });
   const [infoOpen, setInfoOpen] = useState(false);
@@ -83,13 +85,13 @@ export default function OrganizationsScreen() {
   return (
     <ProovraScreen shell testID="organizations">
       <ProovraPageHeader
-        title="Organizations"
+        title={mobileCopy("Organizations")}
         eyebrow={COPY.eyebrow}
         subtitle={COPY.subtitle}
         secondaryActions={
           <>
-            <ProovraButton label="Accept invite token" variant="secondary" fullWidth={false} onPress={openJoin} />
-            <ProovraButton label="About Enterprise organizations" variant="ghost" fullWidth={false} onPress={() => setInfoOpen(true)} />
+            <ProovraButton label={mobileCopy("Accept invite token")} variant="secondary" fullWidth={false} onPress={openJoin} />
+            <ProovraButton label={mobileCopy("About Enterprise organizations")} variant="ghost" fullWidth={false} onPress={() => setInfoOpen(true)} />
           </>
         }
       />
@@ -98,31 +100,31 @@ export default function OrganizationsScreen() {
           lands on collaboration groups (/teams → /collaboration-teams) and
           workspace creation is a server tombstone, so native says where a
           workspace really comes from instead. */}
-      <ProovraSheet visible={infoOpen} title="Enterprise organizations" onClose={() => setInfoOpen(false)}>
+      <ProovraSheet visible={infoOpen} title={mobileCopy("Enterprise organizations")} onClose={() => setInfoOpen(false)}>
         <View style={{ gap: theme.space.s3 }} testID="enterprise-info">
           <ProovraText variant="bodySm" color={theme.color.ink.secondary}>
-            Organizations are the legal, billing, and governance boundary for PROOVRA Enterprise customers. They are provisioned as part of an Enterprise agreement — they cannot be created self-service.
+            {mobileCopy("Organizations are the legal, billing, and governance boundary for PROOVRA Enterprise customers. They are provisioned as part of an Enterprise agreement — they cannot be created self-service.")}
           </ProovraText>
           <ProovraText variant="bodySm" color={theme.color.ink.secondary}>{WORKSPACE_CREATION_NOTE}</ProovraText>
-          <ProovraButton label="Close" variant="ghost" onPress={() => setInfoOpen(false)} />
+          <ProovraButton label={mobileCopy("Close")} variant="ghost" onPress={() => setInfoOpen(false)} />
         </View>
       </ProovraSheet>
 
       {/* Paste-a-token join. Acceptance runs on the ONE native accept screen
           (/org-invite/[token]: preview, accept, workspace grants, the
           expired/revoked/not-found states) rather than a second accept path. */}
-      <ProovraSheet visible={joinOpen} title="Accept invite token" onClose={() => setJoinOpen(false)}>
+      <ProovraSheet visible={joinOpen} title={mobileCopy("Accept invite token")} onClose={() => setJoinOpen(false)}>
         <View style={{ gap: theme.space.s3 }} testID="join-org">
           <ProovraText variant="bodySm" color={theme.color.ink.secondary}>
-            Paste the invite token an organization administrator shared with you. Accepting binds your account to the organization at the role chosen by the inviter. This does NOT grant you access to workspace evidence, cases, or reviewer queues — those remain workspace-scoped.
+            {mobileCopy("Paste the invite token an organization administrator shared with you. Accepting binds your account to the organization at the role chosen by the inviter. This does NOT grant you access to workspace evidence, cases, or reviewer queues — those remain workspace-scoped.")}
           </ProovraText>
-          <ProovraFormField label="Invite token">
-            <ProovraInput value={joinToken} onChangeText={setJoinToken} autoCapitalize="none" accessibilityLabel="Invite token" />
+          <ProovraFormField label={mobileCopy("Invite token")}>
+            <ProovraInput value={joinToken} onChangeText={setJoinToken} autoCapitalize="none" accessibilityLabel={mobileCopy("Invite token")} />
           </ProovraFormField>
           <View style={{ flexDirection: "row", gap: theme.space.s2 }}>
-            <ProovraButton label="Cancel" variant="ghost" fullWidth={false} onPress={() => setJoinOpen(false)} />
+            <ProovraButton label={mobileCopy("Cancel")} variant="ghost" fullWidth={false} onPress={() => setJoinOpen(false)} />
             <ProovraButton
-              label="Accept invite"
+              label={mobileCopy("Accept invite")}
               fullWidth={false}
               disabled={!joinToken.trim()}
               onPress={() => {
@@ -134,7 +136,7 @@ export default function OrganizationsScreen() {
         </View>
       </ProovraSheet>
 
-      {state.phase === "loading" ? <ProovraLoadingState label="Loading organizations…" /> : null}
+      {state.phase === "loading" ? <ProovraLoadingState label={mobileCopy("Loading organizations…")} /> : null}
 
       {state.phase === "failed" ? (
         <ProovraCard testID="organizations-error">
@@ -144,7 +146,7 @@ export default function OrganizationsScreen() {
           <ProovraText variant="label" color={theme.color.ink.secondary}>
             {`${state.status ? `HTTP ${state.status}: ` : ""}${state.message}`}
           </ProovraText>
-          <ProovraButton label="Retry" variant="secondary" fullWidth={false} onPress={() => void load()} />
+          <ProovraButton label={mobileCopy("Retry")} variant="secondary" fullWidth={false} onPress={() => void load()} />
         </ProovraCard>
       ) : null}
 
@@ -155,9 +157,9 @@ export default function OrganizationsScreen() {
             <ProovraText key={line} variant="label" color={theme.color.ink.secondary}>{`• ${line}`}</ProovraText>
           ))}
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: theme.space.s2 }}>
-            <ProovraButton label="About Enterprise organizations" fullWidth={false} onPress={() => setInfoOpen(true)} />
-            <ProovraButton label="Accept invite token" variant="secondary" fullWidth={false} onPress={openJoin} />
-            <ProovraButton label="Workspace administration" variant="ghost" fullWidth={false} onPress={() => router.push("/spaces")} />
+            <ProovraButton label={mobileCopy("About Enterprise organizations")} fullWidth={false} onPress={() => setInfoOpen(true)} />
+            <ProovraButton label={mobileCopy("Accept invite token")} variant="secondary" fullWidth={false} onPress={openJoin} />
+            <ProovraButton label={mobileCopy("Workspace administration")} variant="ghost" fullWidth={false} onPress={() => router.push("/spaces")} />
           </View>
         </ProovraCard>
       ) : null}
@@ -184,12 +186,12 @@ export default function OrganizationsScreen() {
               </ProovraText>
               <View style={{ flexDirection: "row", flexWrap: "wrap", gap: theme.space.s2 }}>
                 <ProovraButton
-                  label="Open"
+                  label={mobileCopy("Open")}
                   fullWidth={false}
                   accessibilityLabel={`Open ${org.name}`}
                   onPress={() => router.push(`/organizations/${org.organizationId}`)}
                 />
-                <ProovraButton label="Workspace admin" variant="secondary" fullWidth={false} onPress={() => router.push("/spaces")} />
+                <ProovraButton label={mobileCopy("Workspace admin")} variant="secondary" fullWidth={false} onPress={() => router.push("/spaces")} />
               </View>
             </ProovraCard>
           ))
@@ -209,7 +211,7 @@ export default function OrganizationsScreen() {
       {/* The web's helper footer. */}
       <View style={{ gap: theme.space.s1, paddingTop: theme.space.s2 }} testID="organizations-footer">
         <ProovraText variant="label" color={theme.color.ink.muted}>{COPY.footer}</ProovraText>
-        <ProovraButton label="Workspace administration" variant="ghost" fullWidth={false} onPress={() => router.push("/spaces")} />
+        <ProovraButton label={mobileCopy("Workspace administration")} variant="ghost" fullWidth={false} onPress={() => router.push("/spaces")} />
       </View>
     </ProovraScreen>
   );

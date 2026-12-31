@@ -1,3 +1,4 @@
+import { useMobileCopy } from "../mobile-copy";
 /**
  * MEMBER REMOVAL (T-14) — the touch port of the web MemberRemovalDialog. The
  * impact is read first; when the member owns active records an ADMIN/OWNER
@@ -35,6 +36,7 @@ export function MemberRemovalSheet({
   onClose: () => void;
   onRemoved: (member: WorkspaceMember) => void | Promise<void>;
 }) {
+  const mobileCopy = useMobileCopy();
   const [impact, setImpact] = useState<RemovalImpact | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [target, setTarget] = useState("");
@@ -99,7 +101,7 @@ export function MemberRemovalSheet({
       {member ? (
         <View style={{ gap: theme.space.s3 }} testID="member-removal">
           <ProovraText variant="bodySm">{`You're about to remove ${member.displayName} (${member.role}) from the workspace.`}</ProovraText>
-          {!impact && !loadError ? <ProovraText variant="label" color={theme.color.ink.muted}>Checking what they own in this team…</ProovraText> : null}
+          {!impact && !loadError ? <ProovraText variant="label" color={theme.color.ink.muted}>{mobileCopy("Checking what they own in this team…")}</ProovraText> : null}
           {loadError ? <ProovraText variant="bodySm" color={theme.color.status.risk.fg}>{loadError}</ProovraText> : null}
           {impact ? (
             <>
@@ -117,31 +119,31 @@ export function MemberRemovalSheet({
                 impact.targets.length > 0 ? (
                   <View style={{ gap: theme.space.s1 }}>
                     <ProovraFilterChips<string>
-                      label="Transfer ownership to"
+                      label={mobileCopy("Transfer ownership to")}
                       value={target}
                       onChange={setTarget}
                       options={impact.targets.map((t) => ({ value: t.userId, label: `${t.label} (${t.role})` }))}
                     />
                     <ProovraText variant="label" color={theme.color.ink.muted}>
-                      Only ADMIN-or-OWNER members are eligible. Ownership transfer happens atomically with the removal — no record will be orphaned.
+                      {mobileCopy("Only ADMIN-or-OWNER members are eligible. Ownership transfer happens atomically with the removal — no record will be orphaned.")}
                     </ProovraText>
                   </View>
                 ) : (
                   <ProovraText variant="bodySm" color={theme.color.status.risk.fg}>
-                    Removal blocked — no eligible transfer target. This member owns active records but the workspace has no other ADMIN or OWNER to receive them. Promote another member to ADMIN first, then re-open this dialog.
+                    {mobileCopy("Removal blocked — no eligible transfer target. This member owns active records but the workspace has no other ADMIN or OWNER to receive them. Promote another member to ADMIN first, then re-open this dialog.")}
                   </ProovraText>
                 )
               ) : (
                 <ProovraText variant="label" color={theme.color.ink.secondary}>
-                  This member doesn’t own any active evidence or cases in this team. Removing them won’t transfer any ownership.
+                  {mobileCopy("This member doesn’t own any active evidence or cases in this team. Removing them won’t transfer any ownership.")}
                 </ProovraText>
               )}
             </>
           ) : null}
           {submitError ? <ProovraText variant="bodySm" color={theme.color.status.risk.fg}>{submitError}</ProovraText> : null}
           <View style={{ flexDirection: "row", gap: theme.space.s2 }}>
-            <ProovraButton label="Cancel" variant="ghost" fullWidth={false} disabled={busy} onPress={onClose} />
-            <ProovraButton label={busy ? "Removing…" : "Remove member"} variant="danger" fullWidth={false} disabled={!canSubmit} onPress={() => void remove()} />
+            <ProovraButton label={mobileCopy("Cancel")} variant="ghost" fullWidth={false} disabled={busy} onPress={onClose} />
+            <ProovraButton label={busy ? mobileCopy("Removing…") : mobileCopy("Remove member")} variant="danger" fullWidth={false} disabled={!canSubmit} onPress={() => void remove()} />
           </View>
         </View>
       ) : null}

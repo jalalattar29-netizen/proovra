@@ -1,3 +1,4 @@
+import { useMobileCopy } from "../mobile-copy";
 /**
  * INTAKE LINK DETAILS (T-14) — the touch port of the web DetailsDrawer
  * (apps/web/app/(app)/intake-links/_components/DetailsDrawer.tsx): Overview,
@@ -62,6 +63,7 @@ export function IntakeLinkDetails({
   archivePending?: boolean;
   onDisable: (() => void) | null;
 }) {
+  const mobileCopy = useMobileCopy();
   const d = item.detail;
   const lifecycle = LINK_STATE_VOCABULARY[item.status as LinkOperationalState] ?? LINK_STATE_VOCABULARY.ACTIVE;
   const session = SESSION_STATE_VOCABULARY[getLatestSessionState(d.activity)];
@@ -74,62 +76,62 @@ export function IntakeLinkDetails({
   return (
     <View style={{ gap: theme.space.s1 }} testID="intake-link-details">
       <ProovraText variant="label" color={theme.color.ink.muted} selectable>{`Link ID ${item.id.slice(0, 8)}…`}</ProovraText>
-      <Section title="Overview">
+      <Section title={mobileCopy("Overview")}>
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: theme.space.s1 }}>
           <ProovraBadge tone={lifecycle.tone} label={lifecycle.label} />
           <ProovraBadge tone={session.tone} label={session.label} />
         </View>
         <ProovraText variant="label" color={theme.color.ink.secondary}>{lifecycle.explanation}</ProovraText>
-        <Fact label="Request" value={`${item.templateName}${d.templateSlug ? ` · ${d.templateSlug}` : ""}`} />
-        <Fact label="Link type" value={intakeModeLabel(d.intakeMode)} />
-        <Fact label="Customer ID" value={d.customerId ?? "Not set"} muted={!d.customerId} />
+        <Fact label={mobileCopy("Request")} value={`${item.templateName}${d.templateSlug ? ` · ${d.templateSlug}` : ""}`} />
+        <Fact label={mobileCopy("Link type")} value={intakeModeLabel(d.intakeMode)} />
+        <Fact label={mobileCopy("Customer ID")} value={d.customerId ?? "Not set"} muted={!d.customerId} />
         <Fact
-          label="Recipient"
+          label={mobileCopy("Recipient")}
           value={noRecipient ? "No recipient" : [d.recipientName, d.recipientEmail, d.recipientPhone].filter(Boolean).join(" · ")}
           muted={noRecipient}
         />
-        <Fact label="Channel" value={channel} />
-        <Fact label="Submissions used" value={`${item.usedCount} of ${item.maxUses ?? "—"}`} />
-        <Fact label="Created" value={at(d.createdAt)} />
-        <Fact label={expired ? "Expired" : "Expires"} value={at(item.expiresAtUtc)} />
-        {d.revokedAtUtc ? <Fact label="Disabled" value={`${at(d.revokedAtUtc)}${d.revokedReason ? ` · ${d.revokedReason}` : ""}`} /> : null}
-        {d.archivedAtUtc ? <Fact label="Archived" value={at(d.archivedAtUtc)} /> : null}
+        <Fact label={mobileCopy("Channel")} value={channel} />
+        <Fact label={mobileCopy("Submissions used")} value={`${item.usedCount} of ${item.maxUses ?? "—"}`} />
+        <Fact label={mobileCopy("Created")} value={at(d.createdAt)} />
+        <Fact label={expired ? mobileCopy("Expired") : mobileCopy("Expires")} value={at(item.expiresAtUtc)} />
+        {d.revokedAtUtc ? <Fact label={mobileCopy("Disabled")} value={`${at(d.revokedAtUtc)}${d.revokedReason ? ` · ${d.revokedReason}` : ""}`} /> : null}
+        {d.archivedAtUtc ? <Fact label={mobileCopy("Archived")} value={at(d.archivedAtUtc)} /> : null}
       </Section>
 
-      <Section title="Delivery">
+      <Section title={mobileCopy("Delivery")}>
         {d.delivery.attemptCount > 0 ? (
           <>
             <ProovraText variant="label">{`${delivery.label} via ${channel} · ${delivery.explanation}`}</ProovraText>
             <ProovraText variant="label">{deliveryAttemptLine(d.delivery)}</ProovraText>
             {errorLine ? <ProovraText variant="label" color={theme.color.status.risk.fg}>{errorLine}</ProovraText> : null}
-            <ProovraButton label="Open delivery history" variant="ghost" fullWidth={false} onPress={onOpenDelivery} />
+            <ProovraButton label={mobileCopy("Open delivery history")} variant="ghost" fullWidth={false} onPress={onOpenDelivery} />
           </>
         ) : (
-          <ProovraText variant="label" color={theme.color.ink.secondary}>Nothing has been sent for this link — it is shared manually.</ProovraText>
+          <ProovraText variant="label" color={theme.color.ink.secondary}>{mobileCopy("Nothing has been sent for this link — it is shared manually.")}</ProovraText>
         )}
       </Section>
 
-      <Section title="Activity">
-        <Fact label="Created" value={at(d.createdAt)} />
-        <Fact label="Sent" value={at(d.delivery.latestSentAtUtc ?? d.delivery.latestAtUtc)} />
-        <Fact label="Opened" value={at(d.activity.firstOpenedAtUtc)} />
-        <Fact label="Upload started" value={at(d.activity.firstStartedAtUtc)} />
-        <Fact label="Submitted" value={at(d.activity.firstSubmittedAtUtc)} />
-        {d.revokedAtUtc ? <Fact label="Disabled" value={at(d.revokedAtUtc)} /> : null}
-        {d.archivedAtUtc ? <Fact label="Archived" value={at(d.archivedAtUtc)} /> : null}
+      <Section title={mobileCopy("Activity")}>
+        <Fact label={mobileCopy("Created")} value={at(d.createdAt)} />
+        <Fact label={mobileCopy("Sent")} value={at(d.delivery.latestSentAtUtc ?? d.delivery.latestAtUtc)} />
+        <Fact label={mobileCopy("Opened")} value={at(d.activity.firstOpenedAtUtc)} />
+        <Fact label={mobileCopy("Upload started")} value={at(d.activity.firstStartedAtUtc)} />
+        <Fact label={mobileCopy("Submitted")} value={at(d.activity.firstSubmittedAtUtc)} />
+        {d.revokedAtUtc ? <Fact label={mobileCopy("Disabled")} value={at(d.revokedAtUtc)} /> : null}
+        {d.archivedAtUtc ? <Fact label={mobileCopy("Archived")} value={at(d.archivedAtUtc)} /> : null}
       </Section>
 
-      <Section title="Submissions">
+      <Section title={mobileCopy("Submissions")}>
         <ProovraText variant="label">{submissionsLine(d.activity)}</ProovraText>
-        {onOpenSubmissions ? <ProovraButton label="View submissions" variant="secondary" fullWidth={false} onPress={onOpenSubmissions} /> : null}
+        {onOpenSubmissions ? <ProovraButton label={mobileCopy("View submissions")} variant="secondary" fullWidth={false} onPress={onOpenSubmissions} /> : null}
       </Section>
 
-      <Section title="Access">
+      <Section title={mobileCopy("Access")}>
         <ProovraText variant="label" color={theme.color.ink.secondary}>{DISABLE_LINK_COPY.access}</ProovraText>
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: theme.space.s2 }}>
           {onArchive ? (
             <ProovraButton
-              label={archivePending ? "Working…" : item.archived ? "Restore from archive" : "Archive"}
+              label={archivePending ? mobileCopy("Working…") : item.archived ? mobileCopy("Restore from archive") : mobileCopy("Archive")}
               variant="secondary"
               fullWidth={false}
               disabled={archivePending}

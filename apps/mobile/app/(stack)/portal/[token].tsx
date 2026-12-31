@@ -1,3 +1,4 @@
+import { useMobileCopy } from "../../../src/mobile-copy";
 /**
  * EXTERNAL REVIEWER PORTAL — the native port of `apps/web/app/portal/[token]`.
  *
@@ -95,6 +96,7 @@ const NO_MFA: MfaState = { codeSent: false, destination: null, cooldownUntil: 0,
 const PENDING = Symbol("pending");
 
 export default function PortalScreen() {
+  const mobileCopy = useMobileCopy();
   const router = useRouter();
   const params = useLocalSearchParams<{ token?: string | string[] }>();
   const routeToken = Array.isArray(params.token) ? params.token[0] : params.token;
@@ -323,7 +325,7 @@ export default function PortalScreen() {
   return (
     <ProovraScreen testID="portal">
       <ProovraPageHeader
-        title={phase.kind === "mfa" ? "Confirm it is you" : "Review portal"}
+        title={phase.kind === "mfa" ? mobileCopy("Confirm it is you") : mobileCopy("Review portal")}
         eyebrow="External review"
         subtitle={
           phase.kind === "ready"
@@ -333,33 +335,33 @@ export default function PortalScreen() {
       />
 
       {phase.kind === "authenticating" ? (
-        <ProovraLoadingState label="Opening your review access" />
+        <ProovraLoadingState label={mobileCopy("Opening your review access")} />
       ) : null}
 
       {phase.kind === "mfa" ? (
         <ProovraCard>
           <ProovraText variant="h3" weight="semibold" accessibilityRole="header">
-            Enter your sign-in code
+            {mobileCopy("Enter your sign-in code")}
           </ProovraText>
           <View accessibilityLiveRegion="polite">
             <ProovraText variant="bodySm" color={theme.color.ink.secondary}>
               {portalMfaStatusMessage(mfa.codeSent, mfa.destination)}
             </ProovraText>
           </View>
-          <ProovraFormField label="Six-digit code">
+          <ProovraFormField label={mobileCopy("Six-digit code")}>
             <ProovraInput
               value={mfaCode}
               onChangeText={(t) => setMfaCode(normalizePortalMfaCode(t))}
               placeholder="123456"
               keyboardType="number-pad"
-              accessibilityLabel="Six-digit code"
+              accessibilityLabel={mobileCopy("Six-digit code")}
               onSubmitEditing={() => {
                 if (mfaCode.length === 6 && busy === null) void verify();
               }}
             />
           </ProovraFormField>
           <ProovraText variant="label" color={theme.color.ink.muted}>
-            Check your inbox and spam folder. Only the newest code works.
+            {mobileCopy("Check your inbox and spam folder. Only the newest code works.")}
           </ProovraText>
 
           {mfa.problem ? (
@@ -375,13 +377,13 @@ export default function PortalScreen() {
           ) : null}
 
           <ProovraButton
-            label={busy === "verify" ? "Checking code…" : "Verify code"}
+            label={busy === "verify" ? mobileCopy("Checking code…") : mobileCopy("Verify code")}
             loading={busy === "verify"}
             disabled={busy !== null || mfaCode.length !== 6}
             onPress={() => void verify()}
           />
           <ProovraButton
-            label={busy === "resend" ? "Sending…" : mfa.codeSent ? "Send a new code" : "Send a code"}
+            label={busy === "resend" ? mobileCopy("Sending…") : mfa.codeSent ? mobileCopy("Send a new code") : mobileCopy("Send a code")}
             variant="secondary"
             loading={busy === "resend"}
             disabled={busy !== null || cooldownMessage !== null}
@@ -398,7 +400,7 @@ export default function PortalScreen() {
       {phase.kind === "denied" ? (
         <ProovraEmpty
           presence="page"
-          title="This review access is not open"
+          title={mobileCopy("This review access is not open")}
           purpose={portalDenialMessage(phase.denial)}
         />
       ) : null}
@@ -424,9 +426,9 @@ export default function PortalScreen() {
             </View>
           </ProovraCard>
 
-          <ProovraPageSection title="Assigned to you">
+          <ProovraPageSection title={mobileCopy("Assigned to you")}>
             {phase.dashboard.assigned.length === 0 ? (
-              <ProovraEmpty presence="inline" title="Nothing is assigned to you right now." />
+              <ProovraEmpty presence="inline" title={mobileCopy("Nothing is assigned to you right now.")} />
             ) : (
               <ProovraCard>
                 {sortAssignments(phase.dashboard.assigned).map((a) => (
@@ -443,7 +445,7 @@ export default function PortalScreen() {
                     onPress={() => router.push(`/portal/work/${a.workflowId}`)}
                     trailing={
                       <ProovraBadge
-                        label={a.submittedDecisionAtIso ? "Done" : "To review"}
+                        label={a.submittedDecisionAtIso ? mobileCopy("Done") : mobileCopy("To review")}
                         tone={assignmentTone(a)}
                       />
                     }
@@ -462,7 +464,7 @@ export default function PortalScreen() {
           {phase.dashboard.limitations.length > 0 ? (
             <ProovraCard>
               <ProovraText variant="label" weight="semibold" color={theme.color.ink.secondary}>
-                What this review does not establish
+                {mobileCopy("What this review does not establish")}
               </ProovraText>
               {phase.dashboard.limitations.map((l, i) => (
                 <ProovraText key={i} variant="label" color={theme.color.ink.muted}>
@@ -472,7 +474,7 @@ export default function PortalScreen() {
             </ProovraCard>
           ) : null}
 
-          <ProovraButton label="Sign out of the portal" variant="ghost" onPress={() => void signOut()} />
+          <ProovraButton label={mobileCopy("Sign out of the portal")} variant="ghost" onPress={() => void signOut()} />
         </>
       ) : null}
     </ProovraScreen>

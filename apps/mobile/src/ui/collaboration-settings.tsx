@@ -1,3 +1,4 @@
+import { useMobileCopy } from "../mobile-copy";
 /**
  * SETTINGS — the group's own record, and the history of what was done to it.
  *
@@ -77,6 +78,7 @@ export function CollaborationSettingsSection({
   onChanged: () => void;
   onArchived: () => void;
 }) {
+  const mobileCopy = useMobileCopy();
   const teamId = team.id;
   const admin = canAdministerTeam(team.viewerRole);
   // Archiving withdraws every member's reach through the group: a recent
@@ -240,35 +242,35 @@ export function CollaborationSettingsSection({
   return (
     <>
       {admin ? (
-        <ProovraSection title="Group settings">
+        <ProovraSection title={mobileCopy("Group settings")}>
           <ProovraFormField label="Name">
             <ProovraInput
               value={name}
               onChangeText={setName}
               autoCapitalize="sentences"
-              accessibilityLabel="Group name"
+              accessibilityLabel={mobileCopy("Group name")}
             />
           </ProovraFormField>
 
-          <ProovraFormField label="Description">
+          <ProovraFormField label={mobileCopy("Description")}>
             <ProovraInput
               value={description}
               onChangeText={setDescription}
-              placeholder="What this group is for"
+              placeholder={mobileCopy("What this group is for")}
               autoCapitalize="sentences"
               multiline
-              accessibilityLabel="Group description"
+              accessibilityLabel={mobileCopy("Group description")}
             />
           </ProovraFormField>
 
           <ProovraListRow
-            title="Group type"
+            title={mobileCopy("Group type")}
             subtitle={humanizeEnum(teamType)}
             onPress={() => setTypePicker(true)}
           />
 
           <ProovraButton
-            label="Save changes"
+            label={mobileCopy("Save changes")}
             loading={busy}
             disabled={validateTeamSettings(name) !== null}
             onPress={() => void save()}
@@ -283,7 +285,7 @@ export function CollaborationSettingsSection({
       ) : null}
 
       {admin ? (
-        <ProovraSection title="Roles">
+        <ProovraSection title={mobileCopy("Roles")}>
           <ProovraCard>
             {team.members.map((m) => (
               <ProovraListRow
@@ -302,14 +304,14 @@ export function CollaborationSettingsSection({
         </ProovraSection>
       ) : null}
 
-      <ProovraSection title="History">
+      <ProovraSection title={mobileCopy("History")}>
         {activity === null ? (
           <ProovraEmpty
             presence="inline"
-            title="This group's history is visible to its members."
+            title={mobileCopy("This group's history is visible to its members.")}
           />
         ) : activity.length === 0 ? (
-          <ProovraEmpty presence="inline" title="Nothing has been recorded yet." />
+          <ProovraEmpty presence="inline" title={mobileCopy("Nothing has been recorded yet.")} />
         ) : (
           <>
             <ProovraCard>
@@ -325,7 +327,7 @@ export function CollaborationSettingsSection({
             </ProovraCard>
             {activityCursor ? (
               <ProovraButton
-                label="Load older"
+                label={mobileCopy("Load older")}
                 variant="ghost"
                 onPress={() => void loadMoreActivity()}
               />
@@ -335,7 +337,7 @@ export function CollaborationSettingsSection({
       </ProovraSection>
 
       {admin ? (
-        <ProovraSection title="This Collaboration Team">
+        <ProovraSection title={mobileCopy("This Collaboration Team")}>
           <ProovraText variant="label" color={theme.color.ink.muted}>
             {archived ? RESTORE_TEAM_CONSEQUENCE : ARCHIVE_TEAM_CONSEQUENCE}
           </ProovraText>
@@ -370,25 +372,25 @@ export function CollaborationSettingsSection({
           </ProovraText>
           {impactFailed ? (
             <ProovraText variant="bodySm" color={theme.color.status.risk.fg} testID="archive-impact-failed">
-              We couldn't load what archiving would affect, so the team can't be archived right now.
+              {mobileCopy("We couldn't load what archiving would affect, so the team can't be archived right now.")}
             </ProovraText>
           ) : impact === null ? (
-            <ProovraText variant="bodySm">Checking what archiving would affect…</ProovraText>
+            <ProovraText variant="bodySm">{mobileCopy("Checking what archiving would affect…")}</ProovraText>
           ) : (
             <>
               {(() => {
                 const copy = describeArchiveImpact(impact);
                 return (
                   <>
-                    <ProovraText variant="label" weight="semibold">Affected</ProovraText>
+                    <ProovraText variant="label" weight="semibold">{mobileCopy("Affected")}</ProovraText>
                     {copy.affected.map((line) => (
                       <ProovraText key={line} variant="bodySm">• {line}</ProovraText>
                     ))}
-                    <ProovraText variant="label" weight="semibold">Unavailable while archived</ProovraText>
+                    <ProovraText variant="label" weight="semibold">{mobileCopy("Unavailable while archived")}</ProovraText>
                     {copy.unavailable.map((line) => (
                       <ProovraText key={line} variant="bodySm">• {line}</ProovraText>
                     ))}
-                    <ProovraText variant="label" weight="semibold">Preserved</ProovraText>
+                    <ProovraText variant="label" weight="semibold">{mobileCopy("Preserved")}</ProovraText>
                     {copy.preserved.map((line) => (
                       <ProovraText key={line} variant="bodySm">• {line}</ProovraText>
                     ))}
@@ -401,15 +403,15 @@ export function CollaborationSettingsSection({
                   value={typedName}
                   onChangeText={setTypedName}
                   autoCapitalize="none"
-                  accessibilityLabel="Collaboration Team name confirmation"
+                  accessibilityLabel={mobileCopy("Collaboration Team name confirmation")}
                 />
               </ProovraFormField>
-              <ProovraFormField label="Reason (optional, recorded in the audit trail)">
+              <ProovraFormField label={mobileCopy("Reason (optional, recorded in the audit trail)")}>
                 <ProovraInput
                   value={reason}
                   onChangeText={setReason}
                   multiline
-                  accessibilityLabel="Archive reason"
+                  accessibilityLabel={mobileCopy("Archive reason")}
                 />
               </ProovraFormField>
               <ProovraButton
@@ -420,20 +422,20 @@ export function CollaborationSettingsSection({
               />
             </>
           )}
-          <ProovraButton label="Cancel" variant="ghost" disabled={busy} onPress={() => setArchiveOpen(false)} />
+          <ProovraButton label={mobileCopy("Cancel")} variant="ghost" disabled={busy} onPress={() => setArchiveOpen(false)} />
         </View>
       </ProovraSheet>
 
       <ProovraSheet
         visible={typePicker}
-        title="Group type"
+        title={mobileCopy("Group type")}
         onClose={() => setTypePicker(false)}
       >
         {COLLABORATION_TEAM_TYPES.map((t) => (
           <ProovraListRow
             key={t}
             title={humanizeEnum(t)}
-            subtitle={t === teamType ? "Current" : undefined}
+            subtitle={t === teamType ? mobileCopy("Current") : undefined}
             onPress={() => {
               setTeamType(t);
               setTypePicker(false);
@@ -451,7 +453,7 @@ export function CollaborationSettingsSection({
           <ProovraListRow
             key={r}
             title={collaborationRoleLabel(r) ?? r}
-            subtitle={rolePicker && r === rolePicker.role ? "Current" : undefined}
+            subtitle={rolePicker && r === rolePicker.role ? mobileCopy("Current") : undefined}
             onPress={() => {
               if (rolePicker) void changeRole(rolePicker, r);
             }}

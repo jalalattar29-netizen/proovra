@@ -1,3 +1,4 @@
+import { useMobileCopy } from "../mobile-copy";
 /**
  * DURABLE PROGRESS (native) — one report/package request as the database
  * records it, projected by the SHARED `projectOutputProgress` (same steps as the
@@ -17,6 +18,7 @@ import { ProovraCard, ProovraText } from "./index";
 const MARK: Record<string, string> = { done: "✓", current: "●", pending: "○", failed: "✕", skipped: "–" };
 
 export function OutputProgressCard({ request, action }: { request: NativeActiveRequest; action?: React.ReactNode }) {
+  const mobileCopy = useMobileCopy();
   const { progress } = request;
   const failed = progress.outcome === "FAILED" || progress.outcome === "BLOCKED";
   const v = request.targetVersion != null ? ` v${request.targetVersion}` : "";
@@ -43,7 +45,7 @@ export function OutputProgressCard({ request, action }: { request: NativeActiveR
         <ProovraText variant="bodySm" weight="semibold">{title}</ProovraText>
         <View accessibilityLiveRegion="polite">
           <ProovraText variant="label" color={theme.color.ink.secondary} testID="output-progress-live">
-            {progress.outcome === "SUCCEEDED" ? "Complete." : failed ? `Stopped at: ${current}.` : `${current}…`}
+            {progress.outcome === "SUCCEEDED" ? mobileCopy("Complete.") : failed ? `Stopped at: ${current}.` : `${current}…`}
           </ProovraText>
         </View>
         <View style={{ gap: 2 }} accessibilityRole="list">

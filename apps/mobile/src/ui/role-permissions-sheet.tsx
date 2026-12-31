@@ -1,3 +1,4 @@
+import { useMobileCopy } from "../mobile-copy";
 /**
  * ROLE PERMISSIONS SHEET (T-15) — see src/product/rbac-matrix.ts.
  * Touch adaptation: the web's role × capability grid becomes, per capability,
@@ -17,6 +18,7 @@ import { ProovraSheet } from "./patterns";
 type Load = { kind: "loading" } | { kind: "ready"; matrix: RbacMatrix } | { kind: "denied" } | { kind: "error"; message: string };
 
 export function RolePermissionsSheet({ visible, currentRole, onClose }: { visible: boolean; currentRole: string | null; onClose: () => void }) {
+  const mobileCopy = useMobileCopy();
   const [state, setState] = useState<Load>({ kind: "loading" });
   const [expanded, setExpanded] = useState<string | null>(null);
 
@@ -50,7 +52,7 @@ export function RolePermissionsSheet({ visible, currentRole, onClose }: { visibl
         ) : state.kind === "error" ? (
           <>
             <ProovraText variant="bodySm" color={theme.color.status.risk.fg}>{state.message}</ProovraText>
-            <ProovraButton label="Try again" variant="secondary" fullWidth={false} onPress={() => void load()} />
+            <ProovraButton label={mobileCopy("Try again")} variant="secondary" fullWidth={false} onPress={() => void load()} />
           </>
         ) : state.matrix.roles.length === 0 || state.matrix.categories.length === 0 ? (
           <ProovraText variant="bodySm" color={theme.color.ink.muted}>{COPY.empty}</ProovraText>
@@ -72,7 +74,7 @@ export function RolePermissionsSheet({ visible, currentRole, onClose }: { visibl
                     <ProovraText variant="label">{cap.label}</ProovraText>
                     <ProovraText variant="label" color={theme.color.ink.muted}>{allowed.length ? allowed.join(" · ") : COPY.noRole}</ProovraText>
                     {cap.description ? (
-                      <ProovraText variant="label" color={theme.color.accent.a600}>{open ? "Hide details ▴" : "Details ▾"}</ProovraText>
+                      <ProovraText variant="label" color={theme.color.accent.a600}>{open ? mobileCopy("Hide details ▴") : "Details ▾"}</ProovraText>
                     ) : null}
                     {open && cap.description ? <ProovraText variant="label" color={theme.color.ink.secondary}>{cap.description}</ProovraText> : null}
                   </Pressable>

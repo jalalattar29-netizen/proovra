@@ -29,5 +29,20 @@ export function evidenceStatus(value:string,locale:string):string {
    .replace(/^The proof names Bitcoin block (\d+); PROOVRA has not checked it against the Bitcoin main chain\.$/, "Der Nachweis nennt Bitcoin-Block $1. PROOVRA hat ihn nicht mit der Bitcoin-Hauptkette abgeglichen.")
    .replace(/^(\d+) events?$/, (_, n) => n + (n === "1" ? " Ereignis" : " Ereignisse"))
    .replace(/^(\d+) parts?$/, (_, n) => n + (n === "1" ? " Teil" : " Teile"));
- return counted;
+ if(counted!==value)return counted;
+ const revoked=/^Signing key revoked(?: at (.+))?; the signature is mathematically valid but not presently trusted$/.exec(value);
+ if(revoked)return "Signaturschlüssel widerrufen"+(revoked[1]?" am "+revoked[1]:"")+". Die Signatur ist mathematisch gültig, gilt derzeit aber nicht als vertrauenswürdig.";
+ const lock=/^(Object Lock (?:COMPLIANCE|GOVERNANCE) until (.+)|Legal hold on) \((observed on the stored object|recorded at sealing)\)$/.exec(value);
+ if(lock){
+   const source=lock[3]==="recorded at sealing"?"bei der Versiegelung erfasst":"am gespeicherten Objekt festgestellt";
+   const state=lock[2]?lock[1].replace(" until "," bis "):"Rechtliche Sperre aktiv";
+   return state+" ("+source+")";
+ }
+ if(/^(Retained until|Retention ended) .+/.test(value)){
+   return value.replace(/^Retained until /,"Aufbewahrung bis ").replace(/^Retention ended /,"Aufbewahrung beendet am ")
+     .replace(/(\(|; )workspace policy until /g,"$1Arbeitsbereichsrichtlinie bis ")
+     .replace(/(\(|; )storage lock until /g,"$1Speichersperre bis ");
+ }
+ if(value.startsWith("Stored file last verified "))return value.replace(/^Stored file last verified /,"Gespeicherte Datei zuletzt geprüft am ");
+ return intakeVerifyText(value,locale);
 }

@@ -1,3 +1,4 @@
+import { useMobileCopy } from "../mobile-copy";
 /**
  * SEARCH RESULT INSPECTOR (T-15 / T-14) — the touch port of the web search
  * console's right-hand Inspector (apps/web/app/(app)/search/page.tsx). A phone
@@ -66,6 +67,7 @@ function Fact({ label, value, onPress, state }: { label: string; value: string; 
 }
 
 export function SearchInspector({ row, teamId, onClose }: { row: SearchRow | null; teamId: string | null; onClose: () => void }) {
+  const mobileCopy = useMobileCopy();
   const router = useRouter();
   const [relationships, setRelationships] = useState<SearchRelationship[] | null>(null);
   const evidenceId = row?.evidenceId ?? null;
@@ -115,7 +117,7 @@ export function SearchInspector({ row, teamId, onClose }: { row: SearchRow | nul
         {action ? <ProovraButton label={action.label} variant="secondary" fullWidth={false} onPress={() => go(action.route as never)} /> : null}
 
         {(row.badges ?? []).length > 0 ? (
-          <Section label="Signals">
+          <Section label={mobileCopy("Signals")}>
             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: theme.space.s1 }}>
               {(row.badges ?? []).map((b) => (
                 <ProovraBadge key={b} tone={searchBadgeTone(b)} label={searchBadgeLabel(b)} />
@@ -124,43 +126,43 @@ export function SearchInspector({ row, teamId, onClose }: { row: SearchRow | nul
           </Section>
         ) : null}
 
-        <Section label="Pointers">
-          <Fact label="Document" value={row.documentId} />
-          {row.evidenceId ? <Fact label="Evidence" value={row.evidenceId} onPress={() => go(`/evidence/${row.evidenceId}`)} /> : null}
-          {row.workflowInstanceId ? <Fact label="Workflow" value={row.workflowInstanceId} /> : null}
-          {row.workflowStepInstanceId ? <Fact label="Workflow step" value={row.workflowStepInstanceId} /> : null}
-          {row.caseId ? <Fact label="Case" value={row.caseId} onPress={() => go(`/case/${row.caseId}`)} /> : null}
+        <Section label={mobileCopy("Pointers")}>
+          <Fact label={mobileCopy("Document")} value={row.documentId} />
+          {row.evidenceId ? <Fact label={mobileCopy("Evidence")} value={row.evidenceId} onPress={() => go(`/evidence/${row.evidenceId}`)} /> : null}
+          {row.workflowInstanceId ? <Fact label={mobileCopy("Workflow")} value={row.workflowInstanceId} /> : null}
+          {row.workflowStepInstanceId ? <Fact label={mobileCopy("Workflow step")} value={row.workflowStepInstanceId} /> : null}
+          {row.caseId ? <Fact label={mobileCopy("Case")} value={row.caseId} onPress={() => go(`/case/${row.caseId}`)} /> : null}
         </Section>
 
         {typeof row.semanticScore === "number" && row.semanticScore > 0 ? (
-          <Section label="Related evidence">
+          <Section label={mobileCopy("Related evidence")}>
             <ProovraText variant="label" color={theme.color.ink.muted}>
               {`Semantically similar to: ${title.slice(0, 80)}${title.length > 80 ? "…" : ""}`}
             </ProovraText>
           </Section>
         ) : null}
 
-        <Section label="Lifecycle">
-          <Fact label="Review" value={searchLifecycleLabel(row.reviewState)} state={row.reviewState ?? null} />
-          <Fact label="Workflow" value={searchLifecycleLabel(row.workflowState)} state={row.workflowState ?? null} />
-          <Fact label="Export" value={searchLifecycleLabel(row.exportState)} state={row.exportState ?? null} />
-          <Fact label="Retention" value={searchLifecycleLabel(row.retentionState)} state={row.retentionState ?? null} />
-          <Fact label="Legal hold" value={searchLifecycleLabel(row.legalHoldState)} state={row.legalHoldState ?? null} />
-          <Fact label="Updated" value={row.updatedAtUtc ? formatUserDateTime(row.updatedAtUtc) : "—"} />
+        <Section label={mobileCopy("Lifecycle")}>
+          <Fact label={mobileCopy("Review")} value={searchLifecycleLabel(row.reviewState)} state={row.reviewState ?? null} />
+          <Fact label={mobileCopy("Workflow")} value={searchLifecycleLabel(row.workflowState)} state={row.workflowState ?? null} />
+          <Fact label={mobileCopy("Export")} value={searchLifecycleLabel(row.exportState)} state={row.exportState ?? null} />
+          <Fact label={mobileCopy("Retention")} value={searchLifecycleLabel(row.retentionState)} state={row.retentionState ?? null} />
+          <Fact label={mobileCopy("Legal hold")} value={searchLifecycleLabel(row.legalHoldState)} state={row.legalHoldState ?? null} />
+          <Fact label={mobileCopy("Updated")} value={row.updatedAtUtc ? formatUserDateTime(row.updatedAtUtc) : "—"} />
         </Section>
 
         {row.summary ? (
-          <Section label="Summary">
+          <Section label={mobileCopy("Summary")}>
             <ProovraText variant="bodySm">{row.summary}</ProovraText>
           </Section>
         ) : null}
 
         {row.evidenceId ? (
-          <Section label="Related evidence">
+          <Section label={mobileCopy("Related evidence")}>
             {relationships === null ? (
-              <ProovraText variant="label" color={theme.color.ink.muted}>Loading…</ProovraText>
+              <ProovraText variant="label" color={theme.color.ink.muted}>{mobileCopy("Loading…")}</ProovraText>
             ) : relationships.length === 0 ? (
-              <ProovraText variant="label" color={theme.color.ink.muted}>No related evidence.</ProovraText>
+              <ProovraText variant="label" color={theme.color.ink.muted}>{mobileCopy("No related evidence.")}</ProovraText>
             ) : (
               relationships.map((r) => (
                 <View key={r.relationshipId} style={{ gap: 2 }}>

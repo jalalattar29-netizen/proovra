@@ -1,3 +1,4 @@
+import { useMobileCopy } from "../mobile-copy";
 /**
  * TRUST CENTER LIVE PANELS (T-15) — see src/product/trust-live.ts.
  * Touch adaptations: the web tables become stacked rows; vendor documentation
@@ -37,7 +38,8 @@ function healthTone(h: string): "verified" | "pending" | "risk" | "neutral" {
 }
 
 function Incidents({ items }: { items: ReadonlyArray<StatusIncidentProjection> }) {
-  if (items.length === 0) return <ProovraText variant="label" color={theme.color.ink.muted}>None.</ProovraText>;
+  const mobileCopy = useMobileCopy();
+  if (items.length === 0) return <ProovraText variant="label" color={theme.color.ink.muted}>{mobileCopy("None.")}</ProovraText>;
   return (
     <>
       {items.map((i) => (
@@ -53,7 +55,7 @@ function Incidents({ items }: { items: ReadonlyArray<StatusIncidentProjection> }
             </ProovraText>
           ))}
           {i.postmortemUrl ? (
-            <ProovraButton label="Postmortem" variant="ghost" fullWidth={false} onPress={() => void Linking.openURL(i.postmortemUrl as string)} />
+            <ProovraButton label={mobileCopy("Postmortem")} variant="ghost" fullWidth={false} onPress={() => void Linking.openURL(i.postmortemUrl as string)} />
           ) : null}
         </View>
       ))}
@@ -62,6 +64,7 @@ function Incidents({ items }: { items: ReadonlyArray<StatusIncidentProjection> }
 }
 
 export function TrustStatusPanel() {
+  const mobileCopy = useMobileCopy();
   const [state, setState] = useState<Load<StatusPageProjection>>({ phase: "loading" });
   const refresh = useCallback(async () => {
     setState({ phase: "loading" });
@@ -83,9 +86,9 @@ export function TrustStatusPanel() {
     <ProovraCard>
       <View style={{ gap: theme.space.s3 }} testID="trust-status-live">
         {state.phase === "loading" ? (
-          <ProovraText variant="label" color={theme.color.ink.muted}>Loading status…</ProovraText>
+          <ProovraText variant="label" color={theme.color.ink.muted}>{mobileCopy("Loading status…")}</ProovraText>
         ) : state.phase === "locked" ? (
-          <ProovraText variant="bodySm" color={theme.color.ink.secondary}>Not included in your plan.</ProovraText>
+          <ProovraText variant="bodySm" color={theme.color.ink.secondary}>{mobileCopy("Not included in your plan.")}</ProovraText>
         ) : state.phase === "failed" ? (
           <>
             <ProovraText variant="bodySm" color={theme.color.status.risk.fg}>{COPY.statusFailed}</ProovraText>
@@ -108,10 +111,10 @@ export function TrustStatusPanel() {
                   {`Operational health across PROOVRA components. Upstream: ${st.upstreamProvider}.`}
                 </ProovraText>
                 <View style={{ flexDirection: "row", alignItems: "center", gap: theme.space.s2 }}>
-                  <ProovraText variant="bodySm" weight="semibold">Overall health:</ProovraText>
+                  <ProovraText variant="bodySm" weight="semibold">{mobileCopy("Overall health:")}</ProovraText>
                   <ProovraBadge tone={healthTone(st.overallHealth)} label={st.overallHealth} />
                 </View>
-                <ProovraText variant="bodySm" weight="semibold">Components</ProovraText>
+                <ProovraText variant="bodySm" weight="semibold">{mobileCopy("Components")}</ProovraText>
                 {st.components.map((c) => (
                   <View key={c.key} style={{ gap: 2 }}>
                     <View style={{ flexDirection: "row", alignItems: "center", gap: theme.space.s2 }}>
@@ -129,7 +132,7 @@ export function TrustStatusPanel() {
                 <Incidents items={st.recentIncidents} />
                 <ProovraText variant="bodySm" weight="semibold">{`Maintenance windows · ${st.maintenanceWindows.length}`}</ProovraText>
                 {st.maintenanceWindows.length === 0 ? (
-                  <ProovraText variant="label" color={theme.color.ink.muted}>None scheduled.</ProovraText>
+                  <ProovraText variant="label" color={theme.color.ink.muted}>{mobileCopy("None scheduled.")}</ProovraText>
                 ) : (
                   st.maintenanceWindows.map((w) => (
                     <ProovraText key={w.id} variant="label" color={theme.color.ink.secondary}>
@@ -139,7 +142,7 @@ export function TrustStatusPanel() {
                 )}
                 {st.limitations.length > 0 ? (
                   <>
-                    <ProovraText variant="label" weight="semibold" color={theme.color.ink.secondary}>Limitations</ProovraText>
+                    <ProovraText variant="label" weight="semibold" color={theme.color.ink.secondary}>{mobileCopy("Limitations")}</ProovraText>
                     {st.limitations.map((l) => (
                       <ProovraText key={l} variant="label" color={theme.color.ink.muted}>{`• ${l}`}</ProovraText>
                     ))}
@@ -156,6 +159,7 @@ export function TrustStatusPanel() {
 }
 
 function SubprocessorHistory({ id, name }: { id: string; name: string }) {
+  const mobileCopy = useMobileCopy();
   const [rows, setRows] = useState<SubprocessorVersion[] | null | "failed">(null);
   const load = useCallback(async () => {
     setRows(null);
@@ -168,12 +172,12 @@ function SubprocessorHistory({ id, name }: { id: string; name: string }) {
   useEffect(() => {
     void load();
   }, [load]);
-  if (rows === null) return <ProovraText variant="label" color={theme.color.ink.muted}>Loading change history…</ProovraText>;
+  if (rows === null) return <ProovraText variant="label" color={theme.color.ink.muted}>{mobileCopy("Loading change history…")}</ProovraText>;
   if (rows === "failed") {
     return (
       <>
         <ProovraText variant="label" color={theme.color.status.risk.fg}>{COPY.historyFailed}</ProovraText>
-        <ProovraButton label="Retry change history" variant="ghost" fullWidth={false} onPress={() => void load()} />
+        <ProovraButton label={mobileCopy("Retry change history")} variant="ghost" fullWidth={false} onPress={() => void load()} />
       </>
     );
   }
@@ -196,6 +200,7 @@ function SubprocessorHistory({ id, name }: { id: string; name: string }) {
 }
 
 export function SubprocessorRegistry() {
+  const mobileCopy = useMobileCopy();
   const [state, setState] = useState<Load<SubprocessorProjection[]>>({ phase: "loading" });
   const [historyFor, setHistoryFor] = useState<string | null>(null);
   const refresh = useCallback(async () => {
@@ -214,9 +219,9 @@ export function SubprocessorRegistry() {
     <ProovraCard>
       <View style={{ gap: theme.space.s3 }} testID="subprocessor-registry">
         {state.phase === "loading" ? (
-          <ProovraText variant="label" color={theme.color.ink.muted}>Loading subprocessors…</ProovraText>
+          <ProovraText variant="label" color={theme.color.ink.muted}>{mobileCopy("Loading subprocessors…")}</ProovraText>
         ) : state.phase === "locked" ? (
-          <ProovraText variant="bodySm" color={theme.color.ink.secondary}>Not included in your plan.</ProovraText>
+          <ProovraText variant="bodySm" color={theme.color.ink.secondary}>{mobileCopy("Not included in your plan.")}</ProovraText>
         ) : state.phase === "failed" ? (
           <ProovraText variant="bodySm" color={theme.color.status.risk.fg}>{COPY.subprocessorsFailed}</ProovraText>
         ) : state.phase === "degraded" ? (
@@ -236,10 +241,10 @@ export function SubprocessorRegistry() {
               ) : null}
               <View style={{ flexDirection: "row", flexWrap: "wrap", gap: theme.space.s2 }}>
                 {r.documentationUrl ? (
-                  <ProovraButton label="Vendor documentation" variant="ghost" fullWidth={false} onPress={() => void Linking.openURL(r.documentationUrl as string)} />
+                  <ProovraButton label={mobileCopy("Vendor documentation")} variant="ghost" fullWidth={false} onPress={() => void Linking.openURL(r.documentationUrl as string)} />
                 ) : null}
                 <ProovraButton
-                  label={historyFor === r.id ? "Hide history" : "History"}
+                  label={historyFor === r.id ? mobileCopy("Hide history") : mobileCopy("History")}
                   accessibilityLabel={`Change history for ${r.name}`}
                   variant="ghost"
                   fullWidth={false}
@@ -250,7 +255,7 @@ export function SubprocessorRegistry() {
             </View>
           ))
         )}
-        <ProovraButton label="Refresh" variant="secondary" fullWidth={false} disabled={state.phase === "loading"} onPress={() => void refresh()} />
+        <ProovraButton label={mobileCopy("Refresh")} variant="secondary" fullWidth={false} disabled={state.phase === "loading"} onPress={() => void refresh()} />
       </View>
     </ProovraCard>
   );

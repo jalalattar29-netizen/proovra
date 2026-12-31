@@ -1,3 +1,4 @@
+import { useMobileCopy } from "../mobile-copy";
 /**
  * WORKSPACE AUDIT HISTORY (T-12 / RC-13) — the native port of the web's
  * workspace-admin Audit tab. See src/product/workspace-audit.ts for the
@@ -38,6 +39,7 @@ function auditDenialMessage(err: unknown, generic: string): string {
 }
 
 export function WorkspaceAuditSection({ teamId }: { teamId: string }) {
+  const mobileCopy = useMobileCopy();
   const [rows, setRows] = useState<AuditRow[]>([]);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [outcome, setOutcome] = useState<AuditOutcomeFilter>("");
@@ -103,14 +105,14 @@ export function WorkspaceAuditSection({ teamId }: { teamId: string }) {
         <ProovraText variant="label" color={theme.color.ink.muted}>
           {WORKSPACE_AUDIT_COPY.description}
         </ProovraText>
-        <ProovraInput value={action} onChangeText={setAction} placeholder="Filter by action (exact)" accessibilityLabel="Filter by action" />
+        <ProovraInput value={action} onChangeText={setAction} placeholder={mobileCopy("Filter by action (exact)")} accessibilityLabel={mobileCopy("Filter by action")} />
         <ProovraFilterChips<AuditOutcomeFilter>
-          label="Filter by outcome"
+          label={mobileCopy("Filter by outcome")}
           options={AUDIT_OUTCOME_OPTIONS}
           value={outcome}
           onChange={setOutcome}
         />
-        <ProovraButton label="Export" variant="secondary" fullWidth={false} onPress={() => void exportAudit()} />
+        <ProovraButton label={mobileCopy("Export")} variant="secondary" fullWidth={false} onPress={() => void exportAudit()} />
 
         {error ? (
           <ProovraText variant="bodySm" color={theme.color.ink.secondary}>{error}</ProovraText>
@@ -132,7 +134,7 @@ export function WorkspaceAuditSection({ teamId }: { teamId: string }) {
         )}
 
         {nextCursor ? (
-          <ProovraButton label="Load more" variant="ghost" fullWidth={false} disabled={loading} onPress={() => void load(nextCursor)} />
+          <ProovraButton label={mobileCopy("Load more")} variant="ghost" fullWidth={false} disabled={loading} onPress={() => void load(nextCursor)} />
         ) : null}
       </View>
     </ProovraPageSection>

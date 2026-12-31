@@ -1,3 +1,4 @@
+import { useMobileCopy } from "../../../src/mobile-copy";
 /**
  * SETTINGS › SECURITY — the native port of the canonical personal security
  * surface (`apps/web/app/(app)/security-center/components/PersonalSecuritySections.tsx`,
@@ -83,6 +84,7 @@ type Pending =
   | null;
 
 export default function SecuritySettingsScreen() {
+  const mobileCopy = useMobileCopy();
   const router = useRouter();
   const { addToast } = useToast();
 
@@ -310,14 +312,14 @@ export default function SecuritySettingsScreen() {
           <ProovraText variant="bodySm" weight="semibold">
             {s.deviceLabel}
           </ProovraText>
-          {s.isCurrent ? <ProovraBadge label="Current session" tone="verified" /> : null}
-          {s.quarantined ? <ProovraBadge label="Restricted" tone="pending" /> : null}
+          {s.isCurrent ? <ProovraBadge label={mobileCopy("Current session")} tone="verified" /> : null}
+          {s.quarantined ? <ProovraBadge label={mobileCopy("Restricted")} tone="pending" /> : null}
         </View>
         {/* The current session carries no individual revoke — signing out of
             THIS device is the product sign-out action, not a session mutation. */}
         {s.isCurrent ? null : (
           <ProovraButton
-            label="Sign out"
+            label={mobileCopy("Sign out")}
             variant="secondary"
             fullWidth={false}
             accessibilityLabel={`Sign out ${s.deviceLabel}`}
@@ -327,7 +329,7 @@ export default function SecuritySettingsScreen() {
       </View>
       <ProovraText variant="label" color={theme.color.ink.muted}>
         {`${s.location ?? "Location unavailable"} · last active ${s.lastSeenAtIso ? formatUserDateTime(s.lastSeenAtIso) : "—"}`}
-        {s.viaSso ? " · via SSO" : ""}
+        {s.viaSso ? mobileCopy(" · via SSO") : ""}
       </ProovraText>
       {s.issuedAtIso ? (
         <ProovraText variant="label" color={theme.color.ink.muted}>
@@ -341,7 +343,7 @@ export default function SecuritySettingsScreen() {
         accessibilityLabel={`Technical details: ${s.deviceLabel}`}
         onPress={() => setOpenSession((cur) => (cur === s.id ? null : s.id))}
       >
-        Technical details
+        {mobileCopy("Technical details")}
       </ProovraText>
       {openSession === s.id ? (
         <View style={styles.technical}>
@@ -363,12 +365,12 @@ export default function SecuritySettingsScreen() {
   return (
     <ProovraScreen shell testID="settings-security">
       <ProovraPageHeader
-        title="Security"
+        title={mobileCopy("Security")}
         eyebrow="Settings"
-        subtitle="Sign-in methods, two-factor authentication, active sessions and recent security activity."
+        subtitle={mobileCopy("Sign-in methods, two-factor authentication, active sessions and recent security activity.")}
         contextStrip={risk ? <ProovraBadge label={risk.label} tone={risk.tone} /> : null}
         secondaryActions={
-          <ProovraButton label="Back" variant="ghost" fullWidth={false} onPress={() => router.back()} />
+          <ProovraButton label={mobileCopy("Back")} variant="ghost" fullWidth={false} onPress={() => router.back()} />
         }
       />
 
@@ -397,7 +399,7 @@ export default function SecuritySettingsScreen() {
 
           {/* ------------------------------------------------ Sign-in methods */}
           <ProovraPageSection
-            title="Sign-in methods"
+            title={mobileCopy("Sign-in methods")}
             description={
               "Choose which verified methods can sign in to this same PROOVRA account. Connecting Google or Apple does not create a second account. " +
               "Organization single sign-on is managed by your organization and never appears here."
@@ -407,7 +409,7 @@ export default function SecuritySettingsScreen() {
               <ProovraCard>
               {methods && !methods.passwordConfigured ? (
   <ProovraText variant="h3" weight="semibold">
-    Add a password
+    {mobileCopy("Add a password")}
   </ProovraText>
 ) : null}
                 {signInRows.map((row) => (
@@ -434,7 +436,7 @@ export default function SecuritySettingsScreen() {
                     </View>
                     {row.action === "add_password" ? (
                       <ProovraButton
-                        label="Add password"
+                        label={mobileCopy("Add password")}
                         variant="secondary"
                         fullWidth={false}
                         onPress={() => setAddPasswordOpen((v) => !v)}
@@ -442,7 +444,7 @@ export default function SecuritySettingsScreen() {
                     ) : row.action === "connect" ? (
                       row.key === "google" || oauth.appleAvailable ? (
                         <ProovraButton
-                          label="Connect"
+                          label={mobileCopy("Connect")}
                           variant="secondary"
                           fullWidth={false}
                           accessibilityLabel={`Connect ${row.label}`}
@@ -454,7 +456,7 @@ export default function SecuritySettingsScreen() {
                       // Rendered DISABLED when blocked — the web's control, with
                       // the reason beside it (above) — never silently removed.
                       <ProovraButton
-                        label="Disconnect"
+                        label={mobileCopy("Disconnect")}
                         variant="secondary"
                         fullWidth={false}
                         accessibilityLabel={`Disconnect ${row.label}`}
@@ -481,7 +483,7 @@ export default function SecuritySettingsScreen() {
                     </View>
                     <ProovraButton
                       label={ADD_PASSWORD_COPY.action}
-                      accessibilityLabel="Save the new password"
+                      accessibilityLabel={mobileCopy("Save the new password")}
                       loading={addingPassword}
                       disabled={!passwordMeetsPolicy(firstPassword)}
                       onPress={() => void addPassword()}
@@ -494,15 +496,14 @@ export default function SecuritySettingsScreen() {
                 ) : null}
                 {methods && methods.usableMethods <= 1 ? (
                   <ProovraText variant="label" color={theme.color.status.risk.fg}>
-                    This is the only way into your account. Adding a second method means losing one
-                    does not lock you out.
+                    {mobileCopy("This is the only way into your account. Adding a second method means losing one does not lock you out.")}
                   </ProovraText>
                 ) : null}
               </ProovraCard>
             ) : (
               <ProovraEmpty
                 presence="inline"
-                title="Sign-in methods unavailable"
+                title={mobileCopy("Sign-in methods unavailable")}
                 purpose="This section could not be loaded. The rest of the page is unaffected."
               />
             )}
@@ -513,11 +514,11 @@ export default function SecuritySettingsScreen() {
               adds it from the sign-in methods above (the web's rule). */}
           {methods?.passwordConfigured ? (
             <ProovraPageSection
-              title="Change password"
-              description="Use at least 12 characters with upper- and lower-case letters and a number. Your current password is required."
+              title={mobileCopy("Change password")}
+              description={mobileCopy("Use at least 12 characters with upper- and lower-case letters and a number. Your current password is required.")}
             >
               <ProovraCard>
-                <ProovraFormField label="Current password">
+                <ProovraFormField label={mobileCopy("Current password")}>
                   <ProovraInput
                     value={current}
                     onChangeText={setCurrent}
@@ -526,7 +527,7 @@ export default function SecuritySettingsScreen() {
                     testID="current-password"
                   />
                 </ProovraFormField>
-                <ProovraFormField label="New password">
+                <ProovraFormField label={mobileCopy("New password")}>
                   <ProovraInput
                     value={next}
                     onChangeText={setNext}
@@ -549,7 +550,7 @@ export default function SecuritySettingsScreen() {
                   ))}
                 </View>
                 <ProovraFormField
-                  label="Confirm new password"
+                  label={mobileCopy("Confirm new password")}
                   error={confirm.length > 0 && confirm !== next ? "The two new passwords do not match." : null}
                 >
                   <ProovraInput
@@ -565,10 +566,10 @@ export default function SecuritySettingsScreen() {
                     value={revokeOthersOnChange}
                     onValueChange={setRevokeOthersOnChange}
                     disabled={savingPassword}
-                    accessibilityLabel="Sign out my other sessions after the change"
+                    accessibilityLabel={mobileCopy("Sign out my other sessions after the change")}
                   />
                   <ProovraText variant="bodySm" style={styles.flex1}>
-                    Sign out my other sessions after the change
+                    {mobileCopy("Sign out my other sessions after the change")}
                   </ProovraText>
                 </View>
                 {blocker && (current || next || confirm) ? (
@@ -586,7 +587,7 @@ export default function SecuritySettingsScreen() {
                   </ProovraText>
                 ) : null}
                 <ProovraButton
-                  label="Change password"
+                  label={mobileCopy("Change password")}
                   loading={savingPassword}
                   disabled={blocker !== null}
                   onPress={() => void changePassword()}
@@ -596,11 +597,11 @@ export default function SecuritySettingsScreen() {
           ) : null}
 
           {/* --------------------------------------------------- Two-factor */}
-          <ProovraPageSection title="Two-factor authentication">
+          <ProovraPageSection title={mobileCopy("Two-factor authentication")}>
             {mfa === null ? (
               <ProovraEmpty
                 presence="inline"
-                title="Two-factor status unavailable"
+                title={mobileCopy("Two-factor status unavailable")}
                 purpose="This section could not be loaded."
               />
             ) : activeFactors.length === 0 ? (
@@ -608,7 +609,7 @@ export default function SecuritySettingsScreen() {
                 <ProovraEmpty
                   presence="inline"
                   framed={false}
-                  title="No second factor"
+                  title={mobileCopy("No second factor")}
                   purpose="Your password alone can sign in to this account."
                 />
                 {/* Adding a factor, not only removing one. */}
@@ -625,7 +626,7 @@ export default function SecuritySettingsScreen() {
                   </ProovraText>
                 ) : mfa.recoveryCodesLow ? (
                   <ProovraText variant="label" color={theme.color.status.risk.fg}>
-                    Regenerate before you run out.
+                    {mobileCopy("Regenerate before you run out.")}
                   </ProovraText>
                 ) : null}
                 {codes?.singleFactorHint ? (
@@ -639,10 +640,10 @@ export default function SecuritySettingsScreen() {
                       <ProovraText variant="bodySm" weight="semibold">
                         {f.label || "Authenticator app"}
                       </ProovraText>
-                      <ProovraBadge label="Active" tone="verified" />
+                      <ProovraBadge label={mobileCopy("Active")} tone="verified" />
                     </View>
                     <ProovraButton
-                      label="Remove"
+                      label={mobileCopy("Remove")}
                       variant="secondary"
                       fullWidth={false}
                       disabled={acting}
@@ -668,12 +669,12 @@ export default function SecuritySettingsScreen() {
 
           {/* ----------------------------------------------------- Sessions */}
           <ProovraPageSection
-            title="Your active sessions"
-            description="Sessions you are signed into right now. Your current session is listed first and is never revoked by “Sign out other sessions”."
+            title={mobileCopy("Your active sessions")}
+            description={mobileCopy("Sessions you are signed into right now. Your current session is listed first and is never revoked by “Sign out other sessions”.")}
             actions={
               sessions && sessions.otherCount > 0 ? (
                 <ProovraButton
-                  label="Sign out other sessions"
+                  label={mobileCopy("Sign out other sessions")}
                   variant="secondary"
                   fullWidth={false}
                   onPress={() => setPending({ kind: "revoke-others", count: sessions.otherCount })}
@@ -682,11 +683,11 @@ export default function SecuritySettingsScreen() {
             }
           >
             {sessions === null ? (
-              <ProovraEmpty presence="inline" title="Could not load sessions." />
+              <ProovraEmpty presence="inline" title={mobileCopy("Could not load sessions.")} />
             ) : sessions.sessions.length === 0 || !paged ? (
               <ProovraEmpty
                 presence="inline"
-                title="Session inventory unavailable"
+                title={mobileCopy("Session inventory unavailable")}
                 purpose="Your current sign-in is active, but no session records could be listed right now. Try again shortly."
               />
             ) : (
@@ -696,14 +697,14 @@ export default function SecuritySettingsScreen() {
                   paged.others.map(sessionRow)
                 ) : (
                   <ProovraText variant="label" color={theme.color.ink.muted}>
-                    No other active sessions.
+                    {mobileCopy("No other active sessions.")}
                   </ProovraText>
                 )}
                 {paged.hiddenCount > 0 ? (
                   <ProovraButton
                     label={
                       sessionsExpanded
-                        ? "Show fewer sessions"
+                        ? mobileCopy("Show fewer sessions")
                         : `Show ${paged.hiddenCount} more ${paged.hiddenCount === 1 ? "session" : "sessions"}`
                     }
                     variant="ghost"
@@ -717,11 +718,11 @@ export default function SecuritySettingsScreen() {
 
           {/* --------------------------------------------- Security activity */}
           <ProovraPageSection
-            title="Account & security activity"
-            description="Bounded timeline of authentication, profile, preference, and membership events tied to your account. Older events live in the platform audit log."
+            title={mobileCopy("Account & security activity")}
+            description={mobileCopy("Bounded timeline of authentication, profile, preference, and membership events tied to your account. Older events live in the platform audit log.")}
           >
             {events === null ? (
-              <ProovraEmpty presence="inline" title="Could not load security events." />
+              <ProovraEmpty presence="inline" title={mobileCopy("Could not load security events.")} />
             ) : events.length > 0 ? (
               <ProovraCard>
                 {events.slice(0, eventsVisible).map((e) => (
@@ -748,7 +749,7 @@ export default function SecuritySettingsScreen() {
                           accessibilityLabel={`Technical details: ${e.label}`}
                           onPress={() => setOpenEvent((cur) => (cur === e.id ? null : e.id))}
                         >
-                          Technical details
+                          {mobileCopy("Technical details")}
                         </ProovraText>
                       ) : null}
                       {openEvent === e.id
@@ -773,7 +774,7 @@ export default function SecuritySettingsScreen() {
             ) : (
               <ProovraEmpty
                 presence="inline"
-                title="No security events in the recent window"
+                title={mobileCopy("No security events in the recent window")}
                 purpose="Identity and auth events tied to your account appear here as they occur."
               />
             )}
@@ -789,12 +790,12 @@ export default function SecuritySettingsScreen() {
           pending?.kind === "unlink"
             ? `Disconnect ${pending.label}?`
             : pending?.kind === "revoke-others"
-              ? "Sign out other sessions?"
+              ? mobileCopy("Sign out other sessions?")
               : pending?.kind === "revoke-session"
                 ? `Sign out ${pending.label}?`
                 : pending?.kind === "regenerate"
                   ? (codes?.confirmTitle ?? "Regenerate recovery codes?")
-                  : "Remove two-factor authentication?"
+                  : mobileCopy("Remove two-factor authentication?")
         }
         consequence={
           pending?.kind === "unlink"
@@ -827,7 +828,7 @@ export default function SecuritySettingsScreen() {
       />
       <StepUpSheet
         challenge={stepUp.challenge}
-        title="Verify it's you"
+        title={mobileCopy("Verify it's you")}
         busy={acting || savingPassword}
         onSubmit={(proof) =>
           void stepUp.retry(proof, (err) => addToast(toSafeUserError(err).message, "error"))

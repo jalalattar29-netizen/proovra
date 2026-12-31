@@ -1,3 +1,4 @@
+import { useMobileCopy } from "../mobile-copy";
 /**
  * THE RECORDED-LOCATION PANEL (native) — the same contract as the web's
  * `components/capture-location/CaptureLocationMapPanel.tsx` (2026-10-18), by
@@ -50,6 +51,7 @@ export function CaptureLocationMap({
   /** Test/override seam. Omitted: the deployment's source; null: no imagery. */
   tileTemplate?: string | null;
 }) {
+  const mobileCopy = useMobileCopy();
   const valid = isValidCaptureCoordinatePair({ lat, lng });
   const accuracy = typeof accuracyMeters === "number" && Number.isFinite(accuracyMeters) && accuracyMeters >= 0 ? accuracyMeters : null;
   const source: InteractiveMapTileSource | null =
@@ -78,10 +80,10 @@ export function CaptureLocationMap({
 
   if (!valid || !display) {
     return (
-      <View style={card} testID="capture-location-map" accessibilityLabel="Recorded location">
-        <ProovraText variant="bodySm" weight="semibold">Location unavailable</ProovraText>
+      <View style={card} testID="capture-location-map" accessibilityLabel={mobileCopy("Recorded location")}>
+        <ProovraText variant="bodySm" weight="semibold">{mobileCopy("Location unavailable")}</ProovraText>
         <ProovraText variant="label" color={theme.color.ink.secondary}>
-          The recorded coordinates are not valid, so no map or location link is shown.
+          {mobileCopy("The recorded coordinates are not valid, so no map or location link is shown.")}
         </ProovraText>
       </View>
     );
@@ -94,9 +96,9 @@ export function CaptureLocationMap({
   const coordinates = `${display.latLabel}, ${display.lngLabel}`;
 
   return (
-    <View style={card} testID="capture-location-map" accessibilityLabel="Recorded location">
+    <View style={card} testID="capture-location-map" accessibilityLabel={mobileCopy("Recorded location")}>
       <ProovraText variant="label" weight="semibold" color={theme.color.ink.secondary}>
-        Recorded location
+        {mobileCopy("Recorded location")}
       </ProovraText>
       <ProovraText variant="bodySm" weight="semibold" selectable>
         {coordinates}
@@ -172,7 +174,7 @@ export function CaptureLocationMap({
       ) : awaitingConsent ? (
         <View style={{ gap: theme.space.s2 }} testID="capture-location-map-consent">
           <ProovraButton
-            label="Load interactive map"
+            label={mobileCopy("Load interactive map")}
             variant="secondary"
             fullWidth={false}
             onPress={() => setConsented(true)}
@@ -183,7 +185,7 @@ export function CaptureLocationMap({
         </View>
       ) : (
         <ProovraText variant="label" color={theme.color.ink.muted} testID="capture-location-map-unavailable">
-          Map preview unavailable
+          {mobileCopy("Map preview unavailable")}
         </ProovraText>
       )}
       {showTiles ? (
@@ -191,7 +193,7 @@ export function CaptureLocationMap({
           {CAPTURE_LOCATION_MAP_ATTRIBUTION}
         </ProovraText>
       ) : null}
-      <ProovraButton label="Open in map" variant="secondary" fullWidth={false} onPress={() => void Linking.openURL(display.externalMapUrl)} />
+      <ProovraButton label={mobileCopy("Open in map")} variant="secondary" fullWidth={false} onPress={() => void Linking.openURL(display.externalMapUrl)} />
       <ProovraText variant="label" color={theme.color.ink.muted}>
         {BOUNDARY}
       </ProovraText>

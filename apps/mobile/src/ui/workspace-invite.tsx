@@ -1,3 +1,4 @@
+import { useMobileCopy } from "../mobile-copy";
 /**
  * WORKSPACE INVITATION SCREEN BODY (T-15) — see src/product/workspace-invite.ts.
  * Renders exactly the view `resolveInvitationView` (shared with the web)
@@ -45,6 +46,7 @@ import { ProovraButton, ProovraCard, ProovraScreen, ProovraSection, ProovraText 
 import { ProovraDetailRows } from "./patterns";
 
 export function WorkspaceInvite({ token }: { token: string }) {
+  const mobileCopy = useMobileCopy();
   const router = useRouter();
   const { token: session, authReady, setToken, user } = useAuth();
   const [lookup, setLookup] = useState<InvitationLookupOutcome>({ kind: "pending" });
@@ -229,7 +231,7 @@ export function WorkspaceInvite({ token }: { token: string }) {
 
   return (
     <ProovraScreen width="form">
-      <ProovraSection title="Invitation">
+      <ProovraSection title={mobileCopy("Invitation")}>
         <ProovraCard>
           <View style={{ gap: theme.space.s3 }} testID={`workspace-invite-${view.kind}`}>
             <ProovraText variant="h3" weight="semibold">{copy.title}</ProovraText>
@@ -251,7 +253,7 @@ export function WorkspaceInvite({ token }: { token: string }) {
                   key={a}
                   label={
                     a === "send-verification" && verificationSent
-                      ? "Verification email sent"
+                      ? mobileCopy("Verification email sent")
                       : WORKSPACE_INVITE_ACTION_LABEL[a]
                   }
                   variant={i === 0 ? "primary" : "secondary"}

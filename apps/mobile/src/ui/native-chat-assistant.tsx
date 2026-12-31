@@ -1,3 +1,4 @@
+import { useMobileCopy } from "../mobile-copy";
 import React, { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
@@ -158,6 +159,7 @@ export function assistantConversationBoundary(
 }
 
 export function NativeChatAssistant() {
+  const mobileCopy = useMobileCopy();
   const path = usePathname();
   const platform = usePlatformContext();
   const { width, height } = useWindowDimensions();
@@ -324,7 +326,7 @@ export function NativeChatAssistant() {
       <Pressable
         testID="native-ai-launcher"
         accessibilityRole="button"
-        accessibilityLabel="Open PROOVRA assistant"
+        accessibilityLabel={mobileCopy("Open PROOVRA assistant")}
         onPress={() => setOpen(true)}
         style={styles.launcher}
       >
@@ -344,7 +346,7 @@ export function NativeChatAssistant() {
           <Pressable
             style={StyleSheet.absoluteFillObject}
             onPress={() => setOpen(false)}
-            accessibilityLabel="Close assistant"
+            accessibilityLabel={mobileCopy("Close assistant")}
           />
 
           <View
@@ -367,19 +369,17 @@ export function NativeChatAssistant() {
             <View style={styles.header}>
               <View style={{ flex: 1 }}>
                 <Text style={styles.title}>
-                  PROOVRA Assistant
+                  {mobileCopy("PROOVRA Assistant")}
                 </Text>
 
                 <Text style={styles.disclosure}>
-                  Advisory only. Answers questions about using PROOVRA.
-                  Does not determine evidence authenticity or provide
-                  legal advice.
+                  {mobileCopy("Advisory only. Answers questions about using PROOVRA. Does not determine evidence authenticity or provide legal advice.")}
                 </Text>
               </View>
 
               <Pressable
                 onPress={() => setOpen(false)}
-                accessibilityLabel="Close assistant"
+                accessibilityLabel={mobileCopy("Close assistant")}
                 hitSlop={12}
               >
                 <Feather name="x" size={24} color="#263348" />
@@ -398,7 +398,7 @@ export function NativeChatAssistant() {
               {turns.length === 0 ? (
                 <>
                   <Text style={styles.lead}>
-                    Ask about capturing, organising or verifying evidence.
+                    {mobileCopy("Ask about capturing, organising or verifying evidence.")}
                   </Text>
 
                   {QUESTIONS.map((question) => (
@@ -457,8 +457,8 @@ export function NativeChatAssistant() {
 
             <View style={styles.composer}>
               <TextInput
-                accessibilityLabel="Ask the assistant"
-                placeholder="Ask a question..."
+                accessibilityLabel={mobileCopy("Ask the assistant")}
+                placeholder={mobileCopy("Ask a question...")}
                 value={draft}
                 onChangeText={setDraft}
                 multiline
@@ -469,7 +469,7 @@ export function NativeChatAssistant() {
 
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel="Send message"
+                accessibilityLabel={mobileCopy("Send message")}
                 disabled={!draft.trim() || !available || busy}
                 onPress={() => void send(draft)}
                 style={[

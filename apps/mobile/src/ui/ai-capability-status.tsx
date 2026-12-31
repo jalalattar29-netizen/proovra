@@ -1,3 +1,4 @@
+import { useMobileCopy } from "../mobile-copy";
 /**
  * LIVE AI CAPABILITY STATUS (T-14) — the touch port of the web
  * AiCapabilityStatusTable: one card per capability instead of a seven-column
@@ -22,6 +23,7 @@ import { theme } from "../theme/theme";
 import { ProovraBadge, ProovraCard, ProovraText } from "./index";
 
 export function AiCapabilityStatus() {
+  const mobileCopy = useMobileCopy();
   const platform = usePlatformContext();
   const teamId = platform.context?.activeTeamId ?? null;
   const [caps, setCaps] = useState<AiCapability[] | null>(null);
@@ -49,11 +51,11 @@ export function AiCapabilityStatus() {
   if (!teamId) return null;
   return (
     <View style={{ gap: theme.space.s2 }} testID="ai-capability-status">
-      <ProovraText variant="h3" weight="semibold">Live AI capability status (this workspace)</ProovraText>
+      <ProovraText variant="h3" weight="semibold">{mobileCopy("Live AI capability status (this workspace)")}</ProovraText>
       <ProovraText variant="label" color={theme.color.ink.secondary}>
-        Computed from the actual platform configuration and this workspace’s AI policy — never inferred from the existence of code or a provider key. Stubs and previews are labelled as such.
+        {mobileCopy("Computed from the actual platform configuration and this workspace’s AI policy — never inferred from the existence of code or a provider key. Stubs and previews are labelled as such.")}
       </ProovraText>
-      {!caps && !error ? <ProovraText variant="label" color={theme.color.ink.muted}>Loading live status…</ProovraText> : null}
+      {!caps && !error ? <ProovraText variant="label" color={theme.color.ink.muted}>{mobileCopy("Loading live status…")}</ProovraText> : null}
       {error ? <ProovraText variant="bodySm" color={theme.color.ink.secondary}>{error}</ProovraText> : null}
       {(caps ?? []).map((c) => (
         <ProovraCard key={c.capability} testID={`ai-capability-${c.capability}`}>

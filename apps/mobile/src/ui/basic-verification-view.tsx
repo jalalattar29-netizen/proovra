@@ -1,3 +1,4 @@
+import { useMobileCopy } from "../mobile-copy";
 /**
  * BASIC PUBLIC VERIFICATION — native (Decision B, 2026-09-29).
  *
@@ -36,9 +37,10 @@ const MATRIX_TONE: Record<VerifyWebTone, "verified" | "pending" | "risk" | "info
 };
 
 function MatrixSection({ matrix }: { matrix: VerifyMatrixView }) {
+  const mobileCopy = useMobileCopy();
   const rtl = useOptionalLocale() === "ar";
   return (
-    <ProovraSection title="Verification matrix">
+    <ProovraSection title={mobileCopy("Verification matrix")}>
       <ProovraCard testID="basic-verification-matrix">
         <ProovraText variant="bodySm" weight="semibold" testID="basic-verification-headline">{matrix.summary}</ProovraText>
         {matrix.rows.map((r) => (
@@ -160,37 +162,38 @@ function packageCheck(p: {
 }
 
 export function BasicVerificationView({ data, matrix = null }: { data: BasicVerification; matrix?: VerifyMatrixView | null }) {
+  const mobileCopy = useMobileCopy();
   const o = data.original;
   return (
     <View style={{ gap: 12 }}>
       {matrix ? <MatrixSection matrix={matrix} /> : null}
-      <ProovraSection title="Original evidence">
+      <ProovraSection title={mobileCopy("Original evidence")}>
         <ProovraCard>
           {/* UC-TRUST-005 — the headline incorporates the stored bytes. */}
           {data.verdict ? <ProovraText variant="bodySm">{data.verdict.label}</ProovraText> : null}
           <Row
-            label="Integrity"
+            label={mobileCopy("Integrity")}
             state={o.state}
             detail={
               o.state === "verified"
-                ? "The signed fingerprint matches the recorded digest, the signature is valid, and the custody chain is intact."
+                ? mobileCopy("The signed fingerprint matches the recorded digest, the signature is valid, and the custody chain is intact.")
                 : o.state === "failed"
                   ? data.storedBytes && (data.storedBytes.checkStatus === "MISMATCH" || data.storedBytes.state === "failed")
-                    ? "The stored original does not match the digest in the signed fingerprint, or it is no longer available at its recorded version."
-                    : "At least one integrity check did not pass."
-                  : "The integrity checks could not all be performed."
+                    ? mobileCopy("The stored original does not match the digest in the signed fingerprint, or it is no longer available at its recorded version.")
+                    : mobileCopy("At least one integrity check did not pass.")
+                  : mobileCopy("The integrity checks could not all be performed.")
             }
           />
           {/* ET-SM-07 — the stored file is a separate statement, with its own date. */}
           {data.storedBytes ? <Row {...storedBytesVerificationRow(data.storedBytes)} /> : null}
           <Row
-            label="Trusted timestamp (RFC 3161)"
+            label={mobileCopy("Trusted timestamp (RFC 3161)")}
             state={data.timestamp.state}
             detail={
               data.timestamp.state === "verified"
                 ? `A trusted timestamp was issued (${fmt(data.timestamp.tokenTimeUtc)}). PROOVRA validated the authority's signature and certificate chain when it was issued, and the token certifies the recorded digest. ${TSA_VALIDATED_QUALIFICATION_STATEMENT}`
                 : data.timestamp.state === "not_checked" && data.timestamp.basis === "TOKEN_OBTAINED_NOT_VALIDATED"
-                  ? "A timestamp token was obtained, but it could not be validated because no timestamp trust anchor was available. It is not presented as a trusted timestamp."
+                  ? mobileCopy("A timestamp token was obtained, but it could not be validated because no timestamp trust anchor was available. It is not presented as a trusted timestamp.")
                   : data.timestamp.state === "not_checked" && data.timestamp.basis === "TOKEN_RECORDED_NOT_VALIDATED"
                   ? `A timestamp token was recorded (${fmt(data.timestamp.tokenTimeUtc)}) before PROOVRA validated timestamp tokens, and it has not been validated since. It is not presented as a trusted timestamp.`
                   : data.timestamp.state === "not_checked"
@@ -198,52 +201,52 @@ export function BasicVerificationView({ data, matrix = null }: { data: BasicVeri
                   ? `A timestamp token was issued (${fmt(data.timestamp.tokenTimeUtc)}). Its imprint was not stored with this record, so it could not be compared here — this is not a mismatch. The authority's signature on the token is not validated here.`
                   : `A timestamp token was issued (${fmt(data.timestamp.tokenTimeUtc)}) and its imprint matches the recorded digest. The authority's signature on the token is not validated here.`
                 : data.timestamp.state === "failed"
-                  ? "The trusted timestamp did not validate: either none was obtained when this record was finalized, or its imprint does not match the recorded digest."
+                  ? mobileCopy("The trusted timestamp did not validate: either none was obtained when this record was finalized, or its imprint does not match the recorded digest.")
                   : data.timestamp.state === "pending"
-                    ? "The timestamp has not been completed yet."
-                    : "No trusted timestamp was issued for this record."
+                    ? mobileCopy("The timestamp has not been completed yet.")
+                    : mobileCopy("No trusted timestamp was issued for this record.")
             }
           />
           <AnchoringRow anchoring={data.anchoring} />
           {/* UC-PROV-001 — the server clock at record creation is never a device-declared capture time. */}
-          <ProovraText variant="bodySm">Server received at (PROOVRA server clock): {fmt(o.serverReceivedAtUtc ?? o.capturedAtUtcDeclared)}</ProovraText>
+          <ProovraText variant="bodySm">{mobileCopy("Server received at (PROOVRA server clock):")} {fmt(o.serverReceivedAtUtc ?? o.capturedAtUtcDeclared)}</ProovraText>
           <ProovraText variant="bodySm">
             {o.deviceDeclaredCaptureAtUtc
               ? `Device-declared capture time (reported by the capture client, not proven): ${fmt(o.deviceDeclaredCaptureAtUtc)}`
-              : "Capture time not available"}
+              : mobileCopy("Capture time not available")}
           </ProovraText>
-          <ProovraText variant="bodySm">Finalized and signed (server): {fmt(o.finalizedAtUtc)}</ProovraText>
+          <ProovraText variant="bodySm">{mobileCopy("Finalized and signed (server):")} {fmt(o.finalizedAtUtc)}</ProovraText>
           <ProovraText variant="bodySm" mono selectable>
             SHA-256: {o.fileSha256 ?? "—"}
           </ProovraText>
         </ProovraCard>
       </ProovraSection>
-      <ProovraSection title="Issued materials">
+      <ProovraSection title={mobileCopy("Issued materials")}>
         <ProovraCard>
           <Row
-            label="Report"
+            label={mobileCopy("Report")}
             state={data.report.issued ? "verified" : "not_issued"}
             badge={data.report.issued ? "Issued" : undefined}
             detail={
               data.report.issued
                 ? `Version ${data.report.latestVersion} issued ${fmt(data.report.issuedAtUtc)}.`
-                : "No report has been issued for this record."
+                : mobileCopy("No report has been issued for this record.")
             }
           />
           <Row
-            label="Verification package"
+            label={mobileCopy("Verification package")}
             state={data.package.issued ? "verified" : "not_issued"}
             badge={data.package.issued ? "Issued" : undefined}
             detail={
               data.package.issued
                 ? `Certifies report version ${data.package.certifiesReportVersion}; assembled ${fmt(data.package.assembledAtUtc)}.${packageCheck(data.package)}`
                 : data.package.latestReportLacksPackage
-                  ? "The latest report has no verification package yet."
-                  : "No verification package has been issued for this record."
+                  ? mobileCopy("The latest report has no verification package yet.")
+                  : mobileCopy("No verification package has been issued for this record.")
             }
           />
           <ProovraText variant="bodySm">
-            “Issued” means the document exists and its digest is recorded. Its contents are available only to people the owner authorizes.
+            {mobileCopy("“Issued” means the document exists and its digest is recorded. Its contents are available only to people the owner authorizes.")}
           </ProovraText>
         </ProovraCard>
       </ProovraSection>

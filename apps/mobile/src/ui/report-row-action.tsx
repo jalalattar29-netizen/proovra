@@ -1,3 +1,4 @@
+import { useMobileCopy } from "../mobile-copy";
 /**
  * REPORT ROW ACTION (T-14 ReportsIndex) — the server's verbs on one Reports
  * row, PER OUTPUT: POST /v1/evidence/:id/reports/regenerate with the intent
@@ -23,6 +24,7 @@ import { theme } from "../theme/theme";
 import { ProovraBadge, ProovraButton, ProovraText } from "./index";
 
 export function ReportRowAction({ row, onRequested }: { row: ArtifactRow; onRequested?: () => void }) {
+  const mobileCopy = useMobileCopy();
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -73,7 +75,7 @@ export function ReportRowAction({ row, onRequested }: { row: ArtifactRow; onRequ
           return (
             <ProovraButton
               key={output}
-              label={busy ? "Requesting…" : label}
+              label={busy ? mobileCopy("Requesting…") : label}
               accessibilityLabel={`${label}: ${row.displayTitle}`}
               variant="secondary"
               fullWidth={false}

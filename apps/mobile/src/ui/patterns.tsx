@@ -1,3 +1,4 @@
+import { useMobileCopy } from "../mobile-copy";
 /**
  * CANONICAL NATIVE PATTERN RENDERERS.
  *
@@ -319,11 +320,12 @@ export function ProovraCursorPager({
   loading?: boolean;
   onLoadMore: () => void;
 }) {
+  const mobileCopy = useMobileCopy();
   if (!hasMore) return null;
   return (
     <View style={styles.pager}>
       <ProovraButton
-        label={loading ? "Loading…" : "Load more"}
+        label={loading ? mobileCopy("Loading…") : mobileCopy("Load more")}
         variant="secondary"
         disabled={!!loading}
         onPress={onLoadMore}
@@ -535,6 +537,7 @@ export function ProovraConfirmSheet({
   /** Disable the confirm button until the inputs are valid. */
   confirmDisabled?: boolean;
 }) {
+  const mobileCopy = useMobileCopy();
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onCancel}>
       <Pressable style={styles.scrim} onPress={busy ? undefined : onCancel} accessibilityLabel={cancelLabel} />
@@ -551,7 +554,7 @@ export function ProovraConfirmSheet({
         <View style={styles.sheetActions}>
           <ProovraButton label={cancelLabel} variant="ghost" disabled={!!busy} onPress={onCancel} />
           <ProovraButton
-            label={busy ? "Working…" : confirmLabel}
+            label={busy ? mobileCopy("Working…") : confirmLabel}
             variant={tone === "danger" ? "danger" : "primary"}
             disabled={!!busy || !!confirmDisabled}
             onPress={onConfirm}
@@ -667,9 +670,10 @@ export function ProovraAsyncView<T>({
   empty: React.ReactNode;
   children: React.ReactNode;
 }) {
+  const mobileCopy = useMobileCopy();
   if (loading) {
     return (
-      <View style={styles.stateBlock} accessibilityLabel="Loading">
+      <View style={styles.stateBlock} accessibilityLabel={mobileCopy("Loading")}>
         <ActivityIndicator color={theme.color.accent.a500} />
       </View>
     );
@@ -687,7 +691,7 @@ export function ProovraAsyncView<T>({
         ) : null}
         {onRetry ? (
           <View style={styles.gapTop}>
-            <ProovraButton label="Try again" variant="secondary" onPress={onRetry} />
+            <ProovraButton label={mobileCopy("Try again")} variant="secondary" onPress={onRetry} />
           </View>
         ) : null}
       </View>

@@ -1,3 +1,4 @@
+import { useMobileCopy } from "../../src/mobile-copy";
 /**
  * UC-2 — Android Direct Screen Capture screen.
  *
@@ -86,6 +87,7 @@ import {
 } from "../../src/ui";
 
 export default function ScreenCaptureScreen() {
+  const mobileCopy = useMobileCopy();
   const router = useRouter();
   const toast = useToast();
   const personalSpace = usePersonalSpaceAllowed();
@@ -473,21 +475,21 @@ export default function ScreenCaptureScreen() {
   if (!personalSpace.allowed) {
     return (
       <ProovraScreen scroll={false}>
-        <ProovraEmptyState title={PERSONAL_SPACE_UNAVAILABLE_TITLE} message={PERSONAL_SPACE_UNAVAILABLE_MESSAGE} action={<ProovraButton label="Back" fullWidth={false} onPress={() => router.back()} />} />
+        <ProovraEmptyState title={PERSONAL_SPACE_UNAVAILABLE_TITLE} message={PERSONAL_SPACE_UNAVAILABLE_MESSAGE} action={<ProovraButton label={mobileCopy("Back")} fullWidth={false} onPress={() => router.back()} />} />
       </ProovraScreen>
     );
   }
   if (!supported) {
     return (
       <ProovraScreen scroll={false}>
-        <ProovraEmptyState title="Android only" message="Direct Screen Capture uses Android's screen-capture system and is not available on this device." action={<ProovraButton label="Back" fullWidth={false} onPress={() => router.back()} />} />
+        <ProovraEmptyState title={mobileCopy("Android only")} message={mobileCopy("Direct Screen Capture uses Android's screen-capture system and is not available on this device.")} action={<ProovraButton label={mobileCopy("Back")} fullWidth={false} onPress={() => router.back()} />} />
       </ProovraScreen>
     );
   }
 
   return (
     <ProovraScreen>
-      <ProovraSection title="Direct Screen Capture">
+      <ProovraSection title={mobileCopy("Direct Screen Capture")}>
         {state.phase === "intro" && foreignCapture && (
           <ProovraCard style={styles.card}>
             <ProovraText variant="body" weight="semibold">{FOREIGN_RESIDUE_COPY.frames.title}</ProovraText>
@@ -497,17 +499,17 @@ export default function ScreenCaptureScreen() {
 
         {state.phase === "intro" && !foreignCapture && notificationDenied && (
           <ProovraCard style={styles.card}>
-            <ProovraText variant="body" weight="semibold">Notifications are off</ProovraText>
+            <ProovraText variant="body" weight="semibold">{mobileCopy("Notifications are off")}</ProovraText>
             <ProovraText variant="bodySm" color={theme.color.ink.secondary}>{NOTIFICATION_DENIED_COPY.frames}</ProovraText>
-            <ProovraButton label="Continue with PROOVRA's own screen only" loading={busy} onPress={() => void start({ notificationAcknowledged: true })} />
-            <ProovraButton label="Cancel" variant="ghost" onPress={() => setNotificationDenied(false)} />
+            <ProovraButton label={mobileCopy("Continue with PROOVRA's own screen only")} loading={busy} onPress={() => void start({ notificationAcknowledged: true })} />
+            <ProovraButton label={mobileCopy("Cancel")} variant="ghost" onPress={() => setNotificationDenied(false)} />
           </ProovraCard>
         )}
 
         {state.phase === "intro" && !foreignCapture && !notificationDenied && (
           <ProovraCard style={styles.card}>
             <ProovraText variant="body" color={theme.color.ink.secondary}>
-              PROOVRA will capture what is shown on your screen, using Android's own screen-capture permission. Before it starts:
+              {mobileCopy("PROOVRA will capture what is shown on your screen, using Android's own screen-capture permission. Before it starts:")}
             </ProovraText>
             <Bullet text="Android will ask you to allow screen capture." />
             <Bullet text="Anything visible on screen can become evidence — including sensitive information." />
@@ -516,13 +518,13 @@ export default function ScreenCaptureScreen() {
             {/* Decision 2 — the Location choice, read BEFORE Android's consent. */}
             <View style={styles.toggleRow}>
               <View style={styles.toggleText}>
-                <ProovraText variant="bodySm" weight="semibold">Location</ProovraText>
+                <ProovraText variant="bodySm" weight="semibold">{mobileCopy("Location")}</ProovraText>
                 <ProovraText variant="label" color={theme.color.ink.secondary}>
                   {useLocation
-                    ? "Included — read once, before the capture starts."
+                    ? mobileCopy("Included — read once, before the capture starts.")
                     : locationRequired
-                      ? "Required by the selected plan."
-                      : "Not included."}
+                      ? mobileCopy("Required by the selected plan.")
+                      : mobileCopy("Not included.")}
                 </ProovraText>
               </View>
               <Switch
@@ -532,52 +534,52 @@ export default function ScreenCaptureScreen() {
                   setLocationNote(null);
                   locationRef.current = null;
                 }}
-                accessibilityLabel="Include location metadata"
+                accessibilityLabel={mobileCopy("Include location metadata")}
               />
             </View>
             {locationNote ? (
               <ProovraText variant="label" color={theme.color.ink.secondary} testID="screen-location-status">{locationNote}</ProovraText>
             ) : null}
             <ProovraText variant="label" color={theme.color.ink.muted} style={styles.caveat}>
-              A screen capture records what your device displayed. It does not establish that the content is true, who authored it, or that an app or account shown is genuine.
+              {mobileCopy("A screen capture records what your device displayed. It does not establish that the content is true, who authored it, or that an app or account shown is genuine.")}
             </ProovraText>
             {/* UC-LCH-001 — the canonical screen-capture disclosure. */}
-            <ProovraText variant="label" color={theme.color.accent.a600} accessibilityRole="link" accessibilityLabel="How screen capture works" onPress={() => router.push("/legal/screen-capture")}>
-              How screen capture works
+            <ProovraText variant="label" color={theme.color.accent.a600} accessibilityRole="link" accessibilityLabel={mobileCopy("How screen capture works")} onPress={() => router.push("/legal/screen-capture")}>
+              {mobileCopy("How screen capture works")}
             </ProovraText>
             <CaptureDestination workspace={workspace} />
             <ProovraButton
-              label="Start Screen Capture"
+              label={mobileCopy("Start Screen Capture")}
               loading={busy}
               disabled={(locationRequired && !useLocation) || workspace.state !== "resolved"}
               onPress={() => void start()}
             />
-            <ProovraButton label="Cancel" variant="ghost" onPress={() => router.back()} />
+            <ProovraButton label={mobileCopy("Cancel")} variant="ghost" onPress={() => router.back()} />
           </ProovraCard>
         )}
 
         {state.phase === "active" && (
           <ProovraCard style={styles.card}>
-            <ProovraBadge tone="pending" label="Screen capture active" />
-            <ProovraText variant="body" weight="semibold">Captured {state.frameCount} frame(s).</ProovraText>
+            <ProovraBadge tone="pending" label={mobileCopy("Screen capture active")} />
+            <ProovraText variant="body" weight="semibold">{mobileCopy("Captured")} {state.frameCount} {mobileCopy("frame(s).")}</ProovraText>
             <ProovraText variant="label" color={theme.color.ink.muted} style={styles.caveat}>
               {notificationDenied
-                ? "Notifications are off, so there is no Capture Frame notification: only PROOVRA's own screen can be captured, with the button below."
-                : "Leave PROOVRA and open the app you want to capture, then tap Capture Frame from the notification. You can also capture PROOVRA's own screen here."}
+                ? mobileCopy("Notifications are off, so there is no Capture Frame notification: only PROOVRA's own screen can be captured, with the button below.")
+                : mobileCopy("Leave PROOVRA and open the app you want to capture, then tap Capture Frame from the notification. You can also capture PROOVRA's own screen here.")}
             </ProovraText>
-            <ProovraButton label="Capture Frame" loading={busy} onPress={captureFrame} />
-            <ProovraButton label="Stop &amp; Review" variant="secondary" onPress={stop} />
+            <ProovraButton label={mobileCopy("Capture Frame")} loading={busy} onPress={captureFrame} />
+            <ProovraButton label={mobileCopy("Stop & Review")} variant="secondary" onPress={stop} />
           </ProovraCard>
         )}
 
         {state.phase === "review" && (
           <ProovraCard style={styles.card}>
-            <ProovraText variant="body" weight="semibold">{state.frameCount} frame(s) captured.</ProovraText>
+            <ProovraText variant="body" weight="semibold">{state.frameCount} {mobileCopy("frame(s) captured.")}</ProovraText>
             <ProovraText variant="label" color={theme.color.ink.muted} style={styles.caveat}>
-              The frames are on this device. Adding them to your capture session uploads them and verifies each frame&apos;s integrity on the server. You review and finish the session in Capture, and nothing is signed until you do.
+              {mobileCopy("The frames are on this device. Adding them to your capture session uploads them and verifies each frame's integrity on the server. You review and finish the session in Capture, and nothing is signed until you do.")}
             </ProovraText>
-            <ProovraButton label="Add to capture session" onPress={stageForReview} />
-            <ProovraButton label="Discard" variant="ghost" onPress={reset} />
+            <ProovraButton label={mobileCopy("Add to capture session")} onPress={stageForReview} />
+            <ProovraButton label={mobileCopy("Discard")} variant="ghost" onPress={reset} />
           </ProovraCard>
         )}
 
@@ -585,8 +587,8 @@ export default function ScreenCaptureScreen() {
           <ProovraCard style={styles.card}>
             <ProovraBadge tone="pending" label={`Upload paused (${state.frameCount} frame(s) kept)`} />
             <ProovraText variant="bodySm" color={theme.color.ink.secondary}>{state.message}</ProovraText>
-            <ProovraButton label="Retry upload" onPress={() => void stageForReview()} />
-            <ProovraButton label="Discard" variant="ghost" onPress={reset} />
+            <ProovraButton label={mobileCopy("Retry upload")} onPress={() => void stageForReview()} />
+            <ProovraButton label={mobileCopy("Discard")} variant="ghost" onPress={reset} />
           </ProovraCard>
         )}
 
@@ -598,18 +600,18 @@ export default function ScreenCaptureScreen() {
           <ProovraCard style={styles.card} testID="screen-staged">
             <ProovraBadge tone="pending" label={`Staged (${state.frameCount} frame(s))`} />
             <ProovraText variant="label" color={theme.color.ink.muted} style={styles.caveat}>
-              This capture is its own evidence record, pending in Capture. It is not evidence until you finish it there. Capturing another starts a new, separate record — this one stays pending.
+              {mobileCopy("This capture is its own evidence record, pending in Capture. It is not evidence until you finish it there. Capturing another starts a new, separate record — this one stays pending.")}
             </ProovraText>
-            <ProovraButton label="Review in Capture" onPress={reviewInCapture} />
-            <ProovraButton label="Capture another" variant="secondary" onPress={reset} />
+            <ProovraButton label={mobileCopy("Review in Capture")} onPress={reviewInCapture} />
+            <ProovraButton label={mobileCopy("Capture another")} variant="secondary" onPress={reset} />
           </ProovraCard>
         )}
 
         {state.phase === "error" && (
           <ProovraCard style={styles.card}>
             <ProovraText variant="body" color={theme.color.status.risk.fg}>{state.message}</ProovraText>
-            {state.recoverable && <ProovraButton label="Try Again" onPress={reset} />}
-            <ProovraButton label="Back to Capture" variant="ghost" onPress={() => router.back()} />
+            {state.recoverable && <ProovraButton label={mobileCopy("Try Again")} onPress={reset} />}
+            <ProovraButton label={mobileCopy("Back to Capture")} variant="ghost" onPress={() => router.back()} />
           </ProovraCard>
         )}
       </ProovraSection>

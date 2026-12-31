@@ -1,3 +1,4 @@
+import { useMobileCopy } from "../../src/mobile-copy";
 /**
  * SPACES — the native port of `/workspaces`
  * (`apps/web/components/workspace-admin/WorkspaceAdministrationHome.tsx`).
@@ -73,6 +74,7 @@ function SpaceRow({
   busy: boolean;
   onSwitch: () => void;
 }) {
+  const mobileCopy = useMobileCopy();
   const summary = spaceSummaryLine(space);
   return (
     <ProovraListRow
@@ -83,10 +85,10 @@ function SpaceRow({
       onPress={active || busy ? undefined : onSwitch}
       trailing={
         active ? (
-          <ProovraBadge label="Working here" tone="verified" />
+          <ProovraBadge label={mobileCopy("Working here")} tone="verified" />
         ) : (
           <ProovraText variant="label" color={theme.color.accent.a600}>
-            Switch
+            {mobileCopy("Switch")}
           </ProovraText>
         )
       }
@@ -95,6 +97,7 @@ function SpaceRow({
 }
 
 export default function SpacesScreen() {
+  const mobileCopy = useMobileCopy();
   const router = useRouter();
   const { addToast } = useToast();
   const { loading, error, envelope, context, refresh } = usePlatformContext();
@@ -144,12 +147,12 @@ export default function SpacesScreen() {
   return (
     <ProovraScreen shell testID="spaces">
       <ProovraPageHeader
-        title="Spaces"
+        title={mobileCopy("Spaces")}
         eyebrow="Workspace administration"
-        subtitle="Your Personal Space is private to you. Organization workspaces are shared — members, roles and governance live there."
+        subtitle={mobileCopy("Your Personal Space is private to you. Organization workspaces are shared — members, roles and governance live there.")}
         secondaryActions={
           <ProovraButton
-            label="Back"
+            label={mobileCopy("Back")}
             variant="ghost"
             fullWidth={false}
             onPress={() => router.back()}
@@ -157,14 +160,14 @@ export default function SpacesScreen() {
         }
       />
 
-      {loading ? <ProovraLoadingState label="Loading your spaces" /> : null}
+      {loading ? <ProovraLoadingState label={mobileCopy("Loading your spaces")} /> : null}
       {error ? (
-        <ProovraErrorState message="Your spaces could not be loaded." onRetry={refresh} />
+        <ProovraErrorState message={mobileCopy("Your spaces could not be loaded.")} onRetry={refresh} />
       ) : null}
 
       {!loading && !error ? (
         <>
-          <ProovraPageSection title="Personal">
+          <ProovraPageSection title={mobileCopy("Personal")}>
             {view.personal ? (
               <ProovraCard>
                 <SpaceRow
@@ -180,14 +183,14 @@ export default function SpacesScreen() {
               // would offer a space the server would refuse to switch to.
               <ProovraEmpty
                 presence="inline"
-                title="You do not have a Personal Space"
+                title={mobileCopy("You do not have a Personal Space")}
                 purpose="Your organization's policy does not provide one."
               />
             )}
           </ProovraPageSection>
 
           {view.owned.length > 0 ? (
-            <ProovraPageSection title="Your workspaces">
+            <ProovraPageSection title={mobileCopy("Your workspaces")}>
               <ProovraCard>
                 {view.owned.map((s) => (
                   <SpaceRow
@@ -208,7 +211,7 @@ export default function SpacesScreen() {
             "Your workspaces". Same row, same server-authorized switch.
           */}
           {view.shared.length > 0 ? (
-            <ProovraPageSection title="Shared with you">
+            <ProovraPageSection title={mobileCopy("Shared with you")}>
               <ProovraCard>
                 {view.shared.map((s) => (
                   <SpaceRow
@@ -223,11 +226,11 @@ export default function SpacesScreen() {
             </ProovraPageSection>
           ) : null}
 
-          <ProovraPageSection title="Organization workspaces">
+          <ProovraPageSection title={mobileCopy("Organization workspaces")}>
             {view.organization.length === 0 ? (
               <ProovraEmpty
                 presence="inline"
-                title="You are not in any organization workspace."
+                title={mobileCopy("You are not in any organization workspace.")}
               />
             ) : (
               <ProovraCard>
@@ -260,12 +263,12 @@ export default function SpacesScreen() {
               audit — belongs to the Organization, which is a different tenant.
             */}
             <ProovraButton
-              label="Organizations"
+              label={mobileCopy("Organizations")}
               variant="secondary"
               onPress={() => router.push("/organizations")}
             />
             <ProovraButton
-              label="People in this workspace"
+              label={mobileCopy("People in this workspace")}
               variant="secondary"
               onPress={() => router.push("/workspace-people")}
             />

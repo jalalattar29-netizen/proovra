@@ -1,3 +1,4 @@
+import { useMobileCopy } from "../mobile-copy";
 /**
  * TOTP ENROLMENT — adding an authenticator from the device.
  *
@@ -76,6 +77,7 @@ export function TotpSetupStep({
   onVerify: () => void;
   onOpenFailed: (message: string) => void;
 }) {
+  const mobileCopy = useMobileCopy();
   return (
     <>
       {enrollment.otpauthUri ? (
@@ -85,10 +87,10 @@ export function TotpSetupStep({
               No QR code: the authenticator is usually on this same
               phone, and you cannot photograph your own screen.
             */}
-            Open this in your authenticator app, then type the code it shows.
+            {mobileCopy("Open this in your authenticator app, then type the code it shows.")}
           </ProovraText>
           <ProovraButton
-            label="Open in authenticator"
+            label={mobileCopy("Open in authenticator")}
             onPress={() => {
               const uri = enrollment.otpauthUri;
               if (uri) void Linking.openURL(uri).catch(() => {
@@ -102,7 +104,7 @@ export function TotpSetupStep({
       {enrollment.secretBase32 ? (
         <View style={{ gap: theme.space.s2 }}>
           <ProovraText variant="label" weight="semibold" color={theme.color.ink.secondary}>
-            Setup key
+            {mobileCopy("Setup key")}
           </ProovraText>
           {/*
             Selectable, for a phone with no authenticator installed that
@@ -112,7 +114,7 @@ export function TotpSetupStep({
             {enrollment.secretBase32}
           </ProovraText>
           <ProovraButton
-            label="Share the setup key"
+            label={mobileCopy("Share the setup key")}
             variant="ghost"
             fullWidth={false}
             onPress={() => {
@@ -123,13 +125,13 @@ export function TotpSetupStep({
         </View>
       ) : null}
 
-      <ProovraFormField label="Code from your authenticator">
+      <ProovraFormField label={mobileCopy("Code from your authenticator")}>
         <ProovraInput
           value={code}
           onChangeText={onChangeCode}
-          placeholder="6-digit code"
+          placeholder={mobileCopy("6-digit code")}
           keyboardType="number-pad"
-          accessibilityLabel="Authenticator code"
+          accessibilityLabel={mobileCopy("Authenticator code")}
         />
       </ProovraFormField>
 
@@ -144,6 +146,7 @@ export function TotpSetupStep({
 }
 
 export function TotpEnrolment({ onEnrolled }: { onEnrolled: () => void }) {
+  const mobileCopy = useMobileCopy();
   const [stage, setStage] = useState<Stage>({ kind: "idle" });
   const [label, setLabel] = useState("");
   const [code, setCode] = useState("");
@@ -243,19 +246,19 @@ export function TotpEnrolment({ onEnrolled }: { onEnrolled: () => void }) {
     <>
       <ProovraCard>
         <ProovraText variant="label" color={theme.color.ink.secondary}>
-          Protect your account with an authenticator app. After setup, sign-ins require a 6-digit code in addition to your login method — however you sign in.
+          {mobileCopy("Protect your account with an authenticator app. After setup, sign-ins require a 6-digit code in addition to your login method — however you sign in.")}
         </ProovraText>
-        <ProovraFormField label="Name it (optional)">
+        <ProovraFormField label={mobileCopy("Name it (optional)")}>
           <ProovraInput
             value={label}
             onChangeText={setLabel}
-            placeholder="e.g. Personal phone"
+            placeholder={mobileCopy("e.g. Personal phone")}
             autoCapitalize="sentences"
-            accessibilityLabel="Authenticator name"
+            accessibilityLabel={mobileCopy("Authenticator name")}
           />
         </ProovraFormField>
         <ProovraButton
-          label="Set up two-factor authentication"
+          label={mobileCopy("Set up two-factor authentication")}
           variant="secondary"
           fullWidth={false}
           loading={busy && stage.kind === "idle"}
@@ -270,7 +273,7 @@ export function TotpEnrolment({ onEnrolled }: { onEnrolled: () => void }) {
 
       <ProovraSheet
         visible={stage.kind === "enrolling"}
-        title="Set up your authenticator"
+        title={mobileCopy("Set up your authenticator")}
         onClose={() => void cancel()}
       >
         {stage.kind === "enrolling" ? (
@@ -284,7 +287,7 @@ export function TotpEnrolment({ onEnrolled }: { onEnrolled: () => void }) {
               onVerify={() => void verify()}
               onOpenFailed={setMessage}
             />
-            <ProovraButton label="Cancel" variant="ghost" disabled={busy} onPress={() => void cancel()} />
+            <ProovraButton label={mobileCopy("Cancel")} variant="ghost" disabled={busy} onPress={() => void cancel()} />
 
             {message ? (
               <ProovraText variant="label" color={theme.color.status.risk.solid}>
@@ -297,7 +300,7 @@ export function TotpEnrolment({ onEnrolled }: { onEnrolled: () => void }) {
 
       <StepUpSheet
         challenge={stepUp.challenge}
-        title="Confirm adding an authenticator"
+        title={mobileCopy("Confirm adding an authenticator")}
         busy={busy}
         onSubmit={(proof) => {
           setBusy(true);

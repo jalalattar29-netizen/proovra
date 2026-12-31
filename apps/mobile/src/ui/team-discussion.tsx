@@ -1,3 +1,4 @@
+import { useMobileCopy } from "../mobile-copy";
 /**
  * GROUP DISCUSSION (T-14 / sweep S21–S22) — the native port of the web
  * collaboration-team Discussion tab (DiscussionTab.tsx): the group's comments,
@@ -38,6 +39,7 @@ export function TeamDiscussion({
   /** An archived team's discussion is a read-only record (the server refuses writes). */
   archived?: boolean;
 }) {
+  const mobileCopy = useMobileCopy();
   const { user } = useAuth();
   const viewerId = (user as { id?: string } | null)?.id ?? null;
   const { addToast } = useToast();
@@ -132,16 +134,16 @@ export function TeamDiscussion({
         <ProovraText variant="label" color={theme.color.ink.muted}>{COPY.visibility}</ProovraText>
         {archived ? (
           <ProovraText variant="bodySm" color={theme.color.ink.secondary} testID="team-discussion-archived">
-            This team is archived. Its discussion is kept as a read-only record.
+            {mobileCopy("This team is archived. Its discussion is kept as a read-only record.")}
           </ProovraText>
         ) : !canComment ? (
           <ProovraText variant="bodySm" color={theme.color.ink.secondary} testID="team-discussion-read-only">
-            Your role in this team can read its discussion but not write in it.
+            {mobileCopy("Your role in this team can read its discussion but not write in it.")}
           </ProovraText>
         ) : (
         <ProovraCard>
           <View style={{ gap: theme.space.s2 }}>
-            <ProovraFormField label="Write a comment for the team">
+            <ProovraFormField label={mobileCopy("Write a comment for the team")}>
               <ProovraInput value={body} onChangeText={(v) => setBody(v.slice(0, TEAM_COMMENT_MAX))} placeholder={COPY.placeholder} multiline />
             </ProovraFormField>
             <ProovraButton label={busy ? COPY.posting : COPY.post} accessibilityLabel={COPY.post} fullWidth={false} disabled={!body.trim() || busy} onPress={() => void post()} />
@@ -168,10 +170,10 @@ export function TeamDiscussion({
                 </ProovraText>
                 {isEditing ? (
                   <>
-                    <ProovraInput value={editing.draft} onChangeText={(v) => setEditing({ id: c.id, draft: v.slice(0, TEAM_COMMENT_MAX) })} multiline accessibilityLabel="Edit comment" />
+                    <ProovraInput value={editing.draft} onChangeText={(v) => setEditing({ id: c.id, draft: v.slice(0, TEAM_COMMENT_MAX) })} multiline accessibilityLabel={mobileCopy("Edit comment")} />
                     <View style={{ flexDirection: "row", gap: theme.space.s2 }}>
-                      <ProovraButton label="Save" fullWidth={false} disabled={busy} onPress={() => void saveEdit()} />
-                      <ProovraButton label="Cancel" variant="ghost" fullWidth={false} disabled={busy} onPress={() => setEditing(null)} />
+                      <ProovraButton label={mobileCopy("Save")} fullWidth={false} disabled={busy} onPress={() => void saveEdit()} />
+                      <ProovraButton label={mobileCopy("Cancel")} variant="ghost" fullWidth={false} disabled={busy} onPress={() => setEditing(null)} />
                     </View>
                   </>
                 ) : (
@@ -179,8 +181,8 @@ export function TeamDiscussion({
                 )}
                 {!isEditing && !archived && canComment && (mine || canModerate) ? (
                   <View style={{ flexDirection: "row", gap: theme.space.s2 }}>
-                    <ProovraButton label="Edit" accessibilityLabel={`Edit comment ${c.id}`} variant="ghost" fullWidth={false} onPress={() => setEditing({ id: c.id, draft: c.body })} />
-                    <ProovraButton label="Delete" accessibilityLabel={`Delete comment ${c.id}`} variant="ghost" fullWidth={false} onPress={() => remove(c)} />
+                    <ProovraButton label={mobileCopy("Edit")} accessibilityLabel={`Edit comment ${c.id}`} variant="ghost" fullWidth={false} onPress={() => setEditing({ id: c.id, draft: c.body })} />
+                    <ProovraButton label={mobileCopy("Delete")} accessibilityLabel={`Delete comment ${c.id}`} variant="ghost" fullWidth={false} onPress={() => remove(c)} />
                   </View>
                 ) : null}
               </View>

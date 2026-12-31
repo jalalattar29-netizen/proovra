@@ -1,3 +1,4 @@
+import { useMobileCopy } from "../mobile-copy";
 /**
  * "Also here" chip row (T-15) — see src/product/presence.ts.
  * Renders nothing without a workspace + resource, or when nobody else is here.
@@ -28,6 +29,7 @@ export function PresenceIndicator({
   resourceKind: PresenceResourceKind;
   resourceId: string | null;
 }) {
+  const mobileCopy = useMobileCopy();
   const [viewers, setViewers] = useState<PresenceViewer[]>([]);
   const alive = useRef(true);
   // Any workspace/resource change invalidates in-flight responses.
@@ -81,7 +83,7 @@ export function PresenceIndicator({
       style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: theme.space.s1 }}
       testID="presence-indicator"
     >
-      <ProovraText variant="label" color={theme.color.ink.muted}>Also here:</ProovraText>
+      <ProovraText variant="label" color={theme.color.ink.muted}>{mobileCopy("Also here:")}</ProovraText>
       {viewers.slice(0, PRESENCE_VISIBLE_LIMIT).map((v) => (
         <ProovraBadge key={v.userId} tone="info" label={v.displayName} />
       ))}

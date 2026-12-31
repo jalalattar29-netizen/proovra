@@ -1,3 +1,4 @@
+import { useMobileCopy } from "../mobile-copy";
 /**
  * AUTH FORM PARTS — the pieces every web auth card is built from, once.
  *
@@ -122,6 +123,7 @@ export function AuthLegalConsent({
   onOpenDocument: (slug: "terms" | "privacy" | "cookies") => void;
   disabled?: boolean;
 }) {
+  const mobileCopy = useMobileCopy();
   const link = (slug: "terms" | "privacy" | "cookies", text: string) => (
     <ProovraText
       variant="label"
@@ -139,7 +141,7 @@ export function AuthLegalConsent({
       <Pressable
         accessibilityRole="checkbox"
         accessibilityState={{ checked, disabled: !!disabled }}
-        accessibilityLabel="I agree to the Terms of Service, Privacy Policy and Cookie Policy"
+        accessibilityLabel={mobileCopy("I agree to the Terms of Service, Privacy Policy and Cookie Policy")}
         disabled={disabled}
         onPress={onToggle}
         hitSlop={10}
@@ -148,11 +150,11 @@ export function AuthLegalConsent({
         {checked ? <Feather name="check" size={14} color={theme.color.ink.onAccent} /> : null}
       </Pressable>
       <ProovraText variant="label" color={theme.color.ink.secondary} style={styles.flex}>
-        {"I agree to the "}
+        {(mobileCopy("I agree to the "))}
         {link("terms", "Terms of Service")}
         {", "}
         {link("privacy", "Privacy Policy")}
-        {" and "}
+        {(mobileCopy(" and "))}
         {link("cookies", "Cookie Policy")}
         {"."}
       </ProovraText>

@@ -1,3 +1,4 @@
+import { useMobileCopy } from "../mobile-copy";
 /**
  * THE SEARCH CONSOLE'S DISTINCT STATES — the native port of
  * apps/web/app/(app)/search/components/SearchStates.tsx and the "How search
@@ -18,11 +19,12 @@ import { ProovraButton, ProovraCard, ProovraEmptyState, ProovraText } from "./in
 
 /** A. Nothing asked, nothing listed — the resting state. */
 export function SearchPristineState() {
+  const mobileCopy = useMobileCopy();
   return (
     <View testID="search-state-pristine">
       <ProovraEmptyState
-        title="Search across this workspace"
-        message="Search evidence, cases, reports, verification packages and notes. OCR and transcript text appear in results where a record provides them."
+        title={mobileCopy("Search across this workspace")}
+        message={mobileCopy("Search evidence, cases, reports, verification packages and notes. OCR and transcript text appear in results where a record provides them.")}
       />
     </View>
   );
@@ -30,12 +32,13 @@ export function SearchPristineState() {
 
 /** B. A query ran and matched nothing. Not an error. */
 export function SearchNoResultsState({ title, detail, onClearFilters }: { title: string; detail: string; onClearFilters?: () => void }) {
+  const mobileCopy = useMobileCopy();
   return (
     <View testID="search-state-no-results">
       <ProovraEmptyState
         title={title}
         message={detail}
-        action={onClearFilters ? <ProovraButton label="Clear filters" variant="secondary" fullWidth={false} onPress={onClearFilters} /> : undefined}
+        action={onClearFilters ? <ProovraButton label={mobileCopy("Clear filters")} variant="secondary" fullWidth={false} onPress={onClearFilters} /> : undefined}
       />
     </View>
   );
@@ -43,15 +46,16 @@ export function SearchNoResultsState({ title, detail, onClearFilters }: { title:
 
 /** E. The search service could not be reached. Retry + support. */
 export function SearchUnavailableState({ onRetry, retrying, onContactSupport }: { onRetry: () => void; retrying: boolean; onContactSupport: () => void }) {
+  const mobileCopy = useMobileCopy();
   return (
     <View testID="search-state-unavailable">
       <ProovraEmptyState
-        title="Search is temporarily unavailable"
-        message="The secure connection to the data indexing service was interrupted. Try refreshing the page or checking your network status."
+        title={mobileCopy("Search is temporarily unavailable")}
+        message={mobileCopy("The secure connection to the data indexing service was interrupted. Try refreshing the page or checking your network status.")}
         action={
           <View style={styles.actions}>
-            <ProovraButton label={retrying ? "Retrying…" : "Retry Connection"} accessibilityLabel="Retry Connection" fullWidth={false} disabled={retrying} onPress={onRetry} />
-            <ProovraButton label="Contact Support" variant="secondary" fullWidth={false} onPress={onContactSupport} />
+            <ProovraButton label={retrying ? mobileCopy("Retrying…") : mobileCopy("Retry Connection")} accessibilityLabel={mobileCopy("Retry Connection")} fullWidth={false} disabled={retrying} onPress={onRetry} />
+            <ProovraButton label={mobileCopy("Contact Support")} variant="secondary" fullWidth={false} onPress={onContactSupport} />
           </View>
         }
       />
@@ -61,11 +65,12 @@ export function SearchUnavailableState({ onRetry, retrying, onContactSupport }: 
 
 /** The banner that accompanies the outage state, and nothing else. */
 export function SearchUnavailableAlert() {
+  const mobileCopy = useMobileCopy();
   return (
     <View style={[styles.alert, { backgroundColor: theme.color.status.risk.bg, borderColor: theme.color.status.risk.border }]} accessibilityRole="alert" testID="search-alert-unavailable">
-      <ProovraText variant="bodySm" weight="semibold" color={theme.color.status.risk.fg}>Service Connection Interrupted</ProovraText>
+      <ProovraText variant="bodySm" weight="semibold" color={theme.color.status.risk.fg}>{mobileCopy("Service Connection Interrupted")}</ProovraText>
       <ProovraText variant="label" color={theme.color.status.risk.fg}>
-        {"We couldn't reach the search service. Check your connection and try again — your evidence data has not been changed."}
+        {(mobileCopy("We couldn't reach the search service. Check your connection and try again — your evidence data has not been changed."))}
       </ProovraText>
     </View>
   );
@@ -82,11 +87,12 @@ export function SearchActionError({ message }: { message: string }) {
 
 /** F. The workspace refused the request (403/404). No retry: the same grant is refused again. */
 export function SearchRestrictedState() {
+  const mobileCopy = useMobileCopy();
   return (
     <View testID="search-state-restricted">
       <ProovraEmptyState
-        title="Search is not available for this workspace"
-        message="Your current access does not include search in this workspace. Ask a workspace admin if you need it."
+        title={mobileCopy("Search is not available for this workspace")}
+        message={mobileCopy("Your current access does not include search in this workspace. Ask a workspace admin if you need it.")}
       />
     </View>
   );
@@ -94,11 +100,12 @@ export function SearchRestrictedState() {
 
 /** I. Nothing to search yet — no work outstanding, so nothing is promised. */
 export function SearchEmptyWorkspaceState({ workspaceName }: { workspaceName: string | null }) {
+  const mobileCopy = useMobileCopy();
   return (
     <View testID="search-state-empty-workspace">
       <ProovraEmptyState
         title={`No searchable records yet${workspaceName ? ` in "${workspaceName}"` : ""}`}
-        message="Evidence, cases, reports, packages and notes become searchable once they are created in this workspace."
+        message={mobileCopy("Evidence, cases, reports, packages and notes become searchable once they are created in this workspace.")}
       />
     </View>
   );
@@ -106,11 +113,12 @@ export function SearchEmptyWorkspaceState({ workspaceName }: { workspaceName: st
 
 /** H. The workspace's first index is being built. Never beside a count. */
 export function SearchInitializingState({ indexedCount, eligibleCount }: { indexedCount: number; eligibleCount: number }) {
+  const mobileCopy = useMobileCopy();
   return (
     <View testID="search-state-initializing">
       <ProovraEmptyState
-        title="Preparing workspace search…"
-        message={eligibleCount > 0 ? `${indexedCount} of ${eligibleCount} records are searchable so far. This page updates on its own.` : "This page updates on its own."}
+        title={mobileCopy("Preparing workspace search…")}
+        message={eligibleCount > 0 ? `${indexedCount} of ${eligibleCount} records are searchable so far. This page updates on its own.` : mobileCopy("This page updates on its own.")}
       />
     </View>
   );
@@ -132,17 +140,18 @@ export function SearchStalledState({
   recovering: boolean;
   recoveryNotice: string | null;
 }) {
+  const mobileCopy = useMobileCopy();
   return (
     <View testID="search-state-stalled">
       <ProovraEmptyState
-        title="Search indexing is not progressing"
+        title={mobileCopy("Search indexing is not progressing")}
         message={`${indexedCount} of ${eligibleCount} records in this workspace are searchable, and no indexing run is currently making progress. ${
           canRecover ? "Rebuilding will index the outstanding records." : "Indexing is retried automatically; the rest will appear once it catches up."
         }`}
         action={
           <View style={styles.actions}>
             {canRecover ? (
-              <ProovraButton label={recovering ? "Starting…" : "Rebuild index"} accessibilityLabel="Rebuild index" variant="secondary" fullWidth={false} disabled={recovering} onPress={onRecover} />
+              <ProovraButton label={recovering ? mobileCopy("Starting…") : mobileCopy("Rebuild index")} accessibilityLabel={mobileCopy("Rebuild index")} variant="secondary" fullWidth={false} disabled={recovering} onPress={onRecover} />
             ) : (
               <ProovraText variant="label" color={theme.color.ink.muted} center>{SEARCH_RECOVERY_UNAVAILABLE_HINT}</ProovraText>
             )}
@@ -156,13 +165,14 @@ export function SearchStalledState({
 
 /** "How search works" — collapsed by default so results stay primary. */
 export function SearchHelpDisclosure() {
+  const mobileCopy = useMobileCopy();
   const [open, setOpen] = useState(false);
   return (
     <ProovraCard>
       <View style={styles.helpHead}>
-        <ProovraText variant="bodySm" weight="semibold">How search works</ProovraText>
-        <Pressable onPress={() => setOpen((v) => !v)} accessibilityRole="button" accessibilityState={{ expanded: open }} accessibilityLabel={open ? "Hide how search works" : "Show how search works"} hitSlop={8}>
-          <ProovraText variant="label" weight="semibold" color={theme.color.accent.a600}>{open ? "Hide" : "Show"}</ProovraText>
+        <ProovraText variant="bodySm" weight="semibold">{mobileCopy("How search works")}</ProovraText>
+        <Pressable onPress={() => setOpen((v) => !v)} accessibilityRole="button" accessibilityState={{ expanded: open }} accessibilityLabel={open ? mobileCopy("Hide how search works") : mobileCopy("Show how search works")} hitSlop={8}>
+          <ProovraText variant="label" weight="semibold" color={theme.color.accent.a600}>{open ? mobileCopy("Hide") : mobileCopy("Show")}</ProovraText>
         </Pressable>
       </View>
       {open ? (

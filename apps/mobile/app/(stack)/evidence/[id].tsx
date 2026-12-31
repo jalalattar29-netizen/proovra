@@ -1,3 +1,4 @@
+import { useMobileCopy } from "../../../src/mobile-copy";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { OperationalTimeline } from "../../../src/ui/operational-timeline";
 import { ArtifactHistoryPanel } from "../../../src/ui/artifact-history";
@@ -277,6 +278,7 @@ interface Core {
 const EMPTY_OUTPUTS: ArtifactOutputs = projectArtifactOutputs(null);
 
 export default function EvidenceDetailScreen() {
+  const mobileCopy = useMobileCopy();
   const router = useRouter();
   const locale = useOptionalLocale();
   const params = useLocalSearchParams<{ id?: string; tab?: string }>();
@@ -932,21 +934,21 @@ export default function EvidenceDetailScreen() {
   if (state === "loading") {
     return (
       <ProovraScreen shell scroll={false}>
-        <ProovraLoadingState label="Loading evidence review workspace…" />
+        <ProovraLoadingState label={mobileCopy("Loading evidence review workspace…")} />
       </ProovraScreen>
     );
   }
   if (state === "notfound") {
     return (
       <ProovraScreen shell scroll={false}>
-        <ProovraEmptyState title="Record not found" message="This evidence record is no longer available." action={<ProovraButton label="Back" fullWidth={false} onPress={() => router.back()} />} />
+        <ProovraEmptyState title={mobileCopy("Record not found")} message={mobileCopy("This evidence record is no longer available.")} action={<ProovraButton label={mobileCopy("Back")} fullWidth={false} onPress={() => router.back()} />} />
       </ProovraScreen>
     );
   }
   if (state === "error" && error) {
     return (
       <ProovraScreen shell scroll={false}>
-        <ProovraText variant="h3" weight="semibold">Unable to load the record</ProovraText>
+        <ProovraText variant="h3" weight="semibold">{mobileCopy("Unable to load the record")}</ProovraText>
         <ProovraErrorState message={error.message} onRetry={load} />
       </ProovraScreen>
     );
@@ -1011,10 +1013,10 @@ export default function EvidenceDetailScreen() {
   const reportReadyExtra = newVersionInFlight && !progressShown ? (
     <ProovraCard testID="new-version-in-flight">
       <ProovraText variant="bodySm" weight="semibold">
-        {outputs.newVersion?.nextVersion != null ? `Creating version ${outputs.newVersion.nextVersion}…` : "Creating a new version…"}
+        {outputs.newVersion?.nextVersion != null ? `Creating version ${outputs.newVersion.nextVersion}…` : mobileCopy("Creating a new version…")}
       </ProovraText>
       <ProovraText variant="label" color={theme.color.ink.secondary}>
-        The current version stays available below until the new report and verification package are ready. This screen checks on its own.
+        {mobileCopy("The current version stays available below until the new report and verification package are ready. This screen checks on its own.")}
       </ProovraText>
     </ProovraCard>
   ) : outputs.newVersion?.action === NEW_VERSION_ACTION ? (
@@ -1063,8 +1065,8 @@ export default function EvidenceDetailScreen() {
     <ProovraScreen shell>
       {/* The web breadcrumb (page.tsx:1096): back to the Library. */}
       <View style={styles.headerRow}>
-        <ProovraButton label="Back" variant="ghost" fullWidth={false} onPress={() => router.back()} />
-        <ProovraText variant="label" color={theme.color.ink.muted}>Evidence Library / Evidence Record</ProovraText>
+        <ProovraButton label={mobileCopy("Back")} variant="ghost" fullWidth={false} onPress={() => router.back()} />
+        <ProovraText variant="label" color={theme.color.ink.muted}>{mobileCopy("Evidence Library / Evidence Record")}</ProovraText>
       </View>
       {/* No platform status panel above the record (web page.tsx parity): a
           readiness rollup is not a statement about this evidence. Global
@@ -1117,34 +1119,34 @@ export default function EvidenceDetailScreen() {
         {/* The record's operations (EvidenceHeroIconActions, _lib.tsx:1262). */}
         <View style={styles.heroActions}>
           <ProovraButton
-            label={copyVerifyState === "copied" ? "Copied" : "Verification link"}
-            accessibilityLabel="Copy verification link"
+            label={copyVerifyState === "copied" ? mobileCopy("Copied") : mobileCopy("Verification link")}
+            accessibilityLabel={mobileCopy("Copy verification link")}
             variant="secondary"
             fullWidth={false}
             disabled={integrityFailed || !shareUrl}
             onPress={() => void copyVerification()}
           />
           {shareUrl && !integrityFailed ? (
-            <ProovraButton label="Share verification link" variant="ghost" fullWidth={false} onPress={() => void shareVerification()} />
+            <ProovraButton label={mobileCopy("Share verification link")} variant="ghost" fullWidth={false} onPress={() => void shareVerification()} />
           ) : null}
           {locked ? (
             actor.canArchive ? (
-              <ProovraButton label="Unlock" variant="secondary" fullWidth={false} disabled={trashed || actionBusy} onPress={() => { setUnlockReason(""); setDialog("unlock"); }} />
+              <ProovraButton label={mobileCopy("Unlock")} variant="secondary" fullWidth={false} disabled={trashed || actionBusy} onPress={() => { setUnlockReason(""); setDialog("unlock"); }} />
             ) : null
           ) : actor.canEditMetadata ? (
-            <ProovraButton label="Lock" variant="secondary" fullWidth={false} disabled={trashed || integrityFailed || actionBusy} onPress={() => setDialog("lock")} />
+            <ProovraButton label={mobileCopy("Lock")} variant="secondary" fullWidth={false} disabled={trashed || integrityFailed || actionBusy} onPress={() => setDialog("lock")} />
           ) : null}
           {!actor.canArchive ? null : lifecycle?.canUnarchive ? (
-            <ProovraButton label="Restore" accessibilityLabel="Restore archived evidence" variant="secondary" fullWidth={false} disabled={actionBusy} onPress={() => setDialog("restore")} />
+            <ProovraButton label={mobileCopy("Restore")} accessibilityLabel={mobileCopy("Restore archived evidence")} variant="secondary" fullWidth={false} disabled={actionBusy} onPress={() => setDialog("restore")} />
           ) : lifecycle === null || lifecycle.canArchive ? (
-            <ProovraButton label="Archive" variant="secondary" fullWidth={false} disabled={trashed || actionBusy} onPress={() => setDialog("archive")} />
+            <ProovraButton label={mobileCopy("Archive")} variant="secondary" fullWidth={false} disabled={trashed || actionBusy} onPress={() => setDialog("archive")} />
           ) : null}
           {lifecycle?.canTrash && actor.canTrash ? (
             <ProovraButton label={TRASH_COPY.moveAction} variant="danger" fullWidth={false} disabled={actionBusy} onPress={() => setTrashing(true)} />
           ) : null}
           {actor.canEditMetadata ? (
             <ProovraButton
-              label="Edit name"
+              label={mobileCopy("Edit name")}
               variant="ghost"
               fullWidth={false}
               onPress={() => {
@@ -1165,7 +1167,7 @@ export default function EvidenceDetailScreen() {
           <ProovraText variant="label" color={theme.color.ink.muted}>{lifecycleBlockReasonLabel(lifecycle.trashBlockReason)}</ProovraText>
         ) : null}
         {lifecycle?.legalHold ? (
-          <ProovraText variant="label" color={theme.color.status.risk.fg}>A legal hold is in force on this record.</ProovraText>
+          <ProovraText variant="label" color={theme.color.status.risk.fg}>{mobileCopy("A legal hold is in force on this record.")}</ProovraText>
         ) : null}
 
         {/* The two downloads (page.tsx:1240-1293), each refused with its reason rather than faded. */}
@@ -1175,20 +1177,20 @@ export default function EvidenceDetailScreen() {
             <ProovraText variant="label" color={theme.color.ink.secondary}>{EXPORT_NEXT_STEP[exportCheck.value.outcome]}</ProovraText>
           </View>
         ) : exportCheck.phase === "loading" ? (
-          <ProovraText variant="label" color={theme.color.ink.muted}>Checking eligibility for Download report…</ProovraText>
+          <ProovraText variant="label" color={theme.color.ink.muted}>{mobileCopy("Checking eligibility for Download report…")}</ProovraText>
         ) : null}
         {reportAvailable || packageAvailable ? <RuntimeStatusBanner requires={["downloads"]} /> : null}
         <View style={styles.heroActions}>
 <ProovraButton
-  label="Download Report PDF"
-  accessibilityLabel="Download report"
+  label={mobileCopy("Download Report PDF")}
+  accessibilityLabel={mobileCopy("Download report")}
               fullWidth={false}
             loading={downloading}
             disabled={reportBlocked !== null || !(exportCheck.phase === "ready" && exportCheck.value.outcome === "ALLOWED")}
             onPress={() => void downloadReport()}
           />
           <ProovraButton
-            label="Download Verification Package ZIP"
+            label={mobileCopy("Download Verification Package ZIP")}
             variant="secondary"
             fullWidth={false}
             loading={packageBusy}
@@ -1209,27 +1211,27 @@ export default function EvidenceDetailScreen() {
         with a 409, and the lifecycle projection this screen already loads
         can say so BEFORE the tap.
       */}
-      <ProovraSheet visible={renaming} title="Edit name" onClose={() => setRenaming(false)}>
+      <ProovraSheet visible={renaming} title={mobileCopy("Edit name")} onClose={() => setRenaming(false)}>
         {labelRefusal ? (
           <ProovraText variant="bodySm" color={theme.color.ink.secondary}>
             {labelRefusal}
           </ProovraText>
         ) : (
           <>
-            <ProovraFormField label="Evidence label">
+            <ProovraFormField label={mobileCopy("Evidence label")}>
               <ProovraInput
                 value={labelDraft}
                 onChangeText={setLabelDraft}
                 placeholder={`Up to ${EVIDENCE_LABEL_MAX} characters`}
                 autoCapitalize="sentences"
-                accessibilityLabel="Evidence label"
+                accessibilityLabel={mobileCopy("Evidence label")}
               />
             </ProovraFormField>
             <ProovraText variant="label" color={theme.color.ink.muted}>
-              The original file name is part of the record and never changes.
+              {mobileCopy("The original file name is part of the record and never changes.")}
             </ProovraText>
             <ProovraButton
-              label="Save label"
+              label={mobileCopy("Save label")}
               loading={labelBusy}
               disabled={validateEvidenceLabel(labelDraft) !== null}
               onPress={() => void renameRecord()}
@@ -1279,7 +1281,7 @@ export default function EvidenceDetailScreen() {
           />
         </ProovraFormField>
         <View style={styles.heroActions}>
-          <ProovraButton label="Cancel" variant="ghost" fullWidth={false} disabled={actionBusy} onPress={() => setDialog(null)} />
+          <ProovraButton label={mobileCopy("Cancel")} variant="ghost" fullWidth={false} disabled={actionBusy} onPress={() => setDialog(null)} />
           <ProovraButton
             label={LIFECYCLE_DIALOG_COPY.unlock.confirm}
             fullWidth={false}
@@ -1292,30 +1294,30 @@ export default function EvidenceDetailScreen() {
       {/* Choosing what to link to, and how the two records relate. */}
       <ProovraSheet
         visible={linking}
-        title="Record evidence relationship"
+        title={mobileCopy("Record evidence relationship")}
         onClose={() => setLinking(false)}
       >
         <ProovraListRow
-          title="Relationship type"
+          title={mobileCopy("Relationship type")}
           subtitle={relationshipTypeLabel(linkType)}
           onPress={() => setLinkTypePicker(true)}
         />
-        <ProovraFormField label="Note (optional)">
+        <ProovraFormField label={mobileCopy("Note (optional)")}>
           <ProovraInput
             value={linkNote}
             onChangeText={setLinkNote}
-            placeholder="Why these two records go together"
+            placeholder={mobileCopy("Why these two records go together")}
             autoCapitalize="sentences"
             multiline
-            accessibilityLabel="Link note"
+            accessibilityLabel={mobileCopy("Link note")}
           />
         </ProovraFormField>
         {linkCandidates === null ? (
-          <ProovraLoadingState label="Loading records" />
+          <ProovraLoadingState label={mobileCopy("Loading records")} />
         ) : linkCandidates.length === 0 ? (
           <ProovraEmptyState
-            title="Nothing to link"
-            message="Every other record you can see is already linked to this one."
+            title={mobileCopy("Nothing to link")}
+            message={mobileCopy("Every other record you can see is already linked to this one.")}
           />
         ) : (
           <ProovraCard>
@@ -1326,7 +1328,7 @@ export default function EvidenceDetailScreen() {
                 subtitle={cand.subtitle ?? undefined}
                 trailing={
                   linkTarget?.id === cand.id ? (
-                    <ProovraBadge tone="verified" label="Selected" />
+                    <ProovraBadge tone="verified" label={mobileCopy("Selected")} />
                   ) : undefined
                 }
                 onPress={() => setLinkTarget({ id: cand.id, title: cand.title })}
@@ -1335,7 +1337,7 @@ export default function EvidenceDetailScreen() {
           </ProovraCard>
         )}
         <ProovraButton
-          label={linkTarget ? `Save relationship with ${linkTarget.title}` : "Choose a record first"}
+          label={linkTarget ? `Save relationship with ${linkTarget.title}` : mobileCopy("Choose a record first")}
           loading={linkBusy}
           disabled={!linkTarget}
           onPress={() => void createLink()}
@@ -1344,14 +1346,14 @@ export default function EvidenceDetailScreen() {
 
       <ProovraSheet
         visible={linkTypePicker}
-        title="Relationship type"
+        title={mobileCopy("Relationship type")}
         onClose={() => setLinkTypePicker(false)}
       >
         {EVIDENCE_RELATIONSHIP_TYPES.map((t) => (
           <ProovraListRow
             key={t}
             title={relationshipTypeLabel(t)}
-            subtitle={t === linkType ? "Current" : undefined}
+            subtitle={t === linkType ? mobileCopy("Current") : undefined}
             onPress={() => {
               setLinkType(t);
               setLinkTypePicker(false);
@@ -1374,17 +1376,17 @@ export default function EvidenceDetailScreen() {
             if (!attention || tab !== "overview") return null;
             return (
               <ProovraCard testID="evidence-attention">
-                <ProovraText variant="label" weight="semibold">What needs attention</ProovraText>
+                <ProovraText variant="label" weight="semibold">{mobileCopy("What needs attention")}</ProovraText>
                 <View style={{ flexDirection: "row", flexWrap: "wrap", gap: theme.space.s1 }}>
                   {attention.risks.map((r) => (
                     <ProovraBadge key={`${r.title}-${r.detail}`} label={r.title} tone={r.severity === "danger" ? "risk" : r.severity === "warning" ? "pending" : "neutral"} />
                   ))}
                 </View>
                 <View style={{ flexDirection: "row", flexWrap: "wrap", gap: theme.space.s2 }}>
-                  {attention.needsCase ? <ProovraButton label="No case assigned · Assign" variant="secondary" fullWidth={false} onPress={openCaseAssign} /> : null}
+                  {attention.needsCase ? <ProovraButton label={mobileCopy("No case assigned · Assign")} variant="secondary" fullWidth={false} onPress={openCaseAssign} /> : null}
                   {attention.needsReviewer ? (
                     <ProovraButton
-                      label="Review not started · Start"
+                      label={mobileCopy("Review not started · Start")}
                       variant="secondary"
                       fullWidth={false}
                       onPress={() => {
@@ -1393,10 +1395,10 @@ export default function EvidenceDetailScreen() {
                       }}
                     />
                   ) : null}
-                  {attention.missingReport ? <ProovraButton label="Report not available · Artifacts" variant="secondary" fullWidth={false} onPress={() => setTab("artifacts")} /> : null}
-                  {attention.missingPackage ? <ProovraButton label="Verification package not available · Artifacts" variant="secondary" fullWidth={false} onPress={() => setTab("artifacts")} /> : null}
+                  {attention.missingReport ? <ProovraButton label={mobileCopy("Report not available · Artifacts")} variant="secondary" fullWidth={false} onPress={() => setTab("artifacts")} /> : null}
+                  {attention.missingPackage ? <ProovraButton label={mobileCopy("Verification package not available · Artifacts")} variant="secondary" fullWidth={false} onPress={() => setTab("artifacts")} /> : null}
                   {attention.risks.length === 0 && !attention.needsCase && !attention.needsReviewer ? (
-                    <ProovraButton label="Open review workspace" variant="ghost" fullWidth={false} onPress={() => setTab("review")} />
+                    <ProovraButton label={mobileCopy("Open review workspace")} variant="ghost" fullWidth={false} onPress={() => setTab("review")} />
                   ) : null}
                 </View>
               </ProovraCard>
@@ -1404,7 +1406,7 @@ export default function EvidenceDetailScreen() {
           })()
         : null}
 
-      <View style={styles.tabs} accessibilityLabel="Evidence detail sections">
+      <View style={styles.tabs} accessibilityLabel={mobileCopy("Evidence detail sections")}>
         {TABS.map((tb) => {
           const active = tb.key === tab;
           return (
@@ -1480,17 +1482,17 @@ export default function EvidenceDetailScreen() {
           {caseAssignment ? (
             <View style={styles.inline}>
               {!caseAssignment.caseName && !caseAssignment.caseId ? (
-                <ProovraText variant="label" color={theme.color.ink.muted}>Unassigned</ProovraText>
+                <ProovraText variant="label" color={theme.color.ink.muted}>{mobileCopy("Unassigned")}</ProovraText>
               ) : null}
               <ProovraButton
-                label={caseAssignment.caseId ? "Reassign case" : "Assign case"}
+                label={caseAssignment.caseId ? mobileCopy("Reassign case") : mobileCopy("Assign case")}
                 variant="secondary"
                 fullWidth={false}
                 disabled={caseBusy || trashed}
                 onPress={openCaseAssign}
               />
               {caseAssignment.caseId ? (
-                <ProovraButton label="Remove from case" variant="ghost" fullWidth={false} disabled={caseBusy} onPress={() => setRemovingCase(true)} />
+                <ProovraButton label={mobileCopy("Remove from case")} variant="ghost" fullWidth={false} disabled={caseBusy} onPress={() => setRemovingCase(true)} />
               ) : null}
             </View>
           ) : null}
@@ -1504,7 +1506,7 @@ export default function EvidenceDetailScreen() {
 
       <ProovraSheet visible={assigningCase} title={CASE_ASSIGN_COPY.title} onClose={() => setAssigningCase(false)}>
         {eligibleCases === null ? (
-          <ProovraLoadingState label="Loading cases" />
+          <ProovraLoadingState label={mobileCopy("Loading cases")} />
         ) : eligibleCases.length === 0 ? (
           <ProovraText variant="bodySm">{CASE_ASSIGN_COPY.empty}</ProovraText>
         ) : (
@@ -1512,7 +1514,7 @@ export default function EvidenceDetailScreen() {
             <ProovraListRow
               key={k.id}
               title={k.name}
-              subtitle={k.id === caseAssignment?.caseId ? "Current" : undefined}
+              subtitle={k.id === caseAssignment?.caseId ? mobileCopy("Current") : undefined}
               onPress={async () => {
                 setAssigningCase(false);
                 setCaseBusy(true);
@@ -1533,7 +1535,7 @@ export default function EvidenceDetailScreen() {
       </ProovraSheet>
       <ProovraConfirmSheet
         visible={removingCase}
-        title="Remove from case?"
+        title={mobileCopy("Remove from case?")}
         consequence={caseAssignment?.caseName ? `This record will no longer belong to ${caseAssignment.caseName}. The record itself is not changed.` : undefined}
         confirmLabel="Remove from case"
         tone="warning"
@@ -1562,8 +1564,8 @@ export default function EvidenceDetailScreen() {
         {rw ? (
           <IntegritySection
             testID="evidence-source-context"
-            title="Source & Capture Context"
-            description="What PROOVRA recorded about where this material came from and how it reached the platform. Signals that were never collected are not listed."
+            title={mobileCopy("Source & Capture Context")}
+            description={mobileCopy("What PROOVRA recorded about where this material came from and how it reached the platform. Signals that were never collected are not listed.")}
           >
             {sourceFacts.length > 0 ? <FactsGrid items={sourceFacts} /> : null}
             {sourceBoundary ? (
@@ -1595,10 +1597,10 @@ export default function EvidenceDetailScreen() {
                 .join(" · ")}
             </ProovraText>
             {/* LocationContextCard.tsx:47-50, :90 — "lat, lng" to six places. */}
-            <CopyButton value={`${formatCaptureLocationCoordinate(captureLocation.lat)}, ${formatCaptureLocationCoordinate(captureLocation.lng)}`} label="Copy coordinates" />
+            <CopyButton value={`${formatCaptureLocationCoordinate(captureLocation.lat)}, ${formatCaptureLocationCoordinate(captureLocation.lng)}`} label={mobileCopy("Copy coordinates")} />
             {captureLocation.externalMapUrl ? (
               <ProovraButton
-                label="Open map"
+                label={mobileCopy("Open map")}
                 variant="ghost"
                 fullWidth={false}
                 onPress={() => void Linking.openURL(captureLocation.externalMapUrl as string)}
@@ -1628,11 +1630,11 @@ export default function EvidenceDetailScreen() {
         {matrix.length > 0 ? (
           <IntegritySection
             testID="evidence-verification-preservation"
-            title="Verification & Preservation"
-            description="Recorded integrity and preservation materials, each with the state PROOVRA can actually attest to. A state describes the material, not the truthfulness of what the material shows."
+            title={mobileCopy("Verification & Preservation")}
+            description={mobileCopy("Recorded integrity and preservation materials, each with the state PROOVRA can actually attest to. A state describes the material, not the truthfulness of what the material shows.")}
             action={
               otsRecheckAvailable(rw) ? (
-                <ProovraButton label="Check latest status" variant="secondary" fullWidth={false} onPress={() => void load()} />
+                <ProovraButton label={mobileCopy("Check latest status")} variant="secondary" fullWidth={false} onPress={() => void load()} />
               ) : null
             }
           >
@@ -1651,9 +1653,9 @@ export default function EvidenceDetailScreen() {
               </>
             ) : null}
           </ProovraCard>
-          <ProovraText variant="h3" weight="semibold" style={styles.note}>Declarations</ProovraText>
+          <ProovraText variant="h3" weight="semibold" style={styles.note}>{mobileCopy("Declarations")}</ProovraText>
           <ProovraText variant="label" color={theme.color.ink.muted}>
-            Custodian and qualified-person declarations attached to this record. A declaration is a signed human statement recorded in custody history; it does not change the recorded integrity state.
+            {mobileCopy("Custodian and qualified-person declarations attached to this record. A declaration is a signed human statement recorded in custody history; it does not change the recorded integrity state.")}
           </ProovraText>
           <EvidenceDeclarationsPanel evidenceId={id} />
           <ProovraText variant="label" color={theme.color.ink.muted} style={styles.note}>
@@ -1684,7 +1686,7 @@ export default function EvidenceDetailScreen() {
           <TechnicalEvidenceContext model={appendix} phase={technicalRaw.phase} onOpenCustody={() => setTab("custody")} />
           {/* Per-part technical metadata (EvidencePartMetadataTable). */}
           {technical ? (
-            <ProovraSection title="Technical Metadata">
+            <ProovraSection title={mobileCopy("Technical Metadata")}>
               {technical.perParts.length === 0 ? (
                 <ProovraText variant="label" color={theme.color.ink.muted} testID="per-parts-empty">{PER_PARTS_EMPTY}</ProovraText>
               ) : (
@@ -1724,7 +1726,7 @@ export default function EvidenceDetailScreen() {
       ) : null}
 
       {tab === "links" ? (
-        <ProovraSection title="Case & relationships">
+        <ProovraSection title={mobileCopy("Case & relationships")}>
           {/* The web Case & relationships facts (EvidenceRelationshipsSection.tsx:105-123). */}
           {caseAssignment ? (
             <ProovraCard testID="evidence-structure">
@@ -1736,22 +1738,22 @@ export default function EvidenceDetailScreen() {
                 <ProovraText variant="label" color={theme.color.ink.muted}>{record.relationshipsNote}</ProovraText>
               ) : null}
               <View style={styles.inline}>
-                <ProovraButton label={caseAssignment.caseName ? "Reassign case" : "Assign case"} accessibilityLabel={caseAssignment.caseName ? "Reassign case (relationships)" : "Assign case (relationships)"} variant="ghost" fullWidth={false} disabled={trashed} onPress={openCaseAssign} />
+                <ProovraButton label={caseAssignment.caseName ? mobileCopy("Reassign case") : mobileCopy("Assign case")} accessibilityLabel={caseAssignment.caseName ? mobileCopy("Reassign case (relationships)") : mobileCopy("Assign case (relationships)")} variant="ghost" fullWidth={false} disabled={trashed} onPress={openCaseAssign} />
                 {caseAssignment.caseId ? (
-                  <ProovraButton label="Remove case" variant="ghost" fullWidth={false} disabled={caseBusy} onPress={() => setRemovingCase(true)} />
+                  <ProovraButton label={mobileCopy("Remove case")} variant="ghost" fullWidth={false} disabled={caseBusy} onPress={() => setRemovingCase(true)} />
                 ) : null}
               </View>
             </ProovraCard>
           ) : null}
           <View style={styles.inline}>
-            <ProovraText variant="bodySm" weight="semibold">Linked evidence relationships</ProovraText>
+            <ProovraText variant="bodySm" weight="semibold">{mobileCopy("Linked evidence relationships")}</ProovraText>
             <ProovraText variant="label" color={theme.color.ink.muted}>{`${relationships.length} recorded`}</ProovraText>
           </View>
           {relationships.length === 0 ? (
             <ProovraCard>
-              <ProovraText variant="bodySm" color={theme.color.ink.secondary}>No linked evidence relationships recorded.</ProovraText>
+              <ProovraText variant="bodySm" color={theme.color.ink.secondary}>{mobileCopy("No linked evidence relationships recorded.")}</ProovraText>
               <ProovraText variant="label" color={theme.color.ink.muted}>
-                Linking records says how two pieces of evidence relate — the same incident, one supporting another, one replacing another.
+                {mobileCopy("Linking records says how two pieces of evidence relate — the same incident, one supporting another, one replacing another.")}
               </ProovraText>
             </ProovraCard>
           ) : (
@@ -1767,7 +1769,7 @@ export default function EvidenceDetailScreen() {
                 {rel.note ? <ProovraText variant="label" color={theme.color.ink.muted}>{rel.note}</ProovraText> : null}
                 <View style={styles.inline}>
                   <ProovraButton
-                    label="Open linked evidence"
+                    label={mobileCopy("Open linked evidence")}
                     accessibilityLabel={`Open linked evidence: ${rel.linkedTitle}`}
                     variant="secondary"
                     fullWidth={false}
@@ -1775,7 +1777,7 @@ export default function EvidenceDetailScreen() {
                   />
                   {linkRefusal ? null : (
                     <ProovraButton
-                      label="Remove relationship"
+                      label={mobileCopy("Remove relationship")}
                       accessibilityLabel={`Remove relationship with ${rel.linkedTitle}`}
                       variant="ghost"
                       fullWidth={false}
@@ -1799,7 +1801,7 @@ export default function EvidenceDetailScreen() {
             </ProovraText>
           ) : (
             <ProovraButton
-              label="Manage relationships"
+              label={mobileCopy("Manage relationships")}
               variant="secondary"
               disabled={linkBusy}
               onPress={() => {
@@ -1816,7 +1818,7 @@ export default function EvidenceDetailScreen() {
           {/* THE OUTPUT LIFECYCLE PANEL — total over the canonical state (EvidenceArtifactsTab.tsx:555). */}
           {outputs.freshness?.hasNewerFacts ? (
             <ProovraCard testID="artifact-freshness">
-              <ProovraText variant="bodySm" weight="semibold">New verification facts are available</ProovraText>
+              <ProovraText variant="bodySm" weight="semibold">{mobileCopy("New verification facts are available")}</ProovraText>
               {freshnessReasonLines(outputs.freshness).map((r) => (
                 <ProovraText key={r.key} variant="label" color={theme.color.ink.secondary}>
                   {`• ${r.label}`}
@@ -1836,7 +1838,7 @@ export default function EvidenceDetailScreen() {
             // The status could not be read: say so, and offer nothing.
             <ProovraCard testID="artifact-status-unavailable">
               <ProovraText variant="bodySm" color={theme.color.ink.secondary}>
-                Report status is unavailable right now. Pull to refresh, or check again shortly.
+                {mobileCopy("Report status is unavailable right now. Pull to refresh, or check again shortly.")}
               </ProovraText>
             </ProovraCard>
           )}
@@ -1941,7 +1943,7 @@ export default function EvidenceDetailScreen() {
       ) : null}
 
       {tab === "duplicates" ? (
-        <ProovraSection title="Duplicate detection">
+        <ProovraSection title={mobileCopy("Duplicate detection")}>
           {/*
             Shown whether or not anything matched: "no duplicates found"
             without this sentence reads as "there are none", which is a
@@ -1957,7 +1959,7 @@ export default function EvidenceDetailScreen() {
 
           {duplicatesPhase === "failed" ? (
             <ProovraErrorState
-              message="Duplicate detection unavailable"
+              message={mobileCopy("Duplicate detection unavailable")}
               onRetry={() => void loadDuplicates()}
             />
           ) : null}
@@ -2022,7 +2024,7 @@ export default function EvidenceDetailScreen() {
       />
       <ProovraConfirmSheet
         visible={deletingComment !== null}
-        title="Delete this comment?"
+        title={mobileCopy("Delete this comment?")}
         consequence="The comment is removed from this record's reviewer comments. The deletion is recorded in the reviewer audit."
         confirmLabel="Delete"
         tone="danger"
@@ -2032,7 +2034,7 @@ export default function EvidenceDetailScreen() {
       />
 
       {tab === "materials" ? (
-        <ProovraSection title="Files in this record">
+        <ProovraSection title={mobileCopy("Files in this record")}>
           {/*
             The record's preserved files. `downloadable` is the SERVER's
             decision: a control the server has already refused is not offered,
@@ -2064,7 +2066,7 @@ export default function EvidenceDetailScreen() {
                       {m.sha256}
                     </ProovraText>
                     {/* EvidencePartMetadataTable.tsx:154 */}
-                    <CopyButton value={m.sha256} label="Copy SHA-256" accessibilityLabel={`Copy SHA-256 of ${m.label ?? "this file"}`} />
+                    <CopyButton value={m.sha256} label={mobileCopy("Copy SHA-256")} accessibilityLabel={`Copy SHA-256 of ${m.label ?? "this file"}`} />
                   </>
                 ) : null}
                 {materialBlockedReason(m) ? (
@@ -2073,7 +2075,7 @@ export default function EvidenceDetailScreen() {
                   </ProovraText>
                 ) : (
                   <ProovraButton
-                    label="Open file"
+                    label={mobileCopy("Open file")}
                     variant="secondary"
                     fullWidth={false}
                     onPress={() => void Linking.openURL(m.viewUrl as string)}
@@ -2096,28 +2098,28 @@ export default function EvidenceDetailScreen() {
       {/* B5A-F-08 — the web hides Reviewer Comments without reviewer operations
           (EvidenceReviewTab.tsx canSeeReviewerOps); a visibility gate only. */}
       {tab === "discussion" && reviewerOperations ? (
-        <ProovraSection title="Reviewer comments">
+        <ProovraSection title={mobileCopy("Reviewer comments")}>
           {/*
             ReviewerCommentsPanel.tsx — list, add, edit, delete. Visibility
             defaults to workspace-only: a comment that turns out to be wider
             than its author intended cannot be un-seen.
           */}
           <ProovraText variant="label" color={theme.color.ink.muted}>
-            Reviewer comments are operational notes and do not alter the recorded integrity state.
+            {mobileCopy("Reviewer comments are operational notes and do not alter the recorded integrity state.")}
           </ProovraText>
           <ProovraCard>
-            <ProovraFormField label="Add comment">
+            <ProovraFormField label={mobileCopy("Add comment")}>
               <ProovraInput
                 value={draft}
                 onChangeText={setDraft}
-                placeholder="What should a reviewer know?"
+                placeholder={mobileCopy("What should a reviewer know?")}
                 multiline
                 autoCapitalize="sentences"
-                accessibilityLabel="Add comment"
+                accessibilityLabel={mobileCopy("Add comment")}
               />
             </ProovraFormField>
             <ProovraFilterChips
-              label="Visible to"
+              label={mobileCopy("Visible to")}
               value={visibility}
               onChange={(v: string) => setVisibility(v as EvidenceCommentVisibility)}
               options={EVIDENCE_COMMENT_VISIBILITIES.map((v) => ({
@@ -2126,20 +2128,20 @@ export default function EvidenceDetailScreen() {
               }))}
             />
             <ProovraButton
-              label="Save Comment"
+              label={mobileCopy("Save Comment")}
               loading={commentBusy && editingComment === null}
               disabled={!isSendableComment(draft)}
               onPress={() => void postComment()}
             />
           </ProovraCard>
           {comments === null ? (
-            <ProovraLoadingState label="Loading comments..." />
+            <ProovraLoadingState label={mobileCopy("Loading comments...")} />
           ) : commentsFailed ? (
-            <ProovraErrorState message="Comments on this record could not be loaded." onRetry={() => void loadComments()} />
+            <ProovraErrorState message={mobileCopy("Comments on this record could not be loaded.")} onRetry={() => void loadComments()} />
           ) : comments.length === 0 ? (
             <ProovraCard>
               <ProovraText variant="bodySm" color={theme.color.ink.secondary}>
-                No reviewer comments yet.
+                {mobileCopy("No reviewer comments yet.")}
               </ProovraText>
             </ProovraCard>
           ) : (
@@ -2162,19 +2164,19 @@ export default function EvidenceDetailScreen() {
                         value={editingComment.body}
                         onChangeText={(v: string) => setEditingComment({ id: cm.id, body: v })}
                         multiline
-                        accessibilityLabel="Edit comment"
+                        accessibilityLabel={mobileCopy("Edit comment")}
                       />
                       <View style={styles.inline}>
-                        <ProovraButton label="Save" fullWidth={false} loading={commentBusy} disabled={!isSendableComment(editingComment.body)} onPress={() => void saveCommentEdit()} />
-                        <ProovraButton label="Cancel" variant="ghost" fullWidth={false} onPress={() => setEditingComment(null)} />
+                        <ProovraButton label={mobileCopy("Save")} fullWidth={false} loading={commentBusy} disabled={!isSendableComment(editingComment.body)} onPress={() => void saveCommentEdit()} />
+                        <ProovraButton label={mobileCopy("Cancel")} variant="ghost" fullWidth={false} onPress={() => setEditingComment(null)} />
                       </View>
                     </>
                   ) : (
                     <>
                       <ProovraText variant="bodySm">{cm.body}</ProovraText>
                       <View style={styles.inline}>
-                        <ProovraButton label="Edit" accessibilityLabel={`Edit comment by ${cm.authorName}`} variant="ghost" fullWidth={false} onPress={() => setEditingComment({ id: cm.id, body: cm.body })} />
-                        <ProovraButton label="Delete" accessibilityLabel={`Delete comment by ${cm.authorName}`} variant="ghost" fullWidth={false} onPress={() => setDeletingComment(cm.id)} />
+                        <ProovraButton label={mobileCopy("Edit")} accessibilityLabel={`Edit comment by ${cm.authorName}`} variant="ghost" fullWidth={false} onPress={() => setEditingComment({ id: cm.id, body: cm.body })} />
+                        <ProovraButton label={mobileCopy("Delete")} accessibilityLabel={`Delete comment by ${cm.authorName}`} variant="ghost" fullWidth={false} onPress={() => setDeletingComment(cm.id)} />
                       </View>
                     </>
                   )}

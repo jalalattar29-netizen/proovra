@@ -1,3 +1,4 @@
+import { useMobileCopy } from "../../src/mobile-copy";
 /**
  * HOME — the native port of the canonical PROOVRA Home
  * (`apps/web/components/home-experience/SelfServeHomeDashboard.tsx`).
@@ -122,6 +123,7 @@ const SOURCE_LABELS: Record<string, string> = {
 };
 
 export default function HomeScreen() {
+  const mobileCopy = useMobileCopy();
   const { t } = useLocale();
   const router = useRouter();
   const platform = usePlatformContext();
@@ -405,8 +407,7 @@ export default function HomeScreen() {
       {noWorkspace ? (
         <ProovraCard>
           <ProovraText variant="body" color={theme.color.ink.secondary}>
-            No workspace is selected, so six of the figures below are not
-            requested at all. Choose a workspace to see them.
+            {mobileCopy("No workspace is selected, so six of the figures below are not requested at all. Choose a workspace to see them.")}
           </ProovraText>
         </ProovraCard>
       ) : null}
@@ -415,12 +416,12 @@ export default function HomeScreen() {
           <ProovraText variant="body" color={theme.color.ink.secondary}>
             {failureSentence}
           </ProovraText>
-          <ProovraButton label="Try again" fullWidth={false} onPress={load} />
+          <ProovraButton label={mobileCopy("Try again")} fullWidth={false} onPress={load} />
         </ProovraCard>
       ) : null}
 
       <View style={{ marginBottom: theme.space.s3 }}>
-        <ProovraFilterChips<HomeTabId> label="Workspace views" value={tab} onChange={setTab} options={HOME_TABS} />
+        <ProovraFilterChips<HomeTabId> label={mobileCopy("Workspace views")} value={tab} onChange={setTab} options={HOME_TABS} />
       </View>
 
       {tab === "overview" ? (
@@ -440,17 +441,17 @@ export default function HomeScreen() {
             }))}
           />
 
-          <ProovraSection title="What needs you now">
+          <ProovraSection title={mobileCopy("What needs you now")}>
             <ProovraText variant="label" color={theme.color.ink.secondary} style={{ marginBottom: theme.space.s2 }}>
-              Workspace health and the priorities ranked by severity.
+              {mobileCopy("Workspace health and the priorities ranked by severity.")}
             </ProovraText>
             <HomeWorkspaceHealthCard health={health} noWorkspace={noWorkspace} priorities={priorities} />
             {showGettingStarted ? <HomeGettingStartedCard casesIncluded={casesIncluded} /> : <HomePrioritiesCard priorities={priorities} verdict={verdict} />}
           </ProovraSection>
 
-          <ProovraSection title="Your recent work">
+          <ProovraSection title={mobileCopy("Your recent work")}>
             <ProovraText variant="label" color={theme.color.ink.secondary} style={{ marginBottom: theme.space.s2 }}>
-              The latest evidence you captured and the matters in progress.
+              {mobileCopy("The latest evidence you captured and the matters in progress.")}
             </ProovraText>
             <HomeRecentEvidenceCard
               rows={recentRows}
@@ -468,9 +469,9 @@ export default function HomeScreen() {
       ) : null}
 
       {tab === "operations" ? (
-        <ProovraSection title="Verification & production">
+        <ProovraSection title={mobileCopy("Verification & production")}>
           <ProovraText variant="label" color={theme.color.ink.secondary} style={{ marginBottom: theme.space.s2 }}>
-            Trust posture, verification health, report production, and the intake pipeline.
+            {mobileCopy("Trust posture, verification health, report production, and the intake pipeline.")}
           </ProovraText>
           {verificationHealth ? <HomeVerificationHealthSection health={verificationHealth} /> : null}
           {trust ? <HomeTrustStateCard trust={trust} /> : null}
@@ -488,9 +489,9 @@ export default function HomeScreen() {
 
       {tab === "analytics" ? (
         <>
-          <ProovraSection title="Workspace analytics">
+          <ProovraSection title={mobileCopy("Workspace analytics")}>
             <ProovraText variant="label" color={theme.color.ink.secondary} style={{ marginBottom: theme.space.s2 }}>
-              Records by type, evidence activity, and recent activity.
+              {mobileCopy("Records by type, evidence activity, and recent activity.")}
             </ProovraText>
             <HomeAnalyticsSections
               distribution={distribution}
@@ -501,10 +502,10 @@ export default function HomeScreen() {
             />
           </ProovraSection>
           {storage ? (
-            <ProovraSection title="Storage">
+            <ProovraSection title={mobileCopy("Storage")}>
               <ProovraCard>
                 <ProovraText variant="bodySm">
-                  {storage.usedLabel} of {storage.limitLabel} used
+                  {storage.usedLabel} {mobileCopy("of")} {storage.limitLabel} {mobileCopy("used")}
                 </ProovraText>
               </ProovraCard>
             </ProovraSection>

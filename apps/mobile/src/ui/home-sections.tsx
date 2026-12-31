@@ -1,3 +1,4 @@
+import { useMobileCopy } from "../mobile-copy";
 /**
  * HOME SECTIONS (T-14) — the touch rendering of web Home cards:
  * Active matters, Public verification links and Team work. Models come from
@@ -49,6 +50,7 @@ export function HomeActiveMattersSection({
   /** web CaseHealthSummary — header chips, each hidden at 0. */
   summary?: CaseHealthSummary | null;
 }) {
+  const mobileCopy = useMobileCopy();
   const router = useRouter();
   const chips = summary
     ? [
@@ -61,7 +63,7 @@ export function HomeActiveMattersSection({
       ].filter((c): c is NonNullable<typeof c> => c !== null)
     : [];
   return (
-    <ProovraSection title="Active cases">
+    <ProovraSection title={mobileCopy("Active cases")}>
       {chips.length > 0 ? (
         <View testID="home-case-health-summary" style={{ flexDirection: "row", flexWrap: "wrap", gap: theme.space.s1, marginBottom: theme.space.s2 }}>
           {chips.map((c) => (
@@ -71,13 +73,13 @@ export function HomeActiveMattersSection({
       ) : null}
       {!matters.available ? (
         // An unavailable projection is not an empty workspace.
-        <ProovraText variant="bodySm" color={theme.color.ink.muted}>Matters could not be loaded right now.</ProovraText>
+        <ProovraText variant="bodySm" color={theme.color.ink.muted}>{mobileCopy("Matters could not be loaded right now.")}</ProovraText>
       ) : matters.rows.length === 0 ? (
         <ProovraEmpty
           presence="inline"
-          title="No active matters yet"
+          title={mobileCopy("No active matters yet")}
           purpose="Group related evidence into a case to track a matter end-to-end."
-          action={<ProovraButton label="Create case" fullWidth={false} onPress={() => router.push("/cases" as never)} />}
+          action={<ProovraButton label={mobileCopy("Create case")} fullWidth={false} onPress={() => router.push("/cases" as never)} />}
         />
       ) : (
         <ProovraCard testID="home-active-matters">
@@ -93,14 +95,14 @@ export function HomeActiveMattersSection({
                 ]
                   .filter(Boolean)
                   .join(" · ")}
-                accessibilityHint="Opens the matter"
+                accessibilityHint={mobileCopy("Opens the matter")}
                 testID={`home-matter-${r.caseId}`}
                 onPress={() => router.push(`/case/${r.caseId}` as never)}
               />
               <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: theme.space.s1 }}>
                 <ProovraBadge label={MATTER_VERDICT_LABEL[r.verdict]} tone={VERDICT_TONE[r.verdict]} />
-                {r.hasActiveLegalHold ? <ProovraBadge label="Legal hold" tone="neutral" /> : null}
-                <Link label="Open matter →" onPress={() => router.push(`/case/${r.caseId}` as never)} />
+                {r.hasActiveLegalHold ? <ProovraBadge label={mobileCopy("Legal hold")} tone="neutral" /> : null}
+                <Link label={mobileCopy("Open matter →")} onPress={() => router.push(`/case/${r.caseId}` as never)} />
               </View>
             </View>
           ))}
@@ -114,13 +116,14 @@ export function HomeActiveMattersSection({
 }
 
 export function HomeVerificationHealthSection({ health }: { health: VerificationHealth }) {
+  const mobileCopy = useMobileCopy();
   const router = useRouter();
   const openVerify = (verificationRef: string) => router.push(`/verify?id=${encodeURIComponent(verificationRef)}` as never);
   return (
-    <ProovraSection title="Verification pages">
+    <ProovraSection title={mobileCopy("Verification pages")}>
       {health.empty ? (
         <ProovraText variant="bodySm" color={theme.color.ink.secondary}>
-          Every finalized record gets a permanent verification page — letting anyone independently confirm your evidence.
+          {mobileCopy("Every finalized record gets a permanent verification page — letting anyone independently confirm your evidence.")}
         </ProovraText>
       ) : null}
       {/* Counts by disclosure (the server's verificationPages); nothing here is "published". */}
@@ -134,7 +137,7 @@ export function HomeVerificationHealthSection({ health }: { health: Verification
       {health.recentDisclosureChanges.length > 0 ? (
         <ProovraCard testID="home-verify-recent-disclosure">
           <ProovraText variant="label" weight="bold" color={theme.color.ink.muted}>
-            RECENT DISCLOSURE CHANGES
+            {mobileCopy("RECENT DISCLOSURE CHANGES")}
           </ProovraText>
           {health.recentDisclosureChanges.map((pub) => (
             <ProovraListRow
@@ -161,15 +164,15 @@ export function HomeVerificationHealthSection({ health }: { health: Verification
                     {hasTitle ? v.title : middleTruncate(v.evidenceId)}
                   </ProovraText>
                   <ProovraText variant="label" weight="semibold" color={theme.color.status.verified.fg}>
-                    Live
+                    {mobileCopy("Live")}
                   </ProovraText>
                 </View>
-                <Link label="Open verify →" onPress={() => openVerify(v.verificationRef)} />
+                <Link label={mobileCopy("Open verify →")} onPress={() => openVerify(v.verificationRef)} />
               </View>
             );
           })}
           {health.verifiable.length > PREVIEW ? (
-            <Link label="View all links →" testID="home-verify-view-all" onPress={() => router.push("/evidence" as never)} />
+            <Link label={mobileCopy("View all links →")} testID="home-verify-view-all" onPress={() => router.push("/evidence" as never)} />
           ) : null}
         </ProovraCard>
       ) : null}
@@ -178,12 +181,13 @@ export function HomeVerificationHealthSection({ health }: { health: Verification
 }
 
 export function HomeTeamWorkSection({ team }: { team: TeamWork }) {
+  const mobileCopy = useMobileCopy();
   const router = useRouter();
   // T-121 — "Team" names the plan only; the action opens the Collaboration Teams screen.
   return (
     <ProovraSection
-      title="Team work"
-      action={<ProovraButton label="Collaboration Teams" variant="ghost" fullWidth={false} onPress={() => router.push("/teams" as never)} />}
+      title={mobileCopy("Team work")}
+      action={<ProovraButton label={mobileCopy("Collaboration Teams")} variant="ghost" fullWidth={false} onPress={() => router.push("/teams" as never)} />}
     >
       <ProovraKpiGrid
         items={[

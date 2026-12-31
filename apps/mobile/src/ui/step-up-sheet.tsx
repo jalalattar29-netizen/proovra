@@ -1,3 +1,4 @@
+import { useMobileCopy } from "../mobile-copy";
 /**
  * STEP-UP SHEET — the one prompt that answers a step-up challenge.
  *
@@ -46,6 +47,7 @@ export function StepUpSheet({
   onSubmit: (proof: StepUpProof) => void;
   onCancel: () => void;
 }) {
+  const mobileCopy = useMobileCopy();
   const [value, setValue] = useState("");
 
   // A new challenge is a new attempt: keeping the rejected value in the field
@@ -64,7 +66,7 @@ export function StepUpSheet({
           A challenge is not a refusal and not an expired session. Saying so
           plainly stops this reading as "you are not allowed to do this".
         */}
-        This action needs one more proof that it is you. Nothing has been changed yet.
+        {mobileCopy("This action needs one more proof that it is you. Nothing has been changed yet.")}
       </ProovraText>
 
       {challenge?.message ? (
@@ -87,7 +89,7 @@ export function StepUpSheet({
             />
           </ProovraFormField>
           <ProovraButton
-            label="Confirm"
+            label={mobileCopy("Confirm")}
             loading={busy}
             disabled={value.trim().length === 0}
             onPress={() => {
@@ -102,7 +104,7 @@ export function StepUpSheet({
         </ProovraText>
       )}
 
-      <ProovraButton label="Cancel" variant="ghost" onPress={onCancel} />
+      <ProovraButton label={mobileCopy("Cancel")} variant="ghost" onPress={onCancel} />
     </ProovraSheet>
   );
 }

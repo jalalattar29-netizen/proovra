@@ -1,3 +1,4 @@
+import { useMobileCopy } from "../mobile-copy";
 /**
  * ARTIFACT HISTORY (T-14) — the touch port of the web ArtifactHistorySection:
  * the verification-package download and every retained report / package
@@ -51,6 +52,7 @@ export function ArtifactHistoryPanel({
   /** Matched immutable pairs from /artifacts/status; null on an older API. */
   pairs?: MatchedPairView[] | null;
 }) {
+  const mobileCopy = useMobileCopy();
   const [busy, setBusy] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
 
@@ -80,7 +82,7 @@ export function ArtifactHistoryPanel({
     <View style={{ gap: theme.space.s1 }} testID={`artifact-history-${kind}`}>
       <ProovraText variant="label" weight="semibold">{title}</ProovraText>
       {list.length === 0 ? (
-        <ProovraText variant="label" color={theme.color.ink.muted}>No versions yet.</ProovraText>
+        <ProovraText variant="label" color={theme.color.ink.muted}>{mobileCopy("No versions yet.")}</ProovraText>
       ) : (
         list.map((v) => (
           <View key={v.version} style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: theme.space.s2 }}>
@@ -120,8 +122,8 @@ export function ArtifactHistoryPanel({
     <ProovraCard testID="artifact-history">
       <View style={{ gap: theme.space.s3 }}>
         <View>
-          <ProovraText variant="h3" weight="semibold">Artifacts & Versions</ProovraText>
-          <ProovraText variant="label" color={theme.color.ink.muted}>Latest and prior generated materials</ProovraText>
+          <ProovraText variant="h3" weight="semibold">{mobileCopy("Artifacts & Versions")}</ProovraText>
+          <ProovraText variant="label" color={theme.color.ink.muted}>{mobileCopy("Latest and prior generated materials")}</ProovraText>
         </View>
         {/*
           The latest-package button is offered only when a package exists for
@@ -130,7 +132,7 @@ export function ArtifactHistoryPanel({
         */}
         {history.packages.some((p) => p.latest) ? (
         <ProovraButton
-          label="Download verification package"
+          label={mobileCopy("Download verification package")}
           variant="secondary"
           loading={busy === "package-latest"}
           onPress={() =>
@@ -143,7 +145,7 @@ export function ArtifactHistoryPanel({
         ) : null}
         {pairs ? (
           pairs.length === 0 ? (
-            <ProovraText variant="label" color={theme.color.ink.muted}>No report versions yet.</ProovraText>
+            <ProovraText variant="label" color={theme.color.ink.muted}>{mobileCopy("No report versions yet.")}</ProovraText>
           ) : (
             pairs.map((pair) => (
               <View

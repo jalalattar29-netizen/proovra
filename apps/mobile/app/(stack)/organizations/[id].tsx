@@ -1,3 +1,4 @@
+import { useMobileCopy } from "../../../src/mobile-copy";
 /**
  * ORGANIZATION DETAIL — the native port of
  * `apps/web/app/(app)/organizations/[id]/page.tsx`.
@@ -137,6 +138,7 @@ export const ORG_ADMIN_SCOPE_NOTE =
   "Single sign-on and SCIM, verified domains, retention, legal holds, destruction, integrations, analytics and the security center are administered in the PROOVRA web app. Everything on this screen can be used here.";
 
 export default function OrganizationDetailScreen() {
+  const mobileCopy = useMobileCopy();
   const router = useRouter();
   const params = useLocalSearchParams<{ id?: string | string[]; ownershipOffer?: string | string[] }>();
   const id = Array.isArray(params.id) ? params.id[0] : params.id;
@@ -385,7 +387,7 @@ export default function OrganizationDetailScreen() {
   return (
     <ProovraScreen shell testID="organization-detail">
       <ProovraPageHeader
-        title={loadedOrg ? (loadedOrg.name ?? "Organization") : "Organization"}
+        title={loadedOrg ? (loadedOrg.name ?? "Organization") : mobileCopy("Organization")}
         eyebrow={COPY.eyebrow}
         subtitle={COPY.subtitle}
         contextStrip={
@@ -441,14 +443,14 @@ export default function OrganizationDetailScreen() {
         </ProovraCard>
       ) : null}
 
-      {state.phase === "loading" ? <ProovraLoadingState label="Loading organization" /> : null}
+      {state.phase === "loading" ? <ProovraLoadingState label={mobileCopy("Loading organization")} /> : null}
       {state.phase === "failed" ? (
-        <ProovraErrorState message="This organization could not be loaded." onRetry={() => void load()} />
+        <ProovraErrorState message={mobileCopy("This organization could not be loaded.")} onRetry={() => void load()} />
       ) : null}
       {state.phase === "denied" ? (
         <ProovraEmpty
           presence="page"
-          title="This organization is not available to you"
+          title={mobileCopy("This organization is not available to you")}
           purpose="You may have left it, or your membership may no longer be active."
         />
       ) : null}
@@ -483,21 +485,21 @@ export default function OrganizationDetailScreen() {
               owner who is still the organization's only member. */}
           {isOrgOwner(state.org) && state.org.memberCount === 1 ? (
             <ProovraCard testID="org-onboarding">
-              <ProovraText variant="h3" weight="semibold">You just created this organization — next steps</ProovraText>
+              <ProovraText variant="h3" weight="semibold">{mobileCopy("You just created this organization — next steps")}</ProovraText>
               <ProovraText variant="label" color={theme.color.ink.secondary}>
-                Three governance steps that turn a single-owner org into a real collaborative tenant. Each one is wired to a real audited endpoint.
+                {mobileCopy("Three governance steps that turn a single-owner org into a real collaborative tenant. Each one is wired to a real audited endpoint.")}
               </ProovraText>
               {/* OA-41 — the console is a web surface; this app has no screen for it. */}
               <ProovraText variant="bodySm">
-                1. Invite the first member. Members and invitations are managed in the organization admin console of the PROOVRA web app, which this app cannot open. Sign in on the web, open Members there, pick a role, and share the invitation link. Each invitation is recorded in the audit timeline.
+                {mobileCopy("1. Invite the first member. Members and invitations are managed in the organization admin console of the PROOVRA web app, which this app cannot open. Sign in on the web, open Members there, pick a role, and share the invitation link. Each invitation is recorded in the audit timeline.")}
               </ProovraText>
               <ProovraText variant="bodySm">
-                2. Set legal metadata. Fill name, legal name, and legal email in the Settings panel below so audit timeline events and exports carry your org’s identity. Each change is recorded in the audit timeline.
+                {mobileCopy("2. Set legal metadata. Fill name, legal name, and legal email in the Settings panel below so audit timeline events and exports carry your org’s identity. Each change is recorded in the audit timeline.")}
               </ProovraText>
               <ProovraText variant="bodySm">
-                3. Bind a workspace. Workspaces are where evidence and cases live; the binding shows up in this org’s Workspaces panel below.
+                {mobileCopy("3. Bind a workspace. Workspaces are where evidence and cases live; the binding shows up in this org’s Workspaces panel below.")}
               </ProovraText>
-              <ProovraButton label="Workspace administration" variant="secondary" fullWidth={false} onPress={() => router.push("/spaces")} />
+              <ProovraButton label={mobileCopy("Workspace administration")} variant="secondary" fullWidth={false} onPress={() => router.push("/spaces")} />
             </ProovraCard>
           ) : null}
 
@@ -514,7 +516,7 @@ export default function OrganizationDetailScreen() {
               }
             />
             <OverviewTile
-              title="Workspaces"
+              title={mobileCopy("Workspaces")}
               primary={state.org.workspaceCount !== null ? String(state.org.workspaceCount) : "—"}
               secondary={
                 workspaces && workspaces.length > 0
@@ -522,11 +524,11 @@ export default function OrganizationDetailScreen() {
                   : "No workspaces bound to this organization yet."
               }
               footer={
-                <ProovraButton label="Open in Workspace administration →" variant="ghost" fullWidth={false} onPress={() => router.push("/spaces")} />
+                <ProovraButton label={mobileCopy("Open in Workspace administration →")} variant="ghost" fullWidth={false} onPress={() => router.push("/spaces")} />
               }
             />
             <OverviewTile
-              title="Billing"
+              title={mobileCopy("Billing")}
               primary={canSeeBilling && workspaces && workspaces.length > 0 ? orgBillingTileSummary(workspaces) : "Workspace-scoped"}
               secondary={
                 canSeeBilling
@@ -534,10 +536,10 @@ export default function OrganizationDetailScreen() {
                   : "Org-level billing unification is on the Phase 2.7X roadmap. Today, plan / seats / addons are managed per workspace. Visibility requires ORG_ADMIN+ or ORG_BILLING_ADMIN."
               }
               // B3A-F-004 — Billing lists only accounts the viewer administers.
-              footer={canSeeBilling ? <ProovraButton label="Open billing →" variant="ghost" fullWidth={false} onPress={() => router.push("/billing")} /> : undefined}
+              footer={canSeeBilling ? <ProovraButton label={mobileCopy("Open billing →")} variant="ghost" fullWidth={false} onPress={() => router.push("/billing")} /> : undefined}
             />
             <OverviewTile
-              title="Audit"
+              title={mobileCopy("Audit")}
               primary={audit ? orgAuditCountLabel(audit.length, auditCursor !== null) : "Auditor-only"}
               secondary={
                 lastAuditAt
@@ -569,10 +571,10 @@ export default function OrganizationDetailScreen() {
             {members === null ? (
               <ProovraEmpty
                 presence="inline"
-                title="Members are visible to organization administrators."
+                title={mobileCopy("Members are visible to organization administrators.")}
               />
             ) : members.length === 0 ? (
-              <ProovraEmpty presence="inline" title="No members are listed." />
+              <ProovraEmpty presence="inline" title={mobileCopy("No members are listed.")} />
             ) : (
               <ProovraCard>
                 {members.map((m) => (
@@ -588,7 +590,7 @@ export default function OrganizationDetailScreen() {
           </ProovraPageSection>
 
           <ProovraPageSection
-            title="Workspaces"
+            title={mobileCopy("Workspaces")}
             description={COPY.workspacesSubtitle}
             actions={<ProovraButton label={COPY.workspaceAdmin} variant="secondary" fullWidth={false} onPress={() => router.push("/spaces")} />}
           >
@@ -607,12 +609,12 @@ export default function OrganizationDetailScreen() {
                   <View key={w.id} style={{ gap: 4, paddingVertical: theme.space.s2 }} testID={`org-workspace-${w.id}`}>
                     <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: theme.space.s1 }}>
                       <ProovraText variant="bodySm" weight="semibold">{w.name}</ProovraText>
-                      {w.isPersonal ? <ProovraBadge label="personal" tone="neutral" /> : null}
+                      {w.isPersonal ? <ProovraBadge label={mobileCopy("personal")} tone="neutral" /> : null}
                       {w.billing ? <ProovraBadge label={orgPlanLabel(w.billing.plan)} tone="governance" /> : null}
                       {w.billing ? (
                         <ProovraBadge label={orgWorkspaceBillingStatusLabel(w.billing.status)} tone={w.billing.status === "ACTIVE" ? "verified" : "pending"} />
                       ) : null}
-                      {w.billing?.overSeatLimit ? <ProovraBadge label="OVER SEAT LIMIT" tone="risk" /> : null}
+                      {w.billing?.overSeatLimit ? <ProovraBadge label={mobileCopy("OVER SEAT LIMIT")} tone="risk" /> : null}
                     </View>
                     <ProovraText variant="label" color={theme.color.ink.muted}>
                       {[
@@ -640,16 +642,16 @@ export default function OrganizationDetailScreen() {
             )}
           </ProovraPageSection>
 
-          <ProovraPageSection title="Audit timeline" description={COPY.auditSubtitle}>
+          <ProovraPageSection title={mobileCopy("Audit timeline")} description={COPY.auditSubtitle}>
             {audit === null ? (
               // Auditor and above. A caller below that rank is not seeing a
               // failure, they are seeing the limit of their role.
               <ProovraEmpty
                 presence="inline"
-                title="The audit timeline is visible to organization auditors and administrators."
+                title={mobileCopy("The audit timeline is visible to organization auditors and administrators.")}
               />
             ) : audit.length === 0 ? (
-              <ProovraEmpty presence="inline" title="No events have been recorded yet." />
+              <ProovraEmpty presence="inline" title={mobileCopy("No events have been recorded yet.")} />
             ) : (
               <>
                 <ProovraText variant="label" color={theme.color.ink.secondary}>
@@ -675,7 +677,7 @@ export default function OrganizationDetailScreen() {
                 </ProovraCard>
                 {auditCursor ? (
                   <ProovraButton
-                    label="Load older events"
+                    label={mobileCopy("Load older events")}
                     variant="ghost"
                     onPress={() => void loadMoreAudit()}
                   />
@@ -685,22 +687,22 @@ export default function OrganizationDetailScreen() {
           </ProovraPageSection>
 
           {/* The web's "Scope — what lives where" explainer (organizations/[id]/page.tsx:1170). */}
-          <ProovraPageSection title="Scope — what lives where">
+          <ProovraPageSection title={mobileCopy("Scope — what lives where")}>
             <ProovraCard testID="org-scope">
               <ProovraText variant="label" color={theme.color.ink.secondary}>
-                The platform uses three tenancy scopes. Each one owns a specific category of operational data and a specific category of identity.
+                {mobileCopy("The platform uses three tenancy scopes. Each one owns a specific category of operational data and a specific category of identity.")}
               </ProovraText>
-              <ProovraText variant="bodySm" weight="semibold">Personal Space</ProovraText>
+              <ProovraText variant="bodySm" weight="semibold">{mobileCopy("Personal Space")}</ProovraText>
               <ProovraText variant="bodySm" color={theme.color.ink.secondary}>
-                Private to you. Your own evidence, drafts, and integrations. Never shared. Lives outside any organization.
+                {mobileCopy("Private to you. Your own evidence, drafts, and integrations. Never shared. Lives outside any organization.")}
               </ProovraText>
-              <ProovraText variant="bodySm" weight="semibold">Organization (you are here)</ProovraText>
+              <ProovraText variant="bodySm" weight="semibold">{mobileCopy("Organization (you are here)")}</ProovraText>
               <ProovraText variant="bodySm" color={theme.color.ink.secondary}>
-                Governance + identity tenant. Members, roles, invites, audit timeline, legal metadata. Does NOT grant workspace data access on its own.
+                {mobileCopy("Governance + identity tenant. Members, roles, invites, audit timeline, legal metadata. Does NOT grant workspace data access on its own.")}
               </ProovraText>
-              <ProovraText variant="bodySm" weight="semibold">Workspace</ProovraText>
+              <ProovraText variant="bodySm" weight="semibold">{mobileCopy("Workspace")}</ProovraText>
               <ProovraText variant="bodySm" color={theme.color.ink.secondary}>
-                Operational tenant. Evidence, cases, reviewer queues, retention policy, plan + seats. Each workspace is bound to exactly one organization. Workspace-level RBAC is independent of organization role.
+                {mobileCopy("Operational tenant. Evidence, cases, reviewer queues, retention policy, plan + seats. Each workspace is bound to exactly one organization. Workspace-level RBAC is independent of organization role.")}
               </ProovraText>
             </ProovraCard>
           </ProovraPageSection>
@@ -719,13 +721,13 @@ export default function OrganizationDetailScreen() {
               ) : (
                 <>
                   <View style={{ gap: theme.space.s1 }}>
-                    <ProovraText variant="bodySm" weight="semibold">Transfer ownership.</ProovraText>
+                    <ProovraText variant="bodySm" weight="semibold">{mobileCopy("Transfer ownership.")}</ProovraText>
                     <ProovraText variant="label" color={theme.color.ink.secondary}>{COPY.transferLead}</ProovraText>
                     {members !== null && transferTargets(members).length === 0 ? (
                       <ProovraText variant="label" color={theme.color.ink.secondary}>{COPY.transferNoTargets}</ProovraText>
                     ) : (
                       <ProovraButton
-                        label="Transfer ownership"
+                        label={mobileCopy("Transfer ownership")}
                         variant="secondary"
                         fullWidth={false}
                         loading={busy}
@@ -735,17 +737,17 @@ export default function OrganizationDetailScreen() {
                   </View>
 
                   <View style={{ gap: theme.space.s1 }}>
-                    <ProovraText variant="bodySm" weight="semibold">Close organization.</ProovraText>
+                    <ProovraText variant="bodySm" weight="semibold">{mobileCopy("Close organization.")}</ProovraText>
                     <ProovraText variant="label" color={theme.color.ink.secondary}>
                       {closure?.coolingOffDays !== null && closure?.coolingOffDays !== undefined
                         ? COPY.closureLead(closure.coolingOffDays)
-                        : "Archives the organization after a cancellation window. Workspace access and machine credentials are revoked; evidence is never deleted by closure — it stays governed by retention and legal-hold rules."}
+                        : mobileCopy("Archives the organization after a cancellation window. Workspace access and machine credentials are revoked; evidence is never deleted by closure — it stays governed by retention and legal-hold rules.")}
                     </ProovraText>
 
                     {closure && hasOpenClosure(closure) ? (
                       <View style={{ gap: theme.space.s1 }} testID="org-closure-open">
                         <ProovraText variant="body" weight="semibold">
-                          Closure requested
+                          {mobileCopy("Closure requested")}
                         </ProovraText>
                         {closure.requestStatus ? (
                           <ProovraBadge label={orgClosureStatusLabel(closure.requestStatus)} tone="pending" />
@@ -753,10 +755,10 @@ export default function OrganizationDetailScreen() {
                         <ProovraText variant="label" color={theme.color.ink.secondary}>
                           {closure.effectiveAtIso
                             ? `This organization is scheduled to close on ${formatUserDateTime(closure.effectiveAtIso)}. It can be cancelled until then.`
-                            : "A closure request is open and can still be cancelled."}
+                            : mobileCopy("A closure request is open and can still be cancelled.")}
                         </ProovraText>
                         <ProovraButton
-                          label="Cancel the closure request"
+                          label={mobileCopy("Cancel the closure request")}
                           variant="secondary"
                           fullWidth={false}
                           loading={busy}
@@ -768,7 +770,7 @@ export default function OrganizationDetailScreen() {
                     {closure && !hasOpenClosure(closure) && closure.blockers.length > 0 ? (
                       <View style={{ gap: 2 }}>
                         <ProovraText variant="label" weight="semibold">
-                          Closure is blocked
+                          {mobileCopy("Closure is blocked")}
                         </ProovraText>
                         {/*
                           The server wrote these sentences. Restating them here
@@ -785,7 +787,7 @@ export default function OrganizationDetailScreen() {
 
                     {closure && canRequestClosure(closure) ? (
                       <ProovraButton
-                        label="Close this organization…"
+                        label={mobileCopy("Close this organization…")}
                         variant="secondary"
                         fullWidth={false}
                         loading={busy}
@@ -803,8 +805,7 @@ export default function OrganizationDetailScreen() {
               deep-links to it from here too; it is not a native gap.
             */}
             <ProovraText variant="label" color={theme.color.ink.muted}>
-              Managing members, roles and pending invitations is done in the organization
-              admin console of the PROOVRA web app. It is not available in this app.
+              {mobileCopy("Managing members, roles and pending invitations is done in the organization admin console of the PROOVRA web app. It is not available in this app.")}
             </ProovraText>
           </ProovraPageSection>
 
@@ -823,18 +824,16 @@ export default function OrganizationDetailScreen() {
 
           <ProovraSheet
             visible={transferring}
-            title="Transfer ownership"
+            title={mobileCopy("Transfer ownership")}
             onClose={() => setTransferring(false)}
           >
             <ProovraText variant="label" color={theme.color.ink.secondary}>
-              The person you choose is offered ownership. Nothing changes until they accept with
-              their own confirmation; then they become the organization owner and you become an
-              admin. Billing ownership does not move with it.
+              {mobileCopy("The person you choose is offered ownership. Nothing changes until they accept with their own confirmation; then they become the organization owner and you become an admin. Billing ownership does not move with it.")}
             </ProovraText>
             {members === null || transferTargets(members).length === 0 ? (
               <ProovraEmpty
                 presence="inline"
-                title="There is no other active member to transfer ownership to."
+                title={mobileCopy("There is no other active member to transfer ownership to.")}
               />
             ) : (
               transferTargets(members).map((m) => (
@@ -864,25 +863,25 @@ export default function OrganizationDetailScreen() {
 
           <ProovraSheet
             visible={closing}
-            title="Close this organization"
+            title={mobileCopy("Close this organization")}
             onClose={() => setClosing(false)}
           >
             <ProovraText variant="label" color={theme.color.ink.secondary}>
               {closure?.coolingOffDays !== null && closure?.coolingOffDays !== undefined
                 ? `Closure does not happen immediately: there is a ${closure.coolingOffDays}-day period in which it can be cancelled.`
-                : "Closure does not happen immediately; it can be cancelled during a cooling-off period."}
+                : mobileCopy("Closure does not happen immediately; it can be cancelled during a cooling-off period.")}
             </ProovraText>
 
             <ProovraText variant="bodySm" color={theme.color.ink.secondary}>
-              {closure?.confirmationPhrase ? `Type ${closure.confirmationPhrase} to confirm.` : "Type the confirmation phrase to confirm."}
+              {closure?.confirmationPhrase ? `Type ${closure.confirmationPhrase} to confirm.` : mobileCopy("Type the confirmation phrase to confirm.")}
             </ProovraText>
-            <ProovraFormField label="Type the confirmation phrase">
+            <ProovraFormField label={mobileCopy("Type the confirmation phrase")}>
               <ProovraInput
                 value={phrase}
                 onChangeText={setPhrase}
                 placeholder={closure?.confirmationPhrase ?? ""}
                 autoCapitalize="none"
-                accessibilityLabel="Closure confirmation phrase"
+                accessibilityLabel={mobileCopy("Closure confirmation phrase")}
               />
             </ProovraFormField>
             {/*
@@ -893,11 +892,11 @@ export default function OrganizationDetailScreen() {
             <ProovraText variant="label" color={theme.color.ink.muted}>
               {closure?.confirmationPhrase
                 ? `Type exactly: ${closure.confirmationPhrase}`
-                : "The confirmation phrase could not be read. Try again in a moment."}
+                : mobileCopy("The confirmation phrase could not be read. Try again in a moment.")}
             </ProovraText>
 
             <ProovraButton
-              label="Request closure"
+              label={mobileCopy("Request closure")}
               loading={busy}
               disabled={closure === null || !closurePhraseMatches(closure, phrase)}
               onPress={() => void requestClosure()}
@@ -915,7 +914,7 @@ export default function OrganizationDetailScreen() {
 
           <ProovraConfirmSheet
             visible={cancellingClosure}
-            title="Cancel the closure request?"
+            title={mobileCopy("Cancel the closure request?")}
             consequence="The organization stays open and nothing is deleted. You can request closure again later."
             confirmLabel="Cancel the request"
             tone="warning"
@@ -926,7 +925,7 @@ export default function OrganizationDetailScreen() {
 
           <StepUpSheet
             challenge={stepUp.challenge}
-            title="Confirm it is you"
+            title={mobileCopy("Confirm it is you")}
             busy={busy}
             onSubmit={(proof) =>
               void stepUp.retry(proof, (err) => fail(err, "That could not be completed."))

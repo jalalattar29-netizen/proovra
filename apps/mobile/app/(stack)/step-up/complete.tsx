@@ -1,3 +1,4 @@
+import { useMobileCopy } from "../../../src/mobile-copy";
 /**
  * proovra://step-up/complete — where a system-browser step-up returns
  * (2026-10-28).
@@ -16,6 +17,7 @@ import { ProovraButton, ProovraCard, ProovraPageHeader, ProovraScreen, ProovraTe
 import { describeStepUpReturn } from "../../../src/product/challenge-step-up";
 
 export default function StepUpCompleteScreen() {
+  const mobileCopy = useMobileCopy();
   const router = useRouter();
   const params = useLocalSearchParams<{ result?: string; reason?: string }>();
   const copy = describeStepUpReturn(params.result ?? null);
@@ -26,7 +28,7 @@ export default function StepUpCompleteScreen() {
         <ProovraText variant="bodySm">{copy.body}</ProovraText>
       </ProovraCard>
       <ProovraButton
-        label="Return to what you were doing"
+        label={mobileCopy("Return to what you were doing")}
         onPress={() => (router.canGoBack() ? router.back() : router.replace("/"))}
       />
     </ProovraScreen>

@@ -1,3 +1,4 @@
+import { useMobileCopy } from "../mobile-copy";
 /**
  * EVIDENCE RECORD SECTIONS — the touch port of the web Evidence Detail
  * presentation that sits around and inside its tabs: the integrity banner,
@@ -142,15 +143,16 @@ export function EvidenceRecordRail({
   publicVerification: PublicVerificationView | null;
   shareUrl: string | null;
 }) {
+  const mobileCopy = useMobileCopy();
   const pv = describePublicVerificationState(publicVerification);
   const status = record.workflow.status;
   return (
     <ProovraCard testID="evidence-record-rail">
       <View style={styles.stack}>
         <View style={styles.stackTight}>
-          <ProovraText variant="label" weight="semibold" color={theme.color.ink.secondary}>RISK SIGNALS</ProovraText>
+          <ProovraText variant="label" weight="semibold" color={theme.color.ink.secondary}>{mobileCopy("RISK SIGNALS")}</ProovraText>
           {signals.length === 0 ? (
-            <ProovraText variant="label" color={theme.color.ink.muted}>No advisory risk signals in the current response.</ProovraText>
+            <ProovraText variant="label" color={theme.color.ink.muted}>{mobileCopy("No advisory risk signals in the current response.")}</ProovraText>
           ) : (
             signals.slice(0, 4).map((sig) => (
               <View
@@ -167,8 +169,8 @@ export function EvidenceRecordRail({
           )}
         </View>
         <View style={styles.stackTight}>
-          <ProovraText variant="label" weight="semibold" color={theme.color.ink.secondary}>REVIEW WORKFLOW</ProovraText>
-          <ProovraText variant="label" color={theme.color.ink.muted}>Operational summary</ProovraText>
+          <ProovraText variant="label" weight="semibold" color={theme.color.ink.secondary}>{mobileCopy("REVIEW WORKFLOW")}</ProovraText>
+          <ProovraText variant="label" color={theme.color.ink.muted}>{mobileCopy("Operational summary")}</ProovraText>
           <View style={styles.row} testID="evidence-record-rail-review">
             {/* The workflow STATE and the current round's DECISION, both from the
                 server's labels — never a raw enum (2026-10-24, audit P2-5). */}
@@ -176,30 +178,30 @@ export function EvidenceRecordRail({
             <ProovraBadge tone="neutral" label={`Decision: ${record.workflow.decisionLabel}`} />
           </View>
           <View style={styles.railField}>
-            <ProovraText variant="label" color={theme.color.ink.muted}>Priority</ProovraText>
+            <ProovraText variant="label" color={theme.color.ink.muted}>{mobileCopy("Priority")}</ProovraText>
             <ProovraBadge tone={priorityTone(record.workflow.priority)} label={record.workflow.priority || "Not configured"} />
           </View>
         </View>
         <View style={styles.stackTight}>
-          <ProovraText variant="label" weight="semibold" color={theme.color.ink.secondary}>ATTRIBUTES</ProovraText>
+          <ProovraText variant="label" weight="semibold" color={theme.color.ink.secondary}>{mobileCopy("ATTRIBUTES")}</ProovraText>
           <View style={styles.railField}>
-            <ProovraText variant="label" color={theme.color.ink.muted}>Case</ProovraText>
+            <ProovraText variant="label" color={theme.color.ink.muted}>{mobileCopy("Case")}</ProovraText>
             <ProovraText variant="label" weight="semibold">{record.caseName || "Unassigned"}</ProovraText>
           </View>
           <View style={styles.railField}>
-            <ProovraText variant="label" color={theme.color.ink.muted}>Due date</ProovraText>
-            <ProovraText variant="label" weight="semibold">{record.workflow.dueAt ? formatUserDateTime(record.workflow.dueAt) : "Not available"}</ProovraText>
+            <ProovraText variant="label" color={theme.color.ink.muted}>{mobileCopy("Due date")}</ProovraText>
+            <ProovraText variant="label" weight="semibold">{record.workflow.dueAt ? formatUserDateTime(record.workflow.dueAt) : mobileCopy("Not available")}</ProovraText>
           </View>
         </View>
         <View style={styles.stackTight}>
           <View style={styles.railField}>
-            <ProovraText variant="label" weight="semibold" color={theme.color.ink.secondary}>VERIFICATION PAGE</ProovraText>
+            <ProovraText variant="label" weight="semibold" color={theme.color.ink.secondary}>{mobileCopy("VERIFICATION PAGE")}</ProovraText>
             <ProovraBadge tone={publicVerificationTone(publicVerification?.state ?? null)} label={pv.label} />
           </View>
           {shareUrl ? (
-            <ProovraButton label="Open verification surface" variant="ghost" fullWidth={false} onPress={() => void Linking.openURL(shareUrl)} />
+            <ProovraButton label={mobileCopy("Open verification surface")} variant="ghost" fullWidth={false} onPress={() => void Linking.openURL(shareUrl)} />
           ) : (
-            <ProovraText variant="label" color={theme.color.ink.muted}>{publicVerification ? pv.detail : "No verification page detail available."}</ProovraText>
+            <ProovraText variant="label" color={theme.color.ink.muted}>{publicVerification ? pv.detail : mobileCopy("No verification page detail available.")}</ProovraText>
           )}
         </View>
       </View>
@@ -210,12 +212,13 @@ export function EvidenceRecordRail({
 /* --------------------------------------------------------------- overview */
 
 export function CaptureNoteCard({ note }: { note: string }) {
+  const mobileCopy = useMobileCopy();
   return (
-    <ProovraSection title="Capture note (private)">
+    <ProovraSection title={mobileCopy("Capture note (private)")}>
       <ProovraCard testID="evidence-capture-note">
         <ProovraText variant="bodySm">{note}</ProovraText>
         <ProovraText variant="label" color={theme.color.ink.muted}>
-          Visible only inside the signed-in app. Excluded from public verification, the fixed PDF report, and the verification package.
+          {mobileCopy("Visible only inside the signed-in app. Excluded from public verification, the fixed PDF report, and the verification package.")}
         </ProovraText>
       </ProovraCard>
     </ProovraSection>
@@ -256,6 +259,7 @@ export function EvidencePreview({
   originalBusy: boolean;
   originalRefusal: string | null;
 }) {
+  const mobileCopy = useMobileCopy();
   const [selectedId, setSelectedId] = useState<string | null>(defaultId);
   const selected = items.find((i) => i.id === selectedId) ?? items.find((i) => i.id === defaultId) ?? null;
   return (
@@ -280,11 +284,11 @@ export function EvidencePreview({
         {originalRefusal ? (
           <ProovraText variant="label" color={theme.color.ink.muted}>{originalRefusal}</ProovraText>
         ) : (
-          <ProovraButton label="Open original" accessibilityLabel="Open original file" variant="secondary" fullWidth={false} loading={originalBusy} onPress={onOpenOriginal} />
+          <ProovraButton label={mobileCopy("Open original")} accessibilityLabel={mobileCopy("Open original file")} variant="secondary" fullWidth={false} loading={originalBusy} onPress={onOpenOriginal} />
         )}
       </ProovraCard>
       {items.length > 0 ? (
-        <View style={styles.stackTight} accessibilityLabel="Evidence files">
+        <View style={styles.stackTight} accessibilityLabel={mobileCopy("Evidence files")}>
           {items.map((it) => {
             const isSelected = it.id === selected?.id;
             return (
@@ -304,11 +308,11 @@ export function EvidencePreview({
                   <ProovraBadge tone={it.kind === "image" ? "governance" : it.kind === "pdf" ? "info" : it.kind === "video" ? "pending" : "neutral"} label={it.kind} />
                 </View>
                 <ProovraText variant="label" color={theme.color.ink.muted}>{it.originalFileName || "Original filename not recorded"}</ProovraText>
-                <InlineFact label="Size" value={it.sizeLabel} />
-                <InlineFact label="Role" value={it.role} />
-                {it.privateRole ? <InlineFact label="Capture role (private)" value={it.privateRole} /> : null}
-                {it.sourceLabel ? <InlineFact label="Source" value={it.sourceLabel} /> : null}
-                {it.privateNote ? <InlineFact label="Private item note" value={it.privateNote} /> : null}
+                <InlineFact label={mobileCopy("Size")} value={it.sizeLabel} />
+                <InlineFact label={mobileCopy("Role")} value={it.role} />
+                {it.privateRole ? <InlineFact label={mobileCopy("Capture role (private)")} value={it.privateRole} /> : null}
+                {it.sourceLabel ? <InlineFact label={mobileCopy("Source")} value={it.sourceLabel} /> : null}
+                {it.privateNote ? <InlineFact label={mobileCopy("Private item note")} value={it.privateNote} /> : null}
               </Pressable>
             );
           })}
@@ -328,8 +332,9 @@ function InlineFact({ label, value }: { label: string; value: string }) {
 }
 
 export function RecordSummaryCard({ items }: { items: Array<{ label: string; value: string }> }) {
+  const mobileCopy = useMobileCopy();
   return (
-    <ProovraSection title="Record Summary">
+    <ProovraSection title={mobileCopy("Record Summary")}>
       <ProovraCard testID="evidence-record-summary">
         <FactsGrid items={items} />
       </ProovraCard>
@@ -338,9 +343,10 @@ export function RecordSummaryCard({ items }: { items: Array<{ label: string; val
 }
 
 export function NextActionsCard({ actions }: { actions: string[] }) {
+  const mobileCopy = useMobileCopy();
   return (
     <ProovraCard testID="evidence-next-actions" style={{ borderColor: theme.color.accent.a500 }}>
-      <ProovraText variant="bodySm" weight="semibold" color={theme.color.accent.a600}>Recommended next actions</ProovraText>
+      <ProovraText variant="bodySm" weight="semibold" color={theme.color.accent.a600}>{mobileCopy("Recommended next actions")}</ProovraText>
       {actions.map((a) => (
         <ProovraText key={a} variant="label" color={theme.color.ink.secondary}>{`• ${a}`}</ProovraText>
       ))}
@@ -384,18 +390,19 @@ export function PreservationMatrix({ rows }: { rows: MatrixRow[] }) {
 }
 
 export function SnapshotTimingSection({ timing }: { timing: SnapshotTiming }) {
+  const mobileCopy = useMobileCopy();
   return (
     <IntegritySection
       testID="evidence-snapshot-timing"
-      title="Snapshot timing"
-      description="When the fixed materials were generated, and whether the custody chain recorded since then is continuous."
+      title={mobileCopy("Snapshot timing")}
+      description={mobileCopy("When the fixed materials were generated, and whether the custody chain recorded since then is continuous.")}
     >
       <FactsGrid items={timing.facts} />
-      {timing.fixedArtifactNote ? <BoundaryNote title="Record boundary noted" body={timing.fixedArtifactNote} /> : null}
+      {timing.fixedArtifactNote ? <BoundaryNote title={mobileCopy("Record boundary noted")} body={timing.fixedArtifactNote} /> : null}
       {timing.divergence ? (
         <BoundaryNote
           testID="evidence-snapshot-divergence"
-          title="Boundary updated"
+          title={mobileCopy("Boundary updated")}
           body={timing.divergence.body}
           tone={timing.divergence.tone === "danger" ? "danger" : timing.divergence.tone === "warn" ? "warn" : "neutral"}
         />
@@ -421,6 +428,7 @@ function eventTime(atUtc: string | null): string {
 
 /** EvidenceCustodyTab.tsx EventTimelineCard — grouped by day, raw list on demand. */
 export function CustodyTimelineCard({ kind, events }: { kind: "forensic" | "access"; events: CustodyTimelineEvent[] }) {
+  const mobileCopy = useMobileCopy();
   const copy = CUSTODY_TIMELINE_COPY[kind];
   const [raw, setRaw] = useState(false);
   const groups = groupCustodyByDay(events);
@@ -448,7 +456,7 @@ export function CustodyTimelineCard({ kind, events }: { kind: "forensic" | "acce
             </View>
           ))}
           <ProovraButton
-            label={raw ? "Hide raw events" : "Show raw events"}
+            label={raw ? mobileCopy("Hide raw events") : mobileCopy("Show raw events")}
             accessibilityLabel={`${raw ? "Hide" : "Show"} raw ${kind} events`}
             variant="ghost"
             fullWidth={false}
@@ -552,15 +560,16 @@ export function PackageRecoveryPanel({
 }
 
 export function LatestVerificationLinkCard({ shareUrl, publicVerification }: { shareUrl: string | null; publicVerification: PublicVerificationView | null }) {
+  const mobileCopy = useMobileCopy();
   const pv = describePublicVerificationState(publicVerification);
   return (
     <ProovraCard testID="latest-verification-link">
-      <ProovraText variant="h3" weight="semibold">Latest verification link</ProovraText>
+      <ProovraText variant="h3" weight="semibold">{mobileCopy("Latest verification link")}</ProovraText>
       {shareUrl ? (
-        <ProovraButton label="Open verification surface" variant="secondary" fullWidth={false} onPress={() => void Linking.openURL(shareUrl)} />
+        <ProovraButton label={mobileCopy("Open verification surface")} variant="secondary" fullWidth={false} onPress={() => void Linking.openURL(shareUrl)} />
       ) : (
         <>
-          <ProovraText variant="bodySm" weight="semibold" color={theme.color.ink.secondary}>{publicVerification ? pv.label : "Not available"}</ProovraText>
+          <ProovraText variant="bodySm" weight="semibold" color={theme.color.ink.secondary}>{publicVerification ? pv.label : mobileCopy("Not available")}</ProovraText>
           {publicVerification ? <ProovraText variant="label" color={theme.color.ink.muted}>{pv.detail}</ProovraText> : null}
         </>
       )}
@@ -569,12 +578,13 @@ export function LatestVerificationLinkCard({ shareUrl, publicVerification }: { s
 }
 
 export function PublicVerificationSharing({ publicVerification, shareUrl }: { publicVerification: PublicVerificationView; shareUrl: string | null }) {
+  const mobileCopy = useMobileCopy();
   const pv = describePublicVerificationState(publicVerification);
   const counter = (v: number) => publicVerificationCounter(publicVerification, v);
   return (
     <ProovraCard testID="public-verification-sharing">
-      <ProovraText variant="h3" weight="semibold">Public verification & sharing</ProovraText>
-      <ProovraText variant="label" color={theme.color.ink.muted}>External verification and export activity</ProovraText>
+      <ProovraText variant="h3" weight="semibold">{mobileCopy("Public verification & sharing")}</ProovraText>
+      <ProovraText variant="label" color={theme.color.ink.muted}>{mobileCopy("External verification and export activity")}</ProovraText>
       <FactsGrid
         items={[
           { label: "Verification status", value: pv.label },
@@ -605,10 +615,11 @@ export function VerificationDisclosureCard({
   publicVerification: PublicVerificationView | null;
   manageUrl: string | null;
 }) {
+  const mobileCopy = useMobileCopy();
   const d = describeVerificationDisclosure(publicVerification);
   return (
     <ProovraCard testID="verification-disclosure">
-      <ProovraText variant="h3" weight="semibold">Verification page disclosure</ProovraText>
+      <ProovraText variant="h3" weight="semibold">{mobileCopy("Verification page disclosure")}</ProovraText>
       {d ? (
         <>
           <View style={styles.row}>
@@ -618,9 +629,9 @@ export function VerificationDisclosureCard({
           <ProovraText variant="label" color={theme.color.ink.secondary}>{d.sentence}</ProovraText>
         </>
       ) : (
-        <ProovraText variant="label" color={theme.color.ink.muted}>The disclosure policy is not available in this response.</ProovraText>
+        <ProovraText variant="label" color={theme.color.ink.muted}>{mobileCopy("The disclosure policy is not available in this response.")}</ProovraText>
       )}
-      <ProovraText variant="label" color={theme.color.ink.muted}>What the page discloses is managed on the web record page.</ProovraText>
+      <ProovraText variant="label" color={theme.color.ink.muted}>{mobileCopy("What the page discloses is managed on the web record page.")}</ProovraText>
       {manageUrl ? (
         <ProovraButton label={MANAGE_VERIFICATION_PAGE_ON_WEB} variant="secondary" fullWidth={false} onPress={() => void Linking.openURL(manageUrl)} />
       ) : null}
@@ -635,9 +646,10 @@ export function VerificationDisclosureCard({
  * the record's workspace — to the web workspaces entry, with what to do next.
  */
 export function VerificationLinksHandoffCard({ handoff }: { handoff: VerificationManagementHandoff }) {
+  const mobileCopy = useMobileCopy();
   return (
     <ProovraCard testID="verification-links-handoff">
-      <ProovraText variant="h3" weight="semibold">Reviewer links and withdrawal</ProovraText>
+      <ProovraText variant="h3" weight="semibold">{mobileCopy("Reviewer links and withdrawal")}</ProovraText>
       <ProovraText variant="label" color={theme.color.ink.muted}>{handoff.instructions}</ProovraText>
       {handoff.url ? (
         <ProovraButton
@@ -658,11 +670,12 @@ export function VerificationLinksHandoffCard({ handoff }: { handoff: Verificatio
  */
 export const MANAGE_EXTERNAL_REVIEW_ON_WEB = "Manage external review on the web";
 export function ExternalReviewHandoffCard({ manageUrl }: { manageUrl: string | null }) {
+  const mobileCopy = useMobileCopy();
   return (
     <ProovraCard testID="external-review-handoff">
-      <ProovraText variant="h3" weight="semibold">External review</ProovraText>
+      <ProovraText variant="h3" weight="semibold">{mobileCopy("External review")}</ProovraText>
       <ProovraText variant="label" color={theme.color.ink.muted}>
-        Inviting someone outside the workspace to review this record, and seeing or revoking those invitations, is done on the web record page, on plans that include External Review. Sign in there with the same account.
+        {mobileCopy("Inviting someone outside the workspace to review this record, and seeing or revoking those invitations, is done on the web record page, on plans that include External Review. Sign in there with the same account.")}
       </ProovraText>
       {manageUrl ? (
         <ProovraButton label={MANAGE_EXTERNAL_REVIEW_ON_WEB} variant="secondary" fullWidth={false} onPress={() => void Linking.openURL(manageUrl)} />
@@ -694,6 +707,7 @@ export function ReviewHero({
   onAssignReviewer: () => void;
   onOpenReport: () => void;
 }) {
+  const mobileCopy = useMobileCopy();
   const st = status ?? "NOT_STARTED";
   return (
     <ProovraCard testID="review-hero">
@@ -704,13 +718,13 @@ export function ReviewHero({
       </View>
       <ProovraText variant="label" color={theme.color.ink.muted}>{REVIEWER_STATUS_DISCLAIMER}</ProovraText>
       <View style={styles.actionsRow}>
-        {onAttachToCase ? <ProovraButton label="Attach to case" fullWidth={false} onPress={onAttachToCase} /> : null}
-        {canSeeReviewerOps ? <ProovraButton label="Assign reviewer" variant="secondary" fullWidth={false} onPress={onAssignReviewer} /> : null}
-        <ProovraButton label="Open report" variant="secondary" fullWidth={false} disabled={!reportAvailable} onPress={onOpenReport} />
+        {onAttachToCase ? <ProovraButton label={mobileCopy("Attach to case")} fullWidth={false} onPress={onAttachToCase} /> : null}
+        {canSeeReviewerOps ? <ProovraButton label={mobileCopy("Assign reviewer")} variant="secondary" fullWidth={false} onPress={onAssignReviewer} /> : null}
+        <ProovraButton label={mobileCopy("Open report")} variant="secondary" fullWidth={false} disabled={!reportAvailable} onPress={onOpenReport} />
       </View>
       {!reportAvailable ? (
         <ProovraText variant="label" color={theme.color.ink.muted}>
-          {reportPending ? "The report is still being generated." : "No report has been generated for this record yet."}
+          {reportPending ? mobileCopy("The report is still being generated.") : mobileCopy("No report has been generated for this record yet.")}
         </ProovraText>
       ) : null}
     </ProovraCard>
@@ -719,17 +733,18 @@ export function ReviewHero({
 
 /** EvidenceReviewTab.tsx:280-341 — the private-notes head, boundary and notes. */
 export function PrivateNotesHead({ record, canSeeReviewerOps }: { record: RecordView; canSeeReviewerOps: boolean }) {
+  const mobileCopy = useMobileCopy();
   return (
     <ProovraCard testID="private-notes-section">
-      <ProovraText variant="h3" weight="semibold">Private notes & annotations</ProovraText>
-      <BoundaryNote title="Boundary" body="Private review notes are not included in public verification or external packages unless explicitly exported." />
+      <ProovraText variant="h3" weight="semibold">{mobileCopy("Private notes & annotations")}</ProovraText>
+      <BoundaryNote title={mobileCopy("Boundary")} body={mobileCopy("Private review notes are not included in public verification or external packages unless explicitly exported.")} />
       {record.governanceLabels && canSeeReviewerOps ? (
         <BoundaryNote
           title="Governance"
           body={`${record.governanceLabels.reviewerComments}, ${record.governanceLabels.legalNotes}, and ${record.governanceLabels.annotations} are internal workspace materials. They are not included in public verification, the fixed PDF report, or the verification package.`}
         />
       ) : null}
-      {record.internalNotes ? <BoundaryNote title="Private session note" body={record.internalNotes} /> : null}
+      {record.internalNotes ? <BoundaryNote title={mobileCopy("Private session note")} body={record.internalNotes} /> : null}
     </ProovraCard>
   );
 }
@@ -759,19 +774,20 @@ export function LifecycleManagementCard({
   onRestoreTrash: () => void;
   onTrash: () => void;
 }) {
+  const mobileCopy = useMobileCopy();
   const productState = lifecycle?.productState ?? "ACTIVE";
   const retention = retentionPosture(lifecycle);
   const trashDisabled = !lifecycle?.canTrash;
   const may = actor ?? { canArchive: true, canTrash: true, canRestoreFromTrash: true };
   return (
     <ProovraCard testID="lifecycle-management">
-      <ProovraText variant="h3" weight="semibold">Lifecycle management</ProovraText>
+      <ProovraText variant="h3" weight="semibold">{mobileCopy("Lifecycle management")}</ProovraText>
       <FactsGrid items={facts} />
       {retention.retainedUntilLabel || retention.objectLockLabel || retention.legalHold ? (
         <View testID="retention-posture" style={styles.stackTight}>
           {retention.retainedUntilLabel ? <ProovraText variant="label">{retention.retainedUntilLabel}</ProovraText> : null}
           {retention.objectLockLabel ? <ProovraText variant="label">{retention.objectLockLabel}</ProovraText> : null}
-          {retention.legalHold ? <ProovraText variant="label">Legal hold: active</ProovraText> : null}
+          {retention.legalHold ? <ProovraText variant="label">{mobileCopy("Legal hold: active")}</ProovraText> : null}
           {retention.destructionNote ? <ProovraText variant="label" color={theme.color.ink.muted}>{retention.destructionNote}</ProovraText> : null}
         </View>
       ) : null}
@@ -780,20 +796,20 @@ export function LifecycleManagementCard({
       ) : (
         <>
           <View style={styles.actionsRow}>
-            {lifecycle?.canUnarchive && may.canArchive ? <ProovraButton label="Restore to active" variant="secondary" fullWidth={false} disabled={busy} onPress={onRestoreArchive} /> : null}
-            {lifecycle?.canArchive && may.canArchive ? <ProovraButton label="Archive evidence" accessibilityLabel="Archive evidence (lifecycle)" variant="secondary" fullWidth={false} disabled={busy} onPress={onArchive} /> : null}
+            {lifecycle?.canUnarchive && may.canArchive ? <ProovraButton label={mobileCopy("Restore to active")} variant="secondary" fullWidth={false} disabled={busy} onPress={onRestoreArchive} /> : null}
+            {lifecycle?.canArchive && may.canArchive ? <ProovraButton label={mobileCopy("Archive evidence")} accessibilityLabel={mobileCopy("Archive evidence (lifecycle)")} variant="secondary" fullWidth={false} disabled={busy} onPress={onArchive} /> : null}
             {lifecycle?.canRestoreFromTrash && may.canRestoreFromTrash ? (
-              <ProovraButton label="Restore from trash" accessibilityLabel="Restore from trash (lifecycle)" variant="secondary" fullWidth={false} disabled={busy} onPress={onRestoreTrash} />
+              <ProovraButton label={mobileCopy("Restore from trash")} accessibilityLabel={mobileCopy("Restore from trash (lifecycle)")} variant="secondary" fullWidth={false} disabled={busy} onPress={onRestoreTrash} />
             ) : productState !== "TRASHED" && may.canTrash ? (
-              <ProovraButton label="Move to trash" accessibilityLabel="Move to trash (lifecycle)" variant="danger" fullWidth={false} disabled={trashDisabled || busy} onPress={onTrash} />
+              <ProovraButton label={mobileCopy("Move to trash")} accessibilityLabel={mobileCopy("Move to trash (lifecycle)")} variant="danger" fullWidth={false} disabled={trashDisabled || busy} onPress={onTrash} />
             ) : null}
           </View>
           {trashDisabled && productState !== "TRASHED" && may.canTrash ? (
             <Alert
               testID="lifecycle-trash-helper"
               tone="warn"
-              title={lifecycle?.trashBlockReason === "LEGAL_HOLD_ACTIVE" ? "Lifecycle changes are unavailable" : "Move to trash is unavailable"}
-              body={lifecycle ? trashUnavailableMessage(lifecycle.trashBlockReason) : "Record state is loading. Try again in a moment."}
+              title={lifecycle?.trashBlockReason === "LEGAL_HOLD_ACTIVE" ? mobileCopy("Lifecycle changes are unavailable") : mobileCopy("Move to trash is unavailable")}
+              body={lifecycle ? trashUnavailableMessage(lifecycle.trashBlockReason) : mobileCopy("Record state is loading. Try again in a moment.")}
             >
               {lifecycle?.canArchive ? <ProovraText variant="label" color={theme.color.ink.secondary}>{ARCHIVE_AS_ALTERNATIVE_COPY}</ProovraText> : null}
             </Alert>

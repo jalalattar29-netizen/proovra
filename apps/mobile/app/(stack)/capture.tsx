@@ -1,3 +1,4 @@
+import { useMobileCopy } from "../../src/mobile-copy";
 import {
   AppState,
   Linking,
@@ -247,6 +248,7 @@ function originOf(acquisitionMode: string | null | undefined): string | null {
 }
 
 export default function CaptureScreen() {
+  const mobileCopy = useMobileCopy();
   const { addToast } = useToast();
   const router = useRouter();
 
@@ -2252,9 +2254,9 @@ if (!isRecording || busy) return;
   const footer = personalSpaceBlocked ? null : hasItems ? (
     <View style={styles.footer} testID="capture-finish">
       <CaptureFinalReadiness readiness={sessionReadiness} busy={sessionCompletingEvidence} compact />
-      <View style={styles.footerActions} accessibilityLabel="Session final actions">
+      <View style={styles.footerActions} accessibilityLabel={mobileCopy("Session final actions")}>
         <ProovraButton
-          label={discarding ? "Clearing…" : "Clear Session"}
+          label={discarding ? mobileCopy("Clearing…") : mobileCopy("Clear Session")}
           variant="secondary"
           fullWidth={false}
           disabled={sessionCompletingEvidence || isRecording || discarding}
@@ -2273,10 +2275,10 @@ if (!isRecording || busy) return;
   ) : (
     <View style={styles.footer} testID="capture-finish-empty">
       <ProovraText variant="bodySm" color={theme.color.ink.secondary}>
-        Add your first file to get started.
+        {mobileCopy("Add your first file to get started.")}
       </ProovraText>
       <ProovraButton
-        label="Add files"
+        label={mobileCopy("Add files")}
         disabled={sessionCompletingEvidence || isRecording}
         onPress={() => runIntakeAction("DOCUMENT")}
       />
@@ -2289,7 +2291,7 @@ if (!isRecording || busy) return;
     // (RC-10, test/shell-gates.test.mjs). Back is disabled while recording.
     <ProovraScreen footer={footer}>
       <View style={styles.headerRow}>
-        <ProovraButton label="Back" variant="ghost" fullWidth={false} disabled={isRecording} onPress={() => router.back()} />
+        <ProovraButton label={mobileCopy("Back")} variant="ghost" fullWidth={false} disabled={isRecording} onPress={() => router.back()} />
       </View>
 
       {/*
@@ -2299,9 +2301,9 @@ if (!isRecording || busy) return;
         the session; setup opens in place.
       */}
       <View style={styles.titleBlock} testID="capture-header">
-        <ProovraText variant="h2" weight="bold" accessibilityRole="header">Capture Evidence</ProovraText>
+        <ProovraText variant="h2" weight="bold" accessibilityRole="header">{mobileCopy("Capture Evidence")}</ProovraText>
         <ProovraText variant="label" color={theme.color.ink.secondary}>
-          Drafts save your setup, notes and file details — not file contents. Files are uploaded and sealed when you Finish &amp; Sign.
+          {mobileCopy("Drafts save your setup, notes and file details — not file contents. Files are uploaded and sealed when you Finish & Sign.")}
         </ProovraText>
       </View>
 
@@ -2309,7 +2311,7 @@ if (!isRecording || busy) return;
         <ProovraCard style={styles.summaryCard} testID="capture-setup-summary">
           <CaptureDestination workspace={workspaceForSummary} />
           <View style={styles.summaryFacts}>
-            <ProovraBadge label={template ? template.name : "No plan"} tone="neutral" />
+            <ProovraBadge label={template ? template.name : mobileCopy("No plan")} tone="neutral" />
             <ProovraBadge label={modeLabel} tone="neutral" />
             <ProovraBadge
               label={`Location: ${locationSummary}`}
@@ -2322,7 +2324,7 @@ if (!isRecording || busy) return;
             </ProovraText>
           ) : null}
           <ProovraButton
-            label={setupOpen ? "Hide setup" : "Change setup"}
+            label={setupOpen ? mobileCopy("Hide setup") : mobileCopy("Change setup")}
             variant="secondary"
             fullWidth={false}
             onPress={() => setSetupOpen((v) => !v)}
@@ -2355,12 +2357,12 @@ if (!isRecording || busy) return;
       {pendingRecords.length > 0 ? (
         <ProovraCard style={styles.resumeCard} testID="capture-resume-banner">
           <ProovraText variant="h3" weight="semibold">
-            {pendingRecords.length === 1 ? "Resume your capture?" : `${pendingRecords.length} unfinished captures`}
+            {pendingRecords.length === 1 ? mobileCopy("Resume your capture?") : `${pendingRecords.length} unfinished captures`}
           </ProovraText>
           <ProovraText variant="bodySm" color={theme.color.ink.secondary}>
             {pendingRecords.length === 1
               ? `An unfinished capture with ${pendingRecords[0].items.length} item${pendingRecords[0].items.length === 1 ? "" : "s"} was recovered. Resume to finish it, or discard it.`
-              : "Each is its own evidence record. Resume one to finish it, or discard it — the others stay pending."}
+              : mobileCopy("Each is its own evidence record. Resume one to finish it, or discard it — the others stay pending.")}
           </ProovraText>
           {pendingRecords.map((rec) => {
             const key = captureRecordKey(rec);
@@ -2373,16 +2375,16 @@ if (!isRecording || busy) return;
                 </ProovraText>
                 <View style={styles.resumeActions}>
                   <ProovraButton
-                    label="Resume"
-                    accessibilityLabel={pendingRecords.length === 1 ? "Resume" : `Resume ${label}`}
+                    label={mobileCopy("Resume")}
+                    accessibilityLabel={pendingRecords.length === 1 ? mobileCopy("Resume") : `Resume ${label}`}
                     fullWidth={false}
                     loading={resumingKey === key}
                     disabled={resuming || hasItemsLive}
                     onPress={() => void resumeSession(rec)}
                   />
                   <ProovraButton
-                    label="Discard"
-                    accessibilityLabel={pendingRecords.length === 1 ? "Discard" : `Discard ${label}`}
+                    label={mobileCopy("Discard")}
+                    accessibilityLabel={pendingRecords.length === 1 ? mobileCopy("Discard") : `Discard ${label}`}
                     variant="danger"
                     fullWidth={false}
                     disabled={resuming}
@@ -2394,14 +2396,14 @@ if (!isRecording || busy) return;
           })}
           {hasItemsLive ? (
             <ProovraText variant="label" color={theme.color.ink.muted}>
-              Finish or clear the session below before resuming another capture.
+              {mobileCopy("Finish or clear the session below before resuming another capture.")}
             </ProovraText>
           ) : null}
         </ProovraCard>
       ) : null}
       {staleRecovered ? (
         <ProovraText variant="bodySm" color={theme.color.ink.muted} style={styles.staleNote}>
-          An earlier unfinished capture expired and was cleared. Start a new capture below.
+          {mobileCopy("An earlier unfinished capture expired and was cleared. Start a new capture below.")}
         </ProovraText>
       ) : null}
       {!hasItems && !personalSpaceBlocked ? (
@@ -2430,15 +2432,15 @@ if (!isRecording || busy) return;
           <ProovraCard style={styles.block} testID="capture-intake-actions">
             <View style={styles.dropHead}>
               <View style={{ flex: 1, gap: 2 }}>
-                <ProovraText variant="h3" weight="semibold">{hasItems ? "Add more evidence" : "Add evidence"}</ProovraText>
+                <ProovraText variant="h3" weight="semibold">{hasItems ? mobileCopy("Add more evidence") : mobileCopy("Add evidence")}</ProovraText>
                 <ProovraText variant="label" color={theme.color.ink.secondary}>
                   {hasItems
                     ? `${sessionItems.length} item${sessionItems.length === 1 ? "" : "s"} staged. Add more at any time before Finish & Sign.`
-                    : "Add your first file to get started."}
+                    : mobileCopy("Add your first file to get started.")}
                 </ProovraText>
               </View>
             </View>
-            <View style={styles.actionGrid} accessibilityLabel="Evidence intake actions">
+            <View style={styles.actionGrid} accessibilityLabel={mobileCopy("Evidence intake actions")}>
               {INTAKE_ACTIONS.map((a, idx) => {
                 const active = activeType === a.kind && (a.kind === "AUDIO" || cameraOpen);
                 return (
@@ -2472,18 +2474,18 @@ if (!isRecording || busy) return;
              */}
             <View style={styles.sourcesBlock}>
               <ProovraText variant="label" weight="semibold" color={theme.color.ink.secondary}>
-                Screen recording
+                {mobileCopy("Screen recording")}
               </ProovraText>
               {Platform.OS === "android" ? (
                 <>
                   <ProovraButton
-                    label="Screen capture"
+                    label={mobileCopy("Screen capture")}
                     variant="secondary"
                     disabled={isRecording || sessionCompletingEvidence}
                     onPress={() => runScreenSource("/screen-capture")}
                   />
                   <ProovraButton
-                    label="Continuous screen capture"
+                    label={mobileCopy("Continuous screen capture")}
                     variant="secondary"
                     disabled={isRecording || sessionCompletingEvidence}
                     onPress={() => runScreenSource("/continuous-capture")}
@@ -2497,19 +2499,19 @@ if (!isRecording || busy) return;
                  */
                 <>
                   <ProovraButton
-                    label="Continuous screen capture"
+                    label={mobileCopy("Continuous screen capture")}
                     variant="secondary"
                     disabled={isRecording || sessionCompletingEvidence}
                     onPress={() => runScreenSource("/continuous-capture")}
                   />
                   <ProovraText variant="label" color={theme.color.ink.muted}>
-                    On iPhone and iPad, screen capture records continuously through Apple's screen broadcast until you stop it.
+                    {mobileCopy("On iPhone and iPad, screen capture records continuously through Apple's screen broadcast until you stop it.")}
                   </ProovraText>
                 </>
               )}
               {isSessionActive ? (
                 <ProovraText variant="label" color={theme.color.ink.muted}>
-                  A screen recording is always its own evidence record. Your current session is kept as a separate pending record.
+                  {mobileCopy("A screen recording is always its own evidence record. Your current session is kept as a separate pending record.")}
                 </ProovraText>
               ) : null}
             </View>
@@ -2519,11 +2521,11 @@ if (!isRecording || busy) return;
             /* Web "Audio Recorder" card: Start Recording / Stop / Discard / Add to Session. */
             <ProovraCard style={styles.audioCard} testID="capture-audio-recorder">
               <View style={styles.dropHead}>
-                <ProovraText variant="h3" weight="semibold">Audio Recorder</ProovraText>
+                <ProovraText variant="h3" weight="semibold">{mobileCopy("Audio Recorder")}</ProovraText>
                 {!isRecording ? (
                   <Pressable
                     accessibilityRole="button"
-                    accessibilityLabel="Close audio recorder"
+                    accessibilityLabel={mobileCopy("Close audio recorder")}
                     hitSlop={8}
                     onPress={() => {
                       setAudioPending(null);
@@ -2539,19 +2541,19 @@ if (!isRecording || busy) return;
                   ? `Recording ${formatRecordingTime(recordSeconds)}`
                   : audioPending
                     ? `Recording ready${audioPending.durationMs ? ` · ${formatRecordingTime(Math.round(audioPending.durationMs / 1000))}` : ""}. Add it to the session or discard it.`
-                    : "Record audio evidence with this device microphone. Stop, then add the recording to the current evidence session."}
+                    : mobileCopy("Record audio evidence with this device microphone. Stop, then add the recording to the current evidence session.")}
               </ProovraText>
               <View style={styles.audioActions}>
                 <ProovraButton
-                  label="Start Recording"
+                  label={mobileCopy("Start Recording")}
                   fullWidth={false}
                   loading={busy && !isRecording}
                   disabled={sessionCompletingEvidence || sessionCreatingEvidence || busy || isRecording || !!audioPending}
                   onPress={handleStartAudioRecording}
                 />
-                <ProovraButton label="Stop" variant="secondary" fullWidth={false} disabled={!isRecording} onPress={handleStopAudioRecording} />
-                <ProovraButton label="Discard" variant="secondary" fullWidth={false} disabled={isRecording || !audioPending} onPress={() => setAudioPending(null)} />
-                <ProovraButton label="Add to Session" fullWidth={false} disabled={!audioPending || sessionCompletingEvidence} onPress={() => void addAudioToSession()} />
+                <ProovraButton label={mobileCopy("Stop")} variant="secondary" fullWidth={false} disabled={!isRecording} onPress={handleStopAudioRecording} />
+                <ProovraButton label={mobileCopy("Discard")} variant="secondary" fullWidth={false} disabled={isRecording || !audioPending} onPress={() => setAudioPending(null)} />
+                <ProovraButton label={mobileCopy("Add to Session")} fullWidth={false} disabled={!audioPending || sessionCompletingEvidence} onPress={() => void addAudioToSession()} />
               </View>
             </ProovraCard>
           ) : cameraOpen && activeType !== "DOCUMENT" ? (
@@ -2568,7 +2570,7 @@ if (!isRecording || busy) return;
                 />
                 <View style={styles.overlayTopLeft}>
                   <Text style={styles.overlayBadge}>
-                    {activeType === "PHOTO" ? "Capture Photo" : isRecording ? `REC ${formatRecordingTime(recordSeconds)}` : "Record Video"}
+                    {activeType === "PHOTO" ? mobileCopy("Capture Photo") : isRecording ? `REC ${formatRecordingTime(recordSeconds)}` : mobileCopy("Record Video")}
                   </Text>
                 </View>
                 <View style={styles.overlayTopRight}>
@@ -2578,13 +2580,13 @@ if (!isRecording || busy) return;
               <View style={styles.cameraControls}>
                 <ProovraText variant="label" color={theme.color.ink.muted} center>
                   {activeType === "PHOTO"
-                    ? "Capture repeatedly to add multiple photos into one evidence record."
+                    ? mobileCopy("Capture repeatedly to add multiple photos into one evidence record.")
                     : isRecording
                       ? `Recording… ${formatRecordingTime(recordSeconds)}`
-                      : "Record a clip, it will be auto-added to the same evidence session."}
+                      : mobileCopy("Record a clip, it will be auto-added to the same evidence session.")}
                 </ProovraText>
                 <ProovraText variant="label" color={theme.color.ink.secondary} center>
-                  {facing === "back" ? "Rear camera" : "Front camera"}
+                  {facing === "back" ? mobileCopy("Rear camera") : mobileCopy("Front camera")}
                 </ProovraText>
                 {activeType === "VIDEO" && (clipMuted ?? videoAudioMode === "WITHOUT_AUDIO") ? (
                   <ProovraText
@@ -2597,10 +2599,10 @@ if (!isRecording || busy) return;
                   </ProovraText>
                 ) : null}
                 {activeType === "PHOTO" ? (
-                  <ProovraButton label="Add to Evidence Session" loading={busy || sessionCreatingEvidence} disabled={sessionCompletingEvidence} onPress={handleTakePhoto} />
+                  <ProovraButton label={mobileCopy("Add to Evidence Session")} loading={busy || sessionCreatingEvidence} disabled={sessionCompletingEvidence} onPress={handleTakePhoto} />
                 ) : (
                   <ProovraButton
-                    label={isRecording ? "Stop & Add" : "Record"}
+                    label={isRecording ? mobileCopy("Stop & Add") : mobileCopy("Record")}
                     variant={isRecording ? "danger" : "primary"}
                     disabled={busy || sessionCompletingEvidence || sessionCreatingEvidence}
                     onPress={isRecording ? handleStopRecording : handleStartRecording}
@@ -2608,10 +2610,10 @@ if (!isRecording || busy) return;
                 )}
                 <View style={styles.audioActions}>
                   {activeType === "PHOTO" ? (
-                    <ProovraButton label={flashOn ? "Flash on" : "Flash"} accessibilityLabel="Flash" variant="secondary" fullWidth={false} disabled={busy} onPress={() => setFlashOn((v) => !v)} />
+                    <ProovraButton label={flashOn ? mobileCopy("Flash on") : mobileCopy("Flash")} accessibilityLabel={mobileCopy("Flash")} variant="secondary" fullWidth={false} disabled={busy} onPress={() => setFlashOn((v) => !v)} />
                   ) : null}
-                  <ProovraButton label="Flip" variant="secondary" fullWidth={false} disabled={busy || isRecording} onPress={() => setFacing((f) => (f === "back" ? "front" : "back"))} />
-                  <ProovraButton label="Close" accessibilityLabel="Close camera" variant="ghost" fullWidth={false} disabled={isRecording || busy} onPress={() => setCameraOpen(false)} />
+                  <ProovraButton label={mobileCopy("Flip")} variant="secondary" fullWidth={false} disabled={busy || isRecording} onPress={() => setFacing((f) => (f === "back" ? "front" : "back"))} />
+                  <ProovraButton label={mobileCopy("Close")} accessibilityLabel={mobileCopy("Close camera")} variant="ghost" fullWidth={false} disabled={isRecording || busy} onPress={() => setCameraOpen(false)} />
                 </View>
               </View>
             </ProovraCard>
@@ -2691,13 +2693,13 @@ if (!isRecording || busy) return;
           <ProovraCard style={styles.block} testID="capture-guidance">
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel="Help and guidance"
+                accessibilityLabel={mobileCopy("Help and guidance")}
                 accessibilityState={{ expanded: guidanceOpen }}
                 onPress={() => setGuidanceOpen((v) => !v)}
                 style={styles.disclosureRow}
               >
-                <ProovraText variant="bodySm" weight="semibold">Help and guidance</ProovraText>
-                <ProovraText variant="label" color={theme.color.ink.muted}>{guidanceOpen ? "Hide" : "Show"}</ProovraText>
+                <ProovraText variant="bodySm" weight="semibold">{mobileCopy("Help and guidance")}</ProovraText>
+                <ProovraText variant="label" color={theme.color.ink.muted}>{guidanceOpen ? mobileCopy("Hide") : mobileCopy("Show")}</ProovraText>
               </Pressable>
               {guidanceOpen ? (
                 <View style={{ gap: theme.space.s2 }}>
@@ -2713,7 +2715,7 @@ if (!isRecording || busy) return;
             This sheet shows what will be sealed and what sealing does; its
             confirm calls the existing completeSession, whose guards all apply.
           */}
-          <ProovraSheet visible={reviewOpen} title="Review before signing" onClose={() => setReviewOpen(false)}>
+          <ProovraSheet visible={reviewOpen} title={mobileCopy("Review before signing")} onClose={() => setReviewOpen(false)}>
             <View testID="capture-review-sheet" style={{ gap: theme.space.s2 }}>
               <ProovraText variant="label" weight="semibold" color={theme.color.ink.secondary}>
                 {`${sessionItems.length} item${sessionItems.length === 1 ? "" : "s"} · ${formatCaptureFileSize(totalBytes)}`}
@@ -2741,18 +2743,18 @@ if (!isRecording || busy) return;
                 </ProovraText>
               ) : null}
               <ProovraText variant="label" color={theme.color.ink.secondary}>
-                Signing creates the evidence record in your workspace, uploads each file, has the server recompute its SHA-256 fingerprint, and seals the record. The report and package follow. It does not establish that the content is true, who authored it, or where it was captured.
+                {mobileCopy("Signing creates the evidence record in your workspace, uploads each file, has the server recompute its SHA-256 fingerprint, and seals the record. The report and package follow. It does not establish that the content is true, who authored it, or where it was captured.")}
               </ProovraText>
             </View>
             <ProovraButton
-              label="Sign and finalize"
+              label={mobileCopy("Sign and finalize")}
               disabled={sessionCompletingEvidence || !sessionReadiness.canFinalize}
               onPress={() => {
                 setReviewOpen(false);
                 void completeSession();
               }}
             />
-            <ProovraButton label="Back to capture" variant="ghost" onPress={() => setReviewOpen(false)} />
+            <ProovraButton label={mobileCopy("Back to capture")} variant="ghost" onPress={() => setReviewOpen(false)} />
           </ProovraSheet>
 
           {/*
@@ -2762,16 +2764,16 @@ if (!isRecording || busy) return;
           */}
           <ProovraSheet
             visible={linkOffer !== null}
-            title="Add as a separate linked record?"
+            title={mobileCopy("Add as a separate linked record?")}
             onClose={() => setLinkOffer(null)}
           >
             <ProovraText variant="bodySm" color={theme.color.ink.secondary}>
               {linkOffer?.kind === "screen"
-                ? "Screen recordings are sealed as their own evidence record. Keep your current session as a separate record linked to this new recording? Nothing you have staged is lost."
-                : "Screen recordings are sealed as their own evidence record. Add this as a separate record linked to this recording?"}
+                ? mobileCopy("Screen recordings are sealed as their own evidence record. Keep your current session as a separate record linked to this new recording? Nothing you have staged is lost.")
+                : mobileCopy("Screen recordings are sealed as their own evidence record. Add this as a separate record linked to this recording?")}
             </ProovraText>
-            <ProovraButton label="Add as a separate linked record" onPress={() => void acceptLinkOffer()} />
-            <ProovraButton label="Not now" variant="ghost" onPress={() => setLinkOffer(null)} />
+            <ProovraButton label={mobileCopy("Add as a separate linked record")} onPress={() => void acceptLinkOffer()} />
+            <ProovraButton label={mobileCopy("Not now")} variant="ghost" onPress={() => setLinkOffer(null)} />
           </ProovraSheet>
 
           {/*
@@ -2804,7 +2806,7 @@ if (!isRecording || busy) return;
           {/* Web "Clear this evidence session?" — Clear is a server transition (discardSession). */}
           <ProovraConfirmSheet
             visible={clearConfirmOpen}
-            title="Clear this evidence session?"
+            title={mobileCopy("Clear this evidence session?")}
             consequence={clearSessionConsequence(sessionEvidenceId)}
             cancelLabel="Keep Session"
             confirmLabel="Clear Session"
@@ -2822,7 +2824,7 @@ if (!isRecording || busy) return;
             <ProovraButton label={errorAction.label} variant="secondary" fullWidth={false} onPress={errorAction.onPress} />
           ) : null}
           {info ? <ProovraText variant="bodySm" color={theme.color.ink.secondary}>{info}</ProovraText> : null}
-          {showSettingsLink ? <ProovraButton label="Open Settings" variant="secondary" onPress={() => Linking.openSettings()} /> : null}
+          {showSettingsLink ? <ProovraButton label={mobileCopy("Open Settings")} variant="secondary" onPress={() => Linking.openSettings()} /> : null}
         </>
       )}
 

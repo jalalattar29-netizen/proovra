@@ -1,3 +1,4 @@
+import { useMobileCopy } from "../../src/mobile-copy";
 import { useCallback, useEffect, useState } from "react";
 import { View, StyleSheet } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -30,6 +31,7 @@ function failureReason(err: unknown): string | null {
  * submit. Success is the "Password updated" card.
  */
 export default function ResetPasswordScreen() {
+  const mobileCopy = useMobileCopy();
   const router = useRouter();
   const params = useLocalSearchParams<{ token?: string }>();
   // PRO-NA-08 — the link token is captured ONCE, then removed from navigation
@@ -102,13 +104,13 @@ export default function ResetPasswordScreen() {
           <View accessibilityRole="alert">
             <AuthCardHead
               eyebrow="Link expired"
-              title="Reset link expired"
-              subtitle="This password reset link is invalid or has expired. Request a new reset link to continue."
+              title={mobileCopy("Reset link expired")}
+              subtitle={mobileCopy("This password reset link is invalid or has expired. Request a new reset link to continue.")}
             />
           </View>
           <View style={styles.actions}>
-            <ProovraButton label="Request new link" onPress={() => router.replace("/(stack)/forgot-password")} />
-            <ProovraButton label="Back to sign in" variant="ghost" onPress={toSignIn} />
+            <ProovraButton label={mobileCopy("Request new link")} onPress={() => router.replace("/(stack)/forgot-password")} />
+            <ProovraButton label={mobileCopy("Back to sign in")} variant="ghost" onPress={toSignIn} />
           </View>
         </ProovraCard>
       </ProovraScreen>
@@ -121,10 +123,10 @@ export default function ResetPasswordScreen() {
         <AuthBrandHeader />
         <ProovraCard testID="reset-done">
           <View accessibilityLiveRegion="polite">
-            <AuthCardHead eyebrow="Password updated" title="Password updated" subtitle="You can now sign in with your new password." />
+            <AuthCardHead eyebrow="Password updated" title={mobileCopy("Password updated")} subtitle={mobileCopy("You can now sign in with your new password.")} />
           </View>
           <View style={styles.actions}>
-            <ProovraButton label="Back to sign in" onPress={toSignIn} />
+            <ProovraButton label={mobileCopy("Back to sign in")} onPress={toSignIn} />
           </View>
         </ProovraCard>
       </ProovraScreen>
@@ -137,26 +139,26 @@ export default function ResetPasswordScreen() {
       <ProovraCard>
         <AuthCardHead
           eyebrow="Password Access"
-          title="Create a new password"
-          subtitle="Choose a strong password to secure your PROOVRA account."
+          title={mobileCopy("Create a new password")}
+          subtitle={mobileCopy("Choose a strong password to secure your PROOVRA account.")}
         />
-        <ProovraFormField label="New password">
+        <ProovraFormField label={mobileCopy("New password")}>
           <AuthPasswordInput
             value={password}
             onChangeText={setPassword}
-            placeholder="New password"
-            accessibilityLabel="New password"
+            placeholder={mobileCopy("New password")}
+            accessibilityLabel={mobileCopy("New password")}
             editable={!busy}
             testID="reset-new"
           />
         </ProovraFormField>
         <ProovraPasswordRules password={password} visible={password.length > 0 || touched} touched={touched} />
-        <ProovraFormField label="Confirm new password" error={mismatch ? "Passwords don’t match." : null}>
+        <ProovraFormField label={mobileCopy("Confirm new password")} error={mismatch ? "Passwords don’t match." : null}>
           <AuthPasswordInput
             value={confirm}
             onChangeText={setConfirm}
-            placeholder="Confirm new password"
-            accessibilityLabel="Confirm new password"
+            placeholder={mobileCopy("Confirm new password")}
+            accessibilityLabel={mobileCopy("Confirm new password")}
             toggleNoun="confirm password"
             editable={!busy}
             testID="reset-confirm"
@@ -164,12 +166,12 @@ export default function ResetPasswordScreen() {
         </ProovraFormField>
         <View style={styles.actions}>
           <ProovraButton
-            label={busy ? "Resetting password…" : "Reset password"}
-            accessibilityLabel="Reset password"
+            label={busy ? mobileCopy("Resetting password…") : mobileCopy("Reset password")}
+            accessibilityLabel={mobileCopy("Reset password")}
             loading={busy}
             onPress={() => void submit()}
           />
-          <ProovraButton label="Back to sign in" variant="ghost" onPress={toSignIn} />
+          <ProovraButton label={mobileCopy("Back to sign in")} variant="ghost" onPress={toSignIn} />
         </View>
         {error ? <AuthNote tone="error">{error}</AuthNote> : null}
       </ProovraCard>

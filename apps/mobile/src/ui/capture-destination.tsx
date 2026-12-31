@@ -1,3 +1,4 @@
+import { useMobileCopy } from "../mobile-copy";
 /**
  * WHERE THIS CAPTURE WILL BE FILED, said before it is filed (MOBILE-003).
  *
@@ -15,6 +16,7 @@ import { theme } from "../theme/theme";
 import { ProovraButton, ProovraText } from "./index";
 
 export function CaptureDestination({ workspace }: { workspace: WorkspaceResolution }) {
+  const mobileCopy = useMobileCopy();
   if (workspace.state === "resolved") {
     return (
       <ProovraText variant="label" color={theme.color.ink.secondary} testID="capture-destination">
@@ -25,7 +27,7 @@ export function CaptureDestination({ workspace }: { workspace: WorkspaceResoluti
   if (workspace.state === "resolving") {
     return (
       <ProovraText variant="label" color={theme.color.ink.muted} testID="capture-destination-pending">
-        Confirming your workspace…
+        {mobileCopy("Confirming your workspace…")}
       </ProovraText>
     );
   }
@@ -34,7 +36,7 @@ export function CaptureDestination({ workspace }: { workspace: WorkspaceResoluti
       <ProovraText variant="label" color={theme.color.status.risk.fg}>
         {WORKSPACE_UNCONFIRMED_MESSAGE}
       </ProovraText>
-      <ProovraButton label="Check workspace again" variant="secondary" fullWidth={false} onPress={refreshPlatformContext} />
+      <ProovraButton label={mobileCopy("Check workspace again")} variant="secondary" fullWidth={false} onPress={refreshPlatformContext} />
     </View>
   );
 }

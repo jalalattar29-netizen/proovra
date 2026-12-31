@@ -1,3 +1,4 @@
+import { useMobileCopy } from "../../../src/mobile-copy";
 /**
  * REVIEWER CRITERIA — the native port of
  * `apps/web/app/(app)/settings/reviewer-criteria/page.tsx`.
@@ -78,6 +79,7 @@ type State =
   | { phase: "failed" };
 
 export default function ReviewerCriteriaScreen() {
+  const mobileCopy = useMobileCopy();
   const router = useRouter();
   const { addToast } = useToast();
   const { context } = usePlatformContext();
@@ -168,46 +170,46 @@ export default function ReviewerCriteriaScreen() {
   return (
     <ProovraScreen shell testID="reviewer-criteria">
       <ProovraPageHeader
-        title="Reviewer criteria"
+        title={mobileCopy("Reviewer criteria")}
         eyebrow="Settings"
-        subtitle="Human-authored, versioned criteria. A published version can never change."
+        subtitle={mobileCopy("Human-authored, versioned criteria. A published version can never change.")}
         primaryAction={
           state.phase === "loaded" && state.canManage ? (
             <ProovraButton
-              label="New criteria set"
+              label={mobileCopy("New criteria set")}
               fullWidth={false}
               onPress={() => setCreating(true)}
             />
           ) : undefined
         }
         secondaryActions={
-          <ProovraButton label="Back" variant="ghost" fullWidth={false} onPress={() => router.back()} />
+          <ProovraButton label={mobileCopy("Back")} variant="ghost" fullWidth={false} onPress={() => router.back()} />
         }
       />
 
-      {!teamId ? <ProovraLoadingState label="Resolving workspace" /> : null}
-      {teamId && state.phase === "loading" ? <ProovraLoadingState label="Loading criteria" /> : null}
+      {!teamId ? <ProovraLoadingState label={mobileCopy("Resolving workspace")} /> : null}
+      {teamId && state.phase === "loading" ? <ProovraLoadingState label={mobileCopy("Loading criteria")} /> : null}
 
       {state.phase === "denied" ? (
         // REVIEWER_OPS_VIEW is not granted in a personal workspace at all, so
         // this is a statement about the workspace, not a failure to retry.
         <ProovraEmpty
           presence="page"
-          title="Reviewer criteria are part of reviewer workflows"
+          title={mobileCopy("Reviewer criteria are part of reviewer workflows")}
           purpose="This workspace has no reviewer workflow, so there are no criteria to manage here."
         />
       ) : null}
 
       {state.phase === "failed" ? (
-        <ProovraErrorState message="Criteria could not be loaded." onRetry={() => void load()} />
+        <ProovraErrorState message={mobileCopy("Criteria could not be loaded.")} onRetry={() => void load()} />
       ) : null}
 
       {state.phase === "loaded" && state.sets.length === 0 ? (
         <ProovraEmpty
           presence="page"
-          title="No criteria sets yet"
+          title={mobileCopy("No criteria sets yet")}
           purpose="A criteria set is a versioned list of what a reviewer must judge. Sets created for this workspace appear here."
-          action={state.canManage ? <ProovraButton label="New criteria set" onPress={() => setCreating(true)} /> : undefined}
+          action={state.canManage ? <ProovraButton label={mobileCopy("New criteria set")} onPress={() => setCreating(true)} /> : undefined}
         />
       ) : null}
 
@@ -278,7 +280,7 @@ export default function ReviewerCriteriaScreen() {
                 {state.canManage && isEditable(set) && teamId ? (
                   <>
                     <ProovraButton
-                      label={editing === set.id ? "Close editor" : "Edit draft"}
+                      label={editing === set.id ? mobileCopy("Close editor") : mobileCopy("Edit draft")}
                       variant="ghost"
                       fullWidth={false}
                       onPress={() => setEditing((cur) => (cur === set.id ? null : set.id))}
@@ -298,7 +300,7 @@ export default function ReviewerCriteriaScreen() {
 
                 {set.versions.length > 0 ? (
                   <ProovraButton
-                    label={historyId === set.id ? "Hide history" : "History"}
+                    label={historyId === set.id ? mobileCopy("Hide history") : mobileCopy("History")}
                     variant="ghost"
                     fullWidth={false}
                     accessibilityLabel={`${historyId === set.id ? "Hide history" : "History"}: ${set.name}`}
@@ -315,7 +317,7 @@ export default function ReviewerCriteriaScreen() {
                 */}
                 {set.status.toUpperCase() === "PUBLISHED" ? (
                   <ProovraText variant="label" color={theme.color.ink.muted}>
-                    Published criteria cannot be edited. Duplicate this set to make changes.
+                    {mobileCopy("Published criteria cannot be edited. Duplicate this set to make changes.")}
                   </ProovraText>
                 ) : null}
               </ProovraCard>
@@ -325,44 +327,44 @@ export default function ReviewerCriteriaScreen() {
 
       <ProovraSheet
         visible={creating}
-        title="New criteria set"
+        title={mobileCopy("New criteria set")}
         onClose={() => setCreating(false)}
       >
-        <ProovraFormField label="Set name">
+        <ProovraFormField label={mobileCopy("Set name")}>
           <ProovraInput
             value={newName}
             onChangeText={setNewName}
-            placeholder="e.g. Insurance intake review"
+            placeholder={mobileCopy("e.g. Insurance intake review")}
             autoCapitalize="sentences"
-            accessibilityLabel="Criteria set name"
+            accessibilityLabel={mobileCopy("Criteria set name")}
           />
         </ProovraFormField>
 
-        <ProovraFormField label="Description (optional)">
+        <ProovraFormField label={mobileCopy("Description (optional)")}>
           <ProovraInput
             value={newDescription}
             onChangeText={setNewDescription}
-            placeholder="What this set is for"
+            placeholder={mobileCopy("What this set is for")}
             autoCapitalize="sentences"
             multiline
-            accessibilityLabel="Criteria set description"
+            accessibilityLabel={mobileCopy("Criteria set description")}
           />
         </ProovraFormField>
 
-        <ProovraFormField label="Version title">
+        <ProovraFormField label={mobileCopy("Version title")}>
           <ProovraInput
             value={newTitle}
             onChangeText={setNewTitle}
-            placeholder="e.g. Baseline v1"
+            placeholder={mobileCopy("e.g. Baseline v1")}
             autoCapitalize="sentences"
-            accessibilityLabel="Version title"
+            accessibilityLabel={mobileCopy("Version title")}
           />
         </ProovraFormField>
 
         {/* The same row editor the draft editor uses — one form, one set of bounds. */}
         <CriterionRowsEditor list={newRows} onChange={setNewRows} />
 
-        <ProovraButton label="Create draft" loading={busy} onPress={() => void create()} />
+        <ProovraButton label={mobileCopy("Create draft")} loading={busy} onPress={() => void create()} />
         {createError ? (
           <ProovraText variant="label" color={theme.color.ink.secondary}>
             {createError}

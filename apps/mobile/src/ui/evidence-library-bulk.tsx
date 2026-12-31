@@ -1,3 +1,4 @@
+import { useMobileCopy } from "../mobile-copy";
 /**
  * EVIDENCE LIBRARY BULK ACTIONS — the web's BulkActionsToolbar
  * (apps/web/app/(app)/evidence/components/BulkActionsToolbar.tsx).
@@ -52,6 +53,7 @@ export function EvidenceLibraryBulkToolbar({
   onRun: (action: EvidenceBulkActionName, caseId?: string) => Promise<EvidenceBulkResponse>;
   onSelectionResolved: (remainingIds: string[]) => void;
 }) {
+  const mobileCopy = useMobileCopy();
   const actions = bulkActionsForScope(scope);
   const [chosen, setChosen] = useState<EvidenceBulkActionName>("ARCHIVE");
   // The toolbar defaults to Archive, as the web does; a scope without it
@@ -120,7 +122,7 @@ export function EvidenceLibraryBulkToolbar({
         {`${selectedCount} selected`}
       </ProovraText>
       <ProovraFilterChips
-        label="Bulk action"
+        label={mobileCopy("Bulk action")}
         value={action}
         options={actions.map((a) => ({ value: a.action, label: a.label }))}
         onChange={(next) => setChosen(next)}
@@ -128,11 +130,11 @@ export function EvidenceLibraryBulkToolbar({
       {needsCase ? (
         cases.length === 0 ? (
           <ProovraText variant="label" color={theme.color.ink.muted}>
-            No cases available. Create a case before adding evidence to one.
+            {mobileCopy("No cases available. Create a case before adding evidence to one.")}
           </ProovraText>
         ) : (
           <ProovraFilterChips
-            label="Target case"
+            label={mobileCopy("Target case")}
             value={caseId}
             options={cases.map((c) => ({ value: c.id, label: c.name }))}
             onChange={setCaseId}
@@ -141,7 +143,7 @@ export function EvidenceLibraryBulkToolbar({
       ) : null}
       <View style={styles.row}>
         <ProovraButton
-          label="Run Bulk Action"
+          label={mobileCopy("Run Bulk Action")}
           variant={destructive ? "danger" : "primary"}
           fullWidth={false}
           disabled={selectedCount === 0 || (needsCase && !caseId) || allProtected || overLimit}
@@ -152,7 +154,7 @@ export function EvidenceLibraryBulkToolbar({
             setOpen(true);
           }}
         />
-        <ProovraButton label="Clear Selection" variant="secondary" fullWidth={false} onPress={onClear} />
+        <ProovraButton label={mobileCopy("Clear Selection")} variant="secondary" fullWidth={false} onPress={onClear} />
       </View>
 
       {overLimit ? (
@@ -172,18 +174,18 @@ export function EvidenceLibraryBulkToolbar({
           </ProovraText>
           <ProovraText variant="label" color={theme.color.ink.secondary}>
             {allProtected
-              ? "All selected records are protected by retention or legal hold. Use Archive instead to remove them from Active evidence without deleting protected records."
+              ? mobileCopy("All selected records are protected by retention or legal hold. Use Archive instead to remove them from Active evidence without deleting protected records.")
               : `${eligibleCount} eligible record${eligibleCount === 1 ? "" : "s"} will be moved to trash; ${protectedCount} protected record${protectedCount === 1 ? "" : "s"} will be skipped.`}
           </ProovraText>
         </View>
       ) : null}
 
       <Modal visible={open} transparent animationType="slide" onRequestClose={close}>
-        <Pressable style={styles.scrim} onPress={running ? undefined : close} accessibilityLabel="Dismiss" />
+        <Pressable style={styles.scrim} onPress={running ? undefined : close} accessibilityLabel={mobileCopy("Dismiss")} />
         <View style={styles.sheet} testID="bulk-sheet">
           <ScrollView contentContainerStyle={styles.sheetBody}>
             <ProovraText variant="h3" weight="semibold" accessibilityRole="header">
-              {result ? "Bulk Action Results" : "Confirm Bulk Action"}
+              {result ? mobileCopy("Bulk Action Results") : mobileCopy("Confirm Bulk Action")}
             </ProovraText>
             {result ? (
               queued ? (
@@ -192,7 +194,7 @@ export function EvidenceLibraryBulkToolbar({
                     {`${result.pendingCount ?? selectedCount} records accepted and queued`}
                   </ProovraText>
                   <ProovraText variant="label" color={theme.color.ink.secondary}>
-                    The workspace is processing them. This list updates when the run reports a terminal outcome.
+                    {mobileCopy("The workspace is processing them. This list updates when the run reports a terminal outcome.")}
                   </ProovraText>
                 </>
               ) : (
@@ -224,7 +226,7 @@ export function EvidenceLibraryBulkToolbar({
               <>
                 <ProovraText variant="bodySm">{`${label} will run for ${selectedCount} currently selected records.`}</ProovraText>
                 <ProovraText variant="label" color={theme.color.ink.secondary}>
-                  Bulk selection applies only to the records you selected in the currently loaded pages.
+                  {mobileCopy("Bulk selection applies only to the records you selected in the currently loaded pages.")}
                 </ProovraText>
                 {action === "TRASH" ? (
                   <ProovraText variant="label" color={theme.color.ink.secondary} testID="bulk-trash-capacity-note">
@@ -242,10 +244,10 @@ export function EvidenceLibraryBulkToolbar({
             )}
             <View style={styles.row}>
               {result ? (
-                <ProovraButton label="Close" variant="secondary" fullWidth={false} onPress={close} />
+                <ProovraButton label={mobileCopy("Close")} variant="secondary" fullWidth={false} onPress={close} />
               ) : (
                 <>
-                  <ProovraButton label="Cancel" variant="secondary" fullWidth={false} disabled={running} onPress={close} />
+                  <ProovraButton label={mobileCopy("Cancel")} variant="secondary" fullWidth={false} disabled={running} onPress={close} />
                   <ProovraButton
                     label={running ? verb.pending : label}
                     accessibilityLabel={`Confirm ${label}`}

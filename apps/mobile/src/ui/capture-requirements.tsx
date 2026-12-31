@@ -1,3 +1,4 @@
+import { useMobileCopy } from "../mobile-copy";
 /**
  * CAPTURE SETUP — the web's "Collection setup · Intake structure" strip
  * (capture/page.tsx:817-885) and `components/capture-v2/CaptureRequirements`.
@@ -113,20 +114,21 @@ export function CaptureIntakeStructure({
    */
   locationLocked?: boolean;
 }) {
+  const mobileCopy = useMobileCopy();
   const locked = busy || hasSessionItems;
   return (
     <View testID="capture-intake-structure" style={{ gap: theme.space.s2 }}>
-      <SectionLabel>Collection mode</SectionLabel>
+      <SectionLabel>{mobileCopy("Collection mode")}</SectionLabel>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: theme.space.s2 }}>
-        <ModeOption title="Guided" sub="Required items must be assigned before Finish & Sign" active={planMode === "CHECKLIST_REQUIRED"} disabled={locked} onPress={() => onPlanMode("CHECKLIST_REQUIRED")} />
-        <ModeOption title="Flexible" sub="Start right away; required items are recommended" active={planMode === "FLEXIBLE"} disabled={locked} onPress={() => onPlanMode("FLEXIBLE")} />
+        <ModeOption title={mobileCopy("Guided")} sub="Required items must be assigned before Finish & Sign" active={planMode === "CHECKLIST_REQUIRED"} disabled={locked} onPress={() => onPlanMode("CHECKLIST_REQUIRED")} />
+        <ModeOption title={mobileCopy("Flexible")} sub="Start right away; required items are recommended" active={planMode === "FLEXIBLE"} disabled={locked} onPress={() => onPlanMode("FLEXIBLE")} />
       </View>
       {hasSessionItems ? (
         <ProovraText variant="label" color={theme.color.ink.muted} testID="capture-setup-locked">
-          Template and mode are fixed once evidence is staged. Clear the session to change them.
+          {mobileCopy("Template and mode are fixed once evidence is staged. Clear the session to change them.")}
         </ProovraText>
       ) : null}
-      <SectionLabel>Capture context</SectionLabel>
+      <SectionLabel>{mobileCopy("Capture context")}</SectionLabel>
       <View
         style={{
           flexDirection: "row",
@@ -140,14 +142,14 @@ export function CaptureIntakeStructure({
         }}
       >
         <View style={{ gap: 2, flex: 1 }}>
-          <ProovraText variant="bodySm" weight="semibold">Include device location</ProovraText>
+          <ProovraText variant="bodySm" weight="semibold">{mobileCopy("Include device location")}</ProovraText>
           <ProovraText variant="label" color={theme.color.ink.secondary}>
             {`${LOCATION_REQUIREMENT_LABEL[locationRequirement ?? "optional"]} · ${
               locationLocked ? "Set when the recording started" : useLocation ? "Included" : "Not included"
             }`}
           </ProovraText>
         </View>
-        <Switch value={useLocation} onValueChange={onUseLocation} disabled={busy} accessibilityLabel="Include location metadata" />
+        <Switch value={useLocation} onValueChange={onUseLocation} disabled={busy} accessibilityLabel={mobileCopy("Include location metadata")} />
       </View>
       {locationStatus ? (
         <ProovraText variant="label" color={theme.color.ink.secondary} testID="capture-location-status">
@@ -172,26 +174,27 @@ export function CaptureTemplatePicker({
   busy: boolean;
   hasSessionItems: boolean;
 }) {
+  const mobileCopy = useMobileCopy();
   const [picker, setPicker] = useState(false);
   const locked = busy || hasSessionItems;
   return (
     <View style={{ gap: theme.space.s2 }} testID="capture-template-picker">
-      <SectionLabel>Template</SectionLabel>
+      <SectionLabel>{mobileCopy("Template")}</SectionLabel>
       {templates === null ? (
         <ProovraText variant="label" color={theme.color.ink.muted}>
-          Collection plans could not be loaded. You can capture without one.
+          {mobileCopy("Collection plans could not be loaded. You can capture without one.")}
         </ProovraText>
       ) : (
         <ProovraListRow
-          title={plan ? plan.name : "No plan selected"}
-          subtitle={locked ? "The plan is fixed once material is staged." : plan?.description || "Collection plan"}
+          title={plan ? plan.name : mobileCopy("No plan selected")}
+          subtitle={locked ? mobileCopy("The plan is fixed once material is staged.") : plan?.description || "Collection plan"}
           onPress={locked ? undefined : () => setPicker(true)}
         />
       )}
-      <ProovraSheet visible={picker} title="Collection plan" onClose={() => setPicker(false)}>
+      <ProovraSheet visible={picker} title={mobileCopy("Collection plan")} onClose={() => setPicker(false)}>
         <ProovraListRow
-          title="No plan"
-          subtitle="Capture without a checklist."
+          title={mobileCopy("No plan")}
+          subtitle={mobileCopy("Capture without a checklist.")}
           onPress={() => {
             onSelectPlan(null);
             setPicker(false);
@@ -206,10 +209,10 @@ export function CaptureTemplatePicker({
               onSelectPlan(t);
               setPicker(false);
             }}
-            trailing={plan?.id === t.id ? <ProovraBadge label="Selected" tone="verified" /> : undefined}
+            trailing={plan?.id === t.id ? <ProovraBadge label={mobileCopy("Selected")} tone="verified" /> : undefined}
           />
         ))}
-        <ProovraButton label="Close" variant="ghost" onPress={() => setPicker(false)} />
+        <ProovraButton label={mobileCopy("Close")} variant="ghost" onPress={() => setPicker(false)} />
       </ProovraSheet>
     </View>
   );
@@ -242,6 +245,7 @@ export function CaptureRequirements({
   onAddForStep: (stepId: string) => void;
   onAssignForStep: (stepId: string) => void;
 }) {
+  const mobileCopy = useMobileCopy();
   const steps = plan?.steps ?? [];
   if (steps.length === 0) return null;
   const guided = planMode === "CHECKLIST_REQUIRED";
@@ -251,7 +255,7 @@ export function CaptureRequirements({
   return (
     <ProovraCard testID="capture-requirements" style={{ gap: theme.space.s3, marginBottom: theme.space.s3 }}>
       <View style={{ gap: 2 }}>
-        <ProovraText variant="h3" weight="semibold">Requirements</ProovraText>
+        <ProovraText variant="h3" weight="semibold">{mobileCopy("Requirements")}</ProovraText>
         <ProovraText variant="label" color={theme.color.ink.secondary}>
           {`${plan?.name ?? ""}${
             readiness.requiredTotal > 0
@@ -260,7 +264,7 @@ export function CaptureRequirements({
           }`}
         </ProovraText>
         {!guided && readiness.requiredTotal > 0 ? (
-          <ProovraText variant="label" color={theme.color.ink.muted}>Flexible mode: these do not block signing.</ProovraText>
+          <ProovraText variant="label" color={theme.color.ink.muted}>{mobileCopy("Flexible mode: these do not block signing.")}</ProovraText>
         ) : null}
       </View>
 

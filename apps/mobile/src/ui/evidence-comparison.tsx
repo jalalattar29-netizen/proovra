@@ -1,3 +1,4 @@
+import { useMobileCopy } from "../mobile-copy";
 /**
  * EVIDENCE COMPARISON (T-14) — the touch port of the web ComparisonPanel and
  * StructuredSnapshot. Collapsed until opened; the read happens on open, as on
@@ -44,6 +45,7 @@ function Mark({ change }: { change: SnapNode["change"] }) {
 }
 
 function Nodes({ nodes, depth }: { nodes: SnapNode[]; depth: number }) {
+  const mobileCopy = useMobileCopy();
   return (
     <View style={{ gap: theme.space.s1, paddingLeft: depth > 0 ? theme.space.s2 : 0 }}>
       {nodes.map((n) =>
@@ -62,7 +64,7 @@ function Nodes({ nodes, depth }: { nodes: SnapNode[]; depth: number }) {
               ) : null}
               <Mark change={n.change} />
             </View>
-            {n.count === 0 ? <ProovraText variant="label" color={theme.color.ink.muted}>Not recorded</ProovraText> : null}
+            {n.count === 0 ? <ProovraText variant="label" color={theme.color.ink.muted}>{mobileCopy("Not recorded")}</ProovraText> : null}
             {n.body ? <Nodes nodes={n.body} depth={depth + 1} /> : null}
             {n.items ? n.items.map((item, i) => <Nodes key={i} nodes={item} depth={depth + 1} />) : null}
             {n.scalarItems ? n.scalarItems.map((s, i) => <ProovraText key={i} variant="label" selectable>{s}</ProovraText>) : null}
@@ -74,6 +76,7 @@ function Nodes({ nodes, depth }: { nodes: SnapNode[]; depth: number }) {
 }
 
 function GroupCard({ group }: { group: ComparisonGroup }) {
+  const mobileCopy = useMobileCopy();
   const [details, setDetails] = useState(false);
   const [raw, setRaw] = useState(false);
   if (!group.data) {
@@ -98,7 +101,7 @@ function GroupCard({ group }: { group: ComparisonGroup }) {
             {raw ? (
               <>
                 {/* StructuredSnapshot.tsx:300-312 */}
-                <CopyButton value={JSON.stringify(group.data, null, 2)} label="Copy JSON" accessibilityLabel={`Copy JSON: ${group.title}`} />
+                <CopyButton value={JSON.stringify(group.data, null, 2)} label={mobileCopy("Copy JSON")} accessibilityLabel={`Copy JSON: ${group.title}`} />
                 <ProovraText variant="label" selectable style={{ fontFamily: "monospace" }}>{JSON.stringify(group.data, null, 2)}</ProovraText>
               </>
             ) : null}

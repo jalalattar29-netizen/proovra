@@ -236,7 +236,18 @@ jobs:
           TAGS: ${{ steps.meta.outputs.tags }}
         run: |
           for tag in $TAGS; do
-            docker buildx imagetools create --tag "$tag" "$IMAGE_REF"
+            for attempt in 1 2 3 4; do
+              if result=$(docker buildx imagetools create --tag "$tag" "$IMAGE_REF" 2>&1); then
+                printf '%s\n' "$result"
+                break
+              fi
+              printf '%s\n' "$result" >&2
+              if [ "$attempt" -eq 4 ] || ! grep -Eiq 'not found|429|502|503|504|timeout|connection reset|unexpected EOF' <<< "$result" || grep -Eiq 'unauthorized|denied|forbidden' <<< "$result"; then
+                exit 1
+              fi
+              echo "::warning::Retrying publication of the same smoked digest ($attempt/3)"
+              sleep $((5 << (attempt - 1)))
+            done
           done
           # Every published tag must resolve to the digest that was smoked.
           want='${{ steps.build.outputs.digest }}'

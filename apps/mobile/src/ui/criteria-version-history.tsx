@@ -1,3 +1,4 @@
+import { useMobileCopy } from "../mobile-copy";
 /**
  * CRITERIA VERSION HISTORY (T-12 / RC-13) — the native port of the web's
  * `VersionHistory` (settings/reviewer-criteria/page.tsx:158-254).
@@ -33,6 +34,7 @@ import { ProovraFilterChips } from "./patterns";
 type Load = { phase: "loading" } | { phase: "failed" } | { phase: "ready"; versions: HistoryVersion[] };
 
 export function CriteriaVersionHistory({ teamId, setId }: { teamId: string; setId: string }) {
+  const mobileCopy = useMobileCopy();
   const [state, setState] = useState<Load>({ phase: "loading" });
   const [usage, setUsage] = useState<CriteriaUsage[] | null>(null);
   const [from, setFrom] = useState<string>("");
@@ -62,14 +64,14 @@ export function CriteriaVersionHistory({ teamId, setId }: { teamId: string; setI
   if (state.phase === "failed") {
     return (
       <ProovraText variant="bodySm" color={theme.color.status.risk.fg}>
-        Version history is unavailable.
+        {mobileCopy("Version history is unavailable.")}
       </ProovraText>
     );
   }
   if (state.phase === "loading") {
     return (
       <ProovraText variant="label" color={theme.color.ink.muted}>
-        Loading history…
+        {mobileCopy("Loading history…")}
       </ProovraText>
     );
   }
@@ -84,8 +86,8 @@ export function CriteriaVersionHistory({ teamId, setId }: { teamId: string; setI
     <View style={{ gap: theme.space.s3 }} testID={`criteria-history-${setId}`}>
       {versions.length > 1 ? (
         <>
-          <ProovraFilterChips label="Compare from version" options={options} value={from} onChange={setFrom} />
-          <ProovraFilterChips label="Compare to version" options={options} value={to} onChange={setTo} />
+          <ProovraFilterChips label={mobileCopy("Compare from version")} options={options} value={from} onChange={setFrom} />
+          <ProovraFilterChips label={mobileCopy("Compare to version")} options={options} value={to} onChange={setTo} />
         </>
       ) : null}
       {vA && vB && vA.id !== vB.id ? (
@@ -110,7 +112,7 @@ export function CriteriaVersionHistory({ teamId, setId }: { teamId: string; setI
               <ProovraText variant="bodySm" weight="semibold">{`v${v.version} — ${v.title}`}</ProovraText>
               <ProovraBadge
                 tone={v.publishedAtIso ? "verified" : "neutral"}
-                label={v.publishedAtIso ? `published ${formatUserDate(v.publishedAtIso)} · immutable` : "draft"}
+                label={v.publishedAtIso ? `published ${formatUserDate(v.publishedAtIso)} · immutable` : mobileCopy("draft")}
               />
             </View>
             {v.createdAtIso ? (

@@ -20,21 +20,22 @@ import {
 
 type PhosphorIcon = typeof PFingerprint;
 
-const CARDS: { icon: PhosphorIcon; title: string; preview: ReactNode; body: string }[] = [
+function reviewerCards(text: (value: string) => string): { icon: PhosphorIcon; title: string; preview: ReactNode; body: string }[] {
+  return [
   {
     icon: PFingerprint,
     title: "Integrity Overview",
     preview: (
       <div className="space-y-1.5">
         <div className="text-[10.5px] font-semibold uppercase tracking-[0.1em] text-[#64748B]">
-          File Integrity
+          {text("File Integrity")}
         </div>
         <div className="text-[12px] font-medium text-[#475569]">SHA-256</div>
         <div className="font-mono text-[11.5px] text-[#0F172A] break-all">
           {DEMO_RECORD.hash}
         </div>
         <div className="pt-1">
-          <StatusPill tone="valid" label="Valid" />
+          <StatusPill tone="valid" label={text("Valid")} />
         </div>
       </div>
     ),
@@ -46,14 +47,14 @@ const CARDS: { icon: PhosphorIcon; title: string; preview: ReactNode; body: stri
     preview: (
       <div className="space-y-1.5">
         <div className="text-[10.5px] font-semibold uppercase tracking-[0.1em] text-[#64748B]">
-          Digital Signature
+          {text("Digital Signature")}
         </div>
-        <div className="text-[12px] text-[#475569]">Signer</div>
+        <div className="text-[12px] text-[#475569]">{text("Signer")}</div>
         <div className="text-[13px] font-semibold text-[#0F172A]">
           {DEMO_RECORD.signer}
         </div>
-        <div className="pt-1 text-[12px] text-[#475569]">Status</div>
-        <StatusPill tone="valid" label="Valid" />
+        <div className="pt-1 text-[12px] text-[#475569]">{text("Status")}</div>
+        <StatusPill tone="valid" label={text("Valid")} />
       </div>
     ),
     body: "Inspect digital signatures and validate the trust chain.",
@@ -64,13 +65,13 @@ const CARDS: { icon: PhosphorIcon; title: string; preview: ReactNode; body: stri
     preview: (
       <div className="space-y-1.5">
         <div className="text-[10.5px] font-semibold uppercase tracking-[0.1em] text-[#64748B]">
-          TSA Timestamp
+          {text("TSA Timestamp")}
         </div>
         <div className="text-[13px] font-semibold text-[#0F172A]">
           {DEMO_RECORD.tsaTime}
         </div>
         <div className="pt-1">
-          <StatusPill tone="verified" label="Verified" />
+          <StatusPill tone="verified" label={text("Verified")} />
         </div>
       </div>
     ),
@@ -87,7 +88,7 @@ const CARDS: { icon: PhosphorIcon; title: string; preview: ReactNode; body: stri
             className="flex list-none items-center gap-2.5 text-[13px] text-[#0F172A]"
           >
             <PCheckCircle size={16} className="text-[#16A34A]" />
-            {e}
+            {text(e)}
           </li>
         ))}
       </ul>
@@ -100,13 +101,13 @@ const CARDS: { icon: PhosphorIcon; title: string; preview: ReactNode; body: stri
     preview: (
       <div className="space-y-1.5">
         <div className="text-[10.5px] font-semibold uppercase tracking-[0.1em] text-[#64748B]">
-          Access Activity
+          {text("Access Activity")}
         </div>
-        <div className="text-[12px] text-[#475569]">Access events</div>
+        <div className="text-[12px] text-[#475569]">{text("Access events")}</div>
         <div className="text-[13px] font-medium text-[#0F172A]">
           {DEMO_RECORD.accessEventCount}
         </div>
-        <div className="pt-1 text-[12px] text-[#475569]">Latest access</div>
+        <div className="pt-1 text-[12px] text-[#475569]">{text("Latest access")}</div>
         <div className="text-[11.5px] text-[#94A3B8]">
           {DEMO_RECORD.latestAccessAt}
         </div>
@@ -120,13 +121,13 @@ const CARDS: { icon: PhosphorIcon; title: string; preview: ReactNode; body: stri
     preview: (
       <div className="space-y-1.5">
         <div className="text-[10.5px] font-semibold uppercase tracking-[0.1em] text-[#64748B]">
-          Resources
+          {text("Resources")}
         </div>
-        <div className="text-[12px] text-[#475569]">Original File</div>
+        <div className="text-[12px] text-[#475569]">{text("Original File")}</div>
         <div className="text-[13px] font-medium text-[#0F172A]">
           {DEMO_RECORD.fileName}
         </div>
-        <div className="pt-1 text-[12px] text-[#475569]">Size</div>
+        <div className="pt-1 text-[12px] text-[#475569]">{text("Size")}</div>
         <div className="text-[13px] font-medium text-[#0F172A]">
           {DEMO_RECORD.fileSize}
         </div>
@@ -134,7 +135,8 @@ const CARDS: { icon: PhosphorIcon; title: string; preview: ReactNode; body: stri
     ),
     body: "Access supporting files, metadata, and verification materials.",
   },
-];
+  ];
+}
 
 export function WhatReviewerSees() {
   const expansionCopy = useExpansionCopy();
@@ -145,7 +147,7 @@ export function WhatReviewerSees() {
         <SectionTitle>{expansionCopy.text("Comprehensive visibility into every signal.")}</SectionTitle>
 
         <div className="mx-auto mt-10 grid max-w-7xl gap-5 md:grid-cols-2 xl:grid-cols-3">
-          {expansionCopy.text(CARDS.map((c) => {
+          {reviewerCards(expansionCopy.text).map((c) => {
             const Icon = c.icon;
             return (
               <div
@@ -165,18 +167,18 @@ export function WhatReviewerSees() {
                     <Icon size={18} />
                   </span>
                   <span className="text-[14.5px] font-semibold text-[#0F172A]">
-                    {c.title}
+                    {expansionCopy.text(c.title)}
                   </span>
                 </div>
                 <div className="relative mt-4 flex-1 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-4">
                   {c.preview}
                 </div>
                 <p className="relative mt-4 text-[13px] leading-[1.6] text-[#475569]">
-                  {c.body}
+                  {expansionCopy.text(c.body)}
                 </p>
               </div>
             );
-          }))}
+          })}
         </div>
       </div>
     </section>

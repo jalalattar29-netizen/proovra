@@ -1,3 +1,4 @@
+import { useMobileCopy, useVerificationCopy } from "../src/mobile-copy";
 import { useCallback, useEffect, useRef, useState } from "react";
 import * as Crypto from "expo-crypto";
 import { CopyButton } from "../src/ui/copy-button";
@@ -118,6 +119,8 @@ type VerifyData = Record<string, unknown>;
  * signature (the previous mock is gone). Honest loading/error/empty states.
  */
 export default function VerifyScreen() {
+  const verificationCopy = useVerificationCopy();
+  const mobileCopy = useMobileCopy();
   // Bitcoin anchoring words come from the active locale (en / de / ar).
   const locale = useOptionalLocale();
   const params = useLocalSearchParams<{ id?: string }>();
@@ -213,7 +216,7 @@ export default function VerifyScreen() {
     void verify(extracted);
   }, [manual, verify]);
 
-  if (state === "loading") return <ProovraScreen scroll={false}><ProovraLoadingState label="Verifying" /></ProovraScreen>;
+  if (state === "loading") return <ProovraScreen scroll={false}><ProovraLoadingState label={mobileCopy("Verifying")} /></ProovraScreen>;
   // Decision B — a BASIC answer carries only the basic projection; render it alone.
   if (state === "ready" && data && data.tier === "BASIC" && data.basicVerification) {
     return (
@@ -319,7 +322,7 @@ export default function VerifyScreen() {
           message={linkNotice.detail}
           action={
             linkNotice.kind === "RATE_LIMITED" ? (
-              <ProovraButton label={VERIFY_COPY.tryAgain} onPress={() => void verify(id)} />
+              <ProovraButton label={verificationCopy(VERIFY_COPY.tryAgain)} onPress={() => void verify(id)} />
             ) : undefined
           }
         />
@@ -331,9 +334,9 @@ export default function VerifyScreen() {
     return (
       <ProovraScreen scroll={false}>
         <ProovraEmptyState
-          title={VERIFY_COPY.failedTitle}
-          message={error.message || VERIFY_COPY.failedFallback}
-          action={<ProovraButton label={VERIFY_COPY.tryAgain} onPress={() => void verify(id)} />}
+          title={verificationCopy(VERIFY_COPY.failedTitle)}
+          message={error.message || verificationCopy(VERIFY_COPY.failedFallback)}
+          action={<ProovraButton label={verificationCopy(VERIFY_COPY.tryAgain)} onPress={() => void verify(id)} />}
         />
       </ProovraScreen>
     );
@@ -343,7 +346,7 @@ export default function VerifyScreen() {
   if (!hasVerificationMaterials(data)) {
     return (
       <ProovraScreen scroll={false}>
-        <ProovraEmptyState title={VERIFY_COPY.notFoundTitle} message={VERIFY_COPY.notFoundBody} />
+        <ProovraEmptyState title={verificationCopy(VERIFY_COPY.notFoundTitle)} message={verificationCopy(VERIFY_COPY.notFoundBody)} />
       </ProovraScreen>
     );
   }
@@ -394,9 +397,9 @@ export default function VerifyScreen() {
 
   return (
     <ProovraScreen>
-      <ProovraSection title="Verification">
-        <ProovraText variant="h2" weight="bold" accessibilityRole="header">{VERIFY_TRUST_COPY.pageTitle}</ProovraText>
-        <ProovraText variant="bodySm" color={theme.color.ink.secondary}>{VERIFY_TRUST_COPY.pageSubtitle}</ProovraText>
+      <ProovraSection title={mobileCopy("Verification")}>
+        <ProovraText variant="h2" weight="bold" accessibilityRole="header">{verificationCopy(VERIFY_TRUST_COPY.pageTitle)}</ProovraText>
+        <ProovraText variant="bodySm" color={theme.color.ink.secondary}>{verificationCopy(VERIFY_TRUST_COPY.pageSubtitle)}</ProovraText>
         <ProovraCard style={styles.card}>
           {v.title ? <ProovraText variant="h2" weight="bold" style={styles.gap}>{v.title}</ProovraText> : null}
           {facts?.recordKindLabel ? (
@@ -405,7 +408,7 @@ export default function VerifyScreen() {
             <ProovraText variant="bodySm" color={theme.color.ink.secondary}>{v.evidenceType}</ProovraText>
           ) : null}
           {matrix ? (
-            <ProovraText variant="bodySm" testID="verify-headline">{matrix.summary}</ProovraText>
+            <ProovraText variant="bodySm" testID="verify-headline">{verificationCopy(matrix.summary)}</ProovraText>
           ) : v.integrityHeadline ? (
             <ProovraText variant="bodySm">{v.integrityHeadline}</ProovraText>
           ) : null}
@@ -415,12 +418,12 @@ export default function VerifyScreen() {
         {/* ---- Record facts — `recordFacts`, printed as sent. ---- */}
         {facts ? (
           <ProovraCard style={styles.card} testID="verify-record-facts">
-            <Kicker>Record</Kicker>
+            <Kicker>{mobileCopy("Record")}</Kicker>
             {facts.verificationReference ? (
               <View style={styles.hashRow}>
-                <ProovraText variant="label" color={theme.color.ink.muted}>Verification reference</ProovraText>
+                <ProovraText variant="label" color={theme.color.ink.muted}>{mobileCopy("Verification reference")}</ProovraText>
                 <ProovraText variant="bodySm" mono selectable testID="verify-reference">{facts.verificationReference}</ProovraText>
-                <CopyButton value={facts.verificationReference} label="Copy reference" variant="ghost" testID="verify-copy-reference" />
+                <CopyButton value={facts.verificationReference} label={mobileCopy("Copy reference")} variant="ghost" testID="verify-copy-reference" />
               </View>
             ) : null}
             <Row k="Record" value={facts.recordKindLabel} />
@@ -438,13 +441,13 @@ export default function VerifyScreen() {
             />
             <Row k="Page checked" value={facts.checkedAtUtc ? fmt(facts.checkedAtUtc) : null} />
             <View style={styles.inset} testID="verify-identity">
-              <Kicker>Submitter identity</Kicker>
+              <Kicker>{mobileCopy("Submitter identity")}</Kicker>
               {facts.identity.disclosure === "WITHHELD" && facts.identity.statement ? (
                 <ProovraText variant="label" testID="verify-identity-withheld">{facts.identity.statement}</ProovraText>
               ) : null}
               {facts.identity.captureTime.length > 0 ? (
                 <>
-                  <ProovraText variant="label" weight="semibold">At capture</ProovraText>
+                  <ProovraText variant="label" weight="semibold">{mobileCopy("At capture")}</ProovraText>
                   {facts.identity.captureTime.map((r) => (
                     <ProovraText key={`ct-${r.label}`} variant="label" color={theme.color.ink.secondary}>{`${r.label}: ${r.value}`}</ProovraText>
                   ))}
@@ -461,7 +464,7 @@ export default function VerifyScreen() {
                     ))
                   ) : (
                     <ProovraText variant="label" color={theme.color.ink.secondary}>
-                      {facts.identity.disclosure === "WITHHELD" && facts.identity.statement ? facts.identity.statement : "Not stated in the issued report."}
+                      {facts.identity.disclosure === "WITHHELD" && facts.identity.statement ? facts.identity.statement : mobileCopy("Not stated in the issued report.")}
                     </ProovraText>
                   )}
                 </>
@@ -473,14 +476,14 @@ export default function VerifyScreen() {
         {/* ---- The disclosure the server applied — `disclosure` (never decided here). ---- */}
         {disclosure ? (
           <ProovraCard style={styles.card} testID="verify-disclosure">
-            <Kicker>Verification page disclosure</Kicker>
+            <Kicker>{mobileCopy("Verification page disclosure")}</Kicker>
             <ProovraBadge tone="governance" label={disclosure.modeLabel} />
             <ProovraText variant="label">{disclosure.sentence}</ProovraText>
             <ProovraText variant="label" color={theme.color.ink.secondary}>
-              {disclosure.recordedLocation ? "Recorded location: shown." : "Recorded location: not shown."}
+              {disclosure.recordedLocation ? mobileCopy("Recorded location: shown.") : mobileCopy("Recorded location: not shown.")}
             </ProovraText>
             {disclosure.originalDownload ? null : (
-              <ProovraText variant="label" color={theme.color.ink.secondary}>Original files are not offered on this page.</ProovraText>
+              <ProovraText variant="label" color={theme.color.ink.secondary}>{mobileCopy("Original files are not offered on this page.")}</ProovraText>
             )}
           </ProovraCard>
         ) : null}
@@ -488,27 +491,27 @@ export default function VerifyScreen() {
         {/* ---- Verification matrix — the server's `verificationMatrix`, or a plain statement that it is unavailable. ---- */}
         {matrix ? (
           <ProovraCard style={styles.card} testID="verify-trust-decision">
-            <Kicker>{VERIFY_TRUST_COPY.overallKicker}</Kicker>
-            <ProovraText variant="bodySm" weight="semibold">{matrix.summary}</ProovraText>
-            <ProovraText variant="label" color={theme.color.ink.secondary}>{VERIFY_TRUST_COPY.matrixBoundary}</ProovraText>
+            <Kicker>{verificationCopy(VERIFY_TRUST_COPY.overallKicker)}</Kicker>
+            <ProovraText variant="bodySm" weight="semibold">{verificationCopy(matrix.summary)}</ProovraText>
+            <ProovraText variant="label" color={theme.color.ink.secondary}>{verificationCopy(VERIFY_TRUST_COPY.matrixBoundary)}</ProovraText>
             <MatrixRows matrix={matrix} fmt={fmt} />
             {matrix.summary.includes(matrix.limitation) ? null : (
               <View style={styles.inset}>
-                <Kicker>{VERIFY_TRUST_COPY.limitationKicker}</Kicker>
+                <Kicker>{verificationCopy(VERIFY_TRUST_COPY.limitationKicker)}</Kicker>
                 <ProovraText variant="label">{matrix.limitation}</ProovraText>
               </View>
             )}
             {trust ? (
               <View style={styles.inset}>
-                <Kicker>{VERIFY_TRUST_COPY.basisKicker}</Kicker>
+                <Kicker>{verificationCopy(VERIFY_TRUST_COPY.basisKicker)}</Kicker>
                 <ProovraText variant="label">{trust.publicationPostureLine}</ProovraText>
-                {trust.reviewerAction ? <ProovraText variant="label" weight="semibold">{trust.reviewerAction}</ProovraText> : null}
+                {trust.reviewerAction ? <ProovraText variant="label" weight="semibold">{verificationCopy(trust.reviewerAction)}</ProovraText> : null}
               </View>
             ) : null}
           </ProovraCard>
         ) : (
           <ProovraCard style={styles.card} testID="verify-matrix-unavailable">
-            <Kicker>{VERIFY_TRUST_COPY.overallKicker}</Kicker>
+            <Kicker>{verificationCopy(VERIFY_TRUST_COPY.overallKicker)}</Kicker>
             <ProovraText variant="label">{VERIFY_MATRIX_UNAVAILABLE_COPY}</ProovraText>
           </ProovraCard>
         )}
@@ -529,9 +532,9 @@ export default function VerifyScreen() {
         {/* ---- Trust Signal Breakdown — `trustDecision.signals`. ---- */}
         {trust && trust.signals.length > 0 ? (
           <ProovraCard style={styles.card} testID="verify-trust-signals">
-            <Kicker>{VERIFY_TRUST_COPY.breakdownKicker}</Kicker>
-            <ProovraText variant="h3" weight="semibold">{VERIFY_TRUST_COPY.breakdownTitle}</ProovraText>
-            <ProovraText variant="label" color={theme.color.ink.secondary}>{VERIFY_TRUST_COPY.breakdownBody}</ProovraText>
+            <Kicker>{verificationCopy(VERIFY_TRUST_COPY.breakdownKicker)}</Kicker>
+            <ProovraText variant="h3" weight="semibold">{verificationCopy(VERIFY_TRUST_COPY.breakdownTitle)}</ProovraText>
+            <ProovraText variant="label" color={theme.color.ink.secondary}>{verificationCopy(VERIFY_TRUST_COPY.breakdownBody)}</ProovraText>
             <SignalList signals={trust.signals} />
           </ProovraCard>
         ) : null}
@@ -539,8 +542,8 @@ export default function VerifyScreen() {
         {/* ---- Integrity Issue Explanation — the matrix rows the server marked FAILED, and nothing else. ---- */}
         {issues.length > 0 ? (
           <ProovraCard style={styles.card} testID="verify-integrity-issues">
-            <Kicker color={theme.color.status.risk.fg}>{VERIFY_REVIEW_COPY.issuesKicker}</Kicker>
-            <ProovraText variant="label" color={theme.color.ink.secondary}>{VERIFY_REVIEW_COPY.issuesBody}</ProovraText>
+            <Kicker color={theme.color.status.risk.fg}>{verificationCopy(VERIFY_REVIEW_COPY.issuesKicker)}</Kicker>
+            <ProovraText variant="label" color={theme.color.ink.secondary}>{verificationCopy(VERIFY_REVIEW_COPY.issuesBody)}</ProovraText>
             {issues.map((m) => (
               <View key={m.key} style={styles.hashRow}>
                 <ProovraBadge tone={m.severity === "danger" ? "risk" : "pending"} label={m.title} />
@@ -553,9 +556,9 @@ export default function VerifyScreen() {
         {/* ---- Supporting Technical Signals — `trustDecision` + consistency/snapshot/live fields. ---- */}
         {trust ? (
           <ProovraCard style={styles.card} testID="verify-supporting-signals">
-            <Kicker>{VERIFY_TRUST_COPY.supportingKicker}</Kicker>
-            <ProovraText variant="h3" weight="semibold">{VERIFY_TRUST_COPY.supportingTitle}</ProovraText>
-            <ProovraText variant="label" color={theme.color.ink.secondary}>{VERIFY_TRUST_COPY.supportingBody}</ProovraText>
+            <Kicker>{verificationCopy(VERIFY_TRUST_COPY.supportingKicker)}</Kicker>
+            <ProovraText variant="h3" weight="semibold">{verificationCopy(VERIFY_TRUST_COPY.supportingTitle)}</ProovraText>
+            <ProovraText variant="label" color={theme.color.ink.secondary}>{verificationCopy(VERIFY_TRUST_COPY.supportingBody)}</ProovraText>
             {typeof recordStatus === "string" && recordStatus ? <ProovraBadge tone="neutral" label={verifyStatusPillLabel(recordStatus)} /> : null}
             <View style={styles.wrap}>
               {verifyExecutiveBadges(trust).map((b) => (
@@ -564,17 +567,17 @@ export default function VerifyScreen() {
             </View>
             {trust.reviewerAction ? (
               <View style={styles.inset}>
-                <Kicker>{VERIFY_TRUST_COPY.reviewerActionKicker}</Kicker>
-                <ProovraText variant="bodySm" weight="semibold">{trust.reviewerAction}</ProovraText>
-                <ProovraText variant="label">{VERIFY_TRUST_COPY.reviewerActionBoundary}</ProovraText>
+                <Kicker>{verificationCopy(VERIFY_TRUST_COPY.reviewerActionKicker)}</Kicker>
+                <ProovraText variant="bodySm" weight="semibold">{verificationCopy(trust.reviewerAction)}</ProovraText>
+                <ProovraText variant="label">{verificationCopy(VERIFY_TRUST_COPY.reviewerActionBoundary)}</ProovraText>
               </View>
             ) : null}
             {divergence ? (
               <View style={styles.inset} testID="verify-divergence">
                 <Kicker color={divergence.integrityCritical ? theme.color.status.risk.fg : undefined}>{divergence.kicker}</Kicker>
                 <ProovraText variant="bodySm" weight="semibold">{divergence.headline}</ProovraText>
-                <ProovraText variant="label">{VERIFY_DIVERGENCE_COPY.boundary}</ProovraText>
-                {divergence.reasons.length > 0 ? <ProovraText variant="label" weight="semibold">{VERIFY_DIVERGENCE_COPY.why}</ProovraText> : null}
+                <ProovraText variant="label">{verificationCopy(VERIFY_DIVERGENCE_COPY.boundary)}</ProovraText>
+                {divergence.reasons.length > 0 ? <ProovraText variant="label" weight="semibold">{verificationCopy(VERIFY_DIVERGENCE_COPY.why)}</ProovraText> : null}
                 {divergence.reasons.map((r, i) => (
                   <View key={`${r.code ?? r.label}-${i}`} style={styles.hashRow} testID={`verify-divergence-reason-${r.code ?? i}`}>
                     <ProovraBadge tone={verifyBadgeTone(r.tone)} label={r.label} />
@@ -586,15 +589,15 @@ export default function VerifyScreen() {
             {anchoring ? (
               <>
                 <View style={styles.inset} testID="verify-snapshot">
-                  <Kicker>{VERIFY_ANCHORING_COPY.snapshotKicker}</Kicker>
-                  <ProovraText variant="label">{VERIFY_ANCHORING_COPY.snapshotBody}</ProovraText>
+                  <Kicker>{verificationCopy(VERIFY_ANCHORING_COPY.snapshotKicker)}</Kicker>
+                  <ProovraText variant="label">{verificationCopy(VERIFY_ANCHORING_COPY.snapshotBody)}</ProovraText>
                   {anchoring.snapshotRows.map((r) => (
                     <Row key={r.label} k={r.label} value={r.value} />
                   ))}
                 </View>
                 <View style={styles.inset} testID="verify-live-anchoring">
-                  <Kicker>{VERIFY_ANCHORING_COPY.liveKicker}</Kicker>
-                  <ProovraText variant="label">{VERIFY_ANCHORING_COPY.liveBody}</ProovraText>
+                  <Kicker>{verificationCopy(VERIFY_ANCHORING_COPY.liveKicker)}</Kicker>
+                  <ProovraText variant="label">{verificationCopy(VERIFY_ANCHORING_COPY.liveBody)}</ProovraText>
                   {anchoring.advance ? (
                     <ProovraText variant="label" weight="semibold" testID="verify-ots-advance">{anchoring.advance}</ProovraText>
                   ) : null}
@@ -610,25 +613,25 @@ export default function VerifyScreen() {
             ) : null}
             {custody.present ? (
               <View style={styles.inset}>
-                <Kicker>{VERIFY_PANEL_COPY.custodyPosture}</Kicker>
+                <Kicker>{verificationCopy(VERIFY_PANEL_COPY.custodyPosture)}</Kicker>
                 <ProovraText variant="label">{custody.forensicNarrative}</ProovraText>
                 <ProovraText variant="label" color={theme.color.ink.secondary}>{custody.accessNarrative}</ProovraText>
               </View>
             ) : null}
             <View style={styles.inset}>
-              <Kicker>{VERIFY_PANEL_COPY.scope}</Kicker>
+              <Kicker>{verificationCopy(VERIFY_PANEL_COPY.scope)}</Kicker>
               <ProovraText variant="label">{verifyScopeText(data)}</ProovraText>
-              <ProovraText variant="label" color={theme.color.ink.secondary}>{VERIFY_PANEL_COPY.scopeFooter}</ProovraText>
+              <ProovraText variant="label" color={theme.color.ink.secondary}>{verificationCopy(VERIFY_PANEL_COPY.scopeFooter)}</ProovraText>
             </View>
             {verifyPublicationPending(trust) ? (
               <View style={styles.inset}>
-                <Kicker>{VERIFY_TRUST_COPY.publicationPostureKicker}</Kicker>
+                <Kicker>{verificationCopy(VERIFY_TRUST_COPY.publicationPostureKicker)}</Kicker>
                 <ProovraText variant="label">{otsAnchoringCopy(locale).sentences.PENDING}</ProovraText>
               </View>
             ) : null}
             {signals.custodyChainFailureReason ? (
               <View style={styles.inset}>
-                <Kicker color={theme.color.status.risk.fg}>{VERIFY_TRUST_COPY.verificationWarningKicker}</Kicker>
+                <Kicker color={theme.color.status.risk.fg}>{verificationCopy(VERIFY_TRUST_COPY.verificationWarningKicker)}</Kicker>
                 <ProovraText variant="label">{`Custody chain check: ${custodyChainVerdictLabel({ valid: false, reason: signals.custodyChainFailureReason })}`}</ProovraText>
               </View>
             ) : null}
@@ -638,8 +641,8 @@ export default function VerifyScreen() {
         {/* ---- Web VerifyRedactionSection — `redaction`; nothing when the projection is null. ---- */}
         {redaction ? (
           <ProovraCard style={styles.card} testID="verify-redaction">
-            <ProovraText variant="bodySm" weight="semibold">{VERIFY_REDACTION_COPY.title}</ProovraText>
-            <ProovraText variant="label" color={theme.color.ink.secondary}>{VERIFY_REDACTION_COPY.body}</ProovraText>
+            <ProovraText variant="bodySm" weight="semibold">{verificationCopy(VERIFY_REDACTION_COPY.title)}</ProovraText>
+            <ProovraText variant="label" color={theme.color.ink.secondary}>{verificationCopy(VERIFY_REDACTION_COPY.body)}</ProovraText>
             {redaction.rows.map((r) => (
               <Row key={r.label} k={r.label} value={r.value} />
             ))}
@@ -652,7 +655,7 @@ export default function VerifyScreen() {
         {/* ---- Evidence Content Review — `evidenceContent`, `contentAccessPolicy`, `contentExposureDecision`. ---- */}
         {content && selected ? (
           <ProovraCard style={styles.card} testID="verify-content-review">
-            <Kicker>{VERIFY_CONTENT_COPY.kicker}</Kicker>
+            <Kicker>{verificationCopy(VERIFY_CONTENT_COPY.kicker)}</Kicker>
             <ProovraText variant="h3" weight="semibold">{`${selected.kindLabel} review surface`}</ProovraText>
             <ProovraText variant="label" color={theme.color.ink.secondary}>{content.rationale}</ProovraText>
             <View style={styles.wrap}>
@@ -660,25 +663,25 @@ export default function VerifyScreen() {
               {content.accessModeLabel ? <ProovraBadge tone="governance" label={content.accessModeLabel} /> : null}
             </View>
             <View style={styles.inset}>
-              <Kicker>{VERIFY_CONTENT_COPY.accessNoteKicker}</Kicker>
+              <Kicker>{verificationCopy(VERIFY_CONTENT_COPY.accessNoteKicker)}</Kicker>
               <ProovraText variant="label">{content.accessNote}</ProovraText>
               <ProovraText variant="label" color={theme.color.ink.secondary}>{content.privacyNote}</ProovraText>
             </View>
             <View style={styles.inset}>
-              <Kicker>{VERIFY_CONTENT_COPY.whatChangedKicker}</Kicker>
+              <Kicker>{verificationCopy(VERIFY_CONTENT_COPY.whatChangedKicker)}</Kicker>
               {content.whatChanged.length > 0 ? (
                 content.whatChanged.map((w) => <ProovraText key={w} variant="label">{w}</ProovraText>)
               ) : (
-                <ProovraText variant="label">{VERIFY_CONTENT_COPY.whatChangedEmpty}</ProovraText>
+                <ProovraText variant="label">{verificationCopy(VERIFY_CONTENT_COPY.whatChangedEmpty)}</ProovraText>
               )}
             </View>
             <View style={styles.inset}>
-              <Kicker color={issues.length > 0 ? theme.color.status.risk.fg : undefined}>{VERIFY_CONTENT_COPY.mismatchKicker}</Kicker>
+              <Kicker color={issues.length > 0 ? theme.color.status.risk.fg : undefined}>{verificationCopy(VERIFY_CONTENT_COPY.mismatchKicker)}</Kicker>
               {/* The "nothing failed" sentence only when the matrix exists and marks nothing Failed. */}
               {issues.length > 0 ? (
                 issues.map((m) => <ProovraText key={m.key} variant="label">{`${m.title}: ${m.body}`}</ProovraText>)
               ) : matrix ? (
-                <ProovraText variant="label">{VERIFY_CONTENT_COPY.mismatchEmpty}</ProovraText>
+                <ProovraText variant="label">{verificationCopy(VERIFY_CONTENT_COPY.mismatchEmpty)}</ProovraText>
               ) : null}
             </View>
             {content.items.length > 1 ? (
@@ -695,11 +698,11 @@ export default function VerifyScreen() {
             ) : null}
             <ContentMedia item={selected} onOpen={open} />
             <View style={styles.inset}>
-              <Kicker>{VERIFY_CONTENT_COPY.representationKicker}</Kicker>
-              <ProovraText variant="label">{VERIFY_CONTENT_COPY.representationBody}</ProovraText>
+              <Kicker>{verificationCopy(VERIFY_CONTENT_COPY.representationKicker)}</Kicker>
+              <ProovraText variant="label">{verificationCopy(VERIFY_CONTENT_COPY.representationBody)}</ProovraText>
             </View>
             <View style={styles.inset} testID="verify-selected-item">
-              <Kicker>{VERIFY_CONTENT_COPY.selectedKicker}</Kicker>
+              <Kicker>{verificationCopy(VERIFY_CONTENT_COPY.selectedKicker)}</Kicker>
               <ProovraText variant="bodySm" weight="semibold">{selected.label}</ProovraText>
               <ProovraText variant="label">{`Kind: ${selected.kindLabel}`}</ProovraText>
               {selected.mimeType ? <ProovraText variant="label">{`MIME Type: ${selected.mimeType}`}</ProovraText> : null}
@@ -709,28 +712,28 @@ export default function VerifyScreen() {
               {selected.sha256 ? <ProovraText variant="label" mono selectable>{`SHA-256: ${selected.sha256}`}</ProovraText> : null}
               {selected.originalPreservationNote ? <ProovraText variant="label">{`Original: ${selected.originalPreservationNote}`}</ProovraText> : null}
               {selected.reviewerRepresentationLabel ? <ProovraText variant="label">{`Reviewer surface: ${selected.reviewerRepresentationLabel}`}</ProovraText> : null}
-              {selected.viewUrl ? <ProovraButton label={VERIFY_CONTENT_COPY.openPreserved} onPress={() => open(selected.viewUrl as string)} /> : null}
+              {selected.viewUrl ? <ProovraButton label={verificationCopy(VERIFY_CONTENT_COPY.openPreserved)} onPress={() => open(selected.viewUrl as string)} /> : null}
               {selected.viewUrl && selected.downloadable ? (
-                <ProovraButton label={VERIFY_CONTENT_COPY.download} variant="secondary" onPress={() => open(selected.viewUrl as string)} />
+                <ProovraButton label={verificationCopy(VERIFY_CONTENT_COPY.download)} variant="secondary" onPress={() => open(selected.viewUrl as string)} />
               ) : null}
             </View>
             {selected.reviewerRepresentationNote ? (
               <View style={styles.inset}>
-                <Kicker>{VERIFY_CONTENT_COPY.reviewerRepresentationKicker}</Kicker>
+                <Kicker>{verificationCopy(VERIFY_CONTENT_COPY.reviewerRepresentationKicker)}</Kicker>
                 <ProovraText variant="label">{selected.reviewerRepresentationNote}</ProovraText>
               </View>
             ) : null}
             {selected.verificationMaterialsNote ? (
               <View style={styles.inset}>
-                <Kicker>{VERIFY_CONTENT_COPY.materialsNoteKicker}</Kicker>
+                <Kicker>{verificationCopy(VERIFY_CONTENT_COPY.materialsNoteKicker)}</Kicker>
                 <ProovraText variant="label">{selected.verificationMaterialsNote}</ProovraText>
               </View>
             ) : null}
             {content.primaryItemId && selected.id !== content.primaryItemId ? (
               <View style={styles.inset}>
-                <Kicker>{VERIFY_CONTENT_COPY.primaryKicker}</Kicker>
+                <Kicker>{verificationCopy(VERIFY_CONTENT_COPY.primaryKicker)}</Kicker>
                 <ProovraText variant="bodySm" weight="semibold">{content.items.find((i) => i.id === content.primaryItemId)?.label ?? ""}</ProovraText>
-                <ProovraButton label={VERIFY_CONTENT_COPY.jumpToPrimary} variant="ghost" onPress={() => setSelectedItemId(content.primaryItemId)} />
+                <ProovraButton label={verificationCopy(VERIFY_CONTENT_COPY.jumpToPrimary)} variant="ghost" onPress={() => setSelectedItemId(content.primaryItemId)} />
               </View>
             ) : null}
           </ProovraCard>
@@ -740,7 +743,7 @@ export default function VerifyScreen() {
         {inventory.length > 0 ? (
           <ProovraCard style={styles.card} testID="verify-inventory">
             <ProovraText variant="label" weight="semibold" color={theme.color.ink.secondary}>
-              {inventory.length === 1 ? "Evidence item" : `Evidence items (${inventory.length})`}
+              {inventory.length === 1 ? mobileCopy("Evidence item") : `Evidence items (${inventory.length})`}
             </ProovraText>
             {inventory.map((it) => {
               const full = v.items.find((x) => x.id === it.id);
@@ -760,7 +763,7 @@ export default function VerifyScreen() {
                   {it.sha256 ? (
                     <View style={styles.inlineRow}>
                       <ProovraText variant="label" mono selectable>{`SHA-256 ${it.sha256Short}`}</ProovraText>
-                      <CopyButton value={it.sha256} label="Copy SHA-256" variant="ghost" testID={`verify-copy-sha-${it.id}`} />
+                      <CopyButton value={it.sha256} label={mobileCopy("Copy SHA-256")} variant="ghost" testID={`verify-copy-sha-${it.id}`} />
                     </View>
                   ) : null}
                   {full?.originalFileName ? <ProovraText variant="label" color={theme.color.ink.muted}>{`Original: ${full.originalFileName}`}</ProovraText> : null}
@@ -772,7 +775,7 @@ export default function VerifyScreen() {
 
         {/* Integrity materials (verify page Integrity tab): hashes, signature, key, timestamping, anchoring. */}
         <ProovraCard style={styles.card}>
-          <ProovraText variant="label" weight="semibold" color={theme.color.ink.secondary}>Integrity</ProovraText>
+          <ProovraText variant="label" weight="semibold" color={theme.color.ink.secondary}>{mobileCopy("Integrity")}</ProovraText>
           <Row k="SHA-256" value={v.materials.fileSha256} mono />
           <Row k="Ed25519 fingerprint" value={v.materials.fingerprint} mono />
           <Row k="Signature" value={v.materials.signatureBase64} mono />
@@ -803,7 +806,7 @@ export default function VerifyScreen() {
 
         {v.acquisition.length > 0 ? (
           <ProovraCard style={styles.card}>
-            <ProovraText variant="label" weight="semibold" color={theme.color.ink.secondary}>Evidence Acquisition</ProovraText>
+            <ProovraText variant="label" weight="semibold" color={theme.color.ink.secondary}>{mobileCopy("Evidence Acquisition")}</ProovraText>
             {v.acquisition.map((r) => (
               <Row key={r.label} k={r.label} value={r.value} />
             ))}
@@ -811,7 +814,7 @@ export default function VerifyScreen() {
         ) : null}
         {v.device.length > 0 ? (
           <ProovraCard style={styles.card}>
-            <ProovraText variant="label" weight="semibold" color={theme.color.ink.secondary}>Capture device</ProovraText>
+            <ProovraText variant="label" weight="semibold" color={theme.color.ink.secondary}>{mobileCopy("Capture device")}</ProovraText>
             {v.device.map((r) => (
               <Row key={r.label} k={r.label} value={r.value} />
             ))}
@@ -820,7 +823,7 @@ export default function VerifyScreen() {
 
         {v.custody.length > 0 ? (
           <ProovraCard style={styles.card}>
-            <ProovraText variant="label" weight="semibold" color={theme.color.ink.secondary}>Chain of custody</ProovraText>
+            <ProovraText variant="label" weight="semibold" color={theme.color.ink.secondary}>{mobileCopy("Chain of custody")}</ProovraText>
             {v.custody.map((ev, i) => (
               <ProovraListRow
                 key={`${ev.eventType}-${i}`}
@@ -835,13 +838,13 @@ export default function VerifyScreen() {
 
         {/* ---- Technical Review Materials (web tabs + Forensic Review Mode). ---- */}
         <ProovraCard style={styles.card} testID="verify-technical">
-          <ProovraText variant="h3" weight="semibold">{VERIFY_TECHNICAL_COPY.title}</ProovraText>
-          <ProovraText variant="label" color={theme.color.ink.secondary}>{VERIFY_TECHNICAL_COPY.body}</ProovraText>
+          <ProovraText variant="h3" weight="semibold">{verificationCopy(VERIFY_TECHNICAL_COPY.title)}</ProovraText>
+          <ProovraText variant="label" color={theme.color.ink.secondary}>{verificationCopy(VERIFY_TECHNICAL_COPY.body)}</ProovraText>
           <View style={styles.inset}>
-            <Kicker>{VERIFY_TECHNICAL_COPY.forensicKicker}</Kicker>
-            <ProovraText variant="label">{forensicMode ? VERIFY_TECHNICAL_COPY.forensicOn : VERIFY_TECHNICAL_COPY.forensicOff}</ProovraText>
+            <Kicker>{verificationCopy(VERIFY_TECHNICAL_COPY.forensicKicker)}</Kicker>
+            <ProovraText variant="label">{forensicMode ? verificationCopy(VERIFY_TECHNICAL_COPY.forensicOn) : verificationCopy(VERIFY_TECHNICAL_COPY.forensicOff)}</ProovraText>
             <ProovraButton
-              label={forensicMode ? VERIFY_TECHNICAL_COPY.disable : VERIFY_TECHNICAL_COPY.enable}
+              label={forensicMode ? verificationCopy(VERIFY_TECHNICAL_COPY.disable) : verificationCopy(VERIFY_TECHNICAL_COPY.enable)}
               variant={forensicMode ? "primary" : "secondary"}
               onPress={() => setForensicMode((m) => !m)}
             />
@@ -850,7 +853,7 @@ export default function VerifyScreen() {
             {TECH_TABS.map((t) => (
               <ProovraButton
                 key={t}
-                label={VERIFY_TECHNICAL_COPY.tabs[t]}
+                label={verificationCopy(VERIFY_TECHNICAL_COPY.tabs[t])}
                 variant={techTab === t ? "secondary" : "ghost"}
                 fullWidth={false}
                 onPress={() => setTechTab(t)}
@@ -860,7 +863,7 @@ export default function VerifyScreen() {
 
           {techTab === "record" ? (
             <View style={{ gap: theme.space.s2 }} testID="verify-tab-record">
-              <ProovraText variant="label" color={theme.color.ink.secondary}>{VERIFY_TECHNICAL_COPY.recordRail}</ProovraText>
+              <ProovraText variant="label" color={theme.color.ink.secondary}>{verificationCopy(VERIFY_TECHNICAL_COPY.recordRail)}</ProovraText>
               {recordFields.map((f) => (
                 <Row key={f.label} k={f.label} value={f.value} />
               ))}
@@ -870,17 +873,17 @@ export default function VerifyScreen() {
           {techTab === "integrity" ? (
             <View style={{ gap: theme.space.s2 }} testID="verify-tab-integrity">
               {trust ? <SignalList signals={trust.signals.filter((s) => (VERIFY_INTEGRITY_SIGNAL_KEYS as readonly string[]).includes(s.key))} /> : null}
-              <Kicker>{VERIFY_TECHNICAL_COPY.integrityScopeKicker}</Kicker>
-              <ProovraText variant="label">{VERIFY_TECHNICAL_COPY.integrityScope}</ProovraText>
+              <Kicker>{verificationCopy(VERIFY_TECHNICAL_COPY.integrityScopeKicker)}</Kicker>
+              <ProovraText variant="label">{verificationCopy(VERIFY_TECHNICAL_COPY.integrityScope)}</ProovraText>
               {integrityTab.hashField ? <MaterialField field={integrityTab.hashField} forensicMode={forensicMode} /> : null}
               {integrityTab.multipart ? (
                 <View style={styles.inset}>
-                  <Kicker>{VERIFY_TECHNICAL_COPY.multipartKicker}</Kicker>
-                  <ProovraText variant="label">{VERIFY_TECHNICAL_COPY.multipartBody}</ProovraText>
+                  <Kicker>{verificationCopy(VERIFY_TECHNICAL_COPY.multipartKicker)}</Kicker>
+                  <ProovraText variant="label">{verificationCopy(VERIFY_TECHNICAL_COPY.multipartBody)}</ProovraText>
                 </View>
               ) : null}
               {integrityTab.timestampedDigest ? <MaterialField field={integrityTab.timestampedDigest} forensicMode={forensicMode} /> : null}
-              {integrityTab.legacyMode ? <ProovraText variant="label" color={theme.color.ink.muted}>{VERIFY_TECHNICAL_COPY.legacyMode}</ProovraText> : null}
+              {integrityTab.legacyMode ? <ProovraText variant="label" color={theme.color.ink.muted}>{verificationCopy(VERIFY_TECHNICAL_COPY.legacyMode)}</ProovraText> : null}
               {integrityTab.otherFields.map((f) => (
                 <MaterialField key={f.label} field={f} forensicMode={forensicMode} />
               ))}
@@ -892,15 +895,15 @@ export default function VerifyScreen() {
               ))}
               {integrityTab.tsaFailureReason ? (
                 <View style={styles.inset}>
-                  <Kicker color={theme.color.status.risk.fg}>{VERIFY_TECHNICAL_COPY.tsaFailureKicker}</Kicker>
+                  <Kicker color={theme.color.status.risk.fg}>{verificationCopy(VERIFY_TECHNICAL_COPY.tsaFailureKicker)}</Kicker>
                   <ProovraText variant="label">{integrityTab.tsaFailureReason}</ProovraText>
                 </View>
               ) : null}
               {integrityTab.otsFailure ? (
                 <View style={styles.inset}>
-                  <Kicker color={theme.color.status.risk.fg}>{VERIFY_TECHNICAL_COPY.otsNoteKicker}</Kicker>
+                  <Kicker color={theme.color.status.risk.fg}>{verificationCopy(VERIFY_TECHNICAL_COPY.otsNoteKicker)}</Kicker>
                   <ProovraText variant="label">{integrityTab.otsFailure.message}</ProovraText>
-                  <ProovraButton label={VERIFY_TECHNICAL_COPY.showTechnical} variant="ghost" fullWidth={false} onPress={() => setShowOtsTechnical((x) => !x)} />
+                  <ProovraButton label={verificationCopy(VERIFY_TECHNICAL_COPY.showTechnical)} variant="ghost" fullWidth={false} onPress={() => setShowOtsTechnical((x) => !x)} />
                   {showOtsTechnical ? <ProovraText variant="label" mono selectable>{integrityTab.otsFailure.technical}</ProovraText> : null}
                 </View>
               ) : null}
@@ -911,18 +914,18 @@ export default function VerifyScreen() {
             <View style={{ gap: theme.space.s2 }} testID="verify-tab-package">
               {pkg ? (
                 <>
-                  <Kicker>{VERIFY_PACKAGE_COPY.kicker}</Kicker>
+                  <Kicker>{verificationCopy(VERIFY_PACKAGE_COPY.kicker)}</Kicker>
                   <ProovraText variant="bodySm" weight="bold">{pkg.decisionLabel}</ProovraText>
                   <ProovraText variant="label">{pkg.decisionText}</ProovraText>
                   {/* The seal status IS the matrix package_signature row. */}
                   <ProovraBadge tone={verifyBadgeTone(pkg.tone)} label={pkg.badge} />
                   {pkg.qualifiers.length > 0 ? <ProovraText variant="label" color={theme.color.ink.secondary}>{pkg.qualifiers.join(" · ")}</ProovraText> : null}
-                  <Kicker>{VERIFY_PACKAGE_COPY.decisionKicker}</Kicker>
+                  <Kicker>{verificationCopy(VERIFY_PACKAGE_COPY.decisionKicker)}</Kicker>
                   {pkg.version ? <ProovraText variant="label" weight="semibold">{pkg.version}</ProovraText> : null}
                   <View style={styles.inset}>
-                    <Kicker>{VERIFY_PACKAGE_COPY.impactKicker}</Kicker>
+                    <Kicker>{verificationCopy(VERIFY_PACKAGE_COPY.impactKicker)}</Kicker>
                     <ProovraText variant="label">{pkg.impact}</ProovraText>
-                    {pkg.generatedAtUtc ? <ProovraText variant="label">{`${VERIFY_PACKAGE_COPY.generatedAtPrefix}${fmt(pkg.generatedAtUtc)}`}</ProovraText> : null}
+                    {pkg.generatedAtUtc ? <ProovraText variant="label">{`${verificationCopy(VERIFY_PACKAGE_COPY.generatedAtPrefix)}${fmt(pkg.generatedAtUtc)}`}</ProovraText> : null}
                   </View>
                   {pkg.rows.map((r) => (
                     <View key={r.label} style={styles.hashRow}>
@@ -933,8 +936,8 @@ export default function VerifyScreen() {
                 </>
               ) : null}
               <View style={styles.inset}>
-                <Kicker>{VERIFY_TECHNICAL_COPY.packageScopeKicker}</Kicker>
-                <ProovraText variant="label">{VERIFY_TECHNICAL_COPY.packageScope}</ProovraText>
+                <Kicker>{verificationCopy(VERIFY_TECHNICAL_COPY.packageScopeKicker)}</Kicker>
+                <ProovraText variant="label">{verificationCopy(VERIFY_TECHNICAL_COPY.packageScope)}</ProovraText>
               </View>
             </View>
           ) : null}
@@ -942,13 +945,13 @@ export default function VerifyScreen() {
           {techTab === "custody" ? (
             <Timeline
               testID="verify-tab-custody"
-              title={VERIFY_TECHNICAL_COPY.custodyTitle}
-              subtitle={VERIFY_TECHNICAL_COPY.custodySubtitle}
+              title={verificationCopy(VERIFY_TECHNICAL_COPY.custodyTitle)}
+              subtitle={verificationCopy(VERIFY_TECHNICAL_COPY.custodySubtitle)}
               note={custody.fullNote}
               countLabel={custody.fullCountLabel ?? `${custody.fullTimeline.length} Event${custody.fullTimeline.length === 1 ? "" : "s"}`}
               events={custody.fullTimeline}
-              emptyTitle={VERIFY_TECHNICAL_COPY.custodyEmptyTitle}
-              emptyBody={VERIFY_TECHNICAL_COPY.custodyEmptyBody}
+              emptyTitle={verificationCopy(VERIFY_TECHNICAL_COPY.custodyEmptyTitle)}
+              emptyBody={verificationCopy(VERIFY_TECHNICAL_COPY.custodyEmptyBody)}
               forensicMode={forensicMode}
             />
           ) : null}
@@ -956,18 +959,18 @@ export default function VerifyScreen() {
           {techTab === "access" ? (
             <View style={{ gap: theme.space.s2 }} testID="verify-tab-access">
               <View style={styles.inset}>
-                <Kicker>{VERIFY_TECHNICAL_COPY.accessBoundaryKicker}</Kicker>
-                <ProovraText variant="label">{VERIFY_TECHNICAL_COPY.accessBoundary}</ProovraText>
+                <Kicker>{verificationCopy(VERIFY_TECHNICAL_COPY.accessBoundaryKicker)}</Kicker>
+                <ProovraText variant="label">{verificationCopy(VERIFY_TECHNICAL_COPY.accessBoundary)}</ProovraText>
               </View>
-              <ProovraText variant="bodySm" weight="semibold">{VERIFY_TECHNICAL_COPY.accessTitle}</ProovraText>
-              <ProovraText variant="label" color={theme.color.ink.secondary}>{VERIFY_TECHNICAL_COPY.accessSubtitle}</ProovraText>
+              <ProovraText variant="bodySm" weight="semibold">{verificationCopy(VERIFY_TECHNICAL_COPY.accessTitle)}</ProovraText>
+              <ProovraText variant="label" color={theme.color.ink.secondary}>{verificationCopy(VERIFY_TECHNICAL_COPY.accessSubtitle)}</ProovraText>
               <ProovraBadge tone="neutral" label={custody.accessCountLabel} />
               {custody.accessActivity && custody.accessActivity.count > 0 ? (
                 <AccessActivityLine activity={custody.accessActivity} fallbackCount={null} />
               ) : (
                 <View style={styles.inset}>
-                  <ProovraText variant="label" weight="semibold">{VERIFY_TECHNICAL_COPY.accessEmptyTitle}</ProovraText>
-                  <ProovraText variant="label">{VERIFY_TECHNICAL_COPY.accessEmptyBody}</ProovraText>
+                  <ProovraText variant="label" weight="semibold">{verificationCopy(VERIFY_TECHNICAL_COPY.accessEmptyTitle)}</ProovraText>
+                  <ProovraText variant="label">{verificationCopy(VERIFY_TECHNICAL_COPY.accessEmptyBody)}</ProovraText>
                 </View>
               )}
             </View>
@@ -990,7 +993,7 @@ export default function VerifyScreen() {
         */}
         <ProovraCard style={styles.card}>
           <ProovraText variant="label" weight="semibold" color={theme.color.ink.secondary}>
-            What this establishes
+            {mobileCopy("What this establishes")}
           </ProovraText>
           {PROOVRA_ALLOWED_CLAIMS.map((claim, i) => (
             <ProovraText key={`a${i}`} variant="label" color={theme.color.ink.secondary}>
@@ -1000,7 +1003,7 @@ export default function VerifyScreen() {
         </ProovraCard>
 
         <ProovraCard style={styles.card}>
-          <ProovraBadge tone="governance" label="Boundaries" />
+          <ProovraBadge tone="governance" label={mobileCopy("Boundaries")} />
           {/*
             The heading carries the negation ONCE and the claims are quoted
             verbatim. Rewriting each line into a denial would mean editing
@@ -1009,7 +1012,7 @@ export default function VerifyScreen() {
             not good enough.
           */}
           <ProovraText variant="label" weight="semibold" color={theme.color.ink.secondary}>
-            PROOVRA does not claim any of the following:
+            {mobileCopy("PROOVRA does not claim any of the following:")}
           </ProovraText>
           {PROOVRA_FORBIDDEN_CLAIMS.map((claim, i) => (
             <ProovraText key={`f${i}`} variant="label" color={theme.color.ink.muted}>
@@ -1021,10 +1024,10 @@ export default function VerifyScreen() {
         {/* The web VerifyCaptureIntegritySection — only at its schema version. */}
         {acq ? (
           <ProovraCard style={styles.card} testID="verify-acquisition">
-            <ProovraText variant="label" weight="semibold" color={theme.color.ink.secondary}>How this record was acquired</ProovraText>
+            <ProovraText variant="label" weight="semibold" color={theme.color.ink.secondary}>{mobileCopy("How this record was acquired")}</ProovraText>
             <ProovraText variant="bodySm" weight="semibold">{acq.label}</ProovraText>
             {acq.statement ? <ProovraText variant="bodySm">{acq.statement}</ProovraText> : null}
-            {acq.backfilled ? <ProovraText variant="label" color={theme.color.ink.secondary}>Recorded later from this record’s secure intake session, not at the moment it was created.</ProovraText> : null}
+            {acq.backfilled ? <ProovraText variant="label" color={theme.color.ink.secondary}>{mobileCopy("Recorded later from this record’s secure intake session, not at the moment it was created.")}</ProovraText> : null}
             {acq.session ? (
               <ProovraText variant="bodySm">
                 {`Submitted in a server-issued capture session${acq.session.startedAtIso ? ` opened ${formatUserDateTime(acq.session.startedAtIso)}` : ""}${acq.session.endedAtIso ? ` and completed ${formatUserDateTime(acq.session.endedAtIso)}` : ""}.${acq.session.digestsConfirmed > 0 ? ` ${acq.session.digestsConfirmed} file digest${acq.session.digestsConfirmed === 1 ? "" : "s"} declared by the app matched what PROOVRA received.` : ""}`}
@@ -1043,10 +1046,10 @@ export default function VerifyScreen() {
         {/* NEW:VERIFY-CAPTURE-CONTEXT — the web Capture Context card (verify/[token]/page.tsx:4700-4860). */}
         {captureCtx ? (
           <ProovraCard style={styles.card} testID="verify-capture-context">
-            <ProovraText variant="label" weight="semibold" color={theme.color.ink.muted}>Capture Context</ProovraText>
+            <ProovraText variant="label" weight="semibold" color={theme.color.ink.muted}>{mobileCopy("Capture Context")}</ProovraText>
             <ProovraText variant="bodySm" weight="semibold">{`📍 ${captureCtx.statusLabel}`}</ProovraText>
             <ProovraText variant="label" color={theme.color.ink.secondary}>{captureCtx.description}</ProovraText>
-            <ProovraText variant="label" weight="semibold" color={theme.color.ink.muted}>Supporting provenance context</ProovraText>
+            <ProovraText variant="label" weight="semibold" color={theme.color.ink.muted}>{mobileCopy("Supporting provenance context")}</ProovraText>
             <CaptureLocationMap lat={captureCtx.lat} lng={captureCtx.lng} accuracyMeters={captureCtx.accuracyMeters} />
             {captureCtx.rows.map((row) => (
               <View key={row.label} style={styles.hashRow}>
@@ -1057,9 +1060,9 @@ export default function VerifyScreen() {
               </View>
             ))}
             <View style={{ flexDirection: "row", gap: theme.space.s2, flexWrap: "wrap" }}>
-              <CopyButton value={captureCtx.coordinates} label="Copy coordinates" />
+              <CopyButton value={captureCtx.coordinates} label={mobileCopy("Copy coordinates")} />
               {captureCtx.externalMapUrl ? (
-                <ProovraButton label="Open map" variant="ghost" fullWidth={false} onPress={() => void Linking.openURL(captureCtx.externalMapUrl as string)} />
+                <ProovraButton label={mobileCopy("Open map")} variant="ghost" fullWidth={false} onPress={() => void Linking.openURL(captureCtx.externalMapUrl as string)} />
               ) : null}
             </View>
             <ProovraText variant="label" color={theme.color.ink.muted}>{captureCtx.legalBoundary}</ProovraText>
@@ -1074,17 +1077,17 @@ export default function VerifyScreen() {
         ) : null}
 
         <ProovraCard style={styles.card}>
-          <ProovraText variant="label" weight="semibold" color={theme.color.ink.secondary}>Actions</ProovraText>
+          <ProovraText variant="label" weight="semibold" color={theme.color.ink.secondary}>{mobileCopy("Actions")}</ProovraText>
           {shareUrl ? (
             <>
               {/* The web's "Copy Verification Link" (page.tsx:6888-6923). */}
-              <ProovraText variant="label" color={theme.color.ink.secondary}>Copy the verification link to share this record.</ProovraText>
+              <ProovraText variant="label" color={theme.color.ink.secondary}>{mobileCopy("Copy the verification link to share this record.")}</ProovraText>
               <ProovraText variant="label" mono selectable testID="verify-share-url">{shareUrl}</ProovraText>
-              <CopyButton value={shareUrl} label="Copy Verification Link" variant="secondary" testID="verify-copy-link" />
-              <ProovraButton label="Share verification link" variant="secondary" onPress={() => void Share.share({ message: shareUrl, url: shareUrl })} />
+              <CopyButton value={shareUrl} label={mobileCopy("Copy Verification Link")} variant="secondary" testID="verify-copy-link" />
+              <ProovraButton label={mobileCopy("Share verification link")} variant="secondary" onPress={() => void Share.share({ message: shareUrl, url: shareUrl })} />
             </>
           ) : null}
-          <ProovraButton label="Check Latest Anchoring Status" variant="ghost" onPress={() => void verify(id)} />
+          <ProovraButton label={mobileCopy("Check Latest Anchoring Status")} variant="ghost" onPress={() => void verify(id)} />
         </ProovraCard>
       </ProovraSection>
     </ProovraScreen>
@@ -1117,6 +1120,7 @@ function Kicker({ children, color }: { children: string; color?: string }) {
 
 /** One row per matrix signal: its label, its status word and its statement. */
 function MatrixRows({ matrix, fmt }: { matrix: VerifyMatrixView; fmt: (iso: string) => string }) {
+  const verificationCopy = useVerificationCopy();
   return (
     <View style={{ gap: theme.space.s2 }} testID="verify-matrix">
       {matrix.rows.map((r) => {
@@ -1125,10 +1129,10 @@ function MatrixRows({ matrix, fmt }: { matrix: VerifyMatrixView; fmt: (iso: stri
         const validatedAt = r.key === "tsa_token" && r.qualifiers?.includes("VALIDATED_FROM_RETAINED_TOKEN") && r.measuredAtUtc ? fmt(r.measuredAtUtc) : null;
         return (
           <View key={r.key} style={styles.hashRow} testID={`verify-matrix-${r.key}`}>
-            <ProovraText variant="label" weight="semibold" color={theme.color.ink.muted}>{r.label}</ProovraText>
-            <ProovraBadge tone={verifyBadgeTone(r.tone)} label={verifyMatrixStatusWords(r)} />
-            {r.statement ? <ProovraText variant="label">{r.statement}</ProovraText> : null}
-            {qualifiers.length > 0 ? <ProovraText variant="label" color={theme.color.ink.secondary}>{qualifiers.join(" · ")}</ProovraText> : null}
+            <ProovraText variant="label" weight="semibold" color={theme.color.ink.muted}>{verificationCopy(r.label)}</ProovraText>
+            <ProovraBadge tone={verifyBadgeTone(r.tone)} label={verificationCopy(verifyMatrixStatusWords(r))} />
+            {r.statement ? <ProovraText variant="label">{verificationCopy(r.statement)}</ProovraText> : null}
+            {qualifiers.length > 0 ? <ProovraText variant="label" color={theme.color.ink.secondary}>{qualifiers.map(verificationCopy).join(" · ")}</ProovraText> : null}
             {validatedAt ? <ProovraText variant="label" color={theme.color.ink.secondary}>{`Validated ${validatedAt}`}</ProovraText> : null}
           </View>
         );
@@ -1139,14 +1143,15 @@ function MatrixRows({ matrix, fmt }: { matrix: VerifyMatrixView; fmt: (iso: stri
 
 /** Web TrustSignalGrid: label, status word, summary, detail per signal. */
 function SignalList({ signals }: { signals: VerifyTrustSignalView[] }) {
+  const verificationCopy = useVerificationCopy();
   return (
     <View style={{ gap: theme.space.s2 }}>
       {signals.map((s) => (
         <View key={s.key} style={styles.hashRow} testID={`verify-signal-${s.key}`}>
-          <ProovraText variant="label" weight="semibold" color={theme.color.ink.muted}>{s.label}</ProovraText>
-          <ProovraBadge tone={verifyBadgeTone(s.tone)} label={s.statusLabel ?? VERIFICATION_STATUS_LABELS[s.presentationLabel] ?? s.presentationLabel} />
-          {s.summary ? <ProovraText variant="bodySm" weight="semibold">{s.summary}</ProovraText> : null}
-          {s.detail ? <ProovraText variant="label" color={theme.color.ink.secondary}>{s.detail}</ProovraText> : null}
+          <ProovraText variant="label" weight="semibold" color={theme.color.ink.muted}>{verificationCopy(s.label)}</ProovraText>
+          <ProovraBadge tone={verifyBadgeTone(s.tone)} label={verificationCopy(s.statusLabel ?? VERIFICATION_STATUS_LABELS[s.presentationLabel] ?? s.presentationLabel)} />
+          {s.summary ? <ProovraText variant="bodySm" weight="semibold">{verificationCopy(s.summary)}</ProovraText> : null}
+          {s.detail ? <ProovraText variant="label" color={theme.color.ink.secondary}>{verificationCopy(s.detail)}</ProovraText> : null}
         </View>
       ))}
     </View>
@@ -1159,6 +1164,7 @@ function SignalList({ signals }: { signals: VerifyTrustSignalView[] }) {
  * clipboard module here; the value is selectable instead.
  */
 function MaterialField({ field, forensicMode }: { field: VerifyMaterialField; forensicMode: boolean }) {
+  const verificationCopy = useVerificationCopy();
   const [expanded, setExpanded] = useState(false);
   const long = field.value.length > 180;
   const shown = forensicMode || expanded || !long ? field.value : `${field.value.slice(0, 180)}...`;
@@ -1169,8 +1175,8 @@ function MaterialField({ field, forensicMode }: { field: VerifyMaterialField; fo
       <ProovraText variant="label" mono selectable>{shown}</ProovraText>
       {long && !forensicMode ? (
         <ProovraButton
-          label={expanded ? VERIFY_TECHNICAL_COPY.collapse : VERIFY_TECHNICAL_COPY.expand}
-          accessibilityLabel={`${expanded ? VERIFY_TECHNICAL_COPY.collapse : VERIFY_TECHNICAL_COPY.expand} ${field.label}`}
+          label={expanded ? verificationCopy(VERIFY_TECHNICAL_COPY.collapse) : verificationCopy(VERIFY_TECHNICAL_COPY.expand)}
+          accessibilityLabel={`${expanded ? verificationCopy(VERIFY_TECHNICAL_COPY.collapse) : verificationCopy(VERIFY_TECHNICAL_COPY.expand)} ${field.label}`}
           variant="ghost"
           fullWidth={false}
           onPress={() => setExpanded((x) => !x)}
@@ -1187,6 +1193,7 @@ function MaterialField({ field, forensicMode }: { field: VerifyMaterialField; fo
  * preserved file. Inline video / audio / PDF players are not reproduced.
  */
 function ContentMedia({ item, onOpen }: { item: VerifyContentItem; onOpen: (url: string) => void }) {
+  const verificationCopy = useVerificationCopy();
   const image = (uri: string, caption: string) => (
     <Image source={{ uri }} accessibilityLabel={caption} resizeMode="contain" style={styles.media} />
   );
@@ -1195,8 +1202,8 @@ function ContentMedia({ item, onOpen }: { item: VerifyContentItem; onOpen: (url:
     if (item.previewTextExcerpt) return <ProovraText variant="label">{item.previewTextExcerpt}</ProovraText>;
     return (
       <View style={styles.inset} testID="verify-content-not-exposed">
-        <ProovraText variant="bodySm" weight="semibold">{VERIFY_CONTENT_COPY.notExposedTitle}</ProovraText>
-        <ProovraText variant="label">{VERIFY_CONTENT_COPY.notExposedBody}</ProovraText>
+        <ProovraText variant="bodySm" weight="semibold">{verificationCopy(VERIFY_CONTENT_COPY.notExposedTitle)}</ProovraText>
+        <ProovraText variant="label">{verificationCopy(VERIFY_CONTENT_COPY.notExposedBody)}</ProovraText>
       </View>
     );
   }
@@ -1206,23 +1213,23 @@ function ContentMedia({ item, onOpen }: { item: VerifyContentItem; onOpen: (url:
     return (
       <View style={{ gap: theme.space.s2 }}>
         {item.previewDataUrl ? image(item.previewDataUrl, item.previewCaption ?? item.label) : null}
-        {item.kind === "audio" ? <ProovraText variant="label">{VERIFY_CONTENT_COPY.audioBody}</ProovraText> : null}
+        {item.kind === "audio" ? <ProovraText variant="label">{verificationCopy(VERIFY_CONTENT_COPY.audioBody)}</ProovraText> : null}
       </View>
     );
   }
   if (item.kind === "text") {
     return (
       <View style={styles.inset}>
-        <ProovraText variant="label">{VERIFY_CONTENT_COPY.textBody}</ProovraText>
-        <ProovraButton label={VERIFY_CONTENT_COPY.openText} variant="secondary" onPress={() => onOpen(url)} />
+        <ProovraText variant="label">{verificationCopy(VERIFY_CONTENT_COPY.textBody)}</ProovraText>
+        <ProovraButton label={verificationCopy(VERIFY_CONTENT_COPY.openText)} variant="secondary" onPress={() => onOpen(url)} />
       </View>
     );
   }
   return (
     <View style={styles.inset}>
-      <ProovraText variant="bodySm" weight="semibold">{VERIFY_CONTENT_COPY.otherTitle}</ProovraText>
-      <ProovraText variant="label">{VERIFY_CONTENT_COPY.otherBody}</ProovraText>
-      <ProovraButton label={VERIFY_CONTENT_COPY.openFile} variant="secondary" onPress={() => onOpen(url)} />
+      <ProovraText variant="bodySm" weight="semibold">{verificationCopy(VERIFY_CONTENT_COPY.otherTitle)}</ProovraText>
+      <ProovraText variant="label">{verificationCopy(VERIFY_CONTENT_COPY.otherBody)}</ProovraText>
+      <ProovraButton label={verificationCopy(VERIFY_CONTENT_COPY.openFile)} variant="secondary" onPress={() => onOpen(url)} />
     </View>
   );
 }
@@ -1249,6 +1256,7 @@ function Timeline({
   emptyBody: string;
   forensicMode: boolean;
 }) {
+  const verificationCopy = useVerificationCopy();
   return (
     <View style={{ gap: theme.space.s2 }} testID={testID}>
       <ProovraText variant="bodySm" weight="semibold">{title}</ProovraText>
@@ -1267,10 +1275,10 @@ function Timeline({
             <ProovraText variant="label" color={theme.color.ink.muted}>{formatUserDateTime(e.atUtc)}</ProovraText>
             <ProovraText variant="label" color={theme.color.ink.secondary}>{e.summary}</ProovraText>
             {forensicMode && e.prevEventHash ? (
-              <ProovraText variant="label" mono selectable>{`${VERIFY_TECHNICAL_COPY.prevHash}: ${e.prevEventHash}`}</ProovraText>
+              <ProovraText variant="label" mono selectable>{`${verificationCopy(VERIFY_TECHNICAL_COPY.prevHash)}: ${e.prevEventHash}`}</ProovraText>
             ) : null}
             {forensicMode && e.eventHash ? (
-              <ProovraText variant="label" mono selectable>{`${VERIFY_TECHNICAL_COPY.eventHash}: ${e.eventHash}`}</ProovraText>
+              <ProovraText variant="label" mono selectable>{`${verificationCopy(VERIFY_TECHNICAL_COPY.eventHash)}: ${e.eventHash}`}</ProovraText>
             ) : null}
           </View>
         ))

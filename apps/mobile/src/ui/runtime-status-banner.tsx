@@ -1,3 +1,4 @@
+import { useMobileCopy } from "../mobile-copy";
 /**
  * SERVICE STATUS (native) — the counterpart of the web's
  * `components/operational/RuntimeStatusBanner.tsx` (contextual notice) and
@@ -140,6 +141,7 @@ export function RuntimeStatusBanner({ requires }: { requires: ReadonlyArray<Tena
 
 /** `style` places the pill in its host row (AUD-0028: the header lets it shrink; the label ellipsizes). */
 export function ServiceStatusIndicator({ style }: { style?: StyleProp<ViewStyle> } = {}) {
+  const mobileCopy = useMobileCopy();
   const router = useRouter();
   const { envelope } = usePlatformContext();
   const { status, error, settled } = useServiceStatus();
@@ -179,11 +181,11 @@ export function ServiceStatusIndicator({ style }: { style?: StyleProp<ViewStyle>
             ))
           ) : (
             <ProovraText variant="label" color={theme.color.ink.secondary}>
-              Service status can't be confirmed right now. We'll keep checking.
+              {mobileCopy("Service status can't be confirmed right now. We'll keep checking.")}
             </ProovraText>
           )}
           <ProovraText variant="label" color={theme.color.ink.muted}>
-            Evidence you have already recorded is not changed by a service issue.
+            {mobileCopy("Evidence you have already recorded is not changed by a service issue.")}
           </ProovraText>
           {canViewWorkspaceHealth(envelope) ? (
             <ProovraButton

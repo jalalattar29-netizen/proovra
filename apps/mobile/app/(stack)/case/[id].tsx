@@ -1,3 +1,4 @@
+import { useMobileCopy } from "../../../src/mobile-copy";
 import { useCallback, useEffect, useState } from "react";
 import { exportFileUri, shareFile } from "../../../src/lib/share-file";
 import { CopyButton } from "../../../src/ui/copy-button";
@@ -110,6 +111,7 @@ type Confirm =
   | { kind: "deleteCase" };
 
 export default function CaseDetailScreen() {
+  const mobileCopy = useMobileCopy();
   const router = useRouter();
   const { addToast } = useToast();
   const params = useLocalSearchParams<{ id?: string; tab?: string }>();
@@ -387,11 +389,11 @@ export default function CaseDetailScreen() {
     else void deleteCase();
   }, [confirm, removeFromCase, deleteNote, changeStatus, deleteCase]);
 
-  if (state === "loading") return <ProovraScreen shell scroll={false}><ProovraLoadingState label="Loading case" /></ProovraScreen>;
+  if (state === "loading") return <ProovraScreen shell scroll={false}><ProovraLoadingState label={mobileCopy("Loading case")} /></ProovraScreen>;
   if (state === "restricted") {
     return (
       <ProovraScreen shell scroll={false}>
-        <ProovraEmptyState title="You don't have access to this case." message="Ask a workspace owner or administrator if you need access." />
+        <ProovraEmptyState title={mobileCopy("You don't have access to this case.")} message={mobileCopy("Ask a workspace owner or administrator if you need access.")} />
       </ProovraScreen>
     );
   }
@@ -399,9 +401,9 @@ export default function CaseDetailScreen() {
     return (
       <ProovraScreen shell scroll={false}>
         <ProovraEmptyState
-          title="Case not found"
-          message="The case may have been deleted or moved."
-          action={<ProovraButton label="Back to cases" variant="secondary" fullWidth={false} onPress={() => router.back()} />}
+          title={mobileCopy("Case not found")}
+          message={mobileCopy("The case may have been deleted or moved.")}
+          action={<ProovraButton label={mobileCopy("Back to cases")} variant="secondary" fullWidth={false} onPress={() => router.back()} />}
         />
       </ProovraScreen>
     );
@@ -421,7 +423,7 @@ export default function CaseDetailScreen() {
   const unlinkReason = caseDenialReason(viewer, "unlinkEvidence") ?? caseDenialReason(viewer, "unlinkLegacyEvidence");
 
   const workspaceUnavailable = (
-    <ProovraErrorState message="Could not load this case's evidence and notes." onRetry={() => void loadWorkspace()} />
+    <ProovraErrorState message={mobileCopy("Could not load this case's evidence and notes.")} onRetry={() => void loadWorkspace()} />
   );
 
   /* ---------------------------------------------------------------- tabs */
@@ -444,17 +446,17 @@ export default function CaseDetailScreen() {
           />
         </ProovraCard>
 
-        <ProovraSection title="Quick actions">
+        <ProovraSection title={mobileCopy("Quick actions")}>
           <ProovraCard style={styles.rail}>
-            <ProovraButton label="Add evidence" disabled={!viewer.canLinkEvidence} onPress={() => setAttachOpen(true)} />
+            <ProovraButton label={mobileCopy("Add evidence")} disabled={!viewer.canLinkEvidence} onPress={() => setAttachOpen(true)} />
             {/* Report and package generation live on the evidence record; with
                 no evidence there is no valid input, so both are disabled with
                 the web's reason. */}
-            <ProovraButton label="Generate report" variant="secondary" disabled={evidenceCount === 0} onPress={() => setTab("reports")} />
-            <ProovraButton label="Create verification package" variant="secondary" disabled={evidenceCount === 0} onPress={() => setTab("reports")} />
+            <ProovraButton label={mobileCopy("Generate report")} variant="secondary" disabled={evidenceCount === 0} onPress={() => setTab("reports")} />
+            <ProovraButton label={mobileCopy("Create verification package")} variant="secondary" disabled={evidenceCount === 0} onPress={() => setTab("reports")} />
             {evidenceCount === 0 ? (
               <ProovraText variant="label" color={theme.color.ink.muted}>
-                Add evidence before generating a report. A finalized evidence record is required for a verification package.
+                {mobileCopy("Add evidence before generating a report. A finalized evidence record is required for a verification package.")}
               </ProovraText>
             ) : null}
           </ProovraCard>
@@ -462,11 +464,11 @@ export default function CaseDetailScreen() {
 
         {/* The web Overview's attention panel (SimpleCaseDetail.tsx:964), same rules. */}
         {needsAttention ? (
-          <ProovraSection title="What needs attention">
+          <ProovraSection title={mobileCopy("What needs attention")}>
             <ProovraCard testID="case-needs-attention" style={[styles.block, styles.attention]}>
               {needsAttention.length === 0 || needsAttention[0].key === "no-evidence" ? (
                 <ProovraText variant="bodySm" color={theme.color.ink.secondary}>
-                  {needsAttention.length === 0 ? "No open issues. Reports and packages are up to date." : needsAttention[0].label}
+                  {needsAttention.length === 0 ? mobileCopy("No open issues. Reports and packages are up to date.") : needsAttention[0].label}
                 </ProovraText>
               ) : (
                 needsAttention.map((a) => (
@@ -474,7 +476,7 @@ export default function CaseDetailScreen() {
                 ))
               )}
               {evidenceCount === 0 ? (
-                <ProovraButton label="Add evidence" variant="secondary" fullWidth={false} disabled={!viewer.canLinkEvidence} onPress={() => setAttachOpen(true)} />
+                <ProovraButton label={mobileCopy("Add evidence")} variant="secondary" fullWidth={false} disabled={!viewer.canLinkEvidence} onPress={() => setAttachOpen(true)} />
               ) : null}
             </ProovraCard>
           </ProovraSection>
@@ -484,7 +486,7 @@ export default function CaseDetailScreen() {
         <TeamResponsibilityPanel targetType="CASE" targetId={String(id)} />
 
         {assignments.length > 0 ? (
-          <ProovraSection title="Assignments">
+          <ProovraSection title={mobileCopy("Assignments")}>
             <ProovraCard>
               {assignments.map((a) => (
                 <ProovraListRow
@@ -506,19 +508,19 @@ export default function CaseDetailScreen() {
     return (
       <>
         {evidenceCount === 0 ? (
-          <ProovraEmptyState title="No evidence linked yet." message="Use Add evidence above to link files, photos, videos, or documents to this case." />
+          <ProovraEmptyState title={mobileCopy("No evidence linked yet.")} message={mobileCopy("Use Add evidence above to link files, photos, videos, or documents to this case.")} />
         ) : (
           <>
-            <ProovraFilterSearch value={evidenceSearch} onChange={setEvidenceSearch} placeholder="Search linked evidence by name, type, or record ID" />
+            <ProovraFilterSearch value={evidenceSearch} onChange={setEvidenceSearch} placeholder={mobileCopy("Search linked evidence by name, type, or record ID")} />
             <View style={styles.rows}>
               {visible.map((row) => (
                 <ProovraCard key={row.id} testID={`case-evidence-${row.id}`} style={styles.evidenceRow}>
                   <ProovraText variant="body" weight="semibold" numberOfLines={2}>{row.title}</ProovraText>
                   <ProovraText variant="label" color={theme.color.ink.secondary}>{caseEvidenceMeta(row)}</ProovraText>
                   <View style={styles.rowActions}>
-                    <ProovraButton label="Open" variant="secondary" fullWidth={false} onPress={() => router.push(`/(stack)/evidence/${row.id}` as never)} />
+                    <ProovraButton label={mobileCopy("Open")} variant="secondary" fullWidth={false} onPress={() => router.push(`/(stack)/evidence/${row.id}` as never)} />
                     <ProovraButton
-                      label="Remove from case"
+                      label={mobileCopy("Remove from case")}
                       variant="ghost"
                       fullWidth={false}
                       loading={busyEvId === row.id}
@@ -535,7 +537,7 @@ export default function CaseDetailScreen() {
             ) : null}
             {visible.length === 0 ? (
               <ProovraCard style={styles.block}>
-                <ProovraText variant="bodySm" color={theme.color.ink.muted}>No linked evidence matches your search.</ProovraText>
+                <ProovraText variant="bodySm" color={theme.color.ink.muted}>{mobileCopy("No linked evidence matches your search.")}</ProovraText>
               </ProovraCard>
             ) : null}
           </>
@@ -560,11 +562,11 @@ export default function CaseDetailScreen() {
           */}
           <ProovraText variant="bodySm" color={theme.color.ink.secondary}>
             {evidenceCount === 0
-              ? "Add evidence first to generate reports and verification packages."
+              ? mobileCopy("Add evidence first to generate reports and verification packages.")
               : `${d.reportsReady} of ${evidenceCount} evidence records have a report. ${d.packagesReady} have a verification package.`}
           </ProovraText>
           {deliverableRows.some((r) => r.needsAttention) ? (
-            <ProovraText variant="bodySm" color={theme.color.ink.secondary}>Open the evidence record to generate missing deliverables.</ProovraText>
+            <ProovraText variant="bodySm" color={theme.color.ink.secondary}>{mobileCopy("Open the evidence record to generate missing deliverables.")}</ProovraText>
           ) : null}
         </ProovraCard>
         {evidenceCount > 0 ? (
@@ -577,18 +579,18 @@ export default function CaseDetailScreen() {
                 { key: "failed", label: "Failed", value: String(d.failed), tone: "risk" },
               ]}
             />
-            <ProovraSection title="Reports & verification packages">
+            <ProovraSection title={mobileCopy("Reports & verification packages")}>
               <ProovraCard testID="case-deliverable-rows">
                 {deliverableRows.map((r) => (
                   <ProovraListRow
                     key={r.id}
                     title={r.title}
                     subtitle={`${r.report} · ${r.pack}`}
-                    accessibilityHint="Opens the evidence record, where its report and package are generated."
+                    accessibilityHint={mobileCopy("Opens the evidence record, where its report and package are generated.")}
                     testID={`case-deliverable-${r.id}`}
                     onPress={() => router.push(`/(stack)/evidence/${r.id}` as never)}
                     trailing={
-                      <ProovraButton label="Open evidence" variant="secondary" fullWidth={false} accessibilityLabel={`Open evidence ${r.title}`} onPress={() => router.push(`/(stack)/evidence/${r.id}` as never)} />
+                      <ProovraButton label={mobileCopy("Open evidence")} variant="secondary" fullWidth={false} accessibilityLabel={`Open evidence ${r.title}`} onPress={() => router.push(`/(stack)/evidence/${r.id}` as never)} />
                     }
                   />
                 ))}
@@ -619,7 +621,7 @@ export default function CaseDetailScreen() {
   const notesTab = () => (
     <>
       <ProovraCard style={styles.block}>
-        <ProovraText variant="h3" weight="semibold">Private case notes</ProovraText>
+        <ProovraText variant="h3" weight="semibold">{mobileCopy("Private case notes")}</ProovraText>
         {/* Not decoration: a private note beside integrity state reads as part of the record unless something says it is not. */}
         <ProovraText variant="label" color={theme.color.ink.secondary}>{CASE_NOTES_BOUNDARY}</ProovraText>
         {viewer.canComment ? (
@@ -627,25 +629,25 @@ export default function CaseDetailScreen() {
             <ProovraInput
               value={noteText}
               onChangeText={(t) => setNoteText(t.slice(0, CASE_NOTE_MAX))}
-              placeholder="Write a private note for this case"
-              accessibilityLabel="Write a private note for this case"
+              placeholder={mobileCopy("Write a private note for this case")}
+              accessibilityLabel={mobileCopy("Write a private note for this case")}
               autoCapitalize="sentences"
               multiline
             />
             <View style={styles.composerActions}>
-              <ProovraButton label={noteBusy ? "Adding…" : "Add note"} fullWidth={false} disabled={!noteText.trim() || noteBusy} onPress={() => void addNote()} />
+              <ProovraButton label={noteBusy ? mobileCopy("Adding…") : mobileCopy("Add note")} fullWidth={false} disabled={!noteText.trim() || noteBusy} onPress={() => void addNote()} />
             </View>
           </View>
         ) : (
-          <ProovraText variant="bodySm" color={theme.color.ink.secondary}>You don&apos;t have permission to add notes on this case.</ProovraText>
+          <ProovraText variant="bodySm" color={theme.color.ink.secondary}>{mobileCopy("You don't have permission to add notes on this case.")}</ProovraText>
         )}
       </ProovraCard>
 
       <ProovraCard style={styles.block}>
         {notes.length === 0 ? (
           <View style={styles.notesEmpty}>
-            <ProovraText variant="bodySm" weight="semibold" center>No notes yet.</ProovraText>
-            <ProovraText variant="label" color={theme.color.ink.muted} center>Notes you add appear here, newest activity first.</ProovraText>
+            <ProovraText variant="bodySm" weight="semibold" center>{mobileCopy("No notes yet.")}</ProovraText>
+            <ProovraText variant="label" color={theme.color.ink.muted} center>{mobileCopy("Notes you add appear here, newest activity first.")}</ProovraText>
           </View>
         ) : (
           notes.map((note) => (
@@ -663,11 +665,11 @@ export default function CaseDetailScreen() {
               <View style={styles.noteActions}>
                 {/* The route only resolves; there is no reopen. */}
                 {!note.resolved && viewer.canResolveComment ? (
-                  <ProovraButton label="Mark resolved" variant="ghost" fullWidth={false} disabled={noteBusy} onPress={() => void resolveNote(note)} />
+                  <ProovraButton label={mobileCopy("Mark resolved")} variant="ghost" fullWidth={false} disabled={noteBusy} onPress={() => void resolveNote(note)} />
                 ) : null}
                 {/* Author-only: DELETE answers 403 comment_forbidden to anyone else. */}
                 {viewer.userId && note.authorUserId === viewer.userId ? (
-                  <ProovraButton label="Delete" variant="ghost" fullWidth={false} disabled={noteBusy} accessibilityLabel="Delete note" onPress={() => setConfirm({ kind: "deleteNote", note })} />
+                  <ProovraButton label={mobileCopy("Delete")} variant="ghost" fullWidth={false} disabled={noteBusy} accessibilityLabel={mobileCopy("Delete note")} onPress={() => setConfirm({ kind: "deleteNote", note })} />
                 ) : null}
               </View>
             </View>
@@ -676,11 +678,11 @@ export default function CaseDetailScreen() {
         {notesCursor ? (
           <View style={styles.composerActions}>
             <ProovraButton
-              label={olderNotesBusy ? "Loading older notes…" : "Load older notes"}
+              label={olderNotesBusy ? mobileCopy("Loading older notes…") : mobileCopy("Load older notes")}
               variant="secondary"
               fullWidth={false}
               disabled={olderNotesBusy}
-              accessibilityLabel="Load older notes"
+              accessibilityLabel={mobileCopy("Load older notes")}
               onPress={() => void loadOlderNotes()}
             />
           </View>
@@ -697,13 +699,13 @@ export default function CaseDetailScreen() {
     return (
       <>
         <ProovraCard style={styles.block} testID="case-settings-rename">
-          <ProovraText variant="h3" weight="semibold">Case details</ProovraText>
-          <ProovraText variant="label" color={theme.color.ink.secondary}>Rename this case. The name appears everywhere the case is referenced.</ProovraText>
-          <ProovraFormField label="Case name">
+          <ProovraText variant="h3" weight="semibold">{mobileCopy("Case details")}</ProovraText>
+          <ProovraText variant="label" color={theme.color.ink.secondary}>{mobileCopy("Rename this case. The name appears everywhere the case is referenced.")}</ProovraText>
+          <ProovraFormField label={mobileCopy("Case name")}>
             <ProovraInput value={nameDraft} onChangeText={(t) => setNameDraft(t.slice(0, 120))} autoCapitalize="sentences" editable={viewer.canMutate} />
           </ProovraFormField>
           <ProovraButton
-            label="Save"
+            label={mobileCopy("Save")}
             fullWidth={false}
             loading={settingsBusy}
             disabled={!viewer.canMutate || renameSaveDisabled(nameDraft, name)}
@@ -712,10 +714,10 @@ export default function CaseDetailScreen() {
         </ProovraCard>
 
         <ProovraCard style={styles.block} testID="case-settings-status">
-          <ProovraText variant="h3" weight="semibold">Status &amp; lifecycle</ProovraText>
-          <ProovraText variant="label" weight="semibold" color={theme.color.ink.secondary}>Case status</ProovraText>
+          <ProovraText variant="h3" weight="semibold">{mobileCopy("Status & lifecycle")}</ProovraText>
+          <ProovraText variant="label" weight="semibold" color={theme.color.ink.secondary}>{mobileCopy("Case status")}</ProovraText>
           <ProovraText variant="label" color={theme.color.ink.secondary}>
-            Use status to organize this case. Evidence integrity, reports, packages, custody, and retention are unchanged.
+            {mobileCopy("Use status to organize this case. Evidence integrity, reports, packages, custody, and retention are unchanged.")}
           </ProovraText>
           <View style={styles.statusRow}>
             {CASE_STATUS_OPTIONS.map((opt) => {
@@ -752,17 +754,17 @@ export default function CaseDetailScreen() {
         </ProovraCard>
 
         <ProovraCard style={[styles.block, styles.danger]} testID="case-settings-delete">
-          <ProovraText variant="h3" weight="semibold" color={theme.color.status.risk.fg}>Delete case</ProovraText>
+          <ProovraText variant="h3" weight="semibold" color={theme.color.status.risk.fg}>{mobileCopy("Delete case")}</ProovraText>
           <ProovraText variant="label" color={theme.color.ink.secondary}>{deleteCaseDangerText(evidenceCount)}</ProovraText>
           <ProovraButton
-            label="Delete case"
+            label={mobileCopy("Delete case")}
             variant="secondary"
             fullWidth={false}
             disabled={!viewer.canManage || settingsBusy}
             onPress={() => setConfirm({ kind: "deleteCase" })}
           />
           {!viewer.canManage ? (
-            <ProovraText variant="label" color={theme.color.ink.muted}>Only the case owner or an admin can delete this case.</ProovraText>
+            <ProovraText variant="label" color={theme.color.ink.muted}>{mobileCopy("Only the case owner or an admin can delete this case.")}</ProovraText>
           ) : null}
         </ProovraCard>
       </>
@@ -789,7 +791,7 @@ export default function CaseDetailScreen() {
   })();
 
   let body: React.ReactNode;
-  if (wsState === "loading") body = <ProovraLoadingState label="Loading case" />;
+  if (wsState === "loading") body = <ProovraLoadingState label={mobileCopy("Loading case")} />;
   else if (wsState === "error") body = workspaceUnavailable;
   else if (tab === "overview") body = overview();
   else if (tab === "evidence") body = evidenceTab();
@@ -800,7 +802,7 @@ export default function CaseDetailScreen() {
   return (
     <ProovraScreen shell>
       <View style={styles.headerRow}>
-        <ProovraButton label="Back" variant="ghost" fullWidth={false} onPress={() => router.back()} />
+        <ProovraButton label={mobileCopy("Back")} variant="ghost" fullWidth={false} onPress={() => router.back()} />
       </View>
       <ProovraCard style={styles.hero}>
         <ProovraText variant="h1" weight="bold">{name}</ProovraText>
@@ -819,20 +821,20 @@ export default function CaseDetailScreen() {
               .filter(Boolean)
               .join(" · ")}
           </ProovraText>
-          {reloading ? <ProovraText variant="label" color={theme.color.ink.muted}>Updating…</ProovraText> : null}
+          {reloading ? <ProovraText variant="label" color={theme.color.ink.muted}>{mobileCopy("Updating…")}</ProovraText> : null}
         </View>
         {/* SimpleCaseDetail.tsx:719-740 — the labelled, copyable Case ID (LTR, selectable). */}
         <View style={styles.idRow} testID="case-id">
-          <ProovraText variant="label" weight="semibold" color={theme.color.ink.muted}>CASE ID :</ProovraText>
+          <ProovraText variant="label" weight="semibold" color={theme.color.ink.muted}>{mobileCopy("CASE ID :")}</ProovraText>
           <ProovraText variant="label" mono selectable>{String(id)}</ProovraText>
-          <CopyButton value={String(id)} label="Copy" accessibilityLabel="Copy case ID" />
+          <CopyButton value={String(id)} label={mobileCopy("Copy")} accessibilityLabel={mobileCopy("Copy case ID")} />
         </View>
         {/* T-15 — "Also here" (MatterWorkspace.tsx:863). */}
         <PresenceIndicator teamId={caseTeamId} resourceKind="matter" resourceId={String(id)} />
         <View style={styles.heroActions}>
           {/* The single canonical Add-evidence entry point, reachable from every section. */}
-          <ProovraButton label="Add evidence" fullWidth={false} disabled={!viewer.canLinkEvidence} onPress={() => setAttachOpen(true)} />
-          <ProovraButton label="Export" variant="secondary" fullWidth={false} loading={exporting} onPress={() => void exportZip()} />
+          <ProovraButton label={mobileCopy("Add evidence")} fullWidth={false} disabled={!viewer.canLinkEvidence} onPress={() => setAttachOpen(true)} />
+          <ProovraButton label={mobileCopy("Export")} variant="secondary" fullWidth={false} loading={exporting} onPress={() => void exportZip()} />
         </View>
         {!viewer.canLinkEvidence && linkReason ? (
           // The server's own words, not a paraphrase of a refusal it made.

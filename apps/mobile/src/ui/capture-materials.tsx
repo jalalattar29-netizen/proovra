@@ -1,3 +1,4 @@
+import { useMobileCopy } from "../mobile-copy";
 /**
  * CAPTURE MATERIALS + FINAL READINESS — the web's material-management board
  * (capture/page.tsx:1005-1371), `CaptureOperationalSummary`,
@@ -99,6 +100,7 @@ export function CaptureMaterialsBoard({
   onMap: (id: string, patch: { checklistStepId: string | null; role: string }) => void;
   onUpdate: (id: string, patch: { privateNote?: string | null; sourceNote?: string | null }) => void;
 }) {
+  const mobileCopy = useMobileCopy();
   const [expanded, setExpanded] = useState<string | null>(null);
   const [mapping, setMapping] = useState<CaptureMaterial | null>(null);
   useEffect(() => {
@@ -114,7 +116,7 @@ export function CaptureMaterialsBoard({
   return (
     <ProovraCard testID="capture-materials" style={{ gap: theme.space.s3, marginBottom: theme.space.s3 }}>
       <View style={{ gap: 2 }}>
-        <ProovraText variant="h3" weight="semibold">Staged evidence</ProovraText>
+        <ProovraText variant="h3" weight="semibold">{mobileCopy("Staged evidence")}</ProovraText>
         <ProovraText variant="label" color={theme.color.ink.secondary}>{`${count} item${count === 1 ? "" : "s"} added`}</ProovraText>
       </View>
       <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: theme.space.s2 }}>
@@ -126,16 +128,16 @@ export function CaptureMaterialsBoard({
       </View>
 
       {!busy ? (
-        <View style={{ flexDirection: "row", gap: theme.space.s2, flexWrap: "wrap" }} accessibilityLabel="Bulk actions" testID="capture-bulk-actions">
+        <View style={{ flexDirection: "row", gap: theme.space.s2, flexWrap: "wrap" }} accessibilityLabel={mobileCopy("Bulk actions")} testID="capture-bulk-actions">
           <ProovraButton
-            label="Clear all assignments"
+            label={mobileCopy("Clear all assignments")}
             variant="ghost"
             fullWidth={false}
             disabled={items.every((i) => !i.checklistStepId) || locked}
             onPress={onClearMappings}
           />
           <ProovraButton
-            label="Remove items not yet uploaded"
+            label={mobileCopy("Remove items not yet uploaded")}
             variant="ghost"
             fullWidth={false}
             disabled={items.every((i) => i.uploaded || i.uploading) || locked}
@@ -205,7 +207,7 @@ export function CaptureMaterialsBoard({
 
             <View style={{ flexDirection: "row", gap: theme.space.s2 }}>
               <ProovraButton
-                label={isExpanded ? "Close" : "Notes"}
+                label={isExpanded ? mobileCopy("Close") : mobileCopy("Notes")}
                 accessibilityLabel={`${isExpanded ? "Close notes" : "Notes"} for ${name}`}
                 variant="secondary"
                 fullWidth={false}
@@ -213,7 +215,7 @@ export function CaptureMaterialsBoard({
               />
               {!busy ? (
                 <ProovraButton
-                  label="Remove"
+                  label={mobileCopy("Remove")}
                   accessibilityLabel={`Remove ${name}`}
                   variant="ghost"
                   fullWidth={false}
@@ -225,29 +227,29 @@ export function CaptureMaterialsBoard({
 
             {isExpanded ? (
               <View style={{ gap: theme.space.s2 }} testID={`capture-material-notes-${index + 1}`}>
-                <ProovraText variant="bodySm" weight="semibold">Your notes</ProovraText>
+                <ProovraText variant="bodySm" weight="semibold">{mobileCopy("Your notes")}</ProovraText>
                 <ProovraText variant="label" color={theme.color.ink.secondary}>{helper}</ProovraText>
                 <ProovraInput
                   value={item.privateNote ?? ""}
                   onChangeText={(v) => onUpdate(item.id, { privateNote: v.slice(0, 1000) })}
-                  placeholder="Add a note about this material (private to you)."
-                  accessibilityLabel="Your notes"
+                  placeholder={mobileCopy("Add a note about this material (private to you).")}
+                  accessibilityLabel={mobileCopy("Your notes")}
                   autoCapitalize="sentences"
                   editable={!disabled}
                   multiline
                 />
-                <ProovraFormField label="Source (optional)">
+                <ProovraFormField label={mobileCopy("Source (optional)")}>
                   <ProovraInput
                     value={item.sourceNote ?? ""}
                     onChangeText={(v) => onUpdate(item.id, { sourceNote: v.slice(0, 120) })}
-                    placeholder="e.g. Phone camera, on-site"
-                    accessibilityLabel="Source (optional)"
+                    placeholder={mobileCopy("e.g. Phone camera, on-site")}
+                    accessibilityLabel={mobileCopy("Source (optional)")}
                     autoCapitalize="sentences"
                     editable={!disabled}
                   />
                 </ProovraFormField>
                 <ProovraText variant="label" color={theme.color.ink.muted}>
-                  Shown on the evidence record as the item&apos;s source context. Not included in the public verification page or report.
+                  {mobileCopy("Shown on the evidence record as the item's source context. Not included in the public verification page or report.")}
                 </ProovraText>
               </View>
             ) : null}
@@ -257,13 +259,13 @@ export function CaptureMaterialsBoard({
 
       <ProovraSheet visible={mapping !== null} title={mapping?.originalFilename ?? "Role & requirement"} onClose={() => setMapping(null)}>
         <ProovraListRow
-          title="Context · Unmapped"
-          subtitle="Leave unmapped or supplemental"
+          title={mobileCopy("Context · Unmapped")}
+          subtitle={mobileCopy("Leave unmapped or supplemental")}
           onPress={() => {
             if (mapping) onMap(mapping.id, { checklistStepId: null, role: "Context / supplemental" });
             setMapping(null);
           }}
-          trailing={mapping && !mapping.checklistStepId ? <ProovraBadge label="Selected" tone="verified" /> : undefined}
+          trailing={mapping && !mapping.checklistStepId ? <ProovraBadge label={mobileCopy("Selected")} tone="verified" /> : undefined}
         />
         {(plan?.steps ?? []).map((step) => (
           <ProovraListRow
@@ -274,13 +276,13 @@ export function CaptureMaterialsBoard({
               if (mapping) onMap(mapping.id, { checklistStepId: step.id, role: roleForStep(step) });
               setMapping(null);
             }}
-            trailing={mapping?.checklistStepId === step.id ? <ProovraBadge label="Selected" tone="verified" /> : undefined}
+            trailing={mapping?.checklistStepId === step.id ? <ProovraBadge label={mobileCopy("Selected")} tone="verified" /> : undefined}
           />
         ))}
         {!plan ? (
-          <ProovraText variant="label" color={theme.color.ink.muted}>Choose a collection plan to map items to its requirements.</ProovraText>
+          <ProovraText variant="label" color={theme.color.ink.muted}>{mobileCopy("Choose a collection plan to map items to its requirements.")}</ProovraText>
         ) : null}
-        <ProovraButton label="Close" variant="ghost" onPress={() => setMapping(null)} />
+        <ProovraButton label={mobileCopy("Close")} variant="ghost" onPress={() => setMapping(null)} />
       </ProovraSheet>
     </ProovraCard>
   );

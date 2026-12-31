@@ -1,3 +1,4 @@
+import { useMobileCopy } from "../mobile-copy";
 /**
  * AI POLICY EDITOR (T-15) — see src/product/ai-policy.ts.
  *
@@ -99,11 +100,12 @@ function UsageRows({ allowance, monthUtc }: { allowance: AiUsageAllowance; month
 
 /** The web's allowance bar (AiSection.tsx "Monthly AI operations used"). */
 function UsageBar({ consumed, cap }: { consumed: number; cap: number }) {
+  const mobileCopy = useMobileCopy();
   const pct = Math.min(100, (consumed / cap) * 100);
   return (
     <View
       accessibilityRole="progressbar"
-      accessibilityLabel="Monthly AI operations used"
+      accessibilityLabel={mobileCopy("Monthly AI operations used")}
       accessibilityValue={{ min: 0, max: cap, now: Math.min(consumed, cap) }}
       style={{ marginTop: theme.space.s3, height: 8, borderRadius: theme.radius.pill, backgroundColor: theme.color.border.subtle, overflow: "hidden" }}
     >
@@ -125,6 +127,7 @@ export function AiPolicyEditor({
   /** Told whether the editor is showing, so the screen renders the editor OR the read-only view — as the web does, never both. */
   onVisibility?: (visible: boolean) => void;
 }) {
+  const mobileCopy = useMobileCopy();
   const router = useRouter();
   const [envelope, setEnvelope] = useState<AiPolicyEnvelope | null>(null);
   const [draft, setDraft] = useState<AiPolicy | null>(null);
@@ -203,13 +206,13 @@ export function AiPolicyEditor({
   if (status === "load-failed") {
     return (
       <ProovraCard>
-        <ProovraText variant="bodySm" color={theme.color.status.risk.fg}>Could not load the AI settings for this workspace.</ProovraText>
-        <ProovraButton label="Try again" variant="secondary" fullWidth={false} onPress={() => void load()} />
+        <ProovraText variant="bodySm" color={theme.color.status.risk.fg}>{mobileCopy("Could not load the AI settings for this workspace.")}</ProovraText>
+        <ProovraButton label={mobileCopy("Try again")} variant="secondary" fullWidth={false} onPress={() => void load()} />
       </ProovraCard>
     );
   }
   if (status === "loading" || !draft) {
-    return <ProovraText variant="label" color={theme.color.ink.muted}>Loading AI settings…</ProovraText>;
+    return <ProovraText variant="label" color={theme.color.ink.muted}>{mobileCopy("Loading AI settings…")}</ProovraText>;
   }
 
   const saving = status === "saving";
@@ -218,7 +221,7 @@ export function AiPolicyEditor({
   const feedback = message ? (
     <ProovraCard>
       <ProovraText variant="bodySm" color={status === "saved" ? theme.color.status.verified.fg : theme.color.status.risk.fg}>{message}</ProovraText>
-      {status === "conflict" ? <ProovraButton label="Reload latest" variant="ghost" fullWidth={false} onPress={() => void load()} /> : null}
+      {status === "conflict" ? <ProovraButton label={mobileCopy("Reload latest")} variant="ghost" fullWidth={false} onPress={() => void load()} /> : null}
     </ProovraCard>
   ) : null;
 
@@ -226,17 +229,17 @@ export function AiPolicyEditor({
     return (
       <View style={{ gap: theme.space.s3 }} testID="ai-policy-editor-org">
         {feedback}
-        <ProovraPageSection title="Master AI policy">
+        <ProovraPageSection title={mobileCopy("Master AI policy")}>
           <ProovraCard>
             <SwitchRow
-              label="AI capabilities may run in this workspace (per the policy below)"
+              label={mobileCopy("AI capabilities may run in this workspace (per the policy below)")}
               value={draft.aiEnabled}
               disabled={saving}
               onChange={set("aiEnabled")}
             />
           </ProovraCard>
         </ProovraPageSection>
-        <ProovraPageSection title="Capabilities & data classes">
+        <ProovraPageSection title={mobileCopy("Capabilities & data classes")}>
           <ProovraCard>
             {GOVERNANCE_TOGGLES.map((t) => {
               // B6-F-22/46 — a paid switch the plan lacks is shown locked, not offered.
@@ -253,19 +256,19 @@ export function AiPolicyEditor({
               );
             })}
             {!draft.aiEnabled ? (
-              <ProovraText variant="label" color={theme.color.ink.muted}>Turn on AI assistance above to choose this.</ProovraText>
+              <ProovraText variant="label" color={theme.color.ink.muted}>{mobileCopy("Turn on AI assistance above to choose this.")}</ProovraText>
             ) : null}
           </ProovraCard>
         </ProovraPageSection>
         {usage?.allowance ? (
-          <ProovraPageSection title="Usage & governance">
+          <ProovraPageSection title={mobileCopy("Usage & governance")}>
             <ProovraCard>
               <UsageRows allowance={usage.allowance} monthUtc={usage.monthUtc} />
             </ProovraCard>
           </ProovraPageSection>
         ) : null}
-        <ProovraButton label="Save AI policy" loading={saving} disabled={saving || !dirty} onPress={() => void save()} />
-        {!dirty ? <ProovraText variant="label" color={theme.color.ink.muted}>There are no changes to save.</ProovraText> : null}
+        <ProovraButton label={mobileCopy("Save AI policy")} loading={saving} disabled={saving || !dirty} onPress={() => void save()} />
+        {!dirty ? <ProovraText variant="label" color={theme.color.ink.muted}>{mobileCopy("There are no changes to save.")}</ProovraText> : null}
       </View>
     );
   }
@@ -273,10 +276,10 @@ export function AiPolicyEditor({
   return (
     <View style={{ gap: theme.space.s3 }} testID="ai-policy-editor-personal">
       <ProovraText variant="bodySm" color={theme.color.ink.secondary}>
-        Control the AI-assisted features available in your Personal Space. AI provides advisory support only and never determines truth, authenticity, or admissibility.
+        {mobileCopy("Control the AI-assisted features available in your Personal Space. AI provides advisory support only and never determines truth, authenticity, or admissibility.")}
       </ProovraText>
       {feedback}
-      <ProovraPageSection title="Monthly usage">
+      <ProovraPageSection title={mobileCopy("Monthly usage")}>
         <ProovraCard>
           {usage?.allowance ? (
             <>
@@ -286,43 +289,43 @@ export function AiPolicyEditor({
               ) : null}
             </>
           ) : (
-            <ProovraText variant="label" color={theme.color.ink.muted}>Usage is unavailable right now.</ProovraText>
+            <ProovraText variant="label" color={theme.color.ink.muted}>{mobileCopy("Usage is unavailable right now.")}</ProovraText>
           )}
         </ProovraCard>
       </ProovraPageSection>
-      <ProovraPageSection title="AI assistance">
+      <ProovraPageSection title={mobileCopy("AI assistance")}>
         <ProovraCard>
           <SwitchRow
-            label="Enable AI assistance in this workspace"
-            hint="Turning this off stops every AI-assisted feature immediately — enforcement is server-side on each request, not just in this page."
+            label={mobileCopy("Enable AI assistance in this workspace")}
+            hint={mobileCopy("Turning this off stops every AI-assisted feature immediately — enforcement is server-side on each request, not just in this page.")}
             value={draft.aiEnabled}
             disabled={saving}
             onChange={set("aiEnabled")}
           />
         </ProovraCard>
       </ProovraPageSection>
-      <ProovraPageSection title="Available features">
+      <ProovraPageSection title={mobileCopy("Available features")}>
         <ProovraCard>
           {LAUNCHED_PERSONAL_AI_FEATURES.map((f) => (
             <SwitchRow key={f.key} label={f.label} hint={f.description} value={draft[f.key]} disabled={saving || !draft.aiEnabled} onChange={set(f.key)} />
           ))}
           {!draft.aiEnabled ? (
-            <ProovraText variant="label" color={theme.color.ink.muted}>Turn on AI assistance above to choose features.</ProovraText>
+            <ProovraText variant="label" color={theme.color.ink.muted}>{mobileCopy("Turn on AI assistance above to choose features.")}</ProovraText>
           ) : null}
         </ProovraCard>
       </ProovraPageSection>
-      <ProovraPageSection title="How AI uses your data">
+      <ProovraPageSection title={mobileCopy("How AI uses your data")}>
         <ProovraCard>
-          <ProovraText variant="label" color={theme.color.ink.secondary}>• These features use metadata only — never your evidence files.</ProovraText>
+          <ProovraText variant="label" color={theme.color.ink.secondary}>{mobileCopy("• These features use metadata only — never your evidence files.")}</ProovraText>
           <ProovraText variant="label" color={theme.color.ink.secondary}>
-            • AI output is advisory only. It never determines authenticity, truth, or admissibility, and never blocks capture, reports, or verification.
+            {mobileCopy("• AI output is advisory only. It never determines authenticity, truth, or admissibility, and never blocks capture, reports, or verification.")}
           </ProovraText>
-          <ProovraText variant="label" color={theme.color.ink.secondary}>• Each feature runs only when you have it enabled here.</ProovraText>
-          <ProovraButton label="Review AI transparency and subprocessors →" variant="ghost" fullWidth={false} onPress={() => router.push("/(stack)/trust-center")} />
+          <ProovraText variant="label" color={theme.color.ink.secondary}>{mobileCopy("• Each feature runs only when you have it enabled here.")}</ProovraText>
+          <ProovraButton label={mobileCopy("Review AI transparency and subprocessors →")} variant="ghost" fullWidth={false} onPress={() => router.push("/(stack)/trust-center")} />
         </ProovraCard>
       </ProovraPageSection>
-      <ProovraButton label="Save changes" loading={saving} disabled={saving || !dirty} onPress={() => void save()} />
-      {!dirty ? <ProovraText variant="label" color={theme.color.ink.muted}>There are no changes to save.</ProovraText> : null}
+      <ProovraButton label={mobileCopy("Save changes")} loading={saving} disabled={saving || !dirty} onPress={() => void save()} />
+      {!dirty ? <ProovraText variant="label" color={theme.color.ink.muted}>{mobileCopy("There are no changes to save.")}</ProovraText> : null}
     </View>
   );
 }

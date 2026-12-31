@@ -1,3 +1,4 @@
+import { useMobileCopy } from "../../../src/mobile-copy";
 /**
  * ORGANIZATION INVITE ACCEPTANCE — the native port of
  * `apps/web/app/(app)/org-invites/[token]/accept/page.tsx`.
@@ -64,6 +65,7 @@ type Phase = "checking" | "ready" | "accepting" | "accepted" | "error";
 const REDIRECT_MS = 1500;
 
 export default function OrgInviteAcceptScreen() {
+  const mobileCopy = useMobileCopy();
   const router = useRouter();
   const params = useLocalSearchParams<{ token?: string }>();
   const token = params.token ?? "";
@@ -170,14 +172,14 @@ export default function OrgInviteAcceptScreen() {
   if (phase === "checking") {
     return (
       <ProovraScreen scroll={false}>
-        <ProovraLoadingState label="Checking invitation" />
+        <ProovraLoadingState label={mobileCopy("Checking invitation")} />
       </ProovraScreen>
     );
   }
 
   return (
     <ProovraScreen width="form" testID="org-invite-accept">
-      <ProovraSection title="Accept organization invite">
+      <ProovraSection title={mobileCopy("Accept organization invite")}>
         <ProovraCard>
           {phase === "ready" || phase === "accepting" ? (
             <View testID="org-invite-grants" style={styles.grants}>
@@ -189,19 +191,19 @@ export default function OrgInviteAcceptScreen() {
             </View>
           ) : null}
           <ProovraText variant="label" color={theme.color.ink.muted}>
-            Your personal space is not merged or converted — this adds a space you can switch to.
+            {mobileCopy("Your personal space is not merged or converted — this adds a space you can switch to.")}
           </ProovraText>
 
           {phase === "ready" ? (
             <View style={styles.actions}>
-              {grants.canAccept ? <ProovraButton label="Accept invite" onPress={() => void accept()} /> : null}
-              <ProovraButton label="Not now" variant="ghost" onPress={() => router.replace("/")} />
+              {grants.canAccept ? <ProovraButton label={mobileCopy("Accept invite")} onPress={() => void accept()} /> : null}
+              <ProovraButton label={mobileCopy("Not now")} variant="ghost" onPress={() => router.replace("/")} />
             </View>
           ) : null}
 
           {phase === "accepting" ? (
             <ProovraText variant="bodySm" color={theme.color.ink.muted} style={styles.actions}>
-              Accepting…
+              {mobileCopy("Accepting…")}
             </ProovraText>
           ) : null}
 
@@ -212,7 +214,7 @@ export default function OrgInviteAcceptScreen() {
                 <View testID="org-invite-setup-on-web" style={styles.actions}>
                   <ProovraText variant="bodySm" color={theme.color.ink.secondary}>{ORG_SETUP_ON_WEB_COPY}</ProovraText>
                   <ProovraButton
-                    label="Continue setup in the web app"
+                    label={mobileCopy("Continue setup in the web app")}
                     onPress={() => void WebBrowser.openBrowserAsync(setupUrl)}
                   />
                 </View>
@@ -228,7 +230,7 @@ export default function OrgInviteAcceptScreen() {
               ))}
               {landing ? (
                 <ProovraButton
-                  label="Open organization"
+                  label={mobileCopy("Open organization")}
                   variant="ghost"
                   fullWidth={false}
                   onPress={() => router.replace(landing as never)}
@@ -245,11 +247,11 @@ export default function OrgInviteAcceptScreen() {
               <ProovraText variant="bodySm" color={theme.color.ink.secondary}>{failure?.message ?? null}</ProovraText>
               <View style={styles.errorActions}>
                 {failure?.retry ? (
-                  <ProovraButton label="Try again" onPress={() => void accept()} />
+                  <ProovraButton label={mobileCopy("Try again")} onPress={() => void accept()} />
                 ) : (
-                  <ProovraButton label="Go to organizations" onPress={() => router.replace("/organizations")} />
+                  <ProovraButton label={mobileCopy("Go to organizations")} onPress={() => router.replace("/organizations")} />
                 )}
-                <ProovraButton label="Return to dashboard" variant="secondary" onPress={() => router.replace("/(tabs)")} />
+                <ProovraButton label={mobileCopy("Return to dashboard")} variant="secondary" onPress={() => router.replace("/(tabs)")} />
               </View>
             </View>
           ) : null}

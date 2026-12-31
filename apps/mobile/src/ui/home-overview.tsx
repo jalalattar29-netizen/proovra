@@ -1,3 +1,4 @@
+import { useMobileCopy } from "../mobile-copy";
 /**
  * HOME OVERVIEW + OPERATIONS CARDS — the touch rendering of the web Home
  * modules native did not have or rendered differently:
@@ -107,11 +108,12 @@ export function HomeHeaderBlock({
   greeting: string;
   cta: { label: string; href: string };
 }) {
+  const mobileCopy = useMobileCopy();
   const router = useRouter();
   return (
     <ProovraPageHeader
       title={greeting}
-      subtitle="Here's what's happening across your digital evidence operations today."
+      subtitle={mobileCopy("Here's what's happening across your digital evidence operations today.")}
       primaryAction={<ProovraButton label={cta.label} fullWidth={false} onPress={() => router.push(cta.href as never)} />}
     />
   );
@@ -176,9 +178,10 @@ export function HomeWorkspaceHealthCard({
   /** T-135 — the same attention items the priorities card lists. */
   priorities?: ReadonlyArray<{ severity: string }>;
 }) {
+  const mobileCopy = useMobileCopy();
   const verdict = HEALTH_OVERALL[workspaceHealthOverall(health, { noWorkspace, priorities })];
   return (
-    <HomeCard title="Workspace health" testID="home-workspace-health">
+    <HomeCard title={mobileCopy("Workspace health")} testID="home-workspace-health">
       <View style={{ flexDirection: "row" }}>
         <ProovraBadge label={verdict.label} tone={verdict.tone} />
       </View>
@@ -222,14 +225,15 @@ export function HomePrioritiesCard({
   priorities: WorkspacePriority[];
   verdict: OperationsVerdict;
 }) {
+  const mobileCopy = useMobileCopy();
   const router = useRouter();
   const top = priorities.slice(0, HOME_PREVIEW_LIMIT);
   const more = priorities.length - top.length;
   return (
-    <HomeCard title="What needs attention" testID="home-priorities">
+    <HomeCard title={mobileCopy("What needs attention")} testID="home-priorities">
       {top.length === 0 && verdict.loadState === "loading" ? (
         // Nothing is known yet: no count, no verdict, no all-clear.
-        <ProovraEmpty presence="inline" framed={false} title="Checking…" purpose="Reading this workspace's operational status." />
+        <ProovraEmpty presence="inline" framed={false} title={mobileCopy("Checking…")} purpose="Reading this workspace's operational status." />
       ) : top.length === 0 && !verdict.mayAssertAllClear ? (
         <ProovraEmpty
           presence="inline"
@@ -238,7 +242,7 @@ export function HomePrioritiesCard({
           purpose={verdict.refusal?.detail ?? "Not every source could be read, so this may not be the full picture."}
         />
       ) : top.length === 0 ? (
-        <ProovraEmpty presence="inline" framed={false} title="All clear" purpose="No workspace priorities need attention right now." />
+        <ProovraEmpty presence="inline" framed={false} title={mobileCopy("All clear")} purpose="No workspace priorities need attention right now." />
       ) : (
         <>
           {top.map((p) => {
@@ -280,18 +284,19 @@ export function HomePrioritiesCard({
  * includes cases (`planFeatures.casesIncluded`, fail-closed).
  */
 export function HomeGettingStartedCard({ casesIncluded = false }: { casesIncluded?: boolean } = {}) {
+  const mobileCopy = useMobileCopy();
   const router = useRouter();
   return (
-    <HomeCard title="Start your first evidence workflow" testID="home-getting-started">
+    <HomeCard title={mobileCopy("Start your first evidence workflow")} testID="home-getting-started">
       <ProovraText variant="bodySm" color={theme.color.ink.secondary}>
         {casesIncluded
-          ? "Capture your first record or create a case to get started."
-          : "Capture your first record to get started."}
+          ? mobileCopy("Capture your first record or create a case to get started.")
+          : mobileCopy("Capture your first record to get started.")}
       </ProovraText>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: theme.space.s2 }}>
-        <ProovraButton label="Capture evidence" fullWidth={false} onPress={() => router.push("/capture")} />
+        <ProovraButton label={mobileCopy("Capture evidence")} fullWidth={false} onPress={() => router.push("/capture")} />
         {casesIncluded ? (
-          <ProovraButton label="Create a case" variant="secondary" fullWidth={false} onPress={() => router.push("/cases" as never)} />
+          <ProovraButton label={mobileCopy("Create a case")} variant="secondary" fullWidth={false} onPress={() => router.push("/cases" as never)} />
         ) : null}
       </View>
     </HomeCard>
@@ -309,13 +314,14 @@ export interface HomeRecentEvidenceRow {
 }
 
 export function HomeRecentEvidenceCard({ rows, body }: { rows: HomeRecentEvidenceRow[]; body?: React.ReactNode }) {
+  const mobileCopy = useMobileCopy();
   const router = useRouter();
   return (
-    <HomeCard title="Recent evidence" testID="home-recent-evidence" cta={{ label: "All evidence →", onPress: () => router.push("/evidence" as never) }}>
+    <HomeCard title={mobileCopy("Recent evidence")} testID="home-recent-evidence" cta={{ label: "All evidence →", onPress: () => router.push("/evidence" as never) }}>
       {body ??
         (rows.length === 0 ? (
           <ProovraText variant="bodySm" color={theme.color.ink.secondary}>
-            Your newest records appear here after the first capture.
+            {mobileCopy("Your newest records appear here after the first capture.")}
           </ProovraText>
         ) : (
           rows.slice(0, HOME_PREVIEW_LIMIT).map((r) => (
@@ -335,12 +341,13 @@ export function HomeRecentEvidenceCard({ rows, body }: { rows: HomeRecentEvidenc
 /* ---------------------------------------------------- verification summary */
 
 export function HomeTrustStateCard({ trust }: { trust: TrustState }) {
+  const mobileCopy = useMobileCopy();
   const router = useRouter();
   return (
-    <HomeCard title="Verification summary" testID="home-trust-state">
+    <HomeCard title={mobileCopy("Verification summary")} testID="home-trust-state">
       {trust.empty ? (
         <ProovraText variant="bodySm" color={theme.color.ink.secondary}>
-          No evidence captured yet — these are the integrity signals each record will earn once captured.
+          {mobileCopy("No evidence captured yet — these are the integrity signals each record will earn once captured.")}
         </ProovraText>
       ) : null}
       {buildTrustRows(trust).map((r) => (
@@ -362,9 +369,9 @@ export function HomeTrustStateCard({ trust }: { trust: TrustState }) {
           </ProovraText>
         </View>
       ))}
-      {trust.empty ? <ProovraButton label="Capture first evidence" fullWidth={false} onPress={() => router.push("/capture")} /> : null}
+      {trust.empty ? <ProovraButton label={mobileCopy("Capture first evidence")} fullWidth={false} onPress={() => router.push("/capture")} /> : null}
       <ProovraText variant="label" color={theme.color.ink.muted}>
-        PROOVRA records integrity signals; it does not determine factual truth or legal admissibility.
+        {mobileCopy("PROOVRA records integrity signals; it does not determine factual truth or legal admissibility.")}
       </ProovraText>
     </HomeCard>
   );
@@ -408,17 +415,18 @@ export function HomeReportProductionCard({
   recent: RecentReportRow[];
   reportsIncluded: boolean;
 }) {
+  const mobileCopy = useMobileCopy();
   const router = useRouter();
   const hasAny =
     production.reportsReady + production.packagesReady + production.reportsPending + production.packagesPending + production.reportsFailed + production.packagesFailed > 0 ||
     recent.length > 0;
   return (
-    <HomeCard title="Report production" testID="home-report-production">
+    <HomeCard title={mobileCopy("Report production")} testID="home-report-production">
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
-        <ProductionStat label="Reports ready" value={production.reportsReady} tone="ok" />
-        <ProductionStat label="Packages ready" value={production.packagesReady} tone="ok" />
-        <ProductionStat label="Pending" value={production.reportsPending + production.packagesPending} tone="warn" />
-        <ProductionStat label="Failed" value={production.reportsFailed + production.packagesFailed} tone="danger" />
+        <ProductionStat label={mobileCopy("Reports ready")} value={production.reportsReady} tone="ok" />
+        <ProductionStat label={mobileCopy("Packages ready")} value={production.packagesReady} tone="ok" />
+        <ProductionStat label={mobileCopy("Pending")} value={production.reportsPending + production.packagesPending} tone="warn" />
+        <ProductionStat label={mobileCopy("Failed")} value={production.reportsFailed + production.packagesFailed} tone="danger" />
       </View>
       {production.needsAction.map((i) => (
         <View
@@ -442,12 +450,12 @@ export function HomeReportProductionCard({
       {!hasAny ? (
         <ProovraText variant="bodySm" color={theme.color.ink.secondary}>
           {reportsIncluded
-            ? "Complete an evidence record to generate your first report."
-            : "Complete an evidence record — each record in your Free allowance includes its report, verification package and verification page."}
+            ? mobileCopy("Complete an evidence record to generate your first report.")
+            : mobileCopy("Complete an evidence record — each record in your Free allowance includes its report, verification package and verification page.")}
         </ProovraText>
       ) : recent.length === 0 ? (
         <ProovraText variant="bodySm" color={theme.color.ink.secondary}>
-          No reports generated yet — the counts above update as production runs.
+          {mobileCopy("No reports generated yet — the counts above update as production runs.")}
         </ProovraText>
       ) : (
         <>
@@ -455,7 +463,7 @@ export function HomeReportProductionCard({
             <HomeReportRow key={r.evidenceId} row={r} />
           ))}
           {recent.length > HOME_PREVIEW_LIMIT ? (
-            <HomeActionLink label="Open reports →" onPress={() => router.push("/reports" as never)} />
+            <HomeActionLink label={mobileCopy("Open reports →")} onPress={() => router.push("/reports" as never)} />
           ) : null}
         </>
       )}
@@ -470,6 +478,7 @@ export function HomeReportProductionCard({
  * returned; nothing is pre-fetched per row.
  */
 export function HomeReportRow({ row }: { row: RecentReportRow }) {
+  const mobileCopy = useMobileCopy();
   const router = useRouter();
   const [menuOpen, setMenuOpen] = useState(false);
   const [busy, setBusy] = useState<"pdf" | "package" | null>(null);
@@ -525,15 +534,15 @@ export function HomeReportRow({ row }: { row: RecentReportRow }) {
       </ProovraText>
       <View style={{ flexDirection: "row", gap: theme.space.s2 }}>
         <ProovraButton
-          label="Open"
+          label={mobileCopy("Open")}
           accessibilityLabel={`Open ${hasTitle ? row.title : row.evidenceId}`}
           variant="secondary"
           fullWidth={false}
           onPress={() => router.push(`/evidence/${row.evidenceId}` as never)}
         />
         <ProovraButton
-          label={busy ? "Opening…" : "⋯"}
-          accessibilityLabel="More actions"
+          label={busy ? mobileCopy("Opening…") : "⋯"}
+          accessibilityLabel={mobileCopy("More actions")}
           variant="secondary"
           fullWidth={false}
           disabled={busy !== null}
@@ -545,14 +554,14 @@ export function HomeReportRow({ row }: { row: RecentReportRow }) {
           {error}
         </ProovraText>
       ) : null}
-      <ProovraSheet visible={menuOpen} title={hasTitle ? row.title : "Report actions"} onClose={() => setMenuOpen(false)}>
-        <ProovraButton label="Download PDF" variant="secondary" onPress={() => void trigger("pdf", row.reportPdfApiPath)} />
+      <ProovraSheet visible={menuOpen} title={hasTitle ? row.title : mobileCopy("Report actions")} onClose={() => setMenuOpen(false)}>
+        <ProovraButton label={mobileCopy("Download PDF")} variant="secondary" onPress={() => void trigger("pdf", row.reportPdfApiPath)} />
         {row.packageZipApiPath ? (
-          <ProovraButton label="Download package" variant="secondary" onPress={() => void trigger("package", row.packageZipApiPath as string)} />
+          <ProovraButton label={mobileCopy("Download package")} variant="secondary" onPress={() => void trigger("package", row.packageZipApiPath as string)} />
         ) : null}
         {row.packageReady && row.verificationRef ? (
           <ProovraButton
-            label="Verify page"
+            label={mobileCopy("Verify page")}
             variant="secondary"
             onPress={() => {
               setMenuOpen(false);

@@ -1,3 +1,4 @@
+import { useMobileCopy } from "../mobile-copy";
 /**
  * DECLARATIONS PANEL (T-12 / RC-13) — the native port of
  * `EvidenceCertificationsPanel.tsx`: list, request, sign and revoke/withdraw.
@@ -58,6 +59,7 @@ function when(iso: string | null): string {
 }
 
 export function EvidenceDeclarationsPanel({ evidenceId }: { evidenceId: string }) {
+  const mobileCopy = useMobileCopy();
   const [list, setList] = useState<Load>({ status: "loading" });
   const [revision, setRevision] = useState(0);
   const [requestType, setRequestType] = useState<DeclarationType | null>(null);
@@ -183,7 +185,7 @@ export function EvidenceDeclarationsPanel({ evidenceId }: { evidenceId: string }
           {DECLARATIONS_COPY.description}
         </ProovraText>
         <ProovraButton
-          label="Refresh declarations"
+          label={mobileCopy("Refresh declarations")}
           variant="ghost"
           fullWidth={false}
           disabled={list.status === "loading"}
@@ -195,7 +197,7 @@ export function EvidenceDeclarationsPanel({ evidenceId }: { evidenceId: string }
         />
 
         {list.status === "loading" ? (
-          <ProovraText variant="bodySm" color={theme.color.ink.muted}>Loading declarations…</ProovraText>
+          <ProovraText variant="bodySm" color={theme.color.ink.muted}>{mobileCopy("Loading declarations…")}</ProovraText>
         ) : list.status === "failed" ? (
           <ProovraText variant="bodySm" color={theme.color.status.risk.fg}>
             {list.message}
@@ -233,7 +235,7 @@ export function EvidenceDeclarationsPanel({ evidenceId }: { evidenceId: string }
                 <View style={{ flexDirection: "row", flexWrap: "wrap", gap: theme.space.s2 }}>
                   {latest.status === "REQUESTED" ? (
                     <ProovraButton
-                      label="Sign declaration"
+                      label={mobileCopy("Sign declaration")}
                       variant="secondary"
                       fullWidth={false}
                       disabled={!!locked || busy}
@@ -243,7 +245,7 @@ export function EvidenceDeclarationsPanel({ evidenceId }: { evidenceId: string }
                   ) : null}
                   {isOpenDeclaration(latest.status) ? (
                     <ProovraButton
-                      label={latest.status === "REQUESTED" ? "Withdraw request" : "Revoke declaration"}
+                      label={latest.status === "REQUESTED" ? mobileCopy("Withdraw request") : mobileCopy("Revoke declaration")}
                       variant="danger"
                       fullWidth={false}
                       disabled={!!locked || busy}
@@ -261,7 +263,7 @@ export function EvidenceDeclarationsPanel({ evidenceId }: { evidenceId: string }
           <View style={{ gap: theme.space.s2 }} testID={`declaration-form-${form.kind}`}>
             {form.kind === "attest" ? (
               <>
-                <ProovraText variant="label" weight="semibold" color={theme.color.ink.secondary}>Statement to be signed</ProovraText>
+                <ProovraText variant="label" weight="semibold" color={theme.color.ink.secondary}>{mobileCopy("Statement to be signed")}</ProovraText>
                 {statement ? (
                   <ProovraText variant="bodySm" selectable testID="declaration-statement">{statement}</ProovraText>
                 ) : (
@@ -289,7 +291,7 @@ export function EvidenceDeclarationsPanel({ evidenceId }: { evidenceId: string }
                 ))}
               </>
             ) : (
-              <ProovraFormField label="Reason (required, recorded in custody history)">
+              <ProovraFormField label={mobileCopy("Reason (required, recorded in custody history)")}>
                 <ProovraInput value={fields.reason} onChangeText={setField("reason")} editable={!busy} multiline autoCapitalize="sentences" />
               </ProovraFormField>
             )}
@@ -300,26 +302,26 @@ export function EvidenceDeclarationsPanel({ evidenceId }: { evidenceId: string }
               <ProovraButton
                 label={
                   busy
-                    ? "Saving…"
+                    ? mobileCopy("Saving…")
                     : form.kind === "attest"
-                      ? "Sign declaration"
+                      ? mobileCopy("Sign declaration")
                       : current?.status === "REQUESTED"
-                        ? "Withdraw request"
-                        : "Revoke declaration"
+                        ? mobileCopy("Withdraw request")
+                        : mobileCopy("Revoke declaration")
                 }
-                accessibilityLabel={form.kind === "attest" ? "Submit signature" : "Submit revocation"}
+                accessibilityLabel={form.kind === "attest" ? mobileCopy("Submit signature") : mobileCopy("Submit revocation")}
                 variant={form.kind === "attest" ? "primary" : "danger"}
                 fullWidth={false}
                 disabled={!!formBlocked || busy}
                 onPress={askForm}
               />
-              <ProovraButton label="Cancel" variant="ghost" fullWidth={false} disabled={busy} onPress={() => setForm(null)} />
+              <ProovraButton label={mobileCopy("Cancel")} variant="ghost" fullWidth={false} disabled={busy} onPress={() => setForm(null)} />
             </View>
           </View>
         ) : null}
 
         <View style={{ gap: theme.space.s2 }}>
-          <ProovraText variant="label" weight="semibold" color={theme.color.ink.secondary}>Request a declaration</ProovraText>
+          <ProovraText variant="label" weight="semibold" color={theme.color.ink.secondary}>{mobileCopy("Request a declaration")}</ProovraText>
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: theme.space.s2 }}>
             {DECLARATION_TYPES.map((type) => {
               const available = requestable.includes(type);
@@ -336,7 +338,7 @@ export function EvidenceDeclarationsPanel({ evidenceId }: { evidenceId: string }
               );
             })}
           </View>
-          <ProovraFormField label="Declaration statement (the signer signs exactly this text)">
+          <ProovraFormField label={mobileCopy("Declaration statement (the signer signs exactly this text)")}>
             <ProovraInput
               value={statementDraft}
               onChangeText={(v) => setStatementDraft(v.slice(0, STATEMENT_MAX_LENGTH))}
@@ -349,7 +351,7 @@ export function EvidenceDeclarationsPanel({ evidenceId }: { evidenceId: string }
             <ProovraText variant="label" color={theme.color.ink.muted}>{requestBlocked}</ProovraText>
           ) : null}
           <ProovraButton
-            label="Request declaration"
+            label={mobileCopy("Request declaration")}
             variant="secondary"
             fullWidth={false}
             loading={busy && !form && !!pending}

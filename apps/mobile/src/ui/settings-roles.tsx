@@ -1,3 +1,4 @@
+import { useMobileCopy } from "../mobile-copy";
 /**
  * SETTINGS › ROLES & PERMISSIONS — the native port of
  * `apps/web/app/(app)/settings/_sections/RolesSection.tsx`.
@@ -48,6 +49,7 @@ export function roleSummaries(matrix: RbacMatrix): Array<{ id: string; label: st
 }
 
 export function SettingsRolesSheet({ visible, myRole, onClose }: { visible: boolean; myRole: string | null; onClose: () => void }) {
+  const mobileCopy = useMobileCopy();
   const [state, setState] = useState<Load>({ kind: "loading" });
   const [matrixOpen, setMatrixOpen] = useState(false);
 
@@ -70,37 +72,37 @@ export function SettingsRolesSheet({ visible, myRole, onClose }: { visible: bool
   }, [visible, load]);
 
   return (
-    <ProovraSheet visible={visible} title="Roles & permissions" onClose={onClose}>
+    <ProovraSheet visible={visible} title={mobileCopy("Roles & permissions")} onClose={onClose}>
       <View style={{ gap: theme.space.s3 }} testID={`settings-roles-${state.kind}`}>
         <ProovraText variant="label" color={theme.color.ink.secondary}>
-          Understand workspace roles and what each role can do.
+          {mobileCopy("Understand workspace roles and what each role can do.")}
         </ProovraText>
 
         {state.kind === "loading" ? (
-          <ProovraText variant="label" color={theme.color.ink.muted}>Loading the role reference from the server…</ProovraText>
+          <ProovraText variant="label" color={theme.color.ink.muted}>{mobileCopy("Loading the role reference from the server…")}</ProovraText>
         ) : state.kind === "denied" ? (
           <ProovraCard>
-            <ProovraText variant="bodySm" weight="semibold">This reference is not available to you</ProovraText>
+            <ProovraText variant="bodySm" weight="semibold">{mobileCopy("This reference is not available to you")}</ProovraText>
             <ProovraText variant="label" color={theme.color.ink.secondary}>
-              Your account is not permitted to read the capability catalog. Ask a workspace administrator what your role includes.
+              {mobileCopy("Your account is not permitted to read the capability catalog. Ask a workspace administrator what your role includes.")}
             </ProovraText>
           </ProovraCard>
         ) : state.kind === "legal" ? (
           <ProovraCard>
-            <ProovraText variant="bodySm" weight="semibold">Accept the current policies to continue</ProovraText>
+            <ProovraText variant="bodySm" weight="semibold">{mobileCopy("Accept the current policies to continue")}</ProovraText>
             <ProovraText variant="label" color={theme.color.ink.secondary}>
-              This reference stays locked until your account accepts the latest policies — see Privacy &amp; legal records.
+              {mobileCopy("This reference stays locked until your account accepts the latest policies — see Privacy & legal records.")}
             </ProovraText>
           </ProovraCard>
         ) : state.kind === "error" ? (
           <ProovraCard>
             <ProovraText variant="bodySm" weight="semibold">{state.title}</ProovraText>
             <ProovraText variant="label" color={theme.color.ink.secondary}>{state.message}</ProovraText>
-            <ProovraButton label="Try again" variant="secondary" fullWidth={false} onPress={() => void load()} />
+            <ProovraButton label={mobileCopy("Try again")} variant="secondary" fullWidth={false} onPress={() => void load()} />
           </ProovraCard>
         ) : state.matrix.roles.length === 0 || state.matrix.categories.length === 0 ? (
           <ProovraText variant="bodySm" color={theme.color.ink.muted}>
-            The server returned no capability catalog for this deployment.
+            {mobileCopy("The server returned no capability catalog for this deployment.")}
           </ProovraText>
         ) : (
           <>
@@ -108,7 +110,7 @@ export function SettingsRolesSheet({ visible, myRole, onClose }: { visible: bool
               <ProovraCard key={r.id} testID={`role-summary-${r.id}`}>
                 <View style={{ flexDirection: "row", alignItems: "center", gap: theme.space.s2 }}>
                   <ProovraText variant="bodySm" weight="semibold" style={{ flex: 1 }}>{r.label}</ProovraText>
-                  {r.id === myRole ? <ProovraBadge label="Your role" tone="info" /> : null}
+                  {r.id === myRole ? <ProovraBadge label={mobileCopy("Your role")} tone="info" /> : null}
                 </View>
                 <ProovraText variant="label" color={theme.color.ink.secondary}>{`Permissions: ${r.granted} of ${r.total}`}</ProovraText>
                 <ProovraText variant="label" color={theme.color.ink.secondary}>

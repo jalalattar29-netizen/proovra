@@ -1,3 +1,4 @@
+import { useMobileCopy } from "../mobile-copy";
 /**
  * HOME — the Analytics view (web SelfServeHomeDashboard "analytics" tab,
  * "Workspace analytics"): records by type, evidence activity and the recent
@@ -54,6 +55,7 @@ export function HomeAnalyticsSections({
   seriesByRange?: Record<ActivityRangeId, ActivitySeries> | null;
   activity: ActivityGroup[];
 }) {
+  const mobileCopy = useMobileCopy();
   const router = useRouter();
   const [typeMode, setTypeMode] = useState<"records" | "files">("records");
   const isFilesMode = typeMode === "files" && filesDistribution !== null;
@@ -65,11 +67,11 @@ export function HomeAnalyticsSections({
   return (
     <>
       {distribution !== null || filesDistribution !== null ? (
-        <ProovraSection title="Records by type">
+        <ProovraSection title={mobileCopy("Records by type")}>
           <ProovraCard>
             {filesDistribution ? (
               <ProovraFilterChips<"records" | "files">
-                label="Records or preserved files"
+                label={mobileCopy("Records or preserved files")}
                 value={typeMode}
                 onChange={setTypeMode}
                 options={[
@@ -80,7 +82,7 @@ export function HomeAnalyticsSections({
             ) : null}
             {!distribution || distribution.slices.length === 0 ? (
               <ProovraText variant="label" color={theme.color.ink.muted}>
-                {isFilesMode ? "No files have been preserved yet." : "The distribution of your evidence types appears after the first capture."}
+                {isFilesMode ? mobileCopy("No files have been preserved yet.") : mobileCopy("The distribution of your evidence types appears after the first capture.")}
               </ProovraText>
             ) : null}
             {(distribution?.slices ?? []).map((s) => (
@@ -116,11 +118,11 @@ export function HomeAnalyticsSections({
       ) : null}
 
       {series ? (
-        <ProovraSection title="Evidence activity">
+        <ProovraSection title={mobileCopy("Evidence activity")}>
           <ProovraCard>
             {seriesByRange ? (
               <ProovraFilterChips
-                label="Activity period"
+                label={mobileCopy("Activity period")}
                 value={rangeId}
                 onChange={(v) => setRangeId(v as ActivityRangeId)}
                 options={ACTIVITY_RANGES.map((r) => ({ value: r.id, label: r.label }))}
@@ -164,18 +166,18 @@ export function HomeAnalyticsSections({
               </>
             ) : (
               <ProovraText variant="label" color={theme.color.ink.muted}>
-                Activity appears here as evidence is captured and reports are generated.
+                {mobileCopy("Activity appears here as evidence is captured and reports are generated.")}
               </ProovraText>
             )}
           </ProovraCard>
         </ProovraSection>
       ) : null}
 
-      <ProovraSection title="Recent activity">
+      <ProovraSection title={mobileCopy("Recent activity")}>
         <ProovraCard testID="home-activity">
           {activity.length === 0 ? (
             <ProovraText variant="bodySm" color={theme.color.ink.secondary}>
-              Activity appears when evidence is captured, reports are generated, or intake submissions are received.
+              {mobileCopy("Activity appears when evidence is captured, reports are generated, or intake submissions are received.")}
             </ProovraText>
           ) : (
             <>

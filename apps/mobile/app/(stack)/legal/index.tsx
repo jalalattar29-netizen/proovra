@@ -1,3 +1,4 @@
+import { useMobileCopy } from "../../../src/mobile-copy";
 /**
  * LEGAL CENTER — the index of the canonical legal corpus.
  *
@@ -37,6 +38,7 @@ type State =
   | { phase: "failed" };
 
 export default function LegalIndexScreen() {
+  const mobileCopy = useMobileCopy();
   const router = useRouter();
   const [state, setState] = useState<State>({ phase: "loading" });
 
@@ -57,12 +59,12 @@ export default function LegalIndexScreen() {
   return (
     <ProovraScreen testID="legal-index">
       <ProovraPageHeader
-        title="Legal"
+        title={mobileCopy("Legal")}
         eyebrow="Legal"
-        subtitle="The policies that govern this product, as published."
+        subtitle={mobileCopy("The policies that govern this product, as published.")}
         secondaryActions={
           <ProovraButton
-            label="Back"
+            label={mobileCopy("Back")}
             variant="ghost"
             fullWidth={false}
             onPress={() => router.back()}
@@ -70,11 +72,11 @@ export default function LegalIndexScreen() {
         }
       />
 
-      {state.phase === "loading" ? <ProovraLoadingState label="Loading documents" /> : null}
+      {state.phase === "loading" ? <ProovraLoadingState label={mobileCopy("Loading documents")} /> : null}
 
       {state.phase === "failed" ? (
         <ProovraErrorState
-          message="The legal documents could not be loaded."
+          message={mobileCopy("The legal documents could not be loaded.")}
           onRetry={() => void load()}
         />
       ) : null}
@@ -90,7 +92,7 @@ export default function LegalIndexScreen() {
               trailing={
                 doc.acceptance ? (
                   <ProovraText variant="label" color={theme.color.ink.muted}>
-                    Acceptance
+                    {mobileCopy("Acceptance")}
                   </ProovraText>
                 ) : undefined
               }

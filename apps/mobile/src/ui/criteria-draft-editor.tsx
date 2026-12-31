@@ -1,3 +1,4 @@
+import { useMobileCopy } from "../mobile-copy";
 /**
  * CRITERIA DRAFT EDITOR — authoring the criterion rows of a DRAFT version.
  *
@@ -71,6 +72,7 @@ export function CriterionRowsEditor({
   list: CriterionRow[];
   onChange: (next: CriterionRow[]) => void;
 }) {
+  const mobileCopy = useMobileCopy();
   const patch = (index: number, next: Partial<CriterionRow>) =>
     onChange(list.map((r, i) => (i === index ? { ...r, ...next } : r)));
 
@@ -90,7 +92,7 @@ export function CriterionRowsEditor({
               {`Criterion ${i + 1}`}
             </ProovraText>
             <ProovraButton
-              label="Remove"
+              label={mobileCopy("Remove")}
               variant="ghost"
               fullWidth={false}
               // The route requires at least one criterion, so the last row is
@@ -100,7 +102,7 @@ export function CriterionRowsEditor({
             />
           </View>
 
-          <ProovraFormField label="Key">
+          <ProovraFormField label={mobileCopy("Key")}>
             <ProovraInput
               value={row.key}
               onChangeText={(t) => patch(i, { key: t })}
@@ -109,21 +111,21 @@ export function CriterionRowsEditor({
             />
           </ProovraFormField>
 
-          <ProovraFormField label="Title">
+          <ProovraFormField label={mobileCopy("Title")}>
             <ProovraInput
               value={row.title}
               onChangeText={(t) => patch(i, { title: t })}
-              placeholder="What the reviewer is being asked"
+              placeholder={mobileCopy("What the reviewer is being asked")}
               autoCapitalize="sentences"
               accessibilityLabel={`Criterion ${i + 1} title`}
             />
           </ProovraFormField>
 
-          <ProovraFormField label="Review guidance (optional)">
+          <ProovraFormField label={mobileCopy("Review guidance (optional)")}>
             <ProovraInput
               value={row.reviewGuidance}
               onChangeText={(t) => patch(i, { reviewGuidance: t })}
-              placeholder="How a reviewer should judge this"
+              placeholder={mobileCopy("How a reviewer should judge this")}
               autoCapitalize="sentences"
               multiline
               accessibilityLabel={`Criterion ${i + 1} guidance`}
@@ -138,7 +140,7 @@ export function CriterionRowsEditor({
               gap: theme.space.s2,
             }}
           >
-            <ProovraText variant="label">Required</ProovraText>
+            <ProovraText variant="label">{mobileCopy("Required")}</ProovraText>
             <Switch
               value={row.required}
               onValueChange={(v) => patch(i, { required: v })}
@@ -149,7 +151,7 @@ export function CriterionRowsEditor({
       ))}
 
       <ProovraButton
-        label="Add a criterion"
+        label={mobileCopy("Add a criterion")}
         variant="ghost"
         disabled={list.length >= CRITERIA_MAX}
         onPress={() => onChange([...list, emptyCriterionRow()])}
@@ -167,6 +169,7 @@ export function CriteriaDraftEditor({
   setId: string;
   onSaved: () => void;
 }) {
+  const mobileCopy = useMobileCopy();
   const [title, setTitle] = useState("");
   const [list, setList] = useState<CriterionRow[] | null>(null);
   const [baseUpdatedAt, setBaseUpdatedAt] = useState<string | null>(null);
@@ -294,7 +297,7 @@ export function CriteriaDraftEditor({
         {error}
       </ProovraText>
     ) : (
-      <ProovraLoadingState label="Loading draft" />
+      <ProovraLoadingState label={mobileCopy("Loading draft")} />
     );
   }
 
@@ -305,31 +308,31 @@ export function CriteriaDraftEditor({
       {conflict ? (
         <ProovraCard>
           <ProovraText variant="body" weight="semibold">
-            Someone else changed this draft
+            {mobileCopy("Someone else changed this draft")}
           </ProovraText>
           <ProovraText variant="label" color={theme.color.ink.secondary}>
             {conflict.latestPublished
-              ? "It was published while you were editing. Your changes were NOT saved."
-              : "It was edited while you were editing. Your changes were NOT saved."}
+              ? mobileCopy("It was published while you were editing. Your changes were NOT saved.")
+              : mobileCopy("It was edited while you were editing. Your changes were NOT saved.")}
           </ProovraText>
 
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: theme.space.s2 }}>
             <ProovraButton
-              label="Reload latest"
+              label={mobileCopy("Reload latest")}
               variant="ghost"
               fullWidth={false}
               loading={busy}
               onPress={() => void reloadLatest()}
             />
             <ProovraButton
-              label={comparing ? "Hide changes" : "Compare changes"}
+              label={comparing ? mobileCopy("Hide changes") : mobileCopy("Compare changes")}
               variant="ghost"
               fullWidth={false}
               onPress={() => setComparing((v) => !v)}
             />
             {canSaveAsNewDraft(conflict) ? (
               <ProovraButton
-                label="Save as new draft"
+                label={mobileCopy("Save as new draft")}
                 fullWidth={false}
                 loading={busy}
                 onPress={() => void saveAsNewDraft()}
@@ -340,8 +343,7 @@ export function CriteriaDraftEditor({
           {comparing ? (
             differences.length === 0 ? (
               <ProovraText variant="label" color={theme.color.ink.muted}>
-                The criterion titles are the same on both sides; the difference is
-                elsewhere in the version.
+                {mobileCopy("The criterion titles are the same on both sides; the difference is elsewhere in the version.")}
               </ProovraText>
             ) : (
               differences.map((d) => (
@@ -362,20 +364,20 @@ export function CriteriaDraftEditor({
         </ProovraCard>
       ) : null}
 
-      <ProovraFormField label="Version title">
+      <ProovraFormField label={mobileCopy("Version title")}>
         <ProovraInput
           value={title}
           onChangeText={setTitle}
-          placeholder="What this version of the criteria is"
+          placeholder={mobileCopy("What this version of the criteria is")}
           autoCapitalize="sentences"
-          accessibilityLabel="Version title"
+          accessibilityLabel={mobileCopy("Version title")}
         />
       </ProovraFormField>
 
       <CriterionRowsEditor list={list} onChange={(next) => setList(next)} />
 
       <ProovraButton
-        label="Save draft"
+        label={mobileCopy("Save draft")}
         loading={busy}
         onPress={() => void save(baseUpdatedAt)}
       />

@@ -1,3 +1,4 @@
+import { useMobileCopy } from "../../../src/mobile-copy";
 /**
  * A verification PACKAGE link. The package page is a web surface with no native
  * counterpart, and this path is claimed by the app, so it opens in an in-app
@@ -20,6 +21,7 @@ const PACKAGE_LOCAL_CHECK_COPY =
   "To check a package ZIP you hold, choose it on the package page in the browser: it is hashed there, never uploaded, and compared with the digest PROOVRA recorded. This app does not compare files on your device.";
 
 export default function VerifyPackageLinkRoute() {
+  const mobileCopy = useMobileCopy();
   const router = useRouter();
   const params = useLocalSearchParams<{ id?: string }>();
   const url = useMemo(
@@ -40,19 +42,19 @@ export default function VerifyPackageLinkRoute() {
   return (
     <ProovraScreen width="form" testID="verify-package-link">
       <ProovraCard>
-        <ProovraText variant="h2" weight="semibold" accessibilityRole="header">Verification package</ProovraText>
+        <ProovraText variant="h2" weight="semibold" accessibilityRole="header">{mobileCopy("Verification package")}</ProovraText>
         <ProovraText variant="body">
           {url
-            ? "Verification packages open in a browser."
-            : "This is a verification package link. Open it in a web browser to review the package."}
+            ? mobileCopy("Verification packages open in a browser.")
+            : mobileCopy("This is a verification package link. Open it in a web browser to review the package.")}
         </ProovraText>
         {/* F-P1-16 — the accurate capability state: this app has no local-file
             comparison; the web package page does it, in the browser. */}
         <ProovraText variant="bodySm" testID="verify-package-local-check">
           {PACKAGE_LOCAL_CHECK_COPY}
         </ProovraText>
-        {url ? <ProovraButton label="Open the package" onPress={open} /> : null}
-        <ProovraButton label="Verify a record" variant="ghost" onPress={() => router.replace("/verify")} />
+        {url ? <ProovraButton label={mobileCopy("Open the package")} onPress={open} /> : null}
+        <ProovraButton label={mobileCopy("Verify a record")} variant="ghost" onPress={() => router.replace("/verify")} />
       </ProovraCard>
     </ProovraScreen>
   );

@@ -1,3 +1,4 @@
+import { useMobileCopy } from "../../src/mobile-copy";
 /**
  * EXTERNAL INTAKE LINKS — the native port of the web management surface
  * (apps/web/app/(app)/intake-links/page.tsx and its _components).
@@ -84,6 +85,7 @@ type LoadState =
 const NO_ITEMS: IntakeLinkItem[] = [];
 
 export default function IntakeLinksScreen() {
+  const mobileCopy = useMobileCopy();
   const router = useRouter();
   const { loading: ctxLoading, context, envelope } = usePlatformContext();
   // page.tsx:115 useCan("INTAKE_LINKS_MANAGE") — envelope.capabilities[key] === true.
@@ -341,7 +343,7 @@ export default function IntakeLinksScreen() {
         primaryAction={
           canOfferCreate ? <ProovraButton label={COPY.newLink} fullWidth={false} onPress={() => openCreate()} testID="intake-new" /> : undefined
         }
-        secondaryActions={<ProovraButton label="Back" variant="ghost" fullWidth={false} onPress={() => router.back()} />}
+        secondaryActions={<ProovraButton label={mobileCopy("Back")} variant="ghost" fullWidth={false} onPress={() => router.back()} />}
       />
 
       <View style={{ gap: theme.space.s3 }}>
@@ -447,7 +449,7 @@ export default function IntakeLinksScreen() {
               }
             />
             <ProovraButton
-              label="Reveal recipient contact"
+              label={mobileCopy("Reveal recipient contact")}
               variant="ghost"
               fullWidth={false}
               onPress={() => {
@@ -460,14 +462,14 @@ export default function IntakeLinksScreen() {
       </ProovraSheet>
 
       {/* SubmissionsDrawer. */}
-      <ProovraSheet visible={submissionsFor !== null} title="Submissions" onClose={() => setSubmissionsFor(null)}>
+      <ProovraSheet visible={submissionsFor !== null} title={mobileCopy("Submissions")} onClose={() => setSubmissionsFor(null)}>
         {submissionsItem ? (
           <ProovraText variant="label" color={theme.color.ink.secondary}>
             {submissionsItem.templateName}
           </ProovraText>
         ) : null}
         {submissions === null ? (
-          <ProovraLoadingState label="Loading submissions…" />
+          <ProovraLoadingState label={mobileCopy("Loading submissions…")} />
         ) : submissionsError ? (
           <ProovraErrorState message={submissionsError} onRetry={() => submissionsFor && void loadSubmissions(submissionsFor)} />
         ) : (
@@ -492,11 +494,11 @@ export default function IntakeLinksScreen() {
         onCancel={() => setDisableFor(null)}
       />
 
-      <ProovraSheet visible={revealing !== null} title="Reveal recipient contact?" onClose={closeReveal}>
+      <ProovraSheet visible={revealing !== null} title={mobileCopy("Reveal recipient contact?")} onClose={closeReveal}>
         {revealed ? (
           <ProovraCard>
             <ProovraText variant="label" color={theme.color.ink.muted}>
-              Revealed, and recorded
+              {mobileCopy("Revealed, and recorded")}
             </ProovraText>
             <ProovraText variant="bodySm" mono selectable>
               {[revealed.email, revealed.phone].filter(Boolean).join("  ") || "No contact on file"}
@@ -508,17 +510,17 @@ export default function IntakeLinksScreen() {
             <ProovraText variant="bodySm" color={theme.color.ink.secondary}>
               {INTAKE_REVEAL_CONSEQUENCE}
             </ProovraText>
-            <ProovraFormField label="Why do you need it?">
+            <ProovraFormField label={mobileCopy("Why do you need it?")}>
               <ProovraInput
                 value={revealReason}
                 onChangeText={setRevealReason}
-                placeholder="Recorded with the disclosure"
+                placeholder={mobileCopy("Recorded with the disclosure")}
                 autoCapitalize="sentences"
-                accessibilityLabel="Reason for revealing the contact"
+                accessibilityLabel={mobileCopy("Reason for revealing the contact")}
               />
             </ProovraFormField>
             <ProovraButton
-              label="Reveal and record"
+              label={mobileCopy("Reveal and record")}
               variant="danger"
               loading={revealBusy}
               disabled={revealReason.trim().length < 3}

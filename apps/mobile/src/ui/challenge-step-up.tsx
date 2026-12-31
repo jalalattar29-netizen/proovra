@@ -1,3 +1,4 @@
+import { useMobileCopy } from "../mobile-copy";
 /**
  * Challenge step-up — hook + sheet. The decisions and copy live in
  * `src/product/challenge-step-up.ts`; this file holds the state machine the
@@ -300,6 +301,7 @@ function MethodSwitches({
 }
 
 export function ChallengeStepUpSheet({ stepUp }: { stepUp: ChallengeStepUp }) {
+  const mobileCopy = useMobileCopy();
   const { state } = stepUp;
   const router = useRouter();
   const [code, setCode] = useState("");
@@ -333,13 +335,13 @@ export function ChallengeStepUpSheet({ stepUp }: { stepUp: ChallengeStepUp }) {
             </ProovraText>
             <ProovraText variant="bodySm">{CHALLENGE_COPY.enrollment}</ProovraText>
             <ProovraButton
-              label="Open Security settings"
+              label={mobileCopy("Open Security settings")}
               onPress={() => {
                 stepUp.close();
                 router.push(SECURITY_SETTINGS_ROUTE as never);
               }}
             />
-            <ProovraButton label="Not now" variant="secondary" onPress={stepUp.close} />
+            <ProovraButton label={mobileCopy("Not now")} variant="secondary" onPress={stepUp.close} />
           </>
         ) : null}
 
@@ -359,7 +361,7 @@ export function ChallengeStepUpSheet({ stepUp }: { stepUp: ChallengeStepUp }) {
               onPress={() => void stepUp.completeInBrowser()}
             />
             <MethodSwitches state={state} onSwitch={stepUp.switchMethod} />
-            <ProovraButton label="Cancel" variant="ghost" onPress={stepUp.cancel} />
+            <ProovraButton label={mobileCopy("Cancel")} variant="ghost" onPress={stepUp.cancel} />
           </>
         ) : null}
 
@@ -372,7 +374,7 @@ export function ChallengeStepUpSheet({ stepUp }: { stepUp: ChallengeStepUp }) {
                 value={code}
                 onChangeText={setCode}
                 keyboardType="number-pad"
-                accessibilityLabel="Verification code"
+                accessibilityLabel={mobileCopy("Verification code")}
                 onSubmitEditing={() => code.trim() && void stepUp.verifyAndRetry(code.trim())}
               />
             </ProovraFormField>
@@ -382,12 +384,12 @@ export function ChallengeStepUpSheet({ stepUp }: { stepUp: ChallengeStepUp }) {
               </ProovraText>
             ) : null}
             <ProovraButton
-              label="Confirm + retry"
+              label={mobileCopy("Confirm + retry")}
               disabled={code.trim().length === 0}
               onPress={() => void stepUp.verifyAndRetry(code.trim())}
             />
             <MethodSwitches state={state} onSwitch={stepUp.switchMethod} />
-            <ProovraButton label="Cancel" variant="ghost" onPress={stepUp.cancel} />
+            <ProovraButton label={mobileCopy("Cancel")} variant="ghost" onPress={stepUp.cancel} />
           </>
         ) : null}
 
@@ -398,8 +400,8 @@ export function ChallengeStepUpSheet({ stepUp }: { stepUp: ChallengeStepUp }) {
             <ProovraText variant="bodySm" color={theme.color.status.risk.fg}>
               {state.reason}
             </ProovraText>
-            {state.canRestart ? <ProovraButton label="Start again" onPress={stepUp.restart} /> : null}
-            <ProovraButton label="Close" variant="secondary" onPress={stepUp.close} />
+            {state.canRestart ? <ProovraButton label={mobileCopy("Start again")} onPress={stepUp.restart} /> : null}
+            <ProovraButton label={mobileCopy("Close")} variant="secondary" onPress={stepUp.close} />
           </>
         ) : null}
       </View>

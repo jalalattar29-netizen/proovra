@@ -1,3 +1,4 @@
+import { useMobileCopy } from "../mobile-copy";
 /**
  * TRUST SIGNALS (T-14) — the touch port of the web TrustDecisionSummary on the
  * Technical tab: each signal with its verification status and recorded words,
@@ -14,19 +15,20 @@ import { theme } from "../theme/theme";
 import { ProovraBadge, ProovraCard, ProovraText } from "./index";
 
 export function TrustDecisionCard({ trust }: { trust: TrustDecision | null }) {
+  const mobileCopy = useMobileCopy();
   // Bitcoin anchoring words come from the active locale (en / de / ar).
   const locale = useOptionalLocale();
   if (!trust) {
     return (
       <ProovraText variant="bodySm" color={theme.color.ink.muted}>
-        Verification signals are not yet available for this record.
+        {mobileCopy("Verification signals are not yet available for this record.")}
       </ProovraText>
     );
   }
   return (
     <ProovraCard testID="trust-decision">
       <View style={{ gap: theme.space.s2 }}>
-        <ProovraText variant="h3" weight="semibold">Verification signals</ProovraText>
+        <ProovraText variant="h3" weight="semibold">{mobileCopy("Verification signals")}</ProovraText>
         <ProovraText variant="bodySm" testID="trust-summary">{trust.summary}</ProovraText>
         {trust.anchoring ? (
           <View style={{ flexDirection: locale === "ar" ? "row-reverse" : "row", justifyContent: "space-between", gap: theme.space.s2 }}>
@@ -36,14 +38,14 @@ export function TrustDecisionCard({ trust }: { trust: TrustDecision | null }) {
         ) : null}
         {trust.reviewerAction ? (
           <View>
-            <ProovraText variant="label" weight="semibold">Reviewer next step</ProovraText>
+            <ProovraText variant="label" weight="semibold">{mobileCopy("Reviewer next step")}</ProovraText>
             <ProovraText variant="bodySm">{trust.reviewerAction}</ProovraText>
           </View>
         ) : null}
 
         {trust.signals.length > 0 ? (
           <View style={{ gap: theme.space.s2 }} testID="trust-signals">
-            <ProovraText variant="bodySm" weight="semibold">Per-signal detail</ProovraText>
+            <ProovraText variant="bodySm" weight="semibold">{mobileCopy("Per-signal detail")}</ProovraText>
             <ProovraText variant="label" color={theme.color.ink.muted}>{TRUST_STATUS_BOUNDARY}</ProovraText>
             {trust.signals.map((s) => {
               const ots = s.otsVerification ? otsCardForVerification(s.otsVerification, locale) : null;
@@ -66,7 +68,7 @@ export function TrustDecisionCard({ trust }: { trust: TrustDecision | null }) {
                   ) : null}
                   {s.detail ? <ProovraText variant="label" color={theme.color.ink.muted}>{s.detail}</ProovraText> : null}
                   {!ots && !s.summary && !s.detail ? (
-                    <ProovraText variant="label" color={theme.color.ink.muted}>No further detail was recorded for this signal.</ProovraText>
+                    <ProovraText variant="label" color={theme.color.ink.muted}>{mobileCopy("No further detail was recorded for this signal.")}</ProovraText>
                   ) : null}
                 </View>
               );

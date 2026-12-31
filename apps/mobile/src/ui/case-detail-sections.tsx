@@ -1,3 +1,4 @@
+import { useMobileCopy } from "../mobile-copy";
 /**
  * CASE DETAIL — the section tabs and the "Link evidence to case" picker of the
  * web SimpleCaseDetail (SimpleCaseDetail.tsx:340 tabs, :1353 AttachEvidenceModal),
@@ -24,8 +25,9 @@ import {
 
 /** The five case sections as selectable pills — the web `.app-tabs` row. */
 export function CaseSectionTabs({ active, onChange }: { active: CaseTab; onChange: (tab: CaseTab) => void }) {
+  const mobileCopy = useMobileCopy();
   return (
-    <View style={styles.tabs} accessibilityLabel="Case sections" testID="case-section-tabs">
+    <View style={styles.tabs} accessibilityLabel={mobileCopy("Case sections")} testID="case-section-tabs">
       {CASE_TABS.map((tab) => {
         const selected = tab.id === active;
         return (
@@ -72,6 +74,7 @@ export function CaseAttachEvidenceSheet({
   /** The page decides: it keeps the sheet open when every row failed. */
   onAttached: (result: { succeeded: number; failed: number }) => Promise<void>;
 }) {
+  const mobileCopy = useMobileCopy();
   const [candidates, setCandidates] = useState<CaseEvidenceRow[]>([]);
   const [load, setLoad] = useState<LoadState>("loading");
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
@@ -200,7 +203,7 @@ export function CaseAttachEvidenceSheet({
           {attachCountMessage(count)}
         </ProovraText>
         <View style={styles.actions}>
-          <ProovraButton label="Cancel" variant="secondary" fullWidth={false} disabled={busy} onPress={onClose} />
+          <ProovraButton label={mobileCopy("Cancel")} variant="secondary" fullWidth={false} disabled={busy} onPress={onClose} />
           <ProovraButton label={attachConfirmLabel(count, busy)} fullWidth={false} disabled={count === 0 || busy} onPress={() => void submit()} />
         </View>
       </View>

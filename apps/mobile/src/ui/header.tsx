@@ -1,3 +1,4 @@
+import { useMobileCopy } from "../mobile-copy";
 /**
  * CANONICAL NATIVE APP HEADER (T-09 / RC-10).
  *
@@ -60,6 +61,7 @@ const SEARCH = {
 } as const;
 
 export function ProovraHeader() {
+  const mobileCopy = useMobileCopy();
   const router = useRouter();
   const { fontFamily, isRTL } = useLocale();
   const { context, envelope } = usePlatformContext();
@@ -151,7 +153,7 @@ export function ProovraHeader() {
       <Pressable
         onPress={() => router.push("/search")}
         accessibilityRole="search"
-        accessibilityLabel="Search evidence, cases and reports"
+        accessibilityLabel={mobileCopy("Search evidence, cases and reports")}
         testID="header-search"
         style={({ pressed }) => [styles.search, { minWidth: metrics.searchMinWidth }, pressed && styles.searchPressed]}
       >
@@ -159,7 +161,7 @@ export function ProovraHeader() {
           numberOfLines={1}
           style={[styles.searchText, { fontFamily }]}
         >
-          Search or jump to…
+          {mobileCopy("Search or jump to…")}
         </Text>
       </Pressable>
 
@@ -222,7 +224,7 @@ export function ProovraHeader() {
         accessibilityLabel={
           badge
             ? `Notifications, ${badge} unread. Open the notification centre.`
-            : "Notifications. Open the notification centre."
+            : mobileCopy("Notifications. Open the notification centre.")
         }
         testID="header-bell"
         style={({ pressed }) => [styles.bell, pressed && styles.workspacePressed]}

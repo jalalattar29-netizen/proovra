@@ -1,3 +1,4 @@
+import { useMobileCopy } from "../mobile-copy";
 /**
  * MOBILE-007 — add an authenticator during a sign-in the organization refused.
  *
@@ -63,6 +64,7 @@ export function MfaEnrollmentAtSignIn({
   onRestart: () => void;
   support: React.ReactNode;
 }) {
+  const mobileCopy = useMobileCopy();
   const [phase, setPhase] = useState<Phase>(() =>
     currentMfaEnrollment() ? { kind: "starting" } : { kind: "ended", factorActive: false },
   );
@@ -176,13 +178,13 @@ export function MfaEnrollmentAtSignIn({
     return (
       <ProovraCard testID="mfa-enroll-ended">
         <ProovraText variant="h2" weight="semibold" accessibilityRole="header">
-          Set up two-factor authentication
+          {mobileCopy("Set up two-factor authentication")}
         </ProovraText>
         <ProovraText variant="body" color={theme.color.status.risk.fg}>
           {phase.factorActive ? ENDED_AFTER_FACTOR : ENDED}
         </ProovraText>
         <View style={{ marginTop: theme.space.s3 }}>
-          <ProovraButton label="Return to sign in" onPress={onRestart} />
+          <ProovraButton label={mobileCopy("Return to sign in")} onPress={onRestart} />
         </View>
         {support}
       </ProovraCard>
@@ -193,10 +195,10 @@ export function MfaEnrollmentAtSignIn({
     <>
       <ProovraCard testID="mfa-enroll-required">
         <ProovraText variant="h2" weight="semibold" accessibilityRole="header">
-          Set up two-factor authentication
+          {mobileCopy("Set up two-factor authentication")}
         </ProovraText>
         <ProovraText variant="body" color={theme.color.ink.secondary}>
-          Your organization requires two-factor authentication. Add an authenticator to finish signing in.
+          {mobileCopy("Your organization requires two-factor authentication. Add an authenticator to finish signing in.")}
         </ProovraText>
 
         {phase.kind === "scan" ? (
@@ -211,15 +213,15 @@ export function MfaEnrollmentAtSignIn({
           />
         ) : null}
 
-        {phase.kind === "starting" && !error ? <AuthNote tone="status">Preparing setup...</AuthNote> : null}
-        {phase.kind === "finishing" && !error ? <AuthNote tone="status">Finishing sign-in...</AuthNote> : null}
+        {phase.kind === "starting" && !error ? <AuthNote tone="status">{mobileCopy("Preparing setup...")}</AuthNote> : null}
+        {phase.kind === "finishing" && !error ? <AuthNote tone="status">{mobileCopy("Finishing sign-in...")}</AuthNote> : null}
         {error ? <AuthNote tone="error" testID="mfa-enroll-error">{error}</AuthNote> : null}
 
         {phase.kind === "starting" && error ? (
-          <ProovraButton label="Try again" onPress={() => void start()} />
+          <ProovraButton label={mobileCopy("Try again")} onPress={() => void start()} />
         ) : null}
         {phase.kind === "finishing" && error ? (
-          <ProovraButton label="Finish signing in" onPress={() => void finish()} />
+          <ProovraButton label={mobileCopy("Finish signing in")} onPress={() => void finish()} />
         ) : null}
         {support}
       </ProovraCard>

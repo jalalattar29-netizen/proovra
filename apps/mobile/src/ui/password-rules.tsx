@@ -1,3 +1,4 @@
+import { useMobileCopy } from "../mobile-copy";
 /**
  * PASSWORD RULES PANEL — the same rules and the same meter as the web.
  *
@@ -52,6 +53,7 @@ export function ProovraPasswordRules({
    */
   touched?: boolean;
 }) {
+  const mobileCopy = useMobileCopy();
   if (!visible) return null;
 
   const evaluation = evaluatePassword(password);
@@ -86,7 +88,7 @@ export function ProovraPasswordRules({
 
       {/* The web's caption row: "Password strength" … the level ("—" before any input). */}
       <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
-        <ProovraText variant="label" color={theme.color.ink.secondary}>Password strength</ProovraText>
+        <ProovraText variant="label" color={theme.color.ink.secondary}>{mobileCopy("Password strength")}</ProovraText>
         <ProovraText variant="label" weight="semibold" color={password.length > 0 ? evaluation.color : theme.color.ink.secondary}>
           {password.length > 0 ? evaluation.label : "—"}
         </ProovraText>
@@ -95,7 +97,7 @@ export function ProovraPasswordRules({
       {/* T-12 — the web's checklist is a LIST named "Password requirements"
           (register/page.tsx:1377), so assistive tech announces it as one
           group of five rather than five unrelated lines. */}
-      <View role="list" accessibilityLabel="Password requirements" testID="password-requirements" style={{ gap: theme.space.s1 }}>
+      <View role="list" accessibilityLabel={mobileCopy("Password requirements")} testID="password-requirements" style={{ gap: theme.space.s1 }}>
       {PASSWORD_RULES.map((rule) => {
         const met = evaluation.ruleResults.find((r) => r.id === rule.id)?.met === true;
         const failed = !met && touched;

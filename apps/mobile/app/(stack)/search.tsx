@@ -1,3 +1,4 @@
+import { useMobileCopy } from "../../src/mobile-copy";
 /**
  * GLOBAL SEARCH (Native Convergence §10, N1) — the touch port of the web
  * search console (apps/web/app/(app)/search/page.tsx).
@@ -107,6 +108,7 @@ const SUPPORT_ROUTE = "/support";
 const DATE_HINT = "Use YYYY-MM-DD HH:MM, in your local time.";
 
 export default function SearchScreen() {
+  const mobileCopy = useMobileCopy();
   const router = useRouter();
   const params = useLocalSearchParams<{ q?: string }>();
   const { loading: ctxLoading, context, envelope } = usePlatformContext();
@@ -427,9 +429,9 @@ export default function SearchScreen() {
     return (
       <ProovraScreen shell>
         {ctxLoading ? (
-          <ProovraLoadingState label="Preparing search" />
+          <ProovraLoadingState label={mobileCopy("Preparing search")} />
         ) : (
-          <ProovraEmptyState title="Workspace setup pending — refresh shortly." />
+          <ProovraEmptyState title={mobileCopy("Workspace setup pending — refresh shortly.")} />
         )}
       </ProovraScreen>
     );
@@ -458,7 +460,7 @@ export default function SearchScreen() {
       </>
     );
   } else if (loading) {
-    region = <ProovraLoadingState label="Searching…" />;
+    region = <ProovraLoadingState label={mobileCopy("Searching…")} />;
   } else if (failure === "restricted") {
     region = <SearchRestrictedState />;
   } else if (failure) {
@@ -488,7 +490,7 @@ export default function SearchScreen() {
     region = (
       <SearchNoResultsState
         title={inWorkspace("No matches", workspaceName)}
-        detail="Try a different filename, case name, report title, note, or record ID."
+        detail={mobileCopy("Try a different filename, case name, report title, note, or record ID.")}
       />
     );
   }
@@ -496,8 +498,8 @@ export default function SearchScreen() {
   return (
     <ProovraScreen shell>
       <ProovraPageHeader
-        title="Search"
-        subtitle="Search evidence, cases, reports, notes and OCR text across this workspace. Results respect visibility and governance."
+        title={mobileCopy("Search")}
+        subtitle={mobileCopy("Search evidence, cases, reports, notes and OCR text across this workspace. Results respect visibility and governance.")}
         contextStrip={
           <ProovraText variant="label" color={theme.color.ink.muted} testID="search-ranking">
             {searchRankingLabel(modeUsed)}
@@ -522,7 +524,7 @@ export default function SearchScreen() {
       </View>
 
       <ProovraFilterChips<"records" | "activity">
-        label="Search console scope"
+        label={mobileCopy("Search console scope")}
         options={
           canReadSearchActivity
             ? [
@@ -541,27 +543,27 @@ export default function SearchScreen() {
           {actionError ? <SearchActionError message={actionError} /> : null}
           {failure === "unavailable" ? <SearchUnavailableAlert /> : null}
 
-          <ProovraSection title="Filters">
+          <ProovraSection title={mobileCopy("Filters")}>
             <ProovraFilterChips
-              label="Sort"
+              label={mobileCopy("Sort")}
               value={sort}
               onChange={(v: string) => setSort(v as SearchSortMode)}
               options={SEARCH_SORT_OPTIONS.map((o) => ({ value: o.value, label: o.label }))}
             />
             <SearchToggleChips
-              label="Document type"
+              label={mobileCopy("Document type")}
               options={SEARCH_DOCUMENT_TYPE_FILTERS}
               selected={documentTypes}
               onToggle={(t) => setDocumentTypes((prev) => toggleSearchValue(prev, t))}
             />
             <SearchToggleChips
-              label="Evidence kind"
+              label={mobileCopy("Evidence kind")}
               options={SEARCH_EVIDENCE_KIND_FILTERS}
               selected={evidenceTypes}
               onToggle={(t) => setEvidenceTypes((prev) => toggleSearchValue(prev, t))}
             />
             <View style={{ gap: theme.space.s1 }} testID="search-lifecycle">
-              <ProovraText variant="label" weight="semibold" color={theme.color.ink.secondary}>Lifecycle</ProovraText>
+              <ProovraText variant="label" weight="semibold" color={theme.color.ink.secondary}>{mobileCopy("Lifecycle")}</ProovraText>
               {SEARCH_LIFECYCLE_TOGGLES.map(({ flag, label }) => (
                 <View key={flag} style={styles.toggleRow}>
                   <ProovraText variant="bodySm">{label}</ProovraText>
@@ -573,17 +575,17 @@ export default function SearchScreen() {
                 </View>
               ))}
             </View>
-            <ProovraText variant="label" weight="semibold" color={theme.color.ink.secondary}>Updated</ProovraText>
-            <ProovraFormField label="Since" error={sinceDraftIso === undefined ? DATE_HINT : null}>
-              <ProovraInput value={sinceDraft} onChangeText={setSinceDraft} placeholder="YYYY-MM-DD HH:MM" autoCapitalize="none" accessibilityLabel="Since" />
+            <ProovraText variant="label" weight="semibold" color={theme.color.ink.secondary}>{mobileCopy("Updated")}</ProovraText>
+            <ProovraFormField label={mobileCopy("Since")} error={sinceDraftIso === undefined ? DATE_HINT : null}>
+              <ProovraInput value={sinceDraft} onChangeText={setSinceDraft} placeholder="YYYY-MM-DD HH:MM" autoCapitalize="none" accessibilityLabel={mobileCopy("Since")} />
             </ProovraFormField>
-            <ProovraFormField label="Until" error={untilDraftIso === undefined ? DATE_HINT : null}>
-              <ProovraInput value={untilDraft} onChangeText={setUntilDraft} placeholder="YYYY-MM-DD HH:MM" autoCapitalize="none" accessibilityLabel="Until" />
+            <ProovraFormField label={mobileCopy("Until")} error={untilDraftIso === undefined ? DATE_HINT : null}>
+              <ProovraInput value={untilDraft} onChangeText={setUntilDraft} placeholder="YYYY-MM-DD HH:MM" autoCapitalize="none" accessibilityLabel={mobileCopy("Until")} />
             </ProovraFormField>
             {dateDraftDirty || filtersNonEmpty ? (
               <View style={styles.row}>
-                <ProovraButton label="Apply filters" fullWidth={false} disabled={!dateDraftDirty} onPress={applyDraftFilters} />
-                {filtersNonEmpty ? <ProovraButton label="Clear filters" variant="secondary" fullWidth={false} onPress={clearNarrowingFilters} /> : null}
+                <ProovraButton label={mobileCopy("Apply filters")} fullWidth={false} disabled={!dateDraftDirty} onPress={applyDraftFilters} />
+                {filtersNonEmpty ? <ProovraButton label={mobileCopy("Clear filters")} variant="secondary" fullWidth={false} onPress={clearNarrowingFilters} /> : null}
               </View>
             ) : null}
           </ProovraSection>
@@ -603,7 +605,7 @@ export default function SearchScreen() {
                 <ProovraText variant="label" color={theme.color.ink.secondary}>{readinessNotice.body}</ProovraText>
                 {readinessNotice.recoverLabel ? (
                   <ProovraButton
-                    label={rebuilding ? "Starting…" : readinessNotice.recoverLabel}
+                    label={rebuilding ? mobileCopy("Starting…") : readinessNotice.recoverLabel}
                     accessibilityLabel={readinessNotice.recoverLabel}
                     variant="secondary"
                     fullWidth={false}
@@ -622,7 +624,7 @@ export default function SearchScreen() {
           {countIsMeaningful ? (
             <View style={styles.head} testID="search-results-head">
               <ProovraText variant="bodySm" weight="semibold">
-                {loading ? "Searching…" : failure ? "No results to show" : searchCountLabel(results?.totalReturned ?? 0)}
+                {loading ? mobileCopy("Searching…") : failure ? mobileCopy("No results to show") : searchCountLabel(results?.totalReturned ?? 0)}
               </ProovraText>
               {failure ? null : <ProovraText variant="label" color={theme.color.ink.secondary}>{searchFilterSummary(narrowing)}</ProovraText>}
               {withheld && !failure ? <ProovraText variant="label" color={theme.color.ink.secondary}>{withheld}</ProovraText> : null}

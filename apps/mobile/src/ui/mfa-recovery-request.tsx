@@ -1,3 +1,4 @@
+import { useMobileCopy } from "../mobile-copy";
 /**
  * MFA RECOVERY — the CREATE leg, as a panel.
  *
@@ -61,6 +62,7 @@ import { formatUserDateTime } from "../lib/date";
 type Eligibility = "checking" | "eligible" | "no_session" | "no_workspace";
 
 export function MfaRecoveryRequestPanel({ teamId }: { teamId: string | null }) {
+  const mobileCopy = useMobileCopy();
   const [eligibility, setEligibility] = useState<Eligibility>(
     teamId ? "eligible" : "checking",
   );
@@ -258,12 +260,10 @@ export function MfaRecoveryRequestPanel({ teamId }: { teamId: string | null }) {
   return (
     <ProovraCard>
       <ProovraText variant="body" weight="semibold">
-        Lost your authenticator?
+        {mobileCopy("Lost your authenticator?")}
       </ProovraText>
       <ProovraText variant="label" color={theme.color.ink.muted}>
-        File a recovery request for an administrator in your organization to review. It does not
-        sign you in or reset your second factor by itself. A personal workspace has no
-        administrator, and PROOVRA support cannot remove a second factor.
+        {mobileCopy("File a recovery request for an administrator in your organization to review. It does not sign you in or reset your second factor by itself. A personal workspace has no administrator, and PROOVRA support cannot remove a second factor.")}
       </ProovraText>
 
       {eligibility === "no_session" ? (
@@ -283,21 +283,21 @@ export function MfaRecoveryRequestPanel({ teamId }: { teamId: string | null }) {
         <>
           {!teamId && workspaces.length > 0 ? (
             <ProovraFilterChips<string>
-              label="Workspace"
+              label={mobileCopy("Workspace")}
               options={workspaces.map((w) => ({ value: w.id, label: w.name }))}
               value={chosenTeamId ?? ""}
               onChange={setChosenTeamId}
               disabled={busy}
             />
           ) : null}
-          <ProovraFormField label="What happened">
+          <ProovraFormField label={mobileCopy("What happened")}>
             <ProovraInput
               value={reason}
               onChangeText={setReason}
-              placeholder="Describe how you lost access to your authenticator"
+              placeholder={mobileCopy("Describe how you lost access to your authenticator")}
               multiline
               autoCapitalize="sentences"
-              accessibilityLabel="What happened"
+              accessibilityLabel={mobileCopy("What happened")}
             />
           </ProovraFormField>
           {hint ? (
@@ -306,7 +306,7 @@ export function MfaRecoveryRequestPanel({ teamId }: { teamId: string | null }) {
             </ProovraText>
           ) : null}
           <ProovraButton
-            label="File recovery request"
+            label={mobileCopy("File recovery request")}
             loading={busy}
             disabled={!effectiveTeamId || !isValidRecoveryReason(reason)}
             onPress={() => void file()}
@@ -316,17 +316,17 @@ export function MfaRecoveryRequestPanel({ teamId }: { teamId: string | null }) {
 
       {requestId ? (
         <View style={{ gap: theme.space.s2 }} testID="mfa-recovery-status">
-          <ProovraText variant="bodySm" weight="semibold">Your recovery request</ProovraText>
+          <ProovraText variant="bodySm" weight="semibold">{mobileCopy("Your recovery request")}</ProovraText>
           {detail.kind === "loading" ? (
-            <ProovraText variant="label" color={theme.color.ink.muted}>Loading your recovery request…</ProovraText>
+            <ProovraText variant="label" color={theme.color.ink.muted}>{mobileCopy("Loading your recovery request…")}</ProovraText>
           ) : detail.kind === "gone" ? (
-            <ProovraText variant="label" color={theme.color.ink.secondary}>This recovery request is no longer available.</ProovraText>
+            <ProovraText variant="label" color={theme.color.ink.secondary}>{mobileCopy("This recovery request is no longer available.")}</ProovraText>
           ) : detail.kind === "failed" ? (
             <>
               <ProovraText variant="label" color={theme.color.status.risk.fg}>
-                Your recovery request could not be loaded. Refresh to try again.
+                {mobileCopy("Your recovery request could not be loaded. Refresh to try again.")}
               </ProovraText>
-              <ProovraButton label="Retry" variant="secondary" fullWidth={false} onPress={() => void readDetail(requestId)} />
+              <ProovraButton label={mobileCopy("Retry")} variant="secondary" fullWidth={false} onPress={() => void readDetail(requestId)} />
             </>
           ) : (
             (() => {
@@ -340,15 +340,15 @@ export function MfaRecoveryRequestPanel({ teamId }: { teamId: string | null }) {
                   </ProovraText>
                   <View style={{ flexDirection: "row", flexWrap: "wrap", gap: theme.space.s2 }}>
                     <ProovraButton
-                      label={busy ? "Sending…" : "Resend verification email"}
-                      accessibilityLabel="Resend verification email"
+                      label={busy ? mobileCopy("Sending…") : mobileCopy("Resend verification email")}
+                      accessibilityLabel={mobileCopy("Resend verification email")}
                       variant="secondary"
                       fullWidth={false}
                       disabled={busy || resendBlocked !== null}
                       onPress={() => void resend()}
                     />
                     <ProovraButton
-                      label="Cancel request"
+                      label={mobileCopy("Cancel request")}
                       variant="ghost"
                       fullWidth={false}
                       disabled={busy || cancelBlocked !== null}
@@ -366,7 +366,7 @@ export function MfaRecoveryRequestPanel({ teamId }: { teamId: string | null }) {
 
       <ProovraConfirmSheet
         visible={confirmCancel}
-        title="Cancel this recovery request?"
+        title={mobileCopy("Cancel this recovery request?")}
         consequence="The request is withdrawn and any verification link stops working. You can file a new request afterwards."
         confirmLabel="Cancel request"
         cancelLabel="Keep request"

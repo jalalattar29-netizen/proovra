@@ -1,3 +1,4 @@
+import { useMobileCopy } from "../../src/mobile-copy";
 /**
  * BILLING — the native port of `apps/web/app/(app)/billing/page.tsx`, rebuilt
  * around the billing ACCOUNT as the web page is.
@@ -133,6 +134,7 @@ type Confirm =
 type StorageRecovery = { attemptId: string; pendingProvider: string; createdAtUtc: string | null };
 
 export default function BillingScreen() {
+  const mobileCopy = useMobileCopy();
   const router = useRouter();
   const [phase, setPhase] = useState<Phase>({ kind: "LOADING" });
   const [accounts, setAccounts] = useState<BillingAccountRef[]>([]);
@@ -844,18 +846,18 @@ export default function BillingScreen() {
         title={COPY.title}
         subtitle={COPY.subtitle}
         primaryAction={
-          pricingRelevant ? <ProovraButton label="View Pricing" fullWidth={false} onPress={viewPricing} /> : undefined
+          pricingRelevant ? <ProovraButton label={mobileCopy("View Pricing")} fullWidth={false} onPress={viewPricing} /> : undefined
         }
-        secondaryActions={<ProovraButton label="Back" variant="ghost" fullWidth={false} onPress={() => router.back()} />}
+        secondaryActions={<ProovraButton label={mobileCopy("Back")} variant="ghost" fullWidth={false} onPress={() => router.back()} />}
       />
 
-      {phase.kind === "LOADING" ? <ProovraLoadingState label="Loading billing" /> : null}
+      {phase.kind === "LOADING" ? <ProovraLoadingState label={mobileCopy("Loading billing")} /> : null}
 
       {phase.kind === "ERROR" ? (
         <ProovraCard testID="billing-error" style={{ gap: theme.space.s2 }}>
           <ProovraText variant="body" weight="semibold" color={theme.color.status.risk.fg}>{phase.error.title}</ProovraText>
           <ProovraText variant="bodySm" color={theme.color.ink.secondary}>{phase.error.message}</ProovraText>
-          <ProovraButton label="Try again" variant="secondary" fullWidth={false} onPress={() => void loadAccounts()} />
+          <ProovraButton label={mobileCopy("Try again")} variant="secondary" fullWidth={false} onPress={() => void loadAccounts()} />
         </ProovraCard>
       ) : null}
 
@@ -866,7 +868,7 @@ export default function BillingScreen() {
           {/* AccountSelector.tsx — only when there is a choice to make. */}
           {accounts.length >= 2 ? (
             <ProovraFilterChips
-              label="Billing account"
+              label={mobileCopy("Billing account")}
               value={`${selected.type}:${selected.id}`}
               onChange={(v) => {
                 const next = accounts.find((a) => `${a.type}:${a.id}` === v) ?? null;
@@ -880,7 +882,7 @@ export default function BillingScreen() {
           ) : null}
 
           {!projection ? (
-            <ProovraLoadingState label="Loading plan" />
+            <ProovraLoadingState label={mobileCopy("Loading plan")} />
           ) : (
             <View style={{ gap: theme.space.s4 }}>
               {notice ? (
@@ -896,7 +898,7 @@ export default function BillingScreen() {
                   </ProovraText>
                   <BillingAttemptActions
                     attemptId={recovery.attemptId}
-                    label="open storage purchase"
+                    label={mobileCopy("open storage purchase")}
                     canRecheck={recoveryRow ? recoveryRow.canRecheck : true}
                     canAbandon={recoveryRow ? recoveryRow.canAbandon : true}
                     state={recoveryRow?.state ?? null}
@@ -1003,7 +1005,7 @@ export default function BillingScreen() {
       {privateCheckout && selected?.type === "PERSONAL" && projection?.storageAddons?.offers.length ? (
         <ProovraSheet
           visible={storageOpen && !purchase}
-          title="Available storage"
+          title={mobileCopy("Available storage")}
           onClose={() => setStorageOpen(false)}
           onDismiss={finishSourceDismiss}
         >
@@ -1044,12 +1046,12 @@ export default function BillingScreen() {
             disabled={planChangeBusy}
             onPress={() => void confirmPlanChange()}
           />
-          <ProovraButton label="Keep current plan" variant="ghost" onPress={() => { if (!planChangeBusy) { setPlanChange(null); setPlanChangeError(null); } }} />
+          <ProovraButton label={mobileCopy("Keep current plan")} variant="ghost" onPress={() => { if (!planChangeBusy) { setPlanChange(null); setPlanChangeError(null); } }} />
         </View>
       </ProovraSheet>
       <ProovraSheet
         visible={purchase !== null}
-        title="Choose payment method"
+        title={mobileCopy("Choose payment method")}
         onClose={() => {
           if (!purchaseBusy) {
             setPurchase(null);
@@ -1060,7 +1062,7 @@ export default function BillingScreen() {
         onDismiss={finishCheckoutDismiss}
       >
         <View style={{ gap: theme.space.s3 }}>
-          <ProovraText variant="bodySm">You will complete payment with your selected provider. Access changes only after PROOVRA confirms the payment.</ProovraText>
+          <ProovraText variant="bodySm">{mobileCopy("You will complete payment with your selected provider. Access changes only after PROOVRA confirms the payment.")}</ProovraText>
           {purchaseError ? (
             <ProovraText variant="bodySm" color={theme.color.status.risk.fg} testID="billing-purchase-error">{purchaseError}</ProovraText>
           ) : null}
@@ -1069,15 +1071,15 @@ export default function BillingScreen() {
               <ProovraText variant="bodySm" testID="billing-storage-additional">
                 {storageAdditionalPrompt(additional.activeCount, formatMoney(additionalOffer?.priceCents, additionalOffer?.currency))}
               </ProovraText>
-              <ProovraButton label="Add another" loading={purchaseBusy} onPress={() => void executePurchase(additional.provider, true)} />
+              <ProovraButton label={mobileCopy("Add another")} loading={purchaseBusy} onPress={() => void executePurchase(additional.provider, true)} />
             </>
           ) : (
             <>
-              <ProovraButton label="Pay with Stripe" loading={purchaseBusy} onPress={() => void executePurchase("stripe")} />
-              <ProovraButton label="Pay with PayPal" loading={purchaseBusy} onPress={() => void executePurchase("paypal")} />
+              <ProovraButton label={mobileCopy("Pay with Stripe")} loading={purchaseBusy} onPress={() => void executePurchase("stripe")} />
+              <ProovraButton label={mobileCopy("Pay with PayPal")} loading={purchaseBusy} onPress={() => void executePurchase("paypal")} />
             </>
           )}
-          <ProovraButton label="Cancel" variant="ghost" onPress={() => { if (!purchaseBusy) { setPurchase(null); setPurchaseError(null); setAdditional(null); } }} />
+          <ProovraButton label={mobileCopy("Cancel")} variant="ghost" onPress={() => { if (!purchaseBusy) { setPurchase(null); setPurchaseError(null); setAdditional(null); } }} />
         </View>
       </ProovraSheet>
       <ProovraConfirmSheet
@@ -1090,9 +1092,9 @@ export default function BillingScreen() {
               : confirm?.kind === "payment-cancel"
                 ? PAYMENT_CANCEL_COPY.title
                 : confirm?.kind === "payment-abandon"
-                  ? "Abandon this payment attempt?"
+                  ? mobileCopy("Abandon this payment attempt?")
                   : confirm?.kind === "attempt-abandon"
-                    ? "Abandon this purchase?"
+                    ? mobileCopy("Abandon this purchase?")
                     : ""
         }
         consequence={

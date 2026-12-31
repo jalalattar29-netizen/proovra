@@ -1,3 +1,4 @@
+import { useMobileCopy } from "../mobile-copy";
 /**
  * UC-4 DERIVED REVIEW — the native Evidence Detail tab.
  *
@@ -58,13 +59,14 @@ type State =
  * paths, never storage keys.
  */
 function BlockSource({ block, urls }: { block: DerivedBlock; urls: Record<string, string | null> }) {
+  const mobileCopy = useMobileCopy();
   const [open, setOpen] = useState(false);
   const thumbs = blockKeyframeUrls(block, urls);
   if (block.sources.length === 0 && thumbs.length === 0) return null;
   const token = getAuthToken();
   return (
     <View style={{ gap: theme.space.s1 }}>
-      <ProovraButton label={open ? "Hide source" : "View source"} variant="ghost" fullWidth={false} onPress={() => setOpen((v) => !v)} />
+      <ProovraButton label={open ? mobileCopy("Hide source") : mobileCopy("View source")} variant="ghost" fullWidth={false} onPress={() => setOpen((v) => !v)} />
       {open ? (
         <>
           {block.sources.map((src, i) => (
@@ -78,7 +80,7 @@ function BlockSource({ block, urls }: { block: DerivedBlock; urls: Record<string
                 <Image
                   key={u}
                   source={{ uri: u, headers: token ? { authorization: `Bearer ${token}` } : undefined }}
-                  accessibilityLabel="Derived source keyframe"
+                  accessibilityLabel={mobileCopy("Derived source keyframe")}
                   style={{ width: 96, height: 64, borderRadius: theme.radius.sm, backgroundColor: theme.color.surface.muted }}
                   resizeMode="cover"
                 />
@@ -98,6 +100,7 @@ export function DerivedReviewTab({
   evidenceId: string;
   teamId: string | null;
 }) {
+  const mobileCopy = useMobileCopy();
   const [state, setState] = useState<State>({ phase: "loading" });
   const [busy, setBusy] = useState(false);
   const alive = useRef(true);
@@ -149,12 +152,12 @@ export function DerivedReviewTab({
     [evidenceId, teamId, load],
   );
 
-  if (!teamId) return <ProovraLoadingState label="Resolving workspace" />;
-  if (state.phase === "loading") return <ProovraLoadingState label="Derived review" />;
+  if (!teamId) return <ProovraLoadingState label={mobileCopy("Resolving workspace")} />;
+  if (state.phase === "loading") return <ProovraLoadingState label={mobileCopy("Derived review")} />;
   if (state.phase === "failed") {
     return (
       <ProovraErrorState
-        message="The derived review could not be loaded."
+        message={mobileCopy("The derived review could not be loaded.")}
         onRetry={() => void load()}
       />
     );
@@ -164,7 +167,7 @@ export function DerivedReviewTab({
   const caveats = projection ? derivedReviewCaveats(projection) : [];
 
   return (
-    <ProovraSection title="Derived review">
+    <ProovraSection title={mobileCopy("Derived review")}>
       <ProovraCard>
         <View
           style={{
@@ -194,7 +197,7 @@ export function DerivedReviewTab({
         ) : null}
 
         <ProovraButton
-          label={run.status === "COMPLETED" ? "Regenerate" : "Generate"}
+          label={run.status === "COMPLETED" ? mobileCopy("Regenerate") : mobileCopy("Generate")}
           variant={run.status === "COMPLETED" ? "secondary" : "primary"}
           loading={busy}
           disabled={shouldPoll(run)}
@@ -205,7 +208,7 @@ export function DerivedReviewTab({
       {projection === null ? (
         <ProovraEmpty
           presence="inline"
-          title="Nothing has been reconstructed yet."
+          title={mobileCopy("Nothing has been reconstructed yet.")}
           purpose="Generate a derived review to read the text extracted from this recording's keyframes."
         />
       ) : (
@@ -218,7 +221,7 @@ export function DerivedReviewTab({
           {caveats.length > 0 ? (
             <ProovraCard>
               <ProovraText variant="label" weight="semibold" color={theme.color.ink.secondary}>
-                What this is, and is not
+                {mobileCopy("What this is, and is not")}
               </ProovraText>
               <View style={{ gap: theme.space.s1 }}>
                 {caveats.map((c, i) => (
@@ -240,7 +243,7 @@ export function DerivedReviewTab({
           {projection.blocks.length === 0 ? (
             <ProovraEmpty
               presence="inline"
-              title="No text was reconstructed from this recording."
+              title={mobileCopy("No text was reconstructed from this recording.")}
             />
           ) : (
             <ProovraCard>

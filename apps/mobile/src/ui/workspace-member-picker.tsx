@@ -1,3 +1,4 @@
+import { useMobileCopy } from "../mobile-copy";
 /**
  * WORKSPACE MEMBER PICKER — the native port of the web's
  * `WorkspaceMemberSelect` (evidence/[id]/components/WorkspaceMemberSelect.tsx),
@@ -48,6 +49,7 @@ export function WorkspaceMemberPicker({
   onSelect: (member: WorkspaceMember) => void;
   onClose: () => void;
 }) {
+  const mobileCopy = useMobileCopy();
   const [q, setQ] = useState("");
   const [applied, setApplied] = useState("");
   const [members, setMembers] = useState<WorkspaceMember[] | null>(null);
@@ -91,8 +93,8 @@ export function WorkspaceMemberPicker({
           <ProovraText variant="bodySm">{MEMBER_PICKER_COPY.noTeam}</ProovraText>
         ) : (
           <>
-            <ProovraInput value={q} onChangeText={setQ} placeholder="Search members" accessibilityLabel="Search members" onSubmitEditing={() => setApplied(q.trim())} />
-            <ProovraButton label="Search" variant="secondary" fullWidth={false} onPress={() => setApplied(q.trim())} />
+            <ProovraInput value={q} onChangeText={setQ} placeholder={mobileCopy("Search members")} accessibilityLabel={mobileCopy("Search members")} onSubmitEditing={() => setApplied(q.trim())} />
+            <ProovraButton label={mobileCopy("Search")} variant="secondary" fullWidth={false} onPress={() => setApplied(q.trim())} />
             {members === null ? <ProovraText variant="bodySm">{MEMBER_PICKER_COPY.loading}</ProovraText> : null}
             {failed ? (
               <ProovraText variant="bodySm" color={theme.color.status.risk.fg}>
@@ -108,7 +110,7 @@ export function WorkspaceMemberPicker({
                 title={m.displayName || "Workspace member"}
                 subtitle={roleLabel(m.role)}
                 onPress={() => onSelect(m)}
-                trailing={m.userId === selectedUserId ? <ProovraBadge tone="verified" label="Selected" /> : undefined}
+                trailing={m.userId === selectedUserId ? <ProovraBadge tone="verified" label={mobileCopy("Selected")} /> : undefined}
               />
             ))}
             {cursor ? (

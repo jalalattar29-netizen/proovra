@@ -1,3 +1,4 @@
+import { useMobileCopy } from "../mobile-copy";
 /**
  * EXTERNAL COLLABORATORS (T-14) — the touch port of the web
  * TeamAccessReviewCard: each outsider with case access expands to their
@@ -37,6 +38,7 @@ type LoadState =
   | { kind: "error"; message: string };
 
 export function ExternalCollaboratorsCard({ teamId }: { teamId: string }) {
+  const mobileCopy = useMobileCopy();
   const [state, setState] = useState<LoadState>({ kind: "loading" });
   const [expanded, setExpanded] = useState<string | null>(null);
   const [pending, setPending] = useState<{ person: ExternalCollaborator; grant: ExternalGrant } | null>(null);
@@ -114,13 +116,13 @@ export function ExternalCollaboratorsCard({ teamId }: { teamId: string }) {
           <ProovraBadge label={`${state.list.length} external`} tone={state.list.length > 0 ? "pending" : "neutral"} />
         ) : null}
         {state.kind === "loading" ? (
-          <ProovraText variant="bodySm" color={theme.color.ink.muted}>Loading external collaborators…</ProovraText>
+          <ProovraText variant="bodySm" color={theme.color.ink.muted}>{mobileCopy("Loading external collaborators…")}</ProovraText>
         ) : null}
         {state.kind === "error" ? (
           <View style={{ gap: theme.space.s2 }}>
             <ProovraText variant="bodySm" color={theme.color.status.risk.fg}>{state.message}</ProovraText>
             <ProovraButton
-              label="Try again"
+              label={mobileCopy("Try again")}
               variant="secondary"
               fullWidth={false}
               onPress={() => {
@@ -164,10 +166,10 @@ export function ExternalCollaboratorsCard({ teamId }: { teamId: string }) {
                       .join(" · ")}
                   </ProovraText>
                   <View style={{ flexDirection: "row", gap: theme.space.s2, alignItems: "center", flexWrap: "wrap" }}>
-                    <ProovraBadge label="Case-scoped" tone="pending" />
+                    <ProovraBadge label={mobileCopy("Case-scoped")} tone="pending" />
                     <ProovraButton
-                      label={open ? "Hide cases" : "Show cases"}
-                      accessibilityLabel={open ? "Hide cases" : `Show cases for ${who}`}
+                      label={open ? mobileCopy("Hide cases") : mobileCopy("Show cases")}
+                      accessibilityLabel={open ? mobileCopy("Hide cases") : `Show cases for ${who}`}
                       variant="ghost"
                       fullWidth={false}
                       onPress={() => setExpanded(open ? null : person.userId)}
@@ -183,7 +185,7 @@ export function ExternalCollaboratorsCard({ teamId }: { teamId: string }) {
                             ) : null}
                           </View>
                           <ProovraButton
-                            label="Revoke access"
+                            label={mobileCopy("Revoke access")}
                             accessibilityLabel={`Revoke ${who}'s access to ${grantCaseLabel(grant)}`}
                             variant="danger"
                             fullWidth={false}

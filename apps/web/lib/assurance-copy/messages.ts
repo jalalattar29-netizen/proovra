@@ -1,5 +1,10 @@
 /** Owned security/trust presentation only; never data, secrets or authorization values. */
 export const ASSURANCE_MESSAGES = [
+  {"en": ". Recovery codes remaining:", "de": ". Verbleibende Wiederherstellungscodes:"},
+  {"en": "Capability", "de": "Funktion"},
+  {"en": ". You can release the session sooner from the quarantine list below.", "de": ". Sie können die Sitzung unten in der Quarantäneliste früher freigeben."},
+  {"en": ". Destructive reconcile actions require step-up.", "de": ". Destruktive Abgleichaktionen erfordern eine erneute Identitätsbestätigung."},
+  {"en": "pending recovery", "de": "Wiederherstellung ausstehend"},
   {"en":"Password","de":"Passwort"},
   {"en":"Configured","de":"Eingerichtet"},
   {

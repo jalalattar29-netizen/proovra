@@ -1,3 +1,4 @@
+import { useMobileCopy } from "../../src/mobile-copy";
 /**
  * SUPPORT — the native port of `apps/web/app/support/page.tsx`.
  *
@@ -85,6 +86,7 @@ function Bullets({ items }: { items: ReadonlyArray<string> }) {
 }
 
 export default function SupportScreen() {
+  const mobileCopy = useMobileCopy();
   const router = useRouter();
   const origin = webOrigin();
 
@@ -135,7 +137,7 @@ export default function SupportScreen() {
           </View>
         }
         secondaryActions={
-          <ProovraButton label="Back" variant="ghost" fullWidth={false} onPress={() => router.back()} />
+          <ProovraButton label={mobileCopy("Back")} variant="ghost" fullWidth={false} onPress={() => router.back()} />
         }
       />
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: theme.space.s2 }}>

@@ -1,3 +1,4 @@
+import { useMobileCopy } from "../../src/mobile-copy";
 /**
  * proovra://sso/complete — where an Organization single sign-on returns
  * (MOBILE-002).
@@ -17,6 +18,7 @@ import { SSO_RETURN_URL } from "../../src/auth/sso-native";
 import { ProovraButton, ProovraCard, ProovraLoadingState, ProovraPageHeader, ProovraScreen, ProovraText } from "../../src/ui";
 
 export default function SsoCompleteScreen() {
+  const mobileCopy = useMobileCopy();
   const router = useRouter();
   const completeLogin = useCompleteLogin();
   const params = useLocalSearchParams<{ code?: string; error?: string }>();
@@ -38,15 +40,15 @@ export default function SsoCompleteScreen() {
 
   return (
     <ProovraScreen width="form" backdrop="auth" testID="sso-complete">
-      <ProovraPageHeader title="Single sign-on" eyebrow="Account access" />
+      <ProovraPageHeader title={mobileCopy("Single sign-on")} eyebrow="Account access" />
       <ProovraCard>
         {failure ? (
           <>
             <ProovraText variant="bodySm" testID="sso-complete-failure">{failure}</ProovraText>
-            <ProovraButton label="Back to sign in" onPress={() => router.replace("/(stack)/auth")} />
+            <ProovraButton label={mobileCopy("Back to sign in")} onPress={() => router.replace("/(stack)/auth")} />
           </>
         ) : (
-          <ProovraLoadingState label="Signing you in…" />
+          <ProovraLoadingState label={mobileCopy("Signing you in…")} />
         )}
       </ProovraCard>
     </ProovraScreen>

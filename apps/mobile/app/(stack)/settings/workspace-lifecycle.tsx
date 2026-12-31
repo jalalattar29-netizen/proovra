@@ -1,3 +1,4 @@
+import { useMobileCopy } from "../../../src/mobile-copy";
 /**
  * SETTINGS → WORKSPACE LIFECYCLE (mobile parity of the web section; members
  * audit LIFE-01/02/07).
@@ -41,6 +42,7 @@ import {
 import { parseClosedOwnedWorkspaces, type ClosedOwnedWorkspace } from "../../../src/product/closure";
 
 export default function WorkspaceLifecycleScreen() {
+  const mobileCopy = useMobileCopy();
   const router = useRouter();
   const { context } = usePlatformContext();
   const { user } = useAuth();
@@ -87,7 +89,7 @@ export default function WorkspaceLifecycleScreen() {
   }, []);
   const closedSection =
     closedOwned.length > 0 ? (
-      <ProovraPageSection title="Closed workspaces you own">
+      <ProovraPageSection title={mobileCopy("Closed workspaces you own")}>
         {closedOwned.map((w) => (
           <Fragment key={w.id}>
             <ProovraText variant="bodySm" color={theme.color.ink.secondary}>
@@ -116,11 +118,11 @@ export default function WorkspaceLifecycleScreen() {
   return (
     <ProovraScreen shell testID="settings-workspace-lifecycle">
       <ProovraPageHeader
-        title="Workspace lifecycle"
+        title={mobileCopy("Workspace lifecycle")}
         eyebrow="Settings"
-        subtitle="How this workspace ends. Workspaces are never deleted."
+        subtitle={mobileCopy("How this workspace ends. Workspaces are never deleted.")}
         secondaryActions={
-          <ProovraButton label="Back" variant="ghost" fullWidth={false} onPress={() => router.back()} />
+          <ProovraButton label={mobileCopy("Back")} variant="ghost" fullWidth={false} onPress={() => router.back()} />
         }
       />
 
@@ -134,7 +136,7 @@ export default function WorkspaceLifecycleScreen() {
       ) : !policy || !copy ? (
         <ProovraCard testID="workspace-lifecycle-unknown">
           <ProovraText variant="bodySm" color={theme.color.ink.secondary}>
-            This workspace&rsquo;s lifecycle isn&rsquo;t available right now.
+            {mobileCopy("This workspace&rsquo;s lifecycle isn&rsquo;t available right now.")}
           </ProovraText>
         </ProovraCard>
       ) : (
@@ -154,7 +156,7 @@ export default function WorkspaceLifecycleScreen() {
                   with; a collaborator is never offered their own closure. */}
               {policy.nextAction === "CLOSE_ACCOUNT" && viewerIsOwner ? (
                 <ProovraButton
-                  label="Go to Close account"
+                  label={mobileCopy("Go to Close account")}
                   variant="secondary"
                   fullWidth={false}
                   onPress={() => router.push("/settings/privacy" as never)}
@@ -164,7 +166,7 @@ export default function WorkspaceLifecycleScreen() {
           </ProovraPageSection>
 
           {policy.kind === "OWNED" && isWorkspaceOwner(overview) && teamId ? (
-            <ProovraPageSection title="Owner actions">
+            <ProovraPageSection title={mobileCopy("Owner actions")}>
               {policy.transferable ? (
                 <WorkspaceOwnershipTransferCard
                   teamId={teamId}

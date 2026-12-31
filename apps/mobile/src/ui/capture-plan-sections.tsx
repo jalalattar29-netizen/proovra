@@ -1,3 +1,4 @@
+import { useMobileCopy } from "../mobile-copy";
 /**
  * CAPTURE PLAN — the intake rail, readiness panel and suggestions panel.
  *
@@ -85,6 +86,7 @@ const LEVEL_TONE = {
 } as const;
 
 function HideButton({ label, onPress, color }: { label: string; onPress: () => void; color: string }) {
+  const mobileCopy = useMobileCopy();
   return (
     <Pressable
       onPress={onPress}
@@ -93,13 +95,14 @@ function HideButton({ label, onPress, color }: { label: string; onPress: () => v
       hitSlop={8}
       style={{ borderWidth: 1, borderColor: theme.color.border.default, borderRadius: 4, paddingHorizontal: 8, paddingVertical: 2 }}
     >
-      <ProovraText variant="label" color={color}>Hide</ProovraText>
+      <ProovraText variant="label" color={color}>{mobileCopy("Hide")}</ProovraText>
     </Pressable>
   );
 }
 
 /** Web CaptureReadinessPanel — hidden with no items, and once dismissed. */
 export function CaptureReadinessPanel({ readiness, itemCount }: { readiness: CaptureReadiness; itemCount: number }) {
+  const mobileCopy = useMobileCopy();
   const [dismissed, dismiss] = useDismissed("capture-readiness-dismissed:");
   if (itemCount === 0 || dismissed) return null;
   const tone = LEVEL_TONE[readiness.level];
@@ -117,7 +120,7 @@ export function CaptureReadinessPanel({ readiness, itemCount }: { readiness: Cap
             {`${readiness.score.satisfied} of ${readiness.score.total} workflow criteria satisfied`}
           </ProovraText>
         </View>
-        <HideButton label="Dismiss capture readiness panel" onPress={dismiss} color={tone.fg} />
+        <HideButton label={mobileCopy("Dismiss capture readiness panel")} onPress={dismiss} color={tone.fg} />
       </View>
       {readiness.criteria.map((c) => (
         <View key={c.id} style={{ flexDirection: "row", gap: 6 }}>
@@ -131,7 +134,7 @@ export function CaptureReadinessPanel({ readiness, itemCount }: { readiness: Cap
         </View>
       ))}
       <ProovraText variant="label" color={tone.fg}>
-        Operational readiness only. The capture pipeline (hashing, custody, finalization) is governed by the upload flow itself — this panel never blocks finalization.
+        {mobileCopy("Operational readiness only. The capture pipeline (hashing, custody, finalization) is governed by the upload flow itself — this panel never blocks finalization.")}
       </ProovraText>
     </ProovraCard>
   );
@@ -139,16 +142,17 @@ export function CaptureReadinessPanel({ readiness, itemCount }: { readiness: Cap
 
 /** Web CaptureSuggestionsPanel — "Suggested next steps · N", dismissible. */
 export function CaptureSuggestionsPanel({ readiness }: { readiness: CaptureReadiness }) {
+  const mobileCopy = useMobileCopy();
   const [dismissed, dismiss] = useDismissed("capture-suggestions-dismissed:");
   const suggestions = computeCaptureSuggestions(readiness);
   if (dismissed || suggestions.length === 0) return null;
   return (
-    <ProovraCard testID="capture-suggestions" accessibilityLabel="Capture suggestions" style={{ gap: theme.space.s2 }}>
+    <ProovraCard testID="capture-suggestions" accessibilityLabel={mobileCopy("Capture suggestions")} style={{ gap: theme.space.s2 }}>
       <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: theme.space.s2 }}>
         <ProovraText variant="label" weight="bold" color={theme.color.ink.secondary} style={UPPER}>
           {`Suggested next steps · ${suggestions.length}`}
         </ProovraText>
-        <HideButton label="Dismiss capture suggestions panel" onPress={dismiss} color={theme.color.ink.secondary} />
+        <HideButton label={mobileCopy("Dismiss capture suggestions panel")} onPress={dismiss} color={theme.color.ink.secondary} />
       </View>
       {suggestions.map((s) => {
         const tone = s.tone === "warning" ? theme.color.status.pending : theme.color.status.neutral;
