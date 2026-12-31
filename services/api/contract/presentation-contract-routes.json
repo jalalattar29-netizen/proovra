@@ -1,6 +1,6 @@
 {
   "contractVersion": 1,
-  "routeEpoch": 11,
+  "routeEpoch": 12,
   "routes": [
     "DELETE /v1/admin/identity/scim/groups/projections/:id",
     "DELETE /v1/auth/saml/:connectionId/certificate-next",
@@ -801,6 +801,7 @@
     "POST /v1/evidence/:id/complete",
     "POST /v1/evidence/:id/legal-notes",
     "POST /v1/evidence/:id/lock",
+    "POST /v1/evidence/:id/office-preview",
     "POST /v1/evidence/:id/owner-destruction-approval",
     "POST /v1/evidence/:id/parts",
     "POST /v1/evidence/:id/relationships",

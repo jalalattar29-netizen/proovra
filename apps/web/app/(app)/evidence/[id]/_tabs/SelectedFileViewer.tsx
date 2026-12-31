@@ -13,7 +13,7 @@ export function viewableSource(item: EvidenceContentItem | null, base: string) {
   if (item.kind === "text") {
     const name = (item.originalFileName || item.label).trim();
     if (detectEvidenceAssetKind(item.mimeType) !== "text" ||
-        (/\./.test(name) && !/\.(?:txt|csv|tsv|md|markdown|json|xml|log)$/i.test(name))) return null;
+        (/\./.test(name) && !/\.(?:TXT|CSV|TSV|MD|MARKDOWN|JSON|XML|LOG)$/i.test(name))) return null;
   }
   try {
     const url = new URL(item.viewUrl, base);
