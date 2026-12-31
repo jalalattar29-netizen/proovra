@@ -60,3 +60,16 @@ describe("private document viewer grants", () => {
     expect(viewableSource({...file,artifactClass:"CAPTURE_MANIFEST"},base)).toBeNull();
   });
 });
+
+describe("bounded document input",()=>{
+  it("preserves bytes across chunks and refuses input over the byte limit",async()=>{
+    const {readBoundedBytes}=await import("../../app/(app)/evidence/[id]/_tabs/office-preview");
+    const stream=()=>new ReadableStream<Uint8Array>({start(controller){
+      controller.enqueue(Uint8Array.of(0,255));
+      controller.enqueue(Uint8Array.of(3));
+      controller.close();
+    }});
+    expect(Array.from(await readBoundedBytes(stream(),3))).toEqual([0,255,3]);
+    await expect(readBoundedBytes(stream(),2)).rejects.toThrow();
+  });
+});

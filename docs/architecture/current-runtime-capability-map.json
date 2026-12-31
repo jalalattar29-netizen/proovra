@@ -5,7 +5,7 @@
   "note": "GENERATED. Every field below is derived from the tree at run time by the AST analyzers. Human judgement lives ONLY in scripts/capability-authority/manifests/*, each entry carrying the source evidence it was read from. Do not hand-edit this file.",
   "generatorHash": "e505c1f1736b2ac5208be3386e64e438da63200d3bdde7e12d668973a11a8c2b",
   "routeInventoryHash": "e35b05b9077859bf27332d1d8d819bc8f740ba8f822c65b4812a234372fc6af9",
-  "consumerInventoryHash": "79ff20591990665a54fcfce9aa09b46a0ce5ddc76e700fa6c03c3576c86d6f1e",
+  "consumerInventoryHash": "16c343a78914150c7b4a2dbfc3b209a15a7b951cd4b6205def533f6ad506e6e2",
   "dispositionsHash": "32c8f57c74641ee7a843caca40a02919a91e9de3213c647d802419409ed04b19",
   "totals": {
     "RegisteredRoutes": 1293,
@@ -124,7 +124,7 @@
     "UnprocessedQueueFamilies": 0,
     "MutationReachabilityUnresolved": 0,
     "MutationUnresolvedByReason": {
-      "METHOD_ON_VALUE": 13858,
+      "METHOD_ON_VALUE": 13860,
       "UNRESOLVED_IDENTIFIER": 2003
     },
     "MutationFixpointRounds": 11,
@@ -10516,7 +10516,7 @@
       "method": "POST",
       "route": "/v1/evidence/:id/office-preview",
       "registeringFile": "services/api/src/routes/evidence.routes.ts",
-      "productConsumer": "apps/web/app/(app)/evidence/[id]/_tabs/SelectedFileViewer.tsx:66",
+      "productConsumer": "apps/web/app/(app)/evidence/[id]/_tabs/SelectedFileViewer.tsx:71",
       "machineConsumer": null,
       "authorization": "AUTHENTICATED",
       "classification": "TARGET_COMPLETE",
@@ -31751,8 +31751,8 @@
       }
     },
     {
-      "writerId": "services/api/src/routes/evidence.routes.ts#evidence.update@14421",
-      "terminalLocation": "services/api/src/routes/evidence.routes.ts:14421",
+      "writerId": "services/api/src/routes/evidence.routes.ts#evidence.update@14427",
+      "terminalLocation": "services/api/src/routes/evidence.routes.ts:14427",
       "file": "services/api/src/routes/evidence.routes.ts",
       "enclosingDeclaration": "evidenceRoutes",
       "kind": "DATABASE",
@@ -31850,8 +31850,8 @@
       }
     },
     {
-      "writerId": "services/api/src/routes/evidence.routes.ts#evidence.updateMany@17210",
-      "terminalLocation": "services/api/src/routes/evidence.routes.ts:17210",
+      "writerId": "services/api/src/routes/evidence.routes.ts#evidence.updateMany@17216",
+      "terminalLocation": "services/api/src/routes/evidence.routes.ts:17216",
       "file": "services/api/src/routes/evidence.routes.ts",
       "enclosingDeclaration": "evidenceRoutes",
       "kind": "DATABASE",
@@ -31883,8 +31883,8 @@
       }
     },
     {
-      "writerId": "services/api/src/routes/evidence.routes.ts#evidence.updateMany@17227",
-      "terminalLocation": "services/api/src/routes/evidence.routes.ts:17227",
+      "writerId": "services/api/src/routes/evidence.routes.ts#evidence.updateMany@17233",
+      "terminalLocation": "services/api/src/routes/evidence.routes.ts:17233",
       "file": "services/api/src/routes/evidence.routes.ts",
       "enclosingDeclaration": "evidenceRoutes",
       "kind": "DATABASE",
@@ -32378,8 +32378,8 @@
       }
     },
     {
-      "writerId": "services/api/src/routes/evidence.routes.ts#verificationView.create@17236",
-      "terminalLocation": "services/api/src/routes/evidence.routes.ts:17236",
+      "writerId": "services/api/src/routes/evidence.routes.ts#verificationView.create@17242",
+      "terminalLocation": "services/api/src/routes/evidence.routes.ts:17242",
       "file": "services/api/src/routes/evidence.routes.ts",
       "enclosingDeclaration": "evidenceRoutes",
       "kind": "DATABASE",
@@ -123917,7 +123917,7 @@
       "method": "GET",
       "path": "/public/verify/:id",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/evidence.routes.ts:15104",
+      "registrationEvidence": "services/api/src/routes/evidence.routes.ts:15110",
       "authorizationClass": "PUBLIC_UNGUARDED",
       "authorizationEvidence": [
         "no preHandler and no in-handler guard call was found"
@@ -135925,7 +135925,7 @@
       "method": "GET",
       "path": "/v1/evidence/:id/certifications",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/evidence.routes.ts:14937",
+      "registrationEvidence": "services/api/src/routes/evidence.routes.ts:14943",
       "authorizationClass": "AUTHENTICATED",
       "authorizationEvidence": [
         "requireAuth -> services/api/src/middleware/auth.ts: reaches the session-cookie / bearer-JWT resolution (\"AUTH_JWT_SECRET\")"
@@ -136530,7 +136530,7 @@
       "method": "GET",
       "path": "/v1/evidence/:id/original",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/evidence.routes.ts:14300",
+      "registrationEvidence": "services/api/src/routes/evidence.routes.ts:14306",
       "authorizationClass": "AUTHENTICATED",
       "authorizationEvidence": [
         "requireAuth -> services/api/src/middleware/auth.ts: reaches the session-cookie / bearer-JWT resolution (\"AUTH_JWT_SECRET\")"
@@ -137479,7 +137479,7 @@
       "method": "GET",
       "path": "/v1/evidence/:id/verification-package",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/evidence.routes.ts:14546",
+      "registrationEvidence": "services/api/src/routes/evidence.routes.ts:14552",
       "authorizationClass": "AUTHENTICATED",
       "authorizationEvidence": [
         "requireAuth -> services/api/src/middleware/auth.ts: reaches the session-cookie / bearer-JWT resolution (\"AUTH_JWT_SECRET\")"
@@ -183865,7 +183865,7 @@
       "method": "POST",
       "path": "/v1/evidence/:id/certifications/attest",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/evidence.routes.ts:15014",
+      "registrationEvidence": "services/api/src/routes/evidence.routes.ts:15020",
       "authorizationClass": "AUTHENTICATED",
       "authorizationEvidence": [
         "requireAuth -> services/api/src/middleware/auth.ts: reaches the session-cookie / bearer-JWT resolution (\"AUTH_JWT_SECRET\")"
@@ -183937,7 +183937,7 @@
       "method": "POST",
       "path": "/v1/evidence/:id/certifications/request",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/evidence.routes.ts:14967",
+      "registrationEvidence": "services/api/src/routes/evidence.routes.ts:14973",
       "authorizationClass": "AUTHENTICATED",
       "authorizationEvidence": [
         "requireAuth -> services/api/src/middleware/auth.ts: reaches the session-cookie / bearer-JWT resolution (\"AUTH_JWT_SECRET\")"
@@ -184009,7 +184009,7 @@
       "method": "POST",
       "path": "/v1/evidence/:id/certifications/revoke",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/evidence.routes.ts:15062",
+      "registrationEvidence": "services/api/src/routes/evidence.routes.ts:15068",
       "authorizationClass": "AUTHENTICATED",
       "authorizationEvidence": [
         "requireAuth -> services/api/src/middleware/auth.ts: reaches the session-cookie / bearer-JWT resolution (\"AUTH_JWT_SECRET\")"
@@ -184427,8 +184427,8 @@
       "productConsumers": [
         {
           "file": "apps/web/app/(app)/evidence/[id]/_tabs/SelectedFileViewer.tsx",
-          "line": 66,
-          "caller": "load",
+          "line": 71,
+          "caller": "loadPreview",
           "class": "WEB",
           "primitive": "apiFetch",
           "viaResolution": false
@@ -184437,7 +184437,7 @@
       "nonProductConsumers": [],
       "primaryDisposition": "PRODUCT_CONSUMED",
       "dispositionSource": "DERIVED",
-      "dispositionEvidence": "apps/web/app/(app)/evidence/[id]/_tabs/SelectedFileViewer.tsx:66 (load, WEB)",
+      "dispositionEvidence": "apps/web/app/(app)/evidence/[id]/_tabs/SelectedFileViewer.tsx:71 (loadPreview, WEB)",
       "dispositionReason": "reached from a product surface",
       "replacement": null,
       "result": "DISPOSED_PRODUCT_CONSUMED",

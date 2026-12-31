@@ -3,7 +3,7 @@ const MiB = 1024 * 1024;
 function check(ok: unknown): asserts ok {
   if (!ok) throw new Error("Unsupported or oversized document");
 }
-async function bounded(stream: ReadableStream<Uint8Array>, limit: number) {
+export async function readBoundedBytes(stream: ReadableStream<Uint8Array>, limit: number) {
   const reader = stream.getReader();
   const chunks: Uint8Array[] = [];
   let size = 0;
@@ -22,7 +22,7 @@ async function bounded(stream: ReadableStream<Uint8Array>, limit: number) {
   return bytes;
 }
 export async function readOffice(stream: ReadableStream<Uint8Array>, format: string) {
-  const data = await bounded(stream, 16 * MiB);
+  const data = await readBoundedBytes(stream, 16 * MiB);
   const view = new DataView(data.buffer);
   const u16 = (p: number) => view.getUint16(p, true);
   const u32 = (p: number) => view.getUint32(p, true);
@@ -53,7 +53,7 @@ export async function readOffice(stream: ReadableStream<Uint8Array>, format: str
     check(start + u32(p+20) <= end && (method === 0 || method === 8));
     check(decode(data.subarray(local+30, local+30+u16(local+26))) === name);
     const compressed = data.slice(start, start+u32(p+20));
-    const bytes = method === 0 ? compressed : await bounded(
+    const bytes = method === 0 ? compressed : await readBoundedBytes(
       new Blob([compressed]).stream().pipeThrough(new DecompressionStream("deflate-raw")), length);
     check(bytes.length === length);
     const text = decode(bytes);

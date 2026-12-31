@@ -217,7 +217,7 @@ export function VerifyCard({
     <section data-intake-verify-ui={expansionCopy.locale === "de" ? "de" : undefined} data-german-expansion={expansionCopy.locale === "de" ? "de" : undefined} aria-labelledby={headingId} data-testid={testId} data-verify-card style={CARD} {...extra}>
       <div>
         <div style={{ ...VERIFY_TYPO.kicker, fontSize: 11, marginBottom: title ? 6 : 0 }} id={title ? undefined : headingId}>
-          {kicker}
+          {expansionCopy.text(kicker)}
         </div>
         {expansionCopy.text(title ? (
           <h2 id={headingId} style={{ ...VERIFY_TYPO.h3, fontSize: 20, margin: 0 }}>
@@ -441,7 +441,7 @@ export function ItemInventoryTable({ items, addToast }: { items: VerifyEvidenceA
             {items.map((item, index) => (
               <tr key={item.id} data-verify-item={item.id}>
                 <th scope="row" style={{ ...cell, fontWeight: 800 }}>
-                  {item.label || `Item ${index + 1}`}
+                  {item.label && !/^Item [0-9]+$/.test(item.label) ? item.label : expansionCopy.text(item.label || `Item ${index + 1}`)}
                 </th>
                 <td style={cell}>
                   {/* Wire contract D — a technical part is never evidence of a kind. */}

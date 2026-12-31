@@ -14259,8 +14259,12 @@ legalLimitations: toJsonSafe(latest.limitationsSnapshot ?? null),
     { preHandler: requireAuth },
     async (req: FastifyRequest, reply) => {
       reply.header("Cache-Control","private, no-store");
-      const unavailable = () => reply.code(503).send({code:"OFFICE_PREVIEW_UNAVAILABLE"});
-      if (process.env.PROOVRA_OFFICE_PREVIEW !== "1") return unavailable();
+      const unavailable = (reason:string) => {
+        req.log.warn({reason}, "office.preview.unavailable");
+        if (reason === "busy") reply.header("Retry-After","5");
+        return reply.code(503).send({code:"OFFICE_PREVIEW_UNAVAILABLE"});
+      };
+      if (process.env.PROOVRA_OFFICE_PREVIEW !== "1") return unavailable("disabled");
       const id=z.string().uuid().parse((req.params as ParamsId).id);
       const input=z.object({itemId:z.string().uuid()}).strict().safeParse(req.body);
       if (!input.success) return reply.code(400).send({code:"INVALID_PREVIEW_REQUEST"});
@@ -14283,13 +14287,15 @@ legalLimitations: toJsonSafe(latest.limitationsSnapshot ?? null),
       const digest=(part?.sha256 ?? (same ? evidence.fileSha256 : null))?.toLowerCase();
       const format=officePreviewFormat(part?.mimeType ?? (same ? evidence.mimeType : null),
         part?.originalFileName ?? (same ? evidence.originalFileName : null));
-      if (!bucket || !key || !digest || !format) return unavailable();
+      if (!bucket || !key || !digest || !format) return unavailable("metadata");
+      let failure = "converter";
       const pdf=await officePreview({
+        onFailure: reason => { failure = reason; },
         format,digest,size:Number(part?.sizeBytes ?? (same ? evidence.sizeBytes : null)),
         storageUrl:()=>presignGetObject({bucket,key,versionId:versionId ?? null,expiresInSeconds:90,
           responseContentDisposition:"attachment",responseContentType:"application/octet-stream"})
       });
-      if (!pdf) return unavailable();
+      if (!pdf) return unavailable(failure);
       const finalGate=await assertArtifactDownloadAllowed(req,reply,{evidenceId:id,actorUserId,kind:"original"});
       if (!finalGate.allowed) return finalGate.reply;
       req.log.info({evidenceId:id,itemId:input.data.itemId,actorUserId},"office.preview.generated");

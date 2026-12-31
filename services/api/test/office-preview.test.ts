@@ -26,4 +26,21 @@ describe("office preview boundaries", () => {
       expect(fetcher).toHaveBeenCalledWith(await storageUrl(),expect.objectContaining({redirect:"error",credentials:"omit"}));
     }
   });
+  it("queues one overlap, refuses excess work and releases after failure", async()=>{
+    let resume!: (url:string)=>void;
+    const pending = new Promise<string>(resolve=>{resume=resolve;});
+    const first = officePreview({...input,storageUrl:()=>pending});
+    const storageUrl = vi.fn(async()=>"http://storage.invalid/test");
+    const onFailure=vi.fn();
+    const second = officePreview({...input,storageUrl});
+    try {
+      expect(await officePreview({...input,storageUrl,onFailure})).toBeNull();
+      expect(onFailure).toHaveBeenCalledWith("busy");
+      expect(storageUrl).not.toHaveBeenCalled();
+    } finally {
+      resume("http://storage.invalid/test");
+      await Promise.all([first,second]);
+    }
+    expect(storageUrl).toHaveBeenCalledTimes(1);
+  });
 });

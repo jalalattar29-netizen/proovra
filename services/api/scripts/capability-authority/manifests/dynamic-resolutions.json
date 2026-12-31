@@ -37,16 +37,28 @@
       "reviewedAtUtc": "2026-12-29"
     },
     {
-      "site": "apps/web/app/(app)/evidence/[id]/_tabs/SelectedFileViewer.tsx:31",
+      "site": "apps/web/app/(app)/evidence/[id]/_tabs/SelectedFileViewer.tsx:32",
       "class": "OBJECT_STORE",
-      "evidence": "PlainText reads the selected file via viewableSource from a presigned storage GET issued under the original download grant. Credentials are omitted.",
-      "reviewedAtUtc": "2026-12-30"
+      "evidence": "PlainText reads the selected original from presigned storage with credentials omitted.",
+      "reviewedAtUtc": "2026-12-31"
+    },
+    {
+      "site": "apps/web/app/(app)/evidence/[id]/_tabs/SelectedFileViewer.tsx:61",
+      "class": "OBJECT_STORE",
+      "evidence": "original() reads a presigned storage URL for PDF display or Office text fallback. Credentials omitted and redirects rejected.",
+      "reviewedAtUtc": "2026-12-31"
+    },
+    {
+      "site": "apps/web/app/(app)/evidence/[id]/_tabs/SelectedFileViewer.tsx:67",
+      "class": "OBJECT_STORE",
+      "evidence": "PDF preview reads bounded bytes via original(src, signal) at line 61 using the selected file's presigned storage GET. Credentials omitted and redirects rejected. The separate Office preview POST remains an API request.",
+      "reviewedAtUtc": "2026-12-31"
     },
     {
       "site": "apps/web/app/(app)/evidence/[id]/_tabs/SelectedFileViewer.tsx:83",
       "class": "OBJECT_STORE",
-      "evidence": "OfficeContent fallback reads the selected file via viewableSource from a presigned storage GET issued under the original download grant. Credentials are omitted.",
-      "reviewedAtUtc": "2026-12-30"
+      "evidence": "Office text fallback reads original bytes via original(src, signal) at line 61 using the selected file's presigned storage GET. Credentials omitted and redirects rejected. The separate Office preview POST remains an API request.",
+      "reviewedAtUtc": "2026-12-31"
     },
     {
       "site": "apps/web/components/contact-sales-form.tsx:130",
@@ -229,10 +241,10 @@
       "reviewedAtUtc": "2026-12-10"
     },
     {
-      "site": "services/api/src/services/office-preview.ts:45",
+      "site": "services/api/src/services/office-preview.ts:71",
       "class": "OBJECT_STORE",
-      "evidence": "officePreview reads the selected original through storageUrl supplied by presignGetObject. HTTPS only, credentials omitted, redirects rejected.",
-      "reviewedAtUtc": "2026-12-30"
+      "evidence": "Office conversion reads the presigned original via storageUrl with redirects rejected and credentials omitted.",
+      "reviewedAtUtc": "2026-12-31"
     }
   ]
 }

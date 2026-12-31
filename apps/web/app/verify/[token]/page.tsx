@@ -680,7 +680,7 @@ background:
                       whiteSpace: "pre-wrap",
                     }}
                   >
-                    {expansionCopy.text(cleanSummary ?? "No additional event summary provided.")}
+                    {(cleanSummary ?? "No additional event summary provided.").split(" • ").map(part=>expansionCopy.text(part)).join(" • ")}
                   </div>
 
 {expansionCopy.text(forensicMode && (event.prevEventHash || event.eventHash) ? (
@@ -1284,7 +1284,10 @@ export default function VerifyPage() {
     },
   ]
     .filter((field) => Boolean(field.value))
-    .map((field) => ({ label: field.label, value: field.time ? formatDateTime(field.value) : String(field.value) }));
+    .map((field) => ({ label: field.label, value: field.time ? formatDateTime(field.value)
+      : ["Evidence Type", "Evidence Structure", "Acquisition"].includes(field.label)
+        ? expansionCopy.text(String(field.value))
+        : String(field.value) }));
   const recordTabFields = selectRecordTabFields(summaryFields);
 
   const technicalFacts = [
