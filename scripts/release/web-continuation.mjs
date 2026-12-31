@@ -347,6 +347,12 @@ export function decideContinuation(f) {
   // (release/backend success on its revision), not merely running: a release
   // in progress, failed or never verified promotes no web.
   const liveShort = SHORT(live.revision);
+  if (live.revision !== f.headSha) {
+    return out("WAITING_BACKEND", {
+      state: "pending",
+      description: `waiting for backend ${head}; live API is ${liveShort}; web stays at ${web}`,
+    });
+  }
   if (!Array.isArray(f.backendLive)) {
     return out("UNREADABLE_BACKEND", {
       state: "pending",
@@ -756,6 +762,9 @@ export async function runContinuation({
         const vercel = makeVercel({ token: String(env.VERCEL_TOKEN).trim(), projectId: String(env.VERCEL_PROJECT_ID).trim(), teamId: env.VERCEL_TEAM_ID, fetchImpl });
         const dep = (await vercel.productionDeployments()).find((x) => x.sha === facts.headSha);
         if (!dep) throw new Error(`no READY production deployment of ${facts.headSha}`);
+        if ((await gh.mainHead()).sha !== facts.headSha) throw new Error("main moved before promotion");
+        const latestBackend = byContext(await gh.statuses(facts.headSha), BACKEND_STATUS_CONTEXT)[0];
+        if (latestBackend?.state !== "success") throw new Error("backend no longer verified");
         await vercel.promote(dep.id);
         say(`- promoted Vercel deployment ${dep.url ?? dep.id} of ${facts.headSha}`);
         log(`::notice title=Web release promoted::${facts.headSha} promoted through the Vercel API (live API ${la?.revision}).`);
