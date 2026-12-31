@@ -570,7 +570,13 @@ describe("host-release.sh rollback and status", () => {
     expect(r.marks.revision_api).toBe(NEW);
     expect(r.marks.image_drift_api).toBe(`latest (runs ${NEW.slice(0, 7)}; want sha-${NEW.slice(0, 7)})`);
     expect(r.marks.image_drift_worker).toBeUndefined();
-    expect(r.calls.some((l) => /deploy-prod-pull|compose .*up|git checkout|image rm/.test(l))).toBe(false);
+    // An env file path may contain "up". Allow only the read-only ps query.
+    expect(r.calls.some((l) => /deploy-prod-pull|git checkout|image rm/.test(l))).toBe(false);
+    const composeCalls = r.calls.filter((l) => /\bcompose\s/.test(l));
+    expect(composeCalls.length).toBeGreaterThan(0);
+    for (const call of composeCalls) {
+      expect(call).toMatch(/^docker compose --env-file \S+ -f \S+ ps -q proovra-(api|worker)$/);
+    }
   });
 });
 

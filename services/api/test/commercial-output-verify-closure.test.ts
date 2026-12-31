@@ -814,7 +814,9 @@ describe("P2-3 — mobile consumes the canonical output state", () => {
     expect(screen).toMatch(/const reportAvailable = outputs\.reportAvailable \|\| reportState === "READY";/);
     expect(screen).toMatch(/const reportBlocked = downloadBlockedReason\(\{[\s\S]{0,200}available: reportAvailable,/);
     // The Download Report control is disabled on that verdict.
-    const button = screen.slice(screen.indexOf('label="Download Report PDF"'));
+    const reportButtonAt = screen.indexOf('label={mobileCopy("Download Report PDF")}');
+    expect(reportButtonAt).toBeGreaterThanOrEqual(0);
+    const button = screen.slice(reportButtonAt).split("/>")[0];
     expect(button.slice(0, 600)).toMatch(/disabled=\{reportBlocked !== null \|\|/);
     expect(button.slice(0, 600)).toMatch(/onPress=\{\(\) => void downloadReport\(\)\}/);
     // …and the verdict is "blocked" for anything that is not available.
