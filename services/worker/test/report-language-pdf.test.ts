@@ -35,3 +35,18 @@ it('translates all six storage details once and still rejects unknown wording',(
  }
  expect(()=>ownedReportText('Unknown storage signal for regression testing.')).toThrow();
 });
+
+it("translates dynamic German OTS report sentences and preserves verification facts",()=>{
+  for (const [en,de] of [
+    ["Merkle root matches Bitcoin block 982406; 8 confirmations at 2026-12-31 07:48:21 UTC.",
+     "Merkle-Wurzel stimmt mit Bitcoin-Block 982406 überein; 8 Bestätigungen am 2026-12-31 07:48:21 UTC."],
+    ["Merkle root matches Bitcoin block 123456; 12 confirmations at 2026-11-02 18:31:00 UTC.",
+     "Merkle-Wurzel stimmt mit Bitcoin-Block 123456 überein; 12 Bestätigungen am 2026-11-02 18:31:00 UTC."],
+    ["The proof matches Bitcoin block 123456; 2 of 6 confirmations recorded.",
+     "Der Nachweis stimmt mit Bitcoin-Block 123456 überein; 2 von 6 Bestätigungen erfasst."]
+  ]) {
+    expect(ownedReportText(en)).toBe(de);
+    expect(ownedReportText(de)).toBe(de);
+  }
+  expect(()=>ownedReportText("Unreviewed OTS wording for regression testing.")).toThrow();
+});

@@ -2351,5 +2351,7 @@
   "Embedded previews are reviewer aids": "Eingebettete Vorschauen dienen als Prüfhilfen",
   "Location metadata was not recorded for this evidence": "Für diesen Beweis wurden keine Standortmetadaten erfasst",
   "Location metadata was recorded incompletely": "Standortmetadaten wurden unvollständig erfasst",
-  "paired with this report": "mit diesem Bericht verknüpft"
+  "paired with this report": "mit diesem Bericht verknüpft",
+  "Merkle root matches Bitcoin block {0}; {1} confirmations at {2}.": "Merkle-Wurzel stimmt mit Bitcoin-Block {0} überein; {1} Bestätigungen am {2}.",
+  "The proof matches Bitcoin block {0}; {1} of {2} confirmations recorded.": "Der Nachweis stimmt mit Bitcoin-Block {0} überein; {1} von {2} Bestätigungen erfasst."
 }
