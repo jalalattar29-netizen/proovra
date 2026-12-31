@@ -228,10 +228,10 @@
       "reanchoredBy": "team remediation stage D (T-078): the escalations console became the Monitoring Escalations section (EscalationsSection in escalations/_section.tsx); the act() helper and its four literal actions are unchanged."
     },
     {
-      "site": "apps/mobile/src/ui/criteria-draft-editor.tsx:272",
+      "site": "apps/mobile/src/ui/criteria-draft-editor.tsx:275",
       "helper": "buildCriteriaActionPath(setId, \"duplicate\") — a literal action",
       "callSitesRead": [
-        "apps/mobile/src/ui/criteria-draft-editor.tsx:272"
+        "apps/mobile/src/ui/criteria-draft-editor.tsx:275"
       ],
       "routes": [
         "POST /v1/reviewer-criteria/:setId/duplicate"
@@ -240,14 +240,14 @@
       "reviewedAtUtc": "2026-09-22"
     },
     {
-      "site": "apps/mobile/app/(tabs)/notifications.tsx:184",
+      "site": "apps/mobile/app/(tabs)/notifications.tsx:186",
       "helper": "inboxItemActionPath(itemKey, action) — action is the InboxItemAction union; re-anchored to :184 on 2026-11-16 (four import lines added above it; earlier to :180 on 2026-10-17: the KPI grid left the screen); earlier from :184, :176 (the localised notification text imports moved the lines; earlier from :156); replaces the :103 (remind) and :127 entries, whose calls 9266916 merged into act()",
       "callSitesRead": [
-        "apps/mobile/app/(tabs)/notifications.tsx:184",
-        "apps/mobile/app/(tabs)/notifications.tsx:214",
-        "apps/mobile/app/(tabs)/notifications.tsx:503",
-        "apps/mobile/app/(tabs)/notifications.tsx:514",
-        "apps/mobile/app/(tabs)/notifications.tsx:523"
+        "apps/mobile/app/(tabs)/notifications.tsx:186",
+        "apps/mobile/app/(tabs)/notifications.tsx:216",
+        "apps/mobile/app/(tabs)/notifications.tsx:505",
+        "apps/mobile/app/(tabs)/notifications.tsx:516",
+        "apps/mobile/app/(tabs)/notifications.tsx:525"
       ],
       "routes": [
         "POST /v1/me/inbox/items/:itemKey/read",
@@ -259,11 +259,11 @@
       "reviewedAtUtc": "2026-09-25"
     },
     {
-      "site": "apps/mobile/app/(stack)/settings/reviewer-criteria.tsx:155",
+      "site": "apps/mobile/app/(stack)/settings/reviewer-criteria.tsx:157",
       "helper": "buildCriteriaActionPath(set.id, action) — action is CriteriaAction (\"publish\" | \"duplicate\" | \"retire\"); re-anchored from :175",
       "callSitesRead": [
-        "apps/mobile/app/(stack)/settings/reviewer-criteria.tsx:155",
-        "apps/mobile/app/(stack)/settings/reviewer-criteria.tsx:262",
+        "apps/mobile/app/(stack)/settings/reviewer-criteria.tsx:157",
+        "apps/mobile/app/(stack)/settings/reviewer-criteria.tsx:264",
         "apps/mobile/src/product/reviewer-criteria.ts:164"
       ],
       "routes": [
@@ -275,11 +275,11 @@
       "reviewedAtUtc": "2026-09-25"
     },
     {
-      "site": "apps/mobile/app/(stack)/settings/security.tsx:258",
+      "site": "apps/mobile/app/(stack)/settings/security.tsx:260",
       "helper": "buildIdentityLinkPath(mode) — mode is \"google\" | \"apple\"",
       "callSitesRead": [
-        "apps/mobile/app/(stack)/settings/security.tsx:255",
-        "apps/mobile/app/(stack)/settings/security.tsx:258",
+        "apps/mobile/app/(stack)/settings/security.tsx:257",
+        "apps/mobile/app/(stack)/settings/security.tsx:260",
         "apps/mobile/src/product/account-security.ts"
       ],
       "routes": [
@@ -312,10 +312,10 @@
       "reviewedAtUtc": "2026-10-09"
     },
     {
-      "site": "apps/mobile/app/(stack)/evidence-request/[id].tsx:244",
+      "site": "apps/mobile/app/(stack)/evidence-request/[id].tsx:246",
       "helper": "buildRequestTransitionPath(id, \"send\") — a literal transition",
       "callSitesRead": [
-        "apps/mobile/app/(stack)/evidence-request/[id].tsx:244"
+        "apps/mobile/app/(stack)/evidence-request/[id].tsx:246"
       ],
       "routes": [
         "POST /v1/evidence-requests/:id/send"
@@ -324,12 +324,12 @@
       "reviewedAtUtc": "2026-09-25"
     },
     {
-      "site": "apps/mobile/app/(stack)/evidence-request/[id].tsx:264",
+      "site": "apps/mobile/app/(stack)/evidence-request/[id].tsx:266",
       "helper": "buildRequestTransitionPath(id, transition) — transition is the pending action button; re-anchored from :119",
       "callSitesRead": [
-        "apps/mobile/app/(stack)/evidence-request/[id].tsx:264",
-        "apps/mobile/app/(stack)/evidence-request/[id].tsx:452",
-        "apps/mobile/app/(stack)/evidence-request/[id].tsx:725",
+        "apps/mobile/app/(stack)/evidence-request/[id].tsx:266",
+        "apps/mobile/app/(stack)/evidence-request/[id].tsx:454",
+        "apps/mobile/app/(stack)/evidence-request/[id].tsx:727",
         "apps/mobile/src/product/evidence-requests.ts:288"
       ],
       "routes": [
@@ -341,10 +341,10 @@
       "reviewedAtUtc": "2026-09-25"
     },
     {
-      "site": "apps/mobile/app/(stack)/evidence-request/[id].tsx:290",
+      "site": "apps/mobile/app/(stack)/evidence-request/[id].tsx:292",
       "helper": "buildRequestTransitionPath(id, \"needs-more-info\") — a literal transition",
       "callSitesRead": [
-        "apps/mobile/app/(stack)/evidence-request/[id].tsx:290"
+        "apps/mobile/app/(stack)/evidence-request/[id].tsx:292"
       ],
       "routes": [
         "POST /v1/evidence-requests/:id/needs-more-info"
@@ -353,13 +353,13 @@
       "reviewedAtUtc": "2026-09-25"
     },
     {
-      "site": "apps/mobile/src/ui/evidence-declarations.tsx:131",
+      "site": "apps/mobile/src/ui/evidence-declarations.tsx:133",
       "helper": "buildDeclarationActionPath(evidenceId, p.action) — action is \"request\" | \"attest\" | \"revoke\"",
       "callSitesRead": [
-        "apps/mobile/src/ui/evidence-declarations.tsx:131",
-        "apps/mobile/src/ui/evidence-declarations.tsx:162",
-        "apps/mobile/src/ui/evidence-declarations.tsx:168",
-        "apps/mobile/src/ui/evidence-declarations.tsx:170"
+        "apps/mobile/src/ui/evidence-declarations.tsx:133",
+        "apps/mobile/src/ui/evidence-declarations.tsx:164",
+        "apps/mobile/src/ui/evidence-declarations.tsx:170",
+        "apps/mobile/src/ui/evidence-declarations.tsx:172"
       ],
       "routes": [
         "POST /v1/evidence/:id/certifications/request",
@@ -370,11 +370,11 @@
       "reviewedAtUtc": "2026-09-25"
     },
     {
-      "site": "apps/mobile/src/ui/evidence-discussion.tsx:493",
+      "site": "apps/mobile/src/ui/evidence-discussion.tsx:497",
       "helper": "buildThreadActionPath(threadId, action) — action is ThreadAction (\"resolve\" | \"reopen\" | \"assign\" | \"escalate\")",
       "callSitesRead": [
-        "apps/mobile/src/ui/evidence-discussion.tsx:493",
-        "apps/mobile/src/ui/evidence-discussion.tsx:477",
+        "apps/mobile/src/ui/evidence-discussion.tsx:497",
+        "apps/mobile/src/ui/evidence-discussion.tsx:481",
         "apps/mobile/src/product/evidence-discussion.ts:16"
       ],
       "routes": [
@@ -387,12 +387,12 @@
       "reviewedAtUtc": "2026-09-25"
     },
     {
-      "site": "apps/mobile/src/ui/org-workspace-lifecycle.tsx:49",
+      "site": "apps/mobile/src/ui/org-workspace-lifecycle.tsx:51",
       "helper": "buildOrgWorkspaceLifecyclePath(orgId, workspaceId, action) — action is OrgWorkspaceAction (\"suspend\" | \"resume\")",
       "callSitesRead": [
-        "apps/mobile/src/ui/org-workspace-lifecycle.tsx:49",
-        "apps/mobile/src/ui/org-workspace-lifecycle.tsx:88",
-        "apps/mobile/src/ui/org-workspace-lifecycle.tsx:109"
+        "apps/mobile/src/ui/org-workspace-lifecycle.tsx:51",
+        "apps/mobile/src/ui/org-workspace-lifecycle.tsx:90",
+        "apps/mobile/src/ui/org-workspace-lifecycle.tsx:111"
       ],
       "routes": [
         "POST /v1/orgs/:id/workspaces/:teamId/suspend",
@@ -402,12 +402,12 @@
       "reviewedAtUtc": "2026-09-25"
     },
     {
-      "site": "apps/mobile/app/(stack)/billing.tsx:530",
+      "site": "apps/mobile/app/(stack)/billing.tsx:532",
       "helper": "checkoutRequest(purchase, provider, currency).path — a closed route table (apps/mobile/src/product/billing-purchase.ts)",
       "callSitesRead": [
-        "apps/mobile/app/(stack)/billing.tsx:428",
-        "apps/mobile/app/(stack)/billing.tsx:519",
-        "apps/mobile/app/(stack)/billing.tsx:530",
+        "apps/mobile/app/(stack)/billing.tsx:430",
+        "apps/mobile/app/(stack)/billing.tsx:521",
+        "apps/mobile/app/(stack)/billing.tsx:532",
         "apps/mobile/src/product/billing-purchase.ts"
       ],
       "routes": [
@@ -422,11 +422,11 @@
       "reviewedAtUtc": "2026-09-25"
     },
     {
-      "site": "apps/mobile/app/(stack)/billing.tsx:461",
+      "site": "apps/mobile/app/(stack)/billing.tsx:463",
       "helper": "planChangeRequest(plan, confirmStorageEnding).path — a one-route table (apps/mobile/src/product/billing-purchase.ts:69)",
       "callSitesRead": [
-        "apps/mobile/app/(stack)/billing.tsx:458",
-        "apps/mobile/app/(stack)/billing.tsx:461",
+        "apps/mobile/app/(stack)/billing.tsx:460",
+        "apps/mobile/app/(stack)/billing.tsx:463",
         "apps/mobile/src/product/billing-purchase.ts"
       ],
       "routes": [
@@ -436,11 +436,11 @@
       "reviewedAtUtc": "2026-11-16"
     },
     {
-      "site": "apps/mobile/app/(stack)/billing.tsx:394",
+      "site": "apps/mobile/app/(stack)/billing.tsx:396",
       "helper": "payPalReturnConfirmation(response, provider).path — a closed route table (apps/mobile/src/product/billing-purchase.ts)",
       "callSitesRead": [
-        "apps/mobile/app/(stack)/billing.tsx:394",
-        "apps/mobile/app/(stack)/billing.tsx:549",
+        "apps/mobile/app/(stack)/billing.tsx:396",
+        "apps/mobile/app/(stack)/billing.tsx:551",
         "apps/mobile/src/product/billing-purchase.ts"
       ],
       "routes": [
@@ -492,10 +492,10 @@
       "reviewedAtUtc": "2026-11-19"
     },
     {
-      "site": "apps/mobile/src/ui/ownership-offers.tsx:54",
+      "site": "apps/mobile/src/ui/ownership-offers.tsx:56",
       "helper": "buildOwnershipOfferActionPath(teamId, offerId, action) (apps/mobile/src/product/workspace-people.ts:975) — action is \"accept\" | \"decline\" | \"cancel\"",
       "callSitesRead": [
-        "apps/mobile/src/ui/ownership-offers.tsx:54",
+        "apps/mobile/src/ui/ownership-offers.tsx:56",
         "apps/mobile/src/product/workspace-people.ts:975"
       ],
       "routes": [
@@ -505,10 +505,10 @@
       "reviewedAtUtc": "2026-11-19"
     },
     {
-      "site": "apps/mobile/src/ui/ownership-offers.tsx:72",
+      "site": "apps/mobile/src/ui/ownership-offers.tsx:74",
       "helper": "buildOwnershipOfferActionPath(teamId, offerId, action) (apps/mobile/src/product/workspace-people.ts:975) — action is \"accept\" | \"decline\" | \"cancel\"",
       "callSitesRead": [
-        "apps/mobile/src/ui/ownership-offers.tsx:72",
+        "apps/mobile/src/ui/ownership-offers.tsx:74",
         "apps/mobile/src/product/workspace-people.ts:975"
       ],
       "routes": [
@@ -518,10 +518,10 @@
       "reviewedAtUtc": "2026-11-19"
     },
     {
-      "site": "apps/mobile/src/ui/workspace-ownership-transfer.tsx:88",
+      "site": "apps/mobile/src/ui/workspace-ownership-transfer.tsx:90",
       "helper": "buildOwnershipOfferActionPath(teamId, offerId, action) (apps/mobile/src/product/workspace-people.ts:975) — action is \"accept\" | \"decline\" | \"cancel\"",
       "callSitesRead": [
-        "apps/mobile/src/ui/workspace-ownership-transfer.tsx:88",
+        "apps/mobile/src/ui/workspace-ownership-transfer.tsx:90",
         "apps/mobile/src/product/workspace-people.ts:975"
       ],
       "routes": [

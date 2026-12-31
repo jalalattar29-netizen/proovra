@@ -135,6 +135,12 @@ jobs:
       SCHEMA_VALIDATION_FAIL_FAST: "true"
 
     steps:
+      - name: Reserve the test MinIO port before outbound downloads
+        shell: bash
+        run: |
+          set -euo pipefail
+          reserved=$(sysctl -n net.ipv4.ip_local_reserved_ports)
+          sudo sysctl -w "net.ipv4.ip_local_reserved_ports=${reserved:+$reserved,}59000"
       - uses: actions/checkout@v4
 
       - uses: actions/setup-node@v4
