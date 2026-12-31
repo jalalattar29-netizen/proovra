@@ -423,12 +423,14 @@ export async function main(env = process.env) {
       `API-facing diff ${Array.isArray(apiFacingDiff) ? apiFacingDiff.length : "unknown"}; ` +
       `live web ${liveWeb.url ?? "-"} ${liveWeb.error ? `error ${liveWeb.error}` : `revision ${liveWeb.revision}`} -> ${staleness.state}${staleness.why ? ` (${staleness.why})` : ""}`,
   );
+  const decision = decide({ env, changedFiles: null, own, live, apiFacingDiff, staleness });
+  if (!decision.build) return decision;
   // Production must wait for this revision, even on a web-only change.
   const sha = env.VERCEL_GIT_COMMIT_SHA;
   if (!/^[0-9a-f]{40}$/.test(sha ?? "") || !live?.ok || live.revision !== sha) {
     return { build: false, reason: "waiting for the live API to serve this exact production commit" };
   }
-  return decide({ env, changedFiles: null, own, live, apiFacingDiff, staleness });
+  return decision;
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

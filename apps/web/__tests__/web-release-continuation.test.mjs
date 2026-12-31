@@ -740,10 +740,16 @@ test("G — after a web rollback Vercel stops auto-assigning: the next compatibl
   w.env.VERCEL_TOKEN = "vt";
   w.env.VERCEL_PROJECT_ID = "prj_web";
   r = await w.run();
+  assert.equal(r.outcome, "WAITING_BACKEND");
+  assert.equal(promotes.length, 0);
+  assert.equal(w.hookCalls.length, 0);
+  w.api = { status: 200, contract: 1, revision: C1, epoch: 4 };
+  w.addStatus(C1, BACKEND_STATUS_CONTEXT, "success", "backend live at 111111111");
+  r = await w.run();
   assert.equal(r.outcome, "PROMOTE");
   assert.equal(r.code, 0);
   assert.deepEqual(promotes.map((u) => u.split("?")[0]), ["https://api.vercel.com/v10/projects/prj_web/promote/dpl_c1"]);
-  assert.match(w.lastOurs(C1).description, /^promoted web 111111111 via the Vercel API \(api 000000000 epoch 4\)/);
+  assert.match(w.lastOurs(C1).description, /^promoted web 111111111 via the Vercel API \(api 111111111 epoch 4\)/);
   assert.equal(w.hookCalls.length, 0, "a promotion is not a rebuild");
 
   // The next run inside the in-flight window does not promote again.

@@ -221,8 +221,8 @@ test("only the canonical surface finalizes — the screens stage", () => {
     "../app/(stack)/continuous-capture.tsx",
   ]) {
     assert.match(read(file), /review and finish it in Capture/);
-    assert.match(read(file), /label="Review in Capture"/);
-    assert.match(read(file), /label="Capture another"/);
+    assert.match(read(file), /label=\{mobileCopy\("Review in Capture"\)\}/);
+    assert.match(read(file), /label=\{mobileCopy\("Capture another"\)\}/);
   }
 });
 

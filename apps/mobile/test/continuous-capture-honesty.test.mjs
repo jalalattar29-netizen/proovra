@@ -50,7 +50,7 @@ test("each staging step fails with its own sentence, and a staging failure KEEPS
   // Any other exit from an opened session releases it on the server.
   // PRO-NB-03: through the release-or-keep rule, so an unanswered release is retried.
   assert.match(screen, /await releaseDirectSessionOrKeep\(active\.session, active\.evidenceId, \{ discard: discardDirectCaptureSession, keep: keepUnreleased \}\)/);
-  assert.match(screen, /label="Start a new recording"/);
+  assert.match(screen, /label=\{mobileCopy\("Start a new recording"\)\}/);
   assert.ok(!/"Could not finalize the evidence\."/.test(screen));
 });
 

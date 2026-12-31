@@ -1,3 +1,4 @@
+import { useOptionalLocale } from "../locale-context";
 import { useMobileCopy } from "../mobile-copy";
 /**
  * CAPTURE SESSION STATUS (T-14 CaptureSessionPanel) — the web rail's session
@@ -25,8 +26,12 @@ const VISIBLE_LIMIT = 4;
 
 function IssueGroup({ title, issues, color }: { title: "Blockers" | "Warnings"; issues: ReadonlyArray<SessionReadinessIssue>; color: string }) {
   const mobileCopy = useMobileCopy();
+  const de = useOptionalLocale() === "de";
   const visible = issues.slice(0, VISIBLE_LIMIT);
   const overflow = issues.length - visible.length;
+  const more = title === "Warnings"
+    ? (de ? (overflow === 1 ? "weitere Warnung" : "weitere Warnungen") : (overflow === 1 ? "more warning" : "more warnings"))
+    : (de ? (overflow === 1 ? "weitere Blockade" : "weitere Blockaden") : (overflow === 1 ? "more blocker" : "more blockers"));
   return (
     <View style={{ gap: 4 }} testID={`capture-signals-${title.toLowerCase()}`}>
       <ProovraText variant="label" weight="semibold" color={color}>{`${mobileCopy(title)} ${issues.length}`}</ProovraText>
@@ -36,7 +41,7 @@ function IssueGroup({ title, issues, color }: { title: "Blockers" | "Warnings"; 
           {issue.detail ? <ProovraText variant="label" color={theme.color.ink.secondary}>{issue.detail}</ProovraText> : null}
         </View>
       ))}
-      {overflow > 0 ? <ProovraText variant="label" color={theme.color.ink.muted}>{`+${overflow} ${mobileCopy(title)}`}</ProovraText> : null}
+      {overflow > 0 ? <ProovraText variant="label" color={theme.color.ink.muted}>{`+${overflow} ${more}`}</ProovraText> : null}
     </View>
   );
 }

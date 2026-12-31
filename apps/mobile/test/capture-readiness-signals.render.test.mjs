@@ -30,3 +30,10 @@ test("with nothing to report, one all-clear row in words", async () => {
   assert.ok(r.hasText("✓ No blockers") && r.hasText("✓ No warnings"));
   assert.equal(r.byTestId("capture-signals-blockers").length, 0);
 });
+
+test("the cap counts a single extra blocker and warning", async () => {
+  const group = severity => [1,2,3,4,5].map(i => issue(i, severity));
+  const r = await render({ blockers: group("blocker"), warnings: group("warning") });
+  assert.ok(r.hasText("+1 more blocker"));
+  assert.ok(r.hasText("+1 more warning"));
+});

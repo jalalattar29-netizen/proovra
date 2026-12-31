@@ -191,7 +191,7 @@ test("AUD-0047: an API without sharedWorkspaces reads as none", () => {
 
 test("AUD-0047: the Spaces screen renders the shared group through the same row and switch", () => {
   const screen = readFileSync(resolve(HERE, "../app/(stack)/spaces.tsx"), "utf8");
-  const at = screen.indexOf('title="Shared with you"');
+  const at = screen.indexOf('title={mobileCopy("Shared with you")}');
   assert.ok(at > 0, "Shared with you section");
   assert.match(screen.slice(at, at + 700), /view\.shared\.map[\s\S]*<SpaceRow[\s\S]*onSwitch=\{\(\) => void switchTo\(s\)\}/);
 });

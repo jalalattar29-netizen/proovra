@@ -347,12 +347,6 @@ export function decideContinuation(f) {
   // (release/backend success on its revision), not merely running: a release
   // in progress, failed or never verified promotes no web.
   const liveShort = SHORT(live.revision);
-  if (live.revision !== f.headSha) {
-    return out("WAITING_BACKEND", {
-      state: "pending",
-      description: `waiting for backend ${head}; live API is ${liveShort}; web stays at ${web}`,
-    });
-  }
   if (!Array.isArray(f.backendLive)) {
     return out("UNREADABLE_BACKEND", {
       state: "pending",
@@ -376,6 +370,13 @@ export function decideContinuation(f) {
     return out("HELD_BACKEND_UNVERIFIED", {
       state: "failure",
       description: `held: backend ${liveShort} is not verified (${String(backend.description ?? "").slice(0, 60)}); web stays at ${web}`,
+    });
+  }
+
+  if (live.revision !== f.headSha) {
+    return out("WAITING_BACKEND", {
+      state: "pending",
+      description: `waiting for backend ${head}; live API is ${liveShort}; web stays at ${web}`,
     });
   }
 
