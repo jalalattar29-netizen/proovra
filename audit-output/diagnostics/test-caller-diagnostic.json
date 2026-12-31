@@ -5,9 +5,9 @@
   "supersedes": "audit-output/phase12-final-remediation/route-consumers/route-consumers.json",
   "schemaVersion": "test-caller-diagnostic@1",
   "analyzerHash": "20982627ed761fe269f015163b836b3b9fe3fbf295d59b936be52fcf3494ab2c",
-  "capabilityRouteInventoryHash": "44d033184c0b8732a6ab7f6d04a9422c9918271ffa1ad07dcc1c0f5b6f9e9de6",
+  "capabilityRouteInventoryHash": "e35b05b9077859bf27332d1d8d819bc8f740ba8f822c65b4812a234372fc6af9",
   "totals": {
-    "routes": 1292,
+    "routes": 1293,
     "routesWithAnyTestCaller": 60,
     "testOnlyRoutes": 8,
     "testCallSites": 160,
@@ -5243,6 +5243,12 @@
       ]
     },
     {
+      "routeId": "POST /v1/evidence/:id/office-preview",
+      "testCallerCount": 0,
+      "testOnly": false,
+      "testCallerFiles": []
+    },
+    {
       "routeId": "POST /v1/evidence/:id/owner-destruction-approval",
       "testCallerCount": 0,
       "testOnly": false,
@@ -7901,5 +7907,5 @@
       "testCallerFiles": []
     }
   ],
-  "contentHash": "8458b07eed520135fd123a0a663e8aae77dd3d0d62a0040730f51ed7bf51498b"
+  "contentHash": "cf7c6a1dae78c71fb5cd49e8a1d9a3992081d32d0e0374f28f03a426a6bd02fd"
 }

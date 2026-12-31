@@ -75,14 +75,14 @@ export function VerificationMatrixSection({ matrix }: { matrix: VerificationMatr
         {expansionCopy.text(sentence)}
       </p>
       {matrix.rows.map((row) => {
-        const ots = otsMatrixRowPresentation(row);
+        const ots = otsMatrixRowPresentation(row, expansionCopy.locale === "de" ? "de" : "en");
         return (
           <Row
             key={row.key}
             testId={`verify-matrix-row-${row.key}`}
             label={expansionCopy.text(row.label)}
             state={MATRIX_ROW_STATE[row.status]}
-            badge={ots ? ots.badge : (row.statusLabel ?? VERIFICATION_STATUS_LABELS[row.status])}
+            badge={ots ? ots.badge : expansionCopy.text(row.statusLabel ?? VERIFICATION_STATUS_LABELS[row.status])}
             tone={ots?.tone}
             detail={expansionCopy.text(row.statement)}
           />
@@ -339,7 +339,7 @@ export default function BasicVerificationView({
     ...data.anchoring,
     state: data.anchoring.otsState,
     verification: data.anchoring.otsVerification,
-  });
+  }, expansionCopy.locale === "de" ? "de" : "en");
   const otsFacts = (expansionCopy.locale === "de" ? OTS_ANCHORING_COPY.de : OTS_ANCHORING_COPY.en).facts;
   const otsDetail = (
     <>

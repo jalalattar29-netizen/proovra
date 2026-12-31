@@ -1,5 +1,14 @@
 /** Display-only translations. Canonical consent, file bytes and wire values stay unchanged. */
 export const INTAKE_VERIFY_MESSAGES = [
+  {"en": "Document Evidence", "de": "Dokument"},
+  {"en": "Uploaded to PROOVRA", "de": "Auf PROOVRA hochgeladen"},
+  {"en": "Withheld by the record’s disclosure policy", "de": "Gemäß den Freigaberegeln des Datensatzes ausgeblendet"},
+  {"en": "Results: Live (recomputed at request time)", "de": "Live-Ergebnisse (bei jeder Anfrage neu berechnet)"},
+  {"en": "Core integrity verified", "de": "Kernintegrität verifiziert"},
+  {"en": "Signature verified", "de": "Signatur verifiziert"},
+  {"en": "Evidence record created", "de": "Beweismitteldatensatz erstellt"},
+  {"en": "Timestamp token and certificate chain validated; qualified-service status was not independently evaluated.", "de": "Zeitstempeltoken und Zertifikatskette wurden validiert. Ob der Dienst qualifiziert ist, wurde nicht unabhängig geprüft."},
+  {"en": "RFC 3161 timestamp validated. Timestamp token and certificate chain validated; qualified-service status was not independently evaluated.", "de": "Zeitstempel nach RFC 3161 validiert. Zeitstempeltoken und Zertifikatskette wurden validiert. Ob der Dienst qualifiziert ist, wurde nicht unabhängig geprüft."},
   {"en":"Links you moved out of the default view.","de":"Links, die Sie aus der Standardansicht entfernt haben."},
   {"en":"A link can appear in more than one count — these are filters, not a breakdown of the total.","de":"Ein Link kann mehrfach gezählt werden. Die Filter ergeben zusammen keine Gesamtsumme."},
   {"en":"Actions","de":"Aktionen"},
@@ -4569,7 +4578,7 @@ export const INTAKE_VERIFY_MESSAGES = [
   },
   {
     "en": "Pending calendar",
-    "de": "Ausstehender Kalender"
+    "de": "Bestätigung durch OpenTimestamps ausstehend"
   },
   {
     "en": "The OpenTimestamps proof could not be read.",

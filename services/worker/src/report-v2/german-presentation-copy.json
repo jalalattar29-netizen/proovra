@@ -7735,7 +7735,7 @@
       "end": 1346,
       "en": "Evidence Snapshot",
       "markers": [],
-      "de": "Beweismittelmomentaufnahme",
+      "de": "Beweismittel im Überblick",
       "leading": "",
       "trailing": ""
     },
@@ -7878,7 +7878,7 @@
       "end": 9,
       "en": "Lead Item",
       "markers": [],
-      "de": "Führendes Element",
+      "de": "Hauptdatei",
       "leading": "",
       "trailing": ""
     },
@@ -9892,7 +9892,7 @@
       "end": 9,
       "en": "Lead Item",
       "markers": [],
-      "de": "Führendes Element",
+      "de": "Hauptdatei",
       "leading": "",
       "trailing": ""
     },

@@ -193,6 +193,13 @@ main() {
     fail "the server checkout has modified TRACKED files; refusing to overwrite them (review 'git status', then retry)."
   git cat-file -e "${SHA}^{commit}" 2>/dev/null ||
     fail "commit ${SHA} is not in the server checkout after 'git fetch' — is it pushed to origin?"
+  local old_office="" old_project=""
+  if [ "$MODE" = rollback ] && [ -f infra/office-preview/compose.yml ] && [ -n "$CUR_CID" ]; then
+    old_project="$(docker inspect --format '{{index .Config.Labels "com.docker.compose.project"}}' "$CUR_CID")"
+    if [[ "$old_project" =~ ^[a-z0-9][a-z0-9_-]*$ ]]; then
+      old_office="$(docker ps -q --filter "label=com.docker.compose.project=$old_project" --filter "label=com.docker.compose.service=office-preview")"
+    fi
+  fi
   git checkout --quiet --detach "${SHA}"
 
   # --- pull + prove the bytes are the release ---------------------------------
@@ -205,6 +212,20 @@ main() {
     echo "  verified ${ref} revision=${rev} digest=$(docker image inspect --format '{{join .RepoDigests ","}}' "${ref}")"
   done
 
+  # Resolve the reviewed release tag once. Pin the exact pulled manifest in Compose.
+  local office_file=infra/office-preview/compose.yml office_ref="" office_repo
+  local -a office_args=()
+  if [ -f "$office_file" ]; then
+    office_repo="ghcr.io/${GHCR_OWNER}/proovra-office-preview"
+    docker pull "$office_repo:$TAG"
+    office_ref="$(docker image inspect --format '{{range .RepoDigests}}{{println .}}{{end}}' "$office_repo:$TAG" |
+      awk -v prefix="$office_repo@" 'index($0,prefix)==1 {print;exit}')"
+    [[ "${office_ref#*@}" =~ ^sha256:[0-9a-f]{64}$ ]] || fail "No Office digest for $TAG"
+    [ "$(image_revision "$office_ref")" = "$SHA" ] || fail "Wrong Office revision"
+    export OFFICE_PREVIEW_IMAGE="$office_ref"
+    docker compose --env-file "$COMPOSE_ENV_FILE" -f "$COMPOSE_FILE" -f "$office_file" config -q
+  fi
+
   # --- the database must already have what this image reads -------------------
   echo "Runtime schema gate (read-only, from the new image)..."
   compose run --rm --no-deps -T --entrypoint node "${API_SVC}" scripts/runtime-schema-gate.mjs ||
@@ -212,8 +233,19 @@ main() {
 
   # --- worker first on a deploy, API first on a rollback (ORDER above) --------
   # A failure of the FIRST service stops here: the second is never touched.
+  # Start only immediately before the API. Schema checks must not create the IPC volume.
+  start_office() {
+    [ -n "$office_ref" ] || return 0
+    office_args=(-f "$office_file")
+    compose up -d --no-deps --wait --wait-timeout 90 office-preview
+    local office_id
+    office_id="$(compose ps -q office-preview)"
+    [ -n "$office_id" ] && [ "$(docker inspect --format '{{.Image}}' "$office_id")" = "$(docker image inspect --format '{{.Id}}' "$office_ref")" ] || fail "Office digest mismatch"
+  }
+  if [ "$FIRST_SVC" = "$API_SVC" ]; then start_office; fi
   compose up -d --no-deps "${FIRST_SVC}"
   wait_healthy "${FIRST_SVC}" "${FIRST_URL}"
+  if [ "$SECOND_SVC" = "$API_SVC" ]; then start_office; fi
   compose up -d --no-deps "${SECOND_SVC}"
   wait_healthy "${SECOND_SVC}" "${SECOND_URL}"
 
@@ -232,6 +264,20 @@ main() {
     done
   done
 
+  if [ -n "$office_ref" ]; then
+    for cid in $(compose ps -q "$API_SVC"); do
+      docker exec "$cid" node -e '
+        if(process.env.PROOVRA_OFFICE_PREVIEW !== "1") process.exit(1);
+        const s=require("node:net").connect("/run/proovra-office/office.sock");
+        s.setTimeout(5000,()=>process.exit(1));
+        s.on("error",()=>process.exit(1));
+        s.on("connect",()=>s.end());
+      ' || fail "Office socket inaccessible from API"
+    done
+  fi
+  if [ ! -f "$office_file" ] && [[ "$old_office" =~ ^[0-9a-f]{12,64}$ ]]; then
+    docker stop "$old_office" || echo "WARNING: check retired Office service"
+  fi
   mkdir -p "${STATE_DIR}"
   printf '%s %s %s -> %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "${MODE}" "${CUR_TAG:-unknown}" "${TAG}" >>"${STATE_DIR}/history.log"
   record_release "${MODE}" "${SHA}" "${TAG}" "${API_IMAGE}" "${WORKER_IMAGE}"
@@ -312,7 +358,7 @@ validate_release() {
 
 # Every compose call names the env file and the compose file (main's locals).
 compose() {
-  docker compose --env-file "${COMPOSE_ENV_FILE}" -f "${COMPOSE_FILE}" "$@"
+  docker compose --env-file "${COMPOSE_ENV_FILE}" -f "${COMPOSE_FILE}" "${office_args[@]}" "$@"
 }
 
 image_revision() {

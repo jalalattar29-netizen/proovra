@@ -389,7 +389,7 @@ export function renderExecutiveSummarySection(vm: ReportViewModel): string {
             : [{ label: "Identit\u00E4tsstufe", value: findRowValue(vm.reviewReadinessRows, "Identit\u00E4tsstufe") }]),
         { label: "Arbeitsbereichstyp", value: findRowValue(vm.reviewReadinessRows, "Arbeitsbereichstyp", "") },
         {
-            label: "F\u00FChrendes Element",
+            label: "Hauptdatei",
             value: leadItemValue,
         },
     ].filter((row) => row.value !== "");

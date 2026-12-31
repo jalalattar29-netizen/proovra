@@ -105,7 +105,7 @@ jobs:
       # moving `latest` on its own.
       fail-fast: true
       matrix:
-        service: [api, worker]
+        service: [api, worker, office-preview]
 
     env:
       RELEASE_SHA: ${{ needs.gate.outputs.sha }}
@@ -168,8 +168,8 @@ jobs:
         id: build
         uses: docker/build-push-action@v7
         with:
-          context: .
-          file: services/${{ matrix.service }}/Dockerfile
+          context: ${{ matrix.service == 'office-preview' && 'infra/office-preview' || '.' }}
+          file: ${{ matrix.service == 'office-preview' && 'infra/office-preview/Dockerfile' || format('services/{0}/Dockerfile', matrix.service) }}
           platforms: linux/amd64
           # Always refresh base/parent images to reduce transient registry
           # layer errors and ensure cache pulls are attempted.
@@ -226,6 +226,10 @@ jobs:
         run: |
           docker pull "$IMAGE_REF"
           node scripts/release/smoke-api-image.mjs "$IMAGE_REF" "$RELEASE_SHA"
+
+      - name: Smoke Office formats on the isolated digest
+        if: matrix.service == 'office-preview'
+        run: bash scripts/release/smoke-office.sh "$IMAGE_REF" "$RELEASE_SHA"
 
       - name: Tag the smoked digest
         env:

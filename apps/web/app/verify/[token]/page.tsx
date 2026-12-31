@@ -834,11 +834,11 @@ function buildTsaDetails(data: VerifyResponse) {
   };
 }
 
-function buildOtsDetails(data: VerifyResponse): { view: OtsAnchoringView; calendar: string | null; proofBase64: string | null } {
+function buildOtsDetails(data: VerifyResponse, locale: string): { view: OtsAnchoringView; calendar: string | null; proofBase64: string | null } {
   // THE Bitcoin anchoring state is the server's (2026-10-13): read, never derived.
   const ots = data.storageAndTimestamping?.ots ?? data.ots ?? null;
   return {
-    view: readOtsAnchoringView(ots),
+    view: readOtsAnchoringView(ots, locale),
     calendar: firstNonEmpty(ots?.calendar, data.otsCalendar),
     proofBase64: firstNonEmpty(data.otsProofBase64),
   };
@@ -1111,7 +1111,7 @@ export default function VerifyPage() {
             (row) => row.key === "ots_anchoring",
           );
           const word = otsRow ? otsMatrixRowPresentation(otsRow)?.word ?? null : null;
-          addToast(word ? `Anchoring status checked: ${word}` : "Anchoring status checked", "info");
+          addToast(expansionCopy.text(word ? `Anchoring status checked: ${expansionCopy.text(word)}` : "Anchoring status checked"), "info");
         }
       } catch (err) {
         if (cancelled || !isMountedRef.current) return;
@@ -1188,7 +1188,7 @@ export default function VerifyPage() {
       fetchVerifyRef.current = null;
       clearPolling();
     };
-  }, [params?.token, addToast]);
+  }, [params?.token, addToast, expansionCopy]);
 
   // ---- What the API returned, read once (no re-derivation) -----------------
   const data = response;
@@ -1203,7 +1203,8 @@ export default function VerifyPage() {
   const overview = data?.overview ?? null;
   const humanSummary = data?.humanSummary ?? null;
   const tsaDetails = useMemo(() => (data ? buildTsaDetails(data) : null), [data]);
-  const otsDetails = useMemo(() => (data ? buildOtsDetails(data) : null), [data]);
+  const otsLocale = expansionCopy.locale === "de" ? "de" : "en";
+  const otsDetails = useMemo(() => (data ? buildOtsDetails(data, otsLocale) : null), [data, otsLocale]);
   const otsView = otsDetails?.view ?? readOtsAnchoringView(null);
   const otsCalendars = otsCalendarList(otsDetails?.calendar);
   const forensicTimeline = useMemo(() => (data ? readForensicChain(data) : []), [data]);

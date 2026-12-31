@@ -91,4 +91,49 @@ export function englishReportControlText(value:unknown):string {const text=typeo
 export function ownedReportWordMap<T extends Readonly<Record<string,string>>>(value:T):T {return Object.fromEntries(Object.entries(value).map(([key,text])=>[key,ownedReportText(text)])) as T;}
 export function ownedOtsPresentation<T>(value:T):T {if(!value||typeof value!=='object')return value;const out={...value} as Record<string,unknown>;for(const key of ['status','word','label','title','sentence','boundary'])if(typeof out[key]==='string')out[key]=ownedReportText(out[key]);return out as T;}
 export function ownedTrustDecision<T>(value:T):T {if(!value||typeof value!=='object')return value;const input=value as {signals?:unknown};if(!Array.isArray(input.signals))return value;return {...value,signals:input.signals.map(signal=>({...signal,label:ownedReportText(signal.label),summary:ownedReportText(signal.summary),detail:ownedReportText(signal.detail)}))} as T;}
-export function ownedReportStructureLabel(value:string):string {return value==='single'?'Einzelnes Beweismittel':value==='multipart'?'Mehrteiliges Beweismittel':value;}
+export function ownedReportStructureLabel(value:string):string {return (value==='single'||value==='Single evidence item')?'Einzelnes Beweismittel':(value==='multipart'||value==='Multipart evidence package')?'Mehrteiliges Beweismittel':value;}
+
+export function germanLocationLabel(value: string): string {
+  return value === "Location recorded" ? "Standort aufgezeichnet" : value;
+}
+
+const custodyDisplayLabels = new Map<string, string>([
+  ["Evidence record created.", "Beweismitteldatensatz erstellt."],
+  ["Evidence record created", "Beweismitteldatensatz erstellt"],
+  ["Upload authorization recorded (storage location reserved; no upload URL issued; bytes not yet confirmed)", "Upload-Berechtigung erfasst (Speicherplatz reserviert, noch keine Upload-URL ausgegeben, Dateiübertragung noch nicht bestätigt)"],
+  ["Single evidence item completed", "Erfassung eines einzelnen Beweismittels abgeschlossen"],
+  ["Identity snapshot recorded", "Identitätsdaten zum Erfassungszeitpunkt dokumentiert"],
+  ["Cryptographic signature applied", "Kryptografische Signatur angebracht"],
+  ["Trusted timestamp applied and validated", "Vertrauenswürdiger Zeitstempel angebracht und validiert"],
+  ["Evidence record completed", "Beweismitteldatensatz abgeschlossen"],
+  ["Event details are not printed in the report.", "Die Ereignisdetails werden im Bericht nicht angezeigt."],
+  ["Object Lock retention applied to storage. Storage object cannot be altered or deleted before the retention deadline expires.", "Aufbewahrung mit Object Lock aktiviert. Das Speicherobjekt kann vor Ablauf der Aufbewahrungsfrist weder geändert noch gelöscht werden."],
+  ["OpenTimestamps proof submitted; Bitcoin attestation pending", "OpenTimestamps-Nachweis eingereicht, Bitcoin-Bestätigung steht noch aus"],
+]);
+
+// Translate only recognized event text and field names. Keep values verbatim.
+export function germanCustodySummary(value: string): string {
+  const parts = value.split(" • ");
+  const first = custodyDisplayLabels.get(parts[0] ?? "");
+  if (!first) return value;
+  parts[0] = first;
+  const labels = new Map<string, string>([
+    ["Items", "Elemente"], ["Size", "Größe"], ["Key", "Schlüssel"],
+    ["Serial", "Seriennummer"], ["Submitted to calendars", "An Kalenderdienste übermittelt"],
+    ["TSA generated (UTC)", "TSA-Erstellung (UTC)"], ["TSA validated (UTC)", "TSA-Validierung (UTC)"],
+  ]);
+  return parts.map((part, index) => {
+    if (!index) return part;
+    switch (part) {
+      case "Mode: web upload authorization": return "Modus: Upload-Berechtigung über die Webanwendung";
+      case "Authenticated email account · Personal workspace · Organization verification: not established": return "Authentifiziertes E-Mail-Konto · Persönlicher Arbeitsbereich · Organisationsverifizierung nicht nachgewiesen";
+      case "Timestamp: Recorded, not validated": return "Zeitstempel: erfasst, nicht validiert";
+      case "Custody reference time; TSA generation and validation times are stated separately": return "Referenzzeit der Verwahrungskette. Erstellung und Validierung des TSA-Zeitstempels werden separat ausgewiesen.";
+      case "Completed by the record owner": return "Vom Inhaber des Datensatzes abgeschlossen";
+      case "Acquisition: PROOVRA Web Upload": return "Erfassung: Upload über die PROOVRA-Webanwendung";
+    }
+    const pos = part.indexOf(": ");
+    const label = pos > 0 ? labels.get(part.slice(0, pos)) : undefined;
+    return label ? label + part.slice(pos) : part;
+  }).join(" • ");
+}

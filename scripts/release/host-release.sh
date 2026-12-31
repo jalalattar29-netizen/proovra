@@ -168,6 +168,15 @@ main() {
     else
       echo "  VERIFY FAIL: ${API_LOCAL}/readyz not ready"; ok=1
     fi
+    if [ -f infra/office-preview/compose.yml ] && git show "$sha:infra/office-preview/compose.yml" 2>/dev/null | grep 'office_ipc:' >/dev/null; then
+      local office_api office_project office_id
+      office_api="$(ps_ids "$API_SVC" | head -n 1)"
+      office_project="$(docker inspect --format '{{index .Config.Labels "com.docker.compose.project"}}' "$office_api")" || return 1
+      [ -n "$office_project" ] || return 1
+      office_id="$(docker ps -q --filter "label=com.docker.compose.project=$office_project" --filter "label=com.docker.compose.service=office-preview" --filter health=healthy)" || return 1
+      [ -n "$office_id" ] && [ "$(docker inspect --format '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$office_id")" = "$sha" ] || return 1
+      docker exec "$office_api" node -e 'const fs=require("node:fs"),p="/run/proovra-office/office.sock"; if(process.env.PROOVRA_OFFICE_PREVIEW!=="1"||!fs.statSync(p).isSocket())process.exit(1);fs.accessSync(p,fs.constants.W_OK)' || return 1
+    fi
     epoch="$(read_epoch_from "${sha}" PRESENTATION_CONTRACT_ROUTE_EPOCH)"
     contract="$(read_epoch_from "${sha}" PRESENTATION_CONTRACT_VERSION)"
     local headers body live_rev live_epoch live_contract
@@ -429,7 +438,11 @@ do_release() {
   fi
 
   local svc ref rev
-  for svc in proovra-api proovra-worker; do
+  local -a rollback_services=(proovra-api proovra-worker)
+  if [ -f infra/office-preview/compose.yml ] && git show "$R0:infra/office-preview/compose.yml" 2>/dev/null | grep 'office_ipc:' >/dev/null; then
+    rollback_services+=(proovra-office-preview)
+  fi
+  for svc in "${rollback_services[@]}"; do
     ref="ghcr.io/${OWNER}/${svc}:${R0_TAG}"
     docker pull -q "${ref}" </dev/null >/dev/null || { refuse "rollback image ${ref} cannot be pulled"; return 10; }
     rev="$(docker image inspect --format '{{ index .Config.Labels "org.opencontainers.image.revision" }}' "${ref}")"

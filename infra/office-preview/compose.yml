@@ -1,0 +1,33 @@
+services:
+  proovra-api:
+    environment:
+      PROOVRA_OFFICE_PREVIEW: "1"
+    volumes:
+      - office_ipc:/run/proovra-office:ro
+    depends_on:
+      office-preview:
+        condition: service_healthy
+  office-preview:
+    image: ${OFFICE_PREVIEW_IMAGE:?Set a reviewed immutable preview image digest}
+    network_mode: none
+    user: "65534:65534"
+    read_only: true
+    init: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    cpus: 1.0
+    mem_limit: 1024m
+    memswap_limit: 1024m
+    pids_limit: 128
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=384m,mode=1777
+    volumes:
+      - office_ipc:/ipc
+    healthcheck:
+      test: ["CMD", "test", "-S", "/ipc/office.sock"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    restart: unless-stopped
+volumes:
+  office_ipc:

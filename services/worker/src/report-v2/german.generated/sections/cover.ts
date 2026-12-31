@@ -177,7 +177,7 @@ export function renderCoverSection(vm: ReportViewModel): string {
               ${renderCoverEvidenceVisual(vm)}
 
               <div class="cover-evidence-meta">
-                <div class="cover-panel-title">Beweismittelmomentaufnahme</div>
+                <div class="cover-panel-title">Beweismittel im \u00DCberblick</div>
 
                 <div class="cover-snapshot-grid">
                   <div>
@@ -193,7 +193,7 @@ export function renderCoverSection(vm: ReportViewModel): string {
                     <div class="cover-meta-value">${escapeHtml(String(vm.contentSummary.itemCount))}</div>
                   </div>
                   <div>
-<div class="cover-meta-label">${primaryItemCount > 1 ? "Prim\u00E4rer Beweismittelsatz" : "F\u00FChrendes Element"}</div>
+<div class="cover-meta-label">${primaryItemCount > 1 ? "Prim\u00E4rer Beweismittelsatz" : "Hauptdatei"}</div>
 <div class="cover-meta-value">${escapeHtml(leadItemDisplayLabel)}</div>
                   </div>
                 </div>

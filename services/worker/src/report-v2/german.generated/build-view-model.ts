@@ -1,5 +1,5 @@
 // GENERATED: source-bound German display literals; original record expressions stay unchanged.
-import {englishReportControlText,ownedReportStructureLabel,ownedReportText,ownedTrustDecision} from "../owned-german-copy.js";
+import {englishReportControlText,germanLocationLabel,ownedReportStructureLabel,ownedReportText,ownedTrustDecision} from "../owned-german-copy.js";
 import { INTAKE_SUBMITTED_BY_LABEL, acquisitionRecordedByQualified, intakeLinkLocationProvenanceSentence, isIntakeLinkLocationSource } from "@proovra/shared";
 import QRCode from "qrcode";
 import { captureMethodDisplayLabel } from "@proovra/shared-runtime/technical-metadata";
@@ -706,7 +706,7 @@ function buildTechnicalAppendixCourtRows(params: {
         },
         {
             label: "Paketstruktur",
-            value: `${params.structureLabel} \u2022 Elemente: ${params.contentSummary.itemCount}${params.contentSummary.itemCount === 1 ? "" : ""}`,
+            value: `${ownedReportStructureLabel(params.structureLabel)} \u2022 Elemente: ${params.contentSummary.itemCount}${params.contentSummary.itemCount === 1 ? "" : ""}`,
         },
         {
             label: multipleExplicitPrimary ? "Prim\u00E4rer Beweismittelsatz" : "F\u00FChrendes Pr\u00FCfelement",
@@ -1097,8 +1097,8 @@ export async function buildReportViewModel(input: ReportV2Input): Promise<Report
             // AUD-37 — a fix the device provider reported as MOCKED is stated with
             // its warning; the label alone would read as an ordinary recorded location.
             statusLabel: locationState.providerReportedMock && locationState.detail
-                ? `${locationState.label} · ${locationState.detail}`
-                : locationState.label,
+                ? `${germanLocationLabel(locationState.label)} · ${locationState.detail}`
+                : germanLocationLabel(locationState.label),
             description: isIntakeLinkLocation
                 ? `${ownedReportText(intakeLinkLocationProvenanceSentence(reportedLocationSource))} Nach einem ausdr\u00FCcklichen Klick auf \u201ETeilen\u201C erfasst, nicht unbemerkt. Die Koordinaten belegen, was das Ger\u00E4t der beitragenden Person zum Upload-Zeitpunkt meldete; sie sind kein unabh\u00E4ngiger Nachweis k\u00F6rperlicher Anwesenheit.` : ownedReportText(evidenceLocationMeaning(input.evidence.acquisitionMode ?? null)),
             lat: captureLocationModel?.latLabel ??
@@ -1254,7 +1254,7 @@ export async function buildReportViewModel(input: ReportV2Input): Promise<Report
                 : "absent",
             locationState: {
                 state: locationState.state,
-                label: locationState.label,
+                label: germanLocationLabel(locationState.label),
                 tone: locationState.tone,
                 detail: locationState.detail,
                 requirement: locationState.requirement,

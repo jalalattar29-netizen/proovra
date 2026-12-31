@@ -66,7 +66,8 @@ export const VERIFY_MATRIX_INTRO =
  * checked against the chain — is neutral. Other rows: null.
  */
 export function otsMatrixRowPresentation(
-  row: Pick<VerificationMatrixRow, "key" | "otsState" | "otsVerification"> & { status?: VerificationStatus }
+  row: Pick<VerificationMatrixRow, "key" | "otsState" | "otsVerification"> & { status?: VerificationStatus },
+  locale = "en"
 ): { word: string; badge: string; tone: OtsStateTone; verification: OtsVerificationKey } | null {
   if (row.key !== "ots_anchoring") return null;
   const state = parseOtsState(row.otsState);
@@ -76,7 +77,7 @@ export function otsMatrixRowPresentation(
   const claimed = parseOtsVerificationKey(row.otsVerification);
   const believed =
     claimed === "CHAIN_VERIFIED" && row.status !== undefined && row.status !== "VERIFIED" ? "ATTESTATION_RECORDED" : claimed;
-  const p = presentOtsAnchoring({ state, verification: believed ?? otsVerificationKeyOfState(state) });
+  const p = presentOtsAnchoring({ state, verification: believed ?? otsVerificationKeyOfState(state) }, locale);
   return {
     word: p.status,
     badge: p.tone === "success" ? `✓ ${p.status}` : p.status,

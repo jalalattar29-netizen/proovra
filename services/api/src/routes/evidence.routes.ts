@@ -1,3 +1,4 @@
+import { officePreview } from "../services/office-preview.js";
 import { packageDownloadResponseHeaders } from "../services/verification-package-download.js";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { applyReviewDecisionAuthority } from "../services/evidence-review/review-action-authority.js";
@@ -306,6 +307,7 @@ import {
   type EvidenceContentAccessPolicy as PublicVerifyContentAccessPolicy,
   resolveEvidenceTitle,
   detectEvidenceAssetKind,
+  officePreviewFormat,
   isPreviewableEvidenceKind,
   extensionFromMimeType,
   basenameFromStorageKey,
@@ -5102,7 +5104,9 @@ async function buildPublicEvidenceContent(params: {
           );
 
           const canPreviewThisItem =
-            !isCaptureRecord && canExposeContent && isPreviewableEvidenceKind(kind);
+            !isCaptureRecord && canExposeContent && (isPreviewableEvidenceKind(kind) ||
+              (kind === "other" && canDownload && params.labelSource === "OWNER_WORKSPACE" &&
+                !!officePreviewFormat(part.mimeType, part.originalFileName)));
 
           /*
            * A PREVIEW GRANT IS NOT A DOWNLOAD GRANT (2026-09-29, audit H3).
@@ -5245,7 +5249,10 @@ async function buildPublicEvidenceContent(params: {
               fallbackRoleSource: "fallback_single",
             });
             const previewable =
-              canExposeContent && isPreviewableEvidenceKind(kind);
+              canExposeContent && (isPreviewableEvidenceKind(kind) ||
+                (kind === "other" && canDownload && params.labelSource === "OWNER_WORKSPACE" &&
+                  singlePart?.artifactClass !== "CAPTURE_MANIFEST" &&
+                  !!officePreviewFormat(mimeType, singlePart?.originalFileName ?? params.evidence.originalFileName ?? params.evidence.displayFileName)));
             // Download grant only (2026-09-29, audit H3) — see the multipart branch.
             const canExposeDirectUrl = canDownload;
 
@@ -14244,6 +14251,49 @@ legalLimitations: toJsonSafe(latest.limitationsSnapshot ?? null),
         packageSha256: row.packageSha256 ?? null,
         url,
       });
+    },
+  );
+
+  app.post(
+    "/v1/evidence/:id/office-preview",
+    { preHandler: requireAuth },
+    async (req: FastifyRequest, reply) => {
+      reply.header("Cache-Control","private, no-store");
+      const unavailable = () => reply.code(503).send({code:"OFFICE_PREVIEW_UNAVAILABLE"});
+      if (process.env.PROOVRA_OFFICE_PREVIEW !== "1") return unavailable();
+      const id=z.string().uuid().parse((req.params as ParamsId).id);
+      const input=z.object({itemId:z.string().uuid()}).strict().safeParse(req.body);
+      if (!input.success) return reply.code(400).send({code:"INVALID_PREVIEW_REQUEST"});
+      const actorUserId=getAuthUserId(req);
+      const gate=await assertArtifactDownloadAllowed(req,reply,{evidenceId:id,actorUserId,kind:"original"});
+      if (!gate.allowed) return gate.reply;
+      const policy=resolveEvidenceContentAccessPolicyForSurface({surface:"authenticated_verify"});
+      if (!policy.allowContentView || !policy.allowDownload) return reply.code(403).send({code:"PREVIEW_DENIED"});
+      const evidence=await getEvidenceWithReadAccess(actorUserId,id);
+      const parts=await prisma.evidencePart.findMany({
+        where:{evidenceId:id},select:{id:true,artifactClass:true,mimeType:true,originalFileName:true,
+          storageBucket:true,storageKey:true,storageVersionId:true,sizeBytes:true,sha256:true}
+      });
+      const part=parts.find(p=>p.id===input.data.itemId && p.artifactClass==="ORIGINAL");
+      if (!part && (parts.length || input.data.itemId!==id)) return reply.code(404).send({code:"PREVIEW_ITEM_NOT_FOUND"});
+      const bucket=part ? part.storageBucket : evidence.storageBucket;
+      const key=part ? part.storageKey : evidence.storageKey;
+      const same=key===evidence.storageKey && bucket===evidence.storageBucket;
+      const versionId=part?.storageVersionId ?? (same ? evidence.storageVersionId : null);
+      const digest=(part?.sha256 ?? (same ? evidence.fileSha256 : null))?.toLowerCase();
+      const format=officePreviewFormat(part?.mimeType ?? (same ? evidence.mimeType : null),
+        part?.originalFileName ?? (same ? evidence.originalFileName : null));
+      if (!bucket || !key || !digest || !format) return unavailable();
+      const pdf=await officePreview({
+        format,digest,size:Number(part?.sizeBytes ?? (same ? evidence.sizeBytes : null)),
+        storageUrl:()=>presignGetObject({bucket,key,versionId:versionId ?? null,expiresInSeconds:90,
+          responseContentDisposition:"attachment",responseContentType:"application/octet-stream"})
+      });
+      if (!pdf) return unavailable();
+      const finalGate=await assertArtifactDownloadAllowed(req,reply,{evidenceId:id,actorUserId,kind:"original"});
+      if (!finalGate.allowed) return finalGate.reply;
+      req.log.info({evidenceId:id,itemId:input.data.itemId,actorUserId},"office.preview.generated");
+      return reply.send({sourceSha256:digest,pdf:pdf.toString("base64")});
     },
   );
 

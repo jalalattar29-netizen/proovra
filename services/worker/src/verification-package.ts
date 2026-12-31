@@ -3507,6 +3507,8 @@ export async function createVerificationPackage(data: {
           fingerprintHash: sha256Hex(Buffer.from(data.fingerprint, "utf8")),
         })
       : null;
+    // German guide only. Preserve the canonical companion and English guide.
+    const germanOts = presentOtsAnchoring(otsDecision?.anchoring ?? { state: "NOT_REQUESTED" }, "de");
     const otsCompanion: OtsPackageArtifactCompanion | null = otsDecision?.companion ?? null;
     // The matrix states the anchoring of THIS resolution — the proof the
     // package ships — like the manifest, anchor.json and opentimestamps.json.
@@ -4025,7 +4027,7 @@ The result must match the expected SHA-256 above and the manifestSha256 field in
         germanGuideReadingCopy("README.txt", buildReadmeDe({
           evidenceFiles,
           anchorMode,
-          anchorStatusLabel,
+          anchorStatusLabel: germanOts.label,
           anchorIncluded,
           anchorProvider: data.anchorProvider,
           evidenceId: data.evidenceId,
@@ -4035,7 +4037,7 @@ The result must match the expected SHA-256 above and the manifestSha256 field in
           hasReportArtifact: Boolean(data.reportPdf),
           hasTimestampToken,
           timestampSignal: packageTrustDecision.signals.find((s) => s.key === "trusted_timestamp") ?? null,
-          ots: otsCompanion,
+          ots: otsCompanion ? { ...otsCompanion, label: germanOts.label, sentence: germanOts.sentence } : null,
           metadata,
           chronology: data.seal
             ? {

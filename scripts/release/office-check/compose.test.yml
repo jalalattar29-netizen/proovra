@@ -1,0 +1,17 @@
+services:
+  proovra-api:
+    image: ${OFFICE_PREVIEW_IMAGE}
+    user: "1000:1000"
+    network_mode: none
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    entrypoint: ["python3", "-B"]
+    command: ["/check/smoke.py", "/check/demo", "/run/proovra-office/office.sock"]
+    volumes:
+      - type: bind
+        source: .
+        target: /check
+        read_only: true
+        bind:
+          create_host_path: false

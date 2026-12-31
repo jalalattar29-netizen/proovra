@@ -37,10 +37,16 @@
       "reviewedAtUtc": "2026-12-29"
     },
     {
-      "site": "apps/web/app/(app)/evidence/[id]/_tabs/SelectedFileViewer.tsx:22",
+      "site": "apps/web/app/(app)/evidence/[id]/_tabs/SelectedFileViewer.tsx:31",
       "class": "OBJECT_STORE",
-      "evidence": "PlainText reads the selected content item viewUrl via viewableSource with credentials omitted. The evidence route signs the storage GET with presignGetObject for the sealed part version.",
-      "reviewedAtUtc": "2026-12-29"
+      "evidence": "PlainText reads the selected file via viewableSource from a presigned storage GET issued under the original download grant. Credentials are omitted.",
+      "reviewedAtUtc": "2026-12-30"
+    },
+    {
+      "site": "apps/web/app/(app)/evidence/[id]/_tabs/SelectedFileViewer.tsx:83",
+      "class": "OBJECT_STORE",
+      "evidence": "OfficeContent fallback reads the selected file via viewableSource from a presigned storage GET issued under the original download grant. Credentials are omitted.",
+      "reviewedAtUtc": "2026-12-30"
     },
     {
       "site": "apps/web/components/contact-sales-form.tsx:130",
@@ -221,6 +227,12 @@
       "class": "INTERNAL_API_ROUTE_TABLE",
       "evidence": "PasskeyHandoff answer call. The component serves two flows from one fixed table (FLOWS in this file): step-up (POST /v1/identity-security/step-up/handoff/passkey/options and POST /v1/identity-security/step-up/handoff/passkey) and sign-in (POST /v1/auth/mfa/passkey-handoff/options and POST /v1/auth/mfa/passkey-handoff/answer, AUTH-LOCKOUT-NONTOTP 2026-11-07). The path is one of those two literals per leg, chosen by the page's flow prop; nothing from the URL or the API reaches it. Verified BY READING the site. | Re-anchored :261 -> :263 on 2026-12-10 (German account UI): the display-copy import and stable hook moved this unchanged request by two lines. The request expression, body, origin binding and closed flow table were reviewed against the pre-translation source and remain unchanged. Classification preserved.",
       "reviewedAtUtc": "2026-12-10"
+    },
+    {
+      "site": "services/api/src/services/office-preview.ts:45",
+      "class": "OBJECT_STORE",
+      "evidence": "officePreview reads the selected original through storageUrl supplied by presignGetObject. HTTPS only, credentials omitted, redirects rejected.",
+      "reviewedAtUtc": "2026-12-30"
     }
   ]
 }

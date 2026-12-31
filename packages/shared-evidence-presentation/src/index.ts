@@ -61,7 +61,7 @@ export function resolveEvidenceTitle(title: string | null | undefined): string {
 export function detectEvidenceAssetKind(
   mimeType: string | null | undefined
 ): EvidenceAssetKind {
-  const mime = (mimeType ?? "").trim().toLowerCase();
+  const mime = (mimeType ?? "").split(";", 1)[0]?.trim().toLowerCase();
 
   if (!mime) return "other";
   if (mime.startsWith("image/")) return "image";
@@ -69,9 +69,7 @@ export function detectEvidenceAssetKind(
   if (mime.startsWith("audio/")) return "audio";
   if (mime === "application/pdf") return "pdf";
   if (
-    mime.startsWith("text/") ||
-    mime.includes("json") ||
-    mime.includes("xml")
+    /^(?:text\/(?:plain|csv|tab-separated-values|markdown|xml|json|log)|application\/(?:json|xml|[a-z0-9._+-]+\+(?:json|xml)))$/.test(mime)
   ) {
     return "text";
   }
@@ -415,3 +413,4 @@ export * from "./trust-center-content.js";
 export * from "./persona-content.js";
 export * from "./external-access-content.js";
 export * from "./ai-operational-content.js";
+export * from "./office.js";

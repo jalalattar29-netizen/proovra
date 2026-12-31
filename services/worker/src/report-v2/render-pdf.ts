@@ -403,6 +403,7 @@ await page.evaluate(
         // the cover states; it never scrapes a UUID out of the body text.
         const evidenceReference =
           findValueByLabel("Verification Reference") ||
+          findValueByLabel("Verifizierungsreferenz") ||
           text("[data-evidence-reference]") ||
           null;
 

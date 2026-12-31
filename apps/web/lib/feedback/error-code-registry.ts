@@ -190,6 +190,22 @@ export const ERROR_CODE_DISPOSITIONS: Readonly<
       "Anti-enumeration. A case outside the caller's tenancy answers exactly as a " +
       "case that does not exist; naming the difference is the leak.",
   },
+  INVALID_PREVIEW_REQUEST: {
+    disposition: "generic",
+    why: "The viewer constructs the request. Internal validation details do not help the user correct it.",
+  },
+  OFFICE_PREVIEW_UNAVAILABLE: {
+    disposition: "generic",
+    why: "The viewer handles preview availability locally. Keep converter and storage diagnostics private.",
+  },
+  PREVIEW_DENIED: {
+    disposition: "generic",
+    why: "Do not disclose which access or download policy prevented a preview.",
+  },
+  PREVIEW_ITEM_NOT_FOUND: {
+    disposition: "generic",
+    why: "Do not reveal whether a particular item belongs to the evidence record.",
+  },
   EVIDENCE_NOT_FOUND: {
     disposition: "generic",
     why: "Anti-enumeration, as CASE_NOT_FOUND.",

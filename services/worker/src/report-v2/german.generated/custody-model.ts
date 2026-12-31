@@ -1,4 +1,5 @@
 // GENERATED: source-bound German display literals; original record expressions stay unchanged.
+import {germanCustodySummary} from "../owned-german-copy.js";
 import { classifyCustodyEventType, formatTimestampForReportUtc, type TrustSignal } from "@proovra/shared";
 import { ReportCustodyEvent, TimelineRow, CalloutModel } from "../types.js";
 import { safe } from "./formatters.js";
@@ -51,7 +52,7 @@ export function buildTimelineRows(events: ClassifiedCustodyEvent[], isIntake = f
         const intakeLabel = intakeCustodyEventLabel(ev.eventType, isIntake);
         const isIdentitySnapshot = safe(ev.eventType, "").toUpperCase() === "IDENTITY_SNAPSHOT_RECORDED";
         // Flow-aware summary of the raw payload (event types + hashes unchanged).
-        const flowAwareSummary = applyFlowAwareCustodyWording(sanitizeReviewerSummary(ev.payloadSummary), isIntake);
+        const flowAwareSummary = germanCustodySummary(applyFlowAwareCustodyWording(sanitizeReviewerSummary(ev.payloadSummary), isIntake));
         // IDENTITY_SNAPSHOT_RECORDED gets a role-safe summary that never leaks the
         // workspace owner's email. Intake → link-creator / not-independently-
         // verified wording (fully REPLACES the owner-scoped raw summary).
