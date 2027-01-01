@@ -68,6 +68,12 @@ export default async function LegalPage({
           `data-legal-doc`); it applies only to the authenticated shell. */}
       <section className="w-full mx-auto max-w-5xl px-6 py-12 md:px-8 md:py-16">
         <article className={LEGAL_ARTICLE_CLASSES} data-legal-content>
+          {slug === "impressum" && (
+            <p className="mb-6">
+              Telefon / Phone{" "}
+              <a href="tel:+491749061823">+49 174 9061823</a>
+            </p>
+          )}
           <CanonicalLegalTranslation slug={slug} lastUpdated={translation?.lastUpdated} sourceSha256={translation?.sourceSha256} original={renderLegalMarkdown(content)} german={translation?renderLegalMarkdown(translation.markdown):undefined}/>
         </article>
 

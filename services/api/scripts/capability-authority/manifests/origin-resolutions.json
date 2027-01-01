@@ -238,6 +238,13 @@
       "originBinding": "url = a customer-registered webhook destination, checked by the shared outbound policy and connected to its pinned literal address",
       "evidence": "The one outbound webhook transport (PRO-061/064/067): lifecycle, automation and integration webhook deliveries to customer endpoints. It replaced the three fetch call sites that dynamic-resolutions.json classified EXTERNAL_DESTINATION (webhook-platform.service.ts:360, integrations/webhook-dispatcher.ts:99, automation-delivery-runtime.service.ts:395). Never this API.",
       "reviewedAtUtc": "2026-11-06"
+    },
+    {
+      "site": "services/api/src/services/communications/twilio-provider.ts:479",
+      "verdict": "EXTERNAL",
+      "originBinding": "postForm(url) receives Twilio SMS (IE1 or US1) or Verify endpoints.",
+      "evidence": "sendMessage builds /Accounts/.../Messages.json on api.dublin.ie1.twilio.com or api.twilio.com. Verification calls use verify.twilio.com. No PROOVRA route.",
+      "reviewedAtUtc": "2027-01-01"
     }
   ]
 }

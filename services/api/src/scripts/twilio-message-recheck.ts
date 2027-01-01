@@ -139,9 +139,9 @@ async function fetchTwilioMessage(
   // Twilio Messages API auth: Basic (apiKey:apiSecret). We
   // intentionally use API key (not the master auth token) so leaked
   // logs can be rotated without invalidating the account.
-  const basic = Buffer.from(eu ? `${process.env.TWILIO_IE1_KEY}:${process.env.TWILIO_IE1_SECRET}` : `${config.apiKey}:${config.apiSecret}`).toString(
-    "base64",
-  );
+  const basic = eu
+    ? Buffer.from(`${process.env.TWILIO_IE1_KEY}:${process.env.TWILIO_IE1_SECRET}`).toString("base64")
+    : Buffer.from(`${config.apiKey}:${config.apiSecret}`).toString("base64");
   const res = await fetch(url, {
     headers: {
       Authorization: `Basic ${basic}`,

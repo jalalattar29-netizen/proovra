@@ -84,7 +84,7 @@ vi.mock("../src/services/stripe.service.js", async (importOriginal) => {
   };
 });
 
-const PERIOD_END = Math.floor(new Date("2027-01-01T00:00:00.000Z").getTime() / 1000);
+const PERIOD_END = Math.floor(Date.now() / 1000) + 30 * 24 * 60 * 60;
 
 describe("PRO-BL1-01 — provider intent identity (live PostgreSQL)", () => {
   let harness: IntegrationHarness;

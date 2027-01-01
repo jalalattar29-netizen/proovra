@@ -145,16 +145,10 @@
       "reviewedAtUtc": "2026-08-15"
     },
     {
-      "site": "services/api/src/services/communications/twilio-provider.ts:467",
+      "site": "services/api/src/scripts/twilio-message-recheck.ts:145",
       "class": "EXTERNAL_DESTINATION",
-      "evidence": "postForm(url, …) posting to Twilio's REST API with HTTP Basic credentials — an outbound provider call, not a route of ours.",
-      "reviewedAtUtc": "2026-08-16"
-    },
-    {
-      "site": "services/api/src/scripts/twilio-message-recheck.ts:143",
-      "class": "EXTERNAL_DESTINATION",
-      "evidence": "Operator recheck script reading a message back from Twilio's REST API.",
-      "reviewedAtUtc": "2026-08-16"
+      "evidence": "fetchTwilioMessage reads the encoded message SID from api.dublin.ie1.twilio.com or api.twilio.com using the corresponding regional credentials.",
+      "reviewedAtUtc": "2027-01-01"
     },
     {
       "site": "scripts/smoke-prod.mjs:16",
