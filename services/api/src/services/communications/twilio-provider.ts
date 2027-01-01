@@ -13,10 +13,8 @@
  *
  *   HMAC-SHA1(authToken, fullUrl + sortedFormFields.concat())
  *
- * For the API-Key / API-Secret deployment we use the API Secret as the
- * HMAC key — this matches the documented "API key webhook validation"
- * recipe. Operators with classic Auth Token can still use that path
- * via TWILIO_AUTH_TOKEN if set; the validator falls back automatically.
+ * IE1 SMS callbacks use the regional account Auth Token.
+ * Legacy credentials remain separate for existing US1 operations.
  *
  * Privacy:
  *   - The provider NEVER logs message bodies.
@@ -163,7 +161,9 @@ export class TwilioMessagingProvider implements MessagingProvider {
     input: ProviderSendInput,
     channel: Extract<CommunicationChannel, "SMS" | "WHATSAPP">,
   ): Promise<ProviderSendResult> {
-    const url = `${TWILIO_API_BASE}/Accounts/${encodeURIComponent(this.cfg.accountSid)}/Messages.json`;
+    const eu = channel === "SMS" && process.env.TWILIO_SMS_REGION === "IE1";
+    const base = eu ? "https://api.dublin.ie1.twilio.com/2010-04-01" : TWILIO_API_BASE;
+    const url = `${base}/Accounts/${encodeURIComponent(this.cfg.accountSid)}/Messages.json`;
     const params = new URLSearchParams();
     const to =
       channel === "WHATSAPP" ? `whatsapp:${input.toE164}` : input.toE164;
@@ -193,7 +193,13 @@ export class TwilioMessagingProvider implements MessagingProvider {
       params.set("Body", input.body);
     }
 
-    if (this.cfg.messagingServiceSid) {
+    if (eu) {
+      const service = process.env.TWILIO_IE1_SERVICE_SID;
+      if (!service || !process.env.TWILIO_IE1_KEY || !process.env.TWILIO_IE1_SECRET || !process.env.TWILIO_IE1_AUTH_TOKEN) {
+        return this.failure(channel, "provider_unconfigured", "ie1_config_missing", "Missing IE1 SMS configuration");
+      }
+      params.set("MessagingServiceSid", service);
+    } else if (this.cfg.messagingServiceSid) {
       params.set("MessagingServiceSid", this.cfg.messagingServiceSid);
     } else if (channel === "WHATSAPP" && this.cfg.whatsappNumber) {
       params.set("From", `whatsapp:${this.cfg.whatsappNumber}`);
@@ -390,6 +396,9 @@ export class TwilioMessagingProvider implements MessagingProvider {
       payload += k + input.fields[k];
     }
     const keys: string[] = [];
+    if (process.env.TWILIO_SMS_REGION === "IE1" && process.env.TWILIO_IE1_AUTH_TOKEN) {
+      keys.push(process.env.TWILIO_IE1_AUTH_TOKEN);
+    }
     if (this.cfg.apiSecret) keys.push(this.cfg.apiSecret);
     if (this.cfg.authToken) keys.push(this.cfg.authToken);
     for (const key of keys) {
@@ -460,12 +469,16 @@ export class TwilioMessagingProvider implements MessagingProvider {
     const ac = new AbortController();
     const timer = setTimeout(() => ac.abort(), HTTP_TIMEOUT_MS);
     try {
+      const regional = url.startsWith("https://api.dublin.ie1.twilio.com/");
       const auth = Buffer.from(
-        `${this.cfg.apiKey}:${this.cfg.apiSecret}`,
+        regional
+          ? `${process.env.TWILIO_IE1_KEY}:${process.env.TWILIO_IE1_SECRET}`
+          : `${this.cfg.apiKey}:${this.cfg.apiSecret}`,
         "utf8",
       ).toString("base64");
       const res = await fetch(url, {
         method: "POST",
+        redirect: "error",
         headers: {
           Authorization: `Basic ${auth}`,
           "Content-Type": "application/x-www-form-urlencoded",

@@ -131,13 +131,15 @@ async function fetchTwilioMessage(
   config: TwilioProviderConfig,
   sid: string,
 ): Promise<{ ok: true; data: TwilioMessageRecord } | { ok: false; status: number; body: string }> {
-  const url = `https://api.twilio.com/2010-04-01/Accounts/${encodeURIComponent(
+  const eu = process.env.TWILIO_SMS_REGION === "IE1" && process.env.TWILIO_RECHECK_REGION !== "US1";
+  const host = eu ? "api.dublin.ie1.twilio.com" : "api.twilio.com";
+  const url = `https://${host}/2010-04-01/Accounts/${encodeURIComponent(
     config.accountSid,
   )}/Messages/${encodeURIComponent(sid)}.json`;
   // Twilio Messages API auth: Basic (apiKey:apiSecret). We
   // intentionally use API key (not the master auth token) so leaked
   // logs can be rotated without invalidating the account.
-  const basic = Buffer.from(`${config.apiKey}:${config.apiSecret}`).toString(
+  const basic = Buffer.from(eu ? `${process.env.TWILIO_IE1_KEY}:${process.env.TWILIO_IE1_SECRET}` : `${config.apiKey}:${config.apiSecret}`).toString(
     "base64",
   );
   const res = await fetch(url, {
