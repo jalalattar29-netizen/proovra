@@ -1,6 +1,6 @@
 # Impressum
 
-Letzte Aktualisierung: 2026-06-23
+Letzte Aktualisierung: 2027-01-01
 
 Gesetzliche Anbieterkennzeichnung gemäß § 5 DDG (Digitale-Dienste-Gesetz) und den geltenden deutschen Vorschriften für Telemedien und digitale Dienste.
 
@@ -55,9 +55,9 @@ Diese Seiten können Links zu externen Websites Dritter enthalten, auf deren Inh
 
 PROOVRA, der Name PROOVRA, Logos, Produktnamen, Seitengestaltungen, Dokumentationen und zugehörige Materialien können durch Marken-, Urheber-, Datenbank- und andere geistige Eigentumsrechte geschützt sein. Auf dieser Website erwähnte Marken und Namen Dritter gehören den jeweiligen Rechteinhabern und werden ausschließlich zur Identifizierung verwendet. Von PROOVRA erstellte Inhalte auf diesen Seiten unterliegen, soweit nicht anders angegeben, dem geltenden Urheberrecht. Die Vervielfältigung, Verbreitung oder Nutzung von Inhalten über das gesetzlich erlaubte Maß hinaus bedarf der vorherigen schriftlichen Zustimmung des jeweiligen Rechteinhabers.
 
-## Online-Streitbeilegung (Hinweis nach Art. 14 ODR-VO)
+## Verbraucherschlichtung
 
-Die Europäische Kommission stellt unter https://ec.europa.eu/consumers/odr eine Plattform zur Online-Streitbeilegung bereit. PROOVRA ist nicht verpflichtet und grundsätzlich nicht bereit, an Streitbeilegungsverfahren vor einer Verbraucherschlichtungsstelle teilzunehmen.
+PROOVRA ist nicht verpflichtet und grundsätzlich nicht bereit, an Streitbeilegungsverfahren vor einer Verbraucherschlichtungsstelle teilzunehmen.
 
 ## Zugehörige Rechtsdokumente
 

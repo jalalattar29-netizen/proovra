@@ -101,7 +101,7 @@
     "highlight": "Impressum.",
     "summary": "Diensteanbieter, Kontaktwege, Verantwortlichkeit und rechtliche Hinweise.",
     "meta": "Vertrauensdokumentation · Anbieterkennzeichnung",
-    "sourceSha256": "cbacbd347d91ed552343020e05217ff163b3853cc1e91c6f3e9ed928266aad59"
+    "sourceSha256": "4499e5743d1db9a9ef03898c4c10d5f9d32829f858ea061969ba0466a3993dd9"
   },
   "incident-response": {
     "label": "Sicherheitsvorfälle",
@@ -133,7 +133,7 @@
     "highlight": "Kündigung und Erstattung.",
     "summary": "Geltungsbereich, Widerruf, Kündigung, Erstattung und Grenzen der Datenlöschung.",
     "meta": "Vertrauensdokumentation · Kündigung und Erstattung",
-    "sourceSha256": "0a45f3099f9d3494123c87fa41e76c10dc80d34b9ff7a26b15da54f3939ae292"
+    "sourceSha256": "0a3ad0e94bfa430846c79e50fd586141b7f879889493cd97ca7dd74c3c1c44d7"
   },
   "support": {
     "label": "Supportbedingungen",
@@ -181,7 +181,7 @@
     "highlight": "Rechtsdokumente.",
     "summary": "Datierter Verlauf wesentlicher Änderungen an Richtlinien und rechtlichen Dokumenten.",
     "meta": "Vertrauensdokumentation · Versionsverlauf",
-    "sourceSha256": "449ab45bada835b201201299517e314dcfb1ecab7e6de6cddd2e55e8b7bb2512"
+    "sourceSha256": "2be8c7f0d2acc8193017a175ac0db6527c00f404d5419299fd1e2c85af5c19c2"
   },
   "privacy": {
     "label": "Datenschutz",

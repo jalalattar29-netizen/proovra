@@ -1,6 +1,6 @@
 # Impressum
 
-Last Updated: 2026-06-23
+Last Updated: 2027-01-01
 
 Legal disclosure in accordance with § 5 DDG (Digitale-Dienste-Gesetz) and applicable German telemedia and digital-services rules.
 
@@ -55,9 +55,9 @@ These pages may contain links to external websites operated by third parties who
 
 PROOVRA, the PROOVRA name, logos, product names, page designs, documentation, and related materials may be protected by trademark, copyright, database, and other intellectual-property laws. Third-party marks and names referenced on this site belong to their respective owners and are used for identification purposes only. Content created by PROOVRA on these pages is subject to applicable copyright law unless otherwise stated. The reproduction, distribution, or use of content beyond what is permitted under applicable law requires the prior written consent of the respective rights holder.
 
-## Online Dispute Resolution (Hinweis nach Art. 14 ODR-VO)
+## Consumer dispute resolution
 
-The European Commission provides a platform for online dispute resolution at https://ec.europa.eu/consumers/odr. PROOVRA is not obliged and not generally willing to participate in dispute-resolution proceedings before a consumer arbitration board.
+PROOVRA is not obliged and not generally willing to participate in dispute-resolution proceedings before a consumer arbitration board.
 
 ## Related Legal Documents
 

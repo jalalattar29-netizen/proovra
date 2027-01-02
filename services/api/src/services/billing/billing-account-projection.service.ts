@@ -2245,7 +2245,7 @@ export async function buildBillingAccountProjection(input: {
             // account came to be offered two UPGRADES.
             hasLiveSubscription: liveSubscription,
             liveProvider: subscription?.provider ?? null,
-            currency,
+            currency: liveSubscription && (subscription?.billedCurrency === "EUR" || subscription?.billedCurrency === "USD") ? subscription.billedCurrency : currency,
             showAmounts,
             blockedTargetPlan:
               (personalBaseState?.providerTransition?.targetPlan as

@@ -4,22 +4,22 @@
   "generator": "services/api/scripts/generate-runtime-capability-map.mjs",
   "note": "GENERATED. Every field below is derived from the tree at run time by the AST analyzers. Human judgement lives ONLY in scripts/capability-authority/manifests/*, each entry carrying the source evidence it was read from. Do not hand-edit this file.",
   "generatorHash": "e505c1f1736b2ac5208be3386e64e438da63200d3bdde7e12d668973a11a8c2b",
-  "routeInventoryHash": "e35b05b9077859bf27332d1d8d819bc8f740ba8f822c65b4812a234372fc6af9",
-  "consumerInventoryHash": "2586e5922707ce61b1cea98c00e345800ccbf6f63e06d27c436b471e791765f5",
+  "routeInventoryHash": "71cc9141d82160492e77ab79d4e81d793444985396923ab6403dcc88785270c2",
+  "consumerInventoryHash": "454138a37ad55c92b5df3112691400277c064d34f58cc13eaef842154814dc94",
   "dispositionsHash": "32c8f57c74641ee7a843caca40a02919a91e9de3213c647d802419409ed04b19",
   "totals": {
-    "RegisteredRoutes": 1293,
-    "ProductionRegisteredRoutes": 1292,
+    "RegisteredRoutes": 1296,
+    "ProductionRegisteredRoutes": 1295,
     "DevelopmentOnlyRoutes": 1,
-    "ProductConsumedRoutes": 1075,
+    "ProductConsumedRoutes": 1078,
     "NonProductDispositionedRoutes": 190,
     "UndisposedRoutes": 27,
     "ConservationIdentityHolds": true,
-    "ProductConsumerRoutes": 1075,
+    "ProductConsumerRoutes": 1078,
     "MachineOnlyConsumerRoutes": 7,
     "NoConsumerRoutes": 211,
     "AuthorizationUnresolved": 0,
-    "PublicUnguardedRoutes": 43,
+    "PublicUnguardedRoutes": 44,
     "DynamicUnresolvedRouteRegistrations": 0,
     "DynamicUnresolvedConsumers": 0,
     "UnreviewedOriginConsumers": 0,
@@ -56,9 +56,9 @@
       "MISSING_PRODUCT_UI_RELEASE_REQUIRED": 0,
       "MISSING_PRODUCT_UI_POST_RELEASE": 13
     },
-    "TerminalWriters": 1780,
-    "ReachableSensitiveMutations": 1737,
-    "ClassifiedSensitiveMutations": 1737,
+    "TerminalWriters": 1785,
+    "ReachableSensitiveMutations": 1742,
+    "ClassifiedSensitiveMutations": 1742,
     "UnclassifiedMutationWriters": 0,
     "UnclassifiedWritersTotal": 0,
     "NonRequestWriters": 43,
@@ -80,7 +80,7 @@
       "EVIDENCE_CUSTODY_FINALIZATION": 416,
       "LEGAL_HOLD_RETENTION_DELETION": 63,
       "EXTERNAL_REVIEW_INTAKE_SHARE": 111,
-      "BILLING_SUBSCRIPTION_SEAT": 122,
+      "BILLING_SUBSCRIPTION_SEAT": 127,
       "SSO_OIDC_SCIM_PROVISIONING": 66,
       "AUTOMATION_QUEUE_WEBHOOK": 134,
       "REPORT_EXPORT_REDACTION": 84,
@@ -100,7 +100,7 @@
     },
     "MutationConservationHolds": true,
     "byWriterBucket": {
-      "ROUTE_ATTRIBUTED_REACHABLE": 1538,
+      "ROUTE_ATTRIBUTED_REACHABLE": 1543,
       "JOB_ATTRIBUTED_REACHABLE": 187,
       "MODULE_SCOPED_REACHABLE": 0,
       "REGISTERED_CLI": 10,
@@ -124,8 +124,8 @@
     "UnprocessedQueueFamilies": 0,
     "MutationReachabilityUnresolved": 0,
     "MutationUnresolvedByReason": {
-      "METHOD_ON_VALUE": 13861,
-      "UNRESOLVED_IDENTIFIER": 2003
+      "METHOD_ON_VALUE": 13889,
+      "UNRESOLVED_IDENTIFIER": 2006
     },
     "MutationFixpointRounds": 11,
     "MutationClosurePass": false,
@@ -134,7 +134,7 @@
     "byMandateDisposition": {
       "DEVELOPMENT_ONLY": 2,
       "UNDISPOSED": 27,
-      "PRODUCT_CONNECTED": 1080,
+      "PRODUCT_CONNECTED": 1083,
       "EXTERNAL_API": 19,
       "MACHINE_OR_CRON": 23,
       "WEBHOOK": 4,
@@ -146,15 +146,15 @@
       "MISSING_PRODUCT_UI_POST_RELEASE": 13
     },
     "MandateDispositionConservationHolds": true,
-    "TenantBindingResolved": 1291,
+    "TenantBindingResolved": 1294,
     "TenantBindingUnresolved": 0,
     "byDataScope": {
-      "PUBLIC_DATA": 37,
+      "PUBLIC_DATA": 38,
       "GLOBAL_USER_SELF": 58,
       "PLATFORM_GLOBAL": 52,
       "WORKSPACE_SCOPED": 716,
       "ORGANIZATION_SCOPED": 142,
-      "MULTI_TENANT_PLATFORM_ADMIN": 155,
+      "MULTI_TENANT_PLATFORM_ADMIN": 157,
       "TOKEN_SCOPED": 39,
       "PROVIDER_SCOPED": 4,
       "MACHINE_SCOPED": 25,
@@ -165,7 +165,7 @@
     "OrganizationAuthorizationUnresolved": 0,
     "OrganizationRoutesMissingRequiredAuthorization": 0,
     "CurrentWorkspaceIdAuthorizationUses": 0,
-    "ClassifiedSecurityRoutes": 1291,
+    "ClassifiedSecurityRoutes": 1294,
     "UnclassifiedSecurityRoutes": 0,
     "DevelopmentGatedRoutes": 1,
     "SecurityFamilyConservationHolds": true,
@@ -175,8 +175,8 @@
         "tagged": 10
       },
       "PUBLIC_WRITE": {
-        "primary": 27,
-        "tagged": 27
+        "primary": 28,
+        "tagged": 28
       },
       "SESSION_AUTHENTICATED": {
         "primary": 432,
@@ -191,8 +191,8 @@
         "tagged": 142
       },
       "PLATFORM_ADMIN": {
-        "primary": 155,
-        "tagged": 155
+        "primary": 157,
+        "tagged": 157
       },
       "API_KEY_SCOPED": {
         "primary": 5,
@@ -240,25 +240,25 @@
       }
     }
   },
-  "totalRoutes": 1293,
+  "totalRoutes": 1296,
   "classificationCounts": {
     "BACKEND_ONLY_UNWIRED": 27,
     "COMPATIBILITY_TEMPORARY": 11,
     "INTERNAL_REQUIRED": 180,
-    "TARGET_COMPLETE": 1075
+    "TARGET_COMPLETE": 1078
   },
   "evidenceLevelCounts": {
     "BEHAVIORALLY_PROVEN": 405,
     "BEHAVIORAL_SERVICE_ONLY": 18,
     "STRUCTURALLY_CONNECTED_ONLY": 516,
-    "UNPROVEN": 354
+    "UNPROVEN": 357
   },
   "verticalCounts": {
     "ENTERPRISE_IDENTITY_SECURITY": 181,
     "EVIDENCE_OPERATIONS": 279,
     "OPERATIONS_AUTOMATION": 1,
     "OPERATIONS_INTELLIGENCE": 126,
-    "PLATFORM_CORE": 566,
+    "PLATFORM_CORE": 569,
     "TRUST_ADMINISTRATION": 140
   },
   "capabilities": [
@@ -1000,7 +1000,7 @@
       "method": "GET",
       "route": "/v1/admin/billing/detail",
       "registeringFile": "services/api/src/routes/admin-billing.routes.ts",
-      "productConsumer": "apps/web/app/(app)/admin/billing/page.tsx:251",
+      "productConsumer": "apps/web/app/(app)/admin/billing/page.tsx:252",
       "machineConsumer": null,
       "authorization": "MULTI_GATE",
       "classification": "TARGET_COMPLETE",
@@ -1541,6 +1541,18 @@
       "route": "/v1/admin/users/:id/sign-ins",
       "registeringFile": "services/api/src/routes/admin-users.routes.ts",
       "productConsumer": "apps/web/app/(app)/admin/users/[id]/SignInsSessions.tsx:138",
+      "machineConsumer": null,
+      "authorization": "MULTI_GATE",
+      "classification": "TARGET_COMPLETE",
+      "evidenceLevel": "UNPROVEN"
+    },
+    {
+      "capabilityId": "GET:/v1/admin/withdrawals",
+      "vertical": "PLATFORM_CORE",
+      "method": "GET",
+      "route": "/v1/admin/withdrawals",
+      "registeringFile": "services/api/src/routes/withdrawals.routes.ts",
+      "productConsumer": "apps/web/app/(app)/admin/billing/WithdrawalInbox.tsx:32",
       "machineConsumer": null,
       "authorization": "MULTI_GATE",
       "classification": "TARGET_COMPLETE",
@@ -8465,6 +8477,18 @@
       "route": "/v1/admin/users/:id/mfa/platform-recovery",
       "registeringFile": "services/api/src/routes/admin-users.routes.ts",
       "productConsumer": "apps/web/app/(app)/admin/users/[id]/PlatformFactorRecovery.tsx:82",
+      "machineConsumer": null,
+      "authorization": "MULTI_GATE",
+      "classification": "TARGET_COMPLETE",
+      "evidenceLevel": "UNPROVEN"
+    },
+    {
+      "capabilityId": "POST:/v1/admin/withdrawals/review",
+      "vertical": "PLATFORM_CORE",
+      "method": "POST",
+      "route": "/v1/admin/withdrawals/review",
+      "registeringFile": "services/api/src/routes/withdrawals.routes.ts",
+      "productConsumer": "apps/web/app/(app)/admin/billing/WithdrawalInbox.tsx:25",
       "machineConsumer": null,
       "authorization": "MULTI_GATE",
       "classification": "TARGET_COMPLETE",
@@ -15429,6 +15453,18 @@
       "authorization": "AUTHENTICATED",
       "classification": "COMPATIBILITY_TEMPORARY",
       "evidenceLevel": "STRUCTURALLY_CONNECTED_ONLY"
+    },
+    {
+      "capabilityId": "POST:/v1/withdrawals",
+      "vertical": "PLATFORM_CORE",
+      "method": "POST",
+      "route": "/v1/withdrawals",
+      "registeringFile": "services/api/src/routes/withdrawals.routes.ts",
+      "productConsumer": "apps/web/app/cancellation/page.tsx:62",
+      "machineConsumer": null,
+      "authorization": "PUBLIC_UNGUARDED",
+      "classification": "TARGET_COMPLETE",
+      "evidenceLevel": "UNPROVEN"
     },
     {
       "capabilityId": "POST:/v1/workflow/intake-links",
@@ -35916,6 +35952,39 @@
       }
     },
     {
+      "writerId": "services/api/src/routes/withdrawals.routes.ts#consumerWithdrawal.updateMany@86",
+      "terminalLocation": "services/api/src/routes/withdrawals.routes.ts:86",
+      "file": "services/api/src/routes/withdrawals.routes.ts",
+      "enclosingDeclaration": "withdrawalRoutes",
+      "kind": "DATABASE",
+      "target": "consumerWithdrawal",
+      "mutationKind": "updateMany",
+      "primaryFamily": "BILLING_SUBSCRIPTION_SEAT",
+      "insideTransaction": false,
+      "entryRoutes": [
+        "POST /v1/admin/withdrawals/review"
+      ],
+      "entryJobs": [],
+      "entryModules": [
+        "MODULE services/api/src/routes/withdrawals.routes.ts"
+      ],
+      "entrySchedules": [],
+      "invariants": {
+        "authorizationAuthority": "NAMED_AUTHORITY",
+        "authorizationBeforeMutation": true,
+        "ungovernedEntryRoutes": [],
+        "tenantBinding": "BOUND",
+        "tenantUnboundEntryRoutes": [],
+        "organizationLifecycleRequirement": "ENFORCED",
+        "transactionAuthority": "AUTOCOMMIT",
+        "externalSideEffectBoundary": "NOT_APPLICABLE",
+        "idempotencyAuthority": "NOT_DECLARED",
+        "retrySemantics": "NOT_APPLICABLE",
+        "payloadVersionAuthority": "NOT_APPLICABLE",
+        "canonicalOrLegacy": "UNREGISTERED"
+      }
+    },
+    {
       "writerId": "services/api/src/scripts/redact-leaked-intake-tokens.ts#communicationMessage.update@79",
       "terminalLocation": "services/api/src/scripts/redact-leaked-intake-tokens.ts:79",
       "file": "services/api/src/scripts/redact-leaked-intake-tokens.ts",
@@ -54466,6 +54535,138 @@
       }
     },
     {
+      "writerId": "services/api/src/services/consumer-withdrawal.ts#consumerWithdrawal.createMany@48",
+      "terminalLocation": "services/api/src/services/consumer-withdrawal.ts:48",
+      "file": "services/api/src/services/consumer-withdrawal.ts",
+      "enclosingDeclaration": "registerDeclaration",
+      "kind": "DATABASE",
+      "target": "consumerWithdrawal",
+      "mutationKind": "createMany",
+      "primaryFamily": "BILLING_SUBSCRIPTION_SEAT",
+      "insideTransaction": false,
+      "entryRoutes": [
+        "POST /v1/withdrawals"
+      ],
+      "entryJobs": [],
+      "entryModules": [
+        "MODULE services/api/src/routes/withdrawals.routes.ts"
+      ],
+      "entrySchedules": [],
+      "invariants": {
+        "authorizationAuthority": "NONE",
+        "authorizationBeforeMutation": true,
+        "ungovernedEntryRoutes": [],
+        "tenantBinding": "BOUND",
+        "tenantUnboundEntryRoutes": [],
+        "organizationLifecycleRequirement": "ENFORCED",
+        "transactionAuthority": "AUTOCOMMIT",
+        "externalSideEffectBoundary": "NOT_APPLICABLE",
+        "idempotencyAuthority": "NOT_DECLARED",
+        "retrySemantics": "NOT_APPLICABLE",
+        "payloadVersionAuthority": "NOT_APPLICABLE",
+        "canonicalOrLegacy": "UNREGISTERED"
+      }
+    },
+    {
+      "writerId": "services/api/src/services/consumer-withdrawal.ts#consumerWithdrawal.update@81",
+      "terminalLocation": "services/api/src/services/consumer-withdrawal.ts:81",
+      "file": "services/api/src/services/consumer-withdrawal.ts",
+      "enclosingDeclaration": "deliverWithdrawal",
+      "kind": "DATABASE",
+      "target": "consumerWithdrawal",
+      "mutationKind": "update",
+      "primaryFamily": "BILLING_SUBSCRIPTION_SEAT",
+      "insideTransaction": false,
+      "entryRoutes": [
+        "POST /v1/withdrawals"
+      ],
+      "entryJobs": [],
+      "entryModules": [
+        "MODULE services/api/src/routes/withdrawals.routes.ts"
+      ],
+      "entrySchedules": [],
+      "invariants": {
+        "authorizationAuthority": "NONE",
+        "authorizationBeforeMutation": true,
+        "ungovernedEntryRoutes": [],
+        "tenantBinding": "BOUND",
+        "tenantUnboundEntryRoutes": [],
+        "organizationLifecycleRequirement": "ENFORCED",
+        "transactionAuthority": "AUTOCOMMIT",
+        "externalSideEffectBoundary": "NOT_APPLICABLE",
+        "idempotencyAuthority": "NOT_DECLARED",
+        "retrySemantics": "NOT_APPLICABLE",
+        "payloadVersionAuthority": "NOT_APPLICABLE",
+        "canonicalOrLegacy": "UNREGISTERED"
+      }
+    },
+    {
+      "writerId": "services/api/src/services/consumer-withdrawal.ts#consumerWithdrawal.updateMany@59",
+      "terminalLocation": "services/api/src/services/consumer-withdrawal.ts:59",
+      "file": "services/api/src/services/consumer-withdrawal.ts",
+      "enclosingDeclaration": "deliverWithdrawal",
+      "kind": "DATABASE",
+      "target": "consumerWithdrawal",
+      "mutationKind": "updateMany",
+      "primaryFamily": "BILLING_SUBSCRIPTION_SEAT",
+      "insideTransaction": false,
+      "entryRoutes": [
+        "POST /v1/withdrawals"
+      ],
+      "entryJobs": [],
+      "entryModules": [
+        "MODULE services/api/src/routes/withdrawals.routes.ts"
+      ],
+      "entrySchedules": [],
+      "invariants": {
+        "authorizationAuthority": "NONE",
+        "authorizationBeforeMutation": true,
+        "ungovernedEntryRoutes": [],
+        "tenantBinding": "BOUND",
+        "tenantUnboundEntryRoutes": [],
+        "organizationLifecycleRequirement": "ENFORCED",
+        "transactionAuthority": "AUTOCOMMIT",
+        "externalSideEffectBoundary": "NOT_APPLICABLE",
+        "idempotencyAuthority": "NOT_DECLARED",
+        "retrySemantics": "NOT_APPLICABLE",
+        "payloadVersionAuthority": "NOT_APPLICABLE",
+        "canonicalOrLegacy": "UNREGISTERED"
+      }
+    },
+    {
+      "writerId": "services/api/src/services/consumer-withdrawal.ts#consumerWithdrawal.updateMany@87",
+      "terminalLocation": "services/api/src/services/consumer-withdrawal.ts:87",
+      "file": "services/api/src/services/consumer-withdrawal.ts",
+      "enclosingDeclaration": "deliverWithdrawal",
+      "kind": "DATABASE",
+      "target": "consumerWithdrawal",
+      "mutationKind": "updateMany",
+      "primaryFamily": "BILLING_SUBSCRIPTION_SEAT",
+      "insideTransaction": false,
+      "entryRoutes": [
+        "POST /v1/withdrawals"
+      ],
+      "entryJobs": [],
+      "entryModules": [
+        "MODULE services/api/src/routes/withdrawals.routes.ts"
+      ],
+      "entrySchedules": [],
+      "invariants": {
+        "authorizationAuthority": "NONE",
+        "authorizationBeforeMutation": true,
+        "ungovernedEntryRoutes": [],
+        "tenantBinding": "BOUND",
+        "tenantUnboundEntryRoutes": [],
+        "organizationLifecycleRequirement": "ENFORCED",
+        "transactionAuthority": "AUTOCOMMIT",
+        "externalSideEffectBoundary": "NOT_APPLICABLE",
+        "idempotencyAuthority": "NOT_DECLARED",
+        "retrySemantics": "NOT_APPLICABLE",
+        "payloadVersionAuthority": "NOT_APPLICABLE",
+        "canonicalOrLegacy": "UNREGISTERED"
+      }
+    },
+    {
       "writerId": "services/api/src/services/contact-sales.service.ts#contactSalesRequest.create@264",
       "terminalLocation": "services/api/src/services/contact-sales.service.ts:264",
       "file": "services/api/src/services/contact-sales.service.ts",
@@ -56505,6 +56706,7 @@
         "POST /v1/support-access/requests",
         "POST /v1/support-access/start",
         "POST /v1/teams/:id/ownership-offer/:offerId/accept",
+        "POST /v1/withdrawals",
         "POST /v1/workflow/intake-links",
         "POST /v1/workflow/intake-links/:id/send"
       ],
@@ -56530,11 +56732,12 @@
         "MODULE services/api/src/routes/reviewer-workspace.routes.ts",
         "MODULE services/api/src/routes/teams.routes.ts",
         "MODULE services/api/src/routes/trust-and-governance.routes.ts",
+        "MODULE services/api/src/routes/withdrawals.routes.ts",
         "MODULE services/api/src/routes/workflow-intake-links.routes.ts"
       ],
       "entrySchedules": [],
       "invariants": {
-        "authorizationAuthority": "BEARER_TOKEN_SUBJECT+CANONICAL_EVALUATOR_GUARD+MEMBERSHIP_LOOKUP+NAMED_AUTHORITY",
+        "authorizationAuthority": "BEARER_TOKEN_SUBJECT+CANONICAL_EVALUATOR_GUARD+MEMBERSHIP_LOOKUP+NAMED_AUTHORITY+NONE",
         "authorizationBeforeMutation": true,
         "ungovernedEntryRoutes": [],
         "tenantBinding": "BOUND",
@@ -124485,7 +124688,7 @@
       "productConsumers": [
         {
           "file": "apps/web/app/(app)/admin/billing/page.tsx",
-          "line": 251,
+          "line": 252,
           "caller": "AdminBillingPage",
           "class": "WEB",
           "primitive": "apiFetch",
@@ -124495,7 +124698,7 @@
       "nonProductConsumers": [],
       "primaryDisposition": "PRODUCT_CONSUMED",
       "dispositionSource": "DERIVED",
-      "dispositionEvidence": "apps/web/app/(app)/admin/billing/page.tsx:251 (AdminBillingPage, WEB)",
+      "dispositionEvidence": "apps/web/app/(app)/admin/billing/page.tsx:252 (AdminBillingPage, WEB)",
       "dispositionReason": "reached from a product surface",
       "replacement": null,
       "result": "DISPOSED_PRODUCT_CONSUMED",
@@ -127469,6 +127672,62 @@
       "tenantIdSource": "NAMED_AUTHORITY",
       "organizationLifecycleRequirement": "NOT_APPLICABLE",
       "crossTenantRefusalSemantics": "refuses with 404",
+      "tenantStampingInsertSites": [],
+      "tenantUnboundInsertSites": []
+    },
+    {
+      "routeId": "GET /v1/admin/withdrawals",
+      "method": "GET",
+      "path": "/v1/admin/withdrawals",
+      "productionRegistered": true,
+      "registrationEvidence": "services/api/src/routes/withdrawals.routes.ts:55",
+      "authorizationClass": "MULTI_GATE",
+      "authorizationEvidence": [
+        "requirePlatformAdmin -> services/api/src/middleware/require-platform-admin.ts: reaches the platform-administrator lookup (resolvePlatformAdmin)",
+        "requirePlatformAdmin -> services/api/src/middleware/auth.ts: reaches the session-cookie / bearer-JWT resolution (\"AUTH_JWT_SECRET\")"
+      ],
+      "gates": [
+        "ADMIN_GATED",
+        "AUTHENTICATED"
+      ],
+      "productConsumers": [
+        {
+          "file": "apps/web/app/(app)/admin/billing/WithdrawalInbox.tsx",
+          "line": 32,
+          "caller": "load",
+          "class": "WEB",
+          "primitive": "apiFetch",
+          "viaResolution": false
+        }
+      ],
+      "nonProductConsumers": [],
+      "primaryDisposition": "PRODUCT_CONSUMED",
+      "dispositionSource": "DERIVED",
+      "dispositionEvidence": "apps/web/app/(app)/admin/billing/WithdrawalInbox.tsx:32 (load, WEB)",
+      "dispositionReason": "reached from a product surface",
+      "replacement": null,
+      "result": "DISPOSED_PRODUCT_CONSUMED",
+      "primarySecurityFamily": "PLATFORM_ADMIN",
+      "secondarySecurityFamilies": [],
+      "authenticationAuthority": "MULTI_GATE",
+      "authorizationAuthority": "MULTI_GATE",
+      "dataScope": "MULTI_TENANT_PLATFORM_ADMIN",
+      "tenantType": "PLATFORM",
+      "tenantBindingAuthority": "requirePlatformAdmin",
+      "membershipStatusRequirement": "ACTIVE (enforced by the named authority)",
+      "modelsRead": [
+        "consumerWithdrawal",
+        "payment"
+      ],
+      "modelsWritten": [],
+      "tenantBindingResolved": true,
+      "tenantBindingEvidence": [
+        "services/api/src/routes/withdrawals.routes.ts: platform-admin scope (multi-tenant by design)",
+        "services/api/src/routes/withdrawals.routes.ts: payment.findMany — no tenant or self predicate"
+      ],
+      "tenantIdSource": "NAMED_AUTHORITY",
+      "organizationLifecycleRequirement": "NOT_APPLICABLE",
+      "crossTenantRefusalSemantics": "refusal raised by the named authority",
       "tenantStampingInsertSites": [],
       "tenantUnboundInsertSites": []
     },
@@ -170502,6 +170761,60 @@
         "services/api/src/services/identity-security/session-revocation.service.ts: revokedSession.createMany",
         "services/api/src/services/identity-security/session-revocation.service.ts: revokedSession.create"
       ],
+      "tenantUnboundInsertSites": []
+    },
+    {
+      "routeId": "POST /v1/admin/withdrawals/review",
+      "method": "POST",
+      "path": "/v1/admin/withdrawals/review",
+      "productionRegistered": true,
+      "registrationEvidence": "services/api/src/routes/withdrawals.routes.ts:83",
+      "authorizationClass": "MULTI_GATE",
+      "authorizationEvidence": [
+        "requirePlatformAdmin -> services/api/src/middleware/require-platform-admin.ts: reaches the platform-administrator lookup (resolvePlatformAdmin)",
+        "requirePlatformAdmin -> services/api/src/middleware/auth.ts: reaches the session-cookie / bearer-JWT resolution (\"AUTH_JWT_SECRET\")"
+      ],
+      "gates": [
+        "ADMIN_GATED",
+        "AUTHENTICATED"
+      ],
+      "productConsumers": [
+        {
+          "file": "apps/web/app/(app)/admin/billing/WithdrawalInbox.tsx",
+          "line": 25,
+          "caller": "load",
+          "class": "WEB",
+          "primitive": "apiFetch",
+          "viaResolution": false
+        }
+      ],
+      "nonProductConsumers": [],
+      "primaryDisposition": "PRODUCT_CONSUMED",
+      "dispositionSource": "DERIVED",
+      "dispositionEvidence": "apps/web/app/(app)/admin/billing/WithdrawalInbox.tsx:25 (load, WEB)",
+      "dispositionReason": "reached from a product surface",
+      "replacement": null,
+      "result": "DISPOSED_PRODUCT_CONSUMED",
+      "primarySecurityFamily": "PLATFORM_ADMIN",
+      "secondarySecurityFamilies": [],
+      "authenticationAuthority": "MULTI_GATE",
+      "authorizationAuthority": "MULTI_GATE",
+      "dataScope": "MULTI_TENANT_PLATFORM_ADMIN",
+      "tenantType": "PLATFORM",
+      "tenantBindingAuthority": "requirePlatformAdmin",
+      "membershipStatusRequirement": "ACTIVE (enforced by the named authority)",
+      "modelsRead": [],
+      "modelsWritten": [
+        "consumerWithdrawal"
+      ],
+      "tenantBindingResolved": true,
+      "tenantBindingEvidence": [
+        "services/api/src/routes/withdrawals.routes.ts: platform-admin scope (multi-tenant by design)"
+      ],
+      "tenantIdSource": "NAMED_AUTHORITY",
+      "organizationLifecycleRequirement": "NOT_APPLICABLE",
+      "crossTenantRefusalSemantics": "refusal raised by the named authority",
+      "tenantStampingInsertSites": [],
       "tenantUnboundInsertSites": []
     },
     {
@@ -217357,6 +217670,64 @@
       "tenantIdSource": "NONE",
       "organizationLifecycleRequirement": "NOT_APPLICABLE",
       "crossTenantRefusalSemantics": "NONE_OBSERVED",
+      "tenantStampingInsertSites": [],
+      "tenantUnboundInsertSites": []
+    },
+    {
+      "routeId": "POST /v1/withdrawals",
+      "method": "POST",
+      "path": "/v1/withdrawals",
+      "productionRegistered": true,
+      "registrationEvidence": "services/api/src/routes/withdrawals.routes.ts:35",
+      "authorizationClass": "PUBLIC_UNGUARDED",
+      "authorizationEvidence": [
+        "no preHandler and no in-handler guard call was found"
+      ],
+      "gates": [],
+      "productConsumers": [
+        {
+          "file": "apps/web/app/cancellation/page.tsx",
+          "line": 62,
+          "caller": "submit",
+          "class": "WEB",
+          "primitive": "apiFetch",
+          "viaResolution": false
+        },
+        {
+          "file": "apps/web/app/withdrawal/page.tsx",
+          "line": 55,
+          "caller": "submit",
+          "class": "WEB",
+          "primitive": "apiFetch",
+          "viaResolution": false
+        }
+      ],
+      "nonProductConsumers": [],
+      "primaryDisposition": "PRODUCT_CONSUMED",
+      "dispositionSource": "DERIVED",
+      "dispositionEvidence": "apps/web/app/cancellation/page.tsx:62 (submit, WEB); apps/web/app/withdrawal/page.tsx:55 (submit, WEB)",
+      "dispositionReason": "reached from a product surface",
+      "replacement": null,
+      "result": "DISPOSED_PRODUCT_CONSUMED",
+      "primarySecurityFamily": "PUBLIC_WRITE",
+      "secondarySecurityFamilies": [],
+      "authenticationAuthority": "PUBLIC_UNGUARDED",
+      "authorizationAuthority": "PUBLIC_UNGUARDED",
+      "dataScope": "PUBLIC_DATA",
+      "tenantType": "NONE",
+      "tenantBindingAuthority": null,
+      "membershipStatusRequirement": null,
+      "modelsRead": [
+        "consumerWithdrawal"
+      ],
+      "modelsWritten": [
+        "consumerWithdrawal"
+      ],
+      "tenantBindingResolved": true,
+      "tenantBindingEvidence": [],
+      "tenantIdSource": "NONE",
+      "organizationLifecycleRequirement": "NOT_APPLICABLE",
+      "crossTenantRefusalSemantics": "refuses with 403",
       "tenantStampingInsertSites": [],
       "tenantUnboundInsertSites": []
     },

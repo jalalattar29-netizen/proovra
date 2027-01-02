@@ -51,6 +51,7 @@ import { citizenCaptureRoutes } from "./routes/citizen-capture.routes.js";
 // unwired in production builds.
 import { captureTrustRoutes } from "./routes/capture-trust.routes.js";
 import { legalRoutes } from "./routes/legal.routes.js";
+import { withdrawalRoutes } from "./routes/withdrawals.routes.js";
 // Phase 2A — Reviewer Workspace routes (coding schemas, disagreements,
 // QC samples, reviewer metrics). Canonical module; same wire-up gap.
 import { reviewerWorkspaceRoutes } from "./routes/reviewer-workspace.routes.js";
@@ -1514,6 +1515,7 @@ allowedHeaders: [
   // the core workspace routes so governance depends on team context.
   await app.register(trustAndGovernanceRoutes);
   await app.register(legalRoutes);
+  await app.register(withdrawalRoutes);
   await app.register(searchRoutes);
   await app.register(internalReindexRoutes);
   await app.register(internalLifecycleRoutes);

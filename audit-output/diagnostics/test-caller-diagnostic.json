@@ -5,9 +5,9 @@
   "supersedes": "audit-output/phase12-final-remediation/route-consumers/route-consumers.json",
   "schemaVersion": "test-caller-diagnostic@1",
   "analyzerHash": "20982627ed761fe269f015163b836b3b9fe3fbf295d59b936be52fcf3494ab2c",
-  "capabilityRouteInventoryHash": "e35b05b9077859bf27332d1d8d819bc8f740ba8f822c65b4812a234372fc6af9",
+  "capabilityRouteInventoryHash": "71cc9141d82160492e77ab79d4e81d793444985396923ab6403dcc88785270c2",
   "totals": {
-    "routes": 1293,
+    "routes": 1296,
     "routesWithAnyTestCaller": 60,
     "testOnlyRoutes": 8,
     "testCallSites": 160,
@@ -675,6 +675,12 @@
     },
     {
       "routeId": "GET /v1/admin/users/:id/sign-ins",
+      "testCallerCount": 0,
+      "testOnly": false,
+      "testCallerFiles": []
+    },
+    {
+      "routeId": "GET /v1/admin/withdrawals",
       "testCallerCount": 0,
       "testOnly": false,
       "testCallerFiles": []
@@ -4198,6 +4204,12 @@
     },
     {
       "routeId": "POST /v1/admin/users/:id/mfa/platform-recovery",
+      "testCallerCount": 0,
+      "testOnly": false,
+      "testCallerFiles": []
+    },
+    {
+      "routeId": "POST /v1/admin/withdrawals/review",
       "testCallerCount": 0,
       "testOnly": false,
       "testCallerFiles": []
@@ -7733,6 +7745,12 @@
       "testCallerFiles": []
     },
     {
+      "routeId": "POST /v1/withdrawals",
+      "testCallerCount": 0,
+      "testOnly": false,
+      "testCallerFiles": []
+    },
+    {
       "routeId": "POST /v1/workflow/intake-links",
       "testCallerCount": 0,
       "testOnly": false,
@@ -7907,5 +7925,5 @@
       "testCallerFiles": []
     }
   ],
-  "contentHash": "cf7c6a1dae78c71fb5cd49e8a1d9a3992081d32d0e0374f28f03a426a6bd02fd"
+  "contentHash": "8011ad01739241a863db2194715ecd2c38ff318b37a0badb4b3ed553620edf85"
 }

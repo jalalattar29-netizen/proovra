@@ -1,6 +1,6 @@
 # Legal Changelog
 
-Last Updated: 2026-11-12
+Last Updated: 2027-01-01
 
 This page provides a version history for PROOVRA's legal and compliance documentation. It is intended to improve transparency around material updates to policies, terms, privacy notices, cookie practices, and related compliance documents.
 
@@ -49,6 +49,10 @@ This version is currently associated with the following core documents:
 Where required by PROOVRA's implementation, users may be asked to re-accept updated legal terms after a material revision.
 
 ## 3. CHANGE HISTORY
+
+### 2027-01-01 — Provider information and withdrawal
+
+- Removed the reference to the discontinued EU platform. Clarified timing, early performance, proportional charges and reimbursement on withdrawal.
 
 ### 2026-11-12 — Subprocessors: map tile provider for report maps
 

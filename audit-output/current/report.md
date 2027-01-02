@@ -21,22 +21,22 @@ Every number below is produced by an analyzer executed at generation time and re
 | field         | value                                                            |
 | ------------- | ---------------------------------------------------------------- |
 | engineVersion | audit-engine@1.0.0                                               |
-| engineHash    | 82ea20565a486faf090e99335a6fbfb7f2aae451084ae70c844cc333a86b3af2 |
+| engineHash    | fbb444f1c8dc6676e0bd468d4450b781937229c6de96aa40e42f7ff08c28581c |
 | schemaVersion | architecture-facts@1                                             |
 
 ## Measured surface
 
 | counter                       | value |
 | ----------------------------- | ----- |
-| registeredRoutes              | 1293  |
+| registeredRoutes              | 1296  |
 | developmentOnlyRoutes         | 1     |
-| productConsumerRoutes         | 1075  |
+| productConsumerRoutes         | 1078  |
 | machineOnlyConsumerRoutes     | 7     |
 | noConsumerRoutes              | 211   |
 | dispositionedNonProductRoutes | 190   |
 | undisposedRoutes              | 27    |
 | authorizationUnresolved       | 0     |
-| publicUnguardedRoutes         | 43    |
+| publicUnguardedRoutes         | 44    |
 
 ## Instrument integrity
 

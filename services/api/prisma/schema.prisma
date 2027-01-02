@@ -16032,3 +16032,28 @@ model ScimGroupWorkspaceProjection {
   @@index([organizationId, status], map: "scim_group_workspace_projections_organization_idx")
   @@map("scim_group_workspace_projections")
 }
+
+/// Anonymous declarations are claims, never authority over a payer's account.
+model ConsumerWithdrawal {
+  terminationKind   String?
+  requestedEnd      String?
+  terminationReason String?
+  submittedAt       String?
+  id          String    @id @db.Uuid
+  name        String
+  email       String
+  contract    String
+  locale      String
+  receivedAt  DateTime  @default(now()) @db.Timestamptz(3)
+  receiptAt   DateTime? @db.Timestamptz(3)
+  notifiedAt  DateTime? @db.Timestamptz(3)
+  attempts    Int       @default(0)
+  nextTry     DateTime? @default(now()) @db.Timestamptz(3)
+  reviewedAt  DateTime? @db.Timestamptz(3)
+  reviewedBy  String?
+  caseRef     String?
+
+  @@index([nextTry])
+  @@index([reviewedAt, receivedAt, id])
+  @@map("consumer_withdrawals")
+}

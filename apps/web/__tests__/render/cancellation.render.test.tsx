@@ -1,0 +1,41 @@
+import React from "react";
+import { afterEach, expect, it, vi } from "vitest";
+import { render, screen, cleanup, fireEvent } from "@testing-library/react";
+import CancellationPage from "../../app/cancellation/page";
+const send = vi.hoisted(() => vi.fn());
+vi.mock("../../lib/api", () => ({ apiFetch: send }));
+vi.mock("../../lib/locale-context", () => ({ useOptionalLocale: () => "de" }));
+afterEach(() => { cleanup(); vi.unstubAllGlobals(); send.mockReset(); });
+it("accepts a public cancellation in one form and retries with the same declaration",async()=>{
+  const id = "493a850e-e40c-48be-8eba-c419d05ac690";
+  vi.stubGlobal("crypto",{randomUUID:()=>id});
+  send.mockRejectedValueOnce(new Error("offline")).mockResolvedValueOnce({id,receivedAt:"2027-01-02T00:00:00.000Z"});
+  render(<CancellationPage/>);
+  const submit = screen.getByRole("button",{name:"Jetzt kündigen"});
+  const inputs = screen.getAllByRole("textbox");
+  ["Test Person","test@example.org","Storage 500 GB"].forEach((value,i)=>fireEvent.change(inputs[i]!,{target:{value}}));
+  fireEvent.click(screen.getByRole("radio",{name:"Außerordentlich"}));
+  fireEvent.change(screen.getByLabelText("Kündigungsgrund"),{target:{value:"Ausfall"}});
+  fireEvent.click(submit);
+  await screen.findByRole("alert");
+  fireEvent.click(submit);
+  await screen.findByText(id);
+  expect(send.mock.calls[0]![1].body).toBe(send.mock.calls[1]![1].body);
+  expect(send.mock.calls[0]![2]).toEqual({anonymous:true});
+  expect(JSON.parse(send.mock.calls[0]![1].body)).toMatchObject({terminationKind:"extraordinary",terminationReason:"Ausfall",requestedEnd:"earliest"});
+  expect(screen.getByText("Nachweis speichern")).toBeTruthy();
+});
+
+it("shows only the applicable cancellation fields",()=>{
+  render(<CancellationPage/>);
+  expect(screen.queryByLabelText("Kündigungsgrund")).toBeNull();
+  fireEvent.click(screen.getByRole("radio",{name:"Datum wählen"}));
+  expect(screen.getByLabelText("Datum").getAttribute("type")).toBe("date");
+  fireEvent.click(screen.getByRole("radio",{name:"Zum nächstmöglichen Zeitpunkt"}));
+  expect(screen.queryByLabelText("Datum")).toBeNull();
+  fireEvent.click(screen.getByRole("radio",{name:"Außerordentlich"}));
+  expect(screen.getByLabelText("Kündigungsgrund")).toBeTruthy();
+  fireEvent.click(screen.getByRole("radio",{name:"Ordentlich"}));
+  expect(screen.queryByLabelText("Kündigungsgrund")).toBeNull();
+  expect(send).not.toHaveBeenCalled();
+});

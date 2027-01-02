@@ -38,6 +38,7 @@ import { Button } from "../../../../components/ui/Button";
 import { Card } from "../../../../components/ui/Card";
 import { EmptyState } from "../../../../components/ui/EmptyState";
 import { formatMoney } from "../../../../components/admin/AdminMetric";
+import { WithdrawalInbox } from "./WithdrawalInbox";
 import { apiFetch } from "../../../../lib/api";
 import { ResultCount } from "../../../../components/ui/ResultCount";
 import { formatRelativeTime, formatUserDateTime } from "../../../../lib/date";
@@ -418,6 +419,7 @@ export default function AdminBillingPage() {
       }
       >
 
+      <WithdrawalInbox />
       {loading ? (
         <Card>
           <Skeleton width="100%" height="220px" />

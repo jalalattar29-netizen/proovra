@@ -2,6 +2,10 @@ import { useOptionalLocale } from "./locale-context";
 
 // Static interface copy only. Never pass customer data, API fields, tokens or filenames.
 const german = {
+  "Cancel contracts here": "Verträge hier kündigen",
+  "Contract forms open in your browser.": "Die Vertragsformulare öffnen sich im Browser.",
+  "Withdraw from contract": "Vertrag widerrufen",
+  "Open the withdrawal form in your browser.": "Widerrufsformular im Browser öffnen.",
   "Package Integrity": "Paketintegrität",
   "Each status is limited to the recorded technical state. This record does not by itself establish authorship, factual truth, pre-PROOVRA history or legal admissibility.": "Jeder Status bezieht sich nur auf den erfassten technischen Zustand. Der Datensatz allein belegt weder Urheberschaft noch Wahrheitsgehalt, Vorgeschichte vor PROOVRA oder rechtliche Zulässigkeit.",
   "This evidence record contains multiple preserved files. The root integrity digest is computed from the ordered SHA-256 hashes of the included evidence parts. No single original-file hash represents the whole record. Each part still has its own SHA-256. The multipart manifest digest can be recomputed from the ordered per-part hashes. This verifies recorded integrity, not factual truth or original device capture authenticity.": "Dieser Beweisdatensatz enthält mehrere gesicherte Dateien. Der übergeordnete Hashwert wird aus den SHA-256-Hashwerten der enthaltenen Teile in festgelegter Reihenfolge berechnet. Kein einzelner Dateihash repräsentiert den gesamten Datensatz. Jeder Teil besitzt einen eigenen SHA-256-Hashwert. Aus diesen geordneten Hashwerten lässt sich der Hashwert des mehrteiligen Manifests erneut berechnen. Dies bestätigt die erfasste Integrität, nicht den Wahrheitsgehalt oder die Echtheit der ursprünglichen Geräteaufnahme.",

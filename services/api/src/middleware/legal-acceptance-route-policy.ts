@@ -293,7 +293,7 @@ export const NON_SESSION_WRITE_ROUTES: Readonly<Record<NonSessionCategory, reado
     /^POST \/v1\/reviewer-ops\/maintenance\/second-review-reevaluation$/,
   ],
   PUBLIC_ANONYMOUS: [
-    /^POST \/v1\/(contact-sales|demo-requests|analytics\/track)$/,
+    /^POST \/v1\/(withdrawals|contact-sales|demo-requests|analytics\/track)$/,
     // PRO-A2C-02: the emailed digest-snooze link's confirmation POST. The signed
     // single-use token in the body is the only authority; no session is read.
     /^POST \/v1\/identity\/mfa-admin\/digest-preferences\/snooze-link$/,

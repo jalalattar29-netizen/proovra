@@ -25,7 +25,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Linking, View } from "react-native";
 import * as WebBrowser from "expo-web-browser";
 import { useFocusEffect, useRouter } from "expo-router";
-
+import { WithdrawalCard } from "../../src/ui/WithdrawalCard";
 import { apiFetch } from "../../src/api";
 import { checkoutApprovalUrl, checkoutRequest, externalCheckoutEnabled, payPalReturnConfirmation, payPalReturnNotice, planChangeNotice, planChangeRequest, purchaseAvailability, stripeCheckoutAttemptId, verifiedCheckoutUrl, type PurchaseIntent, type PurchaseProvider } from "../../src/product/billing-purchase";
 import { ProovraSheet } from "../../src/ui/patterns";
@@ -850,6 +850,7 @@ export default function BillingScreen() {
         }
         secondaryActions={<ProovraButton label={mobileCopy("Back")} variant="ghost" fullWidth={false} onPress={() => router.back()} />}
       />
+      <WithdrawalCard />
 
       {phase.kind === "LOADING" ? <ProovraLoadingState label={mobileCopy("Loading billing")} /> : null}
 

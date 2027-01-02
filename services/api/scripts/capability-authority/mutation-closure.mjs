@@ -213,6 +213,8 @@ const FAMILY_RULES = Object.freeze([
    * subscription, refused storage activation, refund of consumed credits,
    * dispute). Billing state for operator review, never an entitlement.
    */
+  // Withdrawal intake and receipt delivery belong to billing, including admin review.
+  [/^(consumerWithdrawal|consumerWithdrawals)$/, "BILLING_SUBSCRIPTION_SEAT"],
   [/^billingReviewItem$/, "BILLING_SUBSCRIPTION_SEAT"],
   [/^billingProviderBindingCheck$/, "BILLING_SUBSCRIPTION_SEAT"],
   [/^billingProviderCustomer$/, "BILLING_SUBSCRIPTION_SEAT"],

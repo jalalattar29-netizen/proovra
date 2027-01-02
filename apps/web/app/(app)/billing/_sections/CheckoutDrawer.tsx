@@ -152,13 +152,16 @@ export function CheckoutDrawer({
     clearStorageRefusal();
   }, [open, openedWithPlan, openedWithAddon]);
 
-  const currency = projection.plan.currency ?? "USD";
+
   const offers = projection.storageAddons?.offers ?? [];
   const planOffers = projection.planOffers ?? [];
   const wallet = projection.wallet;
 
   const selectedOffer = offers.find((offer) => offer.key === selectedAddon) ?? null;
   const selectedPlanOffer = planOffers.find((offer) => offer.planKey === selectedPlan) ?? null;
+  const currency = (intent.kind === "PLAN" ? selectedPlanOffer?.currency
+    : intent.kind === "STORAGE" ? selectedOffer?.currency : wallet?.currency)
+    ?? projection.plan.currency ?? "USD";
   const unavailableProviders =
     intent.kind === "STORAGE"
       ? unavailableFor(selectedOffer)
@@ -253,7 +256,6 @@ export function CheckoutDrawer({
             ? details.pendingPlan
             : selectedPlan;
       const blockedOffer = planOffers.find((offer) => offer.planKey === blockedPlan);
-
       // A storage refusal with a way forward: the panel in the Capacity section
       // says so, and a toast beside it would only say it twice.
       if (intent.kind === "STORAGE" && details.retry === "CONFIRM_ADDITIONAL" && selectedAddon) {
@@ -276,7 +278,6 @@ export function CheckoutDrawer({
         setStorageBlocked(true);
         return;
       }
-
       if (
         provider === "PAYPAL" &&
         intent.kind === "PLAN" &&
@@ -300,7 +301,6 @@ export function CheckoutDrawer({
       onCompleted();
     }
   }
-
   async function resolvePendingPayPal(confirmed = false) {
     const plan = pendingPayPal?.plan ?? selectedPlan;
     if (!plan) return;
@@ -344,7 +344,7 @@ export function CheckoutDrawer({
 
       setPendingPayPal(null);
       onCompleted();
-      if (selectedPlan) {
+      if (selectedPlan && selectedPlanOffer && selectedPlan === plan && !unavailableProviders.includes("PAYPAL")) {
         await send(() =>
           apiFetch("/v1/billing/checkout/paypal", {
             method: "POST",
@@ -427,7 +427,7 @@ export function CheckoutDrawer({
 
     // Nothing selected is a bug, not a default. Guessing here is precisely how
     // the previous version charged for the wrong plan.
-    if (!selectedPlan) {
+    if (!selectedPlan || !selectedPlanOffer || noProviderSells) {
       onError("Choose a plan", "Select the plan you want before continuing to payment.");
       return;
     }
@@ -527,8 +527,8 @@ export function CheckoutDrawer({
               busy ||
               nothingToBuy ||
               (intent.kind === "STORAGE" &&
-                (!selectedAddon || noProviderSells || storageBlocked || heldPrompt !== null)) ||
-              (intent.kind === "PLAN" && (!selectedPlan || noProviderSells)) ||
+                (!selectedAddon || !selectedOffer || noProviderSells || storageBlocked || heldPrompt !== null)) ||
+              (intent.kind === "PLAN" && (!selectedPlan || !selectedPlanOffer || noProviderSells)) ||
               (intent.kind === "CREDITS" && noProviderSells)
             }
             data-billing-checkout-continue

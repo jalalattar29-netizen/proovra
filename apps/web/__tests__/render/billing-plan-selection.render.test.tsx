@@ -377,6 +377,16 @@ describe("the FREE plan chooser", () => {
     expect(container.querySelector('[data-billing-plan-option="PRO"]')).not.toBeNull();
   });
 
+  it("blocks a stale TEAM selection when only PRO remains", async () => {
+    const user = userEvent.setup();
+    mountChooser(free({ planOffers: [CHECKOUT_PRO] }), { kind: "PLAN", planKey: "TEAM" });
+    expect(continueButton().disabled).toBe(true);
+    await user.click(continueButton());
+    expect(apiFetch).not.toHaveBeenCalled();
+    await user.click(screen.getByRole("radio", { name: /Pro/ }));
+    expect(continueButton().disabled).toBe(false);
+  });
+
   it("cannot continue until a plan is chosen", () => {
     mountChooser();
     expect(continueButton().disabled).toBe(true);

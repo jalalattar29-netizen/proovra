@@ -106,9 +106,9 @@ export const GERMAN_LEGAL_INDEX = {
     "highlight": "Impressum.",
     "summary": "Diensteanbieter, Kontaktwege, Verantwortlichkeit und rechtliche Hinweise.",
     "meta": "Vertrauensdokumentation · Anbieterkennzeichnung",
-    "sourceSha256": "cbacbd347d91ed552343020e05217ff163b3853cc1e91c6f3e9ed928266aad59",
-    "translationSha256": "cb21cecd80172174f30e5e4b98627a5036796c4de913dc51e1cd09d01aa57d58",
-    "lastUpdated": "2026-06-23"
+    "sourceSha256": "4499e5743d1db9a9ef03898c4c10d5f9d32829f858ea061969ba0466a3993dd9",
+    "translationSha256": "5e37526629b84a1061bcb9961a5d460eddc1114e6e331c102dbdd136a96df9cb",
+    "lastUpdated": "2027-01-01"
   },
   "incident-response": {
     "label": "Sicherheitsvorfälle",
@@ -136,9 +136,9 @@ export const GERMAN_LEGAL_INDEX = {
     "highlight": "Rechtsdokumente.",
     "summary": "Datierter Verlauf wesentlicher Änderungen an Richtlinien und rechtlichen Dokumenten.",
     "meta": "Vertrauensdokumentation · Versionsverlauf",
-    "sourceSha256": "449ab45bada835b201201299517e314dcfb1ecab7e6de6cddd2e55e8b7bb2512",
-    "translationSha256": "8de4d1a20db900ed1c7a04b07142ed90e831a435e2284259b6e00a3fa73d524c",
-    "lastUpdated": "2026-11-12"
+    "sourceSha256": "2be8c7f0d2acc8193017a175ac0db6527c00f404d5419299fd1e2c85af5c19c2",
+    "translationSha256": "a9460d812862846101a7c765fcc372cd57c307f6c7d35e4dfe42f72514fb6da6",
+    "lastUpdated": "2027-01-01"
   },
   "privacy": {
     "label": "Datenschutz",
@@ -166,9 +166,9 @@ export const GERMAN_LEGAL_INDEX = {
     "highlight": "Kündigung und Erstattung.",
     "summary": "Geltungsbereich, Widerruf, Kündigung, Erstattung und Grenzen der Datenlöschung.",
     "meta": "Vertrauensdokumentation · Kündigung und Erstattung",
-    "sourceSha256": "0a45f3099f9d3494123c87fa41e76c10dc80d34b9ff7a26b15da54f3939ae292",
-    "translationSha256": "7df74dff4531f4b35f51f23b2da4fe9a058d1c8fdbc2dcd25f01bf982245f1b9",
-    "lastUpdated": "2026-06-23"
+    "sourceSha256": "0a3ad0e94bfa430846c79e50fd586141b7f879889493cd97ca7dd74c3c1c44d7",
+    "translationSha256": "0c30b903a581c3a1feb8e5304ee08cf08f2ea2e14d5ea940fbc968d869e3a67c",
+    "lastUpdated": "2027-01-01"
   },
   "screen-capture": {
     "label": "Beweiserfassung",

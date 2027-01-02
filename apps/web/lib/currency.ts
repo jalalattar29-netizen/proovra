@@ -9,43 +9,25 @@ function usdToEurRate(): number {
   return Number.isFinite(n) && n > 0 ? n : DEFAULT_USD_TO_EUR;
 }
 
-function isEuroCountryFromLocale(locale: string): boolean {
-  const EURO_COUNTRIES = new Set([
-    "AT",
-    "BE",
-    "CY",
-    "DE",
-    "EE",
-    "ES",
-    "FI",
-    "FR",
-    "GR",
-    "HR",
-    "IE",
-    "IT",
-    "LT",
-    "LU",
-    "LV",
-    "MT",
-    "NL",
-    "PT",
-    "SI",
-    "SK",
-  ]);
+// Commercial display region only. Never use location hints for tax or authorization.
+const EUROPE = new Set(
+  "AD AL AT AX BA BE BG BY CH CY CZ DE DK EE ES FI FO FR GB GG GI GR HR HU IE IM IS IT JE LI LT LU LV MC MD ME MK MT NL NO PL PT RO RS RU SE SI SJ SK SM UA VA XK".split(" ")
+);
 
-  const m = locale.match(/-([A-Za-z]{2})$/);
-  const cc = (m?.[1] ?? "").toUpperCase();
-  return cc ? EURO_COUNTRIES.has(cc) : false;
+export function currencyForCountry(country: string): SupportedCurrency {
+  return EUROPE.has(country.trim().toUpperCase()) ? "EUR" : "USD";
 }
 
 export function isEuropeClient(): boolean {
-  if (typeof window === "undefined") return false;
-
-  const langs = navigator.languages?.length
-    ? navigator.languages
-    : [navigator.language];
-
-  return langs.some((l) => isEuroCountryFromLocale(l));
+  if (typeof document === "undefined") return false;
+  const country = document.documentElement.dataset.priceCountry;
+  if (country) return currencyForCountry(country) === "EUR";
+  try {
+    const region = new Intl.Locale(navigator.language).region;
+    return !!region && currencyForCountry(region) === "EUR";
+  } catch {
+    return false;
+  }
 }
 
 export function detectCurrency(): SupportedCurrency {

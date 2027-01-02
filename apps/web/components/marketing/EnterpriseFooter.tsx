@@ -109,6 +109,14 @@ export function EnterpriseFooter() {
         }}
       />
 
+      <div className="relative mx-auto max-w-[1480px] px-5 pt-6 flex flex-wrap gap-3">
+        <Link href="/cancellation" className="app-secondary-action !h-auto min-h-11 max-w-full !whitespace-normal py-2 text-center">
+          {marketingCopy.locale === "de" ? "Verträge hier kündigen" : "Cancel contracts here"}
+        </Link>
+        <Link href="/withdrawal" className="app-secondary-action !h-auto min-h-11 max-w-full !whitespace-normal py-2 text-center">
+          {marketingCopy.locale === "de" ? "Vertrag widerrufen" : "Withdraw from contract"}
+        </Link>
+      </div>
       {marketingCopy.locale === "de" ? <p className="relative mx-auto max-w-[1480px] px-5 pt-6 text-sm text-white/85">Rechtstexte und verlinkte Unterseiten sind teilweise weiterhin auf Englisch verfügbar.</p> : null}
       <div className="relative mx-auto max-w-[1480px] px-5 md:px-7 pt-16 lg:px-10 2xl:px-12 lg:pt-20">
         <div className="grid grid-cols-1 gap-12 lg:grid-cols-[1.1fr_3fr] lg:gap-16">

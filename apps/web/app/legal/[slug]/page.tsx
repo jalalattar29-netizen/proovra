@@ -74,6 +74,8 @@ export default async function LegalPage({
               <a href="tel:+491749061823">+49 174 9061823</a>
             </p>
           )}
+          {slug === "refund-policy" && <a className="app-secondary-action mb-5 mr-3 !h-auto min-h-11 max-w-full !whitespace-normal py-2 text-center" href="/cancellation">Verträge hier kündigen · Cancel contracts here</a>}
+          {slug === "refund-policy" && <a className="app-secondary-action app-secondary-action--filled mb-5 mr-3 !h-auto min-h-11 max-w-full !whitespace-normal py-2 text-center" href="/withdrawal">Vertrag widerrufen · Withdraw from contract</a>}
           <CanonicalLegalTranslation slug={slug} lastUpdated={translation?.lastUpdated} sourceSha256={translation?.sourceSha256} original={renderLegalMarkdown(content)} german={translation?renderLegalMarkdown(translation.markdown):undefined}/>
         </article>
 

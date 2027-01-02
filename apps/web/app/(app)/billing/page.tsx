@@ -1,4 +1,5 @@
 "use client";
+import { detectCurrency } from "../../../lib/currency";
 import { confirmationText } from "../../../lib/confirmation-copy";
 import { useBusinessCopy as useExpansionCopy } from "../../../lib/business-copy/use-business-copy";
 
@@ -315,6 +316,7 @@ function BillingPageInner() {
         const next = await readBillingAccount({
           type: account.type,
           id: account.id,
+          currency: detectCurrency(),
         });
         if (isStale(captured) || request !== projectionRequest.current) return;
         setProjection(next);
@@ -989,9 +991,9 @@ function BillingPageInner() {
         // The confirmation above named the storage this plan does not include.
         const result = await changePlan({
           plan: offer.planKey,
+          currency: offer.currency,
           ...(addonNote ? { confirmStorageEnding: true } : {}),
         });
-
         // PayPal cannot revise an agreement without the buyer's authorisation,
         // so it hands back a link instead of a done deal. Saying "changed"
         // here would be claiming something the provider has not agreed to.
@@ -1049,7 +1051,6 @@ function BillingPageInner() {
     },
     [changeBusyPlan, confirm, addToast, refresh, projection, showError],
   );
-
   const handleCancelAddon = useCallback(
     async (addonId: string) => {
       const ok = await confirm({
@@ -1062,7 +1063,6 @@ function BillingPageInner() {
         testId: "billing-cancel-addon",
       });
       if (!ok) return;
-
       setCancelAddonBusy(addonId);
       try {
         await apiFetch("/v1/billing/storage-addons/cancel", {
@@ -1244,9 +1244,21 @@ function BillingPageInner() {
     [selfServePricingRelevant, billingDisplayLocale, expansionCopy],
   );
 
+  const withdrawalLink = (
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-200 bg-white px-5 py-3 text-[#0F172A]">
+        <a className="app-secondary-action !h-auto min-h-11 max-w-full !whitespace-normal py-2 text-center" href="/cancellation">
+          {billingDisplayLocale === "de" ? "Verträge hier kündigen" : "Cancel contracts here"}
+        </a>
+        <a className="app-secondary-action app-secondary-action--filled !h-auto min-h-11 max-w-full !whitespace-normal py-2 text-center" href="/withdrawal">
+          {billingDisplayLocale === "de" ? "Vertrag widerrufen" : "Withdraw from contract"}
+        </a>
+      </div>
+  );
+
   if (phase.kind === "LOADING") {
     return (
       <PageShell data-billing-page header={header}>
+      {withdrawalLink}
         <PageSection>
           <div style={{ display: "grid", gap: 16 }}>
             <Skeleton width="100%" height="180px" />
@@ -1260,6 +1272,7 @@ function BillingPageInner() {
   if (phase.kind === "ERROR") {
     return (
       <PageShell data-billing-page header={header}>
+      {withdrawalLink}
         <PageSection>
           <Card variant="status" tone="risk" role="alert" data-billing-error title={phase.title}>
             <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} style={{ margin: 0, color: "var(--silver-ink)" }}>{expansionCopy.text(phase.message)}</p>
@@ -1277,6 +1290,7 @@ function BillingPageInner() {
     // billing authority anywhere. Saying so plainly beats an empty page.
     return (
       <PageShell data-billing-page header={header}>
+      {withdrawalLink}
         <PageSection>
           <div data-billing-no-accounts>
             <EmptyState
@@ -1292,6 +1306,7 @@ function BillingPageInner() {
 
   return (
     <PageShell data-billing-page header={header}>
+      {withdrawalLink}
       {expansionCopy.text(paypalConfirming ? (
         <PageSection>
           <p data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} role="status" aria-live="polite" data-billing-paypal-confirming>{expansionCopy.text("Confirming your payment with your payment provider…")}</p>

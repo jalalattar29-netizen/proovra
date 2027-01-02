@@ -10,7 +10,7 @@
  *   B6-F-69  an organization-active session opens Billing on the organization; ?workspace=personal still wins
  */
 import React from "react";
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, waitFor } from "@testing-library/react";
 
 const apiFetch = vi.fn();
@@ -266,7 +266,19 @@ describe("B6-F-68: credits while storage is full", () => {
   });
 });
 
-describe("B6-F-69: the organization default", () => {
+describe.each([
+  { country: "DE", currency: "EUR" },
+  { country: "US", currency: "USD" },
+])("B6-F-69: the organization default ($country)", ({ country, currency }) => {
+  let previousCountry: string | undefined;
+  beforeEach(() => {
+    previousCountry = document.documentElement.dataset.priceCountry;
+    document.documentElement.dataset.priceCountry = country;
+  });
+  afterEach(() => {
+    if (previousCountry === undefined) delete document.documentElement.dataset.priceCountry;
+    else document.documentElement.dataset.priceCountry = previousCountry;
+  });
   const ORG = { type: "ORGANIZATION", id: "org-1", displayName: "Acme", capabilities: ["BILLING_ACCOUNT_VIEW"], billingOwnerMissing: false };
   const PERSONAL = projection().account;
   function serve() {
@@ -296,7 +308,7 @@ describe("B6-F-69: the organization default", () => {
     serve();
     mount();
     await waitFor(() => expect(firstProjectionRead()).toBeDefined());
-    expect(firstProjectionRead()).toBe("/v1/billing/accounts/ORGANIZATION/org-1");
+    expect(firstProjectionRead()).toBe(`/v1/billing/accounts/ORGANIZATION/org-1?currency=${currency}`);
   });
 
   it("an explicit ?workspace=personal still opens Personal", async () => {
@@ -305,6 +317,6 @@ describe("B6-F-69: the organization default", () => {
     serve();
     mount();
     await waitFor(() => expect(firstProjectionRead()).toBeDefined());
-    expect(firstProjectionRead()).toBe("/v1/billing/accounts/PERSONAL/user-1");
+    expect(firstProjectionRead()).toBe(`/v1/billing/accounts/PERSONAL/user-1?currency=${currency}`);
   });
 });

@@ -660,6 +660,10 @@ export function BillingHistorySection({
                         </span>
                         <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="bill-history__when">
                           {expansionCopy.text(when ?? "Date unavailable")}
+                          {entry.status === "SUCCEEDED" && <a className="block underline underline-offset-4" href="/withdrawal#purchase"
+                            onClick={() => {
+                              try { sessionStorage.setItem("withdrawal.selection", JSON.stringify({ id:entry.id, at:Date.now() })); } catch { /* editable manual reference */ }
+                            }}>{expansionCopy.locale === "de" ? "Vertrag widerrufen" : "Withdraw from contract"}</a>}
                         </span>
                       </div>
                     </td>

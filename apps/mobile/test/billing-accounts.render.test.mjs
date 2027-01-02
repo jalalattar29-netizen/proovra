@@ -505,3 +505,15 @@ test("private build: a paid card checkout is confirmed on return and never offer
     assert.ok(!r.hasText("Payment may still be pending"));
   });
 });
+
+test("withdrawal opens a public form even with no current billing account", async () => {
+  routes["/v1/billing/accounts"] = () => ({ body: { accounts: [] } });
+  const r = await render();
+  globalThis.__LINKING_OPENED__ = [];
+  await r.press("Cancel contracts here");
+  assert.match(globalThis.__LINKING_OPENED__[0], /^https:\/\/[^?]+\/cancellation\?lang=en$/);
+  globalThis.__LINKING_OPENED__ = [];
+  await r.press("Withdraw from contract");
+  assert.match(globalThis.__LINKING_OPENED__[0], /^https:\/\/[^?]+\/withdrawal\?lang=en$/);
+  r.unmount();
+});

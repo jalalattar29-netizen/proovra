@@ -1,0 +1,37 @@
+.page {min-height:100vh;background:linear-gradient(145deg,#fff 5%,#faf7ff 53%,#f6f3ff);color:var(--app-ink-heading);padding:clamp(16px,5vw,64px) 16px;font-family:inherit;font-size:16px;line-height:1.55}
+.wrap {max-width:680px;margin:auto}
+.bar,.actions,.step {display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.bar,.actions {justify-content:space-between}
+.bar {font-size:14px;padding:18px 0}
+.bar a {color:inherit;text-underline-offset:4px}
+.logo {font-weight:850;font-size:19px;letter-spacing:.13em;text-decoration:none}
+.sheet {background:white;border:1px solid #e8e4ef;border-radius:20px;padding:clamp(20px,5vw,44px);box-shadow:0 12px 40px rgba(23,32,51,.07)}
+.step,.summary dt {font-size:12px;letter-spacing:.09em;text-transform:uppercase;font-weight:700;color:#6d28d9}
+.sheet h1 {font-size:clamp(26px,5vw,37px);letter-spacing:-.035em;line-height:1.15;margin:18px 0;outline:none}
+.sheet p,.sheet small {color:#475569}
+.sheet [role=alert] {color:#b42318}
+.sheet label,.sheet small,.sheet input {display:block}
+.sheet label {margin:20px 0;font-weight:600}
+.sheet small {font-weight:400;margin:4px 0}
+.sheet input {box-sizing:border-box;font:inherit;font-weight:400;background:white;color:var(--app-ink-heading);width:100%;margin-top:7px;padding:12px;border:1px solid #8493aa;border-radius:10px}
+.page :is(input,button,a):focus-visible {outline:3px solid #5b21b6;outline-offset:3px}
+.page button:disabled {opacity:.6;cursor:wait}
+.summary {padding:8px 18px;border-radius:12px;background:#f6f2ff;margin:18px 0 24px}
+.summary div {padding:12px 0}
+.summary div+div {border-top:1px solid #e9e2f5}
+.summary dd {margin:4px 0 0;overflow-wrap:anywhere}
+@media(max-width:480px){.actions button,.sheet button{width:100%}}
+@media print{.page button,.page footer{display:none}.page,.sheet{background:white;padding:0;box-shadow:none}}
+
+.page *{box-sizing:border-box}
+.logo{display:flex;align-items:center;gap:10px;color:var(--app-ink-heading)}
+.logo::before{content:"";width:36px;height:36px;background:center/contain no-repeat url('/assets/branding/proovra-mark.png')}
+.sheet input,.sheet button,.bar button{font-family:inherit;min-height:44px}
+.sheet input:focus{border-color:#7c3aed}
+.page footer a{color:#6d28d9}
+.page .bar{row-gap:12px}
+@media(max-width:480px){.sheet{padding:20px 16px}.page{padding:8px 12px}.logo{font-size:16px}.bar{font-size:13px}}
+.page button{height:auto;min-height:44px;max-width:100%;padding:10px 16px;white-space:normal;font-size:14px}
+.sheet form > button[type="submit"]{width:100%;margin-top:8px}
+.actions{margin-top:20px}
+@media print{.sheet button,.bar button{display:none}}

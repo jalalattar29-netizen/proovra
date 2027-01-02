@@ -1,6 +1,6 @@
 # Änderungsprotokoll der Rechtsdokumente
 
-Letzte Aktualisierung: 2026-11-12
+Letzte Aktualisierung: 2027-01-01
 
 Diese Seite enthält den Versionsverlauf der Rechts- und Compliance-Dokumentation von PROOVRA. Sie soll wesentliche Aktualisierungen von Richtlinien, Bedingungen, Datenschutzhinweisen, Cookie-Verfahren und zugehörigen Compliance-Dokumenten transparenter machen.
 
@@ -49,6 +49,10 @@ Diese Version ist derzeit den folgenden Kerndokumenten zugeordnet:
 Soweit die Umsetzung von PROOVRA dies erfordert, können Nutzende nach wesentlichen Überarbeitungen zur erneuten Zustimmung zu aktualisierten rechtlichen Bedingungen aufgefordert werden.
 
 ## 3. ÄNDERUNGSVERLAUF
+
+### 2027-01-01 — Impressum und Widerruf
+
+- Den Hinweis zur eingestellten EU-Plattform entfernt. Frist, Leistungsbeginn, Wertersatz und Erstattung bei Widerruf erläutert.
 
 ### 2026-11-12 — Unterauftragsverarbeiter: Kartenkachelanbieter für Berichtskarten
 

@@ -80,9 +80,9 @@ function formatPlanPrice(
   const value = cents / 100;
   const symbol = currency === "EUR" ? "€" : "$";
 
-  if(locale === "de") return `${value.toLocaleString("de-DE", {maximumFractionDigits:0})}\u00a0${symbol}`;
+  if(locale === "de") return `${value.toLocaleString("de-DE", {minimumFractionDigits: cents % 100 ? 2 : 0, maximumFractionDigits:2})}\u00a0${symbol}`;
   return `${symbol}${value.toLocaleString("en-US", {
-    maximumFractionDigits: 0,
+    minimumFractionDigits: cents % 100 ? 2 : 0, maximumFractionDigits: 2,
   })}`;
 }
 
@@ -178,27 +178,29 @@ export default function MarketingPricingPage() {
   const expansionCopy = useExpansionCopy();
   const { hasSession } = useAuth();
   const [preferredCurrency, setPreferredCurrency] =
-    useState<SupportedCurrency>("USD");
+    useState<SupportedCurrency | null>(null);
   const [catalog, setCatalog] = useState<PricingCatalogResponse | null>(null);
 
   useEffect(() => {
-    try {
-      setPreferredCurrency(detectCurrency());
-    } catch {
-      setPreferredCurrency("USD");
-    }
+    setPreferredCurrency(detectCurrency());
   }, []);
 
   useEffect(() => {
+    if (!preferredCurrency) return;
+    // Fetch only after resolving the display region.
+    // Ignore stale responses after navigation or a remount.
+    let active = true;
     apiFetch(
       `/v1/billing/pricing?currency=${preferredCurrency}`,
       { method: "GET" },
       { auth: false, retryAuthOnce: false }
     )
-      .then((data) =>
-        setCatalog((data ?? null) as PricingCatalogResponse | null)
-      )
-      .catch(() => setCatalog(null));
+      .then((data) => {
+        const response = data as PricingCatalogResponse | null;
+        if (active) setCatalog(response?.currency === preferredCurrency ? response : null);
+      })
+      .catch(() => { if (active) setCatalog(null); });
+    return () => { active = false; };
   }, [preferredCurrency]);
 
   const displayCurrency = useMemo<SupportedCurrency>(() => {
@@ -242,7 +244,7 @@ export default function MarketingPricingPage() {
     return "Choose plan";
   };
 
-  const freePrice = displayCurrency === "EUR" ? "€0" : "$0";
+  const freePrice = !preferredCurrency ? CATALOG_VALUE_UNAVAILABLE : displayCurrency === "EUR" ? "€0" : "$0";
   /*
    * P1-2 CLOSURE (2026-09-10) — a credit has a UNIT price, not a monthly one.
    * The catalog's `payg` object is the evidence-credit OFFER now, not a plan
@@ -1348,7 +1350,7 @@ export default function MarketingPricingPage() {
               <TableBlock rows={capacityRows} label={expansionCopy.text("Plans and capacity comparison")} />
               <div className="mt-3 text-[0.78rem] text-[#64748B]">{expansionCopy.text("Prices shown in")}{expansionCopy.text(" ")}
                 <span data-owned-german-copy={expansionCopy.locale === "de" ? "true" : undefined} className="font-medium text-[#0F172A]">
-                  {expansionCopy.text(displayCurrency)}
+                  {preferredCurrency ? expansionCopy.text(displayCurrency) : CATALOG_VALUE_UNAVAILABLE}
                 </span>{expansionCopy.text(". Displayed prices exclude any taxes that may be handled by the payment provider where applicable.")}</div>
             </section>
 

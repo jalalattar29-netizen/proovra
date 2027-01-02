@@ -109,6 +109,8 @@ export default async function InternalLegalDocumentPage({
               externalizePublicExits: body links to the PUBLIC Trust
               Center (/trust) open in a NEW tab so the App Shell stays
               open in the current tab (2026-07-21). */}
+          {slug === "refund-policy" && <a className="app-secondary-action mb-5 mr-3 !h-auto min-h-11 max-w-full !whitespace-normal py-2 text-center" href="/cancellation">Verträge hier kündigen · Cancel contracts here</a>}
+          {slug === "refund-policy" && <a className="app-secondary-action app-secondary-action--filled mb-5 mr-3 !h-auto min-h-11 max-w-full !whitespace-normal py-2 text-center" href="/withdrawal">Vertrag widerrufen · Withdraw from contract</a>}
           <CanonicalLegalTranslation slug={slug} lastUpdated={translation?.lastUpdated} sourceSha256={translation?.sourceSha256}
            original={renderLegalMarkdown(content, {
             mapHref: internalLegalDocumentHref,

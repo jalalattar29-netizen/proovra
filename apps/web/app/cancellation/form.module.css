@@ -1,0 +1,10 @@
+.fields{border:0;min-width:0;margin:0;padding:0}
+.group{margin:20px 0;padding:0;border:0;min-width:0}
+.group legend{font-weight:600;padding:0;margin-bottom:8px}
+.options{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,225px),1fr));gap:10px}
+.group .options label{display:flex;align-items:center;gap:10px;margin:0;padding:12px;min-height:48px;border:1px solid var(--border-default,#d6d3df);border-radius:10px;background:white;cursor:pointer;font-size:14px;overflow-wrap:anywhere}
+.group .options input[type=radio]{appearance:auto;flex:none;width:18px;height:18px;min-height:0;margin:0;padding:0;accent-color:#6d28d9}
+.options label:has(input:checked){border-color:#7c3aed;background:#f6f2ff}
+.options label:focus-within{outline:2px solid #6d28d9;outline-offset:2px}
+.confirm{border-top:1px solid #dbe3f1;padding-top:16px}
+.confirm button{width:100%;margin-top:16px;min-height:50px}

@@ -111,6 +111,10 @@ export const ERROR_CODE_DISPOSITIONS: Readonly<
   // -- Validation -----------------------------------------------------------
   VALIDATION_ERROR: { disposition: "customer", where: "global" },
   INVALID_REQUEST: { disposition: "customer", where: "global" },
+  INVALID_DECLARATION: { disposition: "customer", where: "apps/web/app/withdrawal/page.tsx" },
+  DECLARATION_CONFLICT: { disposition: "customer", where: "apps/web/app/withdrawal/page.tsx" },
+  INVALID_REVIEW: { disposition: "internal", why: "Only platform administrators record withdrawal case references." },
+  REVIEW_CONFLICT: { disposition: "internal", why: "Only the admin withdrawal inbox can close a case." },
   INVALID_BODY: { disposition: "customer", where: "global" },
   INVALID_QUERY: { disposition: "customer", where: "global" },
   INVALID_IDENTIFIER: { disposition: "customer", where: "global" },

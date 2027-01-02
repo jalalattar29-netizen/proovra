@@ -1,3 +1,4 @@
+import { WithdrawalCard } from "../../src/ui/WithdrawalCard";
 import { useMobileCopy } from "../../src/mobile-copy";
 /**
  * SUPPORT — the native port of `apps/web/app/support/page.tsx`.
@@ -140,6 +141,7 @@ export default function SupportScreen() {
           <ProovraButton label={mobileCopy("Back")} variant="ghost" fullWidth={false} onPress={() => router.back()} />
         }
       />
+      <WithdrawalCard />
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: theme.space.s2 }}>
         {SUPPORT_HERO.actions.map((a, i) => (
           linkButton(a, i === 0 ? "primary" : "secondary")

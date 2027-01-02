@@ -129,6 +129,8 @@ export default async function RootLayout({
       // Which font strategy produced those variables. Rendered so a run can
       // ASSERT it rather than infer it from whether a request was blocked.
       data-font-strategy={FONT_STRATEGY}
+      data-price-country={[(await headers()).get("cf-ipcountry"), (await headers()).get("x-vercel-ip-country")]
+        .find(code => code && /^[a-z]{2}$/i.test(code) && !/^(XX|ZZ)$/i.test(code)) ?? undefined}
     >
       <head>
         {/* Phase 32.5 — mobile viewport. Without this the iOS/Android

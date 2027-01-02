@@ -1,6 +1,6 @@
 # Consumer Cancellation and Refund Policy
 
-Last Updated: 2026-06-23
+Last Updated: 2027-01-01
 
 This policy describes how cancellation and refunds work for individual consumers who purchase a paid PROOVRA plan. Where you contracted with PROOVRA under an enterprise agreement, the cancellation, termination, and refund terms of that agreement govern instead of this policy.
 
@@ -21,11 +21,11 @@ This policy does not apply to:
 
 ## 2. RIGHT OF WITHDRAWAL FOR DIGITAL SERVICES
 
-Under EU consumer law, consumers ordinarily have a 14-day right of withdrawal for distance contracts.
+For distance contracts for services, consumers generally have 14 days from conclusion of the contract to withdraw without giving reasons. The period does not begin before proper notice of the right to withdraw. Send a clear statement before the deadline, for example to **billing@proovra.com** or by post to the address in the [Impressum](/legal/impressum). Please identify the contract if possible.
 
-For digital services such as PROOVRA, this right of withdrawal **expires once the consumer has expressly requested that the service start during the withdrawal period and has acknowledged that the right of withdrawal is lost upon full performance**. PROOVRA may present this acknowledgement during checkout for instantly-provisioned digital services.
+Starting to use a paid subscription alone does not end this right. For paid services, early expiry requires full performance, your prior express consent to an early start, your acknowledgement that full performance ends the right, and satisfaction of any other statutory conditions. Separate conditions apply to digital content.
 
-Where the right of withdrawal has not been waived in this way, the consumer may withdraw from the contract within 14 days of order confirmation by contacting **billing@proovra.com**.
+On valid withdrawal we reimburse the amounts due by law without undue delay and within 14 days of receiving notice, normally by the original payment method and without a refund fee. A proportionate charge for services already supplied may apply if you expressly requested an early start and received the required information.
 
 ## 3. CANCELLATION
 
@@ -35,13 +35,7 @@ Cancellation stops future renewal charges. Cancellation does not, by itself, gen
 
 ## 4. REFUNDS
 
-Where a refund is requested:
-
-- requests made within the withdrawal window (where the right of withdrawal has not been waived) are processed in line with the applicable consumer law
-- requests outside the withdrawal window are reviewed individually; refunds may be granted at PROOVRA's discretion for unused billing periods, duplicate charges, or service issues recognized by PROOVRA's support team
-- credit packs and similar prepaid amounts may be non-refundable once partially consumed, except where required by applicable law
-
-Refunds, where granted, are normally returned to the original payment method.
+Statutory refund rights remain available after the withdrawal period, including for duplicate payments or qualifying service defects. We consider additional goodwill requests for unused periods or credits individually.
 
 ## 5. DELETION AND LEGAL/AUDIT RECORDS
 

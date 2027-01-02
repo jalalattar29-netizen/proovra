@@ -778,18 +778,18 @@ export type PlanChangeResult = {
  */
 export async function changePlan(input: {
   plan: "PRO" | "TEAM";
-  /** The customer was shown which storage stops renewing, and went ahead. */
+  currency?: "EUR" | "USD";
   confirmStorageEnding?: boolean;
 }): Promise<PlanChangeResult> {
   return (await apiFetch("/v1/billing/subscription/plan", {
     method: "POST",
     body: JSON.stringify({
       plan: input.plan,
+      ...(input.currency ? { currency: input.currency } : {}),
       ...(input.confirmStorageEnding ? { confirmStorageEnding: true } : {}),
     }),
   })) as PlanChangeResult;
 }
-
 /** A safe, server-decided reconciliation verdict. Never provider detail. */
 export type ReconciliationOutcome =
   | "NO_CHANGE"
